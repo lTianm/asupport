@@ -1,0 +1,38 @@
+#ifndef MESHDEF_H
+#define MESHDEF_H
+
+#include <OpenMesh/Core/Mesh/Handles.hh>
+#include <OpenMesh/Core/Mesh/Traits.hh>
+#include <OpenMesh/Core/IO/MeshIO.hh>
+#include <OpenMesh/Core/Mesh/TriMesh_ArrayKernelT.hh>
+
+
+#include <OpenMesh/Core/IO/MeshIO.hh>   //增加属性 的头文件
+#include <OpenMesh/Core/Mesh/TriMesh_ArrayKernelT.hh>
+
+/*
+struct PolyTraits : public OpenMesh::DefaultTraits {
+    typedef OpenMesh::Vec3d Point;
+    typedef OpenMesh::Vec3d Normal;
+    typedef OpenMesh::Vec4f Color;
+};
+typedef OpenMesh::TriMesh_ArrayKernelT<PolyTraits>  MyMesh;  //修改为 double
+*/
+
+
+#include <OpenMesh/Core/Mesh/Traits.hh>
+
+struct Traits : public OpenMesh::DefaultTraits
+{
+    typedef OpenMesh::Vec3d Point;
+    typedef OpenMesh::Vec3d Normal;
+    typedef OpenMesh::Vec4f Color;
+
+    VertexAttributes(OpenMesh::Attributes::Status| OpenMesh::Attributes::TextureIndex);
+    HalfedgeAttributes(OpenMesh::Attributes::PrevHalfedge | OpenMesh::Attributes::Status| OpenMesh::Attributes::TextureIndex);
+    EdgeAttributes(OpenMesh::Attributes::Status);
+    FaceAttributes(OpenMesh::Attributes::Normal | OpenMesh::Attributes::Status | OpenMesh::Attributes::TextureIndex);
+};
+typedef OpenMesh::TriMesh_ArrayKernel_GeneratorT<Traits>::Mesh  MyMesh;  //修改为 double
+
+#endif

@@ -1,0 +1,138 @@
+#ifndef MATH3DHELPER_H
+#define MATH3DHELPER_H
+
+#include <vector>
+#include <QVector3D>
+#include <QVector2D>
+#include "meshDef.h"
+#include <math.h>
+#ifndef _USE_MATH_DEFINES
+#define _USE_MATH_DEFINES
+#endif
+
+enum CrossPointPosT {
+    inTrig = 0,
+    onEdge,
+    outTrig,
+};
+
+class Math3DHelper
+{
+public:
+    class BoundingBox {public: QVector2D _min, _max; };
+    Math3DHelper();
+
+    static double distance(const OpenMesh::Vec3d &p);
+    static float distance(const OpenMesh::Vec3f &p);
+    static double distance(const QVector3D &p);
+    static double distance(const OpenMesh::Vec3d &p1, const OpenMesh::Vec3d &p2);
+    static double distance(const QVector3D& p1, const QVector3D &p2);
+
+    static float distance(const OpenMesh::Vec3f &p1, const OpenMesh::Vec3f &p2);
+    static double distanceSquare(const OpenMesh::Vec3d &p1, const OpenMesh::Vec3d &p2);
+    static double distanceSquare(const QVector3D &p1, const QVector3D &p2);
+
+    static bool pointOnLine(const OpenMesh::Vec3d &p1,
+                            const OpenMesh::Vec3d &p2,
+                            const OpenMesh::Vec3d &p);
+
+    static void getVertex(const MyMesh &mesh, const OpenMesh::FaceHandle &face,
+                   std::vector<OpenMesh::VertexHandle> &vhandles);
+
+    static bool getVerticalPoint(const OpenMesh::Vec3d &p1, const OpenMesh::Vec3d &p2,
+                                 const OpenMesh::Vec3d &p, OpenMesh::Vec3d &pCross);
+
+    //p1为射线上一点
+    //normal为射线的方向
+    //p为射线外一点
+    //返回垂直投影点
+    static OpenMesh::Vec3d getVerticalPoint(
+            const OpenMesh::Vec3d &p1, const OpenMesh::Vec3d &normal,
+            const OpenMesh::Vec3d &p);
+    static OpenMesh::Vec3f getVerticalPoint(
+            const OpenMesh::Vec3f &p1, const OpenMesh::Vec3f &normal,
+            const OpenMesh::Vec3f &p);
+
+    static OpenMesh::Vec3d getNormal(const OpenMesh::Vec3d &p1,
+                                     const OpenMesh::Vec3d &p2,
+                                     const OpenMesh::Vec3d &p3);
+
+    static OpenMesh::Vec3f getNormal(const OpenMesh::Vec3f &p1,
+                                     const OpenMesh::Vec3f &p2,
+                                     const OpenMesh::Vec3f &p3);
+    static QVector3D getNormal(const QVector3D &p1,
+                                      const QVector3D &p2, const QVector3D &p3);
+
+    static bool getCrossPoint(const QVector3D &line1P1,
+                              const QVector3D &line1P2,
+                              const QVector3D &line2P1,
+                              const QVector3D &line2P2,
+                              QVector3D &intersectP);
+
+    static bool getCrossPoint(const OpenMesh::Vec3d &p1,
+                              const OpenMesh::Vec3d &p2,
+                              const OpenMesh::Vec3d &p3,
+                              const OpenMesh::Vec3d &p4,
+                              OpenMesh::Vec3d &p, double &num);
+
+    static bool getCrossPointWithSeg(const OpenMesh::Vec3d &p1,
+                                     const OpenMesh::Vec3d &p2,
+                                     const OpenMesh::Vec3d &p3,
+                                     const OpenMesh::Vec3d &p4,
+                                     OpenMesh::Vec3d &p, double &num);
+
+    static bool getCross(const OpenMesh::Vec3d &pSeg1,
+                         const OpenMesh::Vec3d &pSeg2,
+                         const OpenMesh::Vec3d &pStr1,
+                         const OpenMesh::Vec3d &pStr2,
+                         OpenMesh::Vec3d &pCross,
+                         CrossPointPosT &crossShorter);
+
+    static bool samePoint(const OpenMesh::Vec3d &p1,
+                          const OpenMesh::Vec3d &p2);
+    static bool samePoint2(const OpenMesh::Vec3d &p1,
+                          const OpenMesh::Vec3d &p2);
+    static bool sameQVector3DPoint(const QVector3D &p1,
+                              const QVector3D &p2);
+    static bool sameTriangle(const QVector3D tri1p0,const QVector3D tri1p1,const QVector3D tri1p2, const QVector3D tri2p0,const QVector3D tri2p1,const QVector3D tri2p2 );
+
+
+    static double dotProduct(const OpenMesh::Vec3d &p1, const OpenMesh::Vec3d &p2);
+    static double dotProduct(const OpenMesh::Vec3f &p1, const OpenMesh::Vec3f &p2);
+    static double dotProduct(const QVector3D &p1, const QVector3D &p2);
+    static OpenMesh::Vec3d crossProduct(const OpenMesh::Vec3d &p1, const OpenMesh::Vec3d &p2);
+    static OpenMesh::Vec3f crossProduct(const OpenMesh::Vec3f &p1, const OpenMesh::Vec3f &p2);
+    static double calTriangleArea(const OpenMesh::Vec3d &p1,const OpenMesh::Vec3d &p2, const OpenMesh::Vec3d &p3);
+    static QVector3D crossProduct(const QVector3D &p1, const QVector3D &p2);
+
+    static double lengthSquared(const OpenMesh::Vec3d &p);
+    static double length(const OpenMesh::Vec3d &p);
+
+    static double getCosValue(const OpenMesh::Vec3d &line1, const OpenMesh::Vec3d &line2);
+    static float getCosValue(const OpenMesh::Vec3f &line1, const OpenMesh::Vec3f &line2);
+    static bool sameDirWithNormal(const OpenMesh::Vec3d &line1,
+                                  const OpenMesh::Vec3d &line2,
+                                  const OpenMesh::Vec3d &normal);
+    static bool sameDirWithNormal(const OpenMesh::Vec3f &line1,
+                                  const OpenMesh::Vec3f &line2,
+                                  const OpenMesh::Vec3f &normal);
+    static bool getCenterPointOfCircle(std::vector<OpenMesh::Vec3d>& pt, OpenMesh::Vec3d& centerpoint);
+    static bool isTriCircumcircleHasVert(OpenMesh::Vec3d& triV0, OpenMesh::Vec3d& triV1,OpenMesh::Vec3d& triV2,OpenMesh::Vec3d p);
+
+    static bool getCrossPointFromCrayToCircle(OpenMesh::Vec3d& circleCenter,double& ballR,OpenMesh::Vec3d& crayOriginalP,OpenMesh::Vec3d& crayDir,std::vector<OpenMesh::Vec3d>& outCrossPVec);
+    static bool getCrossPointFromCrayToCircle(OpenMesh::Vec3d& circleCenter,double ballR,OpenMesh::Vec3d& crayOriginalP,OpenMesh::Vec3d& crayDir,OpenMesh::Vec3d& outCrossP);
+    static bool IsSameSide(OpenMesh::Vec3d& p1,OpenMesh::Vec3d& p2, OpenMesh::Vec3d& lineStartP,OpenMesh::Vec3d& lineEndP);
+    static bool IsSameSide(QVector3D& p1,QVector3D& p2, QVector3D& lineStartP,QVector3D& lineEndP);
+
+    static bool IsPointInTriangle(OpenMesh::Vec3d& p, OpenMesh::Vec3d& a,OpenMesh::Vec3d& b,OpenMesh::Vec3d& c);
+    static float projectedZArea(std::vector<QVector3D>& contour);
+    static BoundingBox getBoundingBox(const std::vector<QVector3D>& contour);
+    static double judgePolylineElipse( const std::vector<QVector3D>& polyline);
+
+
+
+
+
+};
+
+#endif // MATH3DHELPER_H

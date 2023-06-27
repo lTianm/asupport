@@ -1,0 +1,175 @@
+#ifndef MESHCOMMONARG_H
+#define MESHCOMMONARG_H
+
+#include "trigdivmanager.h"
+#include <list>
+#include "meshDef.h"
+#include <unordered_set>
+#include "StructImpTreeSupportDef.h"
+#include <queue>
+#include <qmath.h>
+
+using namespace  TreeSupportDef;
+class MeshCommonArg
+{
+public:
+    class CmpVec
+    {
+        // FLT_MIN
+    public:
+        explicit CmpVec(double _eps = 1e-24 ) : eps_(_eps) {} //float _eps = 1e-15    _eps = 1e-24     _eps = std::abs(std::numeric_limits<double>::min())
+
+        bool operator()( const OpenMesh::Vec3d& _v0, const OpenMesh::Vec3d& _v1 ) const
+        {
+            if (fabs(_v0[0] - _v1[0]) <= eps_)
+            {
+                if (fabs(_v0[1] - _v1[1]) <= eps_)
+                {
+                    return (_v0[2] < _v1[2] - eps_);
+                }
+                else return (_v0[1] < _v1[1] - eps_);
+            }
+            else return (_v0[0] < _v1[0] - eps_);
+        }
+
+    private:
+      float eps_;
+    };
+private:
+    class EdgeLenEle{
+    public:
+		double length;
+        OpenMesh::HalfedgeHandle hf;
+        EdgeLenEle(){}
+        EdgeLenEle(double lengthTemp,OpenMesh::HalfedgeHandle hfTemp)
+        {
+            length = lengthTemp;
+            hf = hfTemp;
+        }
+    } ;
+    class FaceAreaEle{
+    public:
+        double area;
+        OpenMesh::FaceHandle face;
+        FaceAreaEle(){}
+        FaceAreaEle(double areaTemp,OpenMesh::FaceHandle faceTemp)
+        {
+            area = areaTemp;
+            face = faceTemp;
+        }
+    } ;
+    class FacToEdgeFactorEle{
+    public:
+        double edgeFactor;
+        OpenMesh::FaceHandle face;
+        FacToEdgeFactorEle(){}
+        FacToEdgeFactorEle(double edgeFactorTemp,OpenMesh::FaceHandle faceTemp)
+        {
+            edgeFactor = edgeFactorTemp;
+            face = faceTemp;
+        }
+    } ;
+    class EdgeLenEleCmpVec
+    {
+        // FLT_MIN
+    public:
+        explicit EdgeLenEleCmpVec(double _eps = 1e-8) : eps_(_eps) {} //float _eps = 1e-15
+
+        bool operator()( const EdgeLenEle& _v0, const EdgeLenEle& _v1 ) const
+        {
+           // return (_v0.length < _v1.length - eps_);
+            return (_v0.length > _v1.length + eps_);
+        }
+
+    private:
+      float eps_;
+    };
+    class FaceAreaEleCmpVec
+    {
+        // FLT_MIN
+    public:
+        explicit FaceAreaEleCmpVec(double _eps = 1e-8) : eps_(_eps) {} //float _eps = 1e-15
+
+        bool operator()( const FaceAreaEle& _v0, const FaceAreaEle& _v1 ) const
+        {
+           // return (_v0.length < _v1.length - eps_);
+            return (_v0.area > _v1.area + eps_);
+        }
+
+    private:
+      float eps_;
+    };
+    class EdgeFactorEleCmpVec
+    {
+        // FLT_MIN
+    public:
+        explicit EdgeFactorEleCmpVec(double _eps = 1e-8) : eps_(_eps) {} //float _eps = 1e-15
+
+        bool operator()( const FacToEdgeFactorEle& _v0, const FacToEdgeFactorEle& _v1 ) const
+        {
+           // return (_v0.length < _v1.length - eps_);
+            return (_v0.edgeFactor > _v1.edgeFactor + eps_);
+        }
+
+    private:
+      float eps_;
+    };
+
+public:
+    using Boundary = std::list<OpenMesh::VertexHandle>;
+    MeshCommonArg(){
+    }
+    static bool searchRegionFaceVertByVert(MyMesh& mesh, OpenMesh::VertexHandle vert,int regionNum,std::unordered_set<OpenMesh::FaceHandle>& allRegionFaceSetOut,std::unordered_set<OpenMesh::VertexHandle>& allRegionVertSetOut,std::vector<std::unordered_set<OpenMesh::VertexHandle>>& regionVertVec);
+    static bool meshToTri(MyMesh& mesh,QList<GeomTriangle> &originModelOut);
+    static bool triToMesh(QList<GeomTriangle> &originModel,MyMesh& mesh);
+    static bool triToMesh(std::vector<std::vector<OpenMesh::Vec3d>> &originModel,MyMesh& mesh);
+    static bool getChildMesh(MyMesh& sourceMesh,std::set<OpenMesh::FaceHandle>& childMeshfaceSet,MyMesh& outChildMesh);
+    static bool read(MyMesh& mesh,const std::string &filename);
+    static bool write(MyMesh& mesh,const std::string &filename);
+    static void delFace(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle> &faces);
+    static void requestStatus(MyMesh& mesh);
+    static void releaseStatus(MyMesh& mesh);
+    static bool boundaries(MyMesh& inMesh,std::vector<Boundary>& outBoundaries);
+    static bool flipEdges(MyMesh& mesh,std::set<OpenMesh::VertexHandle>& vertSet);
+    static bool  writeOutFaceSet(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& faceInBallSet,std::string wholePath);
+    static bool writeOutFaceSet(MyMesh& mesh,std::vector<OpenMesh::FaceHandle>& faceVec,std::string wholePath);
+    static bool writePoints(std::vector<QVector3D>& pointVec,const std::string &filename);
+
+    static bool getVertsToCircleDis(MyMesh& mesh,std::set<OpenMesh::VertexHandle>& originalVertInBallSet,OpenMesh::VertexHandle centerVertHandle,float ballR,OpenMesh::Vec3d moveDir,std::map<OpenMesh::VertexHandle,double> outVertToCircleDisMap);
+
+    static bool checkHasSameVert(MyMesh& mesh,std::map<OpenMesh::FaceHandle,OpenMesh::Vec3d>& faceNormalMap);
+    static bool collapseEdges(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& faceSet);
+    static bool checkFaceEdgeValid(MyMesh& mesh,OpenMesh::HalfedgeHandle hf,double lenCritical);
+    static bool collapseOneEdge(MyMesh& mesh,OpenMesh::HalfedgeHandle hf,std::set<OpenMesh::FaceHandle>& regionFaceSet,std::vector<OpenMesh::HalfedgeHandle>& newAddHalfedgeVec,std::vector<OpenMesh::FaceHandle>& newAddFaceVec);
+    static bool isCollapseOneEdgeOk(MyMesh& mesh,OpenMesh::HalfedgeHandle hf,OpenMesh::VertexHandle noMoveVert=OpenMesh::VertexHandle());
+    static bool collapseEdgesNew(MyMesh& mesh,double criticalLen,std::set<OpenMesh::FaceHandle>& faceSet);
+    static bool collapseFacesByMinArea(MyMesh& mesh,double criticalArea,std::set<OpenMesh::FaceHandle>& faceSet,OpenMesh::VertexHandle noMoveVert=OpenMesh::VertexHandle());
+    static bool collapseFacesByMinArea2(MyMesh& mesh,double criticalArea,int areaFactor,double criticalEdgeFactor,double criticalEdgeLength,std::set<OpenMesh::FaceHandle>& faceSet,OpenMesh::VertexHandle noMoveVert);
+
+    static bool collapseFacesByEgeFactor(MyMesh& mesh,double criticalEdgeFactor,std::set<OpenMesh::FaceHandle>& faceSet,OpenMesh::VertexHandle noMoveVert);
+
+    static bool getCrossPointInsideFaces(MyMesh& mesh,OpenMesh::VertexHandle centerVert,OpenMesh::Vec3d dir,std::set<OpenMesh::FaceHandle>& faceInBallSetTemp,OpenMesh::Vec3d& crossPoint,OpenMesh::FaceHandle& ouCrossface);
+    static double calFacesArea( MyMesh& mesh, std::set<OpenMesh::FaceHandle>& faces);
+
+    static bool seperatorFaces(MyMesh& mesh,std::set<OpenMesh::FaceHandle> allHoleFaceSet,std::vector<std::set<OpenMesh::FaceHandle>>& seperatorResVec);
+
+    static bool findFaceSetBoundary(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& faceSet,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec);
+
+
+private:
+    static std::pair<int,int> getEdgeVertIdPair(int firstVertId,int secondVertId);
+    static void delFaceTest(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle> &faces);
+    static bool findCollapseEdge(MyMesh& mesh,double criticalLen, std::priority_queue<EdgeLenEle, std::vector<EdgeLenEle>, EdgeLenEleCmpVec>& min_heap,EdgeLenEle& eleMinOut);
+    static bool findCollapseFaceByMinArea(MyMesh& mesh,double criticalArea, std::priority_queue<FaceAreaEle, std::vector<FaceAreaEle>, FaceAreaEleCmpVec>& min_heap, std::set<OpenMesh::FaceHandle>& regionFaceSet,FaceAreaEle& eleMinOut,OpenMesh::HalfedgeHandle& collapseEdgeOut,OpenMesh::VertexHandle noMoveVert=OpenMesh::VertexHandle());
+    static bool findCollapseFaceByEdgeFactor(MyMesh& mesh,double criticalArea, std::priority_queue<FacToEdgeFactorEle, std::vector<FacToEdgeFactorEle>, EdgeFactorEleCmpVec>& min_heap, std::set<OpenMesh::FaceHandle>& regionFaceSet,FacToEdgeFactorEle& eleMinOut,OpenMesh::HalfedgeHandle& collapseEdgeOut,OpenMesh::VertexHandle noMoveVert=OpenMesh::VertexHandle());
+    static bool findCollapseFaceByMinArea2(MyMesh& mesh,double criticalArea,int areaFactor,double criticalEdgeFactor,double criticalEdgeLength, std::priority_queue<FaceAreaEle, std::vector<FaceAreaEle>, FaceAreaEleCmpVec>& min_heap, std::set<OpenMesh::FaceHandle>& regionFaceSet,FaceAreaEle& eleMinOut,OpenMesh::HalfedgeHandle& collapseEdgeOut,OpenMesh::VertexHandle noMoveVert);
+
+
+
+
+
+
+
+};
+
+#endif // MODELMESHMANAGER_H

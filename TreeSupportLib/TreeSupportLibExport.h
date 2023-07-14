@@ -14,6 +14,46 @@
 #endif
 
 
+
+
+
+//这个后面要删除掉
+typedef struct _TreeSupportConfig
+{
+    float  _antiCollision = 0.5f; //防止材料过分曝光导致的碰撞，防碰撞处理
+    int _port = 6; //将圆周分成port段,绘制柱体时使用的
+
+    //悬垂面，最低点，线
+    float _maxFaceDegree = 60.0f; //与垂直向下方向夹角小于 _maxFaceDegree的添加支撑
+    int _neighborSearchNum = 5;  //判断局部最低点时，最多根据周围 _neighborSearchNum 领域做判断
+    float _neighborSearchArea =2; //判断局部最低点时，最多根据周围面积 _neighborSearchArea 区域做判断
+    float _minLineLength = 1;   //寻找线时，低于这个值的线条会被过滤
+    float _areaInsideDensity = 0.2; // 悬垂面支撑区域内部的支撑点采样密度，保持点之间距离 areaInsideDensity  ，这个参数可能不用对外公布
+     float _areaRoudDensity = 0.1;  // 悬垂面支撑区域边缘的支撑点采样密度，保持点之间距离 areaRoudDensity
+     float _supportAreaBoundaryOffsetDis = 1.f; //悬垂面联通区域边缘向内偏置 _supportAreaBoundaryOffsetDis距离后开始加支撑
+     float _supportLineSlantingAngle = 20.0f; // 局部最低线的倾斜角度阈值，超出这个值就不是局部最低线
+     float _supportFaceBesidelineSlantingAngle = 5.0f;//局部最低线的两侧面片相对于最低线所在相对水平面的夹角
+     float _supportFacesMinArea = 4.f; //一个悬垂面支撑区域的面积至少要达到 _supportFacesMinArea，否则被过滤
+
+     float _supportUpLinkLenght = 2.f;//上接触link的长度
+     float _supportUpLinkUpCircleR = 1.f; // 上接触的上底面半径
+     float _supportUpLinkDownCircleR = 1.5f; // 上接触的下底面半径
+
+     int _stickSearchPort = 60; // 树枝绕着垂线旋转探测，一周的探测方向等分成 _stickSearchPort个方向
+     float _stickMaxHorizontalLength = 20.f; //树枝在水平方向的长度最大值
+     float _stickMaxAngleToVertical = 45.f; // 树枝与垂直向下的方向最大的夹角，默认情况下以这个角度进行探测树枝，合并树枝时可能导致树枝与垂直向下方向夹角小于这个角度
+     float _stickGrowStepLength = 0.5f; //树枝探测向树枝方向延伸的步长
+
+     float _trunckUpCircleR = 1.5f; //树干的上底面的半径
+     float _trunckDowmCircleR = 2.f; //树干的下底面的半径
+     float _treeDowmBaseHeight = 0.5f; //底座高度
+
+
+}TreeSupportConfig;
+
+
+
+
 // 1. SupportConfigJson结构体;
 // 2. 单纯的锚点;
 // 3. 树枝骨架, 针对每棵树的不同; 并且考虑退化;

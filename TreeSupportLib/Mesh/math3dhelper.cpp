@@ -8,6 +8,10 @@ Math3DHelper::Math3DHelper()
 {
 
 }
+float Math3DHelper::angleToRadian(const float angle)
+{
+    return (angle/180.0)*3.1415926;
+}
 
 double Math3DHelper::distance(const OpenMesh::Vec3d &p)
 {
@@ -511,6 +515,50 @@ bool Math3DHelper::IsSameSide(QVector3D& p1,QVector3D& p2, QVector3D& lineStartP
         return true;
     else
         return false;
+}
+//得到 centerP 在中轴dir 方向，半径 circleR 上的周围点
+bool Math3DHelper::getRoundPointVec(OpenMesh::Vec3d centerP,OpenMesh::Vec3d dir,float circleR,int port,std::vector<OpenMesh::Vec3d>& roundPointVec)
+{
+    float decreaseAngle = 360.0f/port;
+    float angle = 0.f;
+    OpenMesh::Vec3d p;
+    for(int i=0;i<port;i++)
+    {
+        angle = decreaseAngle*i;
+        p[0] = std::cos(Math3DHelper::angleToRadian(angle))*circleR;
+        p[1] = std::sin(Math3DHelper::angleToRadian(angle))*circleR;
+        p[2] = 0;
+        roundPointVec.emplace_back(std::move(p));
+    }
+    QMatrix4x4 trans;
+    auto rotationQua = QQuaternion::rotationTo(QVector3D(0,0,1),QVector3D(dir[0],dir[1],dir[2]));
+    QMatrix4x4 transRotation;
+    transRotation.rotate(rotationQua);
+    QMatrix4x4 transMove;
+    transMove.translate(QVector3D(centerP[0],centerP[1],centerP[2]));
+    trans = transMove*transRotation;
+    QVector3D tempQp;
+    for(auto& pTemp:roundPointVec)
+    {
+        tempQp = trans*QVector3D(pTemp[0],pTemp[1],pTemp[2]);
+        pTemp[0] = tempQp[0];
+        pTemp[1] = tempQp[1];
+        pTemp[2] = tempQp[2];
+    }
+
+    return true;
+}
+bool Math3DHelper::getRoundLine(OpenMesh::Vec3d centerP1,float circleR1,OpenMesh::Vec3d centerP2,float circleR2,OpenMesh::Vec3d dir,int port,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& roundLineVec)
+{
+    std::vector<OpenMesh::Vec3d> roundPointVec1;
+    getRoundPointVec(centerP1,dir,circleR1,port, roundPointVec1);
+    std::vector<OpenMesh::Vec3d> roundPointVec2;
+    getRoundPointVec(centerP2,dir,circleR2,port, roundPointVec2);
+    for(int i=0;i<roundPointVec1.size();i++)
+    {
+        roundLineVec.emplace_back(roundPointVec1[0],roundPointVec2[0]);
+    }
+    return true;
 }
 
 bool Math3DHelper::IsPointInTriangle(OpenMesh::Vec3d& p, OpenMesh::Vec3d& a,OpenMesh::Vec3d& b,OpenMesh::Vec3d& c)

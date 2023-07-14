@@ -14,7 +14,7 @@
 #include "AutoPlaceMain.h"
 #include "Utils/CustomUtils.h"
 
-using namespace  BotRectCoverLib_ClipperLib;
+using namespace  TreeSupportLib_ClipperLib;
 constexpr int precision = 3;
 constexpr int image_width = 10240;
 constexpr int image_height = 10240;
@@ -171,26 +171,26 @@ public:
 			}
 	}
 
-    BotRectCoverLib_ClipperLib::Paths merge_boundaries(std::vector<Boundary>& boundaries)
+    TreeSupportLib_ClipperLib::Paths merge_boundaries(std::vector<Boundary>& boundaries)
 	{
-        BotRectCoverLib_ClipperLib::Paths paths;
+        TreeSupportLib_ClipperLib::Paths paths;
 		const double scale = std::pow(10, precision);
 		for (const auto& boundary : boundaries)
 		{
-            BotRectCoverLib_ClipperLib::Path path;
+            TreeSupportLib_ClipperLib::Path path;
 			for (const auto& point : boundary)
-                path.push_back(BotRectCoverLib_ClipperLib::IntPoint(static_cast<BotRectCoverLib_ClipperLib::cInt>(point[0] * scale), static_cast<BotRectCoverLib_ClipperLib::cInt>(point[1] * scale)));
+                path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(point[0] * scale), static_cast<TreeSupportLib_ClipperLib::cInt>(point[1] * scale)));
 			paths.push_back(std::move(path));
 		}
-        BotRectCoverLib_ClipperLib::SimplifyPolygons(paths, BotRectCoverLib_ClipperLib::PolyFillType::pftNonZero);
-        BotRectCoverLib_ClipperLib::CleanPolygons(paths); //????
-        BotRectCoverLib_ClipperLib::Paths lastPaths;
+        TreeSupportLib_ClipperLib::SimplifyPolygons(paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);
+        TreeSupportLib_ClipperLib::CleanPolygons(paths); //????
+        TreeSupportLib_ClipperLib::Paths lastPaths;
         for (auto& path : paths)
             if (path.size() > 2) lastPaths.push_back(path);
         return lastPaths;
 	}
 
-    BotRectCoverLib_ClipperLib::Paths process_mesh(const A_P::Model& model)
+    TreeSupportLib_ClipperLib::Paths process_mesh(const A_P::Model& model)
 	{
 		Mesh mesh;
 		//auto start = std::chrono::steady_clock::now();

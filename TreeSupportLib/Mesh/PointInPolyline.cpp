@@ -79,12 +79,12 @@ bool PointInPolyLine::checkPointInPolyline(OpenMesh::Vec3d point,std::vector<Ope
     tranPointTo2D(point, axisIndex, point2D);
     int biggerAct = 10000;
     //test
-     BotRectCoverLib_ClipperLib::Path input_path;
+     TreeSupportLib_ClipperLib::Path input_path;
      std::for_each(polyLine2D.cbegin(), polyLine2D.cend(), [&](const QVector2D &vertex) {
-         input_path.push_back(BotRectCoverLib_ClipperLib::IntPoint(static_cast<BotRectCoverLib_ClipperLib::cInt>(vertex[0]*biggerAct), static_cast<BotRectCoverLib_ClipperLib::cInt>(vertex[1]*biggerAct)));
+         input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0]*biggerAct), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1]*biggerAct)));
      });
-    BotRectCoverLib_ClipperLib::IntPoint pt(point2D[0]*biggerAct,point2D[1]*biggerAct);
-    int clipRes = BotRectCoverLib_ClipperLib::PointInPolygon(pt,input_path);
+    TreeSupportLib_ClipperLib::IntPoint pt(point2D[0]*biggerAct,point2D[1]*biggerAct);
+    int clipRes = TreeSupportLib_ClipperLib::PointInPolygon(pt,input_path);
     if(clipRes==0)
         res = false;
     else

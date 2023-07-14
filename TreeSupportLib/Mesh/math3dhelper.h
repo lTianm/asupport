@@ -21,7 +21,7 @@ class Math3DHelper
 public:
     class BoundingBox {public: QVector2D _min, _max; };
     Math3DHelper();
-
+    static float angleToRadian(const float angle);
     static double distance(const OpenMesh::Vec3d &p);
     static float distance(const OpenMesh::Vec3f &p);
     static double distance(const QVector3D &p);
@@ -128,6 +128,8 @@ public:
     static float projectedZArea(std::vector<QVector3D>& contour);
     static BoundingBox getBoundingBox(const std::vector<QVector3D>& contour);
     static double judgePolylineElipse( const std::vector<QVector3D>& polyline);
+    static bool getRoundPointVec(OpenMesh::Vec3d centerP,OpenMesh::Vec3d dir,float circleR,int port,std::vector<OpenMesh::Vec3d>& roundPointVec);
+    static bool getRoundLine(OpenMesh::Vec3d centerP1,float circleR1,OpenMesh::Vec3d centerP2,float circleR2,OpenMesh::Vec3d dir,int port,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& roundLineVec);
 
 
 

@@ -32,7 +32,17 @@ int main(int argc, char* argv[])
 {
 
     std::string rootPath = "D:\\templatePlaceModel\\";
-     std::string templateSourcePath = "E:\\zyl\\guanyu.stl";
+    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\threeHeadDragon\\threeHeadDragon.stl";
+    //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
+     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\jianShen.stl";
+      std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian_tangzhe.stl";
+    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\box_qingxie.stl";
+
+
+
+
+
      std::string sourcePath0 = "D:\\templatePlaceModel\\ZERO_Z.stl";
      std::string sourcePath1 = "D:\\templatePlaceModel\\test\\007.stl";
      std::string sourcePath2 = "D:\\templatePlaceModel\\test\\0ed56ac3-ce34-4cf2-9158-22b02b3b759a.stl";
@@ -83,6 +93,14 @@ int main(int argc, char* argv[])
 
          templateModelVec.push_back(originModelTemplate);
       }
+
+      TreeSupportLib lib;
+      TreeSupportConfig config;
+      lib.setTreeSupportConfig(config);
+      lib.initTreeSuport(partTemplate);
+      std::vector<GeomTriangle> supportTriOut;
+       lib.executeAutoSupport2(partTemplate, supportTriOut);
+
 /*
       for(int modelIndex=0;modelIndex<modelSourcePathVec.size();modelIndex++)
       {

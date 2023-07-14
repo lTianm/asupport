@@ -42,11 +42,13 @@ SOURCES += \
     Mesh/modelmeshmanager.cpp \
     Mesh/raycasterhelper.cpp \
     Mesh/trigdivmanager.cpp \
+    TreeSupportConfigIns.cpp \
     TreeSupportLibExport.cpp \
     TreeSupportLib.cpp \
     Utils/Bvh/BvhInterface.cpp \
     Utils/CustomUtils.cpp \
     Utils/Graham/Graham.cpp \
+    Utils/PointInPolygon.cpp \
     Utils/clipper.cpp \
     Utils/kdTree/KdTree.cpp \
     Utils/log/basiclogging.cpp \
@@ -72,6 +74,7 @@ HEADERS += \
     Mesh/raycasterhelper.h \
     Mesh/trigdivmanager.h \
     StructImpTreeSupportDef.h \
+    TreeSupportConfigIns.h \
     TreeSupportLibExport.h \
     TreeSupportLib.h \
     Utils/Bvh/BvhInterface.h \
@@ -107,6 +110,7 @@ HEADERS += \
     Utils/Graham/Graham.h \
     Utils/Graham/Pointbase.h \
     Utils/ModuleRegionDef.h \
+    Utils/PointInPolygon.h \
     Utils/ThreadIndices.h \
     Utils/clipper.hpp \
     Utils/homeyraft.h \

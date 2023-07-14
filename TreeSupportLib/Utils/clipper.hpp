@@ -60,7 +60,7 @@
 #include <queue>
 #include "ModuleRegionDef.h"
 
-namespace BotRectCoverLib_ClipperLib {
+namespace TreeSupportLib_ClipperLib {
 
 enum ClipType { ctIntersection, ctUnion, ctDifference, ctXor };
 enum PolyType { ptSubject, ptClip };

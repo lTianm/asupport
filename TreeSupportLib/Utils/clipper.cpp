@@ -49,7 +49,7 @@
 #include <functional>
 #include "StructImpTreeSupportDef.h"
 
-namespace BotRectCoverLib_ClipperLib {
+namespace TreeSupportLib_ClipperLib {
 
 static double const pi = 3.141592653589793238;
 static double const two_pi = pi *2;

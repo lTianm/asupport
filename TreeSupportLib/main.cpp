@@ -95,7 +95,7 @@ int main(int argc, char* argv[])
       }
 
       TreeSupportLib lib;
-      TreeSupportConfig config;
+      TreeSupportConfigMy config;
       lib.setTreeSupportConfig(config);
       lib.initTreeSuport(partTemplate);
       std::vector<GeomTriangle> supportTriOut;

@@ -18,7 +18,7 @@
 
 
 //这个后面要删除掉
-typedef struct _TreeSupportConfig
+typedef struct _TreeSupportConfigMy
 {
     float  _antiCollision = 0.5f; //防止材料过分曝光导致的碰撞，防碰撞处理
     int _port = 6; //将圆周分成port段,绘制柱体时使用的
@@ -35,22 +35,24 @@ typedef struct _TreeSupportConfig
      float _supportFaceBesidelineSlantingAngle = 5.0f;//局部最低线的两侧面片相对于最低线所在相对水平面的夹角
      float _supportFacesMinArea = 4.f; //一个悬垂面支撑区域的面积至少要达到 _supportFacesMinArea，否则被过滤
 
-     float _supportUpLinkLenght = 2.f;//上接触link的长度
-     float _supportUpLinkUpCircleR = 1.f; // 上接触的上底面半径
-     float _supportUpLinkDownCircleR = 1.5f; // 上接触的下底面半径
+     float _supportUpLinkLenght = 1.f;//上接触link的长度
+     float _supportUpLinkUpCircleR = 0.2f; // 上接触的上底面半径
+     float _supportUpLinkDownCircleR = 0.5f; // 上接触的下底面半径
 
      int _stickSearchPort = 60; // 树枝绕着垂线旋转探测，一周的探测方向等分成 _stickSearchPort个方向
      float _stickMaxHorizontalLength = 20.f; //树枝在水平方向的长度最大值
      float _stickMaxAngleToVertical = 45.f; // 树枝与垂直向下的方向最大的夹角，默认情况下以这个角度进行探测树枝，合并树枝时可能导致树枝与垂直向下方向夹角小于这个角度
      float _stickGrowStepLength = 0.5f; //树枝探测向树枝方向延伸的步长
+     float _supportStickUpCircleR = 0.3f; // 上接触的上底面半径
+     float _supportStickDownCircleR = 0.5f; // 上接触的下底面半径
 
-     float _trunckUpCircleR = 1.5f; //树干的上底面的半径
-     float _trunckDowmCircleR = 2.f; //树干的下底面的半径
+     float _trunckUpCircleR = 0.7f; //树干的上底面的半径
+     float _trunckDowmCircleR = 0.9f; //树干的下底面的半径
      float _treeDowmBaseHeight = 0.5f; //底座高度
+     float _treeDowmBaseCircleR = 0.5f; // 底座半径
 
 
-}TreeSupportConfig;
-
+}TreeSupportConfigMy;
 
 
 
@@ -310,8 +312,10 @@ enum NodeArttibute
     STICK_NODE = 1,
     JOINT_NODE = 2,
     BOTTOM_TO_GROUND_NODE = 3,
-    BOTTOM_TO_MODEL_NODE = 4
+    BOTTOM_TO_MODEL_NODE = 4,
+    LINK_NODE
 };
+
 
 typedef struct TNode_
 {
@@ -366,9 +370,9 @@ typedef struct TreeGroup_
 // ---------------------------------------------------------------------------------------------------
 struct GeomTriangles{
     std::vector<std::array<float, 3>> vertices;
-    const int                         vertcount;
+     int                         vertcount;
     std::vector<std::array<int, 3>>   faces;
-    const int                         facecount;
+     int                         facecount;
 };
 
 enum GeomTrianglesType{
@@ -394,13 +398,13 @@ typedef  std::vector<GeomTriangles>       SupportMeshList;  //输出的模型列
 enum SphereAttribute{
     Top = 1,
     Bott = 2,
-    Pivot = 3
+    Join = 3    //关节
 };
 
 struct SphereEntity{
     SphereAttribute     attribute;
     int                 nodeId;
-    GeomTriangles             mesh;
+    GeomTriangles             triGeo;
 };
 
 enum  ConeAttribute{
@@ -408,14 +412,14 @@ enum  ConeAttribute{
     DownLink = 2,
     Stick = 3,
     Trunk = 4,
-    Grond = 5,
+    Ground = 5,
     Cross = 6
 };
 
 struct ConeEntity{
     ConeAttribute    attibute;
     TNodeConnect     nodeConnect;
-    GeomTriangles          mesh;
+    GeomTriangles          triGeo;
 };
 
 struct TreeEntity{
@@ -429,7 +433,6 @@ typedef  std::vector<TreeEntity>          TreeEntityList;
 class TreeSupport_EXPORT TreeSupportLibExport
 {
 public:
-    static TreeSupportLibExport &instance();   //每个model使用一个实例;
     virtual ~TreeSupportLibExport() = 0;
     //自动支撑;
     virtual bool  setTreeGroups(const TreeGroup& treeDataIn,const SupportConfigGroup& config) = 0; //config id list

@@ -11,6 +11,7 @@
 #include <unordered_set>
 
 using namespace  TreeSupportDef;
+using namespace  AnycubicSupport;
 enum TextureIndex{
     SUPPORT_FACE_INDEX = 1,
     MAX_DEGREE_DOWN_INDEX = 2,
@@ -52,23 +53,27 @@ private:
 
 ///////////////////////////////////////采样 end
 
-class Node{
+class NodeMy{
 public:
-    Node* pre;
-    QList<Node*> childNodeList; //树枝的分叉节点
+    NodeMy* pre;
+    QList<NodeMy*> childNodeList; //树枝的分叉节点
     OpenMesh::Vec3d point;
-    OpenMesh::Vec3d normal;
+    OpenMesh::Vec3d normal; //不是每种node类型都存入normal，或者 childNodeList，pre数据 ,normal暂时设定给锚点使用
     int nodeId; //通过id 与 当前node的地址建立map映射关系。 通过node*得到QList迭代器进行删除修改操作。  这种id值需要具备自增功能。外界传入数据时需要重新修改id值，并将这个id值告诉给客户端，这个id值不用存入文件中
+    int treeId; //node所属的tree
     NodeArttibute attr;
     bool isValid; //是否还有用，没用了的内存管理中会被删除
 };
 
-class Tree{
+class TreeMy{
 public:
-    Node* stickNode; //此处进行树枝分叉
+    NodeMy* stickNode; //此处进行树枝分叉
     //关节点和底部点也需要nodeid，这样跟外界方便实现手动操控，需要补上这个数据。。。考虑关节和底部点也改成node指针形式，方便map统一管理
-    std::vector<OpenMesh::Vec3d> jointPointVec;//主干的关节点，垂直方向从上到下顺序存放
-    std::vector<OpenMesh::Vec3d> bottomPointVec; //底部接触点，可以是落地点，也可以是落在模型表面的点，甚至落地点可以支持多个
+   // std::vector<OpenMesh::Vec3d> jointPointVec;//主干的关节点，垂直方向从上到下顺序存放
+   // std::vector<OpenMesh::Vec3d> bottomPointVec; //底部接触点，可以是落地点，也可以是落在模型表面的点，甚至落地点可以支持多个
+
+    std::vector<NodeMy*> jointPointVec;  //vector中存放的点不去跟上下点建立链接关系，通过vector方便快速访问。
+    std::vector<NodeMy*> bottomPointVec;
     bool isGroundTree; //是否是落地支撑
     bool isShortTree; //短小需要退化的支撑
     bool isValid; //是否还有用，没用了的内存管理中会被删除
@@ -77,17 +82,27 @@ public:
 };
 
 
-class  TreeSupportLib :public TreeSupportLibExport
+class  TreeSupportLib :public AnycubicSupport::TreeSupportLibExport
 {
 public:
-    void setTreeSupportConfig(TreeSupportConfig config);
+    void setTreeSupportConfig(TreeSupportConfigMy config);
     void initTreeSuport( MyMesh& mesh);
 
-     bool  setTreeSupportData(std::vector<OneTreeGroup>& treeDataIn) {return true;}
-     bool getTreeSupportData(std::vector<OneTreeGroup>& treeDataOut) {return true;}
-     bool executeAutoSupport(std::vector<GeomTriangle>& supportTriOut) {return true;}
-     bool initAutoSupport(/* 补充输入参数*/) {return true;}
-     bool createOneTreeByHandle(QVector3D point,int faceIndex,std::vector<GeomTriangle>& supportTreeTriOut){ return true;};
+
+
+
+     //自动支撑;
+    bool  setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config) {return true;} //config id list
+     bool  getTreeGroups(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config)const {return true;}
+     bool  executeAutoSupport(AnycubicSupport::TreeEntityList& supportTriOut) {return true;} //id - GeomTriangles 映射表，适应手动支撑;
+     bool  setModel(const AnycubicSupport::SupportModelType &model) {return true;}
+     bool  initConfig(const TreeSupportConfig &config) {return true;}
+     bool  updateConfig(const TreeSupportConfig &config) {return true;}
+
+     //手动支撑;
+     bool addTreeByHandle(QVector3D point, int faceIndex, AnycubicSupport::TreeEntity& supportTreeTriOut)  {return true;} //id - GeomTriangles 映射表;
+     bool changeTreeByHandle()  {return true;}
+     bool delTreeByHandle() {return true;}
 
 
 
@@ -105,11 +120,13 @@ public:
 
     void boundary2DInterpolation(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<QVector2D>>& contoursOut);
 
-    bool drawTree(Tree* tree,std::vector<GeomTriangle>& treeTriVec);
+    bool drawTree(TreeMy* tree,TreeEntity& supportTreeTriOut);
+    bool drawCone(float upR,OpenMesh::Vec3d upCenter, float downR,OpenMesh::Vec3d downCenter,int port,GeomTriangles& cone);
+    bool drawTreeLine(TreeMy* tree,std::vector<QVector3D>& linePoint);
 
 
 private:
-    bool createOneTree(MyMesh& mesh,SupportTip& supportTip);
+    bool createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& tree);
     bool checkSegmentGroupCollision(std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec);
     float getAntiCollisionR(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,float antiCollision);
     bool checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir);
@@ -121,8 +138,8 @@ private:
     ////////////////生成树 start
    //QList<Node*> m_nodelis;  //存放节点链表
    //QList<Tree*> m_trunckList; //  存放树干列表
-   std::map<int,Node*> m_idToNodeMap; //通过id 快速找到对应node地址
-   std::map<int,Tree*> m_idToTrunckMap;
+   std::map<int,NodeMy*> m_idToNodeMap; //通过id 快速找到对应node地址
+   std::map<int,TreeMy*> m_idToTrunckMap;
 
    static int ms_id;
 

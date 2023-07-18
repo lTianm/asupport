@@ -3,11 +3,12 @@
 #include "TreeSupportConfigIns.h"
 #include "Utils/PointInPolygon.h"
 #include <unordered_set>
+#include <QMatrix4x4>
 
 
 float SupportTipComparator::_distance = 0.f;
 int  TreeSupportLib::ms_id = 0;;
-void TreeSupportLib::setTreeSupportConfig(TreeSupportConfig config)
+void TreeSupportLib::setTreeSupportConfig(TreeSupportConfigMy config)
 {
     TreeSupportConfigIns::treeSupportConfig = config;
 }
@@ -37,6 +38,97 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,std::vector<GeomTriangle>&
 
     }
     MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportFaceTipPoint.obj");
+
+
+
+    std::vector<QVector3D> treeLinePoint;
+    TreeMy* tree;
+    TreeEntity supportTreeTri;
+    TreeEntityList treeEntityList;
+    int cnt =0;
+    for(auto& areaTemp:supportFaceTipV)  //得到支撑的树状形态数据
+    {
+        for(auto& supportTip:areaTemp)
+        {
+            cnt++;
+          //  if(cnt>1 && cnt< 3)
+            {
+                createOneTree(mesh,supportTip,tree);
+                drawTree(tree,supportTreeTri);
+                drawTreeLine(tree, treeLinePoint);
+
+                treeEntityList.push_back(supportTreeTri);
+            }
+
+
+        }
+
+    }
+    MyMesh meshSupport;
+    QList<GeomTriangle> originModel;
+    GeomTriangle geoTri;
+    int cntCone = 0;
+    for(auto& treeTemp:treeEntityList)
+    {
+        for(auto& coneEle :treeTemp.cones)
+        {
+            QList<GeomTriangle> originConeModel;
+             MyMesh meshConeSupport;
+             cntCone ++;
+            for(auto& faceTemp: coneEle.triGeo.faces)
+            {
+                auto& vert0 = coneEle.triGeo.vertices[faceTemp[0]];
+
+                auto& vert1 = coneEle.triGeo.vertices[faceTemp[1]];
+
+                auto& vert2 =  coneEle.triGeo.vertices[faceTemp[2]];
+                geoTri.vertex[0] = {vert0[0],vert0[1],vert0[2]};
+                geoTri.vertex[1] = {vert1[0],vert1[1],vert1[2]};
+                geoTri.vertex[2] = {vert2[0],vert2[1],vert2[2]};
+                //if(cntCone !=1 && cntCone !=2 )
+                    originModel.push_back(geoTri);
+
+                originConeModel.push_back(geoTri);
+            }
+           // MeshCommonArg::triToMesh(originConeModel,meshConeSupport);
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\";
+            pathTemp += QString::number(cntCone);
+            pathTemp += ".stl";
+           // MeshCommonArg::write(meshConeSupport,pathTemp.toStdString());
+        }
+
+    }
+    MeshCommonArg::triToMesh(originModel,meshSupport);
+    MeshCommonArg::write(meshSupport,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
+
+
+    MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
+
+
+
+
+    GeomTriangles coneTest;
+    QList<GeomTriangle> originModelTest;
+    MyMesh meshConeTestmesh;
+    GeomTriangle geoTriTest;
+    drawCone(1, OpenMesh::Vec3d(4,6,10), 2,OpenMesh::Vec3d(1,5,2),10,coneTest);
+    for(auto& faceTemp: coneTest.faces)
+    {
+        auto& vert0 = coneTest.vertices[faceTemp[0]];
+
+        auto& vert1 = coneTest.vertices[faceTemp[1]];
+
+        auto& vert2 =  coneTest.vertices[faceTemp[2]];
+        geoTriTest.vertex[0] = {vert0[0],vert0[1],vert0[2]};
+        geoTriTest.vertex[1] = {vert1[0],vert1[1],vert1[2]};
+        geoTriTest.vertex[2] = {vert2[0],vert2[1],vert2[2]};
+        originModelTest.push_back(geoTriTest);
+    }
+    MeshCommonArg::triToMesh(originModelTest,meshConeTestmesh);
+    MeshCommonArg::write(meshConeTestmesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\meshConeTestMesh.stl");
+
+
+
 
 
     return true;
@@ -99,7 +191,10 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
             }
          }
          */
-        SupportTipComparator::updateDistance(2);
+       // SupportTipComparator::updateDistance(50);
+       //  SupportTipComparator::updateDistance(200);
+        //   SupportTipComparator::updateDistance(400);
+            SupportTipComparator::updateDistance(4);
          std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet;
          for(const auto& pTemp:faceSamplingPointV) //采用的是与set中元素逐个比较的方法，136528个点做比较，真正插入oneAreaTip的点是200个样子，速度还行，调试状态0.8秒完成，考虑是否有必要用点云去重方法，这个方法的弊端是支撑点间距要足够大，否则要过滤及插入oneAreaTip的点会很多，效率就会明显慢下来
          {
@@ -724,6 +819,7 @@ float TreeSupportLib::getAntiCollisionR(OpenMesh::Vec3d centerp1, float r1,OpenM
     float increaseR = antiCollision/std::sin(angleRadius);
     return increaseR;
 }
+//线段碰撞的检测
 bool TreeSupportLib::checkSegmentGroupCollision(std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec)
 {
     QVector3D original;
@@ -778,7 +874,7 @@ int TreeSupportLib::getID()
     return ms_id;
 }
 
-bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip)
+bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& tree)
 {
     OpenMesh::Vec3d upLinkDowmP = supportTip.point + TreeSupportConfigIns::treeSupportConfig._supportUpLinkLenght *supportTip.normnal;//此处当心 _supportUpLinkLenght < 1e-2,可能有bug
     OpenMesh::Vec3d upLinkUpP = supportTip.point + 1e-2*supportTip.normnal; //将顶部衔接控件的上底面轻微抬升，用于做碰撞检测，否则稍微一倾斜上底面就会碰撞到模型，这个抬升高度是可以根据接触位置的直径计算出来的
@@ -791,16 +887,16 @@ bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip)
 
     }
     //得到了可用的上接触link
-    OpenMesh::Vec3d pointOnStickMiddleAxle = upLinkDowmP + OpenMesh::Vec3d(0,0,-1);
-    std::vector<OpenMesh::Vec3d> pointOnStickVec;
-    Math3DHelper::getRoundPointVec(upLinkDowmP,OpenMesh::Vec3d(0,0,-1),1, TreeSupportConfigIns::treeSupportConfig._stickSearchPort ,pointOnStickVec);
+    OpenMesh::Vec3d pointLowerUpLink = upLinkDowmP + OpenMesh::Vec3d(0,0,-1);
+    std::vector<OpenMesh::Vec3d> pointAroundVerticalVec;
+    Math3DHelper::getRoundPointVec(pointLowerUpLink,OpenMesh::Vec3d(0,0,-1),1, TreeSupportConfigIns::treeSupportConfig._stickSearchPort ,pointAroundVerticalVec);
     float stickMaxLength =  TreeSupportConfigIns::treeSupportConfig._stickMaxHorizontalLength /(std::sin(Math3DHelper::angleToRadian(TreeSupportConfigIns::treeSupportConfig._stickMaxAngleToVertical)));
     int maxStep = std::ceil(stickMaxLength/TreeSupportConfigIns::treeSupportConfig._stickGrowStepLength);
     OpenMesh::Vec3d searchTrunckStartP;
     OpenMesh::Vec3d searchTrunckEndP;
     float stickLength = std::numeric_limits<float>::max();
     bool isFindTrunck = false;
-    for(auto& stickPoint:pointOnStickVec) // (upLinkDowmP, stickPoint) 生成一根用于探测的 stick,探测所有可能的树枝，尝试从中找到树枝最短的落地trunck的情况，若找不到则是落在模型上的支撑
+    for(auto& stickPoint:pointAroundVerticalVec) // (upLinkDowmP, stickPoint) 生成一根用于探测的 stick,探测所有可能的树枝，尝试从中找到树枝最短的落地trunck的情况，若找不到则是落在模型上的支撑
     {
         OpenMesh::Vec3d searchTrunckStartPTemp;
         OpenMesh::Vec3d searchTrunckEndPTemp;
@@ -833,7 +929,7 @@ bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip)
                 float increaseR = getAntiCollisionR(searchTrunckStartPTemp, TreeSupportConfigIns::treeSupportConfig._trunckUpCircleR, searchTrunckEndPTemp, TreeSupportConfigIns::treeSupportConfig._trunckDowmCircleR,TreeSupportConfigIns::treeSupportConfig._antiCollision);
                 Math3DHelper::getRoundLine(searchTrunckStartPTemp,TreeSupportConfigIns::treeSupportConfig._trunckUpCircleR+increaseR,searchTrunckEndPTemp,TreeSupportConfigIns::treeSupportConfig._trunckDowmCircleR+increaseR,OpenMesh::Vec3d(0,0,-1),TreeSupportConfigIns::treeSupportConfig._port,trunckRoundLineVec);
                 bool isTrunckCollision = checkSegmentGroupCollision(trunckRoundLineVec);
-                if(isTrunckCollision) //继续做延申探测
+                if(isTrunckCollision) //继续做延申探测 ，线段的柱体触碰到模型
                 {
                     continue;
                 }
@@ -859,30 +955,58 @@ bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip)
     }
     if(isFindTrunck)//生成一颗支撑树 ,一些字段的值暂时没有设置
     {
-       Node* leaf = new Node(); //暂时不考虑内存申请失败，失败则直接抛出异常即可
-       Node* link = new Node();
-       Node* stick = new Node();
-       Tree* tree = new Tree();
+       NodeMy* leaf = new NodeMy(); //暂时不考虑内存申请失败，失败则直接抛出异常即可
+       NodeMy* link = new NodeMy();
+       NodeMy* stick = new NodeMy();
+       NodeMy* jointStart = new NodeMy();
+       NodeMy* jointEnd = new NodeMy();
+       NodeMy* jointBottom = new NodeMy();
+       //TreeMy* tree = new TreeMy();
+       tree = new TreeMy();
        leaf->pre = link;
        link->pre = stick;
        stick->childNodeList.push_back(link);
        link->childNodeList.push_back(leaf);
+       link->point = upLinkDowmP;
        leaf->point = supportTip.point;
+       stick->point = searchTrunckStartP;
        leaf->normal = supportTip.normnal; //外面传入数据时，模型可能发生了旋转，需要做到数据与模型的位置关系的匹配
 
        tree->stickNode = stick;
-       tree->jointPointVec.push_back(searchTrunckStartP);
-       tree->jointPointVec.push_back(searchTrunckEndP);
-       tree->bottomPointVec.emplace_back(searchTrunckEndP[0],searchTrunckEndP[1],0);
+       jointStart->point = searchTrunckStartP;
+       jointEnd->point = searchTrunckEndP;
+       tree->jointPointVec.push_back(jointStart);
+       tree->jointPointVec.push_back(jointEnd);
+       jointBottom->point = {searchTrunckEndP[0],searchTrunckEndP[1],0};
+       tree->bottomPointVec.push_back(jointBottom);
        leaf->nodeId = getID();
        link->nodeId = getID();
        stick->nodeId = getID();
+       jointStart->nodeId = getID();
+       jointEnd->nodeId = getID();
+       jointBottom->nodeId = getID();
        tree->treeId = getID();
+
+       leaf->treeId = tree->treeId;
+       link->treeId = tree->treeId;
+       stick->treeId = tree->treeId;
+       jointStart->treeId = tree->treeId;
+       jointEnd->treeId = tree->treeId;
+       jointBottom->treeId = tree->treeId;
+
+       leaf->attr = LEAF_NODE;
+       link->attr = LINK_NODE;
+       stick->attr = STICK_NODE;
+       jointStart->attr = JOINT_NODE;
+       jointEnd->attr = JOINT_NODE;
+       jointBottom->attr = BOTTOM_TO_GROUND_NODE;
 
        m_idToNodeMap[leaf->nodeId] = leaf;
        m_idToNodeMap[link->nodeId] = link;
        m_idToNodeMap[stick->nodeId] = stick;
-       m_idToTrunckMap[tree->treeId] = tree;
+       m_idToNodeMap[jointStart->nodeId] = jointStart;
+       m_idToNodeMap[jointEnd->nodeId] = jointEnd;
+       m_idToNodeMap[jointBottom->nodeId] = jointBottom;
 
 
     }
@@ -890,12 +1014,188 @@ bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip)
     {
 
     }
+    return true;
 
 }
 
-bool TreeSupportLib::drawTree(Tree* tree,std::vector<GeomTriangle>& treeTriVec)
+bool TreeSupportLib::drawTreeLine(TreeMy* tree,std::vector<QVector3D>& linePoint)
+{
+    for(auto& botP:tree->bottomPointVec) //底部点连接到主干底端
+    {
+        Math3DHelper::getLinePoint(botP->point,tree->jointPointVec[0]->point,linePoint);
+
+    }
+    auto& upJoint = tree->jointPointVec[tree->jointPointVec.size()-1];
+    auto& downJoint = tree->jointPointVec[0];
+    Math3DHelper::getLinePoint(downJoint->point,upJoint->point,linePoint);
+
+    std::set<NodeMy*> drawNodeSet;
+    drawNodeSet.insert(tree->stickNode);
+    while(drawNodeSet.size()>0)
+    {
+        const auto& itr = drawNodeSet.begin();
+        NodeMy* curNode = *itr;
+        drawNodeSet.erase(itr);
+        if(curNode->attr != LEAF_NODE )
+        {
+            for(auto& childNode : curNode->childNodeList)
+            {
+                drawNodeSet.insert(childNode);
+                ConeAttribute coneType;
+                if(curNode->attr == STICK_NODE)
+                {
+                    Math3DHelper::getLinePoint(curNode->point,childNode->point,linePoint);
+
+
+                }
+                else if(curNode->attr == LINK_NODE)
+                {
+                     Math3DHelper::getLinePoint(curNode->point,childNode->point,linePoint);
+
+
+                }
+
+            }
+        }
+
+    }
+    return true;
+}
+
+bool TreeSupportLib::drawTree(TreeMy* tree,TreeEntity& supportTreeTriOut)
+{
+    supportTreeTriOut.treeId = tree->treeId;
+    ConeEntity coneEnt;
+    for(auto& botP:tree->bottomPointVec) //底部点连接到主干底端
+    {
+        drawCone( TreeSupportConfigIns::treeSupportConfig._trunckDowmCircleR,tree->jointPointVec[0]->point, TreeSupportConfigIns::treeSupportConfig._treeDowmBaseCircleR,botP->point,TreeSupportConfigIns::treeSupportConfig._port,coneEnt.triGeo);
+        coneEnt.nodeConnect.parentNodeId1 = botP->nodeId;
+        coneEnt.nodeConnect.childNodeId2 = tree->jointPointVec[0]->nodeId;
+        coneEnt.attibute = Ground;
+        supportTreeTriOut.cones.push_back(std::move(coneEnt));
+    }
+
+    //绘制主干
+        auto& upJoint = tree->jointPointVec[tree->jointPointVec.size()-1];
+        auto& downJoint = tree->jointPointVec[0];
+        drawCone( TreeSupportConfigIns::treeSupportConfig._trunckUpCircleR,upJoint->point, TreeSupportConfigIns::treeSupportConfig._treeDowmBaseCircleR,downJoint->point,TreeSupportConfigIns::treeSupportConfig._port,coneEnt.triGeo);
+        coneEnt.nodeConnect.parentNodeId1 = downJoint->nodeId;
+        coneEnt.nodeConnect.childNodeId2 = upJoint->nodeId;
+        coneEnt.attibute = Trunk;
+        supportTreeTriOut.cones.push_back(std::move(coneEnt));
+
+        std::set<NodeMy*> drawNodeSet;
+        drawNodeSet.insert(tree->stickNode);
+        while(drawNodeSet.size()>0)
+        {
+            const auto& itr = drawNodeSet.begin();
+            NodeMy* curNode = *itr;
+            drawNodeSet.erase(itr);
+            if(curNode->attr != LEAF_NODE )
+            {
+                for(auto& childNode : curNode->childNodeList)
+                {
+                    drawNodeSet.insert(childNode);
+                    ConeAttribute coneType;
+                    if(curNode->attr == STICK_NODE)
+                    {
+                        coneType = Stick;
+                        drawCone( TreeSupportConfigIns::treeSupportConfig._supportStickUpCircleR,childNode->point, TreeSupportConfigIns::treeSupportConfig._supportStickDownCircleR,curNode->point,TreeSupportConfigIns::treeSupportConfig._port,coneEnt.triGeo);
+
+                    }
+                    else if(curNode->attr == LINK_NODE)
+                    {
+                         coneType = UpLink;
+                        drawCone( TreeSupportConfigIns::treeSupportConfig._supportUpLinkUpCircleR,childNode->point, TreeSupportConfigIns::treeSupportConfig._supportUpLinkDownCircleR,curNode->point,TreeSupportConfigIns::treeSupportConfig._port,coneEnt.triGeo);
+
+                    }
+                    coneEnt.nodeConnect.parentNodeId1 = curNode->nodeId;
+                    coneEnt.nodeConnect.childNodeId2 = childNode->nodeId;
+                    coneEnt.attibute = coneType;
+                    supportTreeTriOut.cones.push_back(std::move(coneEnt));
+
+
+                }
+            }
+
+        }
+
+
+
+
+    return true;
+}
+bool TreeSupportLib::drawCone(float upR,OpenMesh::Vec3d upCenter, float downR,OpenMesh::Vec3d downCenter,int port,GeomTriangles& cone)
 {
 
+
+            std::vector<OpenMesh::Vec3d> downRoundPointVec;
+            std::vector<OpenMesh::Vec3d> upRoundPointVec;
+            float height = Math3DHelper::distance(upCenter,downCenter);
+            float decreaseAngle = 360.0f/port;
+            float angle = 0.f;
+            OpenMesh::Vec3d p;
+             OpenMesh::Vec3d pUp;
+            for(int i=0;i<port;i++)
+            {
+                angle = decreaseAngle*i;
+                p[0] = std::cos(Math3DHelper::angleToRadian(angle))*downR;
+                p[1] = std::sin(Math3DHelper::angleToRadian(angle))*downR;
+                p[2] = 0;
+                downRoundPointVec.emplace_back(std::move(p));
+                pUp[0] = std::cos(Math3DHelper::angleToRadian(angle))*upR;
+                pUp[1] = std::sin(Math3DHelper::angleToRadian(angle))*upR;
+                pUp[2] = height;
+                upRoundPointVec.emplace_back(std::move(pUp));
+
+            }
+
+
+            OpenMesh::Vec3d dir = upCenter - downCenter;
+            QMatrix4x4 trans;
+            auto rotationQua = QQuaternion::rotationTo(QVector3D(0,0,1),QVector3D(dir[0],dir[1],dir[2]));
+            QMatrix4x4 transRotation;
+            transRotation.rotate(rotationQua);
+            QMatrix4x4 transMove;
+            transMove.translate(QVector3D(downCenter[0],downCenter[1],downCenter[2]));
+            trans = transMove*transRotation;
+            QVector3D tempQp;
+
+            for(int i=0;i<downRoundPointVec.size();i++) //下圈点
+            {
+                OpenMesh::Vec3d& pTemp = downRoundPointVec[i];
+                tempQp = trans*QVector3D(pTemp[0],pTemp[1],pTemp[2]);
+                cone.vertices.push_back(std::array<float, 3>{(float)tempQp[0],(float)tempQp[1],(float)tempQp[2]});
+            }
+            for(int i=0;i<upRoundPointVec.size();i++) //上圈点
+            {
+                OpenMesh::Vec3d& pTemp = upRoundPointVec[i];
+                tempQp = trans*QVector3D(pTemp[0],pTemp[1],pTemp[2]);
+                cone.vertices.push_back(std::array<float, 3>{(float)tempQp[0],(float)tempQp[1],(float)tempQp[2]});
+            }
+            OpenMesh::Vec3d downCenterTemp = {0,0,0}; //下中心
+            tempQp = trans*QVector3D(downCenterTemp[0],downCenterTemp[1],downCenterTemp[2]);
+            cone.vertices.push_back(std::array<float, 3>{(float)tempQp[0],(float)tempQp[1],(float)tempQp[2]});
+            OpenMesh::Vec3d upCenterTemp = {0,0,height}; //上中心
+            tempQp = trans*QVector3D(upCenterTemp[0],upCenterTemp[1],upCenterTemp[2]);
+            cone.vertices.push_back(std::array<float, 3>{(float)tempQp[0],(float)tempQp[1],(float)tempQp[2]});
+
+
+            int downPSize = downRoundPointVec.size();
+            for(int i=0;i<upRoundPointVec.size();i++)
+            {
+                cone.faces.push_back(std::array<int, 3>{i,(i+1)%downPSize,i+downPSize}); //下，下，上
+                cone.faces.push_back(std::array<int, 3>{(i+1)%downPSize,(i+1)%downPSize+downPSize,i+downPSize}); //下，上，上
+                cone.faces.push_back(std::array<int, 3>{(i+1)%downPSize,i,downPSize*2}); //下，下，中
+                cone.faces.push_back(std::array<int, 3>{i+downPSize,(i+1)%downPSize+downPSize,1+downPSize*2}); //上，上，中
+            }
+            cone.facecount = cone.faces.size();
+            cone.vertcount = cone.vertices.size();
+
+            return true;
+
+
+    return true;
 }
 
 

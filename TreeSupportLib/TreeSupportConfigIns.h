@@ -5,6 +5,6 @@ class TreeSupportConfigIns
 private:
     TreeSupportConfigIns() {}
 public:
-    static TreeSupportConfig treeSupportConfig;
+    static TreeSupportConfigMy treeSupportConfig;
 };
 

@@ -9,6 +9,7 @@
 #include <queue>
 #include <qmath.h>
 #include "Utils/PointInPolygon.h"
+#include "TreeSupportLibExport.h"
 
 using namespace  TreeSupportDef;
 class MeshCommonArg
@@ -164,6 +165,9 @@ public:
     static void exchangeContourFromQvec2PolygonPoint(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<PointInPolygon::Point>>& contoursOutput);
     static bool checkPolyonPointInLineGroup(std::vector<std::vector<std::vector<PointInPolygon::Point>>>& classifyContoursPolygonVec,PointInPolygon::Point polygonP);
     static bool getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec);
+
+    static bool triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,MyMesh& mesh);
+    static bool GeomTriangleToGeomTrianglesPtr(QList<GeomTriangle> &originModel,std::vector<float>& vertVec,std::vector<int>& faceVec);
 
 private:
     static std::pair<int,int> getEdgeVertIdPair(int firstVertId,int secondVertId);

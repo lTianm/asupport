@@ -35,6 +35,7 @@ DEFINES += QT_DEPRECATED_WARNINGS
 
 SOURCES += \
     Delaunay/delaunaytriangulation.cpp \
+    Mesh/IO/IO.cpp \
     Mesh/PointInPolyline.cpp \
     Mesh/ProcessManager.cpp \
     Mesh/math3dhelper.cpp \
@@ -65,6 +66,7 @@ HEADERS += \
     Delaunay/include/triangle.h \
     Delaunay/include/vector2.h \
     ExtractBoundaris.h \
+    Mesh/IO/IO.h \
     Mesh/PointInPolyline.h \
     Mesh/ProcessManager.h \
     Mesh/math3dhelper.h \

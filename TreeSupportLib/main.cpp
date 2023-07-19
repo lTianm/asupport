@@ -95,11 +95,22 @@ int main(int argc, char* argv[])
       }
 
       TreeSupportLib lib;
-      TreeSupportConfigMy config;
-      lib.setTreeSupportConfig(config);
-      lib.initTreeSuport(partTemplate);
+      TreeSupportConfigMy configMy;
+      lib.setTreeSupportConfig(configMy);
+      TreeSupportConfig config;
+      lib.initConfig(config);
+
+      std::vector<float> vertVec;
+      std::vector<int> faceVec;
+      MeshCommonArg::GeomTriangleToGeomTrianglesPtr(originModelTemplate,vertVec,faceVec);
+      GeomTrianglesPtr geoTriPtr = {MAIN_MESH,std::array<float,16>{1,0,0,0, 0,1,0,0, 0,0,1,0,  0,0,0,1}, &vertVec[0], (int)vertVec.size()/3, &faceVec[0],  (int)faceVec.size()/3};
+      SupportModelType modelVec;
+      modelVec.push_back(geoTriPtr);
+      lib.setModel(modelVec);
+
+     // lib.initTreeSupport(partTemplate);
       std::vector<GeomTriangle> supportTriOut;
-       lib.executeAutoSupport2(partTemplate, supportTriOut);
+       lib.executeAutoSupport2( supportTriOut);
 
 /*
       for(int modelIndex=0;modelIndex<modelSourcePathVec.size();modelIndex++)

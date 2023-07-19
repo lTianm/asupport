@@ -4,18 +4,219 @@
 #include "Utils/PointInPolygon.h"
 #include <unordered_set>
 #include <QMatrix4x4>
+#include "Mesh/IO/IO.h"
+#include <typeinfo>
 
 
 float SupportTipComparator::_distance = 0.f;
-int  TreeSupportLib::ms_id = 0;;
+int  TreeSupportLib::ms_id = 0;
 void TreeSupportLib::setTreeSupportConfig(TreeSupportConfigMy config)
 {
     TreeSupportConfigIns::treeSupportConfig = config;
 }
-void TreeSupportLib::initTreeSuport( MyMesh& mesh)
+void TreeSupportLib::initTreeSupport( MyMesh& mesh)
 {
     m_meshBvh.build(mesh);
     MeshCommonArg::requestStatus(mesh);
+}
+bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec)
+{
+    for(auto& model:modelVec )
+    {
+        if(model.meshType == MAIN_MESH) //暂时只处理主体模型
+        {
+            MeshCommonArg::triToMesh(model,meshMain);
+
+        }
+    }
+    m_meshBvh.build(meshMain);
+    MeshCommonArg::requestStatus(meshMain);
+
+    return true;
+}
+void TreeSupportLib::clearTreeSupport()
+{
+    for(auto& ele:m_idToNodeMap)
+    {
+        delete ele.second;
+    }
+    for(auto& ele:m_idToTrunckMap)
+    {
+        delete ele.second;
+    }
+}
+//不论时恢复场景，或者空场景下进行支撑生成，都需要设置当前config
+bool  TreeSupportLib::initConfig(const TreeSupportConfig &config)
+{
+    m_configGroup.configsContainer.TrunkConfigVec.push_back(config.trunk);
+    m_configGroup.configsContainer.BrunchConfigVec.push_back(config.brunch);
+    m_configGroup.configsContainer.BarFilterConfigVec.push_back(config.barFilter);
+    m_configGroup.configsContainer.breakPointConfigVec.push_back(config.breakPoint);
+    m_configGroup.configsContainer.connectTopConfigVec.push_back(config.connectTop);
+    m_configGroup.configsContainer.ConnectBottomConfigVec.push_back(config.connectBottom);
+    m_configGroup.configsContainer.SupportParaBarConfigVec.push_back(config.supportParaBar);
+    m_configGroup.configsContainer.ConnectPlatformConfigVec.push_back(config.connectPlatform);
+    m_configGroup.configsContainer.CrossConnectionConfigVec.push_back(config.crossConnection);
+    std::map<const type_info*,int> oneConfig;
+    oneConfig[&typeid(config.trunk)] = m_configGroup.configsContainer.TrunkConfigVec.size() -1;
+    oneConfig[&typeid(config.brunch)] = m_configGroup.configsContainer.BrunchConfigVec.size() -1;
+    oneConfig[&typeid(config.barFilter)] = m_configGroup.configsContainer.BarFilterConfigVec.size() -1;
+    oneConfig[&typeid(config.breakPoint)] = m_configGroup.configsContainer.breakPointConfigVec.size() -1;
+    oneConfig[&typeid(config.connectTop)] = m_configGroup.configsContainer.connectTopConfigVec.size() -1;
+    oneConfig[&typeid(config.connectBottom)] = m_configGroup.configsContainer.ConnectBottomConfigVec.size() -1;
+    oneConfig[&typeid(config.supportParaBar)] = m_configGroup.configsContainer.SupportParaBarConfigVec.size() -1;
+    oneConfig[&typeid(config.connectPlatform)] = m_configGroup.configsContainer.ConnectPlatformConfigVec.size() -1;
+    oneConfig[&typeid(config.crossConnection)] = m_configGroup.configsContainer.CrossConnectionConfigVec.size() -1;
+    m_curConfigId = getID();
+    m_configGroup.idToConfigMap[m_curConfigId] = std::move(oneConfig);
+/* test
+    TreeSupportConfig::Trunk* childConfig = (TreeSupportConfig::Trunk*)(getChildConfig(m_curConfigId,typeid(TreeSupportConfig::Trunk)));
+    float botWidth = childConfig->botWidth;
+    float topWidth = childConfig->topWidth;
+    float maxHeight = childConfig->maxHeight;
+    */
+    return true;
+
+}
+const void* TreeSupportLib::getChildConfig(int configId,const type_info& childTypeInfo)
+{
+    if(m_configGroup.idToConfigMap.find(configId) == m_configGroup.idToConfigMap.end())
+    {
+        return NULL;
+    }
+    int publishIndex = m_configGroup.idToConfigMap[configId][&childTypeInfo];
+    if(childTypeInfo==typeid(TreeSupportConfig::BreakPoint))
+    {
+        if(publishIndex >= m_configGroup.configsContainer.breakPointConfigVec.size())
+            return NULL;
+        return (void*)& m_configGroup.configsContainer.breakPointConfigVec[publishIndex];
+    }
+    else if(childTypeInfo==typeid(TreeSupportConfig::ConnectTop))
+    {
+        if(publishIndex >= m_configGroup.configsContainer.connectTopConfigVec.size())
+            return NULL;
+        return (void*)& m_configGroup.configsContainer.connectTopConfigVec[publishIndex];
+    }
+    else if(childTypeInfo==typeid(TreeSupportConfig::ConnectBottom))
+    {
+        if(publishIndex >= m_configGroup.configsContainer.ConnectBottomConfigVec.size())
+            return NULL;
+        return (void*)& m_configGroup.configsContainer.ConnectBottomConfigVec[publishIndex];
+    }
+    else if(childTypeInfo==typeid(TreeSupportConfig::ConnectPlatform))
+    {
+        if(publishIndex >= m_configGroup.configsContainer.ConnectPlatformConfigVec.size())
+            return NULL;
+        return (void*)& m_configGroup.configsContainer.ConnectPlatformConfigVec[publishIndex];
+    }
+    else if(childTypeInfo==typeid(TreeSupportConfig::Brunch))
+    {
+        if(publishIndex >= m_configGroup.configsContainer.BrunchConfigVec.size())
+            return NULL;
+        return (void*)& m_configGroup.configsContainer.BrunchConfigVec[publishIndex];
+    }
+    else if(childTypeInfo==typeid(TreeSupportConfig::Trunk))
+    {
+        if(publishIndex >= m_configGroup.configsContainer.TrunkConfigVec.size())
+            return NULL;
+        return (void*)& m_configGroup.configsContainer.TrunkConfigVec[publishIndex];
+    }
+    else if(childTypeInfo==typeid(TreeSupportConfig::CrossConnection))
+    {
+        if(publishIndex >= m_configGroup.configsContainer.CrossConnectionConfigVec.size())
+            return NULL;
+        return (void*)& m_configGroup.configsContainer.CrossConnectionConfigVec[publishIndex];
+    }
+    else if(childTypeInfo==typeid(TreeSupportConfig::BarFilter))
+    {
+        if(publishIndex >= m_configGroup.configsContainer.BarFilterConfigVec.size())
+            return NULL;
+        return (void*)& m_configGroup.configsContainer.BarFilterConfigVec[publishIndex];
+    }
+    else if(childTypeInfo==typeid(TreeSupportConfig::SupportParaBar))
+    {
+        if(publishIndex >= m_configGroup.configsContainer.SupportParaBarConfigVec.size())
+            return NULL;
+        return (void*)& m_configGroup.configsContainer.SupportParaBarConfigVec[publishIndex];
+    }
+    return NULL;
+
+}
+//用做场景恢复，恢复时暂时认为会先把原先的数据清空
+bool TreeSupportLib::initConfigGroup(const AnycubicSupport::SupportConfigGroup& configGroupIn)
+{
+    m_configGroup.idToConfigMap.clear();
+    m_configGroup.configsContainer.breakPointConfigVec.clear();
+    m_configGroup.configsContainer.connectTopConfigVec.clear();
+    m_configGroup.configsContainer.ConnectBottomConfigVec.clear();
+    m_configGroup.configsContainer.ConnectPlatformConfigVec.clear();
+    m_configGroup.configsContainer.BrunchConfigVec.clear();
+    m_configGroup.configsContainer.TrunkConfigVec.clear();
+    m_configGroup.configsContainer.CrossConnectionConfigVec.clear();
+    m_configGroup.configsContainer.BarFilterConfigVec.clear();
+    m_configGroup.configsContainer.SupportParaBarConfigVec.clear();
+
+    m_configGroup.configsContainer = configGroupIn.configsContainer;
+    for(auto& ele:configGroupIn.idToConfigMap)
+    {
+        m_configGroup.idToConfigMap[getID()] = ele.second;  //使用自己内部的计数器ID
+
+    }
+    return true;
+}
+void TreeSupportLib::cleanTreeSupport()
+{
+    /*
+    for(auto& ele:m_idToNodeMap) //map里面存放的元素没必要清空，清空指针关联的堆资源即可
+    {
+        if(!ele.second->isValid)
+        {
+            delete ele.second;
+            ele.second = NULL;
+        }
+    }
+    for(auto& ele:m_idToTrunckMap)
+    {
+        if(!ele.second->isValid)
+        {
+            delete ele.second;
+            ele.second = NULL;
+        }
+    }
+    */
+
+    std::map<int,NodeMy*>::iterator itrDyn = m_idToNodeMap.begin();
+    while(itrDyn != m_idToNodeMap.end()) //map里面存放的元素清空，并清空指针关联的堆资源，清空map中的元素方便做异常判断处理，map中索引不到的id就是不存在的元素，不用去判断元素中的指针是否为null
+    {
+        if(!itrDyn->second->isValid)
+        {
+            delete itrDyn->second;
+            itrDyn = m_idToNodeMap.erase(itrDyn);
+        }
+        else
+        {
+            itrDyn++;
+        }
+    }
+    std::map<int,TreeMy*>::iterator itrTreeDyn = m_idToTrunckMap.begin();
+    while(itrTreeDyn != m_idToTrunckMap.end())
+    {
+        if(!itrTreeDyn->second->isValid)
+        {
+            delete itrDyn->second;
+            itrTreeDyn = m_idToTrunckMap.erase(itrTreeDyn);
+        }
+        else
+        {
+            itrTreeDyn++;
+        }
+    }
+}
+
+bool TreeSupportLib::executeAutoSupport2(std::vector<GeomTriangle>& supportTriOut)
+{
+    MyMesh& mesh = meshMain;
+    return executeAutoSupport2(mesh,supportTriOut);
 }
 
 bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,std::vector<GeomTriangle>& supportTriOut)
@@ -90,17 +291,17 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,std::vector<GeomTriangle>&
 
                 originConeModel.push_back(geoTri);
             }
-           // MeshCommonArg::triToMesh(originConeModel,meshConeSupport);
+            MeshCommonArg::triToMesh(originConeModel,meshConeSupport);
             QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\";
             pathTemp += QString::number(cntCone);
             pathTemp += ".stl";
-           // MeshCommonArg::write(meshConeSupport,pathTemp.toStdString());
+            //MeshCommonArg::write(meshConeSupport,pathTemp.toStdString());
         }
 
     }
-    MeshCommonArg::triToMesh(originModel,meshSupport);
-    MeshCommonArg::write(meshSupport,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
-
+   // MeshCommonArg::triToMesh(originModel,meshSupport);
+   // MeshCommonArg::write(meshSupport,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
+    util::saveToBinaryStl(originModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.stl");
 
     MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
 

@@ -72,8 +72,8 @@ public:
    // std::vector<OpenMesh::Vec3d> jointPointVec;//主干的关节点，垂直方向从上到下顺序存放
    // std::vector<OpenMesh::Vec3d> bottomPointVec; //底部接触点，可以是落地点，也可以是落在模型表面的点，甚至落地点可以支持多个
 
-    std::vector<NodeMy*> jointPointVec;  //vector中存放的点不去跟上下点建立链接关系，通过vector方便快速访问。
-    std::vector<NodeMy*> bottomPointVec;
+    std::vector<NodeMy*> jointPointVec;  //主干的关节点，垂直方向从上到下顺序存放, vector中存放的点不去跟上下点建立链接关系，通过vector方便快速访问。
+    std::vector<NodeMy*> bottomPointVec; //底部接触点，可以是落地点，也可以是落在模型表面的点，甚至落地点可以支持多个
     bool isGroundTree; //是否是落地支撑
     bool isShortTree; //短小需要退化的支撑
     bool isValid; //是否还有用，没用了的内存管理中会被删除
@@ -86,18 +86,22 @@ class  TreeSupportLib :public AnycubicSupport::TreeSupportLibExport
 {
 public:
     void setTreeSupportConfig(TreeSupportConfigMy config);
-    void initTreeSuport( MyMesh& mesh);
+    void initTreeSupport( MyMesh& mesh);
+    void clearTreeSupport();  //清除所有动态申请的内存
+    void cleanTreeSupport(); //清除不需要再用的动态申请的内存
+    const void* getChildConfig(int configId,const type_info& childTypeInfo);
+    bool  initConfig(const TreeSupportConfig &config);
 
 
 
 
      //自动支撑;
+    bool initConfigGroup(const AnycubicSupport::SupportConfigGroup& configGroupIn);
     bool  setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config) {return true;} //config id list
      bool  getTreeGroups(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config)const {return true;}
      bool  executeAutoSupport(AnycubicSupport::TreeEntityList& supportTriOut) {return true;} //id - GeomTriangles 映射表，适应手动支撑;
-     bool  setModel(const AnycubicSupport::SupportModelType &model) {return true;}
-     bool  initConfig(const TreeSupportConfig &config) {return true;}
-     bool  updateConfig(const TreeSupportConfig &config) {return true;}
+     bool  setModel(const AnycubicSupport::SupportModelType &model);
+     bool  updateConfig(const TreeSupportConfig &config) {  return true;}
 
      //手动支撑;
      bool addTreeByHandle(QVector3D point, int faceIndex, AnycubicSupport::TreeEntity& supportTreeTriOut)  {return true;} //id - GeomTriangles 映射表;
@@ -107,7 +111,7 @@ public:
 
 
 public:
-    bool executeAutoSupport2(MyMesh& mesh,std::vector<GeomTriangle>& supportTriOut);
+     bool executeAutoSupport2(std::vector<GeomTriangle>& supportTriOut);
 
     bool searchSupportArea( MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV,std::vector<OpenMesh::VertexHandle>& supportVertV);
     bool seperatorFaces(MyMesh& mesh,std::set<OpenMesh::FaceHandle> allFaceSet,std::set<std::vector<OpenMesh::FaceHandle>>& faceAreaSet);
@@ -126,6 +130,8 @@ public:
 
 
 private:
+    bool executeAutoSupport2(MyMesh& mesh,std::vector<GeomTriangle>& supportTriOut);
+
     bool createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& tree);
     bool checkSegmentGroupCollision(std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec);
     float getAntiCollisionR(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,float antiCollision);
@@ -141,7 +147,12 @@ private:
    std::map<int,NodeMy*> m_idToNodeMap; //通过id 快速找到对应node地址
    std::map<int,TreeMy*> m_idToTrunckMap;
 
+   AnycubicSupport::SupportConfigGroup m_configGroup;
+   int m_curConfigId;
+
    static int ms_id;
+
+   MyMesh meshMain;
 
 
 };

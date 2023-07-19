@@ -11,6 +11,7 @@
 #include <qmath.h>
 #include "Utils/clipper.hpp"
 #include "Utils/PointInPolygon.h"
+#include "TreeSupportLibExport.h"
 using namespace TreeSupportLib_ClipperLib;
 
 bool MeshCommonArg::getVertsToCircleDis(MyMesh& mesh,std::set<OpenMesh::VertexHandle>& originalVertInBallSet,OpenMesh::VertexHandle centerVertHandle,float ballR,OpenMesh::Vec3d moveDir,std::map<OpenMesh::VertexHandle,double> outVertToCircleDisMap)
@@ -275,6 +276,118 @@ bool MeshCommonArg::triToMesh(QList<GeomTriangle> &originModel,MyMesh& mesh)
         for (int i = 0; i < 3; ++i)
         {
             OpenMesh::Vec3d p(partface.vertex[i][0], partface.vertex[i][1], partface.vertex[i][2]);
+            OpenMesh::VertexHandle v;
+            if ((vMap.find(p)) == vMap.end()) {
+                v = mesh.add_vertex(p);
+                vMap[p] = v;
+            }
+            else
+            {
+                v = vMap[p];
+                /*
+                OpenMesh::Vec3d vp = mesh.point(v);
+                double d0 = std::abs(vp[0]-p[0]);
+                double d1 = std::abs(vp[1]-p[1]);
+                double d2 = std::abs(vp[2]-p[2]);
+                if(std::abs(vp[0]-p[0]) < 1e-23 && std::abs(vp[1]-p[1])<1e-23 && std::abs(vp[2]-p[2])<1e-23)
+                {
+                    v =v;
+                }
+                else
+                {
+                     v =v;
+                }
+                */
+            }
+
+            vhs.push_back(v);
+        }
+        if(vhs[0].idx()==vhs[1].idx() || vhs[0].idx()==vhs[2].idx() || vhs[2].idx()==vhs[1].idx())
+        {
+             return false;
+        }
+        OpenMesh::FaceHandle face =  mesh.add_face(vhs);
+        if(!face.is_valid())
+        {
+            /*
+             OpenMesh::Vec3d vp0 = mesh.point(vhs[0]);
+             OpenMesh::Vec3d vp1 = mesh.point(vhs[1]);
+             OpenMesh::Vec3d vp2 = mesh.point(vhs[2]);
+             double vp00 = vp0[0];
+             double vp01 = vp0[1];
+             double vp02 = vp0[2];
+             double vp10 = vp1[0];
+             double vp11 = vp1[1];
+             double vp12 = vp1[2];
+             double vp20 = vp2[0];
+             double vp21 = vp2[1];
+             double vp22 = vp2[2];
+             double vpv00 = partface.vertex[0][0];
+             double vpv01 = partface.vertex[0][1];
+             double vpv02 = partface.vertex[0][2];
+             double vpv10 = partface.vertex[1][0];
+             double vpv11 = partface.vertex[1][1];
+             double vpv12 = partface.vertex[1][2];
+             double vpv20 = partface.vertex[2][0];
+             double vpv21 = partface.vertex[2][1];
+             double vpv22 = partface.vertex[2][2];
+           // face = face;
+           */
+            face = face;
+           // return false;
+        }
+    }
+    return true;
+}
+bool MeshCommonArg::GeomTriangleToGeomTrianglesPtr(QList<GeomTriangle> &originModel,std::vector<float>& vertVec,std::vector<int>& faceVec)
+{
+    CmpVec comp;
+    std::map<OpenMesh::Vec3d, int, CmpVec> vMap;
+    for (const auto partface : originModel) // part_supportsVec 转成 part_supportsMesh
+    {
+        std::vector<int> vhs;
+        for (int i = 0; i < 3; ++i)
+        {
+            OpenMesh::Vec3d p(partface.vertex[i][0], partface.vertex[i][1], partface.vertex[i][2]);
+            int v;
+            if ((vMap.find(p)) == vMap.end()) {
+                vertVec.push_back((float)p[0]);
+                vertVec.push_back((float)p[1]);
+                vertVec.push_back((float)p[2]);
+                v = vertVec.size()/3 -1; //顶点序号
+                vMap[p] = v;
+            }
+            else
+            {
+                v = vMap[p]; //得到顶点序号
+
+            }
+
+            vhs.push_back(v);
+        }
+        if(vhs[0]==vhs[1] || vhs[0]==vhs[2] || vhs[2]==vhs[1])
+        {
+             return false;
+        }
+        faceVec.push_back(vhs[0]);
+        faceVec.push_back(vhs[1]);
+        faceVec.push_back(vhs[2]);
+
+    }
+    return true;
+}
+bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,MyMesh& mesh)
+{
+    CmpVec comp;
+    std::map<OpenMesh::Vec3d, OpenMesh::VertexHandle, CmpVec> vMap;
+    for (int faceCnt=0;faceCnt<meshTri.faceCount;faceCnt++) // part_supportsVec 转成 part_supportsMesh
+    {
+        std::vector<OpenMesh::VertexHandle> vhs;
+        for (int i = 0; i < 3; ++i)
+        {
+            int vertIndex = meshTri.facesPtr[faceCnt*3+i];
+
+            OpenMesh::Vec3d p(meshTri.vertsPtr[vertIndex*3+0], meshTri.vertsPtr[vertIndex*3+1], meshTri.vertsPtr[vertIndex*3+2]);
             OpenMesh::VertexHandle v;
             if ((vMap.find(p)) == vMap.end()) {
                 v = mesh.add_vertex(p);

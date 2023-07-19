@@ -104,7 +104,7 @@ struct  TreeSupportConfig
         float width = 0.28f;
         float startHeight = 0.1f;
         float endHeight = 0.1f;
-    };
+    } breakPoint;
 
     struct ConnectTop
     {
@@ -115,7 +115,7 @@ struct  TreeSupportConfig
         float length = 2.0f;
         ConnectTipType tipType = PERPENDICULAR;
         BreakPoint breakPoint;
-    };
+    } connectTop;
 
     struct ConnectBottom
     {
@@ -125,7 +125,7 @@ struct  TreeSupportConfig
         float ballDiameter = 0.5f;
         float length = 2.0f;
         BreakPoint breakPoint;
-    };
+    } connectBottom;
 
     struct ConnectPlatform
     {
@@ -133,21 +133,21 @@ struct  TreeSupportConfig
         float	height = 1.0;
         float	radius = 1.0;
         float	slotAngle = 90;
-    };
+    } connectPlatform;
 
     struct Connection
     {
         ConnectTop top;
         ConnectBottom bottom;
         ConnectPlatform platform;
-    };
+    } connection;
 
     struct Brunch
     {
         int maxBrunchNum = 1;
         float topWidth = 1.2;
         float botWidth = 1.2;
-    };
+    } brunch;
 
     struct Trunk
     {
@@ -156,14 +156,14 @@ struct  TreeSupportConfig
         float maxHeight = 5;
         int heightType = 0;
         float maxBranchAngle = 45;
-    };
+    } trunk;
 
     struct Bar
     {
         int polygonEdgeNumber = 6;
         Brunch brunch;
         Trunk trunk;
-    };
+    } bar;
 
     struct CrossConnection
     {
@@ -174,7 +174,7 @@ struct  TreeSupportConfig
         float width = 0.3f;
         float angle = 45.0f;
         float interval = 5.0f;
-    };
+    } crossConnection;
 
     struct BarFilter
     {
@@ -183,7 +183,7 @@ struct  TreeSupportConfig
         bool scaleSupportOnMesh = true;
         float scaleSupportOnMeshMaxLength = 3.0;
         float scale = 0.3;
-    };
+    } barFilter;
 
     struct StructureBar
     {
@@ -192,7 +192,7 @@ struct  TreeSupportConfig
         CrossConnection cross;
         LocateOnUpperSurfaceType locateSurfaceType = ALLOWLOCATE;
         BarFilter filter;
-    };
+    } structureBar;
 
     struct SupportParaBar
     {
@@ -207,7 +207,7 @@ struct  TreeSupportConfig
         float reinforceHeight = 2.0f;
 
         StructureBar structure;
-    };
+    } supportParaBar;
 //--------------VoxApiSupportParaBase ----------------------------------
     enum BasePlateType
     {
@@ -229,13 +229,14 @@ struct  TreeSupportConfig
         float holeInterval = 3.0f;
         int holeEdgeNum = 6;
         float projectHeight = 1;
-    };
+    } supportParaBase;
 };
+
 
 //----------- 以下为节约内存， 通过 idToConfigMap 索引还原一份 TreeSupportConfig 整体配置;
 typedef struct SubConfigContainer_
 {
-    std::vector<TreeSupportConfig::BreakPoint> breakPointConfigVec;   //0
+    std::vector<TreeSupportConfig::BreakPoint> breakPointConfigVec;
     std::vector<TreeSupportConfig::ConnectTop> connectTopConfigVec;
     std::vector<TreeSupportConfig::ConnectBottom> ConnectBottomConfigVec;
     std::vector<TreeSupportConfig::ConnectPlatform> ConnectPlatformConfigVec;
@@ -243,13 +244,13 @@ typedef struct SubConfigContainer_
     std::vector<TreeSupportConfig::Trunk> TrunkConfigVec;
     std::vector<TreeSupportConfig::CrossConnection> CrossConnectionConfigVec;
     std::vector<TreeSupportConfig::BarFilter> BarFilterConfigVec;
-    std::vector<TreeSupportConfig::SupportParaBar> SupportParaBarConfigVec;  //8 序号
+    std::vector<TreeSupportConfig::SupportParaBar> SupportParaBarConfigVec;
 }SubConfigContainer;
 
 typedef struct SupportConfigGroup_    //TODO: Typeid ==> std::map<int, int>
 {
-    std::map<int, std::map<int,int>>  idToConfigMap;    // 一种condfig: std::map<int,int> ,某个局部config类型 采用 某个序号版本状态的局部congfig,   std::map<config索引,一种config >
-    SubConfigContainer                configs;
+    std::map<int, std::map<const type_info*,int>>  idToConfigMap;    // 一种condfig: std::map<const type_info*,int> ,const type_info* 是childConfig的类，例如“” 某个局部config类型 采用 某个序号版本状态的局部congfig,   std::map<config索引,一种config >
+    SubConfigContainer                configsContainer;
 }SupportConfigGroup;
 //如何使用反射机制，直接序号映射到不同类型的对象
 //--------------------------------------------------------------------------------------
@@ -384,9 +385,9 @@ enum GeomTrianglesType{
 struct GeomTrianglesPtr{
     const GeomTrianglesType          meshType;
     const std::array<float,16> meshMatrix; //暂时定义逐行读取
-    const float *     vertsPtr;
+    const float *     vertsPtr;  //三个数据作为一个点
     const int         vertsCount;
-    const int  *      facesPtr;
+    const int  *      facesPtr; //三个数据作为一个面片,三个数据是三个顶点，顶点在 vertsPtr 中的第几个序号顶点
     const int         faceCount;
 };
 

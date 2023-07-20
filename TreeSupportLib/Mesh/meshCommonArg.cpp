@@ -376,7 +376,39 @@ bool MeshCommonArg::GeomTriangleToGeomTrianglesPtr(QList<GeomTriangle> &originMo
     }
     return true;
 }
-bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,MyMesh& mesh)
+bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,MyMesh& mesh,std::map<int,int>& triIndexToFaceIDMap)
+{
+    std::vector<OpenMesh::VertexHandle> vhVec;
+    for(int vertIndex=0;vertIndex<meshTri.vertsCount;vertIndex++)
+    {
+        OpenMesh::Vec3d p(meshTri.vertsPtr[vertIndex*3+0], meshTri.vertsPtr[vertIndex*3+1], meshTri.vertsPtr[vertIndex*3+2]);
+        OpenMesh::VertexHandle v = mesh.add_vertex(p);
+        vhVec.push_back(v);
+
+    }
+    int vertIndex = -1;
+    for (int faceCnt=0;faceCnt<meshTri.faceCount;faceCnt++) // part_supportsVec 转成 part_supportsMesh
+    {
+        std::vector<OpenMesh::VertexHandle> vhs;
+        for (int i = 0; i < 3; ++i)
+        {
+            vertIndex = meshTri.facesPtr[faceCnt*3+i];
+            vhs.push_back(vhVec[vertIndex]);
+        }
+        OpenMesh::FaceHandle face =  mesh.add_face(vhs);
+        if(!face.is_valid())
+        {
+
+        }
+        else
+        {
+            triIndexToFaceIDMap[faceCnt] = face.idx();
+        }
+    }
+    return true;
+}
+/*
+bool MeshCommonArg::triToMesh_old(const AnycubicSupport::GeomTrianglesPtr& meshTri,MyMesh& mesh,std::map<int,int>& triIndexToFaceIDMap)
 {
     CmpVec comp;
     std::map<OpenMesh::Vec3d, OpenMesh::VertexHandle, CmpVec> vMap;
@@ -396,20 +428,7 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,M
             else
             {
                 v = vMap[p];
-                /*
-                OpenMesh::Vec3d vp = mesh.point(v);
-                double d0 = std::abs(vp[0]-p[0]);
-                double d1 = std::abs(vp[1]-p[1]);
-                double d2 = std::abs(vp[2]-p[2]);
-                if(std::abs(vp[0]-p[0]) < 1e-23 && std::abs(vp[1]-p[1])<1e-23 && std::abs(vp[2]-p[2])<1e-23)
-                {
-                    v =v;
-                }
-                else
-                {
-                     v =v;
-                }
-                */
+
             }
 
             vhs.push_back(v);
@@ -421,36 +440,16 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,M
         OpenMesh::FaceHandle face =  mesh.add_face(vhs);
         if(!face.is_valid())
         {
-            /*
-             OpenMesh::Vec3d vp0 = mesh.point(vhs[0]);
-             OpenMesh::Vec3d vp1 = mesh.point(vhs[1]);
-             OpenMesh::Vec3d vp2 = mesh.point(vhs[2]);
-             double vp00 = vp0[0];
-             double vp01 = vp0[1];
-             double vp02 = vp0[2];
-             double vp10 = vp1[0];
-             double vp11 = vp1[1];
-             double vp12 = vp1[2];
-             double vp20 = vp2[0];
-             double vp21 = vp2[1];
-             double vp22 = vp2[2];
-             double vpv00 = partface.vertex[0][0];
-             double vpv01 = partface.vertex[0][1];
-             double vpv02 = partface.vertex[0][2];
-             double vpv10 = partface.vertex[1][0];
-             double vpv11 = partface.vertex[1][1];
-             double vpv12 = partface.vertex[1][2];
-             double vpv20 = partface.vertex[2][0];
-             double vpv21 = partface.vertex[2][1];
-             double vpv22 = partface.vertex[2][2];
-           // face = face;
-           */
-            face = face;
-           // return false;
+
+        }
+        else
+        {
+            triIndexToFaceIDMap[faceCnt] = face.idx();
         }
     }
     return true;
 }
+*/
 bool MeshCommonArg::getChildMesh(MyMesh& sourceMesh,std::set<OpenMesh::FaceHandle>& childMeshfaceSet,MyMesh& outChildMesh)
 {
     QList<GeomTriangle> originModel;

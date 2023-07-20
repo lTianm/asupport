@@ -65,6 +65,7 @@ public:
     bool isValid; //是否还有用，没用了的内存管理中会被删除
 };
 
+//主干的最上方关节点不加入 jointPointVec，而是作为 stickNode，从这个最上方关节点开始分叉树枝。这样调整是为了减少数据冗余
 class TreeMy{
 public:
     NodeMy* stickNode; //此处进行树枝分叉
@@ -72,39 +73,51 @@ public:
    // std::vector<OpenMesh::Vec3d> jointPointVec;//主干的关节点，垂直方向从上到下顺序存放
    // std::vector<OpenMesh::Vec3d> bottomPointVec; //底部接触点，可以是落地点，也可以是落在模型表面的点，甚至落地点可以支持多个
 
-    std::vector<NodeMy*> jointPointVec;  //主干的关节点，垂直方向从上到下顺序存放, vector中存放的点不去跟上下点建立链接关系，通过vector方便快速访问。
+    std::vector<NodeMy*> jointPointVec;  //主干的关节点，垂直方向从 下到上 顺序存放, 主干最上方的关节点是 stickNode
     std::vector<NodeMy*> bottomPointVec; //底部接触点，可以是落地点，也可以是落在模型表面的点，甚至落地点可以支持多个
     bool isGroundTree; //是否是落地支撑
-    bool isShortTree; //短小需要退化的支撑
+    TreeAttribute treeAttr; //短小需要退化的支撑,等等各种树的属性
     bool isValid; //是否还有用，没用了的内存管理中会被删除
     int treeId;
+    int configId;// 暂时定义一颗树中的节点全部采用相同配置，后期手动支撑发生配置变更，手动生成的支撑会吸附在原有的树中，那么这种情况的配置该如何应对？？？？
 
+};
+
+class CrossBarMy
+{
+public:
+    int        id;
+    int        startTreeId;
+    int        endTreeId;
+    QVector3D  startPoint;
+    QVector3D  endPoint;
+    int        configId;
+    bool       isValid;
 };
 
 
 class  TreeSupportLib :public AnycubicSupport::TreeSupportLibExport
 {
 public:
+
     void setTreeSupportConfig(TreeSupportConfigMy config);
     void initTreeSupport( MyMesh& mesh);
     void clearTreeSupport();  //清除所有动态申请的内存
     void cleanTreeSupport(); //清除不需要再用的动态申请的内存
-    const void* getChildConfig(int configId,const type_info& childTypeInfo);
-    bool  initConfig(const TreeSupportConfig &config);
 
-
-
+     bool initConfig(const TreeSupportConfig &config);
+     bool initConfigGroup(const AnycubicSupport::SupportConfigGroup& configGroupIn,std::map<int,int>& oldToNewIDMap);
+     TreeSupportConfigMy getTreeSupportConfig();
 
      //自动支撑;
-    bool initConfigGroup(const AnycubicSupport::SupportConfigGroup& configGroupIn);
-    bool  setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config) {return true;} //config id list
-     bool  getTreeGroups(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config)const {return true;}
+    bool  setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config); //config id list
+     bool  getTreeGroups(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config)const ;
      bool  executeAutoSupport(AnycubicSupport::TreeEntityList& supportTriOut) {return true;} //id - GeomTriangles 映射表，适应手动支撑;
      bool  setModel(const AnycubicSupport::SupportModelType &model);
      bool  updateConfig(const TreeSupportConfig &config) {  return true;}
 
      //手动支撑;
-     bool addTreeByHandle(QVector3D point, int faceIndex, AnycubicSupport::TreeEntity& supportTreeTriOut)  {return true;} //id - GeomTriangles 映射表;
+     bool addTreeByHandle(QVector3D point, int faceIndex, GeomTrianglesType meshType, TreeEntity& supportTreeTriOut); //id - GeomTriangles 映射表;
      bool changeTreeByHandle()  {return true;}
      bool delTreeByHandle() {return true;}
 
@@ -145,14 +158,18 @@ private:
    //QList<Node*> m_nodelis;  //存放节点链表
    //QList<Tree*> m_trunckList; //  存放树干列表
    std::map<int,NodeMy*> m_idToNodeMap; //通过id 快速找到对应node地址
-   std::map<int,TreeMy*> m_idToTrunckMap;
+   std::map<int,TreeMy*> m_idToTreeMap;
+   std::map<int,CrossBarMy*> m_idToCrossBarMap;
 
-   AnycubicSupport::SupportConfigGroup m_configGroup;
-   int m_curConfigId;
 
+   //因为客户端会在同一个场景下导入多个模型，需要对多个模型交替操作，做数据序列化时也可能一步操作序列化同一场景下的多个模型，所以ID 不能混淆，所以要用静态变量，但程序一直使用情况下，
+   //比如切换场景后需要把之前的支撑数据清空，以免静态数据影响到下一次场景做支撑，所以需要提供清空场景中的静态数据，堆资源的接口
    static int ms_id;
 
-   MyMesh meshMain;
+
+   std::map<GeomTrianglesType,MyMesh> m_meshMap;
+
+   std::map<GeomTrianglesType, std::map<int,int>> m_triIndexToFaceIDMapS;
 
 
 };

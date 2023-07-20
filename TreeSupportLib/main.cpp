@@ -96,7 +96,12 @@ int main(int argc, char* argv[])
 
       TreeSupportLib lib;
       TreeSupportConfigMy configMy;
-      lib.setTreeSupportConfig(configMy);
+      //lib.setTreeSupportConfig(configMy);
+      TreeSupportConfigMy configTest = lib.getTreeSupportConfig();
+
+
+
+
       TreeSupportConfig config;
       lib.initConfig(config);
 
@@ -111,6 +116,14 @@ int main(int argc, char* argv[])
      // lib.initTreeSupport(partTemplate);
       std::vector<GeomTriangle> supportTriOut;
        lib.executeAutoSupport2( supportTriOut);
+
+        AnycubicSupport::TreeGroup treeDataOut;
+        AnycubicSupport::SupportConfigGroup configGroup;
+       lib.getTreeGroups(treeDataOut,configGroup);
+
+       lib.setTreeGroups(treeDataOut,configGroup);
+
+       config = config;
 
 /*
       for(int modelIndex=0;modelIndex<modelSourcePathVec.size();modelIndex++)

@@ -310,11 +310,13 @@ using BottAnchorPoint = AnchorPoint;
 enum NodeArttibute
 {
     LEAF_NODE = 0,  // 支撑点（叶子），树枝点，主干关节点，落地点，落于模型表面的点
-    STICK_NODE = 1,
-    JOINT_NODE = 2,
-    BOTTOM_TO_GROUND_NODE = 3,
-    BOTTOM_TO_MODEL_NODE = 4,
-    LINK_NODE
+    LINK_NODE = 1,
+    STICK_NODE = 2, //节点的属性判断标准从下往上判断，bottomNode（落地与落模型）-->jointDownNode（主干的下方点，该点连接bottom点）-->jointUpNode(主干的上方点，该点不定义为树枝点)-->stickNode（树枝多层分叉时会出现这个性质的node,两层则直接jointUpNode连接到LinkNode） --->LinkNode（link的下方点）--->leafNode（支撑点位置）
+    JOINT_UP_NODE = 3,
+    JOINT_DOWN_NODE = 4,
+    BOTTOM_TO_GROUND_NODE = 5,
+    BOTTOM_TO_MODEL_NODE = 6
+
 };
 
 
@@ -323,6 +325,7 @@ typedef struct TNode_
     NodeArttibute attribute;
     int           id;
     QVector3D     point;
+    //int           configId;   //同一颗树上的节点可能因为之前合并走到一起，它们的配置可能不一样,但这种情况可以先不考虑，不同配置的树默认为不能合并，这样更符合需求，绘制过程也免去大量的搜索config对象耽误的时间
 } TNode;
 
 typedef struct TNodeConnect_
@@ -343,7 +346,7 @@ typedef struct Tree_
     std::map<int,TNode>         nodeMap;
     std::vector<TNodeConnect>   connects;
     TreeAttribute               treeAttribute;
-    int                         configId;
+    int                         configId;  //默认一个树上的所有绘制来自同一个config版本
 }Tree;
 
 typedef struct CrossBar
@@ -409,7 +412,7 @@ struct SphereEntity{
 };
 
 enum  ConeAttribute{
-    UpLink = 1,
+    UpLink = 1, //这是对一根连接杆的属性，区别于节点属性
     DownLink = 2,
     Stick = 3,
     Trunk = 4,
@@ -441,10 +444,10 @@ public:
     virtual bool  executeAutoSupport(TreeEntityList& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
     virtual bool  setModel(const SupportModelType &model) = 0;
     virtual bool  initConfig(const TreeSupportConfig &config) = 0;
-    virtual bool  updateConfig(const TreeSupportConfig &config) = 0;
+    virtual bool  updateConfig(const TreeSupportConfig &config) = 0; //可以通过传入childconfig 的类型 typeInfo的指针来告诉内部修改哪组配置，免去算法内部的一个个值的比较，客户端通过界面操作知道配置值发生的变更
 
     //手动支撑;
-    virtual bool addTreeByHandle(QVector3D point, int faceIndex, TreeEntity& supportTreeTriOut) = 0; //id - GeomTriangles 映射表;
+    virtual bool addTreeByHandle(QVector3D point, int faceIndex, GeomTrianglesType meshType, TreeEntity& supportTreeTriOut) = 0; //id - GeomTriangles 映射表;  因为同一个操作对象中有主体，内壳，刻字标签，三份数据在TreeSupportLib需要靠 meshType区分
     virtual bool changeTreeByHandle() = 0;
     virtual bool delTreeByHandle() = 0;
 

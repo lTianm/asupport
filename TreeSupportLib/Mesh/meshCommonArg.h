@@ -166,7 +166,7 @@ public:
     static bool checkPolyonPointInLineGroup(std::vector<std::vector<std::vector<PointInPolygon::Point>>>& classifyContoursPolygonVec,PointInPolygon::Point polygonP);
     static bool getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec);
 
-    static bool triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,MyMesh& mesh);
+    static bool triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,MyMesh& mesh,std::map<int,int>& triIndexToFaceIDMap);
     static bool GeomTriangleToGeomTrianglesPtr(QList<GeomTriangle> &originModel,std::vector<float>& vertVec,std::vector<int>& faceVec);
 
 private:

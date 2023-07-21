@@ -1,0 +1,2465 @@
+
+#include "meshCommonArg.h"
+#include "meshDef.h"
+#include <unordered_set>
+#include "StructImpTreeSupportDef.h"
+#include <QList>
+#include <queue>
+#define _USE_MATH_DEFINES
+#include <math.h>
+#include "Mesh/raycasterhelper.h"
+#include <qmath.h>
+#include "Utils/clipper.hpp"
+#include "Utils/PointInPolygon.h"
+#include "TreeSupportLibExport.h"
+using namespace TreeSupportLib_ClipperLib;
+
+bool MeshCommonArg::getVertsToCircleDis(MyMesh& mesh,std::set<OpenMesh::VertexHandle>& originalVertInBallSet,OpenMesh::VertexHandle centerVertHandle,float ballR,OpenMesh::Vec3d moveDir,std::map<OpenMesh::VertexHandle,double> outVertToCircleDisMap)
+{
+    OpenMesh::Vec3d centerP = mesh.point(centerVertHandle);
+    float maxDotValue = std::numeric_limits<float>::min();
+    OpenMesh::VertexHandle topVert;
+    OpenMesh::VertexHandle botVert;
+    float minDotValue = std::numeric_limits<float>::max();
+    //std::map<OpenMesh::VertexHandle,double> vertToCircleDisMap;
+    for(auto& vert:originalVertInBallSet) //所有点到球面的底部的交点距离
+    {
+         OpenMesh::Vec3d p = mesh.point(vert);
+         float dotValue = Math3DHelper::dotProduct( (p-centerP),moveDir);
+         if(dotValue >0)
+         {
+             OpenMesh::Vec3d crossP;
+             bool res = Math3DHelper::getCrossPointFromCrayToCircle(centerP,(double)ballR,p,moveDir,crossP);
+             if(res)
+             {
+                 double h = Math3DHelper::distance(p,crossP);
+                 outVertToCircleDisMap[vert] = h;
+             }
+
+         }
+         if(dotValue>maxDotValue)
+         {
+             maxDotValue = dotValue;
+             topVert = vert;
+         }
+         if(dotValue<minDotValue)
+         {
+             minDotValue = dotValue;
+             botVert = vert;
+         }
+    }
+    return true;
+}
+bool MeshCommonArg::writePoints(std::vector<QVector3D>& pointVec,const std::string &filename)
+{
+    MyMesh mesh;
+    for(auto pQ:pointVec)
+    {
+        OpenMesh::Vec3d p(pQ[0],pQ[1],pQ[2]);
+        mesh.add_vertex(p);
+
+    }
+     MeshCommonArg::write(mesh,filename);
+     return true;
+
+}
+bool MeshCommonArg::writeOutFaceSet(MyMesh& mesh,std::vector<OpenMesh::FaceHandle>& faceVec,std::string wholePath)
+{
+   // return true;
+    std::set<OpenMesh::FaceHandle> faceSet;
+    for(auto& face:faceVec)
+    {
+        faceSet.insert(face);
+    }
+    return writeOutFaceSet(mesh,faceSet,wholePath);
+}
+
+bool MeshCommonArg::writeOutFaceSet(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& faceInBallSet,std::string wholePath)
+{
+   // return true;
+    QList<GeomTriangle>  geolist;
+    for(auto& face:faceInBallSet) // faceInBallSet中的面片转化为 regionMesh 输出
+    {
+        GeomTriangle geo;
+        int i=0;
+        for(const auto& vert:mesh.fv_range(face))
+        {
+            OpenMesh::Vec3d p = mesh.point(vert);
+            geo.vertex[i].setX(p[0]);
+            geo.vertex[i].setY(p[1]);
+            geo.vertex[i].setZ(p[2]);
+            i++;
+        }
+        geolist.push_back(std::move(geo));
+    }
+    MyMesh meshTemp;
+    MeshCommonArg::triToMesh(geolist,meshTemp);
+    MeshCommonArg::write(meshTemp,wholePath);
+    return true;
+}
+
+
+
+bool MeshCommonArg::getCrossPointInsideFaces(MyMesh& mesh,OpenMesh::VertexHandle centerVert,OpenMesh::Vec3d dir,std::set<OpenMesh::FaceHandle>& faceInBallSetTemp,OpenMesh::Vec3d& crossPoint,OpenMesh::FaceHandle& outCrossface)
+{
+    OpenMesh::Vec3d centerPoint = mesh.point(centerVert);
+    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::FaceHandle>> crossPointVec;
+    std::vector<OpenMesh::Vec3d> vertPvec;
+    for(auto& face:faceInBallSetTemp)
+    {
+        if(!face.is_valid())
+            continue;
+        OpenMesh::Vec3d  pFirstCrossPoint;
+        vertPvec.clear();
+        for(const auto& vert:mesh.fv_range(face))
+        {
+            OpenMesh::Vec3d vertP = mesh.point(vert);
+            vertPvec.push_back(std::move(vertP));
+        }
+        FaceExp faceExp;
+        OpenMesh::Vec3d fNor = mesh.calc_face_normal(face);
+        RayCasterHelper::instance().getFaceExp(fNor,vertPvec[0], faceExp);
+        RayCasterHelper::instance().getCrossPointOnFace(faceExp, dir, centerPoint, pFirstCrossPoint);
+        bool isInside = Math3DHelper::IsPointInTriangle(pFirstCrossPoint,vertPvec[0],vertPvec[1],vertPvec[2]);
+        if(isInside)
+        {
+            crossPointVec.emplace_back(pFirstCrossPoint,face);
+        }
+
+    }
+    float lenMax = -1.f;
+    OpenMesh::Vec3d centerPointFarest;
+    OpenMesh::FaceHandle farestFace;
+    bool isGetFarest = false;
+    for(auto& p:crossPointVec)
+    {
+        OpenMesh::Vec3d crossMoveP = p.first-centerPoint;
+        double len = crossMoveP.length();
+        if(len>lenMax && len > 1e-4 && Math3DHelper::dotProduct(crossMoveP,dir) >0)
+        {
+            lenMax = len;
+            centerPointFarest = p.first;
+            farestFace = p.second;
+            isGetFarest = true;
+        }
+    }
+    if(isGetFarest)
+    {
+        crossPoint = centerPointFarest;
+        outCrossface = farestFace;
+        if(!outCrossface.is_valid())
+        {
+            outCrossface = outCrossface;
+        }
+        if((crossPoint-centerPoint).length()<1e-6) //到对岸的交点就自身
+        {
+            return false;
+        }
+    }
+    else
+    {
+        return false;
+    }
+    return true;
+}
+
+bool MeshCommonArg::searchRegionFaceVertByVert(MyMesh& mesh, OpenMesh::VertexHandle vert,int regionNum,std::unordered_set<OpenMesh::FaceHandle>& allRegionFaceSetOut,std::unordered_set<OpenMesh::VertexHandle>& allRegionVertSetOut,std::vector<std::unordered_set<OpenMesh::VertexHandle>>& regionVertVec)
+{
+    //std::unordered_set<OpenMesh::FaceHandle> allRegionFaceSetOut;
+    //std::unordered_set<OpenMesh::VertexHandle> allRegionVertSetOut;
+
+   // std::vector<std::unordered_set<OpenMesh::VertexHandle>> regionVertVec;
+    std::unordered_set<OpenMesh::VertexHandle> curRegionBorderVertSet;
+    allRegionVertSetOut.insert(vert);
+    curRegionBorderVertSet.insert(vert);
+    for(int i=0;i<regionNum;++i)
+    {
+       // std::unordered_set<OpenMesh::FaceHandle> oneRegionFaceSet;
+       // std::unordered_set<OpenMesh::VertexHandle> oneRegionVertSet;
+        std::unordered_set<OpenMesh::VertexHandle> nextRegionBorderVertSet;
+
+        while(curRegionBorderVertSet.size() >0)
+        {
+
+            OpenMesh::VertexHandle vertCur = *curRegionBorderVertSet.begin();
+            for(auto face:mesh.vf_range(vertCur))
+            {
+                auto findItr = allRegionFaceSetOut.find(face);
+                if(findItr==allRegionFaceSetOut.end())
+                {
+                    allRegionFaceSetOut.insert(face);
+                    //oneRegionFaceSet.insert(face);
+                    for(auto faceVert:mesh.fv_range(face))
+                    {
+                        if(faceVert == vertCur)
+                            continue;
+                        if(allRegionVertSetOut.find(faceVert) == allRegionVertSetOut.end())
+                        {
+                            allRegionVertSetOut.insert(faceVert);
+                            nextRegionBorderVertSet.insert(faceVert);
+                            //oneRegionVertSet.insert(faceVert);
+                        }
+                    }
+                }
+            }
+            curRegionBorderVertSet.erase(curRegionBorderVertSet.begin());
+        }
+        //更新 regionBorderVertSet
+        curRegionBorderVertSet = nextRegionBorderVertSet;
+        regionVertVec.push_back(std::move(nextRegionBorderVertSet));
+    }
+    return true;
+}
+bool MeshCommonArg::meshToTri(MyMesh& mesh,QList<GeomTriangle> &originModelOut)
+{
+    std::mutex mutex;
+#pragma omp parallel for
+    for (const auto &face : mesh.faces()) //partMesh 转成 partVec
+    {
+        std::vector<OpenMesh::VertexHandle> top_vhs;
+        std::vector<OpenMesh::VertexHandle> bot_vhs;
+        const auto face_normal = mesh.calc_normal(face);
+        GeomTriangle temp;
+        temp.normal[0] = face_normal[0];
+        temp.normal[1] = face_normal[1];
+        temp.normal[2] = face_normal[2];
+        int count = 0;
+
+        for (const auto &vertex : face.vertices()) //zyl 取一个面上的三个顶点，前后移动 half_thickness * face_normal
+        {
+
+            const auto &point = mesh.point(vertex);
+            temp.vertex[count][0] = point[0];
+            temp.vertex[count][1] = point[1];
+            temp.vertex[count][2] = point[2];//-minZ;// -minZ + 20; //
+            //temp.vertexs[count][2] = point[2];
+            ++count;
+
+        }
+        std::lock_guard<std::mutex> locker(mutex);
+        originModelOut.push_back(std::move(temp));
+    }
+
+    return true;
+}
+bool MeshCommonArg::triToMesh(std::vector<std::vector<OpenMesh::Vec3d>> &originModel,MyMesh& mesh)
+{
+    QList<GeomTriangle> originModelList;
+    for(auto& face: originModel)
+    {
+        OpenMesh::Vec3d face_normal = Math3DHelper::getNormal(face[0],face[1],face[2]);
+        GeomTriangle temp;
+        temp.normal[0] = face_normal[0];
+        temp.normal[1] = face_normal[1];
+        temp.normal[2] = face_normal[2];
+        int count = 0;
+
+        for (const auto &point : face) //zyl 取一个面上的三个顶点，前后移动 half_thickness * face_normal
+        {
+            temp.vertex[count][0] = point[0];
+            temp.vertex[count][1] = point[1];
+            temp.vertex[count][2] = point[2];
+            ++count;
+
+        }
+        originModelList.push_back(std::move(temp));
+    }
+    return triToMesh(originModelList, mesh);
+}
+bool MeshCommonArg::triToMesh(QList<GeomTriangle> &originModel,MyMesh& mesh)
+{
+    CmpVec comp;
+    std::map<OpenMesh::Vec3d, OpenMesh::VertexHandle, CmpVec> vMap;
+    for (const auto partface : originModel) // part_supportsVec 转成 part_supportsMesh
+    {
+        std::vector<OpenMesh::VertexHandle> vhs;
+        for (int i = 0; i < 3; ++i)
+        {
+            OpenMesh::Vec3d p(partface.vertex[i][0], partface.vertex[i][1], partface.vertex[i][2]);
+            OpenMesh::VertexHandle v;
+            if ((vMap.find(p)) == vMap.end()) {
+                v = mesh.add_vertex(p);
+                vMap[p] = v;
+            }
+            else
+            {
+                v = vMap[p];
+                /*
+                OpenMesh::Vec3d vp = mesh.point(v);
+                double d0 = std::abs(vp[0]-p[0]);
+                double d1 = std::abs(vp[1]-p[1]);
+                double d2 = std::abs(vp[2]-p[2]);
+                if(std::abs(vp[0]-p[0]) < 1e-23 && std::abs(vp[1]-p[1])<1e-23 && std::abs(vp[2]-p[2])<1e-23)
+                {
+                    v =v;
+                }
+                else
+                {
+                     v =v;
+                }
+                */
+            }
+
+            vhs.push_back(v);
+        }
+        if(vhs[0].idx()==vhs[1].idx() || vhs[0].idx()==vhs[2].idx() || vhs[2].idx()==vhs[1].idx())
+        {
+             return false;
+        }
+        OpenMesh::FaceHandle face =  mesh.add_face(vhs);
+        if(!face.is_valid())
+        {
+            /*
+             OpenMesh::Vec3d vp0 = mesh.point(vhs[0]);
+             OpenMesh::Vec3d vp1 = mesh.point(vhs[1]);
+             OpenMesh::Vec3d vp2 = mesh.point(vhs[2]);
+             double vp00 = vp0[0];
+             double vp01 = vp0[1];
+             double vp02 = vp0[2];
+             double vp10 = vp1[0];
+             double vp11 = vp1[1];
+             double vp12 = vp1[2];
+             double vp20 = vp2[0];
+             double vp21 = vp2[1];
+             double vp22 = vp2[2];
+             double vpv00 = partface.vertex[0][0];
+             double vpv01 = partface.vertex[0][1];
+             double vpv02 = partface.vertex[0][2];
+             double vpv10 = partface.vertex[1][0];
+             double vpv11 = partface.vertex[1][1];
+             double vpv12 = partface.vertex[1][2];
+             double vpv20 = partface.vertex[2][0];
+             double vpv21 = partface.vertex[2][1];
+             double vpv22 = partface.vertex[2][2];
+           // face = face;
+           */
+            face = face;
+           // return false;
+        }
+    }
+    return true;
+}
+bool MeshCommonArg::GeomTriangleToGeomTrianglesPtr(QList<GeomTriangle> &originModel,std::vector<float>& vertVec,std::vector<int>& faceVec)
+{
+    CmpVec comp;
+    std::map<OpenMesh::Vec3d, int, CmpVec> vMap;
+    for (const auto partface : originModel) // part_supportsVec 转成 part_supportsMesh
+    {
+        std::vector<int> vhs;
+        for (int i = 0; i < 3; ++i)
+        {
+            OpenMesh::Vec3d p(partface.vertex[i][0], partface.vertex[i][1], partface.vertex[i][2]);
+            int v;
+            if ((vMap.find(p)) == vMap.end()) {
+                vertVec.push_back((float)p[0]);
+                vertVec.push_back((float)p[1]);
+                vertVec.push_back((float)p[2]);
+                v = vertVec.size()/3 -1; //顶点序号
+                vMap[p] = v;
+            }
+            else
+            {
+                v = vMap[p]; //得到顶点序号
+
+            }
+
+            vhs.push_back(v);
+        }
+        if(vhs[0]==vhs[1] || vhs[0]==vhs[2] || vhs[2]==vhs[1])
+        {
+             return false;
+        }
+        faceVec.push_back(vhs[0]);
+        faceVec.push_back(vhs[1]);
+        faceVec.push_back(vhs[2]);
+
+    }
+    return true;
+}
+bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,QMatrix4x4& mat,MyMesh& mesh,std::map<int,int>& triIndexToFaceIDMap)
+{
+    std::vector<OpenMesh::VertexHandle> vhVec;
+    for(int vertIndex=0;vertIndex<meshTri.vertsCount;vertIndex++)
+    {
+        QVector3D q(meshTri.vertsPtr[vertIndex*3+0], meshTri.vertsPtr[vertIndex*3+1], meshTri.vertsPtr[vertIndex*3+2]);
+        q = mat*q;
+        OpenMesh::Vec3d p(q[0], q[1],q[2]);
+        OpenMesh::VertexHandle v = mesh.add_vertex(p);
+        vhVec.push_back(v);
+
+    }
+    int vertIndex = -1;
+    for (int faceCnt=0;faceCnt<meshTri.faceCount;faceCnt++) // part_supportsVec 转成 part_supportsMesh
+    {
+        std::vector<OpenMesh::VertexHandle> vhs;
+        for (int i = 0; i < 3; ++i)
+        {
+            vertIndex = meshTri.facesPtr[faceCnt*3+i];
+            vhs.push_back(vhVec[vertIndex]);
+        }
+        OpenMesh::FaceHandle face =  mesh.add_face(vhs);
+        if(!face.is_valid())
+        {
+
+        }
+        else
+        {
+            triIndexToFaceIDMap[faceCnt] = face.idx();
+        }
+    }
+    return true;
+}
+/*
+bool MeshCommonArg::triToMesh_old(const AnycubicSupport::GeomTrianglesPtr& meshTri,MyMesh& mesh,std::map<int,int>& triIndexToFaceIDMap)
+{
+    CmpVec comp;
+    std::map<OpenMesh::Vec3d, OpenMesh::VertexHandle, CmpVec> vMap;
+    for (int faceCnt=0;faceCnt<meshTri.faceCount;faceCnt++) // part_supportsVec 转成 part_supportsMesh
+    {
+        std::vector<OpenMesh::VertexHandle> vhs;
+        for (int i = 0; i < 3; ++i)
+        {
+            int vertIndex = meshTri.facesPtr[faceCnt*3+i];
+
+            OpenMesh::Vec3d p(meshTri.vertsPtr[vertIndex*3+0], meshTri.vertsPtr[vertIndex*3+1], meshTri.vertsPtr[vertIndex*3+2]);
+            OpenMesh::VertexHandle v;
+            if ((vMap.find(p)) == vMap.end()) {
+                v = mesh.add_vertex(p);
+                vMap[p] = v;
+            }
+            else
+            {
+                v = vMap[p];
+
+            }
+
+            vhs.push_back(v);
+        }
+        if(vhs[0].idx()==vhs[1].idx() || vhs[0].idx()==vhs[2].idx() || vhs[2].idx()==vhs[1].idx())
+        {
+             return false;
+        }
+        OpenMesh::FaceHandle face =  mesh.add_face(vhs);
+        if(!face.is_valid())
+        {
+
+        }
+        else
+        {
+            triIndexToFaceIDMap[faceCnt] = face.idx();
+        }
+    }
+    return true;
+}
+*/
+bool MeshCommonArg::getChildMesh(MyMesh& sourceMesh,std::set<OpenMesh::FaceHandle>& childMeshfaceSet,MyMesh& outChildMesh)
+{
+    QList<GeomTriangle> originModel;
+
+        for(auto& faceTemp:childMeshfaceSet)
+        {
+            GeomTriangle geo;
+            int index = 0;
+
+            for(const auto& vert:sourceMesh.fv_range(faceTemp))
+            {
+                OpenMesh::Vec3d vp = sourceMesh.point(vert);
+                geo.vertex[index++] = QVector3D(vp[0],vp[1],vp[2]);
+            }
+            OpenMesh::Vec3d normal = sourceMesh.calc_face_normal(faceTemp);
+            geo.normal = QVector3D(normal[0],normal[1],normal[2]);
+            originModel.push_back(geo);
+        }
+
+    triToMesh(originModel,outChildMesh);
+    return true;
+}
+bool MeshCommonArg::read(MyMesh& mesh,const std::string &filename)
+{
+    OpenMesh::IO::Options opt = OpenMesh::IO::Options::FaceNormal;
+    return OpenMesh::IO::read_mesh(mesh, filename, opt);
+}
+
+bool MeshCommonArg::write(MyMesh& mesh,const std::string &filename)
+{
+   // return true;
+   // mesh.garbage_collection();
+    return OpenMesh::IO::write_mesh(mesh, filename, OpenMesh::IO::Options::Binary);
+}
+void MeshCommonArg::delFace(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle> &faces)
+{
+  //requestStatus(mesh);
+    for(auto &face : faces)
+    {
+        mesh.delete_face(face, false);
+    }
+   // mesh.garbage_collection();
+   // releaseStatus(mesh);
+}
+void MeshCommonArg::delFaceTest(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle> &faces)
+{
+    int faceN1 = mesh.n_faces();
+   // requestStatus(mesh);
+    int cnt1=0;
+    int cnt2=0;
+    int deletecnt=0;
+    for(auto &face : faces)
+    {
+       // mesh.delete_face(face, false);
+        bool res0 = mesh.status(face).deleted();
+
+        mesh.status(face).set_deleted(true);
+        bool res1 = mesh.status(face).deleted();
+        res1 = res1;
+
+    }
+    //mesh.garbage_collection();
+   // releaseStatus(mesh);
+
+   // requestStatus(mesh);
+    for(auto &face : faces)
+    {
+       // mesh.delete_face(face, false);
+        bool res = mesh.status(face).deleted();
+        if(mesh.status(face).deleted())
+        {
+            int i=0;
+            i++;
+        }
+    }
+
+    int faceN2 = mesh.n_faces();
+
+    int cnt00 = 0;
+    int cnt01 =0;
+    int cnt03 =0;
+    for(auto& face:mesh.faces())
+    {
+        cnt03++;
+        bool res = mesh.status(face).deleted();
+        if(mesh.status(face).deleted())
+        {
+            cnt00++;
+            int i=0;
+            i++;
+        }
+        else
+        {
+            cnt01++;
+        }
+    }
+    cnt01 = cnt01;
+    //releaseStatus(mesh);
+
+}
+
+
+void MeshCommonArg::requestStatus(MyMesh& mesh)
+{
+    if(!mesh.has_vertex_status())
+        mesh.request_vertex_status();
+    if(!mesh.has_face_status())
+        mesh.request_face_status();
+    if(!mesh.has_edge_status())
+        mesh.request_edge_status();
+}
+
+void MeshCommonArg::releaseStatus(MyMesh& mesh)
+{
+    if(mesh.has_vertex_status())
+        mesh.release_vertex_status();
+    if(mesh.has_face_status())
+        mesh.release_face_status();
+    if(mesh.has_edge_status())
+        mesh.release_edge_status();
+}
+
+//一个连通的面集，中间可能有洞，这样边缘线就会有多条
+bool MeshCommonArg::boundaries(MyMesh& mesh,std::vector<Boundary>& outBoundaries)
+{
+   // MyMesh mesh;
+   // mesh.assign(inMesh,true);
+    std::vector<Boundary> boundaries;
+    int loopCnt=0;
+    requestStatus(mesh);
+    for (const auto &halfedge : mesh.halfedges())
+    {
+        if (!halfedge.is_boundary())
+            continue;
+        Boundary boundary;
+        auto next_halfedge = halfedge;
+        bool isLoopErr = false;
+        do
+        {
+            boundary.push_back(next_halfedge.from());
+            mesh.status(next_halfedge).set_deleted(true); //这样在 for (const auto &halfedge : mesh.halfedges())时就不会取到被删除的边 next_halfedge.next();也不会取到删除的边
+            next_halfedge = next_halfedge.next();
+            loopCnt++;
+            if(loopCnt > 1000)
+            {
+                isLoopErr = true;
+                break;
+            }
+        } while (next_halfedge != halfedge);
+        if(isLoopErr)
+        {
+            break;
+        }
+        outBoundaries.push_back(std::move(boundary));
+    }
+    releaseStatus(mesh);
+    return true;
+}
+std::pair<int,int> MeshCommonArg::getEdgeVertIdPair(int firstVertId,int secondVertId)
+{
+    if(firstVertId < secondVertId)
+        return std::move(std::pair<int,int>(firstVertId,secondVertId));
+    else
+        return std::move(std::pair<int,int>(secondVertId,firstVertId));
+}
+//先考虑理想情况下的翻转，对于边缘，有洞 的各种情况先不做考虑
+//vertSet 这些点是联通的。对这些点构成的边集合进行翻转
+bool MeshCommonArg::flipEdges(MyMesh& mesh,std::set<OpenMesh::VertexHandle>& vertSet)
+{
+
+	if (vertSet.size() == 0)
+		return true;
+    int flipCnt = 0;
+    OpenMesh::VertexHandle startEdgeFromVert = *vertSet.begin();
+    OpenMesh::VertexHandle startEdgeToVert;
+    for(const auto& vert:mesh.vv_range(startEdgeFromVert))
+    {
+        if(vertSet.find(vert) != vertSet.end())
+        {
+            startEdgeToVert = vert;
+            break;
+        }
+    }
+    OpenMesh::HalfedgeHandle startEdge = mesh.find_halfedge(startEdgeFromVert,startEdgeToVert);
+    std::set<std::pair<int,int>> growEdgeSet;
+    std::set<std::pair<int,int>> visitEdgeSet;
+    growEdgeSet.insert(getEdgeVertIdPair(startEdgeFromVert.idx(),startEdgeToVert.idx()) );
+    while(growEdgeSet.size() >0)
+    {
+        std::pair<int,int> oneEdge = *growEdgeSet.begin();
+         growEdgeSet.erase(growEdgeSet.begin());
+        if(visitEdgeSet.find(oneEdge) != visitEdgeSet.end())
+        {
+            continue;
+        }
+        visitEdgeSet.insert(oneEdge);
+
+        OpenMesh::VertexHandle firstVert = mesh.vertex_handle( oneEdge.first);
+        OpenMesh::VertexHandle secondVert = mesh.vertex_handle( oneEdge.second);
+        if(!firstVert.is_valid())
+        {
+            continue;
+        }
+        if(!secondVert.is_valid())
+        {
+            continue;
+        }
+        OpenMesh::HalfedgeHandle publicEdge = mesh.find_halfedge(firstVert,secondVert);
+        OpenMesh::FaceHandle curFace = mesh.face_handle(publicEdge);
+        if(!curFace.is_valid())
+        {
+            continue;
+        }
+        if(!publicEdge.is_valid())
+        {
+            continue;
+        }
+        OpenMesh::HalfedgeHandle oppositePublicEdge = mesh.opposite_halfedge_handle( publicEdge);
+        OpenMesh::FaceHandle oppositeFace = mesh.face_handle(oppositePublicEdge);
+        if(!oppositeFace.is_valid())
+        {
+            continue;
+        }
+        if(!oppositePublicEdge.is_valid())
+        {
+            continue;
+        }
+        OpenMesh::VertexHandle curfaceThirdVert = mesh.to_vertex_handle(mesh.next_halfedge_handle(publicEdge));
+        OpenMesh::VertexHandle oppositfaceThirdVert = mesh.to_vertex_handle(mesh.next_halfedge_handle(mesh.opposite_halfedge_handle( publicEdge) ));
+        bool isFindFirstVert = vertSet.find(firstVert)!=vertSet.end()?true:false;
+        bool isFindSecondVert = vertSet.find(secondVert)!=vertSet.end()?true:false;
+        bool isFindCurfaceThirdVert = vertSet.find(curfaceThirdVert)!=vertSet.end()?true:false;
+        bool isFindOppositfaceThirdVert = vertSet.find(oppositfaceThirdVert)!=vertSet.end()?true:false;
+        if(isFindFirstVert || isFindCurfaceThirdVert)
+        {
+            std::pair<int,int> oneEdge = getEdgeVertIdPair(firstVert.idx(),curfaceThirdVert.idx());
+            if(visitEdgeSet.find(oneEdge) == visitEdgeSet.end())
+            {
+                growEdgeSet.insert(std::move(oneEdge));
+
+            }
+
+        }
+        if(isFindFirstVert || isFindOppositfaceThirdVert)
+        {
+            std::pair<int,int> oneEdge = getEdgeVertIdPair(firstVert.idx(),oppositfaceThirdVert.idx());
+            if(visitEdgeSet.find(oneEdge) == visitEdgeSet.end())
+            {
+                growEdgeSet.insert(std::move(oneEdge));
+
+            }
+
+        }
+        if(isFindSecondVert || isFindCurfaceThirdVert)
+        {
+            std::pair<int,int> oneEdge = getEdgeVertIdPair(secondVert.idx(),curfaceThirdVert.idx());
+            if(visitEdgeSet.find(oneEdge) == visitEdgeSet.end())
+            {
+                growEdgeSet.insert(std::move(oneEdge));
+
+            }
+
+        }
+        if(isFindSecondVert || isFindOppositfaceThirdVert)
+        {
+            std::pair<int,int> oneEdge = getEdgeVertIdPair(secondVert.idx(),oppositfaceThirdVert.idx());
+            if(visitEdgeSet.find(oneEdge) == visitEdgeSet.end())
+            {
+                growEdgeSet.insert(std::move(oneEdge));
+
+            }
+
+        }
+        //判断是否需要翻转 ，会失去细节，导致没必要的变形，也可以采用替代方法，防止变形，另外需要增加模型的顶点边的合并，
+        //才能保证细小的三角形可以在变形中消失，单次变形一步只能前进一点点，每次前进中检查下一次能允许前进的距离，出现不合理的面片则简化去除。
+        //或者有没有办法在变形处理结果后，一次性将模型修复。否则需要计算单次变形允许的程序，然后逐步变形，但如何得到单次变形的程度数据
+        //设置三边的最小长度，不符合的则简化与翻转，根据允许的最小边的长度可以知道单次变形的最小量。
+        OpenMesh::Vec3d triVp1 = mesh.point(firstVert);
+        OpenMesh::Vec3d triVp2 = mesh.point(secondVert);
+        OpenMesh::Vec3d triVp0 = mesh.point(curfaceThirdVert);
+        OpenMesh::Vec3d oppositfaceThirdVp = mesh.point(oppositfaceThirdVert);
+        bool isNeedFlip = Math3DHelper::isTriCircumcircleHasVert(triVp0,triVp1,triVp2,oppositfaceThirdVp);
+        if(isNeedFlip)
+        {
+            visitEdgeSet.insert(getEdgeVertIdPair(curfaceThirdVert.idx(),oppositfaceThirdVert.idx()) );
+            OpenMesh::EdgeHandle edgeH = mesh.edge_handle(publicEdge);
+            OpenMesh::Vec3d curFaceNormal = mesh.calc_face_normal(curFace);
+            OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(oppositeFace);
+            double dotValue = Math3DHelper::dotProduct(curFaceNormal,oppositeFaceNormal);
+            float angle = 20;
+            double cos = std::cos(angle * M_PI / 180.0);
+            if(edgeH.is_valid() && dotValue >cos)
+            {
+               bool flipRes =  mesh.is_flip_ok(edgeH);
+               if(flipRes) //此处不设置这个条件会出现崩溃的现象
+               {
+                    mesh.flip(mesh.edge_handle(publicEdge));
+                    flipCnt++;
+                    //if(flipCnt > 2)
+                      //  return true;
+               }
+
+            }
+
+        }
+
+    }
+    return true;
+}
+
+bool MeshCommonArg::checkHasSameVert(MyMesh& mesh,std::map<OpenMesh::FaceHandle,OpenMesh::Vec3d>& faceNormalMap)
+{
+    //return true;
+    CmpVec comp;
+    std::map<OpenMesh::Vec3d, OpenMesh::Vec3d, CmpVec> vMap(comp);
+    for(auto& vert:mesh.vertices())
+    {
+        OpenMesh::Vec3d p = mesh.point(vert);
+        if(vMap.find(p) != vMap.end())
+        {
+            p=p;
+        }
+        else
+        {
+            vMap[p] = p;
+        }
+    }
+    bool needSaveNoraml = false;
+    if(faceNormalMap.size()==0)
+        needSaveNoraml = true;
+    for(auto& face:mesh.faces())
+    {
+        if(needSaveNoraml)
+        {
+            OpenMesh::Vec3d normal = mesh.calc_face_normal(face);
+            faceNormalMap[face] = normal;
+        }
+        else
+        {
+            OpenMesh::Vec3d normal = mesh.calc_face_normal(face);
+            if(Math3DHelper::dotProduct(normal,faceNormalMap[face]) < 0)
+            {
+                normal = normal;
+            }
+        }
+        std::set<int> idSet;
+        for(const auto& vert:mesh.fv_range(face))
+        {
+            int id = vert.idx();
+            if(idSet.find(id) != idSet.end())
+            {
+                id = id;
+            }
+            else
+            {
+                idSet.insert(id);
+            }
+        }
+    }
+    return true;
+}
+bool MeshCommonArg::checkFaceEdgeValid(MyMesh& mesh,OpenMesh::HalfedgeHandle hf,double lenCritical)
+{
+    OpenMesh::FaceHandle curOppositface = mesh.face_handle(mesh.opposite_halfedge_handle(hf));
+    if(curOppositface.is_valid())
+    {
+        for (const auto& hf : mesh.fh_range(curOppositface))
+        {
+            double edgeLen = mesh.calc_edge_length(hf);
+            if(edgeLen < lenCritical)
+                return false;
+
+        }
+    }
+
+    OpenMesh::FaceHandle curface = mesh.face_handle(hf);
+    if(curface.is_valid())
+    {
+        for (const auto& hf : mesh.fh_range(curface))
+        {
+            double edgeLen = mesh.calc_edge_length(hf);
+            if(edgeLen < lenCritical)
+                return false;
+
+        }
+    }
+    return true;
+
+}
+bool MeshCommonArg::isCollapseOneEdgeOk(MyMesh& mesh,OpenMesh::HalfedgeHandle hf,OpenMesh::VertexHandle noMoveVert)
+{
+    OpenMesh::FaceHandle curFace = mesh.face_handle(hf);
+    OpenMesh::HalfedgeHandle curOppositeHf = mesh.opposite_halfedge_handle(hf);
+    OpenMesh::FaceHandle curOppositeFace = mesh.face_handle(curOppositeHf);
+
+    std::vector<OpenMesh::FaceHandle> rangeFace;
+    OpenMesh::VertexHandle fromVert  = mesh.from_vertex_handle(hf);
+    OpenMesh::VertexHandle toVert  = mesh.to_vertex_handle(hf);
+    if(noMoveVert.is_valid())
+    {
+        if(fromVert==noMoveVert)
+        {
+            return false;
+        }
+    }
+    for(const auto& face:mesh.vf_range(fromVert))
+    {
+        rangeFace.push_back(face);
+    }
+    std::map<OpenMesh::FaceHandle,std::vector<OpenMesh::VertexHandle>> fvMap;
+    std::map<OpenMesh::FaceHandle,std::vector<OpenMesh::VertexHandle>> fvNewMap;
+
+    std::vector<OpenMesh::VertexHandle> fvVecTemp;
+    for(auto& face:rangeFace) // fvMap ：fromvert 周围的面片
+    {
+        fvVecTemp.clear();
+        for(const auto& vert:mesh.fv_range(face))
+        {
+            fvVecTemp.push_back(vert);
+        }
+        fvMap[face] = fvVecTemp;
+    }
+    for(auto& face:fvMap)
+    {
+        if(face.first==curFace || face.first==curOppositeFace) //fromvert 折叠到 tovert,面片curFace,curOppositeFace会被删除
+        {
+            continue;
+        }
+        /* openmesh 的面片点序一定是逆时针
+		{//test
+			OpenMesh::Vec3d vp0 = mesh.point(face.second[0]);
+			OpenMesh::Vec3d vp1 = mesh.point(face.second[1]);
+			OpenMesh::Vec3d vp2 = mesh.point(face.second[2]);
+			OpenMesh::Vec3d normal = Math3DHelper::getNormal(vp0, vp1, vp2);
+			OpenMesh::Vec3d normalOriginal = mesh.calc_face_normal(face.first);
+			double crossvalue = Math3DHelper::dotProduct(normal, normalOriginal);
+			if (crossvalue < std::cos(M_PI*5.0 / 180)) //手动计算的结果和openmmesh 计算的结果不一致
+			{
+				crossvalue = crossvalue;
+			}
+		}
+        */
+		std::vector<OpenMesh::VertexHandle> vertvec;
+        for(const auto& vert:face.second) //折叠产生的新面片的三个端点
+        {
+            if(vert == fromVert)
+            {
+                vertvec.push_back(toVert);
+            }
+            else
+            {
+                vertvec.push_back(vert);
+            }
+
+        }
+        fvNewMap[face.first] = vertvec;
+
+
+    }
+
+    for(auto& face:fvNewMap)
+    {
+        OpenMesh::Vec3d vp0 = mesh.point(face.second[0]);
+        OpenMesh::Vec3d vp1 = mesh.point(face.second[1]);
+        OpenMesh::Vec3d vp2 = mesh.point(face.second[2]);
+        OpenMesh::Vec3d normal = Math3DHelper::getNormal(vp0,vp1,vp2);
+        OpenMesh::Vec3d normalOriginal = mesh.calc_face_normal(face.first);
+        double crossvalue = Math3DHelper::dotProduct(normal,normalOriginal);
+        //if(crossvalue < 1e-2)
+        if(crossvalue < std::cos(M_PI*85.0/180)) //折叠后法向变形超过 80 度则不允许 ,crossvalue若接近 -1，则说明折叠出现面片反向的问题
+            return false;
+    }
+
+
+    return true;
+}
+bool MeshCommonArg::collapseOneEdge(MyMesh& mesh,OpenMesh::HalfedgeHandle hf,std::set<OpenMesh::FaceHandle>& regionFaceSet,std::vector<OpenMesh::HalfedgeHandle>& newAddHalfedgeVec,std::vector<OpenMesh::FaceHandle>& newAddFaceVec)
+{
+    OpenMesh::FaceHandle curFace = mesh.face_handle(hf);
+    OpenMesh::HalfedgeHandle curOppositeHf = mesh.opposite_halfedge_handle(hf);
+    OpenMesh::FaceHandle curOppositeFace = mesh.face_handle(curOppositeHf);
+
+    std::vector<OpenMesh::FaceHandle> rangeFace;
+    OpenMesh::VertexHandle fromVert  = mesh.from_vertex_handle(hf);
+    OpenMesh::VertexHandle toVert  = mesh.to_vertex_handle(hf);
+    for(const auto& face:mesh.vf_range(fromVert))
+    {
+        rangeFace.push_back(face);
+    }
+    std::map<OpenMesh::FaceHandle,std::vector<OpenMesh::VertexHandle>> fvMap;
+    std::map<OpenMesh::FaceHandle,std::vector<OpenMesh::VertexHandle>> fvNewMap;
+    std::vector<std::pair<OpenMesh::VertexHandle,std::vector<OpenMesh::VertexHandle>>> addNewHfData;
+    std::vector<OpenMesh::VertexHandle> fvVecTemp;
+    for(auto& face:rangeFace)//fvMap: 面片与其三个端点的map
+    {
+        fvVecTemp.clear();
+        for(const auto& vert:mesh.fv_range(face))
+        {
+            fvVecTemp.push_back(vert);
+        }
+        fvMap[face] = fvVecTemp;
+    }
+    for(auto& face:fvMap)//fvNewMap 存放折叠后的新面片的顶点数据
+    {
+        if(face.first==curFace || face.first==curOppositeFace)
+        {
+            mesh.delete_face(face.first,false);
+			continue;
+        }
+        std::vector<OpenMesh::VertexHandle> vertvec;
+        for(const auto& vert:face.second)
+        {
+            if(vert == fromVert)
+            {
+                vertvec.push_back(toVert);
+            }
+            else
+            {
+                vertvec.push_back(vert);
+            }
+
+        }
+        fvNewMap[face.first] = vertvec;
+        addNewHfData.emplace_back(toVert,vertvec); //折叠产生的新半边
+
+
+
+    }
+    for(auto& face:fvNewMap)
+    {
+        mesh.delete_face(face.first,false);
+    }
+    for(auto& face:fvNewMap) //添加新面片
+    {
+        bool isRegionFace = mesh.status(face.first).selected(); //折叠前的面片如果怕标记是球体区域内的，则折叠对应结果的面片也继续打上标记，还有该新面片的三个边都打上标记
+        OpenMesh::FaceHandle faceres = mesh.add_face(face.second);
+        if(!faceres.is_valid())
+        {
+            faceres = faceres;
+        }
+        else
+        {
+            if(isRegionFace) //模型简化区域内的面片添加，则做上标记，并存入小堆中
+            {
+                newAddFaceVec.push_back(std::move(faceres));
+                mesh.status(faceres).set_selected(true);
+                for(const auto& hf:mesh.fh_range(faceres))
+                {
+                    mesh.status(hf).set_selected(true);
+
+                }
+            }
+        }
+    }
+    for(auto& ele: addNewHfData)//导出新的半边,模型简化区域的边界上的半边不会导出添入小堆
+    {
+        for(auto& vertTemp:ele.second)
+        {
+            if(vertTemp!=ele.first) //新面片的端点不是 发生折叠移动的端点ele.first，则ele.first 与 vertTemp 构成半边， 底边未发生移动的两个端点构成的半边是否需要导出，毕竟之前的面片已经删除？？？
+            {
+                OpenMesh::HalfedgeHandle hf = mesh.find_halfedge(vertTemp,ele.first);
+                OpenMesh::HalfedgeHandle hfopposite = mesh.opposite_halfedge_handle(hf);
+                if(mesh.status(hf).selected()) //模型简化区域内的半边导出，需要加入小堆
+                    newAddHalfedgeVec.push_back(hf);
+                if(mesh.status(hfopposite).selected())
+                    newAddHalfedgeVec.push_back(hfopposite);
+            }
+        }
+    }
+
+
+    mesh.delete_vertex(fromVert);
+
+    return true;
+}
+bool MeshCommonArg::collapseEdges(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& faceSet)
+{
+   // MyMesh& mesh = ModelMeshManager::instance().getMesh();
+   // std::set<OpenMesh::FaceHandle> faceInBallSet;
+   // getBallRegionByVertHandle(centerVertHandle, ballR,faceInBallSet);
+    std::set<OpenMesh::HalfedgeHandle> hfSet;
+    std::set<OpenMesh::HalfedgeHandle> UnEnableColHfSet;
+    std::set<OpenMesh::FaceHandle> regionFaceSet = faceSet;
+    for(auto& face:faceSet)
+    {
+        for(const auto& hf:mesh.fh_range(face))
+        {
+            hfSet.insert(hf);
+            mesh.status(face).set_selected(true);
+            for(const auto& hf:mesh.fh_range(face))
+            {
+                mesh.status(hf).set_selected(true);
+
+            }
+        }
+    }
+
+    while(hfSet.size()>0)
+    {
+        auto edgeItr = hfSet.begin();
+        OpenMesh::HalfedgeHandle edge = *edgeItr;
+        bool isDel = mesh.status(edge).deleted();
+        if(isDel )
+        {
+            hfSet.erase(edgeItr);
+            continue;
+        }
+		if ( !edge.is_valid())
+		{
+			hfSet.erase(edgeItr);
+			continue;
+		}
+        
+        if(UnEnableColHfSet.find(edge) != UnEnableColHfSet.end())
+        {
+            hfSet.erase(edgeItr);
+            continue;
+        }
+        
+        double edgeLen = mesh.calc_edge_length(edge);
+
+
+        if(edgeLen < 2)
+        {
+
+            std::vector<OpenMesh::HalfedgeHandle> curHfBeforeVec;
+            OpenMesh::HalfedgeHandle nextEdg = mesh.next_halfedge_handle(edge);
+            OpenMesh::HalfedgeHandle nextnextEdg = mesh.next_halfedge_handle(nextEdg);
+            curHfBeforeVec.push_back(edge);
+            curHfBeforeVec.push_back(nextEdg);
+            curHfBeforeVec.push_back(nextnextEdg);
+
+            std::vector<OpenMesh::HalfedgeHandle> oppositeHfBeforeVec;
+            OpenMesh::HalfedgeHandle oppositeEdg = mesh.opposite_halfedge_handle(edge);
+            OpenMesh::HalfedgeHandle oppositenextEdg = mesh.next_halfedge_handle(oppositeEdg);
+            OpenMesh::HalfedgeHandle oppositenextnextEdg = mesh.next_halfedge_handle(oppositenextEdg);
+            oppositeHfBeforeVec.push_back(oppositeEdg);
+            oppositeHfBeforeVec.push_back(oppositenextEdg);
+            oppositeHfBeforeVec.push_back(oppositenextnextEdg);
+
+
+
+            OpenMesh::FaceHandle curFace = mesh.face_handle(edge);
+            OpenMesh::FaceHandle OppositecurFace = mesh.face_handle(oppositeEdg);
+            if(!curFace.is_valid() ||!OppositecurFace.is_valid() )
+            {
+                hfSet.erase(edgeItr);
+                continue;
+            }
+            bool collapseRes2 = mesh.is_collapse_ok(edge);
+            bool collapseRes1 = isCollapseOneEdgeOk(mesh,edge);
+            if( collapseRes1 != collapseRes1)
+            {
+                collapseRes1 = collapseRes1;
+            }
+            if(collapseRes2 && !collapseRes1)
+            {
+                collapseRes1 = collapseRes1;
+
+            }
+            if(!collapseRes2 && collapseRes1)
+            {
+               collapseRes1 = collapseRes1;
+
+            }
+            if(!collapseRes1 || !collapseRes2)
+            {
+
+                hfSet.erase(edgeItr);
+                continue;
+            }
+            {
+                OpenMesh::VertexHandle verStart = mesh.from_vertex_handle(edge);
+                OpenMesh::VertexHandle verEnd = mesh.to_vertex_handle(edge);
+                for(const auto& hf:mesh.voh_range(verStart))
+                {
+                    UnEnableColHfSet.insert(hf);
+                    OpenMesh::HalfedgeHandle oppositeEdg = mesh.opposite_halfedge_handle(edge);
+                    UnEnableColHfSet.insert(oppositeEdg);
+
+                }
+                for(const auto& hf:mesh.voh_range(verEnd))
+                {
+                    UnEnableColHfSet.insert(hf);
+                    OpenMesh::HalfedgeHandle oppositeEdg = mesh.opposite_halfedge_handle(edge);
+                   // UnEnableColHfSet.insert(oppositeEdg);
+                }
+            }
+            //mesh.collapse(edge);
+            std::vector<OpenMesh::HalfedgeHandle> newAddHalfedgeVec;
+            std::vector<OpenMesh::FaceHandle> newAddFaceVec;
+            collapseOneEdge(mesh,edge,regionFaceSet,newAddHalfedgeVec,newAddFaceVec);
+            bool isValid1 = edge.is_valid();
+            bool isValid2 = nextEdg.is_valid();
+            bool isValid3 = nextnextEdg.is_valid();
+            bool isValid4 = oppositeEdg.is_valid();
+            bool isValid5 = oppositenextEdg.is_valid();
+            bool isValid6 = oppositenextnextEdg.is_valid();
+
+            bool isDel1 = mesh.status(edge).deleted();
+            bool isDel2 = mesh.status(nextEdg).deleted();
+            bool isDel3 = mesh.status(nextnextEdg).deleted();
+            bool isDel4 = mesh.status(oppositeEdg).deleted();
+            bool isDel5 = mesh.status(oppositenextEdg).deleted();
+            bool isDel6 = mesh.status(oppositenextnextEdg).deleted();
+
+            if(!isValid1 || !isValid2 ||!isValid3 ||!isValid4 ||!isValid5 ||!isValid6)
+            {
+                isValid1 = isValid1;
+            }
+            if( !( isDel1&&!isDel2&&isDel3&&isDel4&&isDel5&&!isDel6 ))
+            {
+                isDel1 = isDel1;
+            }
+        }
+        else
+        {
+            hfSet.erase(edgeItr);
+        }
+    }
+    return true;
+
+}
+bool MeshCommonArg::findCollapseEdge(MyMesh& mesh, double criticalLen,std::priority_queue<EdgeLenEle, std::vector<EdgeLenEle>, EdgeLenEleCmpVec>& min_heap,EdgeLenEle& eleMinOut)
+{
+	EdgeLenEle eleMin;
+	bool isFind = false;
+	std::vector<EdgeLenEle> checkEleVec;
+    while (min_heap.size()>0)  //从小到大
+	{
+		EdgeLenEle ele = min_heap.top();
+		min_heap.pop();
+        if(!ele.hf.is_valid())
+            continue;
+        if(mesh.status(ele.hf).deleted())
+            continue;
+        if (ele.length > criticalLen)
+		{
+            for(auto& vecEle:checkEleVec)
+            {
+                min_heap.emplace(vecEle.length,vecEle.hf);
+            }
+
+            return false;
+		}
+        bool collapseResOpenMesh = mesh.is_collapse_ok(ele.hf);
+        bool collapseResMy = isCollapseOneEdgeOk(mesh, ele.hf);
+		if (collapseResOpenMesh && collapseResMy)
+		{
+            eleMinOut = ele;
+			isFind = true;
+            for(auto& vecEle:checkEleVec)
+            {
+                min_heap.emplace(vecEle.length,vecEle.hf);
+            }
+            return true;
+
+		}
+        else
+        {
+            checkEleVec.emplace_back(ele.length,ele.hf);
+        }
+
+	}
+    return false;
+}
+bool MeshCommonArg::findCollapseFaceByMinArea(MyMesh& mesh,double criticalArea, std::priority_queue<FaceAreaEle, std::vector<FaceAreaEle>, FaceAreaEleCmpVec>& min_heap, std::set<OpenMesh::FaceHandle>& regionFaceSet,FaceAreaEle& eleMinOut,OpenMesh::HalfedgeHandle& collapseEdgeOut,OpenMesh::VertexHandle noMoveVert)
+{
+    bool isFind = false;
+    std::vector<FaceAreaEle> checkEleVec;
+    std::vector<std::pair<double,OpenMesh::HalfedgeHandle>> lengthHfVec;
+
+    while (min_heap.size()>0)  //从小到大
+    {
+        FaceAreaEle ele = min_heap.top();
+        min_heap.pop();
+        if(!ele.face.is_valid())
+            continue;
+        if(mesh.status(ele.face).deleted())
+            continue;
+        if (ele.area > criticalArea)
+        {
+            for(auto& vecEle:checkEleVec)
+            {
+                min_heap.emplace(vecEle.area,vecEle.face);
+            }
+
+            return false;
+        }
+        lengthHfVec.clear();
+        for(const auto& hf:mesh.fh_range(ele.face))
+        {
+            lengthHfVec.emplace_back(mesh.calc_edge_length(hf),hf);
+        }
+        std::sort(lengthHfVec.begin(),lengthHfVec.end(),[&](std::pair<double,OpenMesh::HalfedgeHandle>& ele0,std::pair<double,OpenMesh::HalfedgeHandle>& ele1){
+                return ele0.first <ele1.first;
+        });
+        bool isCanCollapse =false;
+        int index = -1;
+        bool isopposite= false;
+        OpenMesh::HalfedgeHandle oppositHf;
+        OpenMesh::FaceHandle oppositFace;
+        for(auto& ele:lengthHfVec) //从最短的边开始进行检测，找出允许折叠的边
+        {
+            index++;
+            bool collapseResOpenMesh = mesh.is_collapse_ok(ele.second);
+            bool collapseResMy = isCollapseOneEdgeOk(mesh, ele.second,noMoveVert);
+            if (collapseResOpenMesh && collapseResMy)
+			{
+				isCanCollapse = true;
+				break;
+			}
+            else //反向折叠
+            {
+                oppositHf = mesh.opposite_halfedge_handle(lengthHfVec[0].second);
+                oppositFace = mesh.face_handle(oppositHf);
+                if(oppositFace.is_valid())
+                {
+                    bool isRegionFace = mesh.status(oppositFace).selected();
+                    if(isRegionFace)
+                    {
+                        bool collapseResOpenMesh = mesh.is_collapse_ok(oppositHf);
+                        bool collapseResMy = isCollapseOneEdgeOk(mesh, oppositHf,noMoveVert);
+                        if (collapseResOpenMesh && collapseResMy)
+                        {
+                            isCanCollapse = true;
+                            isopposite = true;
+                            break;
+                        }
+                    }
+                }
+
+            }
+        }
+
+        if (isCanCollapse)
+        {
+            if(!isopposite)
+            {
+                eleMinOut = ele;
+                collapseEdgeOut = lengthHfVec[index].second;
+            }
+            else
+            {
+                eleMinOut.face = oppositFace;
+                eleMinOut.area = mesh.calc_face_area(oppositFace);
+                collapseEdgeOut = oppositHf;
+            }
+
+
+            isFind = true;
+            for(auto& vecEle:checkEleVec)
+            {
+                min_heap.emplace(vecEle.area,vecEle.face);
+            }
+            return true;
+
+        }
+        else
+        {
+            checkEleVec.emplace_back(ele.area,ele.face);
+        }
+
+    }
+    return false;
+}
+bool MeshCommonArg::findCollapseFaceByMinArea2(MyMesh& mesh,double criticalArea,int areaFactor,double criticalEdgeFactor, double criticalEdgeLength,std::priority_queue<FaceAreaEle, std::vector<FaceAreaEle>, FaceAreaEleCmpVec>& min_heap, std::set<OpenMesh::FaceHandle>& regionFaceSet,FaceAreaEle& eleMinOut,OpenMesh::HalfedgeHandle& collapseEdgeOut,OpenMesh::VertexHandle noMoveVert)
+{
+    bool isFind = false;
+    std::vector<FaceAreaEle> checkEleVec;
+    std::vector<std::pair<double,OpenMesh::HalfedgeHandle>> lengthHfVec;
+
+    while (min_heap.size()>0)  //从小到大
+    {
+        FaceAreaEle ele = min_heap.top();
+        min_heap.pop();
+        if(!ele.face.is_valid())
+            continue;
+        if(mesh.status(ele.face).deleted())
+            continue;
+        if (ele.area > areaFactor*criticalArea)
+        {
+            for(auto& vecEle:checkEleVec)
+            {
+                min_heap.emplace(vecEle.area,vecEle.face);
+            }
+
+            return false;
+        }
+        lengthHfVec.clear();
+        for(const auto& hf:mesh.fh_range(ele.face))
+        {
+            lengthHfVec.emplace_back(mesh.calc_edge_length(hf),hf);
+        }
+        std::sort(lengthHfVec.begin(),lengthHfVec.end(),[&](std::pair<double,OpenMesh::HalfedgeHandle>& ele0,std::pair<double,OpenMesh::HalfedgeHandle>& ele1){
+                return ele0.first <ele1.first;
+        });
+        bool isCanCollapse =false;
+        int index = -1;
+        bool isopposite= false;
+        OpenMesh::HalfedgeHandle oppositHf;
+        OpenMesh::FaceHandle oppositFace;
+        if(ele.area > criticalArea) //  ele.area > criticalArea && ele.area < 3*criticalArea
+        {
+            double edgeFactor = lengthHfVec[0].first /lengthHfVec[2].first;
+            if(edgeFactor < criticalEdgeFactor && lengthHfVec[0].first < criticalEdgeLength)
+            {
+                bool collapseResOpenMesh = mesh.is_collapse_ok(lengthHfVec[0].second);
+                bool collapseResMy = isCollapseOneEdgeOk(mesh, lengthHfVec[0].second,noMoveVert);
+                if (collapseResOpenMesh && collapseResMy)
+                {
+                    index = 0;
+                    isCanCollapse = true;
+                }
+                else //反向折叠
+                {
+                    oppositHf = mesh.opposite_halfedge_handle(lengthHfVec[0].second);
+                    oppositFace = mesh.face_handle(oppositHf);
+                    if(oppositFace.is_valid())
+                    {
+                        bool isRegionFace = mesh.status(oppositFace).selected();
+                        if(isRegionFace)
+                        {
+                            bool collapseResOpenMesh = mesh.is_collapse_ok(oppositHf);
+                            bool collapseResMy = isCollapseOneEdgeOk(mesh, oppositHf,noMoveVert);
+                            if (collapseResOpenMesh && collapseResMy)
+                            {
+								index = 0;
+                                isCanCollapse = true;
+                                isopposite = true;
+                            }
+                        }
+                    }
+
+                }
+            }
+        }
+        else  //ele.area <= criticalArea
+        {
+            for(auto& edgeEle:lengthHfVec) //从最短的边开始进行检测，找出允许折叠的边
+            {
+                index++;
+                bool collapseResOpenMesh = mesh.is_collapse_ok(edgeEle.second);
+                bool collapseResMy = isCollapseOneEdgeOk(mesh, edgeEle.second,noMoveVert);
+                if (collapseResOpenMesh && collapseResMy)
+                {
+                    isCanCollapse = true;
+                    break;
+                }
+                else //反向折叠
+                {
+                    oppositHf = mesh.opposite_halfedge_handle(edgeEle.second);
+                    oppositFace = mesh.face_handle(oppositHf);
+                    if(oppositFace.is_valid())
+                    {
+                        bool isRegionFace = mesh.status(oppositFace).selected();
+                        if(isRegionFace)
+                        {
+                            bool collapseResOpenMesh = mesh.is_collapse_ok(oppositHf);
+                            bool collapseResMy = isCollapseOneEdgeOk(mesh, oppositHf,noMoveVert);
+                            if (collapseResOpenMesh && collapseResMy)
+                            {
+                                isCanCollapse = true;
+                                isopposite = true;
+                                break;
+                            }
+                        }
+                    }
+
+                }
+            }
+        }
+
+
+        if (isCanCollapse)
+        {
+            if(!isopposite)
+            {
+                eleMinOut = ele;
+                collapseEdgeOut = lengthHfVec[index].second;
+            }
+            else
+            {
+                eleMinOut.face = oppositFace;
+                eleMinOut.area = mesh.calc_face_area(oppositFace);
+                collapseEdgeOut = oppositHf;
+            }
+
+            isFind = true;
+            for(auto& vecEle:checkEleVec)
+            {
+                min_heap.emplace(vecEle.area,vecEle.face);
+            }
+            return true;
+
+        }
+        else
+        {
+            checkEleVec.emplace_back(ele.area,ele.face);
+        }
+
+    }
+    return false;
+}
+bool MeshCommonArg::findCollapseFaceByEdgeFactor(MyMesh& mesh,double criticalEdgeFactor, std::priority_queue<FacToEdgeFactorEle, std::vector<FacToEdgeFactorEle>, EdgeFactorEleCmpVec>& min_heap, std::set<OpenMesh::FaceHandle>& regionFaceSet,FacToEdgeFactorEle& eleMinOut,OpenMesh::HalfedgeHandle& collapseEdgeOut,OpenMesh::VertexHandle noMoveVert)
+{
+    bool isFind = false;
+    std::vector<FacToEdgeFactorEle> checkEleVec;
+    std::vector<std::pair<double,OpenMesh::HalfedgeHandle>> lengthHfVec;
+    std::vector<double> lengthVec;
+
+/*
+	std::vector<FacToEdgeFactorEle> vectemp;
+	while (min_heap.size() > 0)
+	{
+		FacToEdgeFactorEle ele = min_heap.top();
+		min_heap.pop();
+		if (ele.face.is_valid() && !mesh.status(ele.face).deleted())
+		{
+			lengthVec.clear();
+			for (const auto& hf : mesh.fh_range(ele.face))
+			{
+				lengthVec.emplace_back(mesh.calc_edge_length(hf));
+			}
+			std::sort(lengthVec.begin(), lengthVec.end(), [&](double& ele0, double& ele1) {
+				return ele0 < ele1;
+			});
+			//double factor = lengthHfVec[2]/lengthHfVec[0];
+			double factor = lengthVec[0] / lengthVec[2]; //小堆方式，越小的值越先取出处理，所以 小边/大边
+			if (std::abs(ele.edgeFactor - factor) > 1e-3)
+			{
+				std::cout << "___" << ele.edgeFactor << " " << factor;
+
+			}
+		}
+		vectemp.push_back(std::move(ele));
+	}
+	for (auto& ele : vectemp)
+	{
+		min_heap.emplace(ele.edgeFactor, ele.face);
+	}
+*/
+
+
+    while (min_heap.size()>0)  //从小到大
+    {
+        FacToEdgeFactorEle ele = min_heap.top();
+        min_heap.pop();
+        if(!ele.face.is_valid())
+            continue;
+        if(mesh.status(ele.face).deleted())
+            continue;
+        if (ele.edgeFactor > criticalEdgeFactor) //到达阈值，将 checkEleVec放回 小堆
+        {
+            for(auto& vecEle:checkEleVec)
+            {
+                min_heap.emplace(vecEle.edgeFactor,vecEle.face);
+            }
+
+            return false;
+        }
+        lengthHfVec.clear();
+        for(const auto& hf:mesh.fh_range(ele.face))
+        {
+            lengthHfVec.emplace_back(mesh.calc_edge_length(hf),hf);
+        }
+        std::sort(lengthHfVec.begin(),lengthHfVec.end(),[&](std::pair<double,OpenMesh::HalfedgeHandle>& ele0,std::pair<double,OpenMesh::HalfedgeHandle>& ele1){
+                return ele0.first <ele1.first;
+        });
+        bool isCanCollapse =false;
+        int index = -1;
+        int cnt = 0;
+        bool isopposite= false;
+        OpenMesh::HalfedgeHandle oppositHf;
+        OpenMesh::FaceHandle oppositFace;
+        for(auto& ele:lengthHfVec) //从最短的边开始进行检测，找出允许折叠的边
+        {
+            cnt++;
+            if(cnt>1) //只折叠最短边即可
+            {
+                break;
+            }
+            if(ele.first > 0.3) //最短边太长的也不用进行折叠
+            {
+                break;
+            }
+            index++;
+            bool collapseResOpenMesh = mesh.is_collapse_ok(ele.second);
+            bool collapseResMy = isCollapseOneEdgeOk(mesh, ele.second,noMoveVert);
+            if (collapseResOpenMesh && collapseResMy)
+            {
+                isCanCollapse = true;
+                break;
+            }
+            else //反向折叠
+            {
+                oppositHf = mesh.opposite_halfedge_handle(lengthHfVec[0].second);
+                oppositFace = mesh.face_handle(oppositHf);
+                if(oppositFace.is_valid())
+                {
+                    bool isRegionFace = mesh.status(oppositFace).selected(); //球体范围内的反向面片
+                    if(isRegionFace)
+                    {
+                        bool collapseResOpenMesh = mesh.is_collapse_ok(oppositHf);
+                        bool collapseResMy = isCollapseOneEdgeOk(mesh, oppositHf,noMoveVert);
+                        if (collapseResOpenMesh && collapseResMy)
+                        {
+                            isCanCollapse = true;
+                            isopposite = true;
+                            break;
+                        }
+                    }
+                }
+
+            }
+        }
+
+        if (isCanCollapse)
+        {
+
+            if(!isopposite)
+            {
+                eleMinOut = ele;
+                collapseEdgeOut = lengthHfVec[index].second;
+            }
+            else
+            {
+                eleMinOut.face = oppositFace;
+                lengthVec.clear();
+                for (const auto& hf : mesh.fh_range(ele.face))
+                {
+                    lengthVec.emplace_back(mesh.calc_edge_length(hf));
+                }
+                std::sort(lengthVec.begin(), lengthVec.end(), [&](double& ele0, double& ele1) {
+                    return ele0 < ele1;
+                });
+                double factor = lengthVec[0] / lengthVec[2]; //小堆方式，越小的值越先取出处理，所以 小边/大边
+                eleMinOut.edgeFactor = factor;
+                collapseEdgeOut = oppositHf;
+            }
+
+            isFind = true;
+            for(auto& vecEle:checkEleVec)
+            {
+                min_heap.emplace(vecEle.edgeFactor,vecEle.face);
+            }
+            return true;
+
+        }
+        else
+        {
+            checkEleVec.emplace_back(ele.edgeFactor,ele.face);
+        }
+
+    }
+    return false;
+}
+bool MeshCommonArg::collapseEdgesNew(MyMesh& mesh,double criticalLen,std::set<OpenMesh::FaceHandle>& faceSet)
+{
+    std::set<OpenMesh::FaceHandle> regionFaceSet = faceSet;
+
+    EdgeLenEleCmpVec eleLenComp;
+   std::priority_queue<EdgeLenEle, std::vector<EdgeLenEle>, EdgeLenEleCmpVec> min_heap;
+
+    //std::map<OpenMesh::HalfedgeHandle,double> hfLenMap;
+    for(auto& face:faceSet)
+    {
+        for(const auto& hf:mesh.fh_range(face))
+        {
+            double edgeLen = mesh.calc_edge_length(hf);
+           // hfLenMap[hf] = edgeLen;
+            min_heap.emplace(edgeLen,hf);
+            mesh.status(face).set_selected(true);
+            for(const auto& hf:mesh.fh_range(face))
+            {
+                mesh.status(hf).set_selected(true);
+
+            }
+
+        }
+    }
+    EdgeLenEle collapseEdge;
+    while(true)
+    {
+        bool  findRes = findCollapseEdge(mesh,criticalLen,min_heap,collapseEdge);
+        if(!findRes)
+        {
+			break;
+        }
+        std::vector<OpenMesh::HalfedgeHandle> newAddHalfedgeVec;
+        std::vector<OpenMesh::FaceHandle> newAddFaceVec;
+        collapseOneEdge( mesh, collapseEdge.hf,regionFaceSet,newAddHalfedgeVec,newAddFaceVec);
+        for(auto& hf: newAddHalfedgeVec)
+        {
+            double len = mesh.calc_edge_length(hf);
+            min_heap.emplace(len,hf);
+        }
+        for(auto& face: newAddFaceVec)
+        {
+            regionFaceSet.insert(face);
+            mesh.status(face).set_selected(true);
+            for(const auto& hf:mesh.fh_range(face))
+            {
+                mesh.status(hf).set_selected(true);
+
+            }
+        }
+    }
+    for(auto& face:regionFaceSet)
+    {
+        if(face.is_valid())
+        {
+            mesh.status(face).set_selected(false);
+            if(!mesh.status(face).deleted())
+            {
+                for(const auto& hf:mesh.fh_range(face))
+                {
+                    mesh.status(hf).set_selected(false);
+
+                }
+            }
+
+        }
+
+    }
+
+	
+
+   return true;
+}
+bool MeshCommonArg::collapseFacesByMinArea(MyMesh& mesh,double criticalArea,std::set<OpenMesh::FaceHandle>& faceSet,OpenMesh::VertexHandle noMoveVert)
+{
+	std::set<OpenMesh::FaceHandle> regionFaceSet = faceSet;
+    FaceAreaEleCmpVec eleLenComp;
+    std::priority_queue<FaceAreaEle, std::vector<FaceAreaEle>, FaceAreaEleCmpVec> min_heap;
+    for(auto& face:faceSet)
+    {
+        double area = mesh.calc_face_area(face);
+        min_heap.emplace(area,face);
+        mesh.status(face).set_selected(true);
+        for(const auto& hf:mesh.fh_range(face))
+        {
+            mesh.status(hf).set_selected(true);
+
+        }
+    }
+
+    OpenMesh::HalfedgeHandle collapseEdge;
+    FaceAreaEle collapseFace;
+    while(true)
+    {
+        bool  findRes = findCollapseFaceByMinArea(mesh,criticalArea,min_heap,regionFaceSet,collapseFace,collapseEdge,noMoveVert);
+        if(!findRes)
+        {
+			break;
+        }
+        std::vector<OpenMesh::HalfedgeHandle> newAddHalfedgeVec;
+        std::vector<OpenMesh::FaceHandle> newAddFaceVec;
+        collapseOneEdge( mesh, collapseEdge,regionFaceSet,newAddHalfedgeVec,newAddFaceVec);
+        for(auto& face: newAddFaceVec)
+        {
+            double area = mesh.calc_face_area(face);
+            min_heap.emplace(area,face);
+            regionFaceSet.insert(face);
+            mesh.status(face).set_selected(true);
+            for(const auto& hf:mesh.fh_range(face))
+            {
+                mesh.status(hf).set_selected(true);
+
+            }
+        }
+    }
+
+    for(auto& face:regionFaceSet)
+    {
+        if(face.is_valid())
+        {
+            mesh.status(face).set_selected(false);
+            if(!mesh.status(face).deleted())
+            {
+                for(const auto& hf:mesh.fh_range(face))
+                {
+                    mesh.status(hf).set_selected(false);
+
+                }
+            }
+
+        }
+
+    }
+
+	return true;
+
+}
+//
+bool MeshCommonArg::collapseFacesByMinArea2(MyMesh& mesh,double criticalArea,int areaFactor,double criticalEdgeFactor,double criticalEdgeLength,std::set<OpenMesh::FaceHandle>& faceSet,OpenMesh::VertexHandle noMoveVert)
+{
+    areaFactor = std::max(areaFactor,2);
+    std::set<OpenMesh::FaceHandle> regionFaceSet = faceSet;
+    FaceAreaEleCmpVec eleLenComp;
+    std::priority_queue<FaceAreaEle, std::vector<FaceAreaEle>, FaceAreaEleCmpVec> min_heap;
+    for(auto& face:faceSet)
+    {
+        double area = mesh.calc_face_area(face);
+        min_heap.emplace(area,face);
+        mesh.status(face).set_selected(true);
+        for(const auto& hf:mesh.fh_range(face))
+        {
+            mesh.status(hf).set_selected(true);
+
+        }
+    }
+
+    OpenMesh::HalfedgeHandle collapseEdge;
+    FaceAreaEle collapseFace;
+    while(true)
+    {
+        bool  findRes = findCollapseFaceByMinArea2(mesh,criticalArea,areaFactor,criticalEdgeFactor,criticalEdgeLength,min_heap,regionFaceSet,collapseFace,collapseEdge,noMoveVert);
+        if(!findRes)
+        {
+            break;
+        }
+        std::vector<OpenMesh::HalfedgeHandle> newAddHalfedgeVec;
+        std::vector<OpenMesh::FaceHandle> newAddFaceVec;
+        collapseOneEdge( mesh, collapseEdge,regionFaceSet,newAddHalfedgeVec,newAddFaceVec);
+        for(auto& face: newAddFaceVec)
+        {
+            double area = mesh.calc_face_area(face);
+            min_heap.emplace(area,face);
+            regionFaceSet.insert(face);
+            mesh.status(face).set_selected(true);
+            for(const auto& hf:mesh.fh_range(face))
+            {
+                mesh.status(hf).set_selected(true);
+
+            }
+        }
+    }
+
+    for(auto& face:regionFaceSet)
+    {
+        if(face.is_valid())
+        {
+            mesh.status(face).set_selected(false);
+            if(!mesh.status(face).deleted())
+            {
+                for(const auto& hf:mesh.fh_range(face))
+                {
+                    mesh.status(hf).set_selected(false);
+
+                }
+            }
+
+        }
+
+    }
+
+    return true;
+
+}
+
+bool MeshCommonArg::collapseFacesByEgeFactor(MyMesh& mesh,double criticalEdgeFactor,std::set<OpenMesh::FaceHandle>& faceSet,OpenMesh::VertexHandle noMoveVert)
+{
+    std::set<OpenMesh::FaceHandle> regionFaceSet = faceSet;
+    FaceAreaEleCmpVec eleLenComp;
+    std::priority_queue<FacToEdgeFactorEle, std::vector<FacToEdgeFactorEle>, EdgeFactorEleCmpVec> min_heap;
+    std::vector<double> lengthHfVec;
+    for(auto& face:faceSet)
+    {
+        lengthHfVec.clear();
+        for(const auto& hf:mesh.fh_range(face))
+        {
+            lengthHfVec.emplace_back(mesh.calc_edge_length(hf));
+        }
+        std::sort(lengthHfVec.begin(),lengthHfVec.end(),[&](double& ele0,double& ele1){
+                return ele0 <ele1;
+        });
+        double factor = lengthHfVec[0]/lengthHfVec[2]; //小堆方式，越小的值越先取出处理，所以 小边/大边
+        min_heap.emplace(factor,face);
+        mesh.status(face).set_selected(true);
+        for(const auto& hf:mesh.fh_range(face))
+        {
+            mesh.status(hf).set_selected(true);
+
+        }
+    }
+    /*
+    std::vector<FacToEdgeFactorEle> vectemp;
+    while(min_heap.size() >0)
+    {
+        FacToEdgeFactorEle ele = min_heap.top();
+        min_heap.pop();
+        std::cout<<" "<<ele.edgeFactor;
+        vectemp.push_back(std::move(ele));
+    }
+    for(auto& ele:vectemp)
+    {
+        min_heap.emplace(ele.edgeFactor,ele.face);
+    }
+    std::cout<<" "<<std::endl<<std::endl;
+        */
+
+    OpenMesh::HalfedgeHandle collapseEdge;
+    FacToEdgeFactorEle collapseFace;
+    int collCnt = 0;
+    while(true)
+    {
+        bool  findRes = findCollapseFaceByEdgeFactor(mesh,criticalEdgeFactor,min_heap,regionFaceSet,collapseFace,collapseEdge,noMoveVert);
+        if(!findRes)
+        {
+            break;
+        }
+        std::vector<OpenMesh::HalfedgeHandle> newAddHalfedgeVec;
+        std::vector<OpenMesh::FaceHandle> newAddFaceVec;
+        collCnt++;
+        collapseOneEdge( mesh, collapseEdge,regionFaceSet,newAddHalfedgeVec,newAddFaceVec);
+        for(auto& face: newAddFaceVec)
+        {
+            lengthHfVec.clear();
+            for(const auto& hf:mesh.fh_range(face))
+            {
+                lengthHfVec.emplace_back(mesh.calc_edge_length(hf));
+            }
+            std::sort(lengthHfVec.begin(),lengthHfVec.end(),[&](double& ele0,double& ele1){
+                    return ele0 <ele1;
+            });
+            //double factor = lengthHfVec[2]/lengthHfVec[0];
+            double factor = lengthHfVec[0]/lengthHfVec[2];
+            min_heap.emplace(factor,face);
+            regionFaceSet.insert(face);
+            mesh.status(face).set_selected(true);
+            for(const auto& hf:mesh.fh_range(face))
+            {
+                mesh.status(hf).set_selected(true);
+
+            }
+        }
+    }
+
+    for(auto& face:regionFaceSet)
+    {
+        if(face.is_valid())
+        {
+            mesh.status(face).set_selected(false);
+            if(!mesh.status(face).deleted())
+            {
+                for(const auto& hf:mesh.fh_range(face))
+                {
+                    mesh.status(hf).set_selected(false);
+
+                }
+            }
+
+        }
+
+    }
+
+    return true;
+
+}
+double MeshCommonArg::calFacesArea( MyMesh& mesh, std::set<OpenMesh::FaceHandle>& faces)
+{
+    double area = 0;
+    for(auto& face:faces)
+    {
+        area += mesh.calc_face_area(face);
+    }
+    return area;
+}
+double MeshCommonArg::calLineLen( MyMesh& mesh, const std::vector<OpenMesh::HalfedgeHandle>& line)
+{
+    double len = 0;
+    for(auto& edge:line)
+    {
+        len += mesh.calc_edge_length(edge);
+    }
+    return len;
+}
+//texture_index: 6,7 被此函数占用
+bool MeshCommonArg::seperatorFaces(MyMesh& mesh,std::set<OpenMesh::FaceHandle> allHoleFaceSetInput,std::vector<std::set<OpenMesh::FaceHandle>>& seperatorResVec)
+{
+    //分类allHoleFaceSet
+    std::set<OpenMesh::FaceHandle> allHoleFaceSet = allHoleFaceSetInput;
+   std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
+    for(auto& facetemp:allHoleFaceSet)
+    {
+       faceTextrueMap[facetemp] = mesh.texture_index(facetemp);
+       mesh.set_texture_index(facetemp,6);
+    }
+    while(allHoleFaceSet.size()>0)
+    {
+        auto itr = allHoleFaceSet.begin();
+        OpenMesh::FaceHandle faceSeed = *itr;
+        allHoleFaceSet.erase(itr);
+        if(mesh.texture_index(faceSeed) == 7) //被遍历过
+        {
+            continue;
+        }
+        std::set<OpenMesh::FaceHandle> searchFaceSet;
+        std::set<OpenMesh::FaceHandle> oneHoleFaceSet;
+        searchFaceSet.insert(faceSeed);
+        oneHoleFaceSet.insert(faceSeed);
+        while(searchFaceSet.size()>0) //找出一个联通区域作为 oneHoleFaceSet
+        {
+            auto itr = searchFaceSet.begin();
+            OpenMesh::FaceHandle faceCenterTemp = *itr;
+            searchFaceSet.erase(itr);
+           for(const auto& faceTemp:mesh.ff_range(faceCenterTemp))
+           {
+               if(mesh.texture_index(faceTemp) != 6 && mesh.texture_index(faceTemp) != 7) //不属于当前孔洞
+               {
+                   continue;
+               }
+               if(oneHoleFaceSet.find(faceTemp) != oneHoleFaceSet.end()) //被纳入了孔洞
+               {
+                   continue;
+               }
+               oneHoleFaceSet.insert(faceTemp);
+               searchFaceSet.insert(faceTemp);
+               mesh.set_texture_index(faceTemp,7);
+           }
+        }
+        seperatorResVec.push_back(oneHoleFaceSet);
+    }
+    for(auto& facetemp:allHoleFaceSetInput)
+    {
+       mesh.set_texture_index(facetemp,faceTextrueMap[facetemp]);
+    }
+    return true;
+}
+
+//textrue 的值faceSet外为1  ，faceSet上为 2,faceSet可理解为原先编写时的孔洞面片  faceSet允许是存在分离的多个簇，不必黏连为一体。
+bool MeshCommonArg::findFaceSetBoundary(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& faceSet,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec)
+{
+    //水平边缘线可以获取到水平面片法向量，用来判断找回的面片分类，这样会准确些？？？？？
+    std::set<OpenMesh::FaceHandle> searchFaceSet = faceSet;
+    //std::vector<std::vector<OpenMesh::HalfedgeHandle>> boundaryLineVec;
+     std::set<OpenMesh::FaceHandle> boundaryFaceSet;
+    while(searchFaceSet.size()>0)
+    {
+        auto itr = searchFaceSet.begin();
+        OpenMesh::FaceHandle faceSeed = *itr;
+        searchFaceSet.erase(itr);
+        if(boundaryFaceSet.find(faceSeed) != boundaryFaceSet.end()) //遍历过的边缘面片不会重复遍历
+        {
+            continue;
+        }
+
+        OpenMesh::HalfedgeHandle boundaryStartHf;
+        for(const auto& hf:mesh.fh_range(faceSeed))
+        {
+            OpenMesh::HalfedgeHandle oppositHf = mesh.opposite_halfedge_handle(hf);
+            if(mesh.is_boundary(oppositHf))
+                continue;
+            OpenMesh::FaceHandle oppositeFace = mesh.face_handle(oppositHf);
+            if(mesh.texture_index(oppositeFace)==1)//孔洞外，找到边缘半边
+            {
+                boundaryStartHf = hf;
+                break;
+            }
+        }
+        if(!boundaryStartHf.is_valid())
+        {
+            continue;
+        }
+        std::vector<OpenMesh::HalfedgeHandle> boundaryLine;
+        boundaryLine.push_back(boundaryStartHf);
+        OpenMesh::HalfedgeHandle boundaryCurHf = boundaryStartHf;//需要考虑模型mesh 上有面片破损的适应
+        bool isFindBoundary = true;
+        while(mesh.to_vertex_handle(boundaryCurHf) != mesh.from_vertex_handle(boundaryStartHf))
+        {
+            std::vector<OpenMesh::HalfedgeHandle> validHfVec;
+            for(const auto& nextHh:mesh.voh_range(mesh.to_vertex_handle(boundaryCurHf)))
+            {
+
+                if(mesh.to_vertex_handle(nextHh)==mesh.from_vertex_handle(boundaryCurHf))
+                    continue;
+                OpenMesh::FaceHandle nextHfFace = mesh.face_handle(nextHh);//nextHfFace 若属于hole，则一定是valid,若不是valid则只可能落在hole外的mesh破损区域
+                if(!nextHfFace.is_valid())
+                    continue;
+                OpenMesh::FaceHandle nextOppositeHfFace = mesh.face_handle(mesh.opposite_halfedge_handle(nextHh));
+
+                if(mesh.texture_index(nextHfFace)==2 &&(!nextOppositeHfFace.is_valid()||mesh.texture_index(nextOppositeHfFace)==1)) //已经被挑选出来的特征线，或者不具备特征线性质的边不考虑
+                {
+                    validHfVec.push_back(nextHh);
+                }
+                else
+                {
+                    continue;
+                }
+            }
+
+            if(validHfVec.size()==0) //这种情况按理是不会发生的，属于异常
+            {
+                isFindBoundary = false;
+                break;
+            }
+            else if(validHfVec.size()==1)
+            {
+                boundaryCurHf = validHfVec[0];
+                boundaryLine.push_back(validHfVec[0]);
+            }
+            else//出现多个选择时，从能前后半边之间内侧或外侧完全夹着 hole外 面片的 下一条半边做选择
+            {
+                bool isnormal = false;
+                for(auto& nextHfTemp:validHfVec)
+                {
+                    std::vector<OpenMesh::HalfedgeHandle> leftHfVec;
+                    OpenMesh::HalfedgeHandle hfcurTemp = mesh.next_halfedge_handle(boundaryCurHf);
+                    while(hfcurTemp != nextHfTemp)
+                    {
+                        int cntTemp = leftHfVec.size();
+                        leftHfVec.push_back(hfcurTemp);
+                        hfcurTemp = mesh.next_halfedge_handle(mesh.opposite_halfedge_handle(hfcurTemp));
+                    }
+                    leftHfVec.push_back(nextHfTemp);
+                    bool isValidNextHf = true;
+                    for(auto& hfTemp:leftHfVec)
+                    {
+                        OpenMesh::FaceHandle faceTemp = mesh.face_handle(hfTemp);
+                        if(faceTemp.is_valid() && mesh.texture_index(faceTemp)==2)//前后boundary 上的半边之间左侧扫过了孔洞hole 上的面片
+                        {
+                            isValidNextHf = false;
+                            break;
+                        }
+                    }
+                    if(isValidNextHf)
+                    {
+                        boundaryCurHf = nextHfTemp;
+                        boundaryLine.push_back(nextHfTemp);
+                    }
+                    else
+                    {
+                        std::vector<OpenMesh::HalfedgeHandle> rightHfVec;
+                        OpenMesh::HalfedgeHandle hfcurTemp = mesh.next_halfedge_handle(mesh.opposite_halfedge_handle(nextHfTemp));
+                        while(hfcurTemp != mesh.opposite_halfedge_handle(boundaryCurHf))
+                        {
+                            rightHfVec.push_back(hfcurTemp);
+                            hfcurTemp = mesh.next_halfedge_handle(mesh.opposite_halfedge_handle(hfcurTemp));
+                        }
+                        rightHfVec.push_back(hfcurTemp);
+                        isValidNextHf = true;
+                        for(auto& hfTemp:rightHfVec)
+                        {
+                            OpenMesh::FaceHandle faceTemp = mesh.face_handle(hfTemp);
+                            if(faceTemp.is_valid() && mesh.texture_index(faceTemp)==2)//前后boundary 上的半边之间左侧扫过了孔洞hole 上的面片
+                            {
+                                isValidNextHf = false;
+                                break;
+                            }
+                        }
+                        if(isValidNextHf)
+                        {
+                            boundaryCurHf = nextHfTemp;
+                            boundaryLine.push_back(nextHfTemp);
+                        }
+                    }
+                    if(isValidNextHf)//从多条可选择的下一条半边中找到了有效半边
+                    {
+                        isnormal = true;
+                        break;
+                    }
+                }
+                if(!isnormal) //找不到有效半边，这是不正常现象
+                {
+                    isFindBoundary = false;
+                    break;
+                }
+            }
+
+        }
+
+        if(isFindBoundary)
+        {
+            for(auto& hf:boundaryLine)
+            {
+                boundaryFaceSet.insert(mesh.face_handle(hf));
+            }
+            boundaryLineResVec.push_back(std::move(boundaryLine));
+        }
+    }
+    /*
+    for(auto& line:boundaryLineVec)
+    {
+        if(line.size() > 20) //这类值最好不能写死，模型太密的情况会出问题？？？？
+            boundaryLineResVec.push_back(line);
+    }
+    */
+
+
+    return true;
+
+}
+//得到联通面片集合的轮廓线，联通区域内可能有环洞，所以有多条轮廓
+bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& faceArea,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec)
+{
+    std::set<OpenMesh::HalfedgeHandle> hfeSet;
+     std::set<OpenMesh::HalfedgeHandle> hfeBoundarySet;
+    for(auto& face:faceArea)
+    {
+        for(const auto& hfeTemp:mesh.fh_range(face))
+        {
+            hfeSet.insert(hfeTemp);
+            mesh.status(hfeTemp).set_selected(true);
+        }
+    }
+    for(auto& hfe:hfeSet) //找出边缘边
+    {
+        OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(hfe);
+        if(mesh.status(oppositeHf).selected() == true) //为true ，则属于 hfeSet，且之前被设置成了 true,也就是有双向半边
+        {
+            mesh.status(hfe).set_selected(false);
+            mesh.status(oppositeHf).set_selected(false);
+        }
+        else
+        {
+            hfeBoundarySet.insert(hfe);
+        }
+    }
+    auto itr = hfeBoundarySet.begin();
+    while(itr != hfeBoundarySet.end())
+    {
+        if(!mesh.status(*itr).selected())
+        {
+            itr++;
+        }
+        std::vector<OpenMesh::HalfedgeHandle> line;
+        OpenMesh::HalfedgeHandle hfSeed = *itr;
+        line.push_back(hfSeed);
+        mesh.status(hfSeed).set_selected(false);
+
+         OpenMesh::HalfedgeHandle curHfe = hfSeed;
+         while(true)
+         {
+             OpenMesh::VertexHandle toVert = mesh.to_vertex_handle(curHfe);
+             bool isfindNextHf = false;
+             for(const auto& hfeNeig:mesh.voh_range(toVert))
+             {
+                 if(mesh.status(hfeNeig).selected()) //向前进，只会出现一条有标志的边
+                 {
+                     line.push_back(hfeNeig);
+                     mesh.status(hfeNeig).set_selected(false);
+                     curHfe = hfeNeig;
+                     isfindNextHf = true;
+                     break;
+                 }
+             }
+             if(!isfindNextHf) //找完了一圈
+             {
+                  break;
+             }
+
+         }
+         boundaryLineResVec.push_back(line);
+         itr++;
+    }
+    for(auto& hfe:hfeSet) //以防万一，还是全部恢复场景
+    {
+        mesh.status(hfe).set_selected(false);
+    }
+    return true;
+}
+
+// contour存入轮廓线的（x,y）坐标点
+
+bool MeshCommonArg::convertHfeBoundary2Contour(MyMesh& mesh,const std::vector<OpenMesh::HalfedgeHandle>& hfeBoundary,std::vector<QVector3D>& contour)
+{
+    OpenMesh::Vec3d vp;
+    OpenMesh::VertexHandle vert;
+    std::for_each(hfeBoundary.cbegin(), hfeBoundary.cend(), [&](const OpenMesh::HalfedgeHandle &hfHandle) {
+        vert = mesh.from_vertex_handle(hfHandle);
+        vp = mesh.point(vert);
+        contour.emplace_back(vp[0],vp[1],vp[2]);
+    });
+    return true;
+}
+
+//偏移轮廓线，先放大，偏移，再缩小
+void MeshCommonArg::offset_contours(std::vector<std::vector<QVector3D>> &contours, double offsetDis,std::vector<std::vector<QVector2D>> &offsetContours)
+{
+    constexpr float kScale = 1.0e6f;
+    // contours -> input_paths
+    TreeSupportLib_ClipperLib::Paths input_paths;
+    std::for_each(contours.cbegin(), contours.cend(), [&](const std::vector<QVector3D> &contour) {
+        TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        input_paths.push_back(std::move(input_path));
+    });
+    // offset
+    TreeSupportLib_ClipperLib::Paths output_paths;
+    TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
+    clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon);
+    clipperOffset.Execute(output_paths, offsetDis * kScale);
+    TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);
+    // output_paths -> contours
+    contours.clear();
+    std::for_each(output_paths.cbegin(), output_paths.cend(), [&](const TreeSupportLib_ClipperLib::Path &output_path) {
+        std::vector<QVector2D> polyline;
+        std::for_each(output_path.cbegin(), output_path.cend(), [&](const TreeSupportLib_ClipperLib::IntPoint &point) {
+            polyline.emplace_back(QVector2D(point.X / kScale, point.Y / kScale));
+        });
+        offsetContours.push_back(std::move(polyline));
+    });
+}
+
+void MeshCommonArg::exchangeContourFromQvec2PolygonPoint(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<PointInPolygon::Point>>& contoursOutput )
+{
+    constexpr float kScale = 1e4f;
+    for_each(contoursInput.begin(),contoursInput.end(),[&](const std::vector<QVector2D>& contour){
+        std::vector<PointInPolygon::Point> pathTemp;
+        for_each(contour.begin(),contour.end(),[&](const QVector2D& qp){
+                PointInPolygon::Point pTemp(static_cast<long long>(qp[0]*kScale),static_cast<long long>(qp[1]*kScale));
+                pathTemp.push_back(std::move(pTemp));
+        });
+        contoursOutput.push_back(std::move(pathTemp));
+    });
+}
+
+bool MeshCommonArg::checkPolyonPointInLineGroup(std::vector<std::vector<std::vector<PointInPolygon::Point>>>& classifyContoursPolygonVec,PointInPolygon::Point polygonP)
+{
+    bool isInsideRes = false;;
+    for(auto& oneGroupLines: classifyContoursPolygonVec)
+    {
+        if(oneGroupLines.size()==1)//有一条封闭轮廓线包含该点
+        {
+            bool isInsideTemp = PointInPolygon::isInside(oneGroupLines[0],polygonP);
+            if(isInsideTemp)
+            {
+                isInsideRes = true;
+                break;
+            }
+        }
+        else
+        {
+            std::vector<bool> isInsideTempVec;
+            for(auto& oneLine:oneGroupLines)
+            {
+                 bool isInsideTemp = PointInPolygon::isInside(oneLine,polygonP);
+                 isInsideTempVec.push_back(isInsideTemp);
+            }
+            if(!isInsideTempVec[0])//在该组的最外层轮廓线外，那么不可能在该组内部
+                continue;
+            bool isInsideThisOneGroup = false;
+            for(int i=1;i<isInsideTempVec.size();i++)
+            {
+                if(!isInsideTempVec[i])
+                {
+                    isInsideThisOneGroup = true;
+                    break;
+                }
+            }
+            if(isInsideThisOneGroup)
+            {
+                isInsideRes = true;
+                break;
+            }
+        }
+    }
+    return isInsideRes;
+}
+
+//轮廓线嵌套关系最多两层，外层，内层，但是可能有多组轮廓线
+void MeshCommonArg::classifyContours(std::vector<std::vector<PointInPolygon::Point>>& contoursInput,std::vector<std::vector<std::vector<PointInPolygon::Point>>>& classifyContoursVec)
+{
+
+    std::vector<bool> selectFlagVec;
+    selectFlagVec.resize(contoursInput.size(),false);
+    for(int i=0;i<contoursInput.size();i++)
+    {
+        std::vector<std::vector<PointInPolygon::Point>> polylineGroup;
+        int cnt = 0;
+        for(int j=0;j<contoursInput.size();j++)
+        {
+            if(i==j)
+                continue;
+            if(selectFlagVec[j])
+                continue;
+            bool res =PointInPolygon::isInside(contoursInput[i],contoursInput[j][0]);
+            if(res)
+            {
+                if(cnt==0)
+                {
+                    selectFlagVec[i] = true;
+                    polylineGroup.push_back(contoursInput[i]);
+                }
+                selectFlagVec[j] = true;
+                polylineGroup.push_back(contoursInput[j]);
+                cnt++;
+            }
+
+        }
+        if(polylineGroup.size() >0)
+            classifyContoursVec.push_back(std::move(polylineGroup));
+    }
+    for(int k=0;k<selectFlagVec .size();k++)
+    {
+        if(!selectFlagVec[k])
+        {
+            std::vector<std::vector<PointInPolygon::Point>> polylineGroup;
+            polylineGroup.push_back(contoursInput[k]);
+            classifyContoursVec.push_back(std::move(polylineGroup));
+        }
+    }
+}
+
+//只要存在某个点落在球体内的面片都会找出来，且这些面片是联通的
+bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec)
+{
+    if (!centerVertHandle.is_valid())
+        return false;
+    OpenMesh::Vec3d centerVertP = mesh.point(centerVertHandle);
+    std::set<OpenMesh::FaceHandle> growFaceInBallSet;
+    std::set<OpenMesh::FaceHandle> visiteFaceInBallSet;
+    std::set<OpenMesh::VertexHandle> inBallVertSet;
+    std::set<OpenMesh::VertexHandle> outBallVertSet;
+    inBallVertSet.insert(centerVertHandle);
+    for(auto face:mesh.vf_range(centerVertHandle))
+    {
+        faceInBallVec.insert(face);
+        growFaceInBallSet.insert(face);
+        visiteFaceInBallSet.insert(face);
+        for(auto vert:mesh.fv_range(face))
+        {
+            if(inBallVertSet.find(vert)==inBallVertSet.end() && outBallVertSet.find(vert)==outBallVertSet.end())
+            {
+                OpenMesh::Vec3d p = mesh.point(vert);
+                float disSquare = Math3DHelper::distanceSquare(p,centerVertP);
+                if(disSquare < ballR*ballR)
+                    inBallVertSet.insert(vert);
+                else
+                    outBallVertSet.insert(vert);
+
+            }
+        }
+    }
+    while(growFaceInBallSet.size()>0) //种子生长，找出球内部的面片
+    {
+        OpenMesh::FaceHandle oneFace = *growFaceInBallSet.begin();
+        growFaceInBallSet.erase(growFaceInBallSet.begin());
+        for(auto rangeFace:mesh.ff_range(oneFace))
+        {
+            if(visiteFaceInBallSet.find(rangeFace) == visiteFaceInBallSet.end())
+            {
+                visiteFaceInBallSet.insert(rangeFace);
+                int cntInBall = 0;
+                for(auto vert:mesh.fv_range(rangeFace)) //对面片性质分析
+                {
+                     if(inBallVertSet.find(vert)!=inBallVertSet.end() )
+                     {
+                         cntInBall++;
+                     }
+                     else if(outBallVertSet.find(vert)!=outBallVertSet.end())
+                     {
+
+                     }
+                     else
+                     {
+                         OpenMesh::Vec3d p = mesh.point(vert);
+                         float disSquare = Math3DHelper::distanceSquare(p,centerVertP);
+                         if(disSquare < ballR*ballR)//不取等于号，这样后续加密处理时不需要考虑点在球面上的情况
+                         {
+                             inBallVertSet.insert(vert);
+                             cntInBall++;
+                         }
+                         else
+                             outBallVertSet.insert(vert);
+
+                     }
+
+                }
+                if(cntInBall==0) //存在面片边穿过球体，但三个顶点不在球体内的情况
+                {
+                    for(const auto& hfe:mesh.fh_range(rangeFace))
+                    {
+                        OpenMesh::Vec3d startP = mesh.point(mesh.from_vertex_handle(hfe));
+                        OpenMesh::Vec3d endP = mesh.point(mesh.to_vertex_handle(hfe));
+                        OpenMesh::Vec3d dir = endP-startP;
+                        OpenMesh::Vec3d crossP;
+                        crossP = Math3DHelper::getVerticalPoint(startP,dir, centerVertP);
+                        if(Math3DHelper::distanceSquare(crossP,centerVertP)>=ballR*ballR)
+                            continue;
+                        OpenMesh::Vec3d seg1 = crossP - startP;
+                        OpenMesh::Vec3d seg2 = crossP - endP;
+                        if(Math3DHelper::dotProduct(seg1,seg2) < 0)
+                        {
+                            growFaceInBallSet.insert(rangeFace);
+                            faceInBallVec.insert(rangeFace);
+                        }
+
+
+                    }
+                }
+                else  //有点落在球内的新增面片
+                {
+                     growFaceInBallSet.insert(rangeFace);
+                     faceInBallVec.insert(rangeFace);
+                }
+
+            }
+        }
+
+    }
+    return true;
+}
+
+
+
+
+

@@ -12,12 +12,17 @@ float SupportTipComparator::_distance = 0.f;
 int  TreeSupportLib::ms_id = 0;
 void TreeSupportLib::setTreeSupportConfig(TreeSupportConfigMy config)
 {
-    config._antiCollision = 102;
     TreeSupportConfigIns::treeSupportConfig = config;
 }
 bool TreeSupportLib::initConfig(const TreeSupportConfig &config)
 {
+    TreeSupportConfigMy configMy;
+    setTreeSupportConfig(configMy);
     return TreeSupportConfigIns::initConfig(config);
+}
+bool  TreeSupportLib::updateConfig(const TreeSupportConfig &config)
+{
+    return TreeSupportConfigIns::updateConfig(config);
 }
 bool TreeSupportLib::initConfigGroup(const AnycubicSupport::SupportConfigGroup& configGroupIn,std::map<int,int>& oldToNewConfigIDMap)
 {
@@ -41,9 +46,17 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
         if(model.meshType == MAIN_MESH) //暂时只处理主体模型
         {
             std::map<int,int> triIndexToFaceIDMap;
+            std::map<int,int> faceIDToTriIndexMap;
             MyMesh meshMain;
-            MeshCommonArg::triToMesh(model,meshMain,triIndexToFaceIDMap);
+            QMatrix4x4 mat={model.meshMatrix[0],model.meshMatrix[1],model.meshMatrix[2],model.meshMatrix[3],
+                           model.meshMatrix[4],model.meshMatrix[5],model.meshMatrix[6],model.meshMatrix[7],
+                           model.meshMatrix[8],model.meshMatrix[9],model.meshMatrix[10],model.meshMatrix[11],
+                           model.meshMatrix[12],model.meshMatrix[13],model.meshMatrix[14],model.meshMatrix[15]};
+
+            MeshCommonArg::triToMesh(model,mat,meshMain,triIndexToFaceIDMap,faceIDToTriIndexMap);
+            m_meshMatrixMap[MAIN_MESH] = std::move(mat);
             m_triIndexToFaceIDMapS[MAIN_MESH] = std::move(triIndexToFaceIDMap);
+            m_faceIDToTriIndexMapS[MAIN_MESH] = std::move(faceIDToTriIndexMap);
             m_meshMap[MAIN_MESH] = std::move(meshMain);
 
         }
@@ -52,6 +65,10 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
     MeshCommonArg::requestStatus(m_meshMap[MAIN_MESH]);
 
     return true;
+}
+TreeSupportLib::~TreeSupportLib()
+{
+    clearTreeSupport();
 }
 void TreeSupportLib::clearTreeSupport()
 {
@@ -67,14 +84,18 @@ void TreeSupportLib::clearTreeSupport()
     {
         delete ele.second;
     }
-    ms_id = 0;
-    TreeSupportConfigIns::clearConfig();
 
     m_idToNodeMap.clear();
     m_idToTreeMap.clear();
     m_idToCrossBarMap.clear();
+    m_meshMatrixMap.clear(); //需要看具体需求，先清空
 }
-
+bool TreeSupportLib::clearSupportScene()
+{
+    ms_id = 0;
+    TreeSupportConfigIns::clearConfig();
+    return true;
+}
 void TreeSupportLib::cleanTreeSupport()
 {
     /*
@@ -145,13 +166,15 @@ void TreeSupportLib::cleanTreeSupport()
     }
 }
 
-bool TreeSupportLib::executeAutoSupport2(std::vector<GeomTriangle>& supportTriOut)
+bool TreeSupportLib::executeAutoSupport(AnycubicSupport::TreeEntityList& supportTriOut)
 {
+    if(m_meshMap.find(MAIN_MESH) == m_meshMap.end())
+        return false;
     MyMesh& mesh = m_meshMap[MAIN_MESH];
     return executeAutoSupport2(mesh,supportTriOut);
 }
 
-bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,std::vector<GeomTriangle>& supportTriOut)
+bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,TreeEntityList& treeEntityList)
 {
     std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVV;
     std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVV;
@@ -177,7 +200,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,std::vector<GeomTriangle>&
     std::vector<QVector3D> treeLinePoint;
     TreeMy* tree;
     TreeEntity supportTreeTri;
-    TreeEntityList treeEntityList;
+    //TreeEntityList treeEntityList;
     int cnt =0;
     for(auto& areaTemp:supportFaceTipV)  //得到支撑的树状形态数据
     {
@@ -189,7 +212,6 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,std::vector<GeomTriangle>&
                 createOneTree(mesh,supportTip,tree);
                 drawTree(tree,supportTreeTri);
                 drawTreeLine(tree, treeLinePoint);
-
                 treeEntityList.push_back(supportTreeTri);
             }
 
@@ -231,15 +253,13 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,std::vector<GeomTriangle>&
         }
 
     }
-   // MeshCommonArg::triToMesh(originModel,meshSupport);
-   // MeshCommonArg::write(meshSupport,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
-    util::saveToBinaryStl(originModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.stl");
 
+    util::saveToBinaryStl(originModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.stl");
     MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
 
 
 
-
+/*  //test
     GeomTriangles coneTest;
     QList<GeomTriangle> originModelTest;
     MyMesh meshConeTestmesh;
@@ -259,7 +279,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,std::vector<GeomTriangle>&
     }
     MeshCommonArg::triToMesh(originModelTest,meshConeTestmesh);
     MeshCommonArg::write(meshConeTestmesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\meshConeTestMesh.stl");
-
+*/
 
 
 
@@ -1348,6 +1368,10 @@ bool TreeSupportLib::addTreeByHandle(QVector3D point, int faceIndex, GeomTriangl
      MyMesh& mesh = m_meshMap[meshType];
     int faceId = m_triIndexToFaceIDMapS[meshType][faceIndex];
     OpenMesh::FaceHandle face = mesh.face_handle(faceId);
+    if(mesh.texture_index(face) == UP_FACE_INDEX) //点击了朝上的面片
+    {
+        return false;
+    }
     if(!face.is_valid())
         return false;
 
@@ -1519,7 +1543,7 @@ bool  TreeSupportLib::setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn
 
 
     ////////test
-    /*
+
     std::vector<QVector3D> treeLinePoint;
     TreeEntity supportTreeTri;
     TreeEntityList treeEntityList;
@@ -1570,7 +1594,7 @@ bool  TreeSupportLib::setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn
    // MeshCommonArg::write(meshSupport,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
     util::saveToBinaryStl(originModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_SceneRecover.stl");
     MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint_SceneRecover.obj");
-    */
+
 
 
 

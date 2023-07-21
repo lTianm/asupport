@@ -16,115 +16,49 @@ void TreeSupportConfigIns::clearConfig()
     ms_curConfigId = 0;
     ms_configId = 0;
     m_configGroup.idToConfigMap.clear();
-    m_configGroup.configsContainer.breakPointConfigVec.clear();
-    m_configGroup.configsContainer.connectTopConfigVec.clear();
-    m_configGroup.configsContainer.ConnectBottomConfigVec.clear();
-    m_configGroup.configsContainer.ConnectPlatformConfigVec.clear();
-    m_configGroup.configsContainer.BrunchConfigVec.clear();
-    m_configGroup.configsContainer.TrunkConfigVec.clear();
-    m_configGroup.configsContainer.CrossConnectionConfigVec.clear();
-    m_configGroup.configsContainer.BarFilterConfigVec.clear();
-    m_configGroup.configsContainer.SupportParaBarConfigVec.clear();
-
+    m_configGroup.configsContainer.configVec.clear();
 }
 
 //不论时恢复场景，或者空场景下进行支撑生成，都需要设置当前config
 bool  TreeSupportConfigIns::initConfig(const TreeSupportConfig &config)
 {
 
-    m_configGroup.configsContainer.TrunkConfigVec.push_back(config.trunk);
-    m_configGroup.configsContainer.BrunchConfigVec.push_back(config.brunch);
-    m_configGroup.configsContainer.BarFilterConfigVec.push_back(config.barFilter);
-    m_configGroup.configsContainer.breakPointConfigVec.push_back(config.breakPoint);
-    m_configGroup.configsContainer.connectTopConfigVec.push_back(config.connectTop);
-    m_configGroup.configsContainer.ConnectBottomConfigVec.push_back(config.connectBottom);
-    m_configGroup.configsContainer.SupportParaBarConfigVec.push_back(config.supportParaBar);
-    m_configGroup.configsContainer.ConnectPlatformConfigVec.push_back(config.connectPlatform);
-    m_configGroup.configsContainer.CrossConnectionConfigVec.push_back(config.crossConnection);
-    std::map<const type_info*,int> oneConfig;
-    oneConfig[&typeid(config.trunk)] = m_configGroup.configsContainer.TrunkConfigVec.size() -1;
-    oneConfig[&typeid(config.brunch)] = m_configGroup.configsContainer.BrunchConfigVec.size() -1;
-    oneConfig[&typeid(config.barFilter)] = m_configGroup.configsContainer.BarFilterConfigVec.size() -1;
-    oneConfig[&typeid(config.breakPoint)] = m_configGroup.configsContainer.breakPointConfigVec.size() -1;
-    oneConfig[&typeid(config.connectTop)] = m_configGroup.configsContainer.connectTopConfigVec.size() -1;
-    oneConfig[&typeid(config.connectBottom)] = m_configGroup.configsContainer.ConnectBottomConfigVec.size() -1;
-    oneConfig[&typeid(config.supportParaBar)] = m_configGroup.configsContainer.SupportParaBarConfigVec.size() -1;
-    oneConfig[&typeid(config.connectPlatform)] = m_configGroup.configsContainer.ConnectPlatformConfigVec.size() -1;
-    oneConfig[&typeid(config.crossConnection)] = m_configGroup.configsContainer.CrossConnectionConfigVec.size() -1;
-    ms_curConfigId = getID();
-    m_configGroup.idToConfigMap[ms_curConfigId] = std::move(oneConfig);
+    m_configGroup.configsContainer.configVec.push_back(config);
 
-/* test
-    TreeSupportConfig::Trunk* childConfig = (TreeSupportConfig::Trunk*)(getChildConfig(m_curConfigId,typeid(TreeSupportConfig::Trunk)));
-    float botWidth = childConfig->botWidth;
-    float topWidth = childConfig->topWidth;
-    float maxHeight = childConfig->maxHeight;
-    */
+    //std::map<const type_info*,int> oneConfig;
+    //oneConfig[&typeid(TreeSupportConfig)] = m_configGroup.configsContainer.configVec.size() -1;
+
+    ms_curConfigId = getID();
+    m_configGroup.idToConfigMap[ms_curConfigId] = m_configGroup.configsContainer.configVec.size() -1;
+
     return true;
 
 }
-const void* TreeSupportConfigIns::getChildConfig(int configId,const type_info& childTypeInfo)
+bool TreeSupportConfigIns::updateConfig(const TreeSupportConfig &config)
 {
+    m_configGroup.configsContainer.configVec.push_back(config);
+    ms_curConfigId = getID();
+    m_configGroup.idToConfigMap[ms_curConfigId] = m_configGroup.configsContainer.configVec.size() -1;
+
+    return true;
+}
+const TreeSupportConfig& TreeSupportConfigIns::getChildConfig(int configId)
+{
+    /*
     if(m_configGroup.idToConfigMap.find(configId) == m_configGroup.idToConfigMap.end())
     {
         return NULL;
     }
     int publishIndex = m_configGroup.idToConfigMap[configId][&childTypeInfo];
-    if(childTypeInfo==typeid(TreeSupportConfig::BreakPoint))
+    if(childTypeInfo==typeid(TreeSupportConfig))
     {
-        if(publishIndex >= m_configGroup.configsContainer.breakPointConfigVec.size())
+        if(publishIndex >= m_configGroup.configsContainer.configVec.size())
             return NULL;
-        return (void*)& m_configGroup.configsContainer.breakPointConfigVec[publishIndex];
+        return (void*)& m_configGroup.configsContainer.configVec[publishIndex];
     }
-    else if(childTypeInfo==typeid(TreeSupportConfig::ConnectTop))
-    {
-        if(publishIndex >= m_configGroup.configsContainer.connectTopConfigVec.size())
-            return NULL;
-        return (void*)& m_configGroup.configsContainer.connectTopConfigVec[publishIndex];
-    }
-    else if(childTypeInfo==typeid(TreeSupportConfig::ConnectBottom))
-    {
-        if(publishIndex >= m_configGroup.configsContainer.ConnectBottomConfigVec.size())
-            return NULL;
-        return (void*)& m_configGroup.configsContainer.ConnectBottomConfigVec[publishIndex];
-    }
-    else if(childTypeInfo==typeid(TreeSupportConfig::ConnectPlatform))
-    {
-        if(publishIndex >= m_configGroup.configsContainer.ConnectPlatformConfigVec.size())
-            return NULL;
-        return (void*)& m_configGroup.configsContainer.ConnectPlatformConfigVec[publishIndex];
-    }
-    else if(childTypeInfo==typeid(TreeSupportConfig::Brunch))
-    {
-        if(publishIndex >= m_configGroup.configsContainer.BrunchConfigVec.size())
-            return NULL;
-        return (void*)& m_configGroup.configsContainer.BrunchConfigVec[publishIndex];
-    }
-    else if(childTypeInfo==typeid(TreeSupportConfig::Trunk))
-    {
-        if(publishIndex >= m_configGroup.configsContainer.TrunkConfigVec.size())
-            return NULL;
-        return (void*)& m_configGroup.configsContainer.TrunkConfigVec[publishIndex];
-    }
-    else if(childTypeInfo==typeid(TreeSupportConfig::CrossConnection))
-    {
-        if(publishIndex >= m_configGroup.configsContainer.CrossConnectionConfigVec.size())
-            return NULL;
-        return (void*)& m_configGroup.configsContainer.CrossConnectionConfigVec[publishIndex];
-    }
-    else if(childTypeInfo==typeid(TreeSupportConfig::BarFilter))
-    {
-        if(publishIndex >= m_configGroup.configsContainer.BarFilterConfigVec.size())
-            return NULL;
-        return (void*)& m_configGroup.configsContainer.BarFilterConfigVec[publishIndex];
-    }
-    else if(childTypeInfo==typeid(TreeSupportConfig::SupportParaBar))
-    {
-        if(publishIndex >= m_configGroup.configsContainer.SupportParaBarConfigVec.size())
-            return NULL;
-        return (void*)& m_configGroup.configsContainer.SupportParaBarConfigVec[publishIndex];
-    }
-    return NULL;
+    */
+    int publishIndex = m_configGroup.idToConfigMap[configId];
+    return m_configGroup.configsContainer.configVec[publishIndex];
 
 }
 //用做场景恢复，恢复时暂时认为会先把原先的数据清空

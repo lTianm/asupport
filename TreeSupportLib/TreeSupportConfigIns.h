@@ -8,7 +8,8 @@ private:
     static int getID();
 public:
     static bool initConfig(const TreeSupportConfig &config);
-    static const void* getChildConfig(int configId,const type_info& childTypeInfo);
+    static bool updateConfig(const TreeSupportConfig &config);
+    static const TreeSupportConfig& getChildConfig(int configId);
     static bool initConfigGroup(const AnycubicSupport::SupportConfigGroup& configGroupIn,std::map<int,int>& oldToNewIDMap);
     static void clearConfig();
 

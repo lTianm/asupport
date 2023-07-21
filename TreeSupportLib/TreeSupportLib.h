@@ -9,13 +9,14 @@
 #include <QList>
 #include "Utils/Bvh/BvhInterface.h"
 #include <unordered_set>
+#include <QMatrix4x4>
 
 using namespace  TreeSupportDef;
 using namespace  AnycubicSupport;
 enum TextureIndex{
-    SUPPORT_FACE_INDEX = 1,
-    MAX_DEGREE_DOWN_INDEX = 2,
-    UP_FACE_INDEX = 3,
+    SUPPORT_FACE_INDEX = 1,    //悬垂面
+    MAX_DEGREE_DOWN_INDEX = 2, //朝下，但是倾斜很大，不符合悬垂面角度范围的面片
+    UP_FACE_INDEX = 3,  //朝上的面片
     GROUP_NUM_INIT = 6,
     VISIT_FLAG = 7,
 
@@ -102,8 +103,8 @@ public:
 
     void setTreeSupportConfig(TreeSupportConfigMy config);
     void initTreeSupport( MyMesh& mesh);
-    void clearTreeSupport();  //清除所有动态申请的内存
     void cleanTreeSupport(); //清除不需要再用的动态申请的内存
+    static bool clearSupportScene();
 
      bool initConfig(const TreeSupportConfig &config);
      bool initConfigGroup(const AnycubicSupport::SupportConfigGroup& configGroupIn,std::map<int,int>& oldToNewIDMap);
@@ -112,19 +113,18 @@ public:
      //自动支撑;
     bool  setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config); //config id list
      bool  getTreeGroups(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config)const ;
-     bool  executeAutoSupport(AnycubicSupport::TreeEntityList& supportTriOut) {return true;} //id - GeomTriangles 映射表，适应手动支撑;
+     bool  executeAutoSupport(AnycubicSupport::TreeEntityList& supportTriOut); //id - GeomTriangles 映射表，适应手动支撑;
      bool  setModel(const AnycubicSupport::SupportModelType &model);
-     bool  updateConfig(const TreeSupportConfig &config) {  return true;}
+     bool  updateConfig(const TreeSupportConfig &config);
 
      //手动支撑;
      bool addTreeByHandle(QVector3D point, int faceIndex, GeomTrianglesType meshType, TreeEntity& supportTreeTriOut); //id - GeomTriangles 映射表;
      bool changeTreeByHandle()  {return true;}
      bool delTreeByHandle() {return true;}
-
+     ~TreeSupportLib();
 
 
 public:
-     bool executeAutoSupport2(std::vector<GeomTriangle>& supportTriOut);
 
     bool searchSupportArea( MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV,std::vector<OpenMesh::VertexHandle>& supportVertV);
     bool seperatorFaces(MyMesh& mesh,std::set<OpenMesh::FaceHandle> allFaceSet,std::set<std::vector<OpenMesh::FaceHandle>>& faceAreaSet);
@@ -143,13 +143,15 @@ public:
 
 
 private:
-    bool executeAutoSupport2(MyMesh& mesh,std::vector<GeomTriangle>& supportTriOut);
+    bool executeAutoSupport2(MyMesh& mesh,TreeEntityList& treeEntityList);
 
     bool createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& tree);
     bool checkSegmentGroupCollision(std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec);
     float getAntiCollisionR(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,float antiCollision);
     bool checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir);
     static int getID();
+    void clearTreeSupport();  //清除所有动态申请的内存
+
 
 private:
     BvhInterface m_meshBvh;
@@ -168,8 +170,14 @@ private:
 
 
    std::map<GeomTrianglesType,MyMesh> m_meshMap;
+    std::map<GeomTrianglesType,QMatrix4x4> m_meshMatrixMap;
 
    std::map<GeomTrianglesType, std::map<int,int>> m_triIndexToFaceIDMapS;
+   std::map<GeomTrianglesType, std::map<int,int>> m_faceIDToTriIndexMapS;
+
+
+   int faceIdClick;  //测试手动支撑用的
+   OpenMesh::Vec3d pointClick;
 
 
 };

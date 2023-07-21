@@ -104,7 +104,7 @@ struct  TreeSupportConfig
         float width = 0.28f;
         float startHeight = 0.1f;
         float endHeight = 0.1f;
-    } breakPoint;
+    } ;
 
     struct ConnectTop
     {
@@ -115,7 +115,7 @@ struct  TreeSupportConfig
         float length = 2.0f;
         ConnectTipType tipType = PERPENDICULAR;
         BreakPoint breakPoint;
-    } connectTop;
+    } ;
 
     struct ConnectBottom
     {
@@ -125,7 +125,7 @@ struct  TreeSupportConfig
         float ballDiameter = 0.5f;
         float length = 2.0f;
         BreakPoint breakPoint;
-    } connectBottom;
+    } ;
 
     struct ConnectPlatform
     {
@@ -133,21 +133,21 @@ struct  TreeSupportConfig
         float	height = 1.0;
         float	radius = 1.0;
         float	slotAngle = 90;
-    } connectPlatform;
+    } ;
 
     struct Connection
     {
         ConnectTop top;
         ConnectBottom bottom;
         ConnectPlatform platform;
-    } connection;
+    } ;
 
     struct Brunch
     {
         int maxBrunchNum = 1;
         float topWidth = 1.2;
         float botWidth = 1.2;
-    } brunch;
+    } ;
 
     struct Trunk
     {
@@ -156,14 +156,14 @@ struct  TreeSupportConfig
         float maxHeight = 5;
         int heightType = 0;
         float maxBranchAngle = 45;
-    } trunk;
+    } ;
 
     struct Bar
     {
         int polygonEdgeNumber = 6;
         Brunch brunch;
         Trunk trunk;
-    } bar;
+    } ;
 
     struct CrossConnection
     {
@@ -174,7 +174,7 @@ struct  TreeSupportConfig
         float width = 0.3f;
         float angle = 45.0f;
         float interval = 5.0f;
-    } crossConnection;
+    } ;
 
     struct BarFilter
     {
@@ -183,7 +183,7 @@ struct  TreeSupportConfig
         bool scaleSupportOnMesh = true;
         float scaleSupportOnMeshMaxLength = 3.0;
         float scale = 0.3;
-    } barFilter;
+    } ;
 
     struct StructureBar
     {
@@ -192,7 +192,7 @@ struct  TreeSupportConfig
         CrossConnection cross;
         LocateOnUpperSurfaceType locateSurfaceType = ALLOWLOCATE;
         BarFilter filter;
-    } structureBar;
+    } ;
 
     struct SupportParaBar
     {
@@ -236,20 +236,14 @@ struct  TreeSupportConfig
 //----------- 以下为节约内存， 通过 idToConfigMap 索引还原一份 TreeSupportConfig 整体配置;
 typedef struct SubConfigContainer_
 {
-    std::vector<TreeSupportConfig::BreakPoint> breakPointConfigVec;
-    std::vector<TreeSupportConfig::ConnectTop> connectTopConfigVec;
-    std::vector<TreeSupportConfig::ConnectBottom> ConnectBottomConfigVec;
-    std::vector<TreeSupportConfig::ConnectPlatform> ConnectPlatformConfigVec;
-    std::vector<TreeSupportConfig::Brunch> BrunchConfigVec;
-    std::vector<TreeSupportConfig::Trunk> TrunkConfigVec;
-    std::vector<TreeSupportConfig::CrossConnection> CrossConnectionConfigVec;
-    std::vector<TreeSupportConfig::BarFilter> BarFilterConfigVec;
-    std::vector<TreeSupportConfig::SupportParaBar> SupportParaBarConfigVec;
+    std::vector<TreeSupportConfig> configVec;
+
 }SubConfigContainer;
 
 typedef struct SupportConfigGroup_    //TODO: Typeid ==> std::map<int, int>
 {
-    std::map<int, std::map<const type_info*,int>>  idToConfigMap;    // 一种condfig: std::map<const type_info*,int> ,const type_info* 是childConfig的类，例如“” 某个局部config类型 采用 某个序号版本状态的局部congfig,   std::map<config索引,一种config >
+    //std::map<int, std::map<const type_info*,int>>  idToConfigMap;    // 一种condfig: std::map<const type_info*,int> ,const type_info* 是childConfig的类，例如“” 某个局部config类型 采用 某个序号版本状态的局部congfig,   std::map<config索引,一种config >
+    std::map<int, int>  idToConfigMap;  //(configId,  configVec中的序号）
     SubConfigContainer                configsContainer;
 }SupportConfigGroup;
 //如何使用反射机制，直接序号映射到不同类型的对象
@@ -437,6 +431,7 @@ typedef  std::vector<TreeEntity>          TreeEntityList;
 class TreeSupport_EXPORT TreeSupportLibExport
 {
 public:
+    static std::shared_ptr<TreeSupportLibExport> Instance(); //一个支撑对象智能指针结束生命期时，会自动回收该支撑对象内部申请的堆资源
     virtual ~TreeSupportLibExport() = 0;
     //自动支撑;
     virtual bool  setTreeGroups(const TreeGroup& treeDataIn,const SupportConfigGroup& config) = 0; //config id list
@@ -444,12 +439,16 @@ public:
     virtual bool  executeAutoSupport(TreeEntityList& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
     virtual bool  setModel(const SupportModelType &model) = 0;
     virtual bool  initConfig(const TreeSupportConfig &config) = 0;
-    virtual bool  updateConfig(const TreeSupportConfig &config) = 0; //可以通过传入childconfig 的类型 typeInfo的指针来告诉内部修改哪组配置，免去算法内部的一个个值的比较，客户端通过界面操作知道配置值发生的变更
+    virtual bool  updateConfig(const TreeSupportConfig &config) = 0; //发生配置变更时，调用这个接口，该接口不会做前后diff判断，直接当做变更后新的配置
 
     //手动支撑;
+    //point要求是在算法库内部的坐标系下，目前设定为点击朝上方的面片不会生成支撑，方向只要朝下的面片都会生成支撑，没做是否点击在悬垂面上的判断
     virtual bool addTreeByHandle(QVector3D point, int faceIndex, GeomTrianglesType meshType, TreeEntity& supportTreeTriOut) = 0; //id - GeomTriangles 映射表;  因为同一个操作对象中有主体，内壳，刻字标签，三份数据在TreeSupportLib需要靠 meshType区分
     virtual bool changeTreeByHandle() = 0;
     virtual bool delTreeByHandle() = 0;
+
+    //从支撑场景切换到其他场景时，需要清理支撑场景，调用这个接口,这个接口会清理configID对应的计数器，支撑中的各个控件的ID计数器，如果不清空这些数据会一直保留在整个程序运行生命期，原理上不调用这个接口也可以
+    static bool clearSupportScene();
 
 };
 

@@ -94,16 +94,16 @@ int main(int argc, char* argv[])
          templateModelVec.push_back(originModelTemplate);
       }
 
-      TreeSupportLib lib;
-      TreeSupportConfigMy configMy;
-      //lib.setTreeSupportConfig(configMy);
-      TreeSupportConfigMy configTest = lib.getTreeSupportConfig();
+
+
+      std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
+
 
 
 
 
       TreeSupportConfig config;
-      lib.initConfig(config);
+      lib->initConfig(config);
 
       std::vector<float> vertVec;
       std::vector<int> faceVec;
@@ -111,17 +111,17 @@ int main(int argc, char* argv[])
       GeomTrianglesPtr geoTriPtr = {MAIN_MESH,std::array<float,16>{1,0,0,0, 0,1,0,0, 0,0,1,0,  0,0,0,1}, &vertVec[0], (int)vertVec.size()/3, &faceVec[0],  (int)faceVec.size()/3};
       SupportModelType modelVec;
       modelVec.push_back(geoTriPtr);
-      lib.setModel(modelVec);
+      lib->setModel(modelVec);
 
      // lib.initTreeSupport(partTemplate);
-      std::vector<GeomTriangle> supportTriOut;
-       lib.executeAutoSupport2( supportTriOut);
+        AnycubicSupport::TreeEntityList supportTriOut;
+        lib->executeAutoSupport(supportTriOut);
 
         AnycubicSupport::TreeGroup treeDataOut;
         AnycubicSupport::SupportConfigGroup configGroup;
-       lib.getTreeGroups(treeDataOut,configGroup);
+       lib->getTreeGroups(treeDataOut,configGroup);
 
-       lib.setTreeGroups(treeDataOut,configGroup);
+       lib->setTreeGroups(treeDataOut,configGroup);
 
        config = config;
 

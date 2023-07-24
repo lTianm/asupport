@@ -20,36 +20,36 @@
 //这个后面要删除掉
 typedef struct _TreeSupportConfigMy
 {
-    float  _antiCollision = 0.5f; //防止材料过分曝光导致的碰撞，防碰撞处理
-    int _port = 6; //将圆周分成port段,绘制柱体时使用的
+   // float  _antiCollision = 0.5f; //--->noSupportOffset //防止材料过分曝光导致的碰撞，防碰撞处理
+   // int _port = 6; //--->polygonEdgeNumber  //将圆周分成port段,绘制柱体时使用的
 
     //悬垂面，最低点，线
-    float _maxFaceDegree = 60.0f; //与垂直向下方向夹角小于 _maxFaceDegree的添加支撑
+  //  float _maxFaceDegree = 60.0f; //---->criticalAngle   //与垂直向下方向夹角小于 _maxFaceDegree的添加支撑
     int _neighborSearchNum = 5;  //判断局部最低点时，最多根据周围 _neighborSearchNum 领域做判断
     float _neighborSearchArea =2; //判断局部最低点时，最多根据周围面积 _neighborSearchArea 区域做判断
     float _minLineLength = 1;   //寻找线时，低于这个值的线条会被过滤
     float _areaInsideDensity = 0.2; // 悬垂面支撑区域内部的支撑点采样密度，保持点之间距离 areaInsideDensity  ，这个参数可能不用对外公布
      float _areaRoudDensity = 0.1;  // 悬垂面支撑区域边缘的支撑点采样密度，保持点之间距离 areaRoudDensity
-     float _supportAreaBoundaryOffsetDis = 1.f; //悬垂面联通区域边缘向内偏置 _supportAreaBoundaryOffsetDis距离后开始加支撑
+     //float _supportAreaBoundaryOffsetDis = 1.f; //--->borderOffset  //悬垂面联通区域边缘向内偏置 _supportAreaBoundaryOffsetDis距离后开始加支撑
      float _supportLineSlantingAngle = 20.0f; // 局部最低线的倾斜角度阈值，超出这个值就不是局部最低线
      float _supportFaceBesidelineSlantingAngle = 5.0f;//局部最低线的两侧面片相对于最低线所在相对水平面的夹角
      float _supportFacesMinArea = 4.f; //一个悬垂面支撑区域的面积至少要达到 _supportFacesMinArea，否则被过滤
 
-     float _supportUpLinkLenght = 1.f;//上接触link的长度
-     float _supportUpLinkUpCircleR = 0.2f; // 上接触的上底面半径
-     float _supportUpLinkDownCircleR = 0.5f; // 上接触的下底面半径
+     //float _supportUpLinkLenght = 1.f; //---> ConnectTop.length //上接触link的长度
+     //float _supportUpLinkUpCircleR = 0.2f; //----> supportParaBar.structure.connect.top.topWidth // 上接触的上底面半径
+     //float _supportUpLinkDownCircleR = 0.5f; //----> supportParaBar.structure.connect.top.topWidth // 上接触的下底面半径
 
      int _stickSearchPort = 60; // 树枝绕着垂线旋转探测，一周的探测方向等分成 _stickSearchPort个方向
      float _stickMaxHorizontalLength = 20.f; //树枝在水平方向的长度最大值
-     float _stickMaxAngleToVertical = 45.f; // 树枝与垂直向下的方向最大的夹角，默认情况下以这个角度进行探测树枝，合并树枝时可能导致树枝与垂直向下方向夹角小于这个角度
+     //float _stickMaxAngleToVertical = 45.f; //---> maxBranchAngle // 树枝与垂直向下的方向最大的夹角，默认情况下以这个角度进行探测树枝，合并树枝时可能导致树枝与垂直向下方向夹角小于这个角度
      float _stickGrowStepLength = 0.5f; //树枝探测向树枝方向延伸的步长
-     float _supportStickUpCircleR = 0.3f; // 上接触的上底面半径
-     float _supportStickDownCircleR = 0.5f; // 上接触的下底面半径
+     //float _supportStickUpCircleR = 0.3f; //---> supportParaBar.structure.bar.brunch.topWidth /2// 树枝stick 上底面半径
+     //float _supportStickDownCircleR = 0.5f; //---> supportParaBar.structure.bar.brunch.botWidth /2 // 树枝stick 的下底面半径
 
-     float _trunckUpCircleR = 0.7f; //树干的上底面的半径
-     float _trunckDowmCircleR = 0.9f; //树干的下底面的半径
-     float _treeDowmBaseHeight = 0.5f; //底座高度
-     float _treeDowmBaseCircleR = 0.5f; // 底座半径
+     //float _trunckUpCircleR = 0.7f; //---> supportParaBar.structure.bar.trunk.topWidth / 2   //树干的上底面的半径
+     //float _trunckDowmCircleR = 0.9f; //----> supportParaBar.structure.bar.trunk.botWidth / 2//树干的下底面的半径
+     //float _treeDowmBaseHeight = 0.5f; //----> supportParaBar.structure.connect.platform.height //底座高度
+     //float _treeDowmBaseCircleR = 0.5f; //--->supportParaBar.structure.connect.platform.radius // 底座半径
 
 
 }TreeSupportConfigMy;
@@ -87,8 +87,8 @@ struct  TreeSupportConfig
 
     enum CrossConnectType
     {
-        CROSS_CONNECT = 0,
-        ALTERNATE_CONNECT = 1
+        CROSS_CONNECT = 0, //交叉连接
+        ALTERNATE_CONNECT = 1  //交替连接
     };
 
     enum LocateOnUpperSurfaceType
@@ -99,27 +99,27 @@ struct  TreeSupportConfig
 
     struct BreakPoint
     {
-        bool  enabled = false;
-        float height = 0.1f;
-        float width = 0.28f;
-        float startHeight = 0.1f;
-        float endHeight = 0.1f;
+        bool  enabled = false; //是否启用断点
+        float height = 0.1f; //断点高度
+        float width = 0.28f;  //断点宽度
+        float startHeight = 0.1f; //起始高度
+        float endHeight = 0.1f;  //终止高度
     } ;
 
     struct ConnectTop
     {
-        float distanceInPart = 0.1f;
-        float topWidth = 0.3f;
-        bool  ballContact = false;
-        float ballDiameter = 0.5f;
+        float distanceInPart = 0.1f; //插入模型距离
+        float topWidth = 0.3f;  //顶部宽度
+        bool  ballContact = false; //球形接触
+        float ballDiameter = 0.5f;//球形直径
         float length = 2.0f;
-        ConnectTipType tipType = PERPENDICULAR;
+        ConnectTipType tipType = PERPENDICULAR; //顶点类型
         BreakPoint breakPoint;
     } ;
 
     struct ConnectBottom
     {
-        float distanceInPart = 0.1f;
+        float distanceInPart = 0.1f;//同上
         float topWidth = 0.3f;
         bool  ballContact = false;
         float ballDiameter = 0.5f;
@@ -130,9 +130,9 @@ struct  TreeSupportConfig
     struct ConnectPlatform
     {
         bool  enabled = false;
-        float	height = 1.0;
-        float	radius = 1.0;
-        float	slotAngle = 90;
+        float	height = 0.5; //1.0;
+        float	radius = 0.5;//1.0; //半径
+        float	slotAngle = 90; //倾斜角
     } ;
 
     struct Connection
@@ -144,45 +144,45 @@ struct  TreeSupportConfig
 
     struct Brunch
     {
-        int maxBrunchNum = 1;
-        float topWidth = 1.2;
-        float botWidth = 1.2;
+        int maxBrunchNum = 1; //最大分支数量
+        float topWidth = 1.2;//分支顶部宽度
+        float botWidth = 1.2;//分支底部宽度
     } ;
 
     struct Trunk
     {
-        float topWidth = 1.2;
-        float botWidth = 1.2;
-        float maxHeight = 5;
-        int heightType = 0;
-        float maxBranchAngle = 45;
+        float topWidth = 1.2;//主杆顶部宽度
+        float botWidth = 1.2;//主杆底部宽度
+        float maxHeight = 5;//主杆最大高度
+        int heightType = 0; //主杆高度类型，有自动高度，最大高度，最大分支角度
+        float maxBranchAngle = 45; //最大分支角度
     } ;
 
     struct Bar
     {
-        int polygonEdgeNumber = 6;
+        int polygonEdgeNumber = 6; //柱子的多边形边数
         Brunch brunch;
         Trunk trunk;
     } ;
 
     struct CrossConnection
     {
-        bool  enabled = false;
-        CrossType crossType = MST_METHOD;
-        CrossConnectType connectType = CROSS_CONNECT;
-        float startHeight = 3.0f;
-        float width = 0.3f;
-        float angle = 45.0f;
-        float interval = 5.0f;
+        bool  enabled = false; //是否启用交叉连接
+        CrossType crossType = MST_METHOD; //交叉类型
+        CrossConnectType connectType = CROSS_CONNECT;//交叉类型
+        float startHeight = 3.0f; //起始高度
+        float width = 0.3f; //连接杆宽度
+        float angle = 45.0f; //连接杆角度
+        float interval = 5.0f;  //间隔高度
     } ;
 
     struct BarFilter
     {
-        bool filterShort = true;
-        float shortSupportLength = 1.0;
-        bool scaleSupportOnMesh = true;
-        float scaleSupportOnMeshMaxLength = 3.0;
-        float scale = 0.3;
+        bool filterShort = true; //是否过滤短小支撑
+        float shortSupportLength = 1.0;//短小支撑移除的长度阈值
+        bool scaleSupportOnMesh = true; //是否改变支撑宽度，用于支撑太短的退化
+        float scaleSupportOnMeshMaxLength = 3.0; //支撑小于这个值就会退化，改变宽度
+        float scale = 0.3; //宽度变成原先的比例
     } ;
 
     struct StructureBar
@@ -196,15 +196,15 @@ struct  TreeSupportConfig
 
     struct SupportParaBar
     {
-        float criticalAngle = 45.0f; // degree
-        float anchorDistance = 2.5f;
-        float borderAnchorDistance = 2.5f;
-        float borderOffset = 0.5f;
-        float noSupportOffset = 2.0f;
+        float criticalAngle = 60.f;// 45.0f; // degree   支撑角度
+        float anchorDistance = 2.5f;   //锚点间距
+        float borderAnchorDistance = 2.5f; //边界锚点间距
+        float borderOffset = 0.5f;  //边缘偏置
+        float noSupportOffset = 0.5f; //2.0f; //无支撑偏置
 
-        bool  reinforceLowestPts = false;
-        float lowestAnchorDistance = 1.5f;
-        float reinforceHeight = 2.0f;
+        bool  reinforceLowestPts = false; //加强最低点区域
+        float lowestAnchorDistance = 1.5f; //最低点区域锚点间距
+        float reinforceHeight = 2.0f;  //加强高度
 
         StructureBar structure;
     } supportParaBar;
@@ -219,16 +219,16 @@ struct  TreeSupportConfig
 
     struct SupportParaBase
     {
-        bool  enabled = false;
-        float offset = 1.0f;
-        float height = 0.5f;
-        float slotAngle = 90.0f;
-        BasePlateType type = RECTANGLE;
-        bool enableHoles = false;
+        bool  enabled = false;//是否启用底板
+        float offset = 1.0f; //底板偏置
+        float height = 0.5f; //底板高度
+        float slotAngle = 90.0f; //底板槽角
+        BasePlateType type = RECTANGLE; //底部类型
+        bool enableHoles = false; //是否打洞
         float holeRadius = 1.0f;
-        float holeInterval = 3.0f;
-        int holeEdgeNum = 6;
-        float projectHeight = 1;
+        float holeInterval = 3.0f;//洞的间距
+        int holeEdgeNum = 6; //洞的多边形边数
+        float projectHeight = 1; //投影高度，投影类型底座中，从模型的投影高度位置夹取以下部分进行投影
     } supportParaBase;
 };
 

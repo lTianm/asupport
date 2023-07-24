@@ -12,6 +12,8 @@ public:
     static const TreeSupportConfig& getChildConfig(int configId);
     static bool initConfigGroup(const AnycubicSupport::SupportConfigGroup& configGroupIn,std::map<int,int>& oldToNewIDMap);
     static void clearConfig();
+    static const TreeSupportConfig& getCurConfig();
+
 
 public:
     static TreeSupportConfigMy treeSupportConfig;

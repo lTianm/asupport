@@ -61,6 +61,26 @@ const TreeSupportConfig& TreeSupportConfigIns::getChildConfig(int configId)
     return m_configGroup.configsContainer.configVec[publishIndex];
 
 }
+
+const TreeSupportConfig& TreeSupportConfigIns::getCurConfig()
+{
+    /*
+    if(m_configGroup.idToConfigMap.find(configId) == m_configGroup.idToConfigMap.end())
+    {
+        return NULL;
+    }
+    int publishIndex = m_configGroup.idToConfigMap[configId][&childTypeInfo];
+    if(childTypeInfo==typeid(TreeSupportConfig))
+    {
+        if(publishIndex >= m_configGroup.configsContainer.configVec.size())
+            return NULL;
+        return (void*)& m_configGroup.configsContainer.configVec[publishIndex];
+    }
+    */
+    int publishIndex = m_configGroup.idToConfigMap[ms_curConfigId];
+    return m_configGroup.configsContainer.configVec[publishIndex];
+
+}
 //用做场景恢复，恢复时暂时认为会先把原先的数据清空
 bool TreeSupportConfigIns::initConfigGroup(const AnycubicSupport::SupportConfigGroup& configGroupIn,std::map<int,int>& oldToNewConfigIDMap)
 {

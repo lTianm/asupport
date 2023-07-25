@@ -8,6 +8,8 @@
 #include "TreeSupportLibExport.h"
 #include "Utils/CustomUtils.h"
 #include <QMatrix4x4>
+#include <QTime>
+#include <QCoreApplication>
 
 using namespace AnycubicSupport;
 
@@ -31,41 +33,55 @@ void progressCall(int progress,int errcode, QString str)
         }
     }
 }
+
+bool sleep(unsigned int msec)
+{
+    QTime dieTime = QTime::currentTime().addMSecs(msec);
+
+    while (QTime::currentTime() < dieTime)
+    {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
+    }
+
+    return true;
+}
+
 int main(int argc, char* argv[])
 {
+   // sleep(20000);
 
     std::string rootPath = "D:\\templatePlaceModel\\";
     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\threeHeadDragon\\threeHeadDragon.stl";
     //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
-     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian.stl";
-     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\jianShen.stl";
-      std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian_tangzhe.stl";
+    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian.stl";
+    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\jianShen.stl";
+    std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian_tangzhe.stl";
     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\box_qingxie.stl";
 
 
 
 
 
-     std::string sourcePath0 = "D:\\templatePlaceModel\\ZERO_Z.stl";
-     std::string sourcePath1 = "D:\\templatePlaceModel\\test\\007.stl";
-     std::string sourcePath2 = "D:\\templatePlaceModel\\test\\0ed56ac3-ce34-4cf2-9158-22b02b3b759a.stl";
-     std::string sourcePath3 = "D:\\templatePlaceModel\\test\\0f233dc6-2b4e-4119-9c05-266c1e33f04f.stl";//??
-     std::string sourcePath4 = "D:\\templatePlaceModel\\test\\1c66ff4c-5793-420d-881b-285e38b988a4.stl";
-     std::string sourcePath5 = "D:\\templatePlaceModel\\test\\57ece04f-094c-42e9-bc7f-d365eb4805fc.stl";
-     std::string sourcePath6 = "D:\\templatePlaceModel\\test\\740d456d-2fe7-49a0-ae94-c2000475456b.stl";//??
-     std::string sourcePath7 = "D:\\templatePlaceModel\\test\\Bracket removal lower jaw.stl";
-     std::string sourcePath8 = "D:\\templatePlaceModel\\test\\Bracket removal upper jaw.stl";
-     std::string sourcePath9 = "D:\\templatePlaceModel\\test\\c6004ddc-2976-4b36-b4ee-ee3f8c9d4125.stl";
-     std::string sourcePath10 = "D:\\templatePlaceModel\\test\\db5eb4b9-10b1-451e-9229-d84df68cea09.stl";
-     std::string sourcePath11 = "D:\\templatePlaceModel\\test\\hollow.stl";
-     std::string sourcePath12 = "D:\\templatePlaceModel\\test\\implant surgical guide (1).stl";//??
-     std::string sourcePath13 = "D:\\templatePlaceModel\\test\\Nightguard.stl";
-     std::string sourcePath14 = "D:\\templatePlaceModel\\test\\OBJ1.stl";
+    std::string sourcePath0 = "D:\\templatePlaceModel\\ZERO_Z.stl";
+    std::string sourcePath1 = "D:\\templatePlaceModel\\test\\007.stl";
+    std::string sourcePath2 = "D:\\templatePlaceModel\\test\\0ed56ac3-ce34-4cf2-9158-22b02b3b759a.stl";
+    std::string sourcePath3 = "D:\\templatePlaceModel\\test\\0f233dc6-2b4e-4119-9c05-266c1e33f04f.stl";//??
+    std::string sourcePath4 = "D:\\templatePlaceModel\\test\\1c66ff4c-5793-420d-881b-285e38b988a4.stl";
+    std::string sourcePath5 = "D:\\templatePlaceModel\\test\\57ece04f-094c-42e9-bc7f-d365eb4805fc.stl";
+    std::string sourcePath6 = "D:\\templatePlaceModel\\test\\740d456d-2fe7-49a0-ae94-c2000475456b.stl";//??
+    std::string sourcePath7 = "D:\\templatePlaceModel\\test\\Bracket removal lower jaw.stl";
+    std::string sourcePath8 = "D:\\templatePlaceModel\\test\\Bracket removal upper jaw.stl";
+    std::string sourcePath9 = "D:\\templatePlaceModel\\test\\c6004ddc-2976-4b36-b4ee-ee3f8c9d4125.stl";
+    std::string sourcePath10 = "D:\\templatePlaceModel\\test\\db5eb4b9-10b1-451e-9229-d84df68cea09.stl";
+    std::string sourcePath11 = "D:\\templatePlaceModel\\test\\hollow.stl";
+    std::string sourcePath12 = "D:\\templatePlaceModel\\test\\implant surgical guide (1).stl";//??
+    std::string sourcePath13 = "D:\\templatePlaceModel\\test\\Nightguard.stl";
+    std::string sourcePath14 = "D:\\templatePlaceModel\\test\\OBJ1.stl";
 
-     std::vector<std::string> modelSourcePathVec;
+    std::vector<std::string> modelSourcePathVec;
 
-     modelSourcePathVec.push_back(sourcePath0);
-   /*  modelSourcePathVec.push_back(sourcePath1);
+    modelSourcePathVec.push_back(sourcePath0);
+    /*  modelSourcePathVec.push_back(sourcePath1);
      modelSourcePathVec.push_back(sourcePath2);
 
      modelSourcePathVec.push_back(sourcePath3);
@@ -83,49 +99,52 @@ int main(int argc, char* argv[])
      modelSourcePathVec.push_back(sourcePath14);
 */
 
-     std::vector<std::vector<QVector3D>> templatePathVec;
-     std::vector<QVector3D> contourQ;
-     MyMesh partTemplate;
-     QList<GeomTriangle> originModelTemplate;
-     std::vector<QList<TreeSupportDef::GeomTriangle>> templateModelVec;
-      if (MeshCommonArg::read(partTemplate,templateSourcePath))
-      {
+    std::vector<std::vector<QVector3D>> templatePathVec;
+    std::vector<QVector3D> contourQ;
+    MyMesh partTemplate;
+    QList<GeomTriangle> originModelTemplate;
+    std::vector<QList<TreeSupportDef::GeomTriangle>> templateModelVec;
+    if (MeshCommonArg::read(partTemplate,templateSourcePath))
+    {
 
-          MeshCommonArg::meshToTri(partTemplate,originModelTemplate);
-
-
-         templateModelVec.push_back(originModelTemplate);
-      }
+        MeshCommonArg::meshToTri(partTemplate,originModelTemplate);
 
 
-      std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
+        templateModelVec.push_back(originModelTemplate);
+    }
 
 
 
+    std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
 
 
-      TreeSupportConfig config;
-      lib->initConfig(config);
 
-      std::vector<float> vertVec;
-      std::vector<int> faceVec;
-      MeshCommonArg::GeomTriangleToGeomTrianglesPtr(originModelTemplate,vertVec,faceVec);
-      GeomTrianglesPtr geoTriPtr = {MAIN_MESH,std::array<float,16>{1,0,0,0, 0,1,0,0, 0,0,1,0,  0,0,0,1}, &vertVec[0], (int)vertVec.size()/3, &faceVec[0],  (int)faceVec.size()/3};
-      SupportModelType modelVec;
-      modelVec.push_back(geoTriPtr);
-      lib->setModel(modelVec);
 
-     // lib.initTreeSupport(partTemplate);
-      std::vector<GeomTriangle> supportTriOut;
-       //lib->executeAutoSupport2( supportTriOut);
 
-        AnycubicSupport::TreeGroup treeDataOut;
-        AnycubicSupport::SupportConfigGroup configGroup;
-       lib->getTreeGroups(treeDataOut,configGroup);
+    TreeSupportConfig config;
+    lib->initConfig(config);
 
-       lib->setTreeGroups(treeDataOut,configGroup);
+    std::vector<float> vertVec;
+    std::vector<int> faceVec;
+    MeshCommonArg::GeomTriangleToGeomTrianglesPtr(originModelTemplate,vertVec,faceVec);
+    GeomTrianglesPtr geoTriPtr = {MAIN_MESH,std::array<float,16>{1,0,0,0, 0,1,0,0, 0,0,1,0,  0,0,0,1}, &vertVec[0], (int)vertVec.size()/3, &faceVec[0],  (int)faceVec.size()/3};
+    SupportModelType modelVec;
+    modelVec.push_back(geoTriPtr);
+    lib->setModel(modelVec);
 
-/*
+    // lib.initTreeSupport(partTemplate);
+    AnycubicSupport::TreeEntityList supportTriOut;
+    lib->executeAutoSupport(supportTriOut);
+
+    AnycubicSupport::TreeGroup treeDataOut;
+    AnycubicSupport::SupportConfigGroup configGroup;
+    lib->getTreeGroups(treeDataOut,configGroup);
+
+    lib->setTreeGroups(treeDataOut,configGroup);
+
+    config = config;
+
+    /*
       for(int modelIndex=0;modelIndex<modelSourcePathVec.size();modelIndex++)
       {
           MyMesh part;

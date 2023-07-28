@@ -180,7 +180,8 @@ private:
 
 
 
-
+private:
+    static bool isOpenWriteFile;
 
 
 };

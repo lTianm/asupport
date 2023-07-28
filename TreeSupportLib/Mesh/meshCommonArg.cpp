@@ -13,7 +13,7 @@
 #include "Utils/PointInPolygon.h"
 #include "TreeSupportLibExport.h"
 using namespace TreeSupportLib_ClipperLib;
-
+bool MeshCommonArg::isOpenWriteFile = true;
 bool MeshCommonArg::getVertsToCircleDis(MyMesh& mesh,std::set<OpenMesh::VertexHandle>& originalVertInBallSet,OpenMesh::VertexHandle centerVertHandle,float ballR,OpenMesh::Vec3d moveDir,std::map<OpenMesh::VertexHandle,double> outVertToCircleDisMap)
 {
     OpenMesh::Vec3d centerP = mesh.point(centerVertHandle);
@@ -52,49 +52,62 @@ bool MeshCommonArg::getVertsToCircleDis(MyMesh& mesh,std::set<OpenMesh::VertexHa
 }
 bool MeshCommonArg::writePoints(std::vector<QVector3D>& pointVec,const std::string &filename)
 {
-    MyMesh mesh;
-    for(auto pQ:pointVec)
+     if(isOpenWriteFile)
     {
-        OpenMesh::Vec3d p(pQ[0],pQ[1],pQ[2]);
-        mesh.add_vertex(p);
+         MyMesh mesh;
+         for(auto pQ:pointVec)
+         {
+             OpenMesh::Vec3d p(pQ[0],pQ[1],pQ[2]);
+             mesh.add_vertex(p);
 
+         }
+         MeshCommonArg::write(mesh,filename);
     }
-     MeshCommonArg::write(mesh,filename);
+
      return true;
 
 }
 bool MeshCommonArg::writeOutFaceSet(MyMesh& mesh,std::vector<OpenMesh::FaceHandle>& faceVec,std::string wholePath)
 {
    // return true;
-    std::set<OpenMesh::FaceHandle> faceSet;
-    for(auto& face:faceVec)
-    {
-        faceSet.insert(face);
-    }
-    return writeOutFaceSet(mesh,faceSet,wholePath);
+     if(isOpenWriteFile)
+     {
+         std::set<OpenMesh::FaceHandle> faceSet;
+         for(auto& face:faceVec)
+         {
+             faceSet.insert(face);
+         }
+         return writeOutFaceSet(mesh,faceSet,wholePath);
+     }
+     return true;
+
 }
 
 bool MeshCommonArg::writeOutFaceSet(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& faceInBallSet,std::string wholePath)
 {
    // return true;
-    QList<GeomTriangle>  geolist;
-    for(auto& face:faceInBallSet) // faceInBallSet中的面片转化为 regionMesh 输出
-    {
-        GeomTriangle geo;
-        int i=0;
-        for(const auto& vert:mesh.fv_range(face))
-        {
-            OpenMesh::Vec3d p = mesh.point(vert);
-            geo.vertex[i].setX(p[0]);
-            geo.vertex[i].setY(p[1]);
-            geo.vertex[i].setZ(p[2]);
-            i++;
-        }
-        geolist.push_back(std::move(geo));
-    }
-    MyMesh meshTemp;
-    MeshCommonArg::triToMesh(geolist,meshTemp);
-    MeshCommonArg::write(meshTemp,wholePath);
+     if(isOpenWriteFile)
+     {
+         QList<GeomTriangle>  geolist;
+         for(auto& face:faceInBallSet) // faceInBallSet中的面片转化为 regionMesh 输出
+         {
+             GeomTriangle geo;
+             int i=0;
+             for(const auto& vert:mesh.fv_range(face))
+             {
+                 OpenMesh::Vec3d p = mesh.point(vert);
+                 geo.vertex[i].setX(p[0]);
+                 geo.vertex[i].setY(p[1]);
+                 geo.vertex[i].setZ(p[2]);
+                 i++;
+             }
+             geolist.push_back(std::move(geo));
+         }
+         MyMesh meshTemp;
+         MeshCommonArg::triToMesh(geolist,meshTemp);
+         MeshCommonArg::write(meshTemp,wholePath);
+     }
+
     return true;
 }
 
@@ -379,9 +392,9 @@ bool MeshCommonArg::GeomTriangleToGeomTrianglesPtr(QList<GeomTriangle> &originMo
 bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,QMatrix4x4& mat,MyMesh& mesh,std::map<int,int>& triIndexToFaceIDMap,std::map<int,int>& faceIDToTriIndexMap)
 {
     std::vector<OpenMesh::VertexHandle> vhVec;
-    for(int vertIndex=0;vertIndex<meshTri.vertsCount;vertIndex++)
+    for(int vertIndexTemp=0;vertIndexTemp<meshTri.vertsCount;vertIndexTemp++)
     {
-        QVector3D q(meshTri.vertsPtr[vertIndex*3+0], meshTri.vertsPtr[vertIndex*3+1], meshTri.vertsPtr[vertIndex*3+2]);
+        QVector3D q(meshTri.vertsPtr[vertIndexTemp*3+0], meshTri.vertsPtr[vertIndexTemp*3+1], meshTri.vertsPtr[vertIndexTemp*3+2]);
         q = mat*q;
         OpenMesh::Vec3d p(q[0], q[1],q[2]);
         OpenMesh::VertexHandle v = mesh.add_vertex(p);
@@ -485,7 +498,9 @@ bool MeshCommonArg::write(MyMesh& mesh,const std::string &filename)
 {
    // return true;
    // mesh.garbage_collection();
-    return OpenMesh::IO::write_mesh(mesh, filename, OpenMesh::IO::Options::Binary);
+    if(isOpenWriteFile)
+        return OpenMesh::IO::write_mesh(mesh, filename, OpenMesh::IO::Options::Binary);
+    return true;
 }
 void MeshCommonArg::delFace(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle> &faces)
 {

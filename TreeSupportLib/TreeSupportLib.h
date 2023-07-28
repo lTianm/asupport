@@ -138,8 +138,12 @@ public:
     void boundary2DInterpolation(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<QVector2D>>& contoursOut);
 
     bool drawTree(TreeMy* tree,TreeEntity& supportTreeTriOut);
-    bool drawCone(float upR,OpenMesh::Vec3d upCenter, float downR,OpenMesh::Vec3d downCenter,int port,GeomTriangles& cone);
+    bool drawTree_old(TreeMy* tree,TreeEntity& supportTreeTriOut);
+
+    bool drawCone( float downR,OpenMesh::Vec3d downCenter,float upR,OpenMesh::Vec3d upCenter,int port,GeomTriangles& cone);
     bool drawTreeLine(TreeMy* tree,std::vector<QVector3D>& linePoint);
+    bool drawSphere(OpenMesh::Vec3d center, float radius,GeomTriangles& sphere);
+
 
 
 private:

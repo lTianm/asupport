@@ -5,6 +5,7 @@
 //#include <function>
 #include <QVector3D>
 #include <array>
+#include <memory>
 
 
 #if defined(TreeSupport_LIBRARY)
@@ -110,7 +111,7 @@ struct  TreeSupportConfig
     {
         float distanceInPart = 0.1f; //插入模型距离
         float topWidth = 0.3f;  //顶部宽度
-        bool  ballContact = false; //球形接触
+        bool  ballContact = true; //球形接触
         float ballDiameter = 0.5f;//球形直径
         float length = 2.0f;
         ConnectTipType tipType = PERPENDICULAR; //顶点类型
@@ -393,10 +394,12 @@ typedef  std::vector<GeomTrianglesPtr>    SupportModelType;  //输入的模型�
 // ---------------------- 支撑Mesh / node Id 对应关系 ------------------------------------------------------------
 typedef  std::vector<GeomTriangles>       SupportMeshList;  //输出的模型列表;
 
-enum SphereAttribute{
-    Top = 1,
-    Bott = 2,
-    Join = 3    //关节
+enum SphereAttribute{  //自下而上的位置关系定义sphere
+    BottEmbed = 1,  //下方插入到模型中的圆形嵌入控件  这个sphere 不分配nodeid
+    TrunckJoin = 2,    //底部衔接trunck位置处的关节
+    StickJoint = 3,   //trunck衔接stick位置处的关节
+    LinkJoint = 4, //stick 衔接link 处的关节
+    TopEmbed = 5 // 上方插入模型中的圆形嵌入控件   这个sphere 不分配nodeid
 };
 
 struct SphereEntity{
@@ -411,7 +414,9 @@ enum  ConeAttribute{
     Stick = 3,
     Trunk = 4,
     Ground = 5,
-    Cross = 6
+    Cross = 6,
+    UpEmbed = 7,  //插入模型的嵌套，这个控件只需要显示，不需要在数据结构和程序逻辑上对它管理，所以嵌入模型中的末端端点没有分配nodeId，界面上也不需要对 embed 控件进行操作
+    DownEmbed = 8
 };
 
 struct ConeEntity{

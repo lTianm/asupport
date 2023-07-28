@@ -97,11 +97,6 @@ int main(int argc, char* argv[])
 
 
       std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
-
-
-
-
-
       TreeSupportConfig config;
       lib->initConfig(config);
 

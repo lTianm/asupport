@@ -1,6 +1,5 @@
 QT += gui core
 
-TARGET = TreeSupportLib
 TEMPLATE = lib
 DEFINES += _USE_MATH_DEFINES
 DEFINES += TreeSupport_LIBRARY
@@ -8,7 +7,21 @@ CONFIG -= app_bundle
 CONFIG += c++17
 
 
-
+win32{
+    CONFIG(debug, debug|release){
+        TARGET = TreeSupportLibd
+    }
+    else{
+        TARGET = TreeSupportLib
+    }
+}else{
+    CONFIG(debug, debug|release){
+        TARGET = TreeSupportLib_d
+    }
+    else{
+        TARGET = TreeSupportLib_r
+    }
+}
 
 
 
@@ -162,7 +175,6 @@ message(unix release)
     LIBS += -L$$PWD/lib/lib_unix/lib -lOpenMeshCore -lOpenMeshTools
     }
 }
-
 
 #QMAKE_CXXFLAGS_RELEASE = $$QMAKE_CFLAGS_RELEASE_WITH_DEBUGINFO
 #QMAKE_LFLAGS_RELEASE = $$QMAKE_LFLAGS_RELEASE_WITH_DEBUGINFO

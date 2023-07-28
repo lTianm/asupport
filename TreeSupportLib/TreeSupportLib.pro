@@ -1,7 +1,7 @@
 QT += gui core
 
 TARGET = TreeSupportLib
-#TEMPLATE = lib
+TEMPLATE = lib
 DEFINES += _USE_MATH_DEFINES
 DEFINES += TreeSupport_LIBRARY
 CONFIG -= app_bundle

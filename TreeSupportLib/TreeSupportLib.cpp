@@ -1327,7 +1327,7 @@ bool TreeSupportLib::drawTreeLine(TreeMy* tree,std::vector<QVector3D>& linePoint
     return true;
 }
 
-bool TreeSupportLib::drawTree_old(TreeMy* tree,TreeEntity& supportTreeTriOut)
+bool TreeSupportLib::drawTree(TreeMy* tree,TreeEntity& supportTreeTriOut)
 {
     const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
     int port = curConfig.supportParaBar.structure.bar.polygonEdgeNumber;
@@ -1403,7 +1403,7 @@ bool TreeSupportLib::drawTree_old(TreeMy* tree,TreeEntity& supportTreeTriOut)
     return true;
 }
 
-bool TreeSupportLib::drawTree(TreeMy* tree,TreeEntity& supportTreeTriOut)
+bool TreeSupportLib::drawTree_old(TreeMy* tree,TreeEntity& supportTreeTriOut)
 {
     const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
     int port = curConfig.supportParaBar.structure.bar.polygonEdgeNumber;

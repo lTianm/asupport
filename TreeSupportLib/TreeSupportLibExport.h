@@ -46,12 +46,18 @@ typedef struct _TreeSupportConfigMy
      float _stickGrowStepLength = 0.5f; //树枝探测向树枝方向延伸的步长
      //float _supportStickUpCircleR = 0.3f; //---> supportParaBar.structure.bar.brunch.topWidth /2// 树枝stick 上底面半径
      //float _supportStickDownCircleR = 0.5f; //---> supportParaBar.structure.bar.brunch.botWidth /2 // 树枝stick 的下底面半径
+     float _linkSearchAngle = 45;  //link探测时的旋转角度
 
      //float _trunckUpCircleR = 0.7f; //---> supportParaBar.structure.bar.trunk.topWidth / 2   //树干的上底面的半径
      //float _trunckDowmCircleR = 0.9f; //----> supportParaBar.structure.bar.trunk.botWidth / 2//树干的下底面的半径
      //float _treeDowmBaseHeight = 0.5f; //----> supportParaBar.structure.connect.platform.height //底座高度
      //float _treeDowmBaseCircleR = 0.5f; //--->supportParaBar.structure.connect.platform.radius // 底座半径
 
+     float supportUpLinkUpWidth = 0.4f; //上方link 的顶部宽度
+     float supportDownLinkDownWidth = 0.4f;
+
+     float _downLinkMaxDegrees = 45.f; //底部link 相对垂线方向的最大倾斜角度
+     float _bottomLinkSearchUnit = 0.2f; // 探测底部link时的不断收缩的step步伐值
 
 }TreeSupportConfigMy;
 
@@ -73,8 +79,8 @@ struct  TreeSupportConfig
 //---------------- VoxApiSupportParaBar ------------------------------------------------
     enum ConnectTipType
     {
-        VERTICAL = 0,
-        PERPENDICULAR = 1,
+        VERTICAL = 0, //竖直向下
+        PERPENDICULAR = 1, //垂直面片
         PERPENDICULARASNEEDED = 2
     };
 
@@ -307,7 +313,7 @@ enum NodeArttibute
     LEAF_NODE = 0,  // 支撑点（叶子），树枝点，主干关节点，落地点，落于模型表面的点
     LINK_NODE = 1,
     STICK_NODE = 2, //节点的属性判断标准从下往上判断，bottomNode（落地与落模型）-->jointDownNode（主干的下方点，该点连接bottom点）-->jointUpNode(主干的上方点，该点不定义为树枝点)-->stickNode（树枝多层分叉时会出现这个性质的node,两层则直接jointUpNode连接到LinkNode） --->LinkNode（link的下方点）--->leafNode（支撑点位置）
-    JOINT_UP_NODE = 3,
+    JOINT_UP_NODE = 3, //规定 JOINT_UP_NODE 可以连接 STICK_NODE（多层树枝），或者 LINK_NODE（一层树枝），或者 LEAF_NODE（没有树枝，直接link末端与JOINT_UP_NODE重合 ）
     JOINT_DOWN_NODE = 4,
     BOTTOM_TO_GROUND_NODE = 5,
     BOTTOM_TO_MODEL_NODE = 6
@@ -377,7 +383,9 @@ struct GeomTriangles{
 enum GeomTrianglesType{
     MAIN_MESH = 0,
     HOLLOW_MESH,
-    TEXT_MESH
+    TEXT_MESH,
+    UNKNOW_MESH = 255
+
 };
 
 struct GeomTrianglesPtr{
@@ -396,15 +404,16 @@ typedef  std::vector<GeomTriangles>       SupportMeshList;  //输出的模型列
 
 enum SphereAttribute{  //自下而上的位置关系定义sphere
     BottEmbed = 1,  //下方插入到模型中的圆形嵌入控件  这个sphere 不分配nodeid
-    TrunckJoin = 2,    //底部衔接trunck位置处的关节
-    StickJoint = 3,   //trunck衔接stick位置处的关节
-    LinkJoint = 4, //stick 衔接link 处的关节
-    TopEmbed = 5 // 上方插入模型中的圆形嵌入控件   这个sphere 不分配nodeid
+    TrunckDownJoin = 2,    //底部衔接trunck位置处的关节
+    TrunckUpJoin = 3, //trunck衔接stick位置处的关节,此关节也允许直接连接到支撑点leaf
+    StickJoint = 4,   //StickJoint 出现两层以上树枝时会用上这种属性
+    LinkJoint = 5, //stick 衔接link 处的关节
+    TopEmbed = 6 // 上方插入模型中的圆形嵌入控件   这个sphere 不分配nodeid
 };
 
 struct SphereEntity{
     SphereAttribute     attribute;
-    int                 nodeId;
+    int                 nodeId; //占据位置处的nodeId
     GeomTriangles             triGeo;
 };
 

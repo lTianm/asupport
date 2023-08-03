@@ -83,6 +83,20 @@ public:
     int configId;// 暂时定义一颗树中的节点全部采用相同配置，后期手动支撑发生配置变更，手动生成的支撑会吸附在原有的树中，那么这种情况的配置该如何应对？？？？
 
 };
+class OriginalTreeDataMy{
+public:
+    TreeAttribute treeAttr;
+    bool isHasStick;
+    bool isGroundTree;
+    OpenMesh::Vec3d bottomP;
+    OpenMesh::Vec3d trunckDowmP;
+    OpenMesh::Vec3d trunckUpP;
+    OpenMesh::Vec3d upLinkDownP; //当 isHasStick为false,没有树枝时， linkDownP == trunckUpP
+    OpenMesh::Vec3d upLinkUpP;
+    OpenMesh::Vec3d tipNormal;
+
+
+};
 
 class CrossBarMy
 {
@@ -150,9 +164,22 @@ private:
     bool executeAutoSupport2(MyMesh& mesh,TreeEntityList& treeEntityList);
 
     bool createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& tree);
+    bool createOneTree_old(MyMesh& mesh,SupportTip& supportTip,TreeMy*& tree);
+    bool createVerticalTrunck(MyMesh& mesh,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical);
+
+    bool getOriginalTreeDataBeforeLinkCal(SupportTip& supportTip, OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint,bool isGround, bool isVertical,OriginalTreeDataMy& treeDataOut);
+    bool getOriginalTreeDataAfterLinkCal(SupportTip& supportTip, OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d upLinkDownP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint,bool isGround, bool isVertical,OriginalTreeDataMy& treeDataOut);
+    bool allocationTreeMemory(OriginalTreeDataMy& treeDataOut,TreeMy*& tree);
+
     bool checkSegmentGroupCollision(std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec);
     float getAntiCollisionR(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,float antiCollision);
+    bool checkConeCollision(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,float antiCollision,int port);
+
     bool checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir);
+    bool checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir,OpenMesh::Vec3d& intersect_pt);
+
+    bool checkRayGroupCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir,float r);
+
     static int getID();
     void clearTreeSupport();  //清除所有动态申请的内存
 

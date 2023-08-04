@@ -31,56 +31,11 @@ void progressCall(int progress,int errcode, QString str)
 int main(int argc, char* argv[])
 {
 
-    std::string rootPath = "D:\\templatePlaceModel\\";
-    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\threeHeadDragon\\threeHeadDragon.stl";
-    //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
-     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian.stl";
-     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\jianShen.stl";
+
       std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian_tangzhe.stl";
     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\box_qingxie.stl";
 
 
-
-
-
-     std::string sourcePath0 = "D:\\templatePlaceModel\\ZERO_Z.stl";
-     std::string sourcePath1 = "D:\\templatePlaceModel\\test\\007.stl";
-     std::string sourcePath2 = "D:\\templatePlaceModel\\test\\0ed56ac3-ce34-4cf2-9158-22b02b3b759a.stl";
-     std::string sourcePath3 = "D:\\templatePlaceModel\\test\\0f233dc6-2b4e-4119-9c05-266c1e33f04f.stl";//??
-     std::string sourcePath4 = "D:\\templatePlaceModel\\test\\1c66ff4c-5793-420d-881b-285e38b988a4.stl";
-     std::string sourcePath5 = "D:\\templatePlaceModel\\test\\57ece04f-094c-42e9-bc7f-d365eb4805fc.stl";
-     std::string sourcePath6 = "D:\\templatePlaceModel\\test\\740d456d-2fe7-49a0-ae94-c2000475456b.stl";//??
-     std::string sourcePath7 = "D:\\templatePlaceModel\\test\\Bracket removal lower jaw.stl";
-     std::string sourcePath8 = "D:\\templatePlaceModel\\test\\Bracket removal upper jaw.stl";
-     std::string sourcePath9 = "D:\\templatePlaceModel\\test\\c6004ddc-2976-4b36-b4ee-ee3f8c9d4125.stl";
-     std::string sourcePath10 = "D:\\templatePlaceModel\\test\\db5eb4b9-10b1-451e-9229-d84df68cea09.stl";
-     std::string sourcePath11 = "D:\\templatePlaceModel\\test\\hollow.stl";
-     std::string sourcePath12 = "D:\\templatePlaceModel\\test\\implant surgical guide (1).stl";//??
-     std::string sourcePath13 = "D:\\templatePlaceModel\\test\\Nightguard.stl";
-     std::string sourcePath14 = "D:\\templatePlaceModel\\test\\OBJ1.stl";
-
-     std::vector<std::string> modelSourcePathVec;
-
-     modelSourcePathVec.push_back(sourcePath0);
-   /*  modelSourcePathVec.push_back(sourcePath1);
-     modelSourcePathVec.push_back(sourcePath2);
-
-     modelSourcePathVec.push_back(sourcePath3);
-
-     modelSourcePathVec.push_back(sourcePath4);
-     modelSourcePathVec.push_back(sourcePath5);
-     modelSourcePathVec.push_back(sourcePath6);
-     modelSourcePathVec.push_back(sourcePath7);
-     modelSourcePathVec.push_back(sourcePath8);
-     modelSourcePathVec.push_back(sourcePath9);
-     modelSourcePathVec.push_back(sourcePath10);
-     modelSourcePathVec.push_back(sourcePath11);
-     modelSourcePathVec.push_back(sourcePath12);
-     modelSourcePathVec.push_back(sourcePath13);
-     modelSourcePathVec.push_back(sourcePath14);
-*/
-
-     std::vector<std::vector<QVector3D>> templatePathVec;
      std::vector<QVector3D> contourQ;
      MyMesh partTemplate;
      QList<GeomTriangle> originModelTemplate;

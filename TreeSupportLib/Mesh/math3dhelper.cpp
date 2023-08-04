@@ -548,6 +548,7 @@ bool Math3DHelper::getRoundPointVec(OpenMesh::Vec3d centerP,OpenMesh::Vec3d dir,
 
     return true;
 }
+//centerP1是后续射线求教的起点方位，从 roundPointVec1发出射线
 bool Math3DHelper::getRoundLine(OpenMesh::Vec3d centerP1,float circleR1,OpenMesh::Vec3d centerP2,float circleR2,OpenMesh::Vec3d dir,int port,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& roundLineVec)
 {
     std::vector<OpenMesh::Vec3d> roundPointVec1;
@@ -556,7 +557,7 @@ bool Math3DHelper::getRoundLine(OpenMesh::Vec3d centerP1,float circleR1,OpenMesh
     getRoundPointVec(centerP2,dir,circleR2,port, roundPointVec2);
     for(int i=0;i<roundPointVec1.size();i++)
     {
-        roundLineVec.emplace_back(roundPointVec1[0],roundPointVec2[0]);
+        roundLineVec.emplace_back(roundPointVec1[i],roundPointVec2[i]);
     }
     return true;
 }

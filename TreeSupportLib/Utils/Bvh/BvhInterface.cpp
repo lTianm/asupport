@@ -95,7 +95,7 @@ bool BvhInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_d
     return false;
 }
 
-bool BvhInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,bool& isHitFront) const
+bool BvhInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt) const
 {
 	bvh::ClosestPrimitiveIntersector<Bvh, Triangle> intersector(_bvh, _triangles.data());
 	bvh::SingleRayTraverser<Bvh, 64, bvh::RobustNodeIntersector<Bvh>> traverser(_bvh);
@@ -109,6 +109,29 @@ bool BvhInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_d
 		return true;
 	}
 	return false;
+}
+
+bool BvhInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,bool& isHitFront) const
+{
+    bool res = intersect(ray_origin, ray_direction, intersect_id, intersect_pt);
+    if(res)
+    {
+        QVector3D qp0( _triangles[intersect_id].p0[0],_triangles[intersect_id].p0[1],_triangles[intersect_id].p0[2]);
+        const auto& p1 = _triangles[intersect_id].p1();
+        const auto& p2 = _triangles[intersect_id].p2();
+        QVector3D qp1( p1[0],p1[1],p1[2]);
+        QVector3D qp2( p2[0],p2[1],p2[2]);
+        QVector3D normal = Math3DHelper::getNormal(qp0,qp1,qp2);
+        if(Math3DHelper::dotProduct(normal,ray_direction) < 0)
+        {
+            isHitFront = true;
+        }
+        else
+        {
+            isHitFront = false;
+        }
+    }
+    return res;
 }
 
 bool BvhInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, QVector3D &intersect_pt,bool& isHitFront) const

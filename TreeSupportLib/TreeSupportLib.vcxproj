@@ -1,0 +1,278 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{985A8894-E66D-3826-95FF-103E37790F2B}</ProjectGuid>
+    <RootNamespace>TreeSupportLib</RootNamespace>
+    <Keyword>QtVS_v304</Keyword>
+    <WindowsTargetPlatformVersion>10.0.22621.0</WindowsTargetPlatformVersion>
+    <WindowsTargetPlatformMinVersion>10.0.22621.0</WindowsTargetPlatformMinVersion>
+    <QtMsBuild Condition="'$(QtMsBuild)'=='' or !Exists('$(QtMsBuild)\qt.targets')">$(MSBuildProjectDirectory)\QtMsBuild</QtMsBuild>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <PlatformToolset>v142</PlatformToolset>
+    <OutputDirectory>release\</OutputDirectory>
+    <ATLMinimizesCRunTimeLibraryUsage>false</ATLMinimizesCRunTimeLibraryUsage>
+    <CharacterSet>NotSet</CharacterSet>
+    <ConfigurationType>Application</ConfigurationType>
+    <IntermediateDirectory>release\</IntermediateDirectory>
+    <PrimaryOutput>TreeSupportLib</PrimaryOutput>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <PlatformToolset>v142</PlatformToolset>
+    <OutputDirectory>debug\</OutputDirectory>
+    <ATLMinimizesCRunTimeLibraryUsage>false</ATLMinimizesCRunTimeLibraryUsage>
+    <CharacterSet>NotSet</CharacterSet>
+    <ConfigurationType>Application</ConfigurationType>
+    <IntermediateDirectory>debug\</IntermediateDirectory>
+    <PrimaryOutput>TreeSupportLibd</PrimaryOutput>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Target Name="QtMsBuildNotFound" BeforeTargets="CustomBuild;ClCompile" Condition="!Exists('$(QtMsBuild)\qt.targets') or !Exists('$(QtMsBuild)\qt.props')">
+    <Message Importance="High" Text="QtMsBuild: could not locate qt.targets, qt.props; project may not build correctly." />
+  </Target>
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <ImportGroup Condition="Exists('$(QtMsBuild)\qt_defaults.props')">
+    <Import Project="$(QtMsBuild)\qt_defaults.props" />
+  </ImportGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <OutDir>debug\</OutDir>
+    <IntDir>debug\</IntDir>
+    <TargetName>TreeSupportLibd</TargetName>
+    <IgnoreImportLibrary>true</IgnoreImportLibrary>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <OutDir>release\</OutDir>
+    <IntDir>release\</IntDir>
+    <TargetName>TreeSupportLib</TargetName>
+    <IgnoreImportLibrary>true</IgnoreImportLibrary>
+    <LinkIncremental>false</LinkIncremental>
+  </PropertyGroup>
+  <PropertyGroup Label="QtSettings" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <QtInstall>5.15.2_msvc2019_64</QtInstall>
+    <QtModules>core;gui</QtModules>
+  </PropertyGroup>
+  <PropertyGroup Label="QtSettings" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <QtInstall>5.15.2_msvc2019_64</QtInstall>
+    <QtModules>core;gui</QtModules>
+  </PropertyGroup>
+  <ImportGroup Condition="Exists('$(QtMsBuild)\qt.props')">
+    <Import Project="$(QtMsBuild)\qt.props" />
+  </ImportGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>.;Utils\Bvh;lib\lib_windows\include;release;/include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>-Zc:rvalueCast -Zc:inline -Zc:strictStrings -Zc:throwingNew -Zc:referenceBinding -Zc:__cplusplus -w34100 -w34189 -w44996 -w44456 -w44457 -w44458 %(AdditionalOptions)</AdditionalOptions>
+      <AssemblerListingLocation>release\</AssemblerListingLocation>
+      <BrowseInformation>false</BrowseInformation>
+      <DebugInformationFormat>None</DebugInformationFormat>
+      <DisableSpecificWarnings>4577;4467;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <ObjectFileName>release\</ObjectFileName>
+      <Optimization>MaxSpeed</Optimization>
+      <PreprocessorDefinitions>_WINDOWS;UNICODE;_UNICODE;WIN32;_ENABLE_EXTENDED_ALIGNED_STORAGE;WIN64;_USE_MATH_DEFINES;TreeSupport_LIBRARY;QT_DEPRECATED_WARNINGS;NDEBUG;QT_NO_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessToFile>false</PreprocessToFile>
+      <ProgramDataBaseFileName>
+      </ProgramDataBaseFileName>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <TreatWChar_tAsBuiltInType>true</TreatWChar_tAsBuiltInType>
+      <WarningLevel>Level3</WarningLevel>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>.\lib\lib_windows\lib\OpenMeshCore.lib;.\lib\lib_windows\lib\OpenMeshTools.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>.\lib\lib_windows\lib;C:\openssl\lib;C:\Utils\my_sql\mysql-5.7.25-winx64\lib;C:\Utils\postgresql\pgsql\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalOptions>"/MANIFESTDEPENDENCY:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' publicKeyToken='6595b64144ccf1df' language='*' processorArchitecture='*'" %(AdditionalOptions)</AdditionalOptions>
+      <DataExecutionPrevention>true</DataExecutionPrevention>
+      <GenerateDebugInformation>false</GenerateDebugInformation>
+      <IgnoreImportLibrary>true</IgnoreImportLibrary>
+      <LinkIncremental>false</LinkIncremental>
+      <OptimizeReferences>true</OptimizeReferences>
+      <OutputFile>$(OutDir)\TreeSupportLib.exe</OutputFile>
+      <RandomizedBaseAddress>true</RandomizedBaseAddress>
+      <SubSystem>Windows</SubSystem>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+    </Link>
+    <Midl>
+      <DefaultCharType>Unsigned</DefaultCharType>
+      <EnableErrorChecks>None</EnableErrorChecks>
+      <WarningLevel>0</WarningLevel>
+    </Midl>
+    <ResourceCompile>
+      <PreprocessorDefinitions>_WINDOWS;UNICODE;_UNICODE;WIN32;_ENABLE_EXTENDED_ALIGNED_STORAGE;WIN64;_USE_MATH_DEFINES;TreeSupport_LIBRARY;QT_DEPRECATED_WARNINGS;NDEBUG;QT_NO_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ResourceCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>.;Utils\Bvh;lib\lib_windows\include;debug;/include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>-Zc:rvalueCast -Zc:inline -Zc:strictStrings -Zc:throwingNew -Zc:referenceBinding -Zc:__cplusplus -w34100 -w34189 -w44996 -w44456 -w44457 -w44458 %(AdditionalOptions)</AdditionalOptions>
+      <AssemblerListingLocation>debug\</AssemblerListingLocation>
+      <BrowseInformation>false</BrowseInformation>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <DisableSpecificWarnings>4577;4467;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <ObjectFileName>debug\</ObjectFileName>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>_WINDOWS;UNICODE;_UNICODE;WIN32;_ENABLE_EXTENDED_ALIGNED_STORAGE;WIN64;_USE_MATH_DEFINES;TreeSupport_LIBRARY;QT_DEPRECATED_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessToFile>false</PreprocessToFile>
+      <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <TreatWChar_tAsBuiltInType>true</TreatWChar_tAsBuiltInType>
+      <WarningLevel>Level3</WarningLevel>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>.\lib\lib_windows\lib\OpenMeshCored.lib;.\lib\lib_windows\lib\OpenMeshToolsd.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>.\lib\lib_windows\lib;C:\openssl\lib;C:\Utils\my_sql\mysql-5.7.25-winx64\lib;C:\Utils\postgresql\pgsql\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalOptions>"/MANIFESTDEPENDENCY:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' publicKeyToken='6595b64144ccf1df' language='*' processorArchitecture='*'" %(AdditionalOptions)</AdditionalOptions>
+      <DataExecutionPrevention>true</DataExecutionPrevention>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <IgnoreImportLibrary>true</IgnoreImportLibrary>
+      <OutputFile>$(OutDir)\TreeSupportLibd.exe</OutputFile>
+      <RandomizedBaseAddress>true</RandomizedBaseAddress>
+      <SubSystem>Windows</SubSystem>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+    </Link>
+    <Midl>
+      <DefaultCharType>Unsigned</DefaultCharType>
+      <EnableErrorChecks>None</EnableErrorChecks>
+      <WarningLevel>0</WarningLevel>
+    </Midl>
+    <ResourceCompile>
+      <PreprocessorDefinitions>_WINDOWS;UNICODE;_UNICODE;WIN32;_ENABLE_EXTENDED_ALIGNED_STORAGE;WIN64;_USE_MATH_DEFINES;TreeSupport_LIBRARY;QT_DEPRECATED_WARNINGS;_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ResourceCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="baseGenerator.cpp" />
+    <ClCompile Include="Utils\Bvh\BvhInterface.cpp" />
+    <ClCompile Include="Utils\CustomUtils.cpp" />
+    <ClCompile Include="Utils\Graham\Graham.cpp" />
+    <ClCompile Include="Mesh\IO\IO.cpp" />
+    <ClCompile Include="Utils\kdTree\KdTree.cpp" />
+    <ClCompile Include="Utils\PointInPolygon.cpp" />
+    <ClCompile Include="Mesh\PointInPolyline.cpp" />
+    <ClCompile Include="Mesh\ProcessManager.cpp" />
+    <ClCompile Include="TreeSupportConfigIns.cpp" />
+    <ClCompile Include="TreeSupportLib.cpp" />
+    <ClCompile Include="TreeSupportLibExport.cpp" />
+    <ClCompile Include="Utils\log\basiclogging.cpp" />
+    <ClCompile Include="Utils\clipper.cpp" />
+    <ClCompile Include="Delaunay\delaunaytriangulation.cpp" />
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="Mesh\math3dhelper.cpp" />
+    <ClCompile Include="Mesh\meshCommonArg.cpp" />
+    <ClCompile Include="Mesh\modelmeshmanager.cpp" />
+    <ClCompile Include="Mesh\raycasterhelper.cpp" />
+    <ClCompile Include="Mesh\trigdivmanager.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="AutoPlaceMain.h" />
+    <ClInclude Include="baseGenerator.h" />
+    <ClInclude Include="Utils\Bvh\BvhInterface.h" />
+    <ClInclude Include="Utils\CustomUtils.h" />
+    <ClInclude Include="ExtractBoundaris.h" />
+    <ClInclude Include="Utils\Graham\Graham.h" />
+    <ClInclude Include="Mesh\IO\IO.h" />
+    <ClInclude Include="Utils\kdTree\KdTree.h" />
+    <ClInclude Include="Utils\ModuleRegionDef.h" />
+    <ClInclude Include="Utils\PointInPolygon.h" />
+    <ClInclude Include="Mesh\PointInPolyline.h" />
+    <ClInclude Include="Utils\Graham\Pointbase.h" />
+    <ClInclude Include="Mesh\ProcessManager.h" />
+    <ClInclude Include="StructImpTreeSupportDef.h" />
+    <ClInclude Include="Utils\ThreadIndices.h" />
+    <ClInclude Include="TreeSupportConfigIns.h" />
+    <ClInclude Include="TreeSupportLib.h" />
+    <ClInclude Include="TreeSupportLibExport.h" />
+    <ClInclude Include="Utils\kdTree\Vector.h" />
+    <ClInclude Include="Utils\log\basiclogging.h" />
+    <ClInclude Include="Utils\Bvh\bvh\binned_sah_builder.hpp" />
+    <ClInclude Include="Utils\Bvh\bvh\bottom_up_algorithm.hpp" />
+    <ClInclude Include="Utils\Bvh\bvh\bounding_box.hpp" />
+    <ClInclude Include="Utils\Bvh\bvh\bvh.hpp" />
+    <ClInclude Include="Utils\clipper.hpp" />
+    <ClInclude Include="Delaunay\include\delaunay.h" />
+    <ClInclude Include="Delaunay\delaunay_new.hpp" />
+    <ClInclude Include="Delaunay\delaunaytriangulation.h" />
+    <ClInclude Include="Delaunay\include\edge.h" />
+    <ClInclude Include="Utils\Bvh\bvh\heuristic_primitive_splitter.hpp" />
+    <ClInclude Include="Utils\Bvh\bvh\hierarchy_refitter.hpp" />
+    <ClInclude Include="Utils\homeyraft.h" />
+    <ClInclude Include="Utils\Bvh\bvh\leaf_collapser.hpp" />
+    <ClInclude Include="Utils\Bvh\bvh\linear_bvh_builder.hpp" />
+    <ClInclude Include="Utils\Bvh\bvh\locally_ordered_clustering_builder.hpp" />
+    <ClInclude Include="Mesh\math3dhelper.h" />
+    <ClInclude Include="Mesh\meshCommonArg.h" />
+    <ClInclude Include="Mesh\meshDef.h" />
+    <ClInclude Include="Mesh\modelmeshmanager.h" />
+    <ClInclude Include="modelmeshmanager.h" />
+    <ClInclude Include="Utils\Bvh\bvh\morton.hpp" />
+    <ClInclude Include="Utils\Bvh\bvh\morton_code_based_builder.hpp" />
+    <ClInclude Include="Utils\kdTree\nanoflann.hpp" />
+    <ClInclude Include="Utils\Bvh\bvh\node_intersectors.hpp" />
+    <ClInclude Include="Utils\Bvh\bvh\node_layout_optimizer.hpp" />
+    <ClInclude Include="Delaunay\include\numeric.h" />
+    <ClInclude Include="Utils\Bvh\bvh\parallel_reinsertion_optimizer.hpp" />
+    <ClInclude Include="Utils\Bvh\bvh\platform.hpp" />
+    <ClInclude Include="Utils\Bvh\bvh\prefix_sum.hpp" />
+    <ClInclude Include="Utils\Bvh\bvh\primitive_intersectors.hpp" />
+    <ClInclude Include="Utils\Bvh\bvh\radix_sort.hpp" />
+    <ClInclude Include="Utils\Bvh\bvh\ray.hpp" />
+    <ClInclude Include="Mesh\raycasterhelper.h" />
+    <ClInclude Include="Utils\Bvh\bvh\sah_based_algorithm.hpp" />
+    <ClInclude Include="Utils\Bvh\bvh\single_ray_traverser.hpp" />
+    <ClInclude Include="Utils\Bvh\bvh\spatial_split_bvh_builder.hpp" />
+    <ClInclude Include="Utils\Bvh\bvh\sphere.hpp" />
+    <ClInclude Include="Utils\Bvh\bvh\sweep_sah_builder.hpp" />
+    <ClInclude Include="Utils\Bvh\bvh\top_down_builder.hpp" />
+    <ClInclude Include="Delaunay\include\triangle.h" />
+    <ClInclude Include="Utils\Bvh\bvh\triangle.hpp" />
+    <ClInclude Include="Mesh\trigdivmanager.h" />
+    <ClInclude Include="Utils\Bvh\bvh\utilities.hpp" />
+    <ClInclude Include="Utils\Bvh\bvh\vector.hpp" />
+    <ClInclude Include="Delaunay\include\vector2.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="debug\moc_predefs.h.cbt">
+      <FileType>Document</FileType>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <AdditionalInputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(QTDIR)\mkspecs\features\data\dummy.cpp;%(AdditionalInputs)</AdditionalInputs>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">cl -Bx"$(QTDIR)\bin\qmake.exe" -nologo -Zc:wchar_t -FS -Zc:rvalueCast -Zc:inline -Zc:strictStrings -Zc:throwingNew -Zc:referenceBinding -Zc:__cplusplus -Zi -MDd -std:c++17 -W3 -w34100 -w34189 -w44996 -w44456 -w44457 -w44458 -wd4577 -wd4467 -E $(QTDIR)\mkspecs\features\data\dummy.cpp 2&gt;NUL &gt;debug\moc_predefs.h</Command>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Generate moc_predefs.h</Message>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">debug\moc_predefs.h;%(Outputs)</Outputs>
+    </CustomBuild>
+    <CustomBuild Include="release\moc_predefs.h.cbt">
+      <FileType>Document</FileType>
+      <AdditionalInputs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(QTDIR)\mkspecs\features\data\dummy.cpp;%(AdditionalInputs)</AdditionalInputs>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Release|x64'">cl -Bx"$(QTDIR)\bin\qmake.exe" -nologo -Zc:wchar_t -FS -Zc:rvalueCast -Zc:inline -Zc:strictStrings -Zc:throwingNew -Zc:referenceBinding -Zc:__cplusplus -O2 -MD -std:c++17 -W3 -w34100 -w34189 -w44996 -w44456 -w44457 -w44458 -wd4577 -wd4467 -E $(QTDIR)\mkspecs\features\data\dummy.cpp 2&gt;NUL &gt;release\moc_predefs.h</Command>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Generate moc_predefs.h</Message>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">release\moc_predefs.h;%(Outputs)</Outputs>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+    </CustomBuild>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Condition="Exists('$(QtMsBuild)\qt.targets')">
+    <Import Project="$(QtMsBuild)\qt.targets" />
+  </ImportGroup>
+  <ImportGroup Label="ExtensionTargets" />
+</Project>

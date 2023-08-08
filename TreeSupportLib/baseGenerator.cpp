@@ -2,6 +2,20 @@
 
 using namespace std;
 
+//struct SupportParaBase
+//{
+//    bool  enabled = false;//是否启用底板
+//    float offset = 1.0f; //底板偏置
+//    float height = 0.5f; //底板高度
+//    float slotAngle = 90.0f; //底板槽角
+//    BasePlateType type = RECTANGLE; //底部类型
+//    bool enableHoles = false; //是否打洞
+//    float holeRadius = 1.0f;   // 孔洞半径
+//    float holeInterval = 3.0f;//洞的间距
+//    int holeEdgeNum = 6; //洞的多边形边数
+//    float projectHeight = 1; //投影高度，投影类型底座中，从模型的投影高度位置夹取以下部分进行投影
+//} supportParaBase;
+
 typedef vector<QVector3D> Polygon;
 QVector3D original_point;
 
@@ -63,7 +77,7 @@ Polygon minAreaBoundingRectangle(vector<QVector3D>& points)
     vector<pair<double, Polygon>> boundRec;
 
     Polygon boundary = convexHull(points);
-    boundary.push_back(boundary[0]);
+    //boundary.push_back(boundary[0]);
 
     for (int i = 0; i < boundary.size() - 1; i++)
     {
@@ -137,7 +151,7 @@ Polygon minAreaBoundingRectangle(vector<QVector3D>& points)
         rec.push_back(right_up);
         rec.push_back(right_down);
         rec.push_back(left_down);
-        rec.push_back(left_up);
+        //rec.push_back(left_up);
 
         pair<double, Polygon> m_rec(rec_area, rec);
         boundRec.push_back(m_rec);
@@ -158,3 +172,69 @@ Polygon minArea(vector<QVector3D>& points) {
 Polygon projectArea(vector<QVector3D>& points) {
 
 }
+
+Polygon AABBBox(vector<QVector3D>& points) {
+    Polygon boundary = convexHull(points);
+    double left = boundary[0].x();
+    double right = boundary[0].x();
+    double down = boundary[0].y();
+    double up = boundary[0].y();
+
+    for (size_t i = 1; i < boundary.size(); i++)
+    {
+        double x = boundary[i].x();
+        double y = boundary[i].y();
+        if (x > right)
+        {
+            right = x;
+        }
+        else if (x < left) 
+        {
+            left = x;
+        }
+
+        if (y > up)
+        {
+            up = y;
+        }
+        else if (y < down) {
+            down = y;
+        }
+    }
+
+    Polygon box;
+    box.push_back(QVector3D(left, down, 0));
+    //box.push_back()
+}
+
+Polygon innerPolgon(Polygon& outerPolygon, float offset) {
+    int num = outerPolygon.size();
+    Polygon innerPolygon;
+    QVector3D vec1, vec2;
+    for (size_t i = 0; i < num; i++)
+    {
+        if (i == 0) {
+            vec1 = outerPolygon[num - 1] - outerPolygon[i];
+            vec2 = outerPolygon[i + 1] - outerPolygon[i];
+        }
+        else if (i == num - 1) {
+            vec1 = outerPolygon[i - 1] - outerPolygon[i];
+            vec2 = outerPolygon[0] - outerPolygon[i];
+        }
+        else
+        {
+            vec1 = outerPolygon[i - 1] - outerPolygon[i];
+            vec2 = outerPolygon[i + 1] - outerPolygon[i];
+        }
+        QVector3D innerPoint = outerPolygon[i] + offset * (vec1 / vec1.length() + vec2 / vec2.length());
+        innerPolygon.push_back(innerPoint);
+    }
+}
+
+vector<QVector3D> holeCenterGenerator(Polygon& polygon, float offset, float radius, float interval, int edgeNum) {
+    // aabb bounding box
+    // radius / interval  -> mesh -> center
+    // reject -> support node / edge&offset 
+
+}
+

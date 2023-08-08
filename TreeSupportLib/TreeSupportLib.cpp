@@ -18,7 +18,9 @@ bool TreeSupportLib::initConfig(const TreeSupportConfig &config)
 {
     TreeSupportConfigMy configMy;
     setTreeSupportConfig(configMy);
-    return TreeSupportConfigIns::initConfig(config);
+   // return TreeSupportConfigIns::initConfig(config);
+    TreeSupportConfig configTemp;
+     return TreeSupportConfigIns::initConfig(configTemp);
 }
 bool  TreeSupportLib::updateConfig(const TreeSupportConfig &config)
 {
@@ -200,21 +202,34 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,TreeEntityList& treeEntity
     std::vector<QVector3D> treeLinePoint;
     TreeMy* tree;
     int cnt =0;
+    int cntsuc = 0;
+    int cntfail = 0;
     for(auto& areaTemp:supportFaceTipV)  //得到支撑的树状形态数据
     {
         for(auto& supportTip:areaTemp)
         {
             cnt++;
-           // if(cnt == 90)
+           // if(cnt > 0 && cnt <= 55)
+            // if(cnt > 0 && cnt <= 10)
+           // if(cnt > 0 && cnt <= 3) //序号cnt,关闭一些明显正常的支撑，集中暴露有问题的支撑
+           // if(cnt > 0 && cnt <= 1)
+           //  if(cnt > 1 && cnt <= 2)
             {
                 TreeEntity supportTreeTri;
-                createOneTree(mesh,supportTip,tree);
-                drawTree(tree,supportTreeTri);
-                drawTreeLine(tree, treeLinePoint);
-                treeEntityList.push_back(std::move(supportTreeTri));
+                bool res = createOneTree(mesh,supportTip,tree);
+                if(res)
+                {
+                    cntsuc++;
+                    drawTree(tree,supportTreeTri);
+                    drawTreeLine(tree, treeLinePoint);
+                    treeEntityList.push_back(std::move(supportTreeTri));
+                }
+                else
+                {
+                    cntfail++;
+                    res = res;
+                }
             }
-
-
         }
 
     }
@@ -729,6 +744,8 @@ bool TreeSupportLib::findSupportLine(MyMesh& mesh,std::set<OpenMesh::FaceHandle>
             return false;
         }
         OpenMesh::FaceHandle hfeSeedFace = mesh.face_handle(hfeSeed);
+        if(!hfeSeedFace.is_valid())
+            return false; // 边界边不认为是局部最低线
         OpenMesh::Vec3d hfeSeedFaceNormal = mesh.calc_face_normal(hfeSeedFace);
         OpenMesh::Vec3d hfeCrossDown = Math3DHelper::crossProduct(hfeSeedFaceNormal,OpenMesh::Vec3d(0,0,-1));
         if(Math3DHelper::dotProduct(hfeCrossDown,hfeDir) < 0 || !oppositFace.is_valid())//hfeSeed的面片位于该半边下方，或者 hfeSeed 是边界边，对于边界边直接避开，不作为支撑线
@@ -1069,19 +1086,24 @@ float TreeSupportLib::getAntiCollisionR(OpenMesh::Vec3d centerp1, float r1,OpenM
     float increaseR = antiCollision/std::sin(angleRadius);
     return increaseR;
 }
-bool TreeSupportLib::checkConeCollision(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,float antiCollision,int port)
+bool TreeSupportLib::checkConeCollision(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,float antiCollision,int port,bool& isSomeSegInModel)
 {
     float increaseR = getAntiCollisionR(centerp1, r1, centerp2, r2, antiCollision);
     std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
     OpenMesh::Vec3d coneDir = centerp2 - centerp1;
     coneDir = coneDir.normalized();
     Math3DHelper::getRoundLine(centerp1,r1+increaseR,centerp2,r2+increaseR,coneDir, port,roundLineVec);
-    bool isConeCollision = checkSegmentGroupCollision(roundLineVec);
+    bool isConeCollision = checkSegmentGroupCollision(roundLineVec,isSomeSegInModel);
     return isConeCollision;
+}
+bool TreeSupportLib::checkConeCollision(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,float antiCollision,int port)
+{
+    bool isSomeSegInModel;
+    return checkConeCollision(centerp1,  r1,centerp2, r2, antiCollision, port, isSomeSegInModel);
 }
 //线段碰撞的检测
 //线段的求交有方向性，std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>，第一个点作为射线起始方向。
-bool TreeSupportLib::checkSegmentGroupCollision(std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec)
+bool TreeSupportLib::checkSegmentGroupCollision(std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec,bool& isSomeSegInModel)
 {
     QVector3D original;
     QVector3D target;
@@ -1106,13 +1128,24 @@ bool TreeSupportLib::checkSegmentGroupCollision(std::vector<std::pair<OpenMesh::
             {
                if(Math3DHelper::distance(original,intersect_pt) < 1.f) //此处的阈值有待研究，如何解决支撑点出的柱子发生偏转后，做线段碰撞检测的问题???
                {
-                   original = intersect_pt + 0.01*dir;
+                   original = intersect_pt + 0.01*dir; //极小的距离认为此刻 original在模型外面
                    isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);
                    if(isHit)
                    {
+                      if(!isHitFront) //这种情况基本不会发生，连续穿透两个面片的反面情况
+                      {
+                              isSomeSegInModel = true;
+                              return true;
+                      }
                        if( Math3DHelper::distance(original,intersect_pt) < Math3DHelper::distance(original,target) ) //发生了碰撞
                             return true;
                    }
+
+               }
+               else
+               {
+                   isSomeSegInModel = true;
+                   return true; //从模型里面发出的射线，相交到比较远的面片反面，也认为是线段与模型相交，因为整个线段有部分落在模型里面
                }
             }
             else
@@ -1194,7 +1227,8 @@ bool TreeSupportLib::createVerticalTrunck(MyMesh& mesh,OpenMesh::Vec3d trunckUpP
 
 
     OpenMesh::Vec3d trunckDowmGroudPoint(trunckUpPoint[0],trunckUpPoint[1],0);
-    bool isTrunckCollision = checkConeCollision(trunckUpPoint,trunckUpCircleR,trunckDowmGroudPoint,trunckDowmCircleR,antiCollision,port);
+    bool isSomeSegInModel  =false;
+    bool isTrunckCollision = checkConeCollision(trunckUpPoint,trunckUpCircleR,trunckDowmGroudPoint,trunckDowmCircleR,antiCollision,port,isSomeSegInModel);
     if(!isTrunckCollision) //trunck 直接落地
     {
         bottomPointOut = trunckDowmGroudPoint;
@@ -1202,6 +1236,8 @@ bool TreeSupportLib::createVerticalTrunck(MyMesh& mesh,OpenMesh::Vec3d trunckUpP
         isGroud = true;
         return true;
     }
+    if(isTrunckCollision && isSomeSegInModel) //这种情况需要解决，探测一个合适的stick
+        return false; //cone挨着模型太近，不能生成trunck
     //有可能防碰撞距离作用下，不能垂直落地，但做折弯落模型又出现模型上的落点找不到，不在搜索半径内，所以需要解决这个问题，搜索半径要能覆盖防碰撞距离。这个问题后面考虑优化。
 
     OpenMesh::Vec3d verticalDir(0,0,-1);
@@ -1248,7 +1284,12 @@ bool TreeSupportLib::createVerticalTrunck(MyMesh& mesh,OpenMesh::Vec3d trunckUpP
     }
     else
     {
+        //bottomJointZ 可能高于 trunckUpPoint，需要处理这种特殊情况，，另外还需要处理落模型时的trunck 与 模型碰撞的避障解决，仍旧需要探测stick进行避障？？？？
         auto bottomJointZ = highestBottom[2] + std::sqrt(std::pow(downLinkLen, 2.0f) - pow(highestRadius, 2.0f));
+        if(bottomJointZ > (trunckUpPoint[2]-0.1))
+        {
+            return false; //这种情况下的柱子后续可以考虑好些的处理方法，目前先舍弃，从 upLinkeDowmP 位置竖直向下探测，这种策略是合理的，没必要再去探测stick再去探测一个不会trunck半路与模型碰撞的状态。
+        }
         trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], bottomJointZ};
         isVertical = false;
         isGroud = false;
@@ -1260,7 +1301,7 @@ bool TreeSupportLib::createVerticalTrunck(MyMesh& mesh,OpenMesh::Vec3d trunckUpP
 }
 // 垂直的杆子，则传入的数据中trunckDownPoint 是无效的，这个需要根据平台连接的高度去计算得到
 // isVertical true时
-bool TreeSupportLib::getOriginalTreeDataAfterLinkCal(SupportTip& supportTip, OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d upLinkDownP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint,bool isGround, bool isVertical,OriginalTreeDataMy& treeDataOut)
+bool TreeSupportLib::getOriginalTreeDataAfterLinkCal(SupportTip& supportTip, OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d upLinkDownP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint,bool isGround, bool isVertical,OriginalTreeDataMy& treeData)
 {
     const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
     float supportUpLinkLength = curConfig.supportParaBar.structure.connect.top.length;
@@ -1268,10 +1309,9 @@ bool TreeSupportLib::getOriginalTreeDataAfterLinkCal(SupportTip& supportTip, Ope
     float treeDownBaseHeight = curConfig.supportParaBar.structure.connect.platform.height ;
     float biggerTrunckWidth = std::max(curConfig.supportParaBar.structure.bar.trunk.topWidth,curConfig.supportParaBar.structure.bar.trunk.botWidth);
 
-    treeDataOut.tipNormal = supportTip.normnal;
+    treeData.tipNormal = supportTip.normnal;
     if(isGround)
     {
-        OriginalTreeDataMy treeData;
         if(upLinkDownP[2] > (treeDownBaseHeight+ biggerTrunckWidth/2))//biggerTrunckWidth/2 用来预留一个关节球体
         {
             treeData.treeAttr = NORMALTREE;
@@ -1299,7 +1339,6 @@ bool TreeSupportLib::getOriginalTreeDataAfterLinkCal(SupportTip& supportTip, Ope
     }
     else if(!isVertical) //落模型，底部downLink发生折弯
     {
-        OriginalTreeDataMy treeData;
         if( (upLinkDownP[2] - trunckDownPoint[2]) > (biggerTrunckWidth/2)  )
         {
             treeData.treeAttr = NORMALTREE;
@@ -1326,7 +1365,6 @@ bool TreeSupportLib::getOriginalTreeDataAfterLinkCal(SupportTip& supportTip, Ope
     }
     else //落模型，底部downLink没有发生折弯
     {
-        OriginalTreeDataMy treeData;
         if( (upLinkDownP[2]) > (supportDownLinkLength+ biggerTrunckWidth/2)  ) //trunck 的最小长度可能需要设置为两个球体长度，因为 uplink不一定是竖直放在 trunck 上
         {
             treeData.treeAttr = NORMALTREE;
@@ -1349,14 +1387,11 @@ bool TreeSupportLib::getOriginalTreeDataAfterLinkCal(SupportTip& supportTip, Ope
             treeData.upLinkDownP = upLinkDownP;
             treeData.upLinkUpP = upLinkUpP;
         }
-
     }
-
-
     return true;
 }
 //从 upLinkUpP 位置直接生成竖直向下的支撑，
-bool TreeSupportLib::getOriginalTreeDataBeforeLinkCal( SupportTip& supportTip,OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint, bool isGround, bool isVertical,OriginalTreeDataMy& treeDataOut)
+bool TreeSupportLib::getOriginalTreeDataBeforeLinkCal( SupportTip& supportTip,OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint, bool isGround, bool isVertical,OriginalTreeDataMy& treeData)
 {
     const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
     float supportUpLinkLength = curConfig.supportParaBar.structure.connect.top.length;
@@ -1364,10 +1399,9 @@ bool TreeSupportLib::getOriginalTreeDataBeforeLinkCal( SupportTip& supportTip,Op
     float treeDownBaseHeight = curConfig.supportParaBar.structure.connect.platform.height ;
     float biggerTrunckWidth = std::max(curConfig.supportParaBar.structure.bar.trunk.topWidth,curConfig.supportParaBar.structure.bar.trunk.botWidth);
 
-    treeDataOut.tipNormal = supportTip.normnal;
+    treeData.tipNormal = supportTip.normnal;
     if(isGround)
     {
-        OriginalTreeDataMy treeData;
         if(upLinkUpP[2] > (supportUpLinkLength+treeDownBaseHeight+ biggerTrunckWidth/2))//biggerTrunckWidth/2 用来预留一个关节球体
         {
            treeData.treeAttr = NORMALTREE;
@@ -1395,7 +1429,6 @@ bool TreeSupportLib::getOriginalTreeDataBeforeLinkCal( SupportTip& supportTip,Op
     }
     else if(!isVertical) //落模型，底部downLink发生折弯
     {
-        OriginalTreeDataMy treeData;
         if( (upLinkUpP[2] - trunckDownPoint[2]) > (supportUpLinkLength+ biggerTrunckWidth/2)  )
         {
            treeData.treeAttr = NORMALTREE;
@@ -1422,7 +1455,6 @@ bool TreeSupportLib::getOriginalTreeDataBeforeLinkCal( SupportTip& supportTip,Op
     }
     else //落模型，底部downLink没有发生折弯
     {
-        OriginalTreeDataMy treeData;
         if( (upLinkUpP[2]) > (supportUpLinkLength+supportDownLinkLength+ biggerTrunckWidth/2)  )
         {
            treeData.treeAttr = NORMALTREE;
@@ -1496,8 +1528,8 @@ bool TreeSupportLib::allocationTreeMemory(OriginalTreeDataMy& treeDataOut,TreeMy
 
         leaf->attr = LEAF_NODE;
         link->attr = LINK_NODE;
-        jointStart->attr = JOINT_UP_NODE;
-        jointEnd->attr = JOINT_DOWN_NODE;
+        jointStart->attr = TRUNCK_UP_NODE;
+        jointEnd->attr = TRUNCK_DOWN_NODE;
         bottom->attr = BOTTOM_TO_GROUND_NODE;
 
         m_idToNodeMap[leaf->nodeId] = leaf;
@@ -1542,8 +1574,8 @@ bool TreeSupportLib::allocationTreeMemory(OriginalTreeDataMy& treeDataOut,TreeMy
         bottom->treeId = tree->treeId;
 
         leaf->attr = LEAF_NODE;
-        jointStart->attr = JOINT_UP_NODE;
-        jointEnd->attr = JOINT_DOWN_NODE;
+        jointStart->attr = TRUNCK_UP_NODE;
+        jointEnd->attr = TRUNCK_DOWN_NODE;
         bottom->attr = BOTTOM_TO_GROUND_NODE;
 
         m_idToNodeMap[leaf->nodeId] = leaf;
@@ -1615,7 +1647,8 @@ bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& 
             OpenMesh::Vec3d bottomPoint;
             bool isVertical;
             bool isGround;
-            createVerticalTrunck(mesh,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical);
+            bool res = createVerticalTrunck(mesh,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical);
+            if(!res) return false;
             OriginalTreeDataMy treeDataOut;
             getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint, isGround,isVertical,treeDataOut);
         }
@@ -1638,8 +1671,8 @@ bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& 
             bool isFindLink = false;
             for(auto& upLinkDownTemp:pointAroundLinkDirVec)
             {
-               bool isUpLinkCollisionSearch = checkConeCollision(upLinkUpP+ 1e-3*linkDirTemp, supportUpLinkUpCircleR,upLinkDownTemp,supportUpLinkDownCircleR,antiCollision,port);
-               if(!isUpLinkCollisionSearch)
+               bool isSearchUpLinkCollision = checkConeCollision(upLinkUpP+ 1e-3*linkDirTemp, supportUpLinkUpCircleR,upLinkDownTemp,supportUpLinkDownCircleR,antiCollision,port);
+               if(!isSearchUpLinkCollision)
                {
                    if(upLinkDownTemp[2] < linkSearchMinZ && upLinkDownTemp[2] > trunckUpCircleR*2)
                    {
@@ -1656,7 +1689,8 @@ bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& 
                OpenMesh::Vec3d bottomPoint;
                bool isVertical;
                bool isGround;
-               createVerticalTrunck(mesh,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical);
+               bool res = createVerticalTrunck(mesh,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical);
+               if(!res) return false; //竖直杆的侧边嵌入到了模型内部，这种情况不生成支撑
                OriginalTreeDataMy treeData;
                getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint,isGround, isVertical,treeData);
                allocationTreeMemory( treeData,tree);
@@ -1696,12 +1730,14 @@ bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& 
     float stickLength = std::numeric_limits<float>::max();
     bool isFindTrunck = false;
     static int stickSearchFailCnt = 0;
+   // std::vector<QVector3D> linePoint;
     for(auto& stickPoint:pointAroundVerticalVec) // (upLinkDowmP, stickPoint) 生成一根用于探测的 stick,探测所有可能的树枝，尝试从中找到树枝最短的落地trunck的情况，若找不到则是落在模型上的支撑
     {
         OpenMesh::Vec3d searchTrunckStartPTemp;
         OpenMesh::Vec3d searchTrunckEndPTemp;
         if(checkRayGroupCollision(upLinkDowmP,(stickPoint-upLinkDowmP),biggerStickWidth/2 +antiCollision )) //这种情况就不要去考虑寻找一个能落地的 trunck，虽然特殊情况下可能落地。
         { //探测的树枝会交模型，取消
+          //  Math3DHelper::getLinePoint(upLinkDowmP,stickPoint,linePoint);
             continue;
         }
         OpenMesh::Vec3d stickDir = stickPoint - upLinkDowmP;
@@ -1788,6 +1824,7 @@ bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& 
             }
 
         }
+
     }
     //test
     /*
@@ -1799,11 +1836,17 @@ bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& 
         {
             Math3DHelper::getLinePoint(upLinkDowmP,stickPoint,linePoint);
         }
-        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\stickSearchFail";
+        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\stickLengthSearchFail";
         path += QString::number(stickSearchFailCnt)+".obj";
         MeshCommonArg::writePoints( linePoint,path.toStdString());
     }
 */
+    //test
+    //QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\stickDirSearchFail";
+    //path += QString::number(1)+".obj";
+    //MeshCommonArg::writePoints( linePoint,path.toStdString());
+
+
     if(isFindTrunck)//生成一颗支撑树 ,一些字段的值暂时没有设置
     {
         OriginalTreeDataMy treeData;
@@ -1825,7 +1868,8 @@ bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& 
        OpenMesh::Vec3d bottomPoint;
        bool isVertical;
        bool isGround;
-       createVerticalTrunck(mesh,upLinkDowmP, trunckDownPoint, bottomPoint, isGround,isVertical);
+       bool res = createVerticalTrunck(mesh,upLinkDowmP, trunckDownPoint, bottomPoint, isGround,isVertical);
+       if(!res) return false;
        OriginalTreeDataMy treeData;
        getOriginalTreeDataAfterLinkCal(supportTip,upLinkUpP,upLinkDowmP,bottomPoint,trunckDownPoint, isGround,isVertical,treeData);
        allocationTreeMemory( treeData,tree);
@@ -1851,8 +1895,9 @@ bool TreeSupportLib::createOneTree_old(MyMesh& mesh,SupportTip& supportTip,TreeM
     OpenMesh::Vec3d upLinkUpP = supportTip.point + 1e-2*supportTip.normnal; //将顶部衔接控件的上底面轻微抬升，用于做碰撞检测，否则稍微一倾斜上底面就会碰撞到模型，这个抬升高度是可以根据接触位置的直径计算出来的
     float increaseR = getAntiCollisionR(upLinkUpP, supportUpLinkUpCircleR, upLinkDowmP, supportUpLinkDownCircleR, antiCollision);
     std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
+    bool isSomeSegInModel;
     Math3DHelper::getRoundLine(upLinkUpP,supportUpLinkUpCircleR+increaseR,upLinkDowmP,supportUpLinkDownCircleR+increaseR,supportTip.normnal, port,roundLineVec);
-    bool isUpLinkCollision = checkSegmentGroupCollision(roundLineVec);
+    bool isUpLinkCollision = checkSegmentGroupCollision(roundLineVec,isSomeSegInModel);
     if(isUpLinkCollision) //上接触link与模型发生了碰撞
     {
 
@@ -1899,7 +1944,8 @@ bool TreeSupportLib::createOneTree_old(MyMesh& mesh,SupportTip& supportTip,TreeM
                 searchTrunckEndPTemp[2] = treeDowmBaseHeight; //此处可能trunck高度比底座的还小，需要做特殊考虑
                 float increaseR = getAntiCollisionR(searchTrunckStartPTemp, trunckUpCircleR, searchTrunckEndPTemp, trunckDowmCircleR, antiCollision);
                 Math3DHelper::getRoundLine(searchTrunckStartPTemp,trunckUpCircleR+increaseR,searchTrunckEndPTemp,trunckDowmCircleR+increaseR,OpenMesh::Vec3d(0,0,-1), port,trunckRoundLineVec);
-                bool isTrunckCollision = checkSegmentGroupCollision(trunckRoundLineVec);
+                bool isSomeSegInModel;
+                bool isTrunckCollision = checkSegmentGroupCollision(trunckRoundLineVec,isSomeSegInModel);
                 if(isTrunckCollision) //继续做延申探测 ，线段的柱体触碰到模型
                 {
                     continue;
@@ -1966,8 +2012,8 @@ bool TreeSupportLib::createOneTree_old(MyMesh& mesh,SupportTip& supportTip,TreeM
 
        leaf->attr = LEAF_NODE;
        link->attr = LINK_NODE;
-       jointStart->attr = JOINT_UP_NODE;
-       jointEnd->attr = JOINT_DOWN_NODE;
+       jointStart->attr = TRUNCK_UP_NODE;
+       jointEnd->attr = TRUNCK_DOWN_NODE;
        bottom->attr = BOTTOM_TO_GROUND_NODE;
 
        m_idToNodeMap[leaf->nodeId] = leaf;
@@ -2023,7 +2069,7 @@ bool TreeSupportLib::drawTreeLine(TreeMy* tree,std::vector<QVector3D>& linePoint
                      Math3DHelper::getLinePoint(curNode->point,childNode->point,linePoint);
 
                 }
-                else if( curNode->attr == JOINT_UP_NODE )
+                else if( curNode->attr == TRUNCK_UP_NODE )
                 {
                     Math3DHelper::getLinePoint(curNode->point,childNode->point,linePoint);
                 }
@@ -2092,7 +2138,7 @@ bool TreeSupportLib::drawTree_old(TreeMy* tree,TreeEntity& supportTreeTriOut)
                     drawCone(  supportUpLinkDownCircleR,curNode->point,supportUpLinkUpCircleR,childNode->point,port,coneEnt.triGeo);
 
                 }
-                else if(curNode->attr == JOINT_UP_NODE)
+                else if(curNode->attr == TRUNCK_UP_NODE)
                 {
                     coneType = Stick;
                     drawCone(  supportUpLinkDownCircleR,curNode->point,supportUpLinkUpCircleR,childNode->point, port,coneEnt.triGeo);
@@ -2126,7 +2172,7 @@ bool TreeSupportLib::drawTree(TreeMy* tree,TreeEntity& supportTreeTriOut)
     //float supportUpLinkUpCircleR = 0.5*(upLinkLength*upEmbedWidthInDepth + upEmbedDistanceInPart*supportStickUpCircleR)/(upLinkLength+upEmbedDistanceInPart)  ; //这个量需要计算得到,使得link 和 embed在衔接处可以保持光滑衔接
     float supportUpLinkUpCircleR = TreeSupportConfigIns::treeSupportConfig.supportUpLinkUpWidth /2;
     float supportUpLinkUpCircleRFromSet = supportUpLinkUpCircleR;
-    float supportUpLinkDownCircleR  = curConfig.supportParaBar.structure.bar.brunch.topWidth; //此处数值衔接stick 的上方宽度，需要修改
+    float supportUpLinkDownCircleR  = curConfig.supportParaBar.structure.bar.brunch.topWidth/2; //此处数值衔接stick 的上方宽度，需要修改
     float supportDownLinkUpCircleR = curConfig.supportParaBar.structure.bar.trunk.botWidth/2; // supportDownLinkUpCircleR 是实际空间位置中的 下方link的上方
     float supportDownLinkLen = curConfig.supportParaBar.structure.connect.bottom.length;
     if(!tree->isGroundTree)
@@ -2146,9 +2192,9 @@ bool TreeSupportLib::drawTree(TreeMy* tree,TreeEntity& supportTreeTriOut)
     //退化型支撑的自适应参数修改
     if(tree->treeAttr == RETROGRADE  )//暂时只考虑柱状支撑，多层树状先不考虑,且默认 tree->jointPointVec中只有一个关节点, 底座位置是垂直方向放置trunck,衔接处不用添加圆球
     { //退化支撑的配置自适应修改
-        float stickMinLen = 0.f;
+        float stickMinLen = std::numeric_limits<float>::max();
         float stickLenTemp = 0.f;
-        for(const auto& linkNodeTemp:tree->stickNode->childNodeList) //最短的树枝长度
+        for(const auto& linkNodeTemp:tree->stickNode->childNodeList) //最短的树枝 长度
         {
             stickLenTemp = Math3DHelper::distance(linkNodeTemp->point,tree->stickNode->point);
             if(stickLenTemp < stickMinLen)
@@ -2156,7 +2202,7 @@ bool TreeSupportLib::drawTree(TreeMy* tree,TreeEntity& supportTreeTriOut)
                 stickMinLen = stickLenTemp;
             }
         }
-        float botMinLen = 0.f;
+        float botMinLen = std::numeric_limits<float>::max();
         float botLenTemp = 0.f;
         if(!tree->isGroundTree)
         {
@@ -2176,15 +2222,16 @@ bool TreeSupportLib::drawTree(TreeMy* tree,TreeEntity& supportTreeTriOut)
         {
             minLen = std::min(minLen,botMinLen); //下接触的长度
         }
-        trunckDowmCircleR = minLen/2; //这样衔接位置可以绘制 minLen/2 半径的球体衔接
+        trunckDowmCircleR = minLen/3; //这样衔接位置可以绘制 minLen/2 半径的球体衔接
         treeDowmBaseCircleR = trunckDowmCircleR;
         trunckUpCircleR = trunckDowmCircleR;
         supportStickDownCircleR = 1.0*trunckUpCircleR;
         supportStickUpCircleR = 0.7*trunckUpCircleR;
         supportUpLinkDownCircleR = supportStickUpCircleR;
-        float upLinkLengthReal = Math3DHelper::distance(tree->stickNode->childNodeList[0]->point,tree->stickNode->childNodeList[0]->childNodeList[0]->point);//计算自适应link 的长度。
+        //退化型的树没有树枝stick，直接 trunck 链接到支撑点 leaf
+        float upLinkLengthReal = Math3DHelper::distance(tree->stickNode->point,tree->stickNode->childNodeList[0]->point);//计算自适应link 的长度。
         float upEmbedDistanceInPartReal = (upLinkLengthReal/upLinkLength)*upEmbedDistanceInPart; //等比例缩小
-        float upEmbedWidthInDepthReal = (upLinkLengthReal/upLinkLength)*upEmbedWidthInDepthReal;
+        float upEmbedWidthInDepthReal = (upLinkLengthReal/upLinkLength)*upEmbedWidthInDepth;
         //float supportUpLinkUpCircleRReal = 0.5*(upLinkLengthReal*upEmbedWidthInDepthReal + upEmbedDistanceInPartReal*supportStickUpCircleR)/(upLinkLengthReal+upEmbedDistanceInPartReal)  ;
         float supportUpLinkUpCircleRReal = (upLinkLengthReal/upLinkLength)*supportUpLinkUpCircleR;
         upLinkLength = upLinkLengthReal;
@@ -2197,9 +2244,12 @@ bool TreeSupportLib::drawTree(TreeMy* tree,TreeEntity& supportTreeTriOut)
         supportDownLinkUpCircleR = supportUpLinkDownCircleR;  //暂时沿用上方link的宽度，后期需要自适应计算
         supportDownLinkDownCircleR = supportUpLinkUpCircleR;
 
-        upEmbedBallDiameter =  (supportUpLinkUpCircleR/supportUpLinkUpCircleRFromSet)* upEmbedBallDiameter;
+       float upEmbedBallDiameterScale =  (supportUpLinkUpCircleR/supportUpLinkUpCircleRFromSet)* upEmbedBallDiameter;
 
-        downEmbedBallDiameter = (supportDownLinkDownCircleR/supportDownLinkDownCircleRFromSet)* downEmbedBallDiameter;
+       float downEmbedBallDiameterScale = (supportDownLinkDownCircleR/supportDownLinkDownCircleRFromSet)* downEmbedBallDiameter;
+
+       upEmbedBallDiameter =  std::min( trunckDowmCircleR,upEmbedBallDiameterScale );
+       downEmbedBallDiameter = std::min( trunckDowmCircleR,downEmbedBallDiameterScale) ;
 
 
     }
@@ -2227,7 +2277,7 @@ bool TreeSupportLib::drawTree(TreeMy* tree,TreeEntity& supportTreeTriOut)
         {
             OpenMesh::Vec3d downPoint =  tree->bottomPointVec[0]->point;//下接触的点
             drawSphere(downPoint,downEmbedBallDiameter,sphereEnt.triGeo);
-            sphereEnt.attribute = BottEmbed;
+            sphereEnt.attribute = BottEmbedSphere;
             sphereEnt.nodeId = -1;
             supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
 
@@ -2259,7 +2309,7 @@ bool TreeSupportLib::drawTree(TreeMy* tree,TreeEntity& supportTreeTriOut)
         //绘制trunckDown 位置处的关节球
         OpenMesh::Vec3d trunckDownPoint =  tree->jointPointVec[0]->point;//下接触的点
         drawSphere(trunckDownPoint,trunckDowmCircleR,sphereEnt.triGeo);
-        sphereEnt.attribute = TrunckDownJoin;
+        sphereEnt.attribute = TrunckDownSphere;
         sphereEnt.nodeId = tree->jointPointVec[0]->nodeId;
         supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
     }
@@ -2276,11 +2326,13 @@ bool TreeSupportLib::drawTree(TreeMy* tree,TreeEntity& supportTreeTriOut)
     supportTreeTriOut.cones.push_back(std::move(coneEnt));
 
     //绘制trunckUp 位置处的关节球 ,最好确定是否存在拐弯，拐弯才绘制关节球
+
     OpenMesh::Vec3d trunckUpPoint =  tree->stickNode->point;//下接触的点
     drawSphere(trunckUpPoint,trunckUpCircleR,sphereEnt.triGeo);
-    sphereEnt.attribute = TrunckUpJoin;
+    sphereEnt.attribute = TrunckUpSphere;
     sphereEnt.nodeId = tree->jointPointVec[0]->nodeId;
     supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
+
 
     std::set<NodeMy*> drawNodeSet;
     drawNodeSet.insert(tree->stickNode);
@@ -2301,36 +2353,47 @@ bool TreeSupportLib::drawTree(TreeMy* tree,TreeEntity& supportTreeTriOut)
                     drawCone( supportStickDownCircleR,curNode->point, supportStickUpCircleR,childNode->point,port,coneEnt.triGeo);
                     OpenMesh::Vec3d curPoint =  curNode->point;//Stick关节球
                     drawSphere(curPoint,supportStickDownCircleR,sphereEnt.triGeo);
-                    sphereEnt.attribute = StickJoint;
+                    sphereEnt.attribute = StickToLinkSphere;
                     sphereEnt.nodeId = curNode->nodeId;
                     supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
 
                 }
-                else if(curNode->attr == LINK_NODE)
+                else if(curNode->attr == LINK_NODE) //curNode的preNode一定是 stickNode
                 {
                      coneType = UpLink;
                     drawCone(  supportUpLinkDownCircleR,curNode->point,supportUpLinkUpCircleR,childNode->point,port,coneEnt.triGeo);
                      OpenMesh::Vec3d curPoint =  curNode->point;//link底部的关节球
                      drawSphere(curPoint,supportStickDownCircleR,sphereEnt.triGeo);
-                     sphereEnt.attribute = LinkJoint;
+                     sphereEnt.attribute = StickToLinkSphere;
                      sphereEnt.nodeId = curNode->nodeId;
                      supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
 
                 }
-                else if(curNode->attr == JOINT_UP_NODE) //绘制树枝
+                else if(curNode->attr == TRUNCK_UP_NODE) //绘制树枝
                 {
-                    if(childNode->attr == LEAF_NODE ) // JOINT_UP_NODE 可以连接 STICK_NODE（多层树枝），或者 LINK_NODE（一层树枝），或者 LEAF_NODE（没有树枝，直接link末端与JOINT_UP_NODE重合 ）
-                        coneType = UpLink;
+                    if(childNode->attr == LEAF_NODE ) // TRUNCK_UP_NODE 可以连接 STICK_NODE（多层树枝），或者 LINK_NODE（一层树枝），或者 LEAF_NODE（没有树枝，直接link末端与TRUNCK_UP_NODE重合 ）
+                    {
+                       coneType = UpLink;
+                       drawCone(  supportUpLinkDownCircleR,curNode->point,supportUpLinkUpCircleR,childNode->point, port,coneEnt.triGeo);
+                       //此处要出现拐弯才需要绘制关节球 ,此处在 trunck 绘制过程中已经绘制，不需要重复绘制
+                      // OpenMesh::Vec3d curPoint =  curNode->point;//trunck 上部的关节球
+                      // drawSphere(curPoint,supportUpLinkDownCircleR,sphereEnt.triGeo);
+                      // sphereEnt.attribute = TrunckToLinkSphere;
+                      // sphereEnt.nodeId = curNode->nodeId;
+                     //  supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
+                    }
                     else
-                        coneType = Stick;
-                    drawCone(  supportStickDownCircleR,curNode->point,supportStickUpCircleR,childNode->point, port,coneEnt.triGeo);
-                    //此处要出现拐弯才需要绘制关节球
-                    OpenMesh::Vec3d curPoint =  curNode->point;//trunck 上部的关节球
-                    drawSphere(curPoint,supportStickDownCircleR,sphereEnt.triGeo);
-                    sphereEnt.attribute = LinkJoint;
-                    sphereEnt.nodeId = curNode->nodeId;
-                    supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
+                    {
 
+                        coneType = Stick;
+                        drawCone(  supportStickDownCircleR,curNode->point,supportStickUpCircleR,childNode->point, port,coneEnt.triGeo);
+                        //此处要出现拐弯才需要绘制关节球
+                        OpenMesh::Vec3d curPoint =  curNode->point;//trunck 上部的关节球
+                        drawSphere(curPoint,supportStickDownCircleR,sphereEnt.triGeo);
+                        sphereEnt.attribute = TrunckUpSphere;
+                        sphereEnt.nodeId = curNode->nodeId;
+                        supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
+                    }
                 }
                 coneEnt.nodeConnect.parentNodeId1 = curNode->nodeId;
                 coneEnt.nodeConnect.childNodeId2 = childNode->nodeId;
@@ -2348,7 +2411,7 @@ bool TreeSupportLib::drawTree(TreeMy* tree,TreeEntity& supportTreeTriOut)
                 coneType = UpEmbed;
                 OpenMesh::Vec3d tipPoint =  curNode->point;//支撑点为中心绘制球体
                 drawSphere(tipPoint,upEmbedBallDiameter,sphereEnt.triGeo);
-                sphereEnt.attribute = TopEmbed;
+                sphereEnt.attribute = TopEmbedSphere;
                 sphereEnt.nodeId = -1;
                 supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
 
@@ -2683,11 +2746,11 @@ bool  TreeSupportLib::setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn
             NodeMy* nodeChild = m_idToNodeMap[childNodeId];
             nodeChild->pre = nodeParent;
             //以下只考虑parent，因为childnode也会在之后的循环中成为 parent
-            if(nodeParent->attr== JOINT_UP_NODE || nodeParent->attr== STICK_NODE || nodeParent->attr== LINK_NODE)
+            if(nodeParent->attr== TRUNCK_UP_NODE || nodeParent->attr== STICK_NODE || nodeParent->attr== LINK_NODE)
             {
                 nodeParent->childNodeList.push_back(nodeChild);
             }
-            if(nodeParent->attr== JOINT_UP_NODE )
+            if(nodeParent->attr== TRUNCK_UP_NODE )
             {
                 treeMy->stickNode = nodeParent;
             }
@@ -2695,7 +2758,7 @@ bool  TreeSupportLib::setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn
             {
                 treeMy->bottomPointVec.push_back(nodeParent);
             }
-            else if( nodeParent->attr == JOINT_DOWN_NODE  )
+            else if( nodeParent->attr == TRUNCK_DOWN_NODE  )
             {
                 treeMy->jointPointVec.push_back(nodeParent);
             }

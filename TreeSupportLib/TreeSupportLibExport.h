@@ -41,7 +41,7 @@ typedef struct _TreeSupportConfigMy
      //float _supportUpLinkDownCircleR = 0.5f; //----> supportParaBar.structure.connect.top.topWidth // 上接触的下底面半径
 
      int _stickSearchPort = 60; // 树枝绕着垂线旋转探测，一周的探测方向等分成 _stickSearchPort个方向
-     float _stickMaxHorizontalLength = 20.f; //树枝在水平方向的长度最大值
+     float _stickMaxHorizontalLength = 5.f; //树枝在水平方向的长度最大值
      //float _stickMaxAngleToVertical = 45.f; //---> maxBranchAngle // 树枝与垂直向下的方向最大的夹角，默认情况下以这个角度进行探测树枝，合并树枝时可能导致树枝与垂直向下方向夹角小于这个角度
      float _stickGrowStepLength = 0.5f; //树枝探测向树枝方向延伸的步长
      //float _supportStickUpCircleR = 0.3f; //---> supportParaBar.structure.bar.brunch.topWidth /2// 树枝stick 上底面半径
@@ -313,8 +313,8 @@ enum NodeArttibute
     LEAF_NODE = 0,  // 支撑点（叶子），树枝点，主干关节点，落地点，落于模型表面的点
     LINK_NODE = 1,
     STICK_NODE = 2, //节点的属性判断标准从下往上判断，bottomNode（落地与落模型）-->jointDownNode（主干的下方点，该点连接bottom点）-->jointUpNode(主干的上方点，该点不定义为树枝点)-->stickNode（树枝多层分叉时会出现这个性质的node,两层则直接jointUpNode连接到LinkNode） --->LinkNode（link的下方点）--->leafNode（支撑点位置）
-    JOINT_UP_NODE = 3, //规定 JOINT_UP_NODE 可以连接 STICK_NODE（多层树枝），或者 LINK_NODE（一层树枝），或者 LEAF_NODE（没有树枝，直接link末端与JOINT_UP_NODE重合 ）
-    JOINT_DOWN_NODE = 4,
+    TRUNCK_UP_NODE = 3, //规定 TRUNCK_UP_NODE 可以连接 STICK_NODE（多层树枝），或者 LINK_NODE（一层树枝），或者 LEAF_NODE（没有树枝，直接link末端与TRUNCK_UP_NODE重合 ）
+    TRUNCK_DOWN_NODE = 4,
     BOTTOM_TO_GROUND_NODE = 5,
     BOTTOM_TO_MODEL_NODE = 6
 
@@ -403,12 +403,13 @@ typedef  std::vector<GeomTrianglesPtr>    SupportModelType;  //输入的模型�
 typedef  std::vector<GeomTriangles>       SupportMeshList;  //输出的模型列表;
 
 enum SphereAttribute{  //自下而上的位置关系定义sphere
-    BottEmbed = 1,  //下方插入到模型中的圆形嵌入控件  这个sphere 不分配nodeid
-    TrunckDownJoin = 2,    //底部衔接trunck位置处的关节
-    TrunckUpJoin = 3, //trunck衔接stick位置处的关节,此关节也允许直接连接到支撑点leaf
-    StickJoint = 4,   //StickJoint 出现两层以上树枝时会用上这种属性
-    LinkJoint = 5, //stick 衔接link 处的关节
-    TopEmbed = 6 // 上方插入模型中的圆形嵌入控件   这个sphere 不分配nodeid
+    BottEmbedSphere = 1,  //下方插入到模型中的圆形嵌入控件  这个sphere 不分配nodeid
+    TrunckDownSphere = 2,    //底部衔接trunck位置处的关节
+    TrunckUpSphere = 3, //trunck衔接stick位置处的关节,此关节也允许直接连接到支撑点leaf
+    StickSphere = 4,   //StickJoint 出现两层以上树枝时会用上这种属性
+    StickToLinkSphere = 5, //stick 衔接link 处的关节
+    TrunckToLinkSphere = 6, // trunck 衔接link 处的关节
+    TopEmbedSphere = 7 // 上方插入模型中的圆形嵌入控件   这个sphere 不分配nodeid
 };
 
 struct SphereEntity{

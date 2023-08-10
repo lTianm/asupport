@@ -20,7 +20,8 @@ bool TreeSupportLib::initConfig(const TreeSupportConfig &config)
     setTreeSupportConfig(configMy);
    // return TreeSupportConfigIns::initConfig(config);
     TreeSupportConfig configTemp;
-     return TreeSupportConfigIns::initConfig(configTemp);
+    TreeSupportConfigIns::initConfig(configTemp);
+    return true;
 }
 bool  TreeSupportLib::updateConfig(const TreeSupportConfig &config)
 {
@@ -36,37 +37,87 @@ TreeSupportConfigMy TreeSupportLib::getTreeSupportConfig()
 }
 
 
-void TreeSupportLib::initTreeSupport( MyMesh& mesh)
+void TreeSupportLib::initTreeSupport( MyMesh& mesh) //这个接口要导出，因为模型设置和配置设置完成后会做一些初始化计算工作,setModel ，initConfig 不能有接口的先后执行顺序
 {
     m_meshBvh.build(mesh);
     MeshCommonArg::requestStatus(mesh);
 }
 bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec)
 {
+    clearTreeSupport();
+    TreeSupportConfig config;
+    initConfig(config);
     for(auto& model:modelVec )
     {
-        if(model.meshType == MAIN_MESH) //暂时只处理主体模型
+        if(model.meshType != MAIN_MESH)//暂时只处理主体模型
+            continue;
+
+        std::map<int,int> triIndexToFaceIDMap;
+        std::map<int,int> faceIDToTriIndexMap;
+        MyMesh meshMain;
+        QMatrix4x4 mat={model.meshMatrix[0],model.meshMatrix[1],model.meshMatrix[2],model.meshMatrix[3],
+                       model.meshMatrix[4],model.meshMatrix[5],model.meshMatrix[6],model.meshMatrix[7],
+                       model.meshMatrix[8],model.meshMatrix[9],model.meshMatrix[10],model.meshMatrix[11],
+                       model.meshMatrix[12],model.meshMatrix[13],model.meshMatrix[14],model.meshMatrix[15]};
+
+        MeshCommonArg::triToMesh(model,mat,meshMain,triIndexToFaceIDMap,faceIDToTriIndexMap);
+        m_meshMatrixMap[model.meshType] = std::move(mat);
+        m_triIndexToFaceIDMapS[model.meshType] = std::move(triIndexToFaceIDMap);
+        m_faceIDToTriIndexMapS[model.meshType] = std::move(faceIDToTriIndexMap);
+        m_meshMap[model.meshType] = std::move(meshMain);
+        m_meshBvh.build(m_meshMap[model.meshType]);
+        MeshCommonArg::requestStatus(m_meshMap[model.meshType]);
+
+
+        MyMesh& mesh = m_meshMap[model.meshType];
+        const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
+        float maxFaceDegree = curConfig.supportParaBar.criticalAngle;
+        float maxSupportFaceDegree = std::cos( Math3DHelper::angleToRadian(maxFaceDegree) );
+        std::set<OpenMesh::FaceHandle> supportFaceS;
+        std::set<OpenMesh::FaceHandle> bigDegreeDownFaceS;
+        std::set<OpenMesh::FaceHandle> upFaceS;
+        std::mutex mutex;
+#pragma omp parallel for
+        for(auto& face:mesh.faces())
         {
-            std::map<int,int> triIndexToFaceIDMap;
-            std::map<int,int> faceIDToTriIndexMap;
-            MyMesh meshMain;
-            QMatrix4x4 mat={model.meshMatrix[0],model.meshMatrix[1],model.meshMatrix[2],model.meshMatrix[3],
-                           model.meshMatrix[4],model.meshMatrix[5],model.meshMatrix[6],model.meshMatrix[7],
-                           model.meshMatrix[8],model.meshMatrix[9],model.meshMatrix[10],model.meshMatrix[11],
-                           model.meshMatrix[12],model.meshMatrix[13],model.meshMatrix[14],model.meshMatrix[15]};
-
-            MeshCommonArg::triToMesh(model,mat,meshMain,triIndexToFaceIDMap,faceIDToTriIndexMap);
-            m_meshMatrixMap[MAIN_MESH] = std::move(mat);
-            m_triIndexToFaceIDMapS[MAIN_MESH] = std::move(triIndexToFaceIDMap);
-            m_faceIDToTriIndexMapS[MAIN_MESH] = std::move(faceIDToTriIndexMap);
-            m_meshMap[MAIN_MESH] = std::move(meshMain);
-
+            OpenMesh::Vec3d fn = mesh.calc_face_normal(face);
+            OpenMesh::Vec3d verticalN(0,0,-1);
+            double dotValue = Math3DHelper::dotProduct(fn,verticalN);
+            std::lock_guard<std::mutex> locker(mutex);
+            if(dotValue > maxSupportFaceDegree)
+            {
+                mesh.set_texture_index(face,SUPPORT_FACE_INDEX); //标识为 1 ，是需要加支撑的面片
+                supportFaceS.insert(face);
+            }
+            else if( dotValue > 0) //面片超出了加支撑的要求，但是仍旧朝向下方的面片，仍旧朝向下方的角度可以加入异常临界值考虑，比如与垂直向下放下夹角大于 89度定义为朝下
+            {
+                mesh.set_texture_index(face,MAX_DEGREE_DOWN_INDEX);
+                bigDegreeDownFaceS.insert(face);
+            }
+            else
+            {
+                mesh.set_texture_index(face,UP_FACE_INDEX);//朝向上方的面片
+                upFaceS.insert(face);
+            }
         }
+        m_supportFaceSMap[model.meshType] = std::move(supportFaceS);
+        m_bigDegreeDownFaceSMap[model.meshType] = std::move(bigDegreeDownFaceS);
+        m_upFaceSMap[model.meshType] = std::move(upFaceS);
+
+        MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh.stl");
+
+
     }
-    m_meshBvh.build(m_meshMap[MAIN_MESH]);
-    MeshCommonArg::requestStatus(m_meshMap[MAIN_MESH]);
+
+
+
+
 
     return true;
+}
+TreeSupportLib::TreeSupportLib()
+{
+
 }
 TreeSupportLib::~TreeSupportLib()
 {
@@ -91,6 +142,9 @@ void TreeSupportLib::clearTreeSupport()
     m_idToTreeMap.clear();
     m_idToCrossBarMap.clear();
     m_meshMatrixMap.clear(); //需要看具体需求，先清空
+    m_supportFaceSMap.clear();
+    m_upFaceSMap.clear();
+    m_bigDegreeDownFaceSMap.clear();
 }
 bool TreeSupportLib::clearSupportScene()
 {
@@ -173,15 +227,15 @@ bool TreeSupportLib::executeAutoSupport(AnycubicSupport::TreeEntityList& support
     if(m_meshMap.find(MAIN_MESH) == m_meshMap.end())
         return false;
     MyMesh& mesh = m_meshMap[MAIN_MESH];
-    return executeAutoSupport2(mesh,supportTriOut);
+    return executeAutoSupport2(mesh, MAIN_MESH,supportTriOut);
 }
 
-bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,TreeEntityList& treeEntityList)
+bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,TreeEntityList& treeEntityList)
 {
     std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVV;
     std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVV;
     std::vector<OpenMesh::VertexHandle> supportVertV;
-    searchSupportArea(mesh,supportFaceVV,supportEdgeVV,supportVertV);
+    searchSupportArea(mesh,type ,supportFaceVV,supportEdgeVV,supportVertV);
     std::vector<std::vector<SupportTip>> supportFaceTipV;
 
     samplingTips(mesh, supportFaceVV,supportEdgeVV,supportVertV,supportFaceTipV);
@@ -218,7 +272,14 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,TreeEntityList& treeEntity
                 TreeEntity supportTreeTri;
                 bool res = createOneTree(mesh,supportTip,tree);
                 if(res)
-                {
+                {   float bottomLinkLen =  Math3DHelper::distance( tree->bottomPointVec[0]->point,tree->jointPointVec[0]->point);
+                    if(bottomLinkLen > 3.f )
+                    {
+                        res = res;
+                     //   createOneTree(mesh,supportTip,tree);
+                      //  createOneTree(mesh,supportTip,tree);
+                     //   createOneTree(mesh,supportTip,tree);
+                    }
                     cntsuc++;
                     drawTree(tree,supportTreeTri);
                     drawTreeLine(tree, treeLinePoint);
@@ -233,82 +294,8 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,TreeEntityList& treeEntity
         }
 
     }
-    MyMesh meshSupport;
-    QList<GeomTriangle> originModel;
-    GeomTriangle geoTri;
-    int cntCone = 0;
-    int drawConeCntTest = 0;
-    for(auto& treeTemp:treeEntityList)
-    {
-        for(auto& coneEle :treeTemp.cones)
-        {
-            QList<GeomTriangle> originConeModel;
-             MyMesh meshConeSupport;
-             cntCone ++;
-            for(auto& faceTemp: coneEle.triGeo.faces)
-            {
-                auto& vert0 = coneEle.triGeo.vertices[faceTemp[0]];
 
-                auto& vert1 = coneEle.triGeo.vertices[faceTemp[1]];
-
-                auto& vert2 =  coneEle.triGeo.vertices[faceTemp[2]];
-                geoTri.vertex[0] = {vert0[0],vert0[1],vert0[2]};
-                geoTri.vertex[1] = {vert1[0],vert1[1],vert1[2]};
-                geoTri.vertex[2] = {vert2[0],vert2[1],vert2[2]};
-                //if(cntCone !=1 && cntCone !=2 )
-                    originModel.push_back(geoTri);
-
-                originConeModel.push_back(geoTri);
-            }
-            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\";
-            pathTemp += QString::number(cntCone);
-            pathTemp += "_cone.stl";
-            if(drawConeCntTest==0)
-            {
-                util::saveToBinaryStl(originConeModel,pathTemp.toStdString().c_str());
-
-            }
-
-        }
-
-        for(auto& sphere :treeTemp.spheres)
-        {
-            QList<GeomTriangle> originConeModel;
-            MyMesh meshConeSupport;
-            cntCone ++;
-            for(auto& faceTemp: sphere.triGeo.faces)
-            {
-                auto& vert0 = sphere.triGeo.vertices[faceTemp[0]];
-
-                auto& vert1 = sphere.triGeo.vertices[faceTemp[1]];
-
-                auto& vert2 =  sphere.triGeo.vertices[faceTemp[2]];
-                geoTri.vertex[0] = {vert0[0],vert0[1],vert0[2]};
-                geoTri.vertex[1] = {vert1[0],vert1[1],vert1[2]};
-                geoTri.vertex[2] = {vert2[0],vert2[1],vert2[2]};
-                //if(cntCone !=1 && cntCone !=2 )
-                originModel.push_back(geoTri);
-
-                originConeModel.push_back(geoTri);
-            }
-            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\";
-            pathTemp += QString::number(cntCone);
-            pathTemp += "_sphere.stl";
-            if(drawConeCntTest==0)
-            {
-                util::saveToBinaryStl(originConeModel,pathTemp.toStdString().c_str());
-
-            }
-
-        }
-
-
-
-        drawConeCntTest++;
-
-    }
-
-    util::saveToBinaryStl(originModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.stl");
+    writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.stl");
     MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
 
 
@@ -562,45 +549,14 @@ bool TreeSupportLib::samplingFaceTips(MyMesh& mesh, const std::vector<OpenMesh::
     return true;
 }
 
-bool TreeSupportLib::searchSupportArea( MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV,std::vector<OpenMesh::VertexHandle>& supportVertV)
+bool TreeSupportLib::searchSupportArea( MyMesh& mesh, GeomTrianglesType type,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV,std::vector<OpenMesh::VertexHandle>& supportVertV)
 {
-    const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
-    float maxFaceDegree = curConfig.supportParaBar.criticalAngle;
-
-    float maxSupportFaceDegree = std::cos( Math3DHelper::angleToRadian(maxFaceDegree) );
-    std::set<OpenMesh::FaceHandle> supportFaceSet;
-    std::set<OpenMesh::FaceHandle> upFaceSet;
-    std::set<OpenMesh::FaceHandle> bigDegreeDownFaceSet;
-    std::mutex mutex;
-#pragma omp parallel for
-    for(auto& face:mesh.faces())
-    {
-        OpenMesh::Vec3d fn = mesh.calc_face_normal(face);
-        OpenMesh::Vec3d verticalN(0,0,-1);
-        double dotValue = Math3DHelper::dotProduct(fn,verticalN);
-        std::lock_guard<std::mutex> locker(mutex);
-        if(dotValue > maxSupportFaceDegree)
-        {
-            mesh.set_texture_index(face,SUPPORT_FACE_INDEX); //标识为 1 ，是需要加支撑的面片
-            supportFaceSet.insert(face);
-        }
-        else if( dotValue > 0) //面片超出了加支撑的要求，但是仍旧朝向下方的面片，仍旧朝向下方的角度可以加入异常临界值考虑，比如与垂直向下放下夹角大于 89度定义为朝下
-        {
-            mesh.set_texture_index(face,MAX_DEGREE_DOWN_INDEX);
-            bigDegreeDownFaceSet.insert(face);
-        }
-        else
-        {
-            mesh.set_texture_index(face,UP_FACE_INDEX);//朝向上方的面片
-            upFaceSet.insert(face);
-        }
-
-    }
 
 
-    seperatorFaces(mesh,supportFaceSet,supportFaceVV); //得到各个需要支撑的面片区域
-    findLowestVert(mesh, bigDegreeDownFaceSet,supportFaceSet,supportVertV);
-    findSupportLine(mesh,bigDegreeDownFaceSet, supportFaceSet,supportEdgeVVV);
+
+    seperatorFaces(mesh,m_supportFaceSMap[type],supportFaceVV); //得到各个需要支撑的面片区域
+    findLowestVert(mesh, m_bigDegreeDownFaceSMap[type],m_supportFaceSMap[type],supportVertV);
+    findSupportLine(mesh,m_bigDegreeDownFaceSMap[type], m_supportFaceSMap[type],supportEdgeVVV);
 
     //test
    // MeshCommonArg::writeOutFaceSet(mesh,supportFaceSet,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportFace.stl");
@@ -1257,16 +1213,16 @@ bool TreeSupportLib::createVerticalTrunck(MyMesh& mesh,OpenMesh::Vec3d trunckUpP
     }
     bool isFindOtherHighest = false;
     for (auto r = downLinkMaxRolationR; r > 0; r -= TreeSupportConfigIns::treeSupportConfig._bottomLinkSearchUnit) { //通过半径的不断收缩，圆柱光线与模型不断求交，找到下方交点最高处的位置
+        pointAroundDirVec.clear();
         Math3DHelper::getRoundPointVec(trunckUpPoint,verticalDir,r,  TreeSupportConfigIns::treeSupportConfig._stickSearchPort ,pointAroundDirVec);
-
         for (auto& originalP : pointAroundDirVec) {
             //此处存在问题，trunckUpPoint可能是模型上的支撑点，这个点的周围点向下做射线，可能相交在挨得很近的面片反面，需要解决这个问题
-            isHitTemp = checkRayCollision(originalP,verticalDir,intersect_pt);
+            isHitTemp = checkRayCollision(originalP,verticalDir,intersect_pt); //此处有从模型内部穿处射线的情况，需要增加处理？？？？
             if (isHitTemp && intersect_pt[2] > highestBottom[2]
-                && intersect_pt[2] > straightBottom[2] + 0.1f) { // 0.1f 需要和原先笔直下落的落点产生一些高度差，那才有更换最高点的价值
+                && intersect_pt[2] > straightBottom[2] + 0.1f) { // 0.1f 需要和原先笔直下落的落点产生一些高度差，那才有更换最高点的价值 ？？？0.1需要研究下这个参数值
                OpenMesh::Vec3d dir = (intersect_pt - trunckUpPoint).normalized();
                //这种情况会导致探测到的link斜向上相交超出到 trunck 的 trunckUpPoint点之上方，不允许
-               if(Math3DHelper::dotProduct(dir,  OpenMesh::Vec3d(0,0,-1)) < cos(qDegreesToRadians(TreeSupportConfigIns::treeSupportConfig._downLinkMaxDegrees)))
+               if(Math3DHelper::dotProduct(dir,  OpenMesh::Vec3d(0,0,-1)) < cos(Math3DHelper::angleToRadian(TreeSupportConfigIns::treeSupportConfig._downLinkMaxDegrees)))
                    continue;
 
                highestBottom = intersect_pt;
@@ -1288,7 +1244,27 @@ bool TreeSupportLib::createVerticalTrunck(MyMesh& mesh,OpenMesh::Vec3d trunckUpP
         auto bottomJointZ = highestBottom[2] + std::sqrt(std::pow(downLinkLen, 2.0f) - pow(highestRadius, 2.0f));
         if(bottomJointZ > (trunckUpPoint[2]-0.1))
         {
-            return false; //这种情况下的柱子后续可以考虑好些的处理方法，目前先舍弃，从 upLinkeDowmP 位置竖直向下探测，这种策略是合理的，没必要再去探测stick再去探测一个不会trunck半路与模型碰撞的状态。
+            float trunckBottomJointZ45 = highestBottom[2] + highestRadius*std::tan(Math3DHelper::angleToRadian(45));
+            float trunckBottomJointZ65 = highestBottom[2] + highestRadius*std::tan(Math3DHelper::angleToRadian(65));
+            float trunckBottomJointZ;
+            if(trunckBottomJointZ65 < (trunckUpPoint[2]-0.1))
+            {
+               trunckBottomJointZ = trunckBottomJointZ65;
+            }
+            else if(trunckBottomJointZ45 < (trunckUpPoint[2]-0.1))
+            {
+               trunckBottomJointZ = trunckBottomJointZ45;
+            }
+            else
+            {
+               return false; //这种情况下的柱子后续可以考虑好些的处理方法，目前先舍弃，从 upLinkeDowmP 位置竖直向下探测，这种策略是合理的，没必要再去探测stick再去探测一个不会trunck半路与模型碰撞的状态。
+            }
+            trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], trunckBottomJointZ};
+            isVertical = false;
+            isGroud = false;
+            bottomPointOut = highestBottom;
+            return true;
+
         }
         trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], bottomJointZ};
         isVertical = false;
@@ -1322,6 +1298,10 @@ bool TreeSupportLib::getOriginalTreeDataAfterLinkCal(SupportTip& supportTip, Ope
             treeData.trunckUpP = {upLinkUpP[0],upLinkUpP[1],upLinkDownP[2]};
             treeData.upLinkDownP = treeData.trunckUpP;
             treeData.upLinkUpP = upLinkUpP;
+            if(Math3DHelper::distance(treeData.bottomP,treeData.trunckDowmP) < (supportDownLinkLength-0.01))
+            {
+               treeData.treeAttr = RETROGRADE;
+            }
         }
         else
         {
@@ -1349,6 +1329,10 @@ bool TreeSupportLib::getOriginalTreeDataAfterLinkCal(SupportTip& supportTip, Ope
             treeData.trunckUpP = upLinkDownP;
             treeData.upLinkDownP = upLinkDownP;
             treeData.upLinkUpP = upLinkUpP;
+            if(Math3DHelper::distance(treeData.bottomP,treeData.trunckDowmP) < (supportDownLinkLength-0.01))
+            {
+               treeData.treeAttr = RETROGRADE;
+            }
         }
         else //这种情况原则上最好别发生，要不然trunck 太短，不足以添加其中的关节球体，很难掌控trunck 位置的绘制形态，此处需要优化
         {
@@ -1365,7 +1349,7 @@ bool TreeSupportLib::getOriginalTreeDataAfterLinkCal(SupportTip& supportTip, Ope
     }
     else //落模型，底部downLink没有发生折弯
     {
-        if( (upLinkDownP[2]) > (supportDownLinkLength+ biggerTrunckWidth/2)  ) //trunck 的最小长度可能需要设置为两个球体长度，因为 uplink不一定是竖直放在 trunck 上
+        if( (upLinkDownP[2] - bottomPoint[2]) > (supportDownLinkLength+ biggerTrunckWidth/2)  ) //trunck 的最小长度可能需要设置为两个球体长度，因为 uplink不一定是竖直放在 trunck 上
         {
             treeData.treeAttr = NORMALTREE;
             treeData.isGroundTree = false;
@@ -1375,6 +1359,10 @@ bool TreeSupportLib::getOriginalTreeDataAfterLinkCal(SupportTip& supportTip, Ope
             treeData.trunckUpP = upLinkDownP;
             treeData.upLinkDownP = upLinkDownP;
             treeData.upLinkUpP = upLinkUpP;
+            if(Math3DHelper::distance(treeData.bottomP,treeData.trunckDowmP) < (supportDownLinkLength-0.01))
+            {
+               treeData.treeAttr = RETROGRADE;
+            }
         }
         else //三等分
         {
@@ -1412,6 +1400,10 @@ bool TreeSupportLib::getOriginalTreeDataBeforeLinkCal( SupportTip& supportTip,Op
            treeData.trunckUpP = {upLinkUpP[0],upLinkUpP[1],upLinkUpP[2]-supportUpLinkLength};
            treeData.upLinkDownP = treeData.trunckUpP;
            treeData.upLinkUpP = upLinkUpP;
+           if(Math3DHelper::distance(treeData.bottomP,treeData.trunckDowmP) < (supportDownLinkLength-0.01))
+           {
+               treeData.treeAttr = RETROGRADE;
+           }
         }
         else
         {
@@ -1439,6 +1431,10 @@ bool TreeSupportLib::getOriginalTreeDataBeforeLinkCal( SupportTip& supportTip,Op
            treeData.trunckUpP = {upLinkUpP[0],upLinkUpP[1],upLinkUpP[2]-supportUpLinkLength};
            treeData.upLinkDownP = treeData.trunckUpP;
            treeData.upLinkUpP = upLinkUpP;
+           if(Math3DHelper::distance(treeData.bottomP,treeData.trunckDowmP) < (supportDownLinkLength-0.01))
+           {
+               treeData.treeAttr = RETROGRADE;
+           }
         }
         else
         {
@@ -1455,7 +1451,7 @@ bool TreeSupportLib::getOriginalTreeDataBeforeLinkCal( SupportTip& supportTip,Op
     }
     else //落模型，底部downLink没有发生折弯
     {
-        if( (upLinkUpP[2]) > (supportUpLinkLength+supportDownLinkLength+ biggerTrunckWidth/2)  )
+        if( (upLinkUpP[2] - bottomPoint[2]) > (supportUpLinkLength+supportDownLinkLength+ biggerTrunckWidth/2)  )
         {
            treeData.treeAttr = NORMALTREE;
            treeData.isGroundTree = false;
@@ -1465,6 +1461,10 @@ bool TreeSupportLib::getOriginalTreeDataBeforeLinkCal( SupportTip& supportTip,Op
            treeData.trunckUpP = {upLinkUpP[0],upLinkUpP[1],upLinkUpP[2]-supportUpLinkLength};
            treeData.upLinkDownP = treeData.trunckUpP;
            treeData.upLinkUpP = upLinkUpP;
+           if(Math3DHelper::distance(treeData.bottomP,treeData.trunckDowmP) < (supportDownLinkLength-0.01))
+           {
+               treeData.treeAttr = RETROGRADE;
+           }
         }
         else //三等分
         {
@@ -1629,7 +1629,8 @@ bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& 
         OpenMesh::Vec3d bottomPoint;
         bool isVertical;
         bool isGround;
-        createVerticalTrunck(mesh,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical);
+        bool res = createVerticalTrunck(mesh,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical);
+        if(!res) return false;
         OriginalTreeDataMy treeData;
         getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint, isGround,isVertical,treeData);
         allocationTreeMemory( treeData,tree);
@@ -1711,7 +1712,7 @@ bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& 
         treeData.isGroundTree =true;
         treeData.treeAttr = NORMALTREE;
         treeData.bottomP = {upLinkDowmP[0],upLinkDowmP[1],0};
-        treeData.trunckDowmP = upLinkDowmP;
+        treeData.trunckDowmP = {upLinkDowmP[0],upLinkDowmP[1],treeDownBaseHeight};
         treeData.trunckUpP = upLinkDowmP;
         treeData.upLinkDownP = upLinkDowmP;
         treeData.upLinkUpP = upLinkUpP;
@@ -2157,6 +2158,80 @@ bool TreeSupportLib::drawTree_old(TreeMy* tree,TreeEntity& supportTreeTriOut)
     return true;
 }
 
+bool TreeSupportLib::writeTreeEntityList(TreeEntityList& treeEntityList,std::string path)
+{
+    MyMesh meshSupport;
+    QList<GeomTriangle> originModel;
+    GeomTriangle geoTri;
+    int cntCone = 0;
+    int drawConeCntTest = 0;
+    for(auto& treeTemp:treeEntityList)
+    {
+        for(auto& coneEle :treeTemp.cones)
+        {
+            QList<GeomTriangle> originConeModel;
+            MyMesh meshConeSupport;
+            cntCone ++;
+            for(auto& faceTemp: coneEle.triGeo.faces)
+            {
+                auto& vert0 = coneEle.triGeo.vertices[faceTemp[0]];
+
+                auto& vert1 = coneEle.triGeo.vertices[faceTemp[1]];
+
+                auto& vert2 =  coneEle.triGeo.vertices[faceTemp[2]];
+                geoTri.vertex[0] = {vert0[0],vert0[1],vert0[2]};
+                geoTri.vertex[1] = {vert1[0],vert1[1],vert1[2]};
+                geoTri.vertex[2] = {vert2[0],vert2[1],vert2[2]};
+                //if(cntCone !=1 && cntCone !=2 )
+                originModel.push_back(geoTri);
+
+                originConeModel.push_back(geoTri);
+            }
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\";
+            pathTemp += QString::number(cntCone);
+            pathTemp += "_cone.stl";
+            if(drawConeCntTest==0)
+            {
+               // util::saveToBinaryStl(originConeModel,pathTemp.toStdString().c_str());
+
+            }
+
+        }
+
+        for(auto& sphere :treeTemp.spheres)
+        {
+            QList<GeomTriangle> originConeModel;
+            MyMesh meshConeSupport;
+            cntCone ++;
+            for(auto& faceTemp: sphere.triGeo.faces)
+            {
+                auto& vert0 = sphere.triGeo.vertices[faceTemp[0]];
+
+                auto& vert1 = sphere.triGeo.vertices[faceTemp[1]];
+
+                auto& vert2 =  sphere.triGeo.vertices[faceTemp[2]];
+                geoTri.vertex[0] = {vert0[0],vert0[1],vert0[2]};
+                geoTri.vertex[1] = {vert1[0],vert1[1],vert1[2]};
+                geoTri.vertex[2] = {vert2[0],vert2[1],vert2[2]};
+                //if(cntCone !=1 && cntCone !=2 )
+                originModel.push_back(geoTri);
+
+                originConeModel.push_back(geoTri);
+            }
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\";
+            pathTemp += QString::number(cntCone);
+            pathTemp += "_sphere.stl";
+            if(drawConeCntTest==0)
+            {
+                //util::saveToBinaryStl(originConeModel,pathTemp.toStdString().c_str());
+            }
+        }
+        drawConeCntTest++;
+    }
+    util::saveToBinaryStl(originModel,path.c_str());
+
+    return true;
+}
 bool TreeSupportLib::drawTree(TreeMy* tree,TreeEntity& supportTreeTriOut)
 {
     const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
@@ -2592,19 +2667,37 @@ bool TreeSupportLib::addTreeByHandle(QVector3D point, int faceIndex, GeomTriangl
      MyMesh& mesh = m_meshMap[meshType];
     int faceId = m_triIndexToFaceIDMapS[meshType][faceIndex];
     OpenMesh::FaceHandle face = mesh.face_handle(faceId);
+/*
     if(mesh.texture_index(face) == UP_FACE_INDEX) //点击了朝上的面片
     {
         return false;
     }
+
     if(!face.is_valid())
         return false;
+*/
+    OpenMesh::Vec3d fn = mesh.calc_face_normal(face);
+    OpenMesh::Vec3d verticalN(0,0,-1);
+    double dotValue = Math3DHelper::dotProduct(fn,verticalN);
+    if(dotValue < 0)
+    {
+        return false;
+    }
+
+
+
 
     SupportTip tip;
     tip.point = OpenMesh::Vec3d{point[0],point[1],point[2]};
-    tip.normnal = mesh.calc_face_normal(face);
+    tip.normnal = fn;
     TreeMy* tree;
     createOneTree(mesh,tip,tree);
     drawTree(tree,supportTreeTriOut);
+    TreeEntityList treeEntityList;
+    treeEntityList.push_back(supportTreeTriOut);
+    writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\addTreeByHandle.stl");
+     createOneTree(mesh,tip,tree);
+
 
     return true;
 }

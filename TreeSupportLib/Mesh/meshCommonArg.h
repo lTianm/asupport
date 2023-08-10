@@ -19,7 +19,7 @@ public:
     {
         // FLT_MIN
     public:
-        explicit CmpVec(double _eps = 1e-4 ) : eps_(_eps) {} //float _eps = 1e-15    _eps = 1e-24     _eps = std::abs(std::numeric_limits<double>::min())    1e-24
+        explicit CmpVec(double _eps = 1e-24 ) : eps_(_eps) {} //float _eps = 1e-15    _eps = 1e-24     _eps = std::abs(std::numeric_limits<double>::min())    1e-24
 
         bool operator()( const OpenMesh::Vec3d& _v0, const OpenMesh::Vec3d& _v1 ) const
         {

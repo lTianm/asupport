@@ -3,7 +3,7 @@
 TreeSupportConfigMy TreeSupportConfigIns::treeSupportConfig;
 
 int TreeSupportConfigIns::ms_curConfigId = 0;
-int TreeSupportConfigIns::ms_configId = 0;
+int TreeSupportConfigIns::ms_configId = -1;
  AnycubicSupport::SupportConfigGroup TreeSupportConfigIns::m_configGroup;
 
 int TreeSupportConfigIns::getID()
@@ -13,8 +13,8 @@ int TreeSupportConfigIns::getID()
 }
 void TreeSupportConfigIns::clearConfig()
 {
-    ms_curConfigId = 0;
-    ms_configId = 0;
+    ms_curConfigId = -1;
+    ms_configId = -1;
     m_configGroup.idToConfigMap.clear();
     m_configGroup.configsContainer.configVec.clear();
 }

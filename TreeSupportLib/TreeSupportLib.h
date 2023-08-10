@@ -136,11 +136,12 @@ public:
      bool changeTreeByHandle()  {return true;}
      bool delTreeByHandle() {return true;}
      ~TreeSupportLib();
+     TreeSupportLib();
 
 
 public:
 
-    bool searchSupportArea( MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV,std::vector<OpenMesh::VertexHandle>& supportVertV);
+    bool searchSupportArea( MyMesh& mesh,GeomTrianglesType type, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV,std::vector<OpenMesh::VertexHandle>& supportVertV);
     bool seperatorFaces(MyMesh& mesh,std::set<OpenMesh::FaceHandle> allFaceSet,std::set<std::vector<OpenMesh::FaceHandle>>& faceAreaSet);
     bool findLowestVert(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut);
     bool findSupportLine(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV);
@@ -153,6 +154,8 @@ public:
 
     bool drawTree(TreeMy* tree,TreeEntity& supportTreeTriOut);
     bool drawTree_old(TreeMy* tree,TreeEntity& supportTreeTriOut);
+    bool writeTreeEntityList(TreeEntityList& treeEntityList,std::string path);
+
 
     bool drawCone( float downR,OpenMesh::Vec3d downCenter,float upR,OpenMesh::Vec3d upCenter,int port,GeomTriangles& cone);
     bool drawTreeLine(TreeMy* tree,std::vector<QVector3D>& linePoint);
@@ -161,7 +164,7 @@ public:
 
 
 private:
-    bool executeAutoSupport2(MyMesh& mesh,TreeEntityList& treeEntityList);
+    bool executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,TreeEntityList& treeEntityList);
 
     bool createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& tree);
     bool createOneTree_old(MyMesh& mesh,SupportTip& supportTip,TreeMy*& tree);
@@ -204,6 +207,10 @@ private:
 
    std::map<GeomTrianglesType,MyMesh> m_meshMap;
     std::map<GeomTrianglesType,QMatrix4x4> m_meshMatrixMap;
+
+   std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle> > m_supportFaceSMap;
+    std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle>> m_upFaceSMap;
+   std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle>> m_bigDegreeDownFaceSMap;
 
    std::map<GeomTrianglesType, std::map<int,int>> m_triIndexToFaceIDMapS;
    std::map<GeomTrianglesType, std::map<int,int>> m_faceIDToTriIndexMapS;

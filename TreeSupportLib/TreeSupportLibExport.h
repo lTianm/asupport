@@ -120,7 +120,7 @@ struct  TreeSupportConfig
         bool  ballContact = true; //球形接触
         float ballDiameter = 0.5f;//球形直径
         float length = 2.0f;
-        ConnectTipType tipType = PERPENDICULAR; //顶点类型
+        ConnectTipType tipType = VERTICAL; // PERPENDICULAR; //顶点类型
         BreakPoint breakPoint;
     } ;
 
@@ -138,8 +138,8 @@ struct  TreeSupportConfig
     {
         bool  enabled = false;
         float	height = 0.5; //1.0;
-        float	radius = 0.5;//1.0; //半径
-        float	slotAngle = 90; //倾斜角
+        float	radius = 2.f;//1.0; //半径
+        float	slotAngle = 45; //90 倾斜角
     } ;
 
     struct Connection

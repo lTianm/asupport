@@ -59,7 +59,15 @@ typedef struct _TreeSupportConfigMy
      float _downLinkMaxDegrees = 45.f; //底部link 相对垂线方向的最大倾斜角度
      float _bottomLinkSearchUnit = 0.2f; // 探测底部link时的不断收缩的step步伐值
 
+     enum ConnectTipTypeMy
+     {
+         VERTICAL = 0, //竖直向下
+         PERPENDICULAR = 1, //垂直面片
+         ROLATION_PERPENDICULAR_45 = 2  //绕着面片法向旋转 45度
+     };
+
 }TreeSupportConfigMy;
+
 
 
 
@@ -117,8 +125,8 @@ struct  TreeSupportConfig
     {
         float distanceInPart = 0.1f; //插入模型距离
         float topWidth = 0.3f;  //顶部宽度
-        bool  ballContact = true; //球形接触
-        float ballDiameter = 0.5f;//球形直径
+        bool  ballContact = false; //球形接触
+        float ballDiameter = 0.15f;//球形直径
         float length = 2.0f;
         ConnectTipType tipType = VERTICAL; // PERPENDICULAR; //顶点类型
         BreakPoint breakPoint;
@@ -129,7 +137,7 @@ struct  TreeSupportConfig
         float distanceInPart = 0.1f;//同上
         float topWidth = 0.3f;
         bool  ballContact = false;
-        float ballDiameter = 0.5f;
+        float ballDiameter = 0.15f;
         float length = 2.0f;
         BreakPoint breakPoint;
     } ;
@@ -207,7 +215,7 @@ struct  TreeSupportConfig
         float anchorDistance = 2.5f;   //锚点间距
         float borderAnchorDistance = 2.5f; //边界锚点间距
         float borderOffset = 0.5f;  //边缘偏置
-        float noSupportOffset = 0.5f; //2.0f; //无支撑偏置
+        float noSupportOffset =  0.5f;//0.5f; //2.0f; //无支撑偏置
 
         bool  reinforceLowestPts = false; //加强最低点区域
         float lowestAnchorDistance = 1.5f; //最低点区域锚点间距

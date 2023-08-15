@@ -2,14 +2,32 @@
 #include "TreeSupportLibExport.h"
 #include "TreeSupportConfigIns.h"
 #include "Utils/PointInPolygon.h"
+#include <random>
 #include <unordered_set>
 #include <QMatrix4x4>
 #include "Mesh/IO/IO.h"
 #include <typeinfo>
+#include <algorithm>
+
+
+#include <random> // std::default_random_engine
+#include <chrono> // std::chrono::system_clock
 
 
 float SupportTipComparator::_distance = 0.f;
 int  TreeSupportLib::ms_id = 0;
+
+// 帮助函数，生成一个符合UniformRandomBitGenerator要求的随机数生成器；
+// std::random_device虽然符合要求但是只适合于生成seed及安全要求较高的场合，因为速度可能很慢。
+// 所以我们选择std::mt19937算法，你可以自己选择其他合适的算法
+auto get_URBG()
+{
+    std::random_device rd;
+    // 使用random_device生成seed
+    std::mt19937 g(rd());
+    return g;
+}
+
 void TreeSupportLib::setTreeSupportConfig(TreeSupportConfigMy config)
 {
     TreeSupportConfigIns::treeSupportConfig = config;
@@ -330,6 +348,14 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
 
 bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<SupportTip>>& supportFaceTipV)
 {
+    samplingFaceAreasTips(mesh, supportFaceVV,supportFaceTipV);
+
+    return true;
+
+}
+
+bool TreeSupportLib::samplingFaceAreasTips(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::vector<SupportTip>>& supportFaceTipV)
+{
     const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
     float supportAreaBoundaryOffsetDis = curConfig.supportParaBar.borderOffset;
     //最外层轮廓线内缩 距离 A,进行过滤，再将内缩后的线外扩 A/2 ,外扩后的轮廓线上进行插值，这样可以保证边缘轮廓点与内部轮廓点保持一定间距，不会偶尔有些点靠太近
@@ -449,9 +475,123 @@ void TreeSupportLib::boundary2DInterpolation(std::vector<std::vector<QVector2D>>
 
 }
 
-bool TreeSupportLib::samplingVertTips(MyMesh& mesh,OpenMesh::VertexHandle centerVert)
+bool TreeSupportLib::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexHandle centerVert,std::vector<SupportTip>& vertAroundTip)
 {
+    const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
+    float reinforceBallR = curConfig.supportParaBar.reinforceHeight;
+    float lowestAnchorDistance = curConfig.supportParaBar.lowestAnchorDistance;
+    std::set<OpenMesh::FaceHandle> faceInBallVec;
+    OpenMesh::Vec3d centerVertP = mesh.point(centerVert);
+    MeshCommonArg::getBallRegionFacesByVertHandle(mesh,centerVert,reinforceBallR, faceInBallVec);
+    std::vector<SupportTip> faceSamplingPointV;
+    for(auto& faceTemp:faceInBallVec)
+    {
+        samplingOneFaceTips(mesh,faceTemp, faceSamplingPointV);
+    }
+    //std::shuffle(faceSamplingPointV.begin(), faceSamplingPointV.end(), get_URBG);
+
+    unsigned seed = std::chrono::system_clock::now ().time_since_epoch ().count ();
+     std::shuffle(faceSamplingPointV.begin(), faceSamplingPointV.end(), std::default_random_engine (seed));
+
+    SupportTipComparator::updateDistance(lowestAnchorDistance);
+    std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet;
+
+    for(auto& supportPTemp: faceSamplingPointV)
+    {
+        if(Math3DHelper::distance(supportPTemp.point,centerVertP) > reinforceBallR)
+            continue;
+        const auto& res = tempSet.insert(supportPTemp);
+        if(res.second)
+        {
+            vertAroundTip.push_back(supportPTemp);
+        }
+
+    }
+
     return true;
+}
+//一簇最低线的周围采样，多簇需要多次循环调用
+bool TreeSupportLib::samplingLowestLineTips(MyMesh& mesh,std::set<std::vector<OpenMesh::HalfedgeHandle>>& supportEdgeVV,std::vector<SupportTip>& lowestLinesAroundTip)
+{
+    const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
+    float reinforceBallR = curConfig.supportParaBar.reinforceHeight;
+    float lowestAnchorDistance = curConfig.supportParaBar.lowestAnchorDistance;
+
+    std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> lineRangeFaceV;
+    for(auto& line:supportEdgeVV)
+    {
+        for(auto& hfe:line)
+        {
+            std::set<OpenMesh::FaceHandle> faceInCylinderVec;
+            MeshCommonArg::getCylinderRegionFacesByHalfedg(mesh, hfe,reinforceBallR,faceInCylinderVec);
+            lineRangeFaceV.emplace_back(hfe,faceInCylinderVec);
+        }
+    }
+    std::vector<SupportTip> faceSamplingPointV;
+    SupportTipComparator::updateDistance(lowestAnchorDistance);
+    std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet;
+    for(auto& aroundFaceSetP:lineRangeFaceV)
+    {
+        OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(aroundFaceSetP.first);
+        OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(aroundFaceSetP.first);
+        OpenMesh::Vec3d fromP = mesh.point(vFrom);
+        OpenMesh::Vec3d toP = mesh.point(vTo);
+        OpenMesh::Vec3d pCross;
+        for(auto& faceTemp:aroundFaceSetP.second)
+        {
+            samplingOneFaceTips(mesh,faceTemp, faceSamplingPointV);
+            for(auto& supportPTemp:faceSamplingPointV)
+            {
+               Math3DHelper::getVerticalPoint(fromP,toP, supportPTemp.point, pCross);
+               if(Math3DHelper::distance(supportPTemp.point,pCross) < reinforceBallR)
+               {
+                    if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //落在圆柱内
+                    {
+                        const auto& res = tempSet.insert(supportPTemp);
+                        if(res.second)
+                        {
+                            lowestLinesAroundTip.push_back(supportPTemp);
+                        }
+                    }
+               }
+            }
+
+        }
+    }
+
+    return true;
+}
+bool TreeSupportLib::samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle face, std::vector<SupportTip>& faceSamplingPointV)
+{
+    std::vector<SupportTip> tipv; //存放面片顶点
+    OpenMesh::Vec3d pTemp;
+    OpenMesh::Vec3d normalTemp;
+    OpenMesh::Vec3d seg1P;
+    OpenMesh::Vec3d seg2P;
+    for(const auto& vertTemp : mesh.fv_range(face))
+    {
+        pTemp = mesh.point(vertTemp);
+        normalTemp = mesh.calc_face_normal(face);
+
+        tipv.push_back({pTemp,normalTemp});
+        faceSamplingPointV.push_back(tipv[tipv.size()-1]);
+    }
+    double edgeLen = Math3DHelper::distance(tipv[0].point,tipv[1].point);
+    int seg1 = std::ceil(edgeLen/TreeSupportConfigIns::treeSupportConfig._areaInsideDensity);
+    for(int i=0;i<seg1;i++) //面片内部插点
+    {
+        seg1P = (tipv[1].point-tipv[0].point)*(float(i+1)/(seg1+1)) + tipv[0].point;
+        double seg1pToV2Len = Math3DHelper::distance(tipv[2].point,seg1P);
+        int seg2 = std::ceil(seg1pToV2Len/TreeSupportConfigIns::treeSupportConfig._areaInsideDensity);
+        for(int j=0;j<seg2;j++)
+        {
+            seg2P = (seg1P-tipv[2].point)*(float(j+1)/(seg2+1)) + tipv[2].point;
+            normalTemp = mesh.calc_face_normal(face);
+            faceSamplingPointV.push_back({seg2P,normalTemp});
+        }
+    }
+    return true;
+
 }
 //面片支撑点的初步采样，顶点会作为采样点。
 bool TreeSupportLib::samplingFaceTips(MyMesh& mesh, const std::vector<OpenMesh::FaceHandle>& supportArea, std::vector<SupportTip>& faceSamplingPointV)

@@ -2375,6 +2375,88 @@ void MeshCommonArg::classifyContours(std::vector<std::vector<PointInPolygon::Poi
     }
 }
 
+bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::HalfedgeHandle halfEdeHandle,float cylinderR,std::set<OpenMesh::FaceHandle>& faceInCylinderVec)
+{
+    std::set<OpenMesh::FaceHandle> faceSeedSet;
+    std::set<OpenMesh::FaceHandle> faceVisitSet;
+    OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(halfEdeHandle);
+    OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(halfEdeHandle);
+    OpenMesh::Vec3d fromP = mesh.point(vFrom);
+    OpenMesh::Vec3d toP = mesh.point(vTo);
+    OpenMesh::Vec3d verticalN(0,0,-1);
+    OpenMesh::Vec3d normalTemp;
+    for(const auto& faceTemp:mesh.vf_range(vFrom))
+    {
+        if(mesh.status(faceTemp).selected())
+            continue;
+        normalTemp = mesh.calc_face_normal(faceTemp);
+        if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0)
+        {
+            mesh.status(faceTemp).set_selected(true);
+            faceVisitSet.insert(faceTemp);
+        }
+        faceSeedSet.insert(faceTemp);
+        faceInCylinderVec.insert(faceTemp);
+        mesh.status(faceTemp).set_selected(true);
+        faceVisitSet.insert(faceTemp);
+    }
+    for(const auto& faceTemp:mesh.vf_range(vTo))
+    {
+        if(mesh.status(faceTemp).selected())
+            continue;
+        normalTemp = mesh.calc_face_normal(faceTemp);
+        if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0)
+        {
+            mesh.status(faceTemp).set_selected(true);
+            faceVisitSet.insert(faceTemp);
+        }
+        faceSeedSet.insert(faceTemp);
+        faceInCylinderVec.insert(faceTemp);
+        mesh.status(faceTemp).set_selected(true);
+        faceVisitSet.insert(faceTemp);
+    }
+    OpenMesh::Vec3d vertP;
+    OpenMesh::Vec3d pCross;
+    while(faceSeedSet.size() > 0)
+    {
+        auto seedItr = faceSeedSet.begin();
+        OpenMesh::FaceHandle seedFace = *seedItr;
+        faceSeedSet.erase(seedItr);
+        for(const auto& faceTemp:mesh.ff_range(seedFace))
+        {
+            if(mesh.status(faceTemp).selected())
+                continue;
+            normalTemp = mesh.calc_face_normal(faceTemp);
+            mesh.status(faceTemp).set_selected(true);
+            faceVisitSet.insert(faceTemp);
+            if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0)
+            {
+                continue;
+            }
+            for(const auto& vert:mesh.fv_range(faceTemp))
+            {
+                vertP = mesh.point(vert);
+                Math3DHelper::getVerticalPoint(fromP,toP, vertP, pCross);
+                if(Math3DHelper::distance(vertP,pCross) < cylinderR)
+                {
+                    if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //落在圆柱内
+                    {
+                        faceSeedSet.insert(faceTemp);
+                        faceInCylinderVec.insert(faceTemp);
+                        break;
+                    }
+                }
+
+            }
+        }
+    }
+    for(auto& faceTemp:faceVisitSet)
+    {
+        mesh.status(faceTemp).set_selected(false);
+
+    }
+    return true;
+}
 //只要存在某个点落在球体内的面片都会找出来，且这些面片是联通的
 bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec)
 {

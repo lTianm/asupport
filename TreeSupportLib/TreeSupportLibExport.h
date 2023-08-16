@@ -138,7 +138,7 @@ struct  TreeSupportConfig
         float topWidth = 0.3f;
         bool  ballContact = false;
         float ballDiameter = 0.15f;
-        float length = 2.0f;
+        float length = 6.0f; //2.f 时，出现下部link 探测的碰撞检测范围小于杆子早期的碰撞检测，导致穿模。
         BreakPoint breakPoint;
     } ;
 
@@ -212,7 +212,7 @@ struct  TreeSupportConfig
     struct SupportParaBar
     {
         float criticalAngle = 60.f;// 45.0f; // degree   支撑角度
-        float anchorDistance = 2.5f;   //锚点间距
+        float anchorDistance = 4.f;//2.5f;   //锚点间距
         float borderAnchorDistance = 2.5f; //边界锚点间距
         float borderOffset = 0.5f;  //边缘偏置
         float noSupportOffset =  0.5f;//0.5f; //2.0f; //无支撑偏置

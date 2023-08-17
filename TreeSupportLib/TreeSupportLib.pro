@@ -66,6 +66,7 @@ SOURCES += \
     Utils/clipper.cpp \
     Utils/kdTree/KdTree.cpp \
     Utils/log/basiclogging.cpp \
+    baseGenerator.cpp \
     main.cpp
 
 
@@ -133,6 +134,7 @@ HEADERS += \
     Utils/kdTree/Vector.h \
     Utils/kdTree/nanoflann.hpp \
     Utils/log/basiclogging.h \
+    baseGenerator.h \
     modelmeshmanager.h
 
 INCLUDEPATH += Utils/Bvh

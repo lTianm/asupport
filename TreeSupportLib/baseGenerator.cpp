@@ -16,11 +16,29 @@ using namespace std;
 //    float projectHeight = 1; //投影高度，投影类型底座中，从模型的投影高度位置夹取以下部分进行投影
 //} supportParaBase;
 
+const double PI = acos(-1);
+
 typedef vector<QVector3D> Polygon;
+typedef vector<pair<QVector3D, QVector3D>> Pair;
 QVector3D original_point;
 
 static float crossproduct(QVector3D& v1, QVector3D& v2) {
     return v1.x() * v2.y() - v1.y() * v2.x();
+}
+
+static int clamp(double x)
+{
+    if(fabs(x)<1e-6)
+        return 0;
+    else
+        return x<0?-1:1;
+}
+
+static bool onSegment(const QVector3D& P1,const QVector3D& P2,const QVector3D& Q)
+{
+    QVector3D v1 = P1 - Q;
+    QVector3D v2 = P2 - Q;
+    return clamp(crossproduct(v1,v2))==0 && clamp(QVector3D::dotProduct(v1,v2))<=0;
 }
 
 Polygon convexHull(vector<QVector3D>& pointset) {
@@ -165,6 +183,40 @@ Polygon minAreaBoundingRectangle(vector<QVector3D>& points)
     return boundRec[0].second;
 }
 
+Pair makePointPairs(vector<QVector3D>& points, double limit) {
+    Pair pointPairs;
+    sort(points.begin(), points.end(), [](QVector3D& p1, QVector3D& p2){
+        if(p1.x() - p2.x() < 1e-6||
+            (std::abs(p1.x() - p2.x()) < 1e-6 && (p1.y() - p2.y()) < 1e-6)){
+                return true;
+        }
+        return false;
+    });
+    QVector3D start_point = points[0];
+
+    while (points.size()>0) {
+        double dist = DBL_MAX;
+        swap(start_point, points[points.size()-1]);
+        points.pop_back();
+        if(points.size()<=0){
+            break;
+        }
+        QVector3D next_point = points[0];
+        for (int i = 0; i < points.size(); ++i) {
+            double len = start_point.distanceToPoint(points[i]);
+            if(len<dist){
+                dist = len;
+                next_point = points[i];
+            }
+        }
+        pair<QVector3D, QVector3D> ptpair(start_point, next_point);
+        pointPairs.push_back(ptpair);
+        start_point = next_point;
+    }
+
+    return pointPairs;
+}
+
 Polygon minArea(vector<QVector3D>& points) {
 
 }
@@ -203,15 +255,18 @@ Polygon AABBBox(vector<QVector3D>& points) {
     }
 
     Polygon box;
+    box.push_back(QVector3D(left, up, 0));
     box.push_back(QVector3D(left, down, 0));
-    //box.push_back()
+    box.push_back(QVector3D(right, up, 0));
+    box.push_back(QVector3D(right, down, 0));
+    return box;
 }
 
-Polygon innerPolgon(Polygon& outerPolygon, float offset) {
+Polygon outerPolgon(Polygon& outerPolygon, float offset) {
     int num = outerPolygon.size();
     Polygon innerPolygon;
     QVector3D vec1, vec2;
-    for (size_t i = 0; i < num; i++)
+    for (int i = 0 ; i < num; i++)
     {
         if (i == 0) {
             vec1 = outerPolygon[num - 1] - outerPolygon[i];
@@ -226,15 +281,72 @@ Polygon innerPolgon(Polygon& outerPolygon, float offset) {
             vec1 = outerPolygon[i - 1] - outerPolygon[i];
             vec2 = outerPolygon[i + 1] - outerPolygon[i];
         }
-        QVector3D innerPoint = outerPolygon[i] + offset * (vec1 / vec1.length() + vec2 / vec2.length());
+        QVector3D innerPoint = outerPolygon[i] - offset * (vec1 / vec1.length() + vec2 / vec2.length());
         innerPolygon.push_back(innerPoint);
     }
 }
 
-vector<QVector3D> holeCenterGenerator(Polygon& polygon, float offset, float radius, float interval, int edgeNum) {
-    // aabb bounding box
-    // radius / interval  -> mesh -> center
-    // reject -> support node / edge&offset 
-
+bool inPolygon(const Polygon& polygon, const QVector3D& point){
+    bool flag = false;
+    QVector3D P1,P2;
+    int num = polygon.size();
+    for(int i=0,j=num-1;i<=num-1;j=i++)
+    {
+        P1 = polygon[i];
+        P2 = polygon[j];
+        if(onSegment(P1, P2, point))
+            return true; //点在多边形一条边上
+        if( (clamp(P1.y()-point.y())>0 != clamp(P2.y()-point.y())>0)
+            && clamp(point.x() - (point.y()-P1.y())*(P1.x()-P2.x())/(P1.y()-P2.y())-P1.x())<0)
+            flag = !flag;
+    }
+    return flag;
 }
+
+bool coverPoint(const vector<QVector3D>& points, const QVector3D& point, float radius){
+    for (int i = 0; i < points.size(); ++i) {
+        double lenght = point.distanceToPoint(points[i]);
+        if(lenght<=radius){
+            return true;
+        }
+    }
+    return false;
+}
+
+vector<QVector3D> holeCenterGenerator(Polygon& polygon, vector<QVector3D>& points, float offset, float radius, float interval, int edgeNum) {
+    Polygon outer = outerPolgon(polygon, offset+radius);
+    Polygon bound = AABBBox(outer);
+
+    // to do
+    //剔除不在inner里面的points点
+
+    vector<QVector3D> holeList;
+    QVector3D candidate = bound[0];
+    while (candidate.x()<=bound[2].x()) {
+        while (candidate.y()<=bound[1].y()) {
+            if(inPolygon(outer, candidate) && !coverPoint(points, candidate, radius)){
+                holeList.push_back(candidate);
+            }
+            candidate.setY(candidate.y()+interval);
+        }
+        candidate.setX(candidate.x()+interval);
+        candidate.setY(bound[0].y());
+    }
+
+    return holeList;
+}
+
+vector<QVector3D> holeBounding(QVector3D& center, float radius, int edgeNum){
+    vector<QVector3D> bounding;
+    double angle = 2*PI/edgeNum;
+    QVector3D start = QVector3D(center.x()+radius, center.y(),0);
+    bounding.push_back(start);
+    for (int i = 1; i < edgeNum; ++i) {
+        QVector3D rotated = QVector3D(start.x()*(sin(angle*i)+cos(angle*i)), start.y()*(cos(angle*i)-sin(angle*i)),0);
+        bounding.push_back(rotated);
+        start = rotated;
+    }
+    return bounding;
+}
+
 

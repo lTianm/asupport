@@ -19,7 +19,32 @@ enum TextureIndex{
     UP_FACE_INDEX = 3,  //朝上的面片
     GROUP_NUM_INIT = 6,
     VISIT_FLAG = 7,
+    GROUP_NUM_RELEATION_INIT = 100
 
+
+};
+enum SupportTipAttr
+{
+    SUPPORT_FACE_POINT = 1,
+    LOWEST_FACE_POINT = 2,
+    LOWEST_LINE_POINT = 3,
+    LOWEST_VERT_POINT = 4
+
+};
+
+
+class ItrCmp
+{
+    // FLT_MIN
+public:
+
+    bool operator()( const std::vector<std::vector<OpenMesh::FaceHandle>>::iterator& v0,const  std::vector<std::vector<OpenMesh::FaceHandle>>::iterator& v1 ) const
+    {
+        int dis = v0-v1;
+        if(dis>0)
+            return true;
+        return false;
+    }
 
 };
 
@@ -29,6 +54,29 @@ public:
     OpenMesh::Vec3d point;
     OpenMesh::Vec3d normnal;
 };
+class SupportTipWithRelation
+{
+public:
+    OpenMesh::Vec3d point;
+    SupportTipAttr atrr;
+    //union BeyondEle{
+    OpenMesh::VertexHandle lowestVertH;
+    int lowestLineGroupIndex;
+    std::vector<std::vector<OpenMesh::FaceHandle>>::iterator lowestFaceAreaItr;
+    std::set<std::vector<OpenMesh::FaceHandle>>::iterator supportAreaItr;
+   // } beyondEle;
+
+};
+typedef struct _VertLineFaceRelation
+{
+    std::map<OpenMesh::VertexHandle,int > lowestVertToLowestLineMap;
+    std::map<OpenMesh::VertexHandle,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> > lowestVertToLowestFaceMap;
+    std::map<int,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> > lowestLineToLowestFaceMap;
+    std::map<OpenMesh::VertexHandle,std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> > lowestVertToSupportFaceMap; //一个局部最低点周围可以相邻很多悬垂面区域
+    std::map<int,std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> > lowestLineToSupportFaceMap;
+    std::map<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator>,ItrCmp > lowestFaceToSupportFaceMap;
+
+} VertLineFaceRelation;
 
 class SupportTipHashCal
 {
@@ -50,6 +98,148 @@ public:
     }
 private:
     static float _distance; //此处没有去设置静态初值，导致set没法编译时匹配到操作重载函数，报错信息与实际错误不符。
+};
+class SupportRelationTipHashCal
+{
+public:
+    size_t operator()(const SupportTipWithRelation& v) const
+    {
+         return 1;
+    }
+};
+class SupportTipComparatorWithRelation
+{
+public:
+
+    static void updateDistance(float distance) {
+         _distance = distance;
+    }
+    static void updateSpaceRelation(VertLineFaceRelation& relationTemp) {
+         relation = relationTemp;
+    }
+    bool operator()(const SupportTipWithRelation& ele1,const SupportTipWithRelation& ele2) const
+    {
+
+         if(Math3DHelper::distance( ele1.point ,ele2.point) > _distance) //挨着很远，不用进行过滤，直接插入set
+             return false;
+         else //挨着近，判断是否过滤，过滤返回true
+         {
+             const SupportTipWithRelation& eleLower = (ele1.atrr > ele2.atrr)?ele2:ele1;
+             const SupportTipWithRelation& eleHigher = (ele1.atrr > ele2.atrr)?ele1:ele2;
+            // SupportTipWithRelation eleLower;
+           //  SupportTipWithRelation eleHigher;
+
+             if(eleLower.atrr == eleHigher.atrr)
+             {
+                 if(eleLower.atrr == LOWEST_VERT_POINT)
+                 {
+                     if(eleLower.lowestVertH == eleHigher.lowestVertH) //来自同一个局部最低点周围的点，所以需要过滤
+                     {
+                         return true;
+                     }
+                 }
+                 else if(eleLower.atrr == LOWEST_LINE_POINT)
+                 {
+                     if(eleLower.lowestLineGroupIndex == eleHigher.lowestLineGroupIndex)
+                     {
+                         return true;
+                     }
+                 }
+                 else if(eleLower.atrr == LOWEST_FACE_POINT)
+                 {
+                     if(eleLower.lowestFaceAreaItr == eleHigher.lowestFaceAreaItr)
+                     {
+                         return true;
+                     }
+                 }
+                 else if(eleLower.atrr == SUPPORT_FACE_POINT)
+                 {
+                     if(eleLower.supportAreaItr == eleHigher.supportAreaItr)
+                     {
+                         return true;
+                     }
+                 }
+             }
+
+             else
+             {
+                 if(eleHigher.atrr==LOWEST_VERT_POINT)
+                 {
+                     if(eleLower.atrr==LOWEST_LINE_POINT)
+                     {
+                         if(relation.lowestVertToLowestLineMap.find(eleHigher.lowestVertH) != relation.lowestVertToLowestLineMap.end())
+                         {
+                             if(relation.lowestVertToLowestLineMap[eleHigher.lowestVertH]==eleLower.lowestLineGroupIndex)
+                                 return true;
+                         }
+                     }
+                     else if(eleLower.atrr==LOWEST_FACE_POINT)
+                     {
+                         if(relation.lowestVertToLowestFaceMap.find(eleHigher.lowestVertH) != relation.lowestVertToLowestFaceMap.end())
+                         {
+                             auto& setTemp = relation.lowestVertToLowestFaceMap[eleHigher.lowestVertH];
+                             auto res = std::find(setTemp.begin(),setTemp.end(),eleLower.lowestFaceAreaItr);
+                             if(res != setTemp.end())
+                                 return true;
+                         }
+                     }
+                     else if(eleLower.atrr==SUPPORT_FACE_POINT)
+                     {
+                         if(relation.lowestVertToSupportFaceMap.find(eleHigher.lowestVertH) != relation.lowestVertToSupportFaceMap.end())
+                         {
+                             auto& setTemp = relation.lowestVertToSupportFaceMap[eleHigher.lowestVertH];
+                             auto res = std::find(setTemp.begin(),setTemp.end(),eleLower.supportAreaItr);
+                             if(res != setTemp.end())
+                                 return true;
+                         }
+                     }
+                 }
+                 else if(eleHigher.atrr==LOWEST_LINE_POINT)
+                 {
+                     if(eleLower.atrr==LOWEST_FACE_POINT)
+                     {
+                         if(relation.lowestLineToLowestFaceMap.find(eleHigher.lowestLineGroupIndex) != relation.lowestLineToLowestFaceMap.end())
+                         {
+                             auto& setTemp = relation.lowestLineToLowestFaceMap[eleHigher.lowestLineGroupIndex];
+                             auto res = std::find(setTemp.begin(),setTemp.end(),eleLower.lowestFaceAreaItr);
+                             if(res!= setTemp.end())
+                                 return true;
+                         }
+                     }
+                     else if(eleLower.atrr==SUPPORT_FACE_POINT)
+                     {
+                         if(relation.lowestLineToSupportFaceMap.find(eleHigher.lowestLineGroupIndex) != relation.lowestLineToSupportFaceMap.end())
+                         {
+                             auto& setTemp = relation.lowestLineToSupportFaceMap[eleHigher.lowestLineGroupIndex];
+                             auto res = std::find(setTemp.begin(),setTemp.end(),eleLower.supportAreaItr);
+                             if(res != setTemp.end())
+                                 return true;
+                         }
+                     }
+                 }
+                 else if(eleHigher.atrr==LOWEST_FACE_POINT)
+                 {
+                     if(eleLower.atrr==SUPPORT_FACE_POINT)
+                     {
+                         if(relation.lowestFaceToSupportFaceMap.find(eleHigher.lowestFaceAreaItr) != relation.lowestFaceToSupportFaceMap.end())
+                         {
+                             auto& setTemp = relation.lowestFaceToSupportFaceMap[eleHigher.lowestFaceAreaItr];
+                             auto res = std::find(setTemp.begin(),setTemp.end(),eleLower.supportAreaItr);
+                             if(res != setTemp.end())
+                                 return true;
+                         }
+                     }
+                 }
+             }
+
+
+         }
+         return false;
+    }
+private:
+    static float _distance; //此处没有去设置静态初值，导致set没法编译时匹配到操作重载函数，报错信息与实际错误不符。
+    static VertLineFaceRelation relation;
+
 };
 
 ///////////////////////////////////////采样 end
@@ -111,6 +301,7 @@ public:
 };
 
 
+
 class  TreeSupportLib :public AnycubicSupport::TreeSupportLibExport
 {
 public:
@@ -141,20 +332,21 @@ public:
 
 public:
 
-    bool searchSupportArea( MyMesh& mesh,GeomTrianglesType type, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::set<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV);
+    bool searchSupportArea( MyMesh& mesh,GeomTrianglesType type, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV);
     bool seperatorFaces(MyMesh& mesh,std::set<OpenMesh::FaceHandle> allFaceSet,std::set<std::vector<OpenMesh::FaceHandle>>& faceAreaSet);
     bool findLowestVert(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut);
     bool findSupportLine(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV);
-    bool findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& allSupportFaceSet,std::set<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV);
+    bool findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& allSupportFaceSet,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV);
 
-    bool samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::set<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV, std::vector<SupportTip>& supportTipV);
+    bool samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV, std::vector<SupportTip>& supportTipV);
     bool samplingFaceTips(MyMesh& mesh, const std::vector<OpenMesh::FaceHandle>& supportArea, std::vector<SupportTip>& faceSamplingPointV);
     bool samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle face, std::vector<SupportTip>& faceSamplingPointV);
 
-    bool samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexHandle centerVert,std::vector<SupportTip>& vertAroundTip);
-    bool samplingSupportFaceAreasTips(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::vector<SupportTip>>& supportFaceTipV);
-    bool samplingLowestLineTips(MyMesh& mesh,std::set<std::vector<OpenMesh::HalfedgeHandle>>& supportEdgeVV,std::vector<SupportTip>& lowestLinesAroundTip);
+    bool samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexHandle centerVert,std::set<OpenMesh::FaceHandle>& faceInBallVec,std::vector<SupportTip>& vertAroundTip);
+    bool samplingSupportFaceAreasTips(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV);
+    bool samplingLowestLineTips(MyMesh& mesh,std::set<std::vector<OpenMesh::HalfedgeHandle>>& supportEdgeVV,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>& lineRangeFaceV,std::vector<SupportTip>& lowestLinesAroundTip);
     bool samplingLowestFaceTips(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportLowestFaceV,std::vector<SupportTip>& lowestOneFaceAreaTip);
+    bool calSpaceRelation(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> lowestLinesToRangeFaceMap,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMap,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,VertLineFaceRelation& relationOut);
 
     void boundary2DInterpolation(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<QVector2D>>& contoursOut);
 

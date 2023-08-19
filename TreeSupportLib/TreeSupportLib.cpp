@@ -16,6 +16,8 @@
 
 float SupportTipComparator::_distance = 0.f;
 int  TreeSupportLib::ms_id = 0;
+VertLineFaceRelation SupportTipComparatorWithRelation::relation;
+float SupportTipComparatorWithRelation::_distance = 0.f;
 
 // 帮助函数，生成一个符合UniformRandomBitGenerator要求的随机数生成器；
 // std::random_device虽然符合要求但是只适合于生成seed及安全要求较高的场合，因为速度可能很慢。
@@ -253,7 +255,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVV;
     std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVV;
     std::vector<OpenMesh::VertexHandle> supportVertV;
-    std::set<std::vector<OpenMesh::FaceHandle>> supportLowestFaceVV;
+    std::vector<std::vector<OpenMesh::FaceHandle>> supportLowestFaceVV;
     searchSupportArea(mesh,type ,supportFaceVV,supportEdgeVV,supportVertV,supportLowestFaceVV);
     std::vector<SupportTip> supportTipV;
 
@@ -344,55 +346,255 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
 
     return true;
 }
+//第一步做简单一些，只考虑一片联通的元素和另一片联通的元素是否存在片与片的联通关系，有联通关系，则两个片内部的顶点需要考虑空间距离，没有联通关系则两个片的点不考虑空间关系。
+//局部最低点虽然不在局部最低线上，但局部最低点的周围在局部最低线的周围，这种情况可以先不考虑，大不了这种情况下的点不做过滤，让支撑在这个位置密集些。
+bool TreeSupportLib::calSpaceRelation(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> lowestLinesToRangeFaceMap,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMap,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,VertLineFaceRelation& relationOut)
+{
+
+    std::map<OpenMesh::VertexHandle,int >& lowestVertToLowestLineMap = relationOut.lowestVertToLowestLineMap;
+    std::map<OpenMesh::VertexHandle,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> >& lowestVertToLowestFaceMap= relationOut.lowestVertToLowestFaceMap;
+    std::map<int,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> >& lowestLineToLowestFaceMap= relationOut.lowestLineToLowestFaceMap;
+    std::map<OpenMesh::VertexHandle,std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> >& lowestVertToSupportFaceMap= relationOut.lowestVertToSupportFaceMap;
+    std::map<int,std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> >& lowestLineToSupportFaceMap= relationOut.lowestLineToSupportFaceMap;
+    std::map<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> ,ItrCmp>& lowestFaceToSupportFaceMap= relationOut.lowestFaceToSupportFaceMap;
+
+    //构建局部最低点与局部最低线的空间关系
+    std::vector<std::set<OpenMesh::VertexHandle>> lowestLineVertSVec;
+    for(auto& lowestEdgeV :lowestEdgeVV)
+    {
+        std::set<OpenMesh::VertexHandle> lowestLineVertSTemp;
+        for(auto& lineTemp:lowestEdgeV)
+        {
+            for(auto& hf:lineTemp)
+            {
+                OpenMesh::VertexHandle toV = mesh.to_vertex_handle(hf);
+                lowestLineVertSTemp.insert(toV);
+            }
+            lowestLineVertSTemp.insert(mesh.from_vertex_handle(lineTemp[0]));
+        }
+        lowestLineVertSVec.push_back(std::move(lowestLineVertSTemp));
+    }
+    for(auto& lowestVert :lowestVertV) //构建点线空间关系
+    {
+        for(int i=0;i<lowestLineVertSVec.size();i++)
+        {
+            if(lowestLineVertSVec[i].find(lowestVert) != lowestLineVertSVec[i].cend())
+            {
+                //lowestVertToLowestLineMap[lowestVert] = lowestEdgeVV.begin()+i;
+                lowestVertToLowestLineMap[lowestVert] = i;
+            }
+        }
+    }
+    //构建最低点，最低线与最低面的关系
+    auto supportLowestFaceVVItr = supportLowestFaceVV.begin();
+    int groupId=1;
+    std::map<OpenMesh::FaceHandle,int> oldfaceTextureMap;
+    std::map<int,std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> idToLowestFaceVVItrMap;
+    int oldTextureIndex = -1;
+    while(supportLowestFaceVVItr != supportLowestFaceVV.end())
+    {
+        for(auto& faceTemp: *supportLowestFaceVVItr )
+        {
+            oldTextureIndex = mesh.texture_index(faceTemp);
+            oldfaceTextureMap[faceTemp] = oldTextureIndex;
+            mesh.set_texture_index(faceTemp,GROUP_NUM_RELEATION_INIT+groupId);
+        }
+        idToLowestFaceVVItrMap[groupId] = supportLowestFaceVVItr;
+        supportLowestFaceVVItr++;
+        groupId++;
+    }
+    int textureTemp = -1;
+    for(auto& ele:lowestVertToRangeFaceMap)
+    {
+        std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> lowestVertRangeToLowestFaceGroupItrSet;
+        for(auto& faceTemp:ele.second)
+        {
+            textureTemp = mesh.texture_index(faceTemp);
+            if(textureTemp > GROUP_NUM_RELEATION_INIT)
+            {
+                lowestVertRangeToLowestFaceGroupItrSet.push_back(idToLowestFaceVVItrMap[textureTemp - GROUP_NUM_RELEATION_INIT] );
+            }
+        }
+        if(lowestVertRangeToLowestFaceGroupItrSet.size()>0)
+            lowestVertToLowestFaceMap[ele.first] = std::move(lowestVertRangeToLowestFaceGroupItrSet); //一个局部最低点周围 可以与多个局部最低面相邻
+
+    }
+    for(auto& ele:lowestLinesToRangeFaceMap)
+    {
+        std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> lowestLineRangeToLowestFaceGroupItrSet;
+
+        for(auto& lineRangFacePairEle:ele.second)
+        {
+            for(auto& faceTemp:lineRangFacePairEle.second)
+            {
+                textureTemp = mesh.texture_index(faceTemp);
+                if(textureTemp > GROUP_NUM_RELEATION_INIT)
+                {
+                    lowestLineRangeToLowestFaceGroupItrSet.push_back(idToLowestFaceVVItrMap[textureTemp - GROUP_NUM_RELEATION_INIT] );
+
+                }
+            }
+        }
+        if(lowestLineRangeToLowestFaceGroupItrSet.size()>0)
+            lowestLineToLowestFaceMap[ele.first] = std::move(lowestLineRangeToLowestFaceGroupItrSet);//一个局部最低线联通体的周围 可以与多个局部最低面相邻
+    }
+    for(auto& ele:oldfaceTextureMap)
+    {
+        mesh.set_texture_index(ele.first,ele.second);
+    }
+    //构建局部最低点，局部最低线，局部最低面 与悬垂面之间的空间关系
+    auto supportFaceVVItr = supportFaceVV.begin();
+    int groupId2=1;
+    std::map<OpenMesh::FaceHandle,int> oldfaceTextureMap2;
+    std::map<int,std::set<std::vector<OpenMesh::FaceHandle>>::iterator> idToSupportFaceVVItrMap;
+    int oldTextureIndex2 = -1;
+    while(supportFaceVVItr != supportFaceVV.end())
+    {
+        for(auto& faceTemp: *supportFaceVVItr )
+        {
+            oldTextureIndex2 = mesh.texture_index(faceTemp);
+            oldfaceTextureMap2[faceTemp] = oldTextureIndex2;
+            mesh.set_texture_index(faceTemp,GROUP_NUM_RELEATION_INIT+groupId2);
+        }
+        idToSupportFaceVVItrMap[groupId2] = supportFaceVVItr;
+        supportFaceVVItr++;
+        groupId2++;
+    }
+    int textureTemp2 = -1;
+    for(auto& ele:lowestVertToRangeFaceMap)
+    {
+        std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> lowestVertRangeToSupportFaceGroupItrSet;
+        for(auto& faceTemp:ele.second)
+        {
+            textureTemp = mesh.texture_index(faceTemp);
+            if(textureTemp > GROUP_NUM_RELEATION_INIT)
+            {
+                lowestVertRangeToSupportFaceGroupItrSet.push_back(idToSupportFaceVVItrMap[textureTemp - GROUP_NUM_RELEATION_INIT] );
+            }
+        }
+        if(lowestVertRangeToSupportFaceGroupItrSet.size()>0)
+            lowestVertToSupportFaceMap[ele.first] = std::move(lowestVertRangeToSupportFaceGroupItrSet); //一个局部最低点周围 可以与多个悬垂面相邻
+
+    }
+    for(auto& ele:lowestLinesToRangeFaceMap)
+    {
+        std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> lowestLineRangeToSupportFaceGroupItrSet;
+
+        for(auto& lineRangFacePairEle:ele.second)
+        {
+            for(auto& faceTemp:lineRangFacePairEle.second)
+            {
+                textureTemp = mesh.texture_index(faceTemp);
+                if(textureTemp > GROUP_NUM_RELEATION_INIT)
+                {
+                    lowestLineRangeToSupportFaceGroupItrSet.push_back(idToSupportFaceVVItrMap[textureTemp - GROUP_NUM_RELEATION_INIT] );
+
+                }
+            }
+        }
+        if(lowestLineRangeToSupportFaceGroupItrSet.size()>0)
+            lowestLineToSupportFaceMap[ele.first] = std::move(lowestLineRangeToSupportFaceGroupItrSet);//一个局部最低线联通体的周围 可以与多个悬垂面相邻
+    }
+    //for(auto& lowestFaceArea: supportLowestFaceVV)
+    std::vector<std::vector<OpenMesh::FaceHandle>>::iterator supportLowestFaceVVItr2 = supportLowestFaceVV.begin();
+    while(supportLowestFaceVVItr2 != supportLowestFaceVV.end())
+    {
+        std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> lowestFaceRangeToSupportFaceGroupItrSet;
+
+        for(auto& faceTemp:*supportLowestFaceVVItr2)
+        {
+            textureTemp = mesh.texture_index(faceTemp);
+            if(textureTemp > GROUP_NUM_RELEATION_INIT)
+            {
+                lowestFaceRangeToSupportFaceGroupItrSet.push_back(idToSupportFaceVVItrMap[textureTemp - GROUP_NUM_RELEATION_INIT] );
+
+            }
+        }
+        if(lowestFaceRangeToSupportFaceGroupItrSet.size()>0)
+            lowestFaceToSupportFaceMap[supportLowestFaceVVItr2] = std::move(lowestFaceRangeToSupportFaceGroupItrSet);
+        supportLowestFaceVVItr2++;
+    }
+    for(auto& ele:oldfaceTextureMap2)
+    {
+        mesh.set_texture_index(ele.first,ele.second);
+    }
+
+    return true;
+}
 //需要建立最低点，最低线，最低面，悬垂面之间的关联关系，在做set插入过程的点距离比较时，只有有关联关系的点才做距离比较，这样的过滤才有意义，不在一组中的点挨得再近也无关。
 //对悬垂面的面片的textureIndex 设置特殊值，将分组信息加入其中，这样其他最低点，最低线，最低面就知道自己属于哪一组，同理操作点，线，最低面之间的关联关系的建立。
-bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::set<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<SupportTip>& supportTipV)
+// std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> lowestLinesToRangeFaceMap中的int 是 lowestEdgeVV中的index
+bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<SupportTip>& supportTipV)
 {
-    std::vector<std::vector<SupportTip>> supportFaceTipV;
+
+    std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> supportFaceTipV;
     samplingSupportFaceAreasTips(mesh, supportFaceVV,supportFaceTipV);
-    std::vector<std::vector<SupportTip>> vertAroundTipVec;
-    for(auto& vertTemp:supportVertV)
+    std::vector<std::pair<OpenMesh::VertexHandle,std::vector<SupportTip>> > vertAroundTipVec;
+    std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMap;
+    for(auto& vertTemp:lowestVertV)
     {
         std::vector<SupportTip> vertAroundTip;
-        samplingLowestVertTips(mesh, vertTemp,vertAroundTip);
-        vertAroundTipVec.push_back(std::move(vertAroundTip));
+        std::set<OpenMesh::FaceHandle> faceInBallVec;
+        samplingLowestVertTips(mesh, vertTemp,faceInBallVec,vertAroundTip);
+        lowestVertToRangeFaceMap[vertTemp] = std::move(faceInBallVec);
+        vertAroundTipVec.emplace_back(vertTemp,std::move(vertAroundTip));
     }
-    std::vector<std::vector<SupportTip>> lowestLinesAroundTipVec;
-    for(auto& lineSetTemp:supportEdgeVV)
+    std::vector<std::pair<int,std::vector<SupportTip>>> lowestLinesAroundTipVec;
+    std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> lowestLinesToRangeFaceMap;
+    for(int i=0;i<lowestEdgeVV.size();i++)
     {
+        auto& lineSetTemp = lowestEdgeVV[i];
         std::vector<SupportTip> lowestLinesAroundTip;
-        samplingLowestLineTips(mesh,lineSetTemp,lowestLinesAroundTip);
-        lowestLinesAroundTipVec.push_back(std::move(lowestLinesAroundTip));
+        std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> lineRangeFaceV;
+        samplingLowestLineTips(mesh,lineSetTemp,lineRangeFaceV,lowestLinesAroundTip);
+        lowestLinesToRangeFaceMap[i] = std::move(lineRangeFaceV);
+        lowestLinesAroundTipVec.emplace_back(i,std::move(lowestLinesAroundTip));
     }
-    std::vector<std::vector<SupportTip>> lowestFaceAreaTipVec;
-    for(auto& lowestFaceAreaTemp: supportLowestFaceVV)
+    std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<SupportTip>>> lowestFaceAreaTipVec;
+    //for(auto& lowestFaceAreaTemp: supportLowestFaceVV)
+    auto supportLowestFaceVVItr = supportLowestFaceVV.begin();
+    while(supportLowestFaceVVItr != supportLowestFaceVV.end())
     {
         std::vector<SupportTip> lowestOneFaceAreaTip;
-        samplingLowestFaceTips(mesh,lowestFaceAreaTemp,lowestOneFaceAreaTip);
-        lowestFaceAreaTipVec.push_back(std::move(lowestOneFaceAreaTip));
+        samplingLowestFaceTips(mesh,*supportLowestFaceVVItr,lowestOneFaceAreaTip);
+        lowestFaceAreaTipVec.emplace_back(supportLowestFaceVVItr,std::move(lowestOneFaceAreaTip));
+        supportLowestFaceVVItr++;
     }
+    VertLineFaceRelation spaceRelation;
+    calSpaceRelation(mesh,supportFaceVV,lowestEdgeVV, lowestLinesToRangeFaceMap, lowestVertV, lowestVertToRangeFaceMap, supportLowestFaceVV,spaceRelation);
+
+
+
+
     //std::vector<SupportTip> supportTipV;
     const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
     float lowestAnchorDistance = curConfig.supportParaBar.lowestAnchorDistance;
     float anchorDistance = curConfig.supportParaBar.anchorDistance;
-    SupportTipComparator::updateDistance(lowestAnchorDistance);
-    std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet;
-    for(auto& vertTemp:supportVertV) //最低点
+    SupportTipComparatorWithRelation::updateSpaceRelation(spaceRelation);
+    SupportTipComparatorWithRelation::updateDistance(lowestAnchorDistance);
+    std::unordered_set<SupportTipWithRelation,SupportRelationTipHashCal,SupportTipComparatorWithRelation> tempSet;
+    for(auto& vertTemp:lowestVertV) //最低点
     {
         SupportTip supportTipTemp;
         supportTipTemp.point = mesh.point(vertTemp);
         supportTipTemp.normnal = mesh.calc_vertex_normal(vertTemp);
 
-        /*
-        const auto& res = tempSet.insert(supportTipTemp);
+        SupportTipWithRelation tipRelaTemp;
+        tipRelaTemp.point = mesh.point(vertTemp);
+        tipRelaTemp.atrr = LOWEST_VERT_POINT;
+        tipRelaTemp.lowestVertH = vertTemp;
+
+
+        const auto& res = tempSet.insert(tipRelaTemp);
         if(res.second)
         {
             supportTipV.push_back(supportTipTemp);
         }
-*/
+
     }
-    for(auto& lineSetTemp:supportEdgeVV) //最低线上的点
+    for(int i=0;i<lowestEdgeVV.size();i++) //最低线上的点
     {
+        auto& lineSetTemp = lowestEdgeVV[i];
         for(auto& lineTemp:lineSetTemp)
         {
             for(auto& hfTemp:lineTemp)
@@ -401,13 +603,19 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
                 SupportTip supportTipTemp;
                 supportTipTemp.point = mesh.point(vertTemp);
                 supportTipTemp.normnal = mesh.calc_vertex_normal(vertTemp);
-/*
-                const auto& res = tempSet.insert(supportTipTemp);
+
+                SupportTipWithRelation tipRelaTemp;
+                tipRelaTemp.point = mesh.point(vertTemp);
+                tipRelaTemp.atrr = LOWEST_LINE_POINT;
+                tipRelaTemp.lowestLineGroupIndex = i;
+
+
+                const auto& res = tempSet.insert(tipRelaTemp);
                 if(res.second)
                 {
                     supportTipV.push_back(supportTipTemp);
                 }
-*/
+
             }
             if(lineTemp.size() >0)
             {
@@ -415,87 +623,116 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
                 SupportTip supportTipTemp;
                 supportTipTemp.point = mesh.point(vertTemp);
                 supportTipTemp.normnal = mesh.calc_vertex_normal(vertTemp);
-/*
-                const auto& res = tempSet.insert(supportTipTemp);
+
+                SupportTipWithRelation tipRelaTemp;
+                tipRelaTemp.point = mesh.point(vertTemp);
+                tipRelaTemp.atrr = LOWEST_LINE_POINT;
+                tipRelaTemp.lowestLineGroupIndex = i;
+
+                const auto& res = tempSet.insert(tipRelaTemp);
                 if(res.second)
                 {
                     supportTipV.push_back(supportTipTemp);
                 }
-*/
+
             }
         }
     }
     for(auto& vertAroundTipTemp:vertAroundTipVec)
     {
-        for(auto& tipTemp:vertAroundTipTemp)
+        for(auto& tipTemp:vertAroundTipTemp.second)
         {
-            /*
-            const auto& res = tempSet.insert(tipTemp);
+            SupportTipWithRelation tipRelaTemp;
+            tipRelaTemp.point = tipTemp.point;
+            tipRelaTemp.atrr = LOWEST_VERT_POINT;
+            tipRelaTemp.lowestVertH = vertAroundTipTemp.first;
+
+
+
+            const auto& res = tempSet.insert(tipRelaTemp);
             if(res.second)
             {
                 supportTipV.push_back(tipTemp);
             }
-*/
+
         }
     }
     for(auto& lowestLinesAroundTipTemp:lowestLinesAroundTipVec)
     {
-        for(auto& tipTemp:lowestLinesAroundTipTemp)
+        for(auto& tipTemp:lowestLinesAroundTipTemp.second)
         {
-            /*
-            const auto& res = tempSet.insert(tipTemp);
+            SupportTipWithRelation tipRelaTemp;
+            tipRelaTemp.point = tipTemp.point;
+            tipRelaTemp.atrr = LOWEST_LINE_POINT;
+            tipRelaTemp.lowestLineGroupIndex = lowestLinesAroundTipTemp.first;
+
+            const auto& res = tempSet.insert(tipRelaTemp);
             if(res.second)
             {
                 supportTipV.push_back(tipTemp);
             }
-*/
+
         }
     }
     for(auto& lowestFaceAreaTipTemp:lowestFaceAreaTipVec)
     {
-        for(auto& tipTemp:lowestFaceAreaTipTemp)
+        for(auto& tipTemp:lowestFaceAreaTipTemp.second)
         {
-            /*
-            const auto& res = tempSet.insert(tipTemp);
+            SupportTipWithRelation tipRelaTemp;
+            tipRelaTemp.point = tipTemp.point;
+            tipRelaTemp.atrr = LOWEST_FACE_POINT;
+            tipRelaTemp.lowestFaceAreaItr = lowestFaceAreaTipTemp.first;
+
+            const auto& res = tempSet.insert(tipRelaTemp);
             if(res.second)
             {
                 supportTipV.push_back(tipTemp);
             }
-*/
+
         }
     }
     SupportTipComparator::updateDistance(anchorDistance);
     for(auto& supportFaceTipTemp:supportFaceTipV)  //这种简单叠加的距离比较方式会导致不在同一个区域，本无关联的支撑点，单纯因为距离靠得近导致被过滤，需要考虑解决这种问题。
     {
-        for(auto& tipTemp:supportFaceTipTemp)
+        for(auto& tipTemp:supportFaceTipTemp.second)
         {
-            const auto& res = tempSet.insert(tipTemp);
+            SupportTipWithRelation tipRelaTemp;
+            tipRelaTemp.point = tipTemp.point;
+            tipRelaTemp.atrr = SUPPORT_FACE_POINT;
+            tipRelaTemp.supportAreaItr = supportFaceTipTemp.first;
+
+            const auto& res = tempSet.insert(tipRelaTemp);
             if(res.second)
             {
                 supportTipV.push_back(tipTemp);
             }
         }
     }
-
-
 
 
     return true;
 
 }
 
-bool TreeSupportLib::samplingSupportFaceAreasTips(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::vector<SupportTip>>& supportFaceTipV)
+bool TreeSupportLib::samplingSupportFaceAreasTips(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV)
 {
+
     const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
     float supportAreaBoundaryOffsetDis = curConfig.supportParaBar.borderOffset;
     float anchorDistance = curConfig.supportParaBar.anchorDistance;
     //最外层轮廓线内缩 距离 A,进行过滤，再将内缩后的线外扩 A/2 ,外扩后的轮廓线上进行插值，这样可以保证边缘轮廓点与内部轮廓点保持一定间距，不会偶尔有些点靠太近
     constexpr float kScale = 1e4f;
     std::vector<SupportTip> oneAreaTip;
-    for_each(supportFaceVV.begin(),supportFaceVV.end(),[&]( const std::vector<OpenMesh::FaceHandle>& supportArea){ //每次处理一个悬垂面联通区域
+  //  for_each(supportFaceVV.begin(),supportFaceVV.end(),[&]( const std::vector<OpenMesh::FaceHandle>& supportArea){ //每次处理一个悬垂面联通区域
+    auto supportFaceVVItr = supportFaceVV.begin();
+    while(supportFaceVVItr != supportFaceVV.end())
+    {
          oneAreaTip.clear();
          std::vector<SupportTip> faceSamplingPointV;
+         const std::vector<OpenMesh::FaceHandle>& supportArea = *supportFaceVVItr;
          samplingFaceTips(mesh, supportArea, faceSamplingPointV);
+
+
          /* 偏置，边缘加强采样功能暂时关闭。
          std::vector<std::vector<OpenMesh::HalfedgeHandle>> boundaryLineResVec;
          MeshCommonArg::getFaceAreaBoundary(mesh,supportArea,boundaryLineResVec);
@@ -542,11 +779,13 @@ bool TreeSupportLib::samplingSupportFaceAreasTips(MyMesh& mesh, std::set<std::ve
                     faceSamplingPointOffetFilterV.emplace_back(intersect_pt[0],intersect_pt[1],intersect_pt[2]);
                 }
             }
-         }
-         */
+         }*/
+
        // SupportTipComparator::updateDistance(50);
        //  SupportTipComparator::updateDistance(200);
         //   SupportTipComparator::updateDistance(400);
+
+
             SupportTipComparator::updateDistance(anchorDistance);
          std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet;
          for(const auto& pTemp:faceSamplingPointV) //采用的是与set中元素逐个比较的方法，136528个点做比较，真正插入oneAreaTip的点是200个样子，速度还行，调试状态0.8秒完成，考虑是否有必要用点云去重方法，这个方法的弊端是支撑点间距要足够大，否则要过滤及插入oneAreaTip的点会很多，效率就会明显慢下来
@@ -560,9 +799,12 @@ bool TreeSupportLib::samplingSupportFaceAreasTips(MyMesh& mesh, std::set<std::ve
 
          }
 
-         supportFaceTipV.push_back(oneAreaTip);
+         supportFaceTipV.emplace_back(supportFaceVVItr,oneAreaTip);
+         supportFaceVVItr++;
+    }
 
-    });
+
+    //});
     return true;
 }
 //此处对于小区域内每个线段都很短，但弯曲又很厉害的情况，插值可以考虑更好的方法？？
@@ -606,16 +848,16 @@ void TreeSupportLib::boundary2DInterpolation(std::vector<std::vector<QVector2D>>
 
 }
 
-bool TreeSupportLib::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexHandle centerVert,std::vector<SupportTip>& vertAroundTip)
+bool TreeSupportLib::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexHandle centerVert,std::set<OpenMesh::FaceHandle>& faceInBallVecOut,std::vector<SupportTip>& vertAroundTip)
 {
     const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
     float reinforceBallR = curConfig.supportParaBar.reinforceHeight;
     float lowestAnchorDistance = curConfig.supportParaBar.lowestAnchorDistance;
-    std::set<OpenMesh::FaceHandle> faceInBallVec;
+    //std::set<OpenMesh::FaceHandle> faceInBallVecOut;
     OpenMesh::Vec3d centerVertP = mesh.point(centerVert);
-    MeshCommonArg::getBallRegionFacesByVertHandle(mesh,centerVert,reinforceBallR, faceInBallVec);
+    MeshCommonArg::getBallRegionFacesByVertHandle(mesh,centerVert,reinforceBallR, faceInBallVecOut);
     std::vector<SupportTip> faceSamplingPointV;
-    for(auto& faceTemp:faceInBallVec)
+    for(auto& faceTemp:faceInBallVecOut)
     {
         samplingOneFaceTips(mesh,faceTemp, faceSamplingPointV);
     }
@@ -659,26 +901,26 @@ bool TreeSupportLib::samplingLowestFaceTips(MyMesh& mesh,const std::vector<OpenM
     return true;
 }
 //一簇最低线的周围采样，多簇需要多次循环调用
-bool TreeSupportLib::samplingLowestLineTips(MyMesh& mesh,std::set<std::vector<OpenMesh::HalfedgeHandle>>& supportEdgeVV,std::vector<SupportTip>& lowestLinesAroundTip)
+bool TreeSupportLib::samplingLowestLineTips(MyMesh& mesh,std::set<std::vector<OpenMesh::HalfedgeHandle>>& supportEdgeVV,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>& lineRangeFaceVOut,std::vector<SupportTip>& lowestLinesAroundTip)
 {
     const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
     float reinforceBallR = curConfig.supportParaBar.reinforceHeight;
     float lowestAnchorDistance = curConfig.supportParaBar.lowestAnchorDistance;
 
-    std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> lineRangeFaceV;
+    //std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> lineRangeFaceVOut;
     for(auto& line:supportEdgeVV)
     {
         for(auto& hfe:line)
         {
             std::set<OpenMesh::FaceHandle> faceInCylinderVec;
             MeshCommonArg::getCylinderRegionFacesByHalfedg(mesh, hfe,reinforceBallR,faceInCylinderVec);
-            lineRangeFaceV.emplace_back(hfe,faceInCylinderVec);
+            lineRangeFaceVOut.emplace_back(hfe,faceInCylinderVec);
         }
     }
     std::vector<SupportTip> faceSamplingPointV;
     SupportTipComparator::updateDistance(lowestAnchorDistance);
     std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet;
-    for(auto& aroundFaceSetP:lineRangeFaceV)
+    for(auto& aroundFaceSetP:lineRangeFaceVOut)
     {
         OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(aroundFaceSetP.first);
         OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(aroundFaceSetP.first);
@@ -839,7 +1081,7 @@ bool TreeSupportLib::samplingFaceTips(MyMesh& mesh, const std::vector<OpenMesh::
     return true;
 }
 
-bool TreeSupportLib::searchSupportArea( MyMesh& mesh, GeomTrianglesType type,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::set<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV)
+bool TreeSupportLib::searchSupportArea( MyMesh& mesh, GeomTrianglesType type,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV)
 {
 
 
@@ -900,7 +1142,8 @@ bool TreeSupportLib::searchSupportArea( MyMesh& mesh, GeomTrianglesType type,std
                 oneLineItr++;
             }
         }
-        if(oneLineItr != (*oneClusterItr).end() && oneLineItr->size() == 0)
+        //if(oneLineItr != (*oneClusterItr).end() && oneLineItr->size() == 0)
+        if( oneClusterItr->size() == 0)
         {
             oneClusterItr = supportEdgeVVV.erase(oneClusterItr);
         }
@@ -1145,8 +1388,9 @@ bool TreeSupportLib::findSupportLine(MyMesh& mesh,std::set<OpenMesh::FaceHandle>
     return true;
 }
 
-bool TreeSupportLib::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& allSupportFaceSet,std::set<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV)
+bool TreeSupportLib::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& allSupportFaceSet,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV)
 {
+
     std::set<OpenMesh::FaceHandle> allLowstFaceSet;
     OpenMesh::Vec3d fn;
     OpenMesh::Vec3d verticalN(0,0,-1);
@@ -1159,7 +1403,12 @@ bool TreeSupportLib::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHandle>&
              allLowstFaceSet.insert(faceTemp);
         }
     }
-    seperatorFaces(mesh,allLowstFaceSet,supportLowestFaceVV);
+    std::set<std::vector<OpenMesh::FaceHandle>> supportLowestFaceVS;
+    seperatorFaces(mesh,allLowstFaceSet,supportLowestFaceVS);
+    for(auto& area:supportLowestFaceVS)
+    {
+        supportLowestFaceVV.push_back(area);
+    }
     return true;
 }
 

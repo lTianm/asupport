@@ -59,6 +59,9 @@ typedef struct _TreeSupportConfigMy
      float _downLinkMaxDegrees = 45.f; //底部link 相对垂线方向的最大倾斜角度
      float _bottomLinkSearchUnit = 0.2f; // 探测底部link时的不断收缩的step步伐值
 
+     float lowestFaceAnchorDistance = 3.f; //最低面区域的锚点间距
+
+
      enum ConnectTipTypeMy
      {
          VERTICAL = 0, //竖直向下

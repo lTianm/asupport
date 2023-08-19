@@ -531,6 +531,7 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
     samplingSupportFaceAreasTips(mesh, supportFaceVV,supportFaceTipV);
     std::vector<std::pair<OpenMesh::VertexHandle,std::vector<SupportTip>> > vertAroundTipVec;
     std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMap;
+    int lowestVertCnt = 0;
     for(auto& vertTemp:lowestVertV)
     {
         std::vector<SupportTip> vertAroundTip;
@@ -538,7 +539,15 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
         samplingLowestVertTips(mesh, vertTemp,faceInBallVec,vertAroundTip);
         lowestVertToRangeFaceMap[vertTemp] = std::move(faceInBallVec);
         vertAroundTipVec.emplace_back(vertTemp,std::move(vertAroundTip));
+
+        //test
+        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\LowestVertAroundFaceSet";
+        path+=QString::number(lowestVertCnt) + ".stl";
+        MeshCommonArg::writeOutFaceSet(mesh,lowestVertToRangeFaceMap[vertTemp],path.toStdString());
+        lowestVertCnt++;
+
     }
+    int lowestLineCnt = 0;
     std::vector<std::pair<int,std::vector<SupportTip>>> lowestLinesAroundTipVec;
     std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> lowestLinesToRangeFaceMap;
     for(int i=0;i<lowestEdgeVV.size();i++)
@@ -549,6 +558,20 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
         samplingLowestLineTips(mesh,lineSetTemp,lineRangeFaceV,lowestLinesAroundTip);
         lowestLinesToRangeFaceMap[i] = std::move(lineRangeFaceV);
         lowestLinesAroundTipVec.emplace_back(i,std::move(lowestLinesAroundTip));
+
+        //test
+        std::set<OpenMesh::FaceHandle> lineRangeFaceSet;
+        for(auto& ele:lowestLinesToRangeFaceMap[i])
+        {
+            for(auto& faceTemp:ele.second)
+            {
+                lineRangeFaceSet.insert(faceTemp);
+            }
+        }
+        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\LowestLineAroundFaceSet";
+        path+=QString::number(lowestLineCnt) + ".stl";
+        MeshCommonArg::writeOutFaceSet(mesh,lineRangeFaceSet,path.toStdString());
+        lowestLineCnt++;
     }
     std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<SupportTip>>> lowestFaceAreaTipVec;
     //for(auto& lowestFaceAreaTemp: supportLowestFaceVV)
@@ -563,13 +586,11 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
     VertLineFaceRelation spaceRelation;
     calSpaceRelation(mesh,supportFaceVV,lowestEdgeVV, lowestLinesToRangeFaceMap, lowestVertV, lowestVertToRangeFaceMap, supportLowestFaceVV,spaceRelation);
 
-
-
-
     //std::vector<SupportTip> supportTipV;
     const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
     float lowestAnchorDistance = curConfig.supportParaBar.lowestAnchorDistance;
     float anchorDistance = curConfig.supportParaBar.anchorDistance;
+    float lowestFaceAnchorDistance = TreeSupportConfigIns::treeSupportConfig.lowestFaceAnchorDistance;
     SupportTipComparatorWithRelation::updateSpaceRelation(spaceRelation);
     SupportTipComparatorWithRelation::updateDistance(lowestAnchorDistance);
     std::unordered_set<SupportTipWithRelation,SupportRelationTipHashCal,SupportTipComparatorWithRelation> tempSet;
@@ -584,7 +605,6 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
         tipRelaTemp.atrr = LOWEST_VERT_POINT;
         tipRelaTemp.lowestVertH = vertTemp;
 
-
         const auto& res = tempSet.insert(tipRelaTemp);
         if(res.second)
         {
@@ -592,6 +612,7 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
         }
 
     }
+
     for(int i=0;i<lowestEdgeVV.size();i++) //最低线上的点
     {
         auto& lineSetTemp = lowestEdgeVV[i];
@@ -599,23 +620,55 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
         {
             for(auto& hfTemp:lineTemp)
             {
-                OpenMesh::VertexHandle vertTemp = mesh.to_vertex_handle(hfTemp);
-                SupportTip supportTipTemp;
-                supportTipTemp.point = mesh.point(vertTemp);
-                supportTipTemp.normnal = mesh.calc_vertex_normal(vertTemp);
 
+                OpenMesh::VertexHandle vertToTemp = mesh.to_vertex_handle(hfTemp);
+                OpenMesh::VertexHandle vertFromTemp = mesh.from_vertex_handle(hfTemp);
+                OpenMesh::Vec3d pFrom = mesh.point(vertFromTemp);
+                OpenMesh::Vec3d pTo = mesh.point(vertToTemp);
+                OpenMesh::Vec3d pDir = mesh.calc_vertex_normal(vertToTemp) + mesh.calc_vertex_normal(vertFromTemp);
+                pDir = pDir.normalize();
+                float len = mesh.calc_edge_length(hfTemp);
+                int insertPCnt = -1;
+                if(len > lowestAnchorDistance*1.5 )
+                {
+                    insertPCnt = std::floor(len/lowestAnchorDistance)-1;
+                }
+                std::vector<OpenMesh::Vec3d> pv;
+                for(int t=0;t<insertPCnt;t++) //插入
+                {
+                    OpenMesh::Vec3d pTemp = pFrom + (pTo-pFrom)*float(t+1)/float(insertPCnt+1);
+                    pv.push_back(pTemp);
+                }
+                for(auto& p:pv)
+                {
+                    SupportTip supportTipTemp;
+                    supportTipTemp.point = p;
+                    //supportTipTemp.normnal = mesh.calc_vertex_normal(vertTemp);
+                    supportTipTemp.normnal = pDir; //方向有待修正？？？
+
+                    SupportTipWithRelation tipRelaTemp;
+                    tipRelaTemp.point = p;
+                    tipRelaTemp.atrr = LOWEST_LINE_POINT;
+                    tipRelaTemp.lowestLineGroupIndex = i;
+                    const auto& res = tempSet.insert(tipRelaTemp);
+                    if(res.second)
+                    {
+                        supportTipV.push_back(supportTipTemp);
+                    }
+                }
+                SupportTip supportTipTemp;
+                supportTipTemp.point = pTo;
+                supportTipTemp.normnal = mesh.calc_vertex_normal(vertToTemp);
+                supportTipTemp.normnal = pDir; //方向有待修正？？？
                 SupportTipWithRelation tipRelaTemp;
-                tipRelaTemp.point = mesh.point(vertTemp);
+                tipRelaTemp.point = pTo;
                 tipRelaTemp.atrr = LOWEST_LINE_POINT;
                 tipRelaTemp.lowestLineGroupIndex = i;
-
-
                 const auto& res = tempSet.insert(tipRelaTemp);
                 if(res.second)
                 {
                     supportTipV.push_back(supportTipTemp);
                 }
-
             }
             if(lineTemp.size() >0)
             {
@@ -646,9 +699,6 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
             tipRelaTemp.point = tipTemp.point;
             tipRelaTemp.atrr = LOWEST_VERT_POINT;
             tipRelaTemp.lowestVertH = vertAroundTipTemp.first;
-
-
-
             const auto& res = tempSet.insert(tipRelaTemp);
             if(res.second)
             {
@@ -657,6 +707,7 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
 
         }
     }
+
     for(auto& lowestLinesAroundTipTemp:lowestLinesAroundTipVec)
     {
         for(auto& tipTemp:lowestLinesAroundTipTemp.second)
@@ -665,7 +716,6 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
             tipRelaTemp.point = tipTemp.point;
             tipRelaTemp.atrr = LOWEST_LINE_POINT;
             tipRelaTemp.lowestLineGroupIndex = lowestLinesAroundTipTemp.first;
-
             const auto& res = tempSet.insert(tipRelaTemp);
             if(res.second)
             {
@@ -674,6 +724,8 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
 
         }
     }
+
+    SupportTipComparator::updateDistance(lowestFaceAnchorDistance);
     for(auto& lowestFaceAreaTipTemp:lowestFaceAreaTipVec)
     {
         for(auto& tipTemp:lowestFaceAreaTipTemp.second)
@@ -708,7 +760,6 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
             }
         }
     }
-
 
     return true;
 
@@ -885,7 +936,7 @@ bool TreeSupportLib::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexHandle 
 bool TreeSupportLib::samplingLowestFaceTips(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportLowestFaceV,std::vector<SupportTip>& lowestOneFaceAreaTip)
 {
      const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
-    float lowestAnchorDistance = curConfig.supportParaBar.lowestAnchorDistance;
+    float lowestAnchorDistance = TreeSupportConfigIns::treeSupportConfig.lowestFaceAnchorDistance;
     std::vector<SupportTip> faceSamplingPointV;
     samplingFaceTips(mesh, supportLowestFaceV,faceSamplingPointV);
     SupportTipComparator::updateDistance(lowestAnchorDistance);
@@ -1093,14 +1144,31 @@ bool TreeSupportLib::searchSupportArea( MyMesh& mesh, GeomTrianglesType type,std
 
 
     //test
-   // MeshCommonArg::writeOutFaceSet(mesh,supportFaceSet,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportFace.stl");
+    std::set<OpenMesh::FaceHandle> supportLowestFaceSet;
+    for(auto& area:supportLowestFaceVV)
+    {
+        for(auto& faceTemp:area)
+        {
+            supportLowestFaceSet.insert(faceTemp);
+        }
+    }
+    MeshCommonArg::writeOutFaceSet(mesh,supportLowestFaceSet,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestFaceSet.stl");
+    std::set<OpenMesh::FaceHandle> supportFaceSet;
+    for(auto& area:supportFaceVV)
+    {
+        for(auto& faceTemp:area)
+        {
+            supportFaceSet.insert(faceTemp);
+        }
+    }
+    MeshCommonArg::writeOutFaceSet(mesh,supportFaceSet,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportFaceSet.stl");
     std::vector<QVector3D> pointVec;
     for(auto& vertTemp:supportVertV)
     {
         OpenMesh::Vec3d p = mesh.point(vertTemp);
         pointVec.emplace_back(p[0],p[1],p[2]);
     }
-   // MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestPoint.obj");
+    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestPoint.obj");
     std::vector<QVector3D> lineVec;
     for(auto& oneClusterEle: supportEdgeVVV)
     {
@@ -1123,7 +1191,7 @@ bool TreeSupportLib::searchSupportArea( MyMesh& mesh, GeomTrianglesType type,std
             }
         }
     }
-    //MeshCommonArg::writePoints( lineVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestLine.obj");
+    MeshCommonArg::writePoints( lineVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestLine.obj");
 
     //过滤线
      std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>::iterator oneClusterItr = supportEdgeVVV.begin();
@@ -1175,7 +1243,7 @@ bool TreeSupportLib::searchSupportArea( MyMesh& mesh, GeomTrianglesType type,std
             }
         }
     }
-   // MeshCommonArg::writePoints( lineVecFilter,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestLineFilter.obj");
+    MeshCommonArg::writePoints( lineVecFilter,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestLineFilter.obj");
 
 
     /*
@@ -1394,7 +1462,7 @@ bool TreeSupportLib::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHandle>&
     std::set<OpenMesh::FaceHandle> allLowstFaceSet;
     OpenMesh::Vec3d fn;
     OpenMesh::Vec3d verticalN(0,0,-1);
-    float angleCosValue = std::cos(Math3DHelper::angleToRadian(88));
+    float angleCosValue = std::cos(Math3DHelper::angleToRadian(2));
     for(auto& faceTemp:allSupportFaceSet)
     {
         OpenMesh::Vec3d fn = mesh.calc_face_normal(faceTemp);

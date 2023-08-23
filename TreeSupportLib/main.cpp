@@ -32,10 +32,14 @@ int main(int argc, char* argv[])
 {
 
 
-     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian_tangzhe.stl";
-      std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
+      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian_tangzhe.stl";
+      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
       //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\tanHuangTu.stl";
-      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ziYouNvSheng.stl";
+      std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ziYouNvSheng.stl";
+      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\XiaoChuan.stl";
+       //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\LowestLineAroundFaceSet134.stl";
+
+
 
 
 
@@ -48,7 +52,35 @@ int main(int argc, char* argv[])
       {
 
           MeshCommonArg::meshToTri(partTemplate,originModelTemplate);
+        float minZ = std::numeric_limits<float>::max();
+        for(auto& geo:originModelTemplate)
+        {
+            if(minZ > geo.vertex[0][2])
+            {
+                minZ = geo.vertex[0][2];
+            }
+            if(minZ > geo.vertex[1][2])
+            {
+                minZ = geo.vertex[1][2];
+            }
+            if(minZ > geo.vertex[2][2])
+            {
+                minZ = geo.vertex[2][2];
+            }
+        }
+        int dis = 50;
+        if(minZ <2)
+        {
+            dis = std::abs(minZ) + 20;
+        }
+        minZ = std::numeric_limits<float>::max();
 
+        for(auto& geo:originModelTemplate)
+        {
+            geo.vertex[0][2] += dis;
+            geo.vertex[1][2] += dis;
+            geo.vertex[2][2] += dis;
+        }
 
          templateModelVec.push_back(originModelTemplate);
       }

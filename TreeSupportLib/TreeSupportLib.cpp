@@ -964,7 +964,8 @@ bool TreeSupportLib::samplingLowestLineTips(MyMesh& mesh,std::set<std::vector<Op
         for(auto& hfe:line)
         {
             std::set<OpenMesh::FaceHandle> faceInCylinderVec;
-            MeshCommonArg::getCylinderRegionFacesByHalfedg(mesh, hfe,reinforceBallR,faceInCylinderVec);
+            MeshCommonArg::getCylinderRegionFacesByHalfedgFilterUpFace(mesh, hfe,reinforceBallR,faceInCylinderVec);
+            //MeshCommonArg::getCylinderRegionFacesByHalfedg(mesh, hfe,reinforceBallR,faceInCylinderVec); //这个函数不过滤边周围的朝上的面片，这样方便检查最低线是否查找正确，不正确的区域导入程序运行即可跟踪调试。
             lineRangeFaceVOut.emplace_back(hfe,faceInCylinderVec);
         }
     }
@@ -1142,6 +1143,10 @@ bool TreeSupportLib::searchSupportArea( MyMesh& mesh, GeomTrianglesType type,std
     findSupportLine(mesh,m_bigDegreeDownFaceSMap[type], m_supportFaceSMap[type],supportEdgeVVV);
     findLowestFace(mesh,m_supportFaceSMap[type], supportLowestFaceVV);
 
+    supportVertV.clear();
+    supportEdgeVVV.clear();
+    supportLowestFaceVV.clear();
+
 
     //test
     std::set<OpenMesh::FaceHandle> supportLowestFaceSet;
@@ -1201,9 +1206,9 @@ bool TreeSupportLib::searchSupportArea( MyMesh& mesh, GeomTrianglesType type,std
         while(oneLineItr != (*oneClusterItr).end())
         {
             double lineLen = MeshCommonArg::calLineLen(mesh,*oneLineItr);
-            if(lineLen < TreeSupportConfigIns::treeSupportConfig._minLineLength)
+            if( lineLen < TreeSupportConfigIns::treeSupportConfig._minLineLength)
             {
-                oneLineItr = oneClusterItr->erase(oneLineItr);
+                oneLineItr = oneClusterItr->erase(oneLineItr); //暂时不过滤，测试用
             }
             else
             {
@@ -1305,16 +1310,23 @@ bool TreeSupportLib::findSupportLine(MyMesh& mesh,std::set<OpenMesh::FaceHandle>
         OpenMesh::FaceHandle hfeSeedFace = mesh.face_handle(hfeSeed);
         if(!hfeSeedFace.is_valid())
             return false; // 边界边不认为是局部最低线
+        float seedArea = mesh.calc_face_area(hfeSeedFace);
+        if(seedArea < 1e-2)
+            return false;
         OpenMesh::Vec3d hfeSeedFaceNormal = mesh.calc_face_normal(hfeSeedFace);
         OpenMesh::Vec3d hfeCrossDown = Math3DHelper::crossProduct(hfeSeedFaceNormal,OpenMesh::Vec3d(0,0,-1));
-        if(Math3DHelper::dotProduct(hfeCrossDown,hfeDir) < 0 || !oppositFace.is_valid())//hfeSeed的面片位于该半边下方，或者 hfeSeed 是边界边，对于边界边直接避开，不作为支撑线
+
+        if(Math3DHelper::dotProduct(hfeCrossDown,hfeDir) <= 1e-4 || !oppositFace.is_valid())//hfeSeed的面片位于该半边下方，或者 hfeSeed 是边界边，对于边界边直接避开，不作为支撑线
         {
             return false;
         }
+        float seedOppositeArea = mesh.calc_face_area(oppositFace);
+        if(seedOppositeArea < 1e-2) //有的面片是异常面片，没有面积，三点几乎共线的面片
+            return false;
         OpenMesh::Vec3d oppositFaceNormal = mesh.calc_face_normal(oppositFace);
 
         OpenMesh::Vec3d oppositHfeCrossDown = Math3DHelper::crossProduct(oppositFaceNormal,OpenMesh::Vec3d(0,0,-1));
-        if(Math3DHelper::dotProduct(oppositHfeCrossDown,hfeDir) > 0 )//hfeSeed的对向面片位于该半边下方
+        if(Math3DHelper::dotProduct(oppositHfeCrossDown,hfeDir) >= -1e-4 )//hfeSeed的对向面片位于该半边下方
         {
            return false;
         }
@@ -1322,11 +1334,70 @@ bool TreeSupportLib::findSupportLine(MyMesh& mesh,std::set<OpenMesh::FaceHandle>
         {
             return false;
         }
+        OpenMesh::Vec3d hfeCrossOpposite = Math3DHelper::crossProduct(hfeSeedFaceNormal,oppositFaceNormal);
+        if(Math3DHelper::dotProduct(hfeCrossOpposite,hfeDir) < 0 )//两张纸片挨着，两个面片的正向在内侧，相对着，这种情况舍弃，需要两个正向背对着的面片
+        {
+            return false;
+        }
+
+        if(Math3DHelper::dotProduct(hfeSeedFaceNormal,oppositFaceNormal) > std::cos(Math3DHelper::angleToRadian(10)) ) //5 两个面夹角太小，接近平整展开的形态
+        {
+            return false;
+        }
+        if(Math3DHelper::dotProduct(hfeSeedFaceNormal,oppositFaceNormal) < std::cos(Math3DHelper::angleToRadian(172)) ) //两个近乎竖直的面片挨着，太薄了，这种情况直接认定为异常情况，即便加支撑也没法添加到这么薄的区域。
+        {
+            return false;
+        }
+
+
          OpenMesh::Vec3d planeDir = Math3DHelper::crossProduct(Math3DHelper::crossProduct(hfeDir,OpenMesh::Vec3d(0,0,-1)) , hfeDir);
          planeDir = planeDir.normalize();
          if( std::abs(Math3DHelper::dotProduct(planeDir,hfeSeedFaceNormal) ) > std::cos( Math3DHelper::angleToRadian( TreeSupportConfigIns::treeSupportConfig._supportFaceBesidelineSlantingAngle)) || std::abs(Math3DHelper::dotProduct(planeDir,oppositFaceNormal) ) > std::cos( Math3DHelper::angleToRadian(TreeSupportConfigIns::treeSupportConfig._supportFaceBesidelineSlantingAngle))  ) //局部最低线两侧面片必须与顺着中间边的平面有一定的张角，否则认为不构成最低线
          {
              return false;
+         }
+
+         //有一个面片是接近水平的
+         if(
+              Math3DHelper::dotProduct(oppositFaceNormal,OpenMesh::Vec3d(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(10))
+             )
+         {
+             return false;
+         }
+         if(
+              ( Math3DHelper::dotProduct(hfeSeedFaceNormal,OpenMesh::Vec3d(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(10)) ))
+         {
+             return false;
+         }
+/*
+         if(( Math3DHelper::dotProduct(hfeSeedFaceNormal,OpenMesh::Vec3d(0,0,-1)) < std::cos(Math3DHelper::angleToRadian(85)) )
+             && Math3DHelper::dotProduct(oppositFaceNormal,OpenMesh::Vec3d(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(5))
+            )
+         {
+             return false;
+         }
+         if(Math3DHelper::dotProduct(oppositFaceNormal,OpenMesh::Vec3d(0,0,-1)) < std::cos(Math3DHelper::angleToRadian(85))
+             && ( Math3DHelper::dotProduct(hfeSeedFaceNormal,OpenMesh::Vec3d(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(5)) ))
+         {
+              return false;
+         }
+*/
+
+         if(std::abs( hfeSeedFaceNormal[2]-(1)) < 1e-2)
+         {
+             hfeSeedFaceNormal = hfeSeedFaceNormal;
+         }
+         if(std::abs( hfeSeedFaceNormal[2]-(-1)) < 1e-2)
+         {
+             hfeSeedFaceNormal = hfeSeedFaceNormal;
+         }
+         if(std::abs( oppositFaceNormal[2]-(1)) < 1e-2)
+         {
+             oppositFaceNormal = oppositFaceNormal;
+         }
+         if(std::abs( oppositFaceNormal[2]-(-1)) < 1e-2)
+         {
+             oppositFaceNormal = oppositFaceNormal;
          }
         return true;
     };
@@ -1370,6 +1441,10 @@ bool TreeSupportLib::findSupportLine(MyMesh& mesh,std::set<OpenMesh::FaceHandle>
             setVisit(hfeSeed);
             continue;
         }
+        else
+        {
+            isSupportLowestLine(hfeSeed);
+        }
         //这条种子边两侧是 （UP_FACE_INDEX,MAX_DEGREE_DOWN_INDEX） 或者  （ MAX_DEGREE_DOWN_INDEX,MAX_DEGREE_DOWN_INDEX ）
          std::set<OpenMesh::HalfedgeHandle> childSeedSet;
          childSeedSet.insert(hfeSeed);
@@ -1389,7 +1464,10 @@ bool TreeSupportLib::findSupportLine(MyMesh& mesh,std::set<OpenMesh::FaceHandle>
                 if(mesh.status(hfTemp).selected())//不去重复探测
                     continue;
                 if(isSupportLowestLine(hfTemp))
+                {
+                    isSupportLowestLine(hfTemp);
                     childSeedSet.insert(hfTemp); //这是要探测的种子的其他方向
+                }
                 else
                 {
                     setVisit(hfTemp);
@@ -1416,6 +1494,7 @@ bool TreeSupportLib::findSupportLine(MyMesh& mesh,std::set<OpenMesh::FaceHandle>
                    }
                    if(isSupportLowestLine(hfTemp))
                    {
+                       isSupportLowestLine(hfTemp);
                         if(cnt==0)
                         {
                             nextHf = hfTemp; //下一次的探测
@@ -1462,7 +1541,7 @@ bool TreeSupportLib::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHandle>&
     std::set<OpenMesh::FaceHandle> allLowstFaceSet;
     OpenMesh::Vec3d fn;
     OpenMesh::Vec3d verticalN(0,0,-1);
-    float angleCosValue = std::cos(Math3DHelper::angleToRadian(2));
+    float angleCosValue = std::cos(Math3DHelper::angleToRadian( TreeSupportConfigIns::treeSupportConfig._lowestFaceAngle ));
     for(auto& faceTemp:allSupportFaceSet)
     {
         OpenMesh::Vec3d fn = mesh.calc_face_normal(faceTemp);
@@ -1684,7 +1763,7 @@ bool TreeSupportLib::checkConeCollision(OpenMesh::Vec3d centerp1, float r1,OpenM
        }
        else if(connectType==TreeSupportConfigMy::ROLATION_PERPENDICULAR_45)
        {
-           firstInsectError = std::tan(Math3DHelper::angleToRadian(linkSearchAngle))*(r1+increaseR) *2;
+           firstInsectError = std::tan(Math3DHelper::angleToRadian(linkSearchAngle))*(r1+increaseR) *2; //从模型内部射出的射线距离第一个交点的距离容忍误差，在误差范围内则继续前进与模型碰撞检测
        }
     }
     std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
@@ -2512,7 +2591,7 @@ bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& 
         upLinkUpP = supportTip.point;
         linkDir = upLinkDowmP - upLinkUpP;
         linkDir = linkDir.normalized();
-        connectType = TreeSupportConfigMy::VERTICAL;
+        connectType = TreeSupportConfigMy::PERPENDICULAR;
        if(upLinkDowmP[2] < 0 || upLinkDowmP[2] < trunckUpCircleR*2) //退化成垂直向下的柱子，关节位置会放置球体，球体半径通常要求等于 trunckUpCircleR
        {
            //add code

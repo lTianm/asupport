@@ -170,6 +170,7 @@ public:
 
     static bool triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,QMatrix4x4& mat,MyMesh& mesh,std::map<int,int>& triIndexToFaceIDMap,std::map<int,int>& faceIDToTriIndexMap);
     static bool GeomTriangleToGeomTrianglesPtr(QList<GeomTriangle> &originModel,std::vector<float>& vertVec,std::vector<int>& faceVec);
+    static bool GeomTrianglesPtrToGeomTriangle(const AnycubicSupport::GeomTrianglesPtr& meshTri,QMatrix4x4& mat,QList<GeomTriangle> &originModel);
 
 private:
     static std::pair<int,int> getEdgeVertIdPair(int firstVertId,int secondVertId);

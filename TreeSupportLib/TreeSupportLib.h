@@ -48,6 +48,41 @@ public:
 
 };
 
+typedef struct _DrawTreePara
+{
+
+    int port ;
+    float supportStickUpCircleR ;
+    float supportStickDownCircleR ;
+    float upEmbedWidthInDepth ; //上方嵌入体的顶部的宽度
+    float upEmbedDistanceInPart ; //上方嵌入体的顶部的插入深度
+    float upLinkLength ; //绘制中使用支撑点到uplink的底部点的距离即可
+    float downEmbedWidthInDepth ;
+    float downEmbedDistanceInPart ;
+
+    //float supportUpLinkUpCircleR = 0.5*(upLinkLength*upEmbedWidthInDepth + upEmbedDistanceInPart*supportStickUpCircleR)/(upLinkLength+upEmbedDistanceInPart)  ; //这个量需要计算得到,使得link 和 embed在衔接处可以保持光滑衔接
+    float supportUpLinkUpCircleR ;
+    float supportUpLinkUpCircleRFromSet ;
+    float supportUpLinkDownCircleR  ; //此处数值衔接stick 的上方宽度，需要修改
+    float supportDownLinkUpCircleR ; // supportDownLinkUpCircleR 是实际空间位置中的 下方link的上方
+    float supportDownLinkLen ;
+
+    float supportDownLinkDownCircleR  ;
+    float supportDownLinkDownCircleRFromSet ;
+    float trunckUpCircleR ;
+    float trunckDowmCircleR ;
+    float treeDowmBaseCircleR ;
+    float bottomBaseSlotAngle ;
+    float bottomBaseHeight ;
+    float bottomBaseUpR ;
+
+    bool  isUpLinkBallContact ;
+    bool  isDownLinkBallContact ;
+
+    float upEmbedBallDiameter ;
+    float downEmbedBallDiameter ;
+}DrawTreePara;
+
 class SupportTip
 {
 public:
@@ -350,7 +385,8 @@ public:
 
     void boundary2DInterpolation(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<QVector2D>>& contoursOut);
 
-    bool drawTree(TreeMy* tree,TreeEntity& supportTreeTriOut);
+    bool calDrawtreePara(TreeMy* tree,DrawTreePara& para);
+    bool drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut);
     bool writeTreeEntityList(TreeEntityList& treeEntityList,std::string path);
 
 
@@ -374,8 +410,11 @@ private:
     float getAntiCollisionR(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,float antiCollision);
     bool checkConeCollision(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel);
     bool checkConeCollision(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port);
+    bool checkConeDoubleCollision(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port);
+
     bool checkSegmentCollision(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float r, bool& isSomeSegInModel);
-    bool checkSegmentCollision(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg, bool& isSomeSegInModel);
+    bool checkSegmentCollision(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg, OpenMesh::Vec3d& intersect_pt,bool& isSomeSegInModel);
+    bool checkVerticalTrunckCollision(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para);
 
 
     bool checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir);

@@ -561,6 +561,31 @@ bool Math3DHelper::getRoundLine(OpenMesh::Vec3d centerP1,float circleR1,OpenMesh
     }
     return true;
 }
+bool Math3DHelper::getRoundAndCrossLine(OpenMesh::Vec3d centerP1,float circleR1,OpenMesh::Vec3d centerP2,float circleR2,OpenMesh::Vec3d dir,int port,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& roundLineVec,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& crossLineVec)
+{
+    std::vector<OpenMesh::Vec3d> roundPointVec1;
+    getRoundPointVec(centerP1,dir,circleR1,port, roundPointVec1);
+    std::vector<OpenMesh::Vec3d> roundPointVec2;
+    getRoundPointVec(centerP2,dir,circleR2,port, roundPointVec2);
+    for(int i=0;i<roundPointVec1.size();i++)
+    {
+        roundLineVec.emplace_back(roundPointVec1[i],roundPointVec2[i]);
+    }
+    int size =  roundPointVec1.size();
+    int midIndex = size/2;
+    for(int i=0;i<roundPointVec1.size();i++)
+    {
+        //crossLineVec.emplace_back(roundPointVec1[i],roundPointVec2[(i+midIndex)%size]);
+        roundLineVec.emplace_back(roundPointVec1[i],roundPointVec2[(i+midIndex)%size]);
+    }
+    int mid2Index = size/4;
+    for(int i=0;i<roundPointVec1.size();i++)
+    {
+        //crossLineVec.emplace_back(roundPointVec1[i],roundPointVec2[(i+mid2Index)%size]);
+        roundLineVec.emplace_back(roundPointVec1[i],roundPointVec2[(i+mid2Index)%size]);
+    }
+    return true;
+}
 
 bool Math3DHelper::IsPointInTriangle(OpenMesh::Vec3d& p, OpenMesh::Vec3d& a,OpenMesh::Vec3d& b,OpenMesh::Vec3d& c)
 {

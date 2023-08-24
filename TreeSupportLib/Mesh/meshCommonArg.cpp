@@ -389,12 +389,41 @@ bool MeshCommonArg::GeomTriangleToGeomTrianglesPtr(QList<GeomTriangle> &originMo
     }
     return true;
 }
+bool MeshCommonArg::GeomTrianglesPtrToGeomTriangle(const AnycubicSupport::GeomTrianglesPtr& meshTri,QMatrix4x4& mat,QList<GeomTriangle> &originModel)
+{
+    std::vector<QVector3D> vhVec;
+    for(int vertIndexTemp=0;vertIndexTemp<meshTri.vertsCount;vertIndexTemp++)
+    {
+        QVector4D q(meshTri.vertsPtr[vertIndexTemp*3+0], meshTri.vertsPtr[vertIndexTemp*3+1], meshTri.vertsPtr[vertIndexTemp*3+2],0);
+        q = mat*q;
+        QVector3D p(q[0], q[1],q[2]);
+        vhVec.push_back(p);
+
+    }
+    int vertIndex = -1;
+    for (int faceCnt=0;faceCnt<meshTri.faceCount;faceCnt++) // part_supportsVec 转成 part_supportsMesh
+    {
+        std::vector<QVector3D> vhs;
+        for (int i = 0; i < 3; ++i)
+        {
+             vertIndex = meshTri.facesPtr[faceCnt*3+i];
+             vhs.push_back(vhVec[vertIndex]);
+        }
+        GeomTriangle geo;
+        geo.vertex[0] = vhs[0];
+        geo.vertex[1] = vhs[1];
+        geo.vertex[2] = vhs[2];
+        originModel.push_back(std::move(geo));
+       // originModel.push_back((geo));
+    }
+    return true;
+}
 bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,QMatrix4x4& mat,MyMesh& mesh,std::map<int,int>& triIndexToFaceIDMap,std::map<int,int>& faceIDToTriIndexMap)
 {
     std::vector<OpenMesh::VertexHandle> vhVec;
     for(int vertIndexTemp=0;vertIndexTemp<meshTri.vertsCount;vertIndexTemp++)
     {
-        QVector3D q(meshTri.vertsPtr[vertIndexTemp*3+0], meshTri.vertsPtr[vertIndexTemp*3+1], meshTri.vertsPtr[vertIndexTemp*3+2]);
+        QVector4D q(meshTri.vertsPtr[vertIndexTemp*3+0], meshTri.vertsPtr[vertIndexTemp*3+1], meshTri.vertsPtr[vertIndexTemp*3+2],0);
         q = mat*q;
         OpenMesh::Vec3d p(q[0], q[1],q[2]);
         OpenMesh::VertexHandle v = mesh.add_vertex(p);

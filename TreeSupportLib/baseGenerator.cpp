@@ -284,6 +284,7 @@ Polygon outerPolgon(Polygon& outerPolygon, float offset) {
         QVector3D innerPoint = outerPolygon[i] - offset * (vec1 / vec1.length() + vec2 / vec2.length());
         innerPolygon.push_back(innerPoint);
     }
+    return innerPolygon;
 }
 
 bool inPolygon(const Polygon& polygon, const QVector3D& point){
@@ -338,13 +339,10 @@ vector<QVector3D> holeCenterGenerator(Polygon& polygon, vector<QVector3D>& point
 
 vector<QVector3D> holeBounding(QVector3D& center, float radius, int edgeNum){
     vector<QVector3D> bounding;
-    double angle = 2*PI/edgeNum;
-    QVector3D start = QVector3D(center.x()+radius, center.y(),0);
-    bounding.push_back(start);
-    for (int i = 1; i < edgeNum; ++i) {
-        QVector3D rotated = QVector3D(start.x()*(sin(angle*i)+cos(angle*i)), start.y()*(cos(angle*i)-sin(angle*i)),0);
+    double angle = 2 * PI / edgeNum;
+    for (int i = 0; i < edgeNum; ++i) {
+        QVector3D rotated = center + QVector3D(radius * sin(angle * i), radius * cos(angle * i), 0);
         bounding.push_back(rotated);
-        start = rotated;
     }
     return bounding;
 }

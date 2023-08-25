@@ -311,7 +311,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
                 cntsuc++;
                 DrawTreePara para;
                 calDrawtreePara(tree,para);
-                if(true || !checkVerticalTrunckCollision(mesh,tree, para))
+                if(!checkVerticalTrunckCollision(mesh,tree, para))
                 {
                     drawTree(tree,para,supportTreeTri);
                     drawTreeLine(tree, treeLinePoint);
@@ -563,6 +563,24 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
         lowestVertCnt++;
 
     }
+    //test
+    std::vector<QVector3D> pointVec;
+    std::vector<QVector3D> lowestPointVec;
+    for(auto& supportTipVec:vertAroundTipVec)
+    {
+        for(auto& supportTip:supportTipVec.second)
+            pointVec.emplace_back(supportTip.point[0],supportTip.point[1],supportTip.point[2]);
+    }
+    for(auto& vertTemp:lowestVertV)
+    {
+        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        lowestPointVec.emplace_back(point[0],point[1],point[2]);
+    }
+    MeshCommonArg::writePoints( lowestPointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert.obj");
+    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVertTipPoint.obj");
+    ///////test end
+
+
     int lowestLineCnt = 0;
     std::vector<std::pair<int,std::vector<SupportTip>>> lowestLinesAroundTipVec;
     std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> lowestLinesToRangeFaceMap;
@@ -589,6 +607,18 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
         MeshCommonArg::writeOutFaceSet(mesh,lineRangeFaceSet,path.toStdString());
         lowestLineCnt++;
     }
+
+    //test
+    std::vector<QVector3D> lowestLineTipVec;
+    for(auto& lowestLinesAroundTip:lowestLinesAroundTipVec)
+    {
+        for(auto& supportTip:lowestLinesAroundTip.second)
+            lowestLineTipVec.emplace_back(supportTip.point[0],supportTip.point[1],supportTip.point[2]);
+    }
+    MeshCommonArg::writePoints( lowestLineTipVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestLineTipVec.obj");
+    ///////test end
+
+
     std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<SupportTip>>> lowestFaceAreaTipVec;
     //for(auto& lowestFaceAreaTemp: supportLowestFaceVV)
     auto supportLowestFaceVVItr = supportLowestFaceVV.begin();
@@ -853,6 +883,9 @@ bool TreeSupportLib::samplingSupportFaceAreasTips(MyMesh& mesh, std::set<std::ve
         //   SupportTipComparator::updateDistance(400);
 
 
+         //方便调试，暂时不做随机处理
+         //unsigned seed = std::chrono::system_clock::now ().time_since_epoch ().count ();
+         //std::shuffle(faceSamplingPointV.begin(), faceSamplingPointV.end(), std::default_random_engine (seed));
             SupportTipComparator::updateDistance(anchorDistance);
          std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet;
          for(const auto& pTemp:faceSamplingPointV) //采用的是与set中元素逐个比较的方法，136528个点做比较，真正插入oneAreaTip的点是200个样子，速度还行，调试状态0.8秒完成，考虑是否有必要用点云去重方法，这个方法的弊端是支撑点间距要足够大，否则要过滤及插入oneAreaTip的点会很多，效率就会明显慢下来
@@ -922,10 +955,12 @@ bool TreeSupportLib::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexHandle 
     float lowestAnchorDistance = curConfig.supportParaBar.lowestAnchorDistance;
     //std::set<OpenMesh::FaceHandle> faceInBallVecOut;
     OpenMesh::Vec3d centerVertP = mesh.point(centerVert);
-    MeshCommonArg::getBallRegionFacesByVertHandle(mesh,centerVert,reinforceBallR, faceInBallVecOut);
+    MeshCommonArg::getBallRegionFacesByVertHandle(mesh,centerVert,reinforceBallR, faceInBallVecOut); //有一种情况，球体半径范围内内环朝下，中环朝上，外环再朝下，这样外环也会被搜索出来加支撑，这种情况认为是合理的。
     std::vector<SupportTip> faceSamplingPointV;
     for(auto& faceTemp:faceInBallVecOut)
     {
+        if(mesh.texture_index(faceTemp) == UP_FACE_INDEX)
+            continue;
         samplingOneFaceTips(mesh,faceTemp, faceSamplingPointV);
     }
 
@@ -980,8 +1015,8 @@ bool TreeSupportLib::samplingLowestLineTips(MyMesh& mesh,std::set<std::vector<Op
         for(auto& hfe:line)
         {
             std::set<OpenMesh::FaceHandle> faceInCylinderVec;
-            MeshCommonArg::getCylinderRegionFacesByHalfedgFilterUpFace(mesh, hfe,reinforceBallR,faceInCylinderVec);
-            //MeshCommonArg::getCylinderRegionFacesByHalfedg(mesh, hfe,reinforceBallR,faceInCylinderVec); //这个函数不过滤边周围的朝上的面片，这样方便检查最低线是否查找正确，不正确的区域导入程序运行即可跟踪调试。
+            //MeshCommonArg::getCylinderRegionFacesByHalfedgFilterUpFace(mesh, hfe,reinforceBallR,faceInCylinderVec);
+            MeshCommonArg::getCylinderRegionFacesByHalfedg(mesh, hfe,reinforceBallR,faceInCylinderVec); //这个函数不过滤边周围的朝上的面片，这样方便检查最低线是否查找正确，不正确的区域导入程序运行即可跟踪调试。
             lineRangeFaceVOut.emplace_back(hfe,faceInCylinderVec);
         }
     }
@@ -997,6 +1032,8 @@ bool TreeSupportLib::samplingLowestLineTips(MyMesh& mesh,std::set<std::vector<Op
         OpenMesh::Vec3d pCross;
         for(auto& faceTemp:aroundFaceSetP.second)
         {
+            if(mesh.texture_index(faceTemp) == UP_FACE_INDEX)
+               continue;
             samplingOneFaceTips(mesh,faceTemp, faceSamplingPointV);
             for(auto& supportPTemp:faceSamplingPointV)
             {
@@ -2136,6 +2173,18 @@ bool TreeSupportLib::checkVerticalTrunckCollision(MyMesh& mesh,TreeMy*& tree,Dra
                return true;
             }
         }
+        roundLineVec.clear();
+        crossLineVec.clear();
+        OpenMesh::Vec3d downLinkDir = tree->bottomPointVec[0]->point - tree->jointPointVec[0]->point;
+        downLinkDir = downLinkDir.normalize();
+        OpenMesh::Vec3d bottomPointTemp = tree->bottomPointVec[0]->point - 1e-3*downLinkDir;
+
+        std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg = {tree->jointPointVec[0]->point,bottomPointTemp};
+        isHitTemp = checkSegmentCollision(seg, intersect_pt,isSomeSegInModelTemp);
+        if(isHitTemp)
+        {
+            return true;
+        }
     }
     return false;
 }
@@ -3167,7 +3216,7 @@ bool TreeSupportLib::calDrawtreePara(TreeMy* tree,DrawTreePara& para)
 
 
     }
-
+//后面需要删除这段代码
     para.trunckLen = trunckLen;
     para.minLen = minLen;
     para.stickMinLen = stickMinLen ;

@@ -81,6 +81,13 @@ typedef struct _DrawTreePara
 
     float upEmbedBallDiameter ;
     float downEmbedBallDiameter ;
+//后面需要删除以下字段
+    float trunckLen;
+    float minLen;
+    float stickMinLen ;
+    float stickLenTemp;
+    float botMinLen ;
+    float botLenTemp ;
 }DrawTreePara;
 
 class SupportTip

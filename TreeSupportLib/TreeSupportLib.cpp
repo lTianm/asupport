@@ -3099,11 +3099,18 @@ bool TreeSupportLib::calDrawtreePara(TreeMy* tree,DrawTreePara& para)
     para.upEmbedBallDiameter = curConfig.supportParaBar.structure.connect.top.ballDiameter;
     para.downEmbedBallDiameter = curConfig.supportParaBar.structure.connect.bottom.ballDiameter;
 
+    float trunckLen;
+    float minLen;
+    float stickMinLen = std::numeric_limits<float>::max();
+    float stickLenTemp = 0.f;
+    float botMinLen = std::numeric_limits<float>::max();
+    float botLenTemp = 0.f;
+
     //退化型支撑的自适应参数修改
     if(tree->treeAttr == RETROGRADE  )//暂时只考虑柱状支撑，多层树状先不考虑,且默认 tree->jointPointVec中只有一个关节点, 底座位置是垂直方向放置trunck,衔接处不用添加圆球
     { //退化支撑的配置自适应修改
-        float stickMinLen = std::numeric_limits<float>::max();
-        float stickLenTemp = 0.f;
+         stickMinLen = std::numeric_limits<float>::max();
+         stickLenTemp = 0.f;
         for(const auto& linkNodeTemp:tree->stickNode->childNodeList) //最短的树枝 长度
         {
             stickLenTemp = Math3DHelper::distance(linkNodeTemp->point,tree->stickNode->point);
@@ -3112,8 +3119,7 @@ bool TreeSupportLib::calDrawtreePara(TreeMy* tree,DrawTreePara& para)
                 stickMinLen = stickLenTemp;
             }
         }
-        float botMinLen = std::numeric_limits<float>::max();
-        float botLenTemp = 0.f;
+
         if(!tree->isGroundTree)
         {
             for(const auto& botNodeTemp:tree->bottomPointVec) //最短的底座长度
@@ -3126,8 +3132,8 @@ bool TreeSupportLib::calDrawtreePara(TreeMy* tree,DrawTreePara& para)
             }
         }
 
-        float trunckLen = Math3DHelper::distance(tree->stickNode->point,tree->jointPointVec[0]->point);
-        float minLen = std::min( std::min(stickMinLen,trunckLen), std::min(para.trunckDowmCircleR,para.trunckUpCircleR) );
+         trunckLen = Math3DHelper::distance(tree->stickNode->point,tree->jointPointVec[0]->point);
+         minLen = std::min( std::min(stickMinLen,trunckLen), std::min(para.trunckDowmCircleR,para.trunckUpCircleR) );
         if(!tree->isGroundTree)
         {
             minLen = std::min(minLen,botMinLen); //下接触的长度
@@ -3161,11 +3167,20 @@ bool TreeSupportLib::calDrawtreePara(TreeMy* tree,DrawTreePara& para)
 
 
     }
+
+    para.trunckLen = trunckLen;
+    para.minLen = minLen;
+    para.stickMinLen = stickMinLen ;
+    para.stickLenTemp = stickLenTemp;
+    para.botMinLen = botMinLen ;
+    para.botLenTemp = botLenTemp ;
     return true;
 }
 bool TreeSupportLib::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut)
 {
+
     const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
+
     int &port = para.port;
     float& supportStickUpCircleR = para.supportStickUpCircleR;
     float &supportStickDownCircleR = para.supportStickDownCircleR;
@@ -3197,6 +3212,44 @@ bool TreeSupportLib::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity& suppor
 
     float &upEmbedBallDiameter = para.upEmbedBallDiameter ;
     float &downEmbedBallDiameter = para.downEmbedBallDiameter ;
+
+
+    /*
+    //////////////////////////////// 老的写法对比
+    int port = curConfig.supportParaBar.structure.bar.polygonEdgeNumber;
+    float supportStickUpCircleR = curConfig.supportParaBar.structure.bar.brunch.topWidth /2;
+    float supportStickDownCircleR = curConfig.supportParaBar.structure.bar.brunch.botWidth /2;
+    float upEmbedWidthInDepth = curConfig.supportParaBar.structure.connect.top.topWidth; //上方嵌入体的顶部的宽度
+    float upEmbedDistanceInPart = curConfig.supportParaBar.structure.connect.top.distanceInPart; //上方嵌入体的顶部的插入深度
+    float upLinkLength = curConfig.supportParaBar.structure.connect.top.length; //绘制中使用支撑点到uplink的底部点的距离即可
+    float downEmbedWidthInDepth = curConfig.supportParaBar.structure.connect.bottom.topWidth;
+    float downEmbedDistanceInPart = curConfig.supportParaBar.structure.connect.bottom.distanceInPart;
+
+    //float supportUpLinkUpCircleR = 0.5*(upLinkLength*upEmbedWidthInDepth + upEmbedDistanceInPart*supportStickUpCircleR)/(upLinkLength+upEmbedDistanceInPart)  ; //这个量需要计算得到,使得link 和 embed在衔接处可以保持光滑衔接
+    float supportUpLinkUpCircleR = TreeSupportConfigIns::treeSupportConfig.supportUpLinkUpWidth /2;
+    float supportUpLinkUpCircleRFromSet = supportUpLinkUpCircleR;
+    float supportUpLinkDownCircleR  = curConfig.supportParaBar.structure.bar.brunch.topWidth/2; //此处数值衔接stick 的上方宽度，需要修改
+    float supportDownLinkUpCircleR = curConfig.supportParaBar.structure.bar.trunk.botWidth/2; // supportDownLinkUpCircleR 是实际空间位置中的 下方link的上方
+    float supportDownLinkLen = curConfig.supportParaBar.structure.connect.bottom.length;
+    if(!tree->isGroundTree)
+    {
+        supportDownLinkLen = Math3DHelper::distance(tree->bottomPointVec[0]->point,tree->jointPointVec[0]->point);
+    }
+    //float supportDownLinkDownCircleR  = 0.5*(supportDownLinkLen*downEmbedWidthInDepth + downEmbedDistanceInPart*supportDownLinkUpCircleR)/(supportDownLinkLen+downEmbedDistanceInPart)  ;
+    float supportDownLinkDownCircleR  = TreeSupportConfigIns::treeSupportConfig.supportDownLinkDownWidth /2;
+    float supportDownLinkDownCircleRFromSet = supportDownLinkDownCircleR;
+    float trunckUpCircleR = curConfig.supportParaBar.structure.bar.trunk.topWidth / 2;
+    float trunckDowmCircleR = curConfig.supportParaBar.structure.bar.trunk.botWidth / 2;
+    float treeDowmBaseCircleR = curConfig.supportParaBar.structure.connect.platform.radius;
+    float bottomBaseSlotAngle = curConfig.supportParaBar.structure.connect.platform.slotAngle;
+    float bottomBaseHeight = curConfig.supportParaBar.structure.connect.platform.height;
+    float bottomBaseUpR = treeDowmBaseCircleR - std::tan(Math3DHelper::angleToRadian(bottomBaseSlotAngle))*bottomBaseHeight;
+
+    bool  isUpLinkBallContact = curConfig.supportParaBar.structure.connect.top.ballContact;
+    bool  isDownLinkBallContact = curConfig.supportParaBar.structure.connect.bottom.ballContact;
+
+    float upEmbedBallDiameter = curConfig.supportParaBar.structure.connect.top.ballDiameter;
+    float downEmbedBallDiameter = curConfig.supportParaBar.structure.connect.bottom.ballDiameter;
 
     //退化型支撑的自适应参数修改
     if(tree->treeAttr == RETROGRADE  )//暂时只考虑柱状支撑，多层树状先不考虑,且默认 tree->jointPointVec中只有一个关节点, 底座位置是垂直方向放置trunck,衔接处不用添加圆球
@@ -3251,16 +3304,124 @@ bool TreeSupportLib::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity& suppor
         supportDownLinkUpCircleR = supportUpLinkDownCircleR;  //暂时沿用上方link的宽度，后期需要自适应计算
         supportDownLinkDownCircleR = supportUpLinkUpCircleR;
 
-       float upEmbedBallDiameterScale =  (supportUpLinkUpCircleR/supportUpLinkUpCircleRFromSet)* upEmbedBallDiameter;
+        float upEmbedBallDiameterScale =  (supportUpLinkUpCircleR/supportUpLinkUpCircleRFromSet)* upEmbedBallDiameter;
 
-       float downEmbedBallDiameterScale = (supportDownLinkDownCircleR/supportDownLinkDownCircleRFromSet)* downEmbedBallDiameter;
+        float downEmbedBallDiameterScale = (supportDownLinkDownCircleR/supportDownLinkDownCircleRFromSet)* downEmbedBallDiameter;
 
-       upEmbedBallDiameter =  std::min( trunckDowmCircleR,upEmbedBallDiameterScale );
-       downEmbedBallDiameter = std::min( trunckDowmCircleR,downEmbedBallDiameterScale) ;
+        upEmbedBallDiameter =  std::min( trunckDowmCircleR,upEmbedBallDiameterScale );
+        downEmbedBallDiameter = std::min( trunckDowmCircleR,downEmbedBallDiameterScale) ;
 
 
     }
 
+////////////////////////////////////////////////////
+*/
+
+/*  //对照着检查
+    //const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
+    int port1 = curConfig.supportParaBar.structure.bar.polygonEdgeNumber;
+    float supportStickUpCircleR1 = curConfig.supportParaBar.structure.bar.brunch.topWidth /2;
+    float supportStickDownCircleR1 = curConfig.supportParaBar.structure.bar.brunch.botWidth /2;
+    float upEmbedWidthInDepth1 = curConfig.supportParaBar.structure.connect.top.topWidth; //上方嵌入体的顶部的宽度
+    float upEmbedDistanceInPart1 = curConfig.supportParaBar.structure.connect.top.distanceInPart; //上方嵌入体的顶部的插入深度
+    float upLinkLength1 = curConfig.supportParaBar.structure.connect.top.length; //绘制中使用支撑点到uplink的底部点的距离即可
+    float downEmbedWidthInDepth1 = curConfig.supportParaBar.structure.connect.bottom.topWidth;
+    float downEmbedDistanceInPart1 = curConfig.supportParaBar.structure.connect.bottom.distanceInPart;
+
+    //float supportUpLinkUpCircleR = 0.5*(upLinkLength*upEmbedWidthInDepth + upEmbedDistanceInPart*supportStickUpCircleR)/(upLinkLength+upEmbedDistanceInPart)  ; //这个量需要计算得到,使得link 和 embed在衔接处可以保持光滑衔接
+    float supportUpLinkUpCircleR1 = TreeSupportConfigIns::treeSupportConfig.supportUpLinkUpWidth /2;
+    float supportUpLinkUpCircleRFromSet1 = supportUpLinkUpCircleR1;
+    float supportUpLinkDownCircleR1  = curConfig.supportParaBar.structure.bar.brunch.topWidth/2; //此处数值衔接stick 的上方宽度，需要修改
+    float supportDownLinkUpCircleR1 = curConfig.supportParaBar.structure.bar.trunk.botWidth/2; // supportDownLinkUpCircleR 是实际空间位置中的 下方link的上方
+    float supportDownLinkLen1 = curConfig.supportParaBar.structure.connect.bottom.length;
+    if(!tree->isGroundTree)
+    {
+        supportDownLinkLen1 = Math3DHelper::distance(tree->bottomPointVec[0]->point,tree->jointPointVec[0]->point);
+    }
+    //float supportDownLinkDownCircleR  = 0.5*(supportDownLinkLen*downEmbedWidthInDepth + downEmbedDistanceInPart*supportDownLinkUpCircleR)/(supportDownLinkLen+downEmbedDistanceInPart)  ;
+    float supportDownLinkDownCircleR1  = TreeSupportConfigIns::treeSupportConfig.supportDownLinkDownWidth /2;
+    float supportDownLinkDownCircleRFromSet1 = supportDownLinkDownCircleR1;
+    float trunckUpCircleR1 = curConfig.supportParaBar.structure.bar.trunk.topWidth / 2;
+    float trunckDowmCircleR1 = curConfig.supportParaBar.structure.bar.trunk.botWidth / 2;
+    float treeDowmBaseCircleR1 = curConfig.supportParaBar.structure.connect.platform.radius;
+    float bottomBaseSlotAngle1 = curConfig.supportParaBar.structure.connect.platform.slotAngle;
+    float bottomBaseHeight1 = curConfig.supportParaBar.structure.connect.platform.height;
+    float bottomBaseUpR1 = treeDowmBaseCircleR1 - std::tan(Math3DHelper::angleToRadian(bottomBaseSlotAngle1))*bottomBaseHeight1;
+
+    bool  isUpLinkBallContact1 = curConfig.supportParaBar.structure.connect.top.ballContact;
+    bool  isDownLinkBallContact1 = curConfig.supportParaBar.structure.connect.bottom.ballContact;
+
+    float upEmbedBallDiameter1 = curConfig.supportParaBar.structure.connect.top.ballDiameter;
+    float downEmbedBallDiameter1 = curConfig.supportParaBar.structure.connect.bottom.ballDiameter;
+
+    //退化型支撑的自适应参数修改
+    float botMinLen1 = std::numeric_limits<float>::max();
+    float botLenTemp1 = 0.f;
+    float trunckLen1;
+    float minLen1;
+    float stickMinLen1 = std::numeric_limits<float>::max();
+    float stickLenTemp1 = 0.f;
+    if(tree->treeAttr == RETROGRADE  )//暂时只考虑柱状支撑，多层树状先不考虑,且默认 tree->jointPointVec中只有一个关节点, 底座位置是垂直方向放置trunck,衔接处不用添加圆球
+    { //退化支撑的配置自适应修改
+
+        for(const auto& linkNodeTemp:tree->stickNode->childNodeList) //最短的树枝 长度
+        {
+            stickLenTemp1 = Math3DHelper::distance(linkNodeTemp->point,tree->stickNode->point);
+            if(stickLenTemp1 < stickMinLen1)
+            {
+                stickMinLen1 = stickLenTemp1;
+            }
+        }
+       // float botMinLen1 = std::numeric_limits<float>::max();
+       // float botLenTemp1 = 0.f;
+        if(!tree->isGroundTree)
+        {
+            for(const auto& botNodeTemp:tree->bottomPointVec) //最短的底座长度
+            {
+                botLenTemp1 = Math3DHelper::distance(botNodeTemp->point,tree->jointPointVec[0]->point);
+                if(botLenTemp1 < botMinLen1)
+                {
+                    botMinLen1 = botLenTemp1;
+                }
+            }
+        }
+
+        trunckLen1 = Math3DHelper::distance(tree->stickNode->point,tree->jointPointVec[0]->point);
+        minLen1 = std::min( std::min(stickMinLen1,trunckLen1), std::min(trunckDowmCircleR1,trunckUpCircleR1) );
+        if(!tree->isGroundTree)
+        {
+            minLen1 = std::min(minLen1,botMinLen1); //下接触的长度
+        }
+        trunckDowmCircleR1 = minLen1/3; //这样衔接位置可以绘制 minLen/2 半径的球体衔接
+        treeDowmBaseCircleR1 = trunckDowmCircleR1;
+        bottomBaseUpR1 = treeDowmBaseCircleR1;
+        trunckUpCircleR1 = trunckDowmCircleR1;
+        supportStickDownCircleR1 = 1.0*trunckUpCircleR1;
+        supportStickUpCircleR1 = 0.7*trunckUpCircleR1;
+        supportUpLinkDownCircleR1 = supportStickUpCircleR1;
+        //退化型的树没有树枝stick，直接 trunck 链接到支撑点 leaf
+        float upLinkLengthReal = Math3DHelper::distance(tree->stickNode->point,tree->stickNode->childNodeList[0]->point);//计算自适应link 的长度。
+        float upEmbedDistanceInPartReal = (upLinkLengthReal/upLinkLength1)*upEmbedDistanceInPart1; //等比例缩小
+        upLinkLength1 = upLinkLengthReal;
+        upEmbedDistanceInPart1 = upEmbedDistanceInPartReal;
+
+        supportUpLinkUpCircleR1 = 0.8*supportUpLinkDownCircleR1;
+        upEmbedWidthInDepth1 = 0.6*supportUpLinkUpCircleR1;
+        downEmbedWidthInDepth1 = upEmbedWidthInDepth1;
+
+        supportDownLinkUpCircleR1 = supportUpLinkDownCircleR1;  //暂时沿用上方link的宽度，后期需要自适应计算
+        supportDownLinkDownCircleR1 = supportUpLinkUpCircleR1;
+
+        float upEmbedBallDiameterScale =  (supportUpLinkUpCircleR1/supportUpLinkUpCircleRFromSet1)* upEmbedBallDiameter1;
+
+        float downEmbedBallDiameterScale = (supportDownLinkDownCircleR1/supportDownLinkDownCircleRFromSet1)* downEmbedBallDiameter1;
+
+        upEmbedBallDiameter1 =  std::min( trunckDowmCircleR1,upEmbedBallDiameterScale );
+        downEmbedBallDiameter1 = std::min( trunckDowmCircleR1,downEmbedBallDiameterScale) ;
+
+
+    }
+*/
 
 
     supportTreeTriOut.treeId = tree->treeId;
@@ -3625,17 +3786,20 @@ bool TreeSupportLib::addTreeByHandle(QVector3D point, int faceIndex, GeomTriangl
     tip.point = OpenMesh::Vec3d{point[0],point[1],point[2]};
     tip.normnal = fn;
     TreeMy* tree;
-    createOneTree(mesh,tip,tree);
-    DrawTreePara para;
-    calDrawtreePara(tree,para);
-    if(!checkVerticalTrunckCollision(mesh,tree, para))
+    if(createOneTree(mesh,tip,tree))
     {
-        drawTree(tree,para,supportTreeTriOut);
-        TreeEntityList treeEntityList;
-        treeEntityList.push_back(supportTreeTriOut);
-        writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\addTreeByHandle.obj");
-            //createOneTree(mesh,tip,tree);
+        DrawTreePara para;
+        calDrawtreePara(tree,para);
+        if(!checkVerticalTrunckCollision(mesh,tree, para))
+        {
+            drawTree(tree,para,supportTreeTriOut);
+            TreeEntityList treeEntityList;
+            treeEntityList.push_back(supportTreeTriOut);
+            writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\addTreeByHandle.obj");
+                //createOneTree(mesh,tip,tree);
+        }
     }
+
 
 
 

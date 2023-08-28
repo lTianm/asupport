@@ -287,7 +287,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     int cnt =0;
     int cntsuc = 0;
     int cntfail = 0;
-
+    TreeEntityList treeEntityListFilter;
     for(auto& supportTip:supportTipV)
     {
         cnt++;
@@ -311,11 +311,34 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
                 cntsuc++;
                 DrawTreePara para;
                 calDrawtreePara(tree,para);
-                if(!checkVerticalTrunckCollision(mesh,tree, para))
+
+                int type = -1;
+                OpenMesh::Vec3d newBottomPt;
+                if(!checkVerticalTrunckCollision(mesh,tree, para,type,newBottomPt))
                 {
                     drawTree(tree,para,supportTreeTri);
                     drawTreeLine(tree, treeLinePoint);
                     treeEntityList.push_back(std::move(supportTreeTri));
+                }
+                else{
+
+                    if(type == 1) //落模型支撑的底部link中心线出现穿模，因为之前的最高点探测区域中有竖直墙壁，此处穿的就是竖直墙壁，修正底部点即可。
+                    {
+                        tree->bottomPointVec[0]->point = newBottomPt;
+                        tree->treeAttr = RETROGRADE;
+                        calDrawtreePara(tree,para);
+                        drawTree(tree,para,supportTreeTri);
+                        drawTreeLine(tree, treeLinePoint);
+                        treeEntityList.push_back(std::move(supportTreeTri));
+                    }
+                    else
+                    {
+                        drawTree(tree,para,supportTreeTri);
+                        drawTreeLine(tree, treeLinePoint);
+                        treeEntityListFilter.push_back(std::move(supportTreeTri));
+                    }
+
+
                 }
 
 
@@ -331,6 +354,8 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
 
 
     writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
+    writeTreeEntityList(treeEntityListFilter,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter.obj");
+
     MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
 
 
@@ -1876,10 +1901,16 @@ bool TreeSupportLib::checkConeDoubleCollision(OpenMesh::Vec3d centerp1, float r1
 }
 bool TreeSupportLib::checkSegmentCollision(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,OpenMesh::Vec3d& intersect_pt, bool& isSomeSegInModel)
 {
+    size_t intersect_id;
+    return checkSegmentCollision(seg,intersect_pt,intersect_id,  isSomeSegInModel);
+
+}
+bool TreeSupportLib::checkSegmentCollision(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,OpenMesh::Vec3d& intersect_pt,size_t& intersect_id, bool& isSomeSegInModel)
+{
     QVector3D original;
     QVector3D target;
     QVector3D dir;
-    size_t intersect_id;
+    //size_t intersect_id;
     QVector3D intersect_ptQ;
     bool isHit = false;
     bool isHitFront = true;
@@ -1895,10 +1926,10 @@ bool TreeSupportLib::checkSegmentCollision(std::pair<OpenMesh::Vec3d,OpenMesh::V
     intersect_pt = {intersect_ptQ[0],intersect_ptQ[1],intersect_ptQ[2]};
     if(isHit)
     {
-       if(!isHitFront) //这种情况基本不会发生，连续穿透两个面片的反面情况
+       if(!isHitFront)
        {
-           isSomeSegInModel = true;
-           return true;
+           //isSomeSegInModel = true;
+           //return true;
        }
        if( Math3DHelper::distance(original,intersect_ptQ) < Math3DHelper::distance(original,target) ) //发生了碰撞
            return true;
@@ -2146,9 +2177,10 @@ int TreeSupportLib::getID()
     return ms_id;
 }
 
-bool TreeSupportLib::checkVerticalTrunckCollision(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
+bool TreeSupportLib::checkVerticalTrunckCollision(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para,int& type,OpenMesh::Vec3d& newBottomPt)
 {
-    if(!tree->isGroundTree)
+
+    if(!tree->isGroundTree) //防止竖直杆周围有垂直墙壁，在之前的寻找最高点时无法与垂直墙壁相交，存在无法避障风险，此处补充碰撞检测
     {
         const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
 
@@ -2156,8 +2188,11 @@ bool TreeSupportLib::checkVerticalTrunckCollision(MyMesh& mesh,TreeMy*& tree,Dra
         std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
         std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;
         OpenMesh::Vec3d trunckUpPoint = tree->stickNode->point;
-        OpenMesh::Vec3d bottomPoint = tree->bottomPointVec[0]->point;
-        OpenMesh::Vec3d  highestBottomCenter{trunckUpPoint[0],trunckUpPoint[1],bottomPoint[2]};
+        OpenMesh::Vec3d bottomPoint = tree->bottomPointVec[0]->point;//1e-1 这个数值导致了不合理的支撑过滤，需要检查？？？？
+//存在斜坡，1e-3抬升这些微小距离后仍然会有碰撞。
+        //OpenMesh::Vec3d  highestBottomCenter{trunckUpPoint[0],trunckUpPoint[1],bottomPoint[2]+1e-3}; //1e-1 这个数值是在之前生成verticlTrunck时探测最高点写的误差，
+        // OpenMesh::Vec3d  highestBottomCenter{trunckUpPoint[0],trunckUpPoint[1],bottomPoint[2]};
+        OpenMesh::Vec3d  trunckDowmCenter{trunckUpPoint[0],trunckUpPoint[1],tree->jointPointVec[0]->point[2]};
         OpenMesh::Vec3d verticalDir(0,0,-1);
         OpenMesh::Vec3d intersect_pt;
         bool isSomeSegInModelTemp;
@@ -2165,11 +2200,13 @@ bool TreeSupportLib::checkVerticalTrunckCollision(MyMesh& mesh,TreeMy*& tree,Dra
         roundLineVec.clear();
         crossLineVec.clear();
         float collR = std::max(para.trunckDowmCircleR,para.trunckUpCircleR) + curConfig.supportParaBar.noSupportOffset;
-        Math3DHelper::getRoundAndCrossLine(tree->stickNode->point,collR,highestBottomCenter,collR,verticalDir,TreeSupportConfigIns::treeSupportConfig._stickSearchPort,roundLineVec,crossLineVec);
+        Math3DHelper::getRoundAndCrossLine(tree->stickNode->point,collR,trunckDowmCenter,collR,verticalDir,TreeSupportConfigIns::treeSupportConfig._stickSearchPort,roundLineVec,crossLineVec);
         for (auto& seg : roundLineVec) {
             isHitTemp = checkSegmentCollision(seg, intersect_pt,isSomeSegInModelTemp);
             if(isHitTemp)//因为模型有退化的情况，所以不能用默认的参数设置去做碰撞检测
             {
+               isHitTemp = checkSegmentCollision(seg, intersect_pt,isSomeSegInModelTemp);
+               type = 0;
                return true;
             }
         }
@@ -2183,9 +2220,13 @@ bool TreeSupportLib::checkVerticalTrunckCollision(MyMesh& mesh,TreeMy*& tree,Dra
         isHitTemp = checkSegmentCollision(seg, intersect_pt,isSomeSegInModelTemp);
         if(isHitTemp)
         {
+            isHitTemp = checkSegmentCollision(seg, intersect_pt,isSomeSegInModelTemp);
+            type = 1;
+            newBottomPt = intersect_pt;
             return true;
         }
     }
+
     return false;
 }
 //垂直落地，或者垂直落模型，不发生底部downlink折弯,所以trunckDownPointOut无效
@@ -2230,6 +2271,8 @@ bool TreeSupportLib::createVerticalTrunck(MyMesh& mesh,bool isFromUpLinkUp,OpenM
     downLinkMaxRolationR = std::min( downLinkMaxRolationR, biggerTrunckWidth+antiCollision );
     bool isHitTemp = false;
     OpenMesh::Vec3d intersect_pt;
+    size_t intersect_id;
+    size_t highestBotIntersectId;
     OpenMesh::Vec3d straightBottom(trunckUpPoint[0],trunckUpPoint[1],0);
     OpenMesh::Vec3d highestBottom = straightBottom;
     float highestRadius = 0.f;
@@ -2254,7 +2297,7 @@ bool TreeSupportLib::createVerticalTrunck(MyMesh& mesh,bool isFromUpLinkUp,OpenM
             //Math3DHelper::getRoundAndCrossLine(trunckUpPoint,r,highestBottomPre,r,verticalDir,TreeSupportConfigIns::treeSupportConfig._stickSearchPort,roundLineVec,crossLineVec);
             for (auto& seg : roundLineVec) {
                 //isHitTemp = checkSegmentCollision(seg,isFromUpLinkUp,TreeSupportConfigMy::VERTICAL,r, isSomeSegInModelTemp);
-                isHitTemp = checkSegmentCollision(seg, intersect_pt,isSomeSegInModelTemp);
+                isHitTemp = checkSegmentCollision(seg, intersect_pt,intersect_id,isSomeSegInModelTemp);
 
                 if (isHitTemp && intersect_pt[2] > highestBottom[2]
                     && intersect_pt[2] > highestBottomPre[2] + 0.1f) { // 0.1f 需要和原先笔直下落的落点产生一些高度差，那才有更换最高点的价值 ？？？0.1需要研究下这个参数值
@@ -2264,12 +2307,14 @@ bool TreeSupportLib::createVerticalTrunck(MyMesh& mesh,bool isFromUpLinkUp,OpenM
                        continue;
 
                    highestBottom = intersect_pt;
+                   highestBotIntersectId = intersect_id;
                    highestRadius = r;
                    isFindOtherHighest = true;
                    isFindNewHighestTemp = true;
                 }
             }
         }
+        //关闭掉不断迭代，水涨船高的方式
         if(false && isFindNewHighestTemp) //发现这种方法会导致支撑底部连接在竖直墙壁上，不美观，更好的方法是 垂直的射线方向上探测最高点，然后最后再做碰撞检测过滤掉穿模的情况，但碰撞检测不能按照默认的参数计算，因为会有退化型支撑。
         {
             if( (highestBottom[2] - highestBottomPre[2] ) > 0.5)
@@ -2309,7 +2354,22 @@ bool TreeSupportLib::createVerticalTrunck(MyMesh& mesh,bool isFromUpLinkUp,OpenM
             auto bottomJointUseDefaultLinkZ = highestBottom[2] + std::sqrt(std::pow(downLinkLen, 2.0f) - pow(highestRadius, 2.0f));
             if( bottomJointUseDefaultLinkZ >trunckBottomJointZ45 && bottomJointUseDefaultLinkZ < (trunckUpPoint[2]-0.1) )//使用默认的Downlink
             {
-                trunckBottomJointZ = bottomJointUseDefaultLinkZ;
+                OpenMesh::FaceHandle faceIntersect =  mesh.face_handle(highestBotIntersectId);
+                OpenMesh::Vec3d fn = mesh.calc_face_normal(faceIntersect);
+                OpenMesh::Vec3d trunckDownPointTemp = {trunckUpPoint[0], trunckUpPoint[1], bottomJointUseDefaultLinkZ };
+                OpenMesh::Vec3d downLinkDir = trunckDownPointTemp - highestBottom;
+                downLinkDir = downLinkDir.normalize();
+                if(Math3DHelper::dotProduct(downLinkDir,fn) < std::cos(Math3DHelper::angleToRadian(70)))
+                {
+                   //超出了 70度
+                   trunckBottomJointZ = trunckBottomJointZ45;
+                   //trunckBottomJointZ = bottomJointUseDefaultLinkZ;
+                }
+                else
+                {
+                   trunckBottomJointZ = bottomJointUseDefaultLinkZ;
+
+                }
             }
             else
             {
@@ -3839,13 +3899,28 @@ bool TreeSupportLib::addTreeByHandle(QVector3D point, int faceIndex, GeomTriangl
     {
         DrawTreePara para;
         calDrawtreePara(tree,para);
-        if(!checkVerticalTrunckCollision(mesh,tree, para))
+        int type = -1;
+        OpenMesh::Vec3d newBottomPt;
+        if(!checkVerticalTrunckCollision(mesh,tree, para,type,newBottomPt))
         {
             drawTree(tree,para,supportTreeTriOut);
             TreeEntityList treeEntityList;
             treeEntityList.push_back(supportTreeTriOut);
             writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\addTreeByHandle.obj");
                 //createOneTree(mesh,tip,tree);
+        }
+        else
+        {
+            if(type == 1)
+            {
+                tree->bottomPointVec[0]->point = newBottomPt;
+                tree->treeAttr = RETROGRADE;
+                calDrawtreePara(tree,para);
+                drawTree(tree,para,supportTreeTriOut);
+                TreeEntityList treeEntityList;
+                treeEntityList.push_back(supportTreeTriOut);
+                writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\addTreeByHandle.obj");
+            }
         }
     }
 

@@ -2495,6 +2495,8 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedgFilterUpFace(MyMesh& mesh,Ope
     OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(halfEdeHandle);
     OpenMesh::Vec3d fromP = mesh.point(vFrom);
     OpenMesh::Vec3d toP = mesh.point(vTo);
+    OpenMesh::Vec3d hfDir = toP - fromP;
+    hfDir.normalize();
     OpenMesh::Vec3d verticalN(0,0,-1);
     OpenMesh::Vec3d normalTemp;
     for(const auto& faceTemp:mesh.vf_range(vFrom))
@@ -2502,7 +2504,7 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedgFilterUpFace(MyMesh& mesh,Ope
         if(mesh.status(faceTemp).selected())
             continue;
         normalTemp = mesh.calc_face_normal(faceTemp);
-        if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0)
+        if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0 || std::abs(Math3DHelper::dotProduct(normalTemp,hfDir)) > std::cos(Math3DHelper::angleToRadian(70)))
         {
             mesh.status(faceTemp).set_selected(true);
             faceVisitSet.insert(faceTemp);
@@ -2517,7 +2519,7 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedgFilterUpFace(MyMesh& mesh,Ope
         if(mesh.status(faceTemp).selected())
             continue;
         normalTemp = mesh.calc_face_normal(faceTemp);
-        if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0)
+        if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0 || std::abs(Math3DHelper::dotProduct(normalTemp,hfDir)) > std::cos(Math3DHelper::angleToRadian(70)))
         {
             mesh.status(faceTemp).set_selected(true);
             faceVisitSet.insert(faceTemp);
@@ -2541,7 +2543,7 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedgFilterUpFace(MyMesh& mesh,Ope
             normalTemp = mesh.calc_face_normal(faceTemp);
             mesh.status(faceTemp).set_selected(true);
             faceVisitSet.insert(faceTemp);
-            if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0)
+            if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0 || std::abs(Math3DHelper::dotProduct(normalTemp,hfDir)) > std::cos(Math3DHelper::angleToRadian(70)))
             {
                 continue;
             }

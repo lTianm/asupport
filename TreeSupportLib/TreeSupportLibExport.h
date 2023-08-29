@@ -55,12 +55,14 @@ typedef struct _TreeSupportConfigMy
 
      float supportUpLinkUpWidth = 0.4f; //上方link 的顶部宽度
      float supportDownLinkDownWidth = 0.4f;
+     float downLinkToFaceMinAngle = 60; //底部连接downlink与面片的夹角至少为 downLinkToFaceMinAngle度
 
      float _downLinkMaxDegrees = 45.f; //底部link 相对垂线方向的最大倾斜角度
      float _bottomLinkSearchUnit = 0.2f; // 探测底部link时的不断收缩的step步伐值
 
      float lowestFaceAnchorDistance = 3.f; //最低面区域的锚点间距
      float _lowestFaceAngle = 5;
+
 
 
      enum ConnectTipTypeMy

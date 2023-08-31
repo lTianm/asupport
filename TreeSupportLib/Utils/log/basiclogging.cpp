@@ -2,7 +2,7 @@
 #include <QDebug>
 #include <QDir>
 using namespace HoleRecogniseLib_BasicLogging;
-QString BasicLogging::logFilePath =  "LogFile_GaussSmooth";
+QString BasicLogging::logFilePath =  "LogFile_Support";
 
 BasicLogging::BasicLogging()
 {

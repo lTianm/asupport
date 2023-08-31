@@ -63,6 +63,8 @@ typedef struct _TreeSupportConfigMy
      float lowestFaceAnchorDistance = 3.f; //最低面区域的锚点间距
      float _lowestFaceAngle = 5;
 
+     float _coneCollErrorScal = 1;
+
 
 
      enum ConnectTipTypeMy

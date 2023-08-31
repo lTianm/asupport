@@ -8,11 +8,13 @@
 #include "Mesh/IO/IO.h"
 #include <typeinfo>
 #include <algorithm>
+#include "Utils/log/BasicLogging.h"
 
 
 #include <random> // std::default_random_engine
 #include <chrono> // std::chrono::system_clock
 
+using namespace HoleRecogniseLib_BasicLogging;
 
 float SupportTipComparator::_distance = 0.f;
 int  TreeSupportLib::ms_id = 0;
@@ -298,8 +300,8 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
        //  if(cnt > 1 && cnt <= 2)
         {
             TreeEntity supportTreeTri;
-            bool res = createOneTree(mesh,supportTip,tree);
-            if(res)
+            int res = createOneTree(mesh,supportTip,tree);
+            if(res == CREATETREE_SUC)
             {   float bottomLinkLen =  Math3DHelper::distance( tree->bottomPointVec[0]->point,tree->jointPointVec[0]->point);
                 if(bottomLinkLen > 3.f )
                 {
@@ -352,8 +354,11 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
                 QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportTipFail_";
                 pathTemp += QString::number(cnt);
                 pathTemp += ".obj";
-                //MeshCommonArg::writePoints( pointVecTemp,pathTemp.toStdString());
-                if(false && cnt == 9 || cnt == 27)
+                MeshCommonArg::writePoints( pointVecTemp,pathTemp.toStdString());
+
+                BasicLogging::instance();
+                qDebug()<<"cnt=="<<cnt<<"res=="<<res;
+                if((cnt == 3))
                 {
                     bool res1 = createOneTree(mesh,supportTip,tree);
                      res1 = createOneTree(mesh,supportTip,tree);
@@ -371,6 +376,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     writeTreeEntityList(treeEntityListFilter,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter.obj");
 
     MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
+    MeshCommonArg::writePoints( m_CreateTreeFail_errorCode3_PointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail_errorCode3_PointVec.obj");
 
 
 
@@ -689,14 +695,14 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
         tipRelaTemp.point = mesh.point(vertTemp);
         tipRelaTemp.atrr = LOWEST_VERT_POINT;
         tipRelaTemp.lowestVertH = vertTemp;
-
+/*
         const auto& res = tempSet.insert(tipRelaTemp);
         if(res.second)
         {
             supportTipV.push_back(supportTipTemp);
         }
 
-
+*/
     }
 
     for(int i=0;i<lowestEdgeVV.size();i++) //最低线上的点
@@ -704,9 +710,75 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
         auto& lineSetTemp = lowestEdgeVV[i];
         for(auto& lineTemp:lineSetTemp)
         {
+            for(int k=0;k<lineTemp.size();k++) //局部最低线要么避开线的端点，这个端点如果是局部最低点则会在最低点搜索中出现，避开最低线的端点则一定程度上避开了复杂的顶点周边面片地形。
+            {
+                auto& hfTemp = lineTemp[k];
+                OpenMesh::VertexHandle vertToTemp = mesh.to_vertex_handle(hfTemp);
+                OpenMesh::VertexHandle vertFromTemp = mesh.from_vertex_handle(hfTemp);
+                OpenMesh::Vec3d pFrom = mesh.point(vertFromTemp);
+                OpenMesh::Vec3d pTo = mesh.point(vertToTemp);
+                OpenMesh::Vec3d hfDir = pTo-pFrom;
+                hfDir.normalize();
+                OpenMesh::FaceHandle face1 = mesh.face_handle(hfTemp);
+                OpenMesh::FaceHandle face2 = mesh.face_handle(mesh.opposite_halfedge_handle( hfTemp));
+                OpenMesh::Vec3d pDir = (mesh.calc_face_normal(face1)+mesh.calc_face_normal(face2))/2;
+                float len = mesh.calc_edge_length(hfTemp);
+                if(len < lowestAnchorDistance)
+                {
+                    OpenMesh::Vec3d pCenter = (pTo+pFrom)/2;
+                    SupportTip supportTipTemp;
+                    supportTipTemp.point = pCenter;
+                    //supportTipTemp.normnal = mesh.calc_vertex_normal(vertTemp);
+                    supportTipTemp.normnal = pDir; //方向有待修正？？？
+
+                    SupportTipWithRelation tipRelaTemp;
+                    tipRelaTemp.point = pCenter;
+                    tipRelaTemp.atrr = LOWEST_LINE_POINT;
+                    tipRelaTemp.lowestLineGroupIndex = i;
+                    const auto& res = tempSet.insert(tipRelaTemp);
+                    if(res.second)
+                    {
+                        supportTipV.push_back(supportTipTemp);
+                    }
+                }
+                else
+                {
+                    OpenMesh::Vec3d startP = pFrom + hfDir*0.5*lowestAnchorDistance;
+                    OpenMesh::Vec3d endP = pTo - hfDir*0.5*lowestAnchorDistance;
+                    float insertLen = Math3DHelper::distance(startP,endP);
+                    int insertPCnt = std::floor(insertLen/(0.3*lowestAnchorDistance))+1;
+                    std::vector<OpenMesh::Vec3d> pv;
+                    for(int t=0;t<=insertPCnt;t++) //插入
+                    {
+                        OpenMesh::Vec3d pTemp = startP + (endP-startP)*float(t)/float(insertPCnt);
+                        pv.push_back(pTemp);
+                    }
+                    for(auto& p:pv)
+                    {
+                        SupportTip supportTipTemp;
+                        supportTipTemp.point = p;
+                        //supportTipTemp.normnal = mesh.calc_vertex_normal(vertTemp);
+                        supportTipTemp.normnal = pDir; //方向有待修正？？？
+
+                        SupportTipWithRelation tipRelaTemp;
+                        tipRelaTemp.point = p;
+                        tipRelaTemp.atrr = LOWEST_LINE_POINT;
+                        tipRelaTemp.lowestLineGroupIndex = i;
+                        const auto& res = tempSet.insert(tipRelaTemp);
+                        if(res.second)
+                        {
+                            supportTipV.push_back(supportTipTemp);
+                        }
+                    }
+                }
+
+            }
+        }
+        /* //带端点的局部最低线采样
+        for(auto& lineTemp:lineSetTemp)
+        {
             for(auto& hfTemp:lineTemp)
             {
-
                 OpenMesh::VertexHandle vertToTemp = mesh.to_vertex_handle(hfTemp);
                 OpenMesh::VertexHandle vertFromTemp = mesh.from_vertex_handle(hfTemp);
                 OpenMesh::Vec3d pFrom = mesh.point(vertFromTemp);
@@ -775,7 +847,8 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
                 }
 
             }
-        }
+
+        }*/
     }
     for(auto& vertAroundTipTemp:vertAroundTipVec)
     {
@@ -785,13 +858,13 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
             tipRelaTemp.point = tipTemp.point;
             tipRelaTemp.atrr = LOWEST_VERT_POINT;
             tipRelaTemp.lowestVertH = vertAroundTipTemp.first;
-
+/*
             const auto& res = tempSet.insert(tipRelaTemp);
             if(res.second)
             {
                 supportTipV.push_back(tipTemp);
             }
-
+*/
 
         }
     }
@@ -804,13 +877,13 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
             tipRelaTemp.point = tipTemp.point;
             tipRelaTemp.atrr = LOWEST_LINE_POINT;
             tipRelaTemp.lowestLineGroupIndex = lowestLinesAroundTipTemp.first;
-
+/*
             const auto& res = tempSet.insert(tipRelaTemp);
             if(res.second)
             {
                 supportTipV.push_back(tipTemp);
             }
-
+*/
 
         }
     }
@@ -824,13 +897,13 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
             tipRelaTemp.point = tipTemp.point;
             tipRelaTemp.atrr = LOWEST_FACE_POINT;
             tipRelaTemp.lowestFaceAreaItr = lowestFaceAreaTipTemp.first;
-
+/*
             const auto& res = tempSet.insert(tipRelaTemp);
             if(res.second)
             {
                 supportTipV.push_back(tipTemp);
             }
-
+*/
 
         }
     }
@@ -843,13 +916,13 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
             tipRelaTemp.point = tipTemp.point;
             tipRelaTemp.atrr = SUPPORT_FACE_POINT;
             tipRelaTemp.supportAreaItr = supportFaceTipTemp.first;
-
+/*
             const auto& res = tempSet.insert(tipRelaTemp);
             if(res.second)
             {
                 supportTipV.push_back(tipTemp);
             }
-
+*/
         }
     }
 
@@ -860,7 +933,7 @@ bool TreeSupportLib::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::F
     {
             supportTipVTipVec.emplace_back(supportTip.point[0],supportTip.point[1],supportTip.point[2]);
     }
-    //MeshCommonArg::writePoints( supportTipVTipVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportTipVec.obj");
+    MeshCommonArg::writePoints( supportTipVTipVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportTipVec.obj");
     ///////test end
 
     return true;
@@ -1259,9 +1332,9 @@ bool TreeSupportLib::searchSupportArea( MyMesh& mesh, GeomTrianglesType type,std
     findSupportLine(mesh,m_bigDegreeDownFaceSMap[type], m_supportFaceSMap[type],supportEdgeVVV);
     findLowestFace(mesh,m_supportFaceSMap[type], supportLowestFaceVV);
 
-    supportVertV.clear();
-    supportEdgeVVV.clear();
-    supportLowestFaceVV.clear();
+   // supportVertV.clear();
+   // supportEdgeVVV.clear();
+   // supportLowestFaceVV.clear();
 
 
     //test
@@ -1866,20 +1939,22 @@ float TreeSupportLib::getAntiCollisionR(OpenMesh::Vec3d centerp1, float r1,OpenM
 }
 bool TreeSupportLib::checkConeCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel)
 {
-    float firstInsectError  = 1.f;
     const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
     float criticalAngle = curConfig.supportParaBar.criticalAngle;
     float linkSearchAngle = TreeSupportConfigIns::treeSupportConfig._linkSearchAngle;
     float increaseR = getAntiCollisionR(centerp1, r1, centerp2, r2, antiCollision);
+    float coneCollErrorScal = TreeSupportConfigIns::treeSupportConfig._coneCollErrorScal;
+    float firstInsectError  = 1.f*coneCollErrorScal;
+
     if(isUplink )
     {
        if(connectType==TreeSupportConfigMy::VERTICAL)
        {
-           firstInsectError = std::tan(Math3DHelper::angleToRadian(criticalAngle))*(r1+increaseR) *2;
+           firstInsectError = std::tan(Math3DHelper::angleToRadian(criticalAngle))*(r1+increaseR) *2*coneCollErrorScal;
        }
        else if(connectType==TreeSupportConfigMy::ROLATION_PERPENDICULAR_45)
        {
-           firstInsectError = std::tan(Math3DHelper::angleToRadian(linkSearchAngle))*(r1+increaseR) *2; //从模型内部射出的射线距离第一个交点的距离容忍误差，在误差范围内则继续前进与模型碰撞检测
+           firstInsectError = std::tan(Math3DHelper::angleToRadian(linkSearchAngle))*(r1+increaseR) *2*coneCollErrorScal; //从模型内部射出的射线距离第一个交点的距离容忍误差，在误差范围内则继续前进与模型碰撞检测
        }
     }
     std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
@@ -1987,7 +2062,7 @@ bool TreeSupportLib::checkSegmentCollision(std::pair<OpenMesh::Vec3d,OpenMesh::V
     {
        if(!isHitFront)
        {
-           //isSomeSegInModel = true;
+           isSomeSegInModel = true;
            //return true;
        }
        if( Math3DHelper::distance(original,intersect_ptQ) < Math3DHelper::distance(original,target) ) //发生了碰撞
@@ -2000,19 +2075,20 @@ bool TreeSupportLib::checkSegmentCollision(std::pair<OpenMesh::Vec3d,OpenMesh::V
 bool TreeSupportLib::checkSegmentCollision(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float r, bool& isSomeSegInModel)
 {
 
-    float firstInsectError  = 1.f;
     const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
     float criticalAngle = curConfig.supportParaBar.criticalAngle;
     float linkSearchAngle = TreeSupportConfigIns::treeSupportConfig._linkSearchAngle;
+    float coneCollErrorScal = TreeSupportConfigIns::treeSupportConfig._coneCollErrorScal;
+    float firstInsectError  = 1.f*coneCollErrorScal;
     if(isUplink )
     {
        if(connectType==TreeSupportConfigMy::VERTICAL)
        {
-           firstInsectError = std::tan(Math3DHelper::angleToRadian(criticalAngle))*(r) *2;
+           firstInsectError = std::tan(Math3DHelper::angleToRadian(criticalAngle))*(r) *2*coneCollErrorScal;
        }
        else if(connectType==TreeSupportConfigMy::ROLATION_PERPENDICULAR_45)
        {
-           firstInsectError = std::tan(Math3DHelper::angleToRadian(linkSearchAngle))*(r) *2;
+           firstInsectError = std::tan(Math3DHelper::angleToRadian(linkSearchAngle))*(r) *2*coneCollErrorScal;
        }
     }
 
@@ -2139,9 +2215,16 @@ bool TreeSupportLib::checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::V
 }
 bool TreeSupportLib::checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir,OpenMesh::Vec3d& intersect_pt)
 {
+    size_t intersect_id;
+    bool isFront;
+    return checkRayCollision(originalPoint,dir,intersect_pt,intersect_id,isFront);
+
+}
+bool TreeSupportLib::checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir,OpenMesh::Vec3d& intersect_pt,size_t& intersect_id,bool& isFront)
+{
     QVector3D original;
     QVector3D dirq;
-    size_t intersect_id;
+    //size_t intersect_id;
     bool isHit = false;
     QVector3D qIntersect_pt;
     dir = dir.normalized();
@@ -2151,28 +2234,31 @@ bool TreeSupportLib::checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::V
     dirq[0] = dir[0];
     dirq[1] = dir[1];
     dirq[2] = dir[2];
-    isHit = m_meshBvh.intersect(original, dirq, intersect_id, qIntersect_pt);
+    isHit = m_meshBvh.intersect(original, dirq, intersect_id, qIntersect_pt,isFront);
     intersect_pt = {qIntersect_pt[0],qIntersect_pt[1],qIntersect_pt[2]};
 
     return isHit;
 
 }
 
+
 bool TreeSupportLib::checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float r,OpenMesh::Vec3d& intersect_pt)
 {
-    float firstInsectError  = 1.f;
     const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
     float criticalAngle = curConfig.supportParaBar.criticalAngle;
     float linkSearchAngle = TreeSupportConfigIns::treeSupportConfig._linkSearchAngle;
+    float coneCollErrorScal = TreeSupportConfigIns::treeSupportConfig._coneCollErrorScal;
+    float firstInsectError  = 1.f*coneCollErrorScal;
+
     if(isUplink )
     {
         if(connectType==TreeSupportConfigMy::VERTICAL)
         {
-            firstInsectError = std::tan(Math3DHelper::angleToRadian(criticalAngle))*(r) *2;
+            firstInsectError = std::tan(Math3DHelper::angleToRadian(criticalAngle))*(r) *2*coneCollErrorScal;
         }
         else if(connectType==TreeSupportConfigMy::ROLATION_PERPENDICULAR_45)
         {
-            firstInsectError = std::tan(Math3DHelper::angleToRadian(linkSearchAngle))*(r) *2;
+            firstInsectError = std::tan(Math3DHelper::angleToRadian(linkSearchAngle))*(r) *2*coneCollErrorScal;
         }
     }
 
@@ -2236,6 +2322,7 @@ int TreeSupportLib::getID()
     return ms_id;
 }
 
+
 bool TreeSupportLib::checkVerticalTrunckCollision(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para,int& type,OpenMesh::Vec3d& newBottomPt)
 {
 
@@ -2286,8 +2373,100 @@ bool TreeSupportLib::checkVerticalTrunckCollision(MyMesh& mesh,TreeMy*& tree,Dra
 
     return false;
 }
+
+bool TreeSupportLib::createDownLink(MyMesh& mesh,OpenMesh::Vec3d trunckDownP,OpenMesh::Vec3d& bottomP)
+{
+    const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
+    float biggerTrunckWidth = std::max(curConfig.supportParaBar.structure.bar.trunk.topWidth,curConfig.supportParaBar.structure.bar.trunk.botWidth);
+    float trunckUpCircleR = curConfig.supportParaBar.structure.bar.trunk.topWidth / 2;
+    float trunckDowmCircleR = curConfig.supportParaBar.structure.bar.trunk.botWidth / 2;
+    float antiCollision = curConfig.supportParaBar.noSupportOffset;
+    int port = curConfig.supportParaBar.structure.bar.polygonEdgeNumber;
+    float downLinkLen = curConfig.supportParaBar.structure.connect.bottom.length;
+    float downLinkToFnMaxAngle = 90 - TreeSupportConfigIns::treeSupportConfig.downLinkToFaceMinAngle ;
+
+    float supportDownLinkDownR = TreeSupportConfigIns::treeSupportConfig.supportDownLinkDownWidth/2;
+    float supportDownLinkUpCircleR  = curConfig.supportParaBar.structure.bar.brunch.botWidth/2;
+
+    int angle = 45; //探测射线与竖直方向的夹角
+    OpenMesh::Vec3d dirSearchDowmP = {trunckDownP[0],trunckDownP[1],trunckDownP[2]-1};
+    OpenMesh::Vec3d verticalDir(0,0,-1);
+    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
+    bool isHitTemp;
+    OpenMesh::Vec3d intersect_pt;
+    size_t intersect_id;
+    size_t highestBotIntersectId;
+    bool isFront = false; // 一定初始化为 false
+    std::vector<OpenMesh::Vec3d> tipVec;
+    while(angle > 0)
+    {
+        float aroundR = std::tan(Math3DHelper::angleToRadian(angle));
+        roundLineVec.clear();
+        Math3DHelper::getRoundLine(trunckDownP,0,dirSearchDowmP,aroundR,verticalDir,TreeSupportConfigIns::treeSupportConfig._stickSearchPort,roundLineVec);
+        for (auto& seg : roundLineVec) {
+            //isHitTemp = checkSegmentCollision(seg,isFromUpLinkUp,TreeSupportConfigMy::VERTICAL,r, isSomeSegInModelTemp);
+            OpenMesh::Vec3d segDir = seg.second - seg.first;
+            segDir.normalize();
+            isFront = false;
+            isHitTemp = checkRayCollision(seg.first,segDir, intersect_pt,intersect_id,isFront);
+
+            if(isHitTemp)
+            {
+               if(!isFront) //射中模型面片背面
+               {
+                   continue;
+               }
+               else
+               {
+                   OpenMesh::FaceHandle intersectFace = mesh.face_handle(intersect_id);
+                   OpenMesh::Vec3d fn = mesh.calc_face_normal(intersectFace);
+                   OpenMesh::Vec3d segDirOpposite = -segDir;
+                   if(Math3DHelper::dotProduct(fn,segDirOpposite) < std::cos(Math3DHelper::angleToRadian(90))) //法向与射线夹角超出 70度
+                   {
+                       continue;
+                   }
+                   float dis = Math3DHelper::distance(seg.first,intersect_pt);
+                   if(dis < downLinkLen)
+                   {
+                       bool isDownLinkCollision = checkConeDoubleCollisionWithError(intersect_pt+ 1e-3*segDirOpposite, supportDownLinkDownR,seg.first,supportDownLinkUpCircleR,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
+                       if(!isDownLinkCollision)
+                       {
+                            bottomP = intersect_pt;
+                            return true;
+                       }
+                       else
+                       {
+                            continue;
+                       }
+
+                   }
+                   else
+                   {
+                       tipVec.push_back(intersect_pt);
+                       continue; //暂时不去做downlink 过长的逻辑
+                   }
+               }
+            }
+        }
+        angle--;
+    }
+    for(auto& tip: tipVec)
+    {
+        OpenMesh::Vec3d segDirOpposite = trunckDownP - tip;
+        segDirOpposite.normalize();
+        bool isDownLinkCollision = checkConeDoubleCollisionWithError(tip+ 1e-3*segDirOpposite, supportDownLinkDownR,trunckDownP,supportDownLinkUpCircleR,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
+        if(!isDownLinkCollision)
+        {
+            bottomP = intersect_pt;
+            return true;
+        }
+    }
+    return false;
+
+}
+
 //垂直落地，或者垂直落模型，不发生底部downlink折弯,所以trunckDownPointOut无效
-bool TreeSupportLib::createVerticalTrunck(MyMesh& mesh,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical)
+int TreeSupportLib::createVerticalTrunck(MyMesh& mesh,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical)
 {
     const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
     float biggerTrunckWidth = std::max(curConfig.supportParaBar.structure.bar.trunk.topWidth,curConfig.supportParaBar.structure.bar.trunk.botWidth);
@@ -2322,10 +2501,21 @@ bool TreeSupportLib::createVerticalTrunck(MyMesh& mesh,bool isFromUpLinkUp,OpenM
         bottomPointOut = trunckDowmGroudPoint;
         isVertical = true;
         isGroud = true;
-        return true;
+        return CREATEVT_SUC;
     }
     if(isTrunckCollision && isSomeSegInModel) //这种情况需要解决，探测一个合适的stick
-        return false; //cone挨着模型太近，不能生成trunck
+    {
+        if(isFromUpLinkUp)
+        {
+            return CREATEVT_UPLINK_COLL_ISINSEGMENT;
+        }
+        else
+        {
+            return CREATEVT_TRUNCK_COLL_ISINSEGMENT;
+        }
+        //return false; //cone挨着模型太近，不能生成trunck
+
+    }
     //有可能防碰撞距离作用下，不能垂直落地，但做折弯落模型又出现模型上的落点找不到，不在搜索半径内，所以需要解决这个问题，搜索半径要能覆盖防碰撞距离。这个问题后面考虑优化。
 
     std::vector<OpenMesh::Vec3d> pointAroundDirVec;
@@ -2405,7 +2595,7 @@ bool TreeSupportLib::createVerticalTrunck(MyMesh& mesh,bool isFromUpLinkUp,OpenM
         bottomPointOut = highestBottom;
         isVertical = true;
         isGroud = false;
-        return true;
+        return CREATEVT_SUC;
     }
     else
     {
@@ -2414,7 +2604,30 @@ bool TreeSupportLib::createVerticalTrunck(MyMesh& mesh,bool isFromUpLinkUp,OpenM
         float trunckBottomJointZ;
         if(trunckBottomJointZ45 > (trunckUpPoint[2]-0.1))
         {
-            return false;//这种情况下的柱子后续可以考虑好些的处理方法，目前先舍弃，从 upLinkeDowmP 位置竖直向下探测，这种策略是合理的，没必要再去探测stick再去探测一个不会trunck半路与模型碰撞的状态。
+            float z =  (trunckUpPoint[2] + highestBottom[2]-0.1 )/2;
+            //trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], highestBottom[2]-0.1};
+            trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
+            OpenMesh::Vec3d bottomP;
+            bool res = createDownLink(mesh,trunckDownPointOut,bottomP);
+            if(res)
+            {
+                bottomPointOut = bottomP;
+                isVertical = false;
+                isGroud = false;
+                return CREATEVT_SUC;
+            }
+            else
+            {
+                if(isFromUpLinkUp)
+                {
+                   return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK;
+                }
+                else
+                {
+                   return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK; //这种情况下的柱子后续可以考虑好些的处理方法，目前先舍弃，从 upLinkeDowmP 位置竖直向下探测，这种策略是合理的，没必要再去探测stick再去探测一个不会trunck半路与模型碰撞的状态。
+
+                }
+            }
         }
         else
         {
@@ -2446,10 +2659,10 @@ bool TreeSupportLib::createVerticalTrunck(MyMesh& mesh,bool isFromUpLinkUp,OpenM
             isVertical = false;
             isGroud = false;
             bottomPointOut = highestBottom;
-            return true;
+            return CREATEVT_SUC;
         }
     }
-    return false;
+    return CREATEVT_OTHER_FAILERROR;
 
 }
 // 垂直的杆子，则传入的数据中trunckDownPoint 是无效的，这个需要根据平台连接的高度去计算得到
@@ -2766,7 +2979,7 @@ bool TreeSupportLib::allocationTreeMemory(OriginalTreeDataMy& treeDataOut,TreeMy
     return true;
 }
 //此处只写垂直向下的支撑？？，垂直的link 也一样有树枝分叉
-bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& tree)
+int TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& tree)
 {
     const TreeSupportConfig& curConfig = TreeSupportConfigIns::getCurConfig();
     int port = curConfig.supportParaBar.structure.bar.polygonEdgeNumber;
@@ -2812,12 +3025,21 @@ bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& 
         OpenMesh::Vec3d bottomPoint;
         bool isVertical;
         bool isGround;
-        bool res = createVerticalTrunck(mesh,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical);
-        if(!res) return false;
+        int res = createVerticalTrunck(mesh,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical);
+        if(res != CREATEVT_SUC)
+        {
+           if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK ||  res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK)
+           {
+               Math3DHelper::getLinePoint(upLinkUpP,trunckDownPoint, m_CreateTreeFail_errorCode3_PointVec);
+
+           }
+
+           return res;
+        }
         OriginalTreeDataMy treeData;
         getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint, isGround,isVertical,treeData);
         allocationTreeMemory( treeData,tree);
-        return true;
+        return CREATETREE_SUC;
     }
     linkDir = upLinkDowmP - upLinkUpP;
     linkDir = linkDir.normalized();
@@ -2839,12 +3061,21 @@ bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& 
            OpenMesh::Vec3d bottomPoint;
            bool isVertical;
            bool isGround;
-           bool res = createVerticalTrunck(mesh,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical);
-           if(!res) return false;
+           int res = createVerticalTrunck(mesh,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical);
+           if(res != CREATEVT_SUC)
+           {
+               if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK ||  res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK)
+               {
+                   Math3DHelper::getLinePoint(upLinkUpP,trunckDownPoint, m_CreateTreeFail_errorCode3_PointVec);
+
+               }
+
+               return res;
+           }
            OriginalTreeDataMy treeData;
            getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint, isGround,isVertical,treeData);
            allocationTreeMemory( treeData,tree);
-           return true;
+           return CREATETREE_SUC;
        }
        isUpLinkCollision = checkConeDoubleCollisionWithError(upLinkUpP+ 1e-3*linkDir, supportUpLinkUpCircleR,upLinkDowmP,supportUpLinkDownCircleR,true,connectType,antiCollision,port); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
     }
@@ -2859,8 +3090,8 @@ bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& 
             OpenMesh::Vec3d bottomPoint;
             bool isVertical;
             bool isGround;
-            bool res = createVerticalTrunck(mesh,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical);
-            if(!res) return false;
+            int res = createVerticalTrunck(mesh,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical);
+            if(res != CREATEVT_SUC) return res;
             OriginalTreeDataMy treeDataOut;
             getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint, isGround,isVertical,treeDataOut);
         }
@@ -2922,12 +3153,22 @@ bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& 
                OpenMesh::Vec3d bottomPoint;
                bool isVertical;
                bool isGround;
-               bool res = createVerticalTrunck(mesh,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical);
-               if(!res) return false; //竖直杆的侧边嵌入到了模型内部，这种情况不生成支撑
+               int res = createVerticalTrunck(mesh,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical);
+               if(res != CREATEVT_SUC)
+               {
+                   if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK ||  res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK)
+                   {
+                       Math3DHelper::getLinePoint(upLinkUpP,trunckDownPoint, m_CreateTreeFail_errorCode3_PointVec);
+
+                   }
+
+                   return res;//竖直杆的侧边嵌入到了模型内部，这种情况不生成支撑
+               }
+
                OriginalTreeDataMy treeData;
                getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint,isGround, isVertical,treeData);
                allocationTreeMemory( treeData,tree);
-               return true;
+               return CREATETREE_SUC;
             }
             else
             {
@@ -2950,7 +3191,7 @@ bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& 
         treeData.upLinkUpP = upLinkUpP;
         treeData.isHasStick = false;
         allocationTreeMemory( treeData,tree);
-        return true;
+        return CREATETREE_SUC;
     }
     //探测stick
     OpenMesh::Vec3d centerPForStickSearch = upLinkDowmP + OpenMesh::Vec3d(0,0,-1);
@@ -3092,7 +3333,7 @@ bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& 
         treeData.upLinkUpP = supportTip.point;
         treeData.isHasStick = true;
         allocationTreeMemory( treeData,tree);
-        return true;
+        return CREATETREE_SUC;
     }
     else //落在模型上的支撑，或者落地距离太短的支撑
     {
@@ -3101,14 +3342,23 @@ bool TreeSupportLib::createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& 
        OpenMesh::Vec3d bottomPoint;
        bool isVertical;
        bool isGround;
-       bool res = createVerticalTrunck(mesh,false,upLinkDowmP, trunckDownPoint, bottomPoint, isGround,isVertical);
-       if(!res) return false;
+       int res = createVerticalTrunck(mesh,false,upLinkDowmP, trunckDownPoint, bottomPoint, isGround,isVertical);
+       if(res != CREATEVT_SUC)
+       {
+            if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK ||  res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK)
+            {
+                Math3DHelper::getLinePoint(upLinkUpP,upLinkDowmP, m_CreateTreeFail_errorCode3_PointVec);
+                Math3DHelper::getLinePoint(upLinkDowmP,trunckDownPoint, m_CreateTreeFail_errorCode3_PointVec);
+            }
+
+            return res;
+       }
        OriginalTreeDataMy treeData;
        getOriginalTreeDataAfterLinkCal(supportTip,upLinkUpP,upLinkDowmP,bottomPoint,trunckDownPoint, isGround,isVertical,treeData);
        allocationTreeMemory( treeData,tree);
-       return true;
+       return CREATETREE_SUC;
     }
-    return true;
+    return CREATETREE_SUC;
 }
 
 

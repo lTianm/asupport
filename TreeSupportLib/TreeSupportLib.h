@@ -31,7 +31,17 @@ enum SupportTipAttr
     LOWEST_VERT_POINT = 4
 
 };
+enum CreateTreeFailCode
+{
+    CREATETREE_SUC = 0,
+    CREATEVT_UPLINK_COLL_ISINSEGMENT = 1,
+    CREATEVT_TRUNCK_COLL_ISINSEGMENT = 2,
+    CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK = 3,
+    CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK = 6,
 
+    CREATEVT_OTHER_FAILERROR = 4,
+    CREATEVT_SUC = 5
+};
 
 class ItrCmp
 {
@@ -406,8 +416,9 @@ public:
 private:
     bool executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,TreeEntityList& treeEntityList);
 
-    bool createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& tree);
-    bool createVerticalTrunck(MyMesh& mesh,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical);
+    int createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& tree);
+    bool createDownLink(MyMesh& mesh,OpenMesh::Vec3d trunckDownP,OpenMesh::Vec3d& bottomP);
+    int createVerticalTrunck(MyMesh& mesh,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical);
 
     bool getOriginalTreeDataBeforeLinkCal(SupportTip& supportTip, OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint,bool isGround, bool isVertical,OriginalTreeDataMy& treeDataOut);
     bool getOriginalTreeDataAfterLinkCal(SupportTip& supportTip, OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d upLinkDownP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint,bool isGround, bool isVertical,OriginalTreeDataMy& treeDataOut);
@@ -434,6 +445,9 @@ private:
 
     bool checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir);
     bool checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir,OpenMesh::Vec3d& intersect_pt);
+    bool checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir,OpenMesh::Vec3d& intersect_pt,size_t& intersect_id,bool& isFront);
+
+
     bool checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float r,OpenMesh::Vec3d& intersect_pt);
 
     bool checkRayGroupCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir,float r);
@@ -471,6 +485,8 @@ private:
 
    int faceIdClick;  //测试手动支撑用的
    OpenMesh::Vec3d pointClick;
+
+   std::vector<QVector3D> m_CreateTreeFail_errorCode3_PointVec;
 
 
 };

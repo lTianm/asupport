@@ -2421,8 +2421,9 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::Halfe
         normalTemp = mesh.calc_face_normal(faceTemp);
         //if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0)
         {
-            mesh.status(faceTemp).set_selected(true);
-            faceVisitSet.insert(faceTemp);
+            //mesh.status(faceTemp).set_selected(true);
+            //faceVisitSet.insert(faceTemp);
+            //continue;
         }
         faceSeedSet.insert(faceTemp);
         faceInCylinderVec.insert(faceTemp);
@@ -2436,8 +2437,9 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::Halfe
         normalTemp = mesh.calc_face_normal(faceTemp);
         //if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0)
         {
-            mesh.status(faceTemp).set_selected(true);
-            faceVisitSet.insert(faceTemp);
+           // mesh.status(faceTemp).set_selected(true);
+            //faceVisitSet.insert(faceTemp);
+            //continue;
         }
         faceSeedSet.insert(faceTemp);
         faceInCylinderVec.insert(faceTemp);
@@ -2508,6 +2510,7 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedgFilterUpFace(MyMesh& mesh,Ope
         {
             mesh.status(faceTemp).set_selected(true);
             faceVisitSet.insert(faceTemp);
+            continue;
         }
         faceSeedSet.insert(faceTemp);
         faceInCylinderVec.insert(faceTemp);
@@ -2523,6 +2526,7 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedgFilterUpFace(MyMesh& mesh,Ope
         {
             mesh.status(faceTemp).set_selected(true);
             faceVisitSet.insert(faceTemp);
+            continue;
         }
         faceSeedSet.insert(faceTemp);
         faceInCylinderVec.insert(faceTemp);

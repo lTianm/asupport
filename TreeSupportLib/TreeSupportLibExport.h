@@ -41,7 +41,7 @@ typedef struct _TreeSupportConfigMy
      //float _supportUpLinkDownCircleR = 0.5f; //----> supportParaBar.structure.connect.top.topWidth // 上接触的下底面半径
 
      int _stickSearchPort = 100; // 树枝绕着垂线旋转探测，一周的探测方向等分成 _stickSearchPort个方向
-     float _stickMaxHorizontalLength = 5.f; //40.f; // 5.f; //树枝在水平方向的长度最大值
+     float _stickMaxHorizontalLength = 50.f; //40.f; // 5.f; //树枝在水平方向的长度最大值
      //float _stickMaxAngleToVertical = 45.f; //---> maxBranchAngle // 树枝与垂直向下的方向最大的夹角，默认情况下以这个角度进行探测树枝，合并树枝时可能导致树枝与垂直向下方向夹角小于这个角度
      float _stickGrowStepLength = 0.5f; //树枝探测向树枝方向延伸的步长
      //float _supportStickUpCircleR = 0.3f; //---> supportParaBar.structure.bar.brunch.topWidth /2// 树枝stick 上底面半径
@@ -56,6 +56,7 @@ typedef struct _TreeSupportConfigMy
      float supportUpLinkUpWidth = 0.4f; //上方link 的顶部宽度
      float supportDownLinkDownWidth = 0.4f;
      float downLinkToFaceMinAngle = 60; //底部连接downlink与面片的夹角至少为 downLinkToFaceMinAngle度
+     float _createDownLinkToFaceMinAngle = 70;
 
      float _downLinkMaxDegrees = 45.f; //底部link 相对垂线方向的最大倾斜角度
      float _bottomLinkSearchUnit = 0.2f; // 探测底部link时的不断收缩的step步伐值

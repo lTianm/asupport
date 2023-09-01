@@ -402,7 +402,7 @@ public:
 
     void boundary2DInterpolation(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<QVector2D>>& contoursOut);
 
-    bool calDrawtreePara(TreeMy* tree,DrawTreePara& para);
+    bool calDrawtreePara(TreeMy* tree,bool isAdaptivePara,float scale,DrawTreePara& para);
     bool drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut);
     bool writeTreeEntityList(TreeEntityList& treeEntityList,std::string path);
 
@@ -416,9 +416,9 @@ public:
 private:
     bool executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,TreeEntityList& treeEntityList);
 
-    int createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& tree);
-    bool createDownLink(MyMesh& mesh,OpenMesh::Vec3d trunckDownP,OpenMesh::Vec3d& bottomP);
-    int createVerticalTrunck(MyMesh& mesh,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical);
+    int createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale);
+    bool createDownLink(MyMesh& mesh,OpenMesh::Vec3d trunckDownP,bool& isAdaptivePara,float& scale,OpenMesh::Vec3d& bottomP);
+    int createVerticalTrunck(MyMesh& mesh,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale);
 
     bool getOriginalTreeDataBeforeLinkCal(SupportTip& supportTip, OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint,bool isGround, bool isVertical,OriginalTreeDataMy& treeDataOut);
     bool getOriginalTreeDataAfterLinkCal(SupportTip& supportTip, OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d upLinkDownP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint,bool isGround, bool isVertical,OriginalTreeDataMy& treeDataOut);
@@ -487,6 +487,7 @@ private:
    OpenMesh::Vec3d pointClick;
 
    std::vector<QVector3D> m_CreateTreeFail_errorCode3_PointVec;
+   std::vector<QVector3D> m_CreateTreeFail_errorCode1_PointVec;
 
 
 };

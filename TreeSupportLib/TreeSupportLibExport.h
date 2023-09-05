@@ -34,14 +34,14 @@ typedef struct _TreeSupportConfigMy
      //float _supportAreaBoundaryOffsetDis = 1.f; //--->borderOffset  //悬垂面联通区域边缘向内偏置 _supportAreaBoundaryOffsetDis距离后开始加支撑
      float _supportLineSlantingAngle = 20.0f; // 局部最低线的倾斜角度阈值，超出这个值就不是局部最低线
      float _supportFaceBesidelineSlantingAngle = 10.f; // 5.0f;//局部最低线的两侧面片相对于最低线所在相对水平面的夹角
-     float _supportFacesMinArea = 4.f; //一个悬垂面支撑区域的面积至少要达到 _supportFacesMinArea，否则被过滤
+     float _supportFacesMinArea = 1.f; //4.f //一个悬垂面支撑区域的面积至少要达到 _supportFacesMinArea，否则被过滤
 
      //float _supportUpLinkLenght = 1.f; //---> ConnectTop.length //上接触link的长度
      //float _supportUpLinkUpCircleR = 0.2f; //----> supportParaBar.structure.connect.top.topWidth // 上接触的上底面半径
      //float _supportUpLinkDownCircleR = 0.5f; //----> supportParaBar.structure.connect.top.topWidth // 上接触的下底面半径
 
      int _stickSearchPort = 100; // 树枝绕着垂线旋转探测，一周的探测方向等分成 _stickSearchPort个方向
-     float _stickMaxHorizontalLength = 50.f; //40.f; // 5.f; //树枝在水平方向的长度最大值
+     float _stickMaxHorizontalLength = 5.f; //40.f; // 5.f; //树枝在水平方向的长度最大值
      //float _stickMaxAngleToVertical = 45.f; //---> maxBranchAngle // 树枝与垂直向下的方向最大的夹角，默认情况下以这个角度进行探测树枝，合并树枝时可能导致树枝与垂直向下方向夹角小于这个角度
      float _stickGrowStepLength = 0.5f; //树枝探测向树枝方向延伸的步长
      //float _supportStickUpCircleR = 0.3f; //---> supportParaBar.structure.bar.brunch.topWidth /2// 树枝stick 上底面半径
@@ -65,6 +65,7 @@ typedef struct _TreeSupportConfigMy
      float _lowestFaceAngle = 5;
 
      float _coneCollErrorScal = 1;
+     int _trimTrunckPort = 30;
 
 
 

@@ -105,6 +105,7 @@ class SupportTip
 public:
     OpenMesh::Vec3d point;
     OpenMesh::Vec3d normnal;
+    SupportTipAttr attr;
 };
 class SupportTipWithRelation
 {
@@ -441,6 +442,7 @@ private:
     bool checkSegmentCollision(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,OpenMesh::Vec3d& intersect_pt,size_t& intersect_id, bool& isSomeSegInModel);
 
     bool checkVerticalTrunckCollision(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para,int& type,OpenMesh::Vec3d& newBottomPt);
+    bool trimTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para);
 
 
     bool checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir);

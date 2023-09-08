@@ -33,11 +33,23 @@ int main(int argc, char* argv[])
 
 
       //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian_tangzhe.stl";
-      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
-     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\tanHuangTu.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
+     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\tanHuangTu.stl";
       std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ziYouNvSheng.stl";
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\XiaoChuan.stl";
       //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\LowestLineAroundFaceSet11.stl";
+      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\bitong.stl";
+     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\renTiGuGe.stl"; //这个非常慢，特别是前 600个支撑点很慢，查原因。
+      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\Standalone_Gurun_Bow.stl"; //小恐龙
+     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\Phoenix.stl";  //躺龙
+
+     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\jianShen.stl";
+     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ArmoredDragon.stl";
+
+
+
+
+
 
 
 

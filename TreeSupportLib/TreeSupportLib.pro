@@ -56,6 +56,7 @@ SOURCES += \
     Mesh/modelmeshmanager.cpp \
     Mesh/raycasterhelper.cpp \
     Mesh/trigdivmanager.cpp \
+    SupportBase.cpp \
     TreeSupportConfigIns.cpp \
     TreeSupportLibExport.cpp \
     TreeSupportLib.cpp \
@@ -66,12 +67,23 @@ SOURCES += \
     Utils/clipper.cpp \
     Utils/kdTree/KdTree.cpp \
     Utils/log/basiclogging.cpp \
-    baseGenerator.cpp \
+    SupportBase.cpp \
     main.cpp
 
 
 HEADERS += \
     AutoPlaceMain.h \
+    CDT/CDT.h \
+    CDT/CDT.hpp \
+    CDT/CDTUtils.h \
+    CDT/CDTUtils.hpp \
+    CDT/KDTree.h \
+    CDT/LocatorKDTree.h \
+    CDT/Triangulation.h \
+    CDT/Triangulation.hpp \
+    CDT/portable_nth_element.hpp \
+    CDT/predicates.h \
+    CDT/remove_at.hpp \
     Delaunay/delaunay_new.hpp \
     Delaunay/delaunaytriangulation.h \
     Delaunay/include/delaunay.h \
@@ -90,6 +102,7 @@ HEADERS += \
     Mesh/raycasterhelper.h \
     Mesh/trigdivmanager.h \
     StructImpTreeSupportDef.h \
+    SupportBase.h \
     TreeSupportConfigIns.h \
     TreeSupportLibExport.h \
     TreeSupportLib.h \
@@ -134,7 +147,7 @@ HEADERS += \
     Utils/kdTree/Vector.h \
     Utils/kdTree/nanoflann.hpp \
     Utils/log/basiclogging.h \
-    baseGenerator.h \
+    SupportBase.h \
     modelmeshmanager.h
 
 INCLUDEPATH += Utils/Bvh

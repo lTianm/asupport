@@ -1,0 +1,10 @@
+build-TreeSupportLib-Desktop_Qt_5_15_2_MSVC2015_64bit-Debug/
+build-TreeSupportLib-Desktop_Qt_5_15_2_MSVC2019_64bit-Debug/
+build-TreeSupportLib-Desktop_Qt_6_5_2_MSVC2019_64bit-Debug/*
+TreeSupportLib/.qmake.stash
+TreeSupportLib/TreeSupportLib.pro.user
+TreeSupportLib/TreeSupportLib.vcxproj.filters
+TreeSupportLib/TreeSupportLib.vcxproj.user
+TreeSupportLib/.vs/TreeSupportLib/v17/*
+TreeSupportLib/debug/*
+TreeSupportLib/release/*

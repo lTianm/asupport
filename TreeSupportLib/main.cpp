@@ -9,6 +9,7 @@
 #include "Utils/CustomUtils.h"
 #include "TreeSupportLib.h"
 #include <QMatrix4x4>
+#include "SupportBase.h"
 
 #ifndef _USE_MATH_DEFINES
 #define _USE_MATH_DEFINES
@@ -28,6 +29,27 @@ void progressCall(int progress,int errcode, QString str)
         }
     }
 }
+
+std::vector<QVector3D>
+readInputFromFile(const std::string& fileName)
+{
+    std::ifstream f(fileName);
+    f.precision(std::numeric_limits<double>::digits10 + 1);
+    int nVerts;
+    f >> nVerts;
+    // Read vertices
+    std::vector<QVector3D> vv;
+    vv.reserve(nVerts);
+    for (std::size_t i = 0; i < nVerts; ++i)
+    {
+        double x, y;
+        f >> x >> y;
+        vv.push_back(QVector3D(x/10.0,y/10.0,0.0));
+    }
+    f.close();
+    return vv;
+}
+
 int main(int argc, char* argv[])
 {
 
@@ -35,7 +57,7 @@ int main(int argc, char* argv[])
       std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian_tangzhe.stl";
     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\box_qingxie.stl";
 
-
+/*
      std::vector<QVector3D> contourQ;
      MyMesh partTemplate;
      QList<GeomTriangle> originModelTemplate;
@@ -74,6 +96,7 @@ int main(int argc, char* argv[])
        lib->setTreeGroups(treeDataOut,configGroup);
 
        config = config;
+*/
 
 /*
       for(int modelIndex=0;modelIndex<modelSourcePathVec.size();modelIndex++)
@@ -135,4 +158,39 @@ int main(int argc, char* argv[])
 
 */
 
+      const std::string filePath = "C:\\Users\\baohongxin\\Documents\\support\\input\\randompoints20.txt";
+      vector<QVector3D> bottomPoints = readInputFromFile(filePath);
+      MyMesh meshConeTestmesh;
+
+      ACSlicer::SupportParaBase baseConfig;
+      baseConfig.enabled = true;
+      baseConfig.enableHoles = true;
+      baseConfig.type = ACSlicer::MINIMUM_AREA;
+
+      ACSlicer::SupportBase *base = new ACSlicer::SupportBase(baseConfig);
+      ACSlicer::GeomTriangles baseTriangles;
+      //std::memset(baseTriangles, 0, sizeof(baseTriangles));
+      baseTriangles.facecount = 0;
+      baseTriangles.vertcount = 0;
+      int result;
+//      result = base->convexHullBase(bottomPoints, baseTriangles);
+      result = base->generateSupportBase(&meshConeTestmesh, bottomPoints, baseTriangles);
+
+      QList<GeomTriangle> originModelTest;
+      GeomTriangle geoTriTest;
+      for(auto& faceTemp: baseTriangles.faces)
+      {
+        auto& vert0 = baseTriangles.vertices[faceTemp[0]];
+
+        auto& vert1 = baseTriangles.vertices[faceTemp[1]];
+
+        auto& vert2 =  baseTriangles.vertices[faceTemp[2]];
+        geoTriTest.vertex[0] = {vert0[0],vert0[1],vert0[2]};
+        geoTriTest.vertex[1] = {vert1[0],vert1[1],vert1[2]};
+        geoTriTest.vertex[2] = {vert2[0],vert2[1],vert2[2]};
+        originModelTest.push_back(geoTriTest);
+      }
+
+      MeshCommonArg::triToMesh(originModelTest,meshConeTestmesh);
+      MeshCommonArg::write(meshConeTestmesh,"C:\\Users\\baohongxin\\Documents\\support\\input\\TestMesh20.stl");
 }

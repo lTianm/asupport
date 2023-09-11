@@ -56,7 +56,7 @@ typedef struct _TreeSupportConfigMy
      float supportUpLinkUpWidth = 0.4f; //上方link 的顶部宽度
      float supportDownLinkDownWidth = 0.4f;
      float downLinkToFaceMinAngle = 60; //底部连接downlink与面片的夹角至少为 downLinkToFaceMinAngle度
-     float _createDownLinkToFaceMinAngle = 60;
+     float _createDownLinkToFaceMinAngle = 70; // 60
 
      float _downLinkMaxDegrees = 45.f; //底部link 相对垂线方向的最大倾斜角度
      float _bottomLinkSearchUnit = 0.2f; // 探测底部link时的不断收缩的step步伐值
@@ -222,7 +222,7 @@ struct  TreeSupportConfig
     struct SupportParaBar
     {
         float criticalAngle = 60.f;// 45.0f; // degree   支撑角度
-        float anchorDistance = 2.f;//2.5f;   //锚点间距
+        float anchorDistance = 4.f;//2.5f;   //锚点间距
         float borderAnchorDistance = 2.5f; //边界锚点间距
         float borderOffset = 0.5f;  //边缘偏置 0.5
         float noSupportOffset = 0.5;// 0.001f;//0.5f; //2.0f; //无支撑偏置

@@ -34,3 +34,14 @@ size_t KdTree::radiusSearch(const Vector &point, Scalar radius, std::vector<std:
 	SearchParams searchParams;
 	return _kdTreeIndex->radiusSearch(query_point, radius, indexDistances, searchParams);
 }
+//自己新增的函数
+size_t KdTree::radiusSearch(const Point &point, Scalar radius, std::vector<std::pair<uint32_t, Scalar>> &indexDistances) const
+{
+    if (!_kdTreeIndex)
+        return 0;
+    //Scalar query_point[KDTREE_DIM] = { point.x(), point.y() };
+    //Scalar query_point[KDTREE_DIM] = { point[0], point[1] };
+    Scalar query_point[KDTREE_DIM] = { point.x, point.y, point.z };
+    SearchParams searchParams;
+    return _kdTreeIndex->radiusSearch(query_point, radius, indexDistances, searchParams);
+}

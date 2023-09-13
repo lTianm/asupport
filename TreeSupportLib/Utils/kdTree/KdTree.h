@@ -66,6 +66,8 @@ public:
 
     size_t radiusSearch(const Vector &point, Scalar radius, std::vector<std::pair<uint32_t, Scalar>> &indexDistances) const;
 
+    size_t radiusSearch(const Point &point, Scalar radius, std::vector<std::pair<uint32_t, Scalar>> &indexDistances) const;
+
 private:
 	KDTreeIndex *_kdTreeIndex;
 

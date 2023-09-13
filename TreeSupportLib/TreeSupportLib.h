@@ -10,9 +10,12 @@
 #include "Utils/Bvh/BvhInterface.h"
 #include <unordered_set>
 #include <QMatrix4x4>
+#include "Utils/kdTree/KdTree.h"
 
 using namespace  TreeSupportDef;
 using namespace  AnycubicSupport;
+
+class TreeMy;
 enum TextureIndex{
     SUPPORT_FACE_INDEX = 1,    //悬垂面
     MAX_DEGREE_DOWN_INDEX = 2, //朝下，但是倾斜很大，不符合悬垂面角度范围的面片
@@ -297,6 +300,8 @@ private:
 
 ///////////////////////////////////////采样 end
 
+
+
 class NodeMy{
 public:
     NodeMy* pre;
@@ -324,7 +329,14 @@ public:
     bool isValid; //是否还有用，没用了的内存管理中会被删除
     int treeId;
     int configId;// 暂时定义一颗树中的节点全部采用相同配置，后期手动支撑发生配置变更，手动生成的支撑会吸附在原有的树中，那么这种情况的配置该如何应对？？？？
-
+    SupportTip supportTip;
+    bool isAdaptivePara;
+    float wholeScale;  //每个部位在做tree生成过程中自适应产生的各个比例值累乘得到的结果
+    float upLinkScale; //uplink在做生成时产生的收缩比例，这个比例值会用于tree的合并后的绘制中。
+    std::vector<NodeMy*> leafNodeVec;
+    bool isHasStick;
+    bool isMergeFrom;
+    bool isMergeTo;
 };
 class OriginalTreeDataMy{
 public:
@@ -351,6 +363,34 @@ public:
     QVector3D  endPoint;
     int        configId;
     bool       isValid;
+};
+
+
+///////////////////////////////
+typedef TreeMy* TreeMyPtr;
+
+class TreeMergeSetHashCal
+{
+ public:
+     size_t operator()(const TreeMyPtr & v) const
+ {
+  return 1;
+}
+};
+class TreeMergeSetComp
+{
+public:
+
+    static void updateDistance(float distance) {
+         _distance = distance;
+    }
+    bool operator()(const TreeMyPtr & ele1,const TreeMyPtr& ele2) const
+    {
+         float dis = Math3DHelper::distance(ele1->supportTip.point,ele2->supportTip.point);
+         return dis < _distance;
+    }
+private:
+    static float _distance;
 };
 
 
@@ -417,9 +457,9 @@ public:
 private:
     bool executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,TreeEntityList& treeEntityList);
 
-    int createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale);
+    int createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale);
     bool createDownLink(MyMesh& mesh,OpenMesh::Vec3d trunckDownP,float trunckLen,bool& isAdaptivePara,float& scale,OpenMesh::Vec3d& bottomP);
-    int createVerticalTrunck(MyMesh& mesh,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale);
+    int createVerticalTrunck(MyMesh& mesh,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale);
 
     bool getOriginalTreeDataBeforeLinkCal(SupportTip& supportTip, OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint,bool isGround, bool isVertical,OriginalTreeDataMy& treeDataOut);
     bool getOriginalTreeDataAfterLinkCal(SupportTip& supportTip, OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d upLinkDownP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint,bool isGround, bool isVertical,OriginalTreeDataMy& treeDataOut);
@@ -456,6 +496,10 @@ private:
 
     static int getID();
     void clearTreeSupport();  //清除所有动态申请的内存
+
+    bool mergeTree(std::vector<TreeMy*>& treeVec);
+    bool mergeTree_old(std::vector<TreeMy*>& treeVec);
+
 
 
 private:

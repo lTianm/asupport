@@ -65,6 +65,7 @@ SOURCES += \
     Utils/Graham/Graham.cpp \
     Utils/PointInPolygon.cpp \
     Utils/clipper.cpp \
+    Utils/concaveHull.cpp \
     Utils/kdTree/KdTree.cpp \
     Utils/log/basiclogging.cpp \
     SupportBase.cpp \
@@ -142,6 +143,7 @@ HEADERS += \
     Utils/PointInPolygon.h \
     Utils/ThreadIndices.h \
     Utils/clipper.hpp \
+    Utils/concaveHull.h \
     Utils/homeyraft.h \
     Utils/kdTree/KdTree.h \
     Utils/kdTree/Vector.h \

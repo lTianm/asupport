@@ -92,7 +92,7 @@ void SupportBase::setBaseConfig(SupportParaBase& baseConfig){
     return;
 }
 
-int SupportBase::generateSupportBase(MyMesh* mesh, vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles){
+int SupportBase::generateSupportBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles){
     int result = 0;
     BasePlateType baseType = m_baseConfig.type;
     Polygon basePolygon;
@@ -435,10 +435,11 @@ int SupportBase::makeBaseTriangles(Polygon polygon, vector<vector<QVector3D>> ba
     }
 
     CDT::Triangulation<double> cdt;
-    cdt.insertVertices(vertices);
-//    cdt.eraseSuperTriangle();
-    cdt.insertEdges(edges);
-    cdt.eraseOuterTrianglesAndHoles();
+    CDT::RemoveDuplicates(vertices);
+    cdt.insertVertices(vertices);   
+    cdt.eraseSuperTriangle();
+//    cdt.insertEdges(edges);
+//    cdt.eraseOuterTrianglesAndHoles();
     CDT::TriangleVec triangles = cdt.triangles;
     baseTriangles.facecount = triangles.size();
     for (int i = 0; i < baseTriangles.facecount; ++i) {
@@ -782,4 +783,59 @@ int SupportBase::expandPolygon(Polygon polygon, float offset, Polygon& expandPol
     return 1;
 }
 
+int SupportBase::intersectingEdges(MyMesh& mesh, vector<QVector3D>& vertBelowHeight ){
+//    vector<QVector3D> vertBelowHeight;
+    float height = 20.0;
+
+    auto clamp = [](float a, float b, float x){
+        if(x>a && x>b){
+            return 0;
+        }else if(x<=a && x<=b){
+            return -1;
+        }else{
+            return 1;
+        }
+    };
+
+    auto e = mesh.edges();
+    for (auto& edge : mesh.edges()) {
+        if(edge.v0().selected()&&edge.v0().selected()){
+            continue;
+        }
+        OpenMesh::Vec3d v0 = mesh.point(edge.v0());
+        OpenMesh::Vec3d v1 = mesh.point(edge.v1());
+        int posStatus = clamp(v0[2],v1[2],height);
+        if(posStatus == -1){
+            continue;
+        }
+        if(posStatus == 0){
+            if(!edge.v0().selected()){
+                vertBelowHeight.push_back(QVector3D(v0[0],v0[1],0));
+            }
+            if(!edge.v1().selected()){
+                vertBelowHeight.push_back(QVector3D(v1[0],v1[1],0));
+            }
+        }else if(posStatus == 1){
+            OpenMesh::Vec3d vec = v1 - v0;
+            if(v0[2]>height){
+                if(!edge.v1().selected()){
+                    vertBelowHeight.push_back(QVector3D(v1[0],v1[1],0));
+                }
+            }else{
+                if(!edge.v0().selected()){
+                    vertBelowHeight.push_back(QVector3D(v0[0],v0[1],0));
+                }
+            }
+            float ratio = (height - v0[2]) / vec[2];
+            OpenMesh::Vec3d inter = OpenMesh::Vec3d(ratio*vec[0], ratio*vec[1], height - v0[2]) + v0;
+            //vertBelowHeight.push_back(QVector3D(inter[0],inter[1],0));
+        }
+        mesh.status(edge.v0()).set_selected(true);
+        mesh.status(edge.v1()).set_selected(true);
+    }
+
+    return 1;
 }
+}
+
+

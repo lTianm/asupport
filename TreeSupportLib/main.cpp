@@ -159,8 +159,10 @@ int main(int argc, char* argv[])
 */
 
       const std::string filePath = "C:\\Users\\baohongxin\\Documents\\support\\input\\randompoints20.txt";
+      const std::string modelPath = "D:\\models\\supportModelData\\dragon.stl";
+
       vector<QVector3D> bottomPoints = readInputFromFile(filePath);
-      MyMesh meshConeTestmesh;
+      MyMesh testmesh, templateMesh;
 
       ACSlicer::SupportParaBase baseConfig;
       baseConfig.enabled = true;
@@ -172,9 +174,20 @@ int main(int argc, char* argv[])
       //std::memset(baseTriangles, 0, sizeof(baseTriangles));
       baseTriangles.facecount = 0;
       baseTriangles.vertcount = 0;
-      int result;
-//      result = base->convexHullBase(bottomPoints, baseTriangles);
-      result = base->generateSupportBase(&meshConeTestmesh, bottomPoints, baseTriangles);
+      //int result = base->generateSupportBase(testmesh, bottomPoints, baseTriangles);
+
+      QList<GeomTriangle> originModelTemplate;
+      MeshCommonArg::read(templateMesh,modelPath);
+      //MeshCommonArg::meshToTri(templateMesh,originModelTemplate);
+      vector<QVector3D> points;
+      vector<vector<QVector3D>> holes;
+      //base->intersectingEdges(templateMesh, points);
+      for (auto& vert : templateMesh.all_vertices()) {
+        OpenMesh::Vec3d p = templateMesh.point(vert);
+        points.push_back(QVector3D(p[0],p[1],0.0));
+      }
+
+      base->makeBaseTriangles(points,holes,baseTriangles);
 
       QList<GeomTriangle> originModelTest;
       GeomTriangle geoTriTest;
@@ -191,6 +204,6 @@ int main(int argc, char* argv[])
         originModelTest.push_back(geoTriTest);
       }
 
-      MeshCommonArg::triToMesh(originModelTest,meshConeTestmesh);
-      MeshCommonArg::write(meshConeTestmesh,"C:\\Users\\baohongxin\\Documents\\support\\input\\TestMesh20.stl");
+      MeshCommonArg::triToMesh(originModelTest,testmesh);
+      MeshCommonArg::write(testmesh,"C:\\Users\\baohongxin\\Documents\\support\\input\\project.stl");
 }

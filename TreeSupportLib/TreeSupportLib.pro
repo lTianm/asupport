@@ -65,6 +65,8 @@ SOURCES += \
     Utils/PointInPolygon.cpp \
     Utils/clipper.cpp \
     Utils/kdTree/KdTree.cpp \
+    Utils/kdTree/Vector.cpp \
+    Utils/kdTree/matrix.cpp \
     Utils/log/basiclogging.cpp \
     main.cpp
 
@@ -131,6 +133,7 @@ HEADERS += \
     Utils/homeyraft.h \
     Utils/kdTree/KdTree.h \
     Utils/kdTree/Vector.h \
+    Utils/kdTree/matrix.h \
     Utils/kdTree/nanoflann.hpp \
     Utils/log/basiclogging.h \
     modelmeshmanager.h

@@ -11,6 +11,7 @@
 #include "Utils/log/BasicLogging.h"
 #include "Utils/kdTree/KdTree.h"
 #include "Utils/kdTree/Vector.h"
+#include "Utils/kdTree/nanoflann.hpp"
 
 
 #include <random> // std::default_random_engine
@@ -262,31 +263,56 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
     KdTree::PointCloud pointCloud;
     for(int i=0;i<treeVec.size();i++)
     {
-        KdTree::Point kdp = {treeVec[i]->supportTip.point[0],treeVec[i]->supportTip.point[1],treeVec[i]->supportTip.point[2]};
-        pointCloud.pts.push_back(std::move(kdp));
+        //KdTree::Point kdp = {treeVec[i]->supportTip.point[0],treeVec[i]->supportTip.point[1],treeVec[i]->supportTip.point[2]};
+        KdTree::Point kdp ;
+        kdp.x = treeVec[i]->supportTip.point[0];
+        kdp.y = treeVec[i]->supportTip.point[1];
+        kdp.z = treeVec[i]->supportTip.point[2];
+        pointCloud.pts.push_back(kdp);
     }
     KdTree::PointCloud pointCloudCopy = pointCloud; //可以对 pointCloudCopy做随机处理
     std::vector<bool> visitFlagVec;
     visitFlagVec.resize(pointCloud.pts.size(),false);
     kdtree.buildIndex(pointCloud);
 
-    for(int i=0;i<pointCloudCopy.pts.size();i++)
+    int sumcnt = 0;
+    for(int i=0;i<pointCloud.pts.size();i++)
     {
+        //if(sumcnt > 10)
+           // break;
         if(visitFlagVec[i])
             continue;
         std::vector<std::pair<uint32_t, Scalar>> indexDistances;
-        //Vector centerP;
-        //centerP[0] = pointCloudCopy.pts[i].x;
-       // centerP[1] = pointCloudCopy.pts[i].y;
-       // centerP[2] = pointCloudCopy.pts[i].z;
-        kdtree.radiusSearch(pointCloudCopy.pts[i],10.f,indexDistances);
+        Vector centerP;
+        centerP[0] = pointCloudCopy.pts[i].x;
+        centerP[1] = pointCloudCopy.pts[i].y;
+        centerP[2] = pointCloudCopy.pts[i].z;
+        //kdtree.radiusSearch(pointCloudCopy.pts[i],10.f,indexDistances);
+        float r = 10.f;
+        float rSq = r*r;
+        kdtree.radiusSearch(centerP,rSq,indexDistances);
+        /*
+        std::vector<double> disVec;
+        for(int k=0;k<indexDistances.size();k++)
+        {
+            int index = (int)indexDistances[k].first;
+            OpenMesh::Vec3d p1(pointCloud.pts[index].x,pointCloud.pts[index].y,pointCloud.pts[index].z);
+            OpenMesh::Vec3d p2(pointCloud.pts[i].x,pointCloud.pts[i].y,pointCloud.pts[i].z);
+            double dis = Math3DHelper::distance(p1,p2);
+            dis = dis;
+            disVec.push_back(dis);
+        }
+*/
         int susCnt = 0;
         for(int k=0;k<indexDistances.size();k++)
         {
 
+
             int treeIndex = indexDistances[k].first;
             int nearestTreeIndex = i;
             if(treeIndex == nearestTreeIndex)
+                continue;
+            if(visitFlagVec[treeIndex])
                 continue;
             TreeMy* & treeCur = treeVec[treeIndex];
             TreeMy* & treeCenter = treeVec[nearestTreeIndex];
@@ -312,6 +338,7 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
             {
                 NodeMy* link = new NodeMy();
                 link->childNodeList.push_back(treeCur->leafNodeVec[0]);
+                treeCur->leafNodeVec[0]->pre = link;
                 link->nodeId = getID();
                 link->treeId = treeCur->treeId;
                 link->attr = LINK_NODE;
@@ -322,6 +349,8 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
                 treeCur->jointPointVec[0] = treeCenter->jointPointVec[0];
                 treeCur->bottomPointVec.clear();
                 treeCur->bottomPointVec.push_back(treeCenter->bottomPointVec[0]);
+                treeCur->isHasStick = true;
+                m_idToNodeMap[link->nodeId] = link;
             }
             treeCur->isMergeFrom = true;
             treeCur->isMergeTo= false;
@@ -331,8 +360,10 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
             susCnt++;
             visitFlagVec[treeIndex] = true;
             visitFlagVec[nearestTreeIndex] = true;
-           // if(susCnt >3)
-              //  break;
+
+            sumcnt++;
+            if(susCnt >3)
+                break;
         }
 
     }
@@ -441,6 +472,7 @@ bool TreeSupportLib::mergeTree_old(std::vector<TreeMy*>& treeVec)
             {
                 NodeMy* link = new NodeMy();
                 link->childNodeList.push_back(treeCur->leafNodeVec[0]);
+                treeCur->leafNodeVec[0]->pre = link;
                 link->nodeId = getID();
                 link->treeId = treeCur->treeId;
                 link->attr = LINK_NODE;
@@ -451,6 +483,8 @@ bool TreeSupportLib::mergeTree_old(std::vector<TreeMy*>& treeVec)
                 treeCur->jointPointVec[0] = treeCenter->jointPointVec[0];
                 treeCur->bottomPointVec.clear();
                 treeCur->bottomPointVec.push_back(treeCenter->bottomPointVec[0]);
+                treeCur->isHasStick = true;
+                m_idToNodeMap[link->nodeId] = link;
             }
             treeCur->isMergeFrom = true;
             treeCur->isMergeTo= false;
@@ -4203,7 +4237,7 @@ bool TreeSupportLib::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity& suppor
     supportTreeTriOut.treeId = tree->treeId;
     ConeEntity coneEnt;
     SphereEntity sphereEnt;
-    if(true || !(tree->isMergeFrom && !tree->isMergeTo))
+    if( !(tree->isMergeFrom && !tree->isMergeTo))
     {
         if(tree->isGroundTree)
         {

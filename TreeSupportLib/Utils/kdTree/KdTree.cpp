@@ -35,6 +35,7 @@ size_t KdTree::radiusSearch(const Vector &point, Scalar radius, std::vector<std:
 	return _kdTreeIndex->radiusSearch(query_point, radius, indexDistances, searchParams);
 }
 //自己新增的函数
+//radius 是 实际半径的平方，
 size_t KdTree::radiusSearch(const Point &point, Scalar radius, std::vector<std::pair<uint32_t, Scalar>> &indexDistances) const
 {
     if (!_kdTreeIndex)

@@ -8,6 +8,7 @@
 
 using namespace nanoflann;
 using  Scalar =double;
+//using  Scalar =float;
 using  Vector = CVector;
 
 constexpr size_t KDTREE_DIM = 3;

@@ -67,6 +67,9 @@ typedef struct _TreeSupportConfigMy
      float _coneCollErrorScal = 1;
      int _trimTrunckPort = 30;
 
+     int _maxBranchNum = 6;
+     float _mergeTreeSearchAroundR = 10.f;
+
 
 
      enum ConnectTipTypeMy

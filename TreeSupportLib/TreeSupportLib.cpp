@@ -264,6 +264,9 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
     float supportUpLinkDownCircleR  = curConfig.supportParaBar.structure.bar.brunch.topWidth/2;
     float supportStickDownCircleR = curConfig.supportParaBar.structure.bar.brunch.botWidth/2;
     float antiCollision = curConfig.supportParaBar.noSupportOffset;
+    int maxBranchNum = TreeSupportConfigIns::treeSupportConfig._maxBranchNum;
+    float mergeTreeSearchAroundR = TreeSupportConfigIns::treeSupportConfig._mergeTreeSearchAroundR;
+
     /*
     float stickMaxAngleToVertical = curConfig.supportParaBar.structure.bar.trunk.maxBranchAngle;
     float trunckUpCircleR = curConfig.supportParaBar.structure.bar.trunk.topWidth / 2;
@@ -310,8 +313,7 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
         centerP[1] = pointCloudCopy.pts[i].y;
         centerP[2] = pointCloudCopy.pts[i].z;
         //kdtree.radiusSearch(pointCloudCopy.pts[i],10.f,indexDistances);
-        float r = 10.f;
-        float rSq = r*r;
+        float rSq = mergeTreeSearchAroundR*mergeTreeSearchAroundR;
         kdtree.radiusSearch(centerP,rSq,indexDistances);
         /*
         std::vector<double> disVec;
@@ -508,8 +510,8 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
             {
                 int mergeTrunckNum = sucTreeIndexV.size();
                 mergePosMap[t] = std::move(sucTreeIndexV);
-                if(mergeTrunckNum > 3) //3根支撑合并 即可
-                    break;
+              //  if(mergeTrunckNum > 3) //3根支撑合并 即可,可以尽量多的支撑，从中挑选距离最近的支撑做合并
+                //    break;
             }
 
         }
@@ -525,9 +527,23 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
         }
         if(maxSizeTemp <= 0 )
             continue;
-        std::vector<int>& treeIndexNeedMergeVec = mergePosMap[key];
-        OpenMesh::Vec3d mergePos = std::get<2>(mergeImfV[ key ]);
         TreeMy* & treeCenter = treeVec[nearestTreeIndex];
+        OpenMesh::Vec3d supportTipCenter = treeCenter->leafNodeVec[0]->point;
+        supportTipCenter[2] = 0;
+        std::vector<int>& treeIndexNeedMergeVec = mergePosMap[key]; //treeIndexNeedMergeVec中一定存在 中心支撑
+
+        std::sort(treeIndexNeedMergeVec.begin(),treeIndexNeedMergeVec.end(),[&]( int& ele1,int& ele2)
+              {//按照距离中心支撑水平距离越近越优先合并，这样可以做到底部水平方向上支撑合并后不会靠得太近
+                    TreeMy* & treeEle1 = std::get<1>(mergeImfV[ treeIndexNeedMergeVec[ele1]] );
+                    TreeMy* & treeEle2 = std::get<1>(mergeImfV[ treeIndexNeedMergeVec[ele2]] );
+                    OpenMesh::Vec3d supportTip1 = treeEle1->leafNodeVec[0]->point;
+                    OpenMesh::Vec3d supportTip2 = treeEle2->leafNodeVec[0]->point;
+                    supportTip1[2] = 0;
+                    supportTip2[2] = 0;
+                    return Math3DHelper::distance(supportTip1,supportTipCenter) < Math3DHelper::distance(supportTip2,supportTipCenter);
+              });
+
+        OpenMesh::Vec3d mergePos = std::get<2>(mergeImfV[ key ]);
 
         for(int i=0;i<treeIndexNeedMergeVec.size();i++)//执行合并过程
         {
@@ -590,7 +606,7 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
             visitFlagVec[nearestTreeIndex] = true;
 
             sumcnt++;
-            if(susCnt >3)
+            if(susCnt >=maxBranchNum)
                 break;
         }
 

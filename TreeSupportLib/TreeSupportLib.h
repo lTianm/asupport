@@ -337,6 +337,14 @@ public:
     bool isHasStick;
     bool isMergeFrom;
     bool isMergeTo;
+    int mergeToTreeId;
+public:
+    TreeMy()
+    {
+         isMergeFrom = false;
+         isMergeTo = false;
+         mergeToTreeId = -1;
+    }
 };
 class OriginalTreeDataMy{
 public:
@@ -446,6 +454,7 @@ public:
     bool calDrawtreePara(TreeMy* tree,bool isAdaptivePara,float scale,DrawTreePara& para);
     bool drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut);
     bool writeTreeEntityList(TreeEntityList& treeEntityList,std::string path);
+    bool writeCrossBarEntityList(CrossBarEntityList& crossBarEntityList,std::string path);
 
 
     bool drawCone( float downR,OpenMesh::Vec3d downCenter,float upR,OpenMesh::Vec3d upCenter,int port,GeomTriangles& cone);
@@ -499,6 +508,8 @@ private:
 
     bool mergeTree(std::vector<TreeMy*>& treeVec);
     bool mergeTree_old(std::vector<TreeMy*>& treeVec);
+    bool connectTree(std::vector<TreeMy*>& treeVec);
+    bool drawConnectBranch(CrossBarEntityList& crossBarEntityList);
 
 
 

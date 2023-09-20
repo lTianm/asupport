@@ -61,7 +61,10 @@ const TreeSupportConfig& TreeSupportConfigIns::getChildConfig(int configId)
     return m_configGroup.configsContainer.configVec[publishIndex];
 
 }
-
+int TreeSupportConfigIns::getCurConfigId()
+{
+    return ms_curConfigId;
+}
 const TreeSupportConfig& TreeSupportConfigIns::getCurConfig()
 {
     /*

@@ -199,7 +199,7 @@ struct  TreeSupportConfig
         CrossType crossType = MST_METHOD; //交叉类型
         CrossConnectType connectType = CROSS_CONNECT;//交叉类型
         float startHeight = 3.0f; //起始高度
-        float width = 0.3f; //连接杆宽度
+        float width = 0.6f; //连接杆宽度
         float angle = 45.0f; //连接杆角度
         float interval = 5.0f;  //间隔高度
     } ;
@@ -463,6 +463,21 @@ struct TreeEntity{
 };
 
 typedef  std::vector<TreeEntity>          TreeEntityList;
+
+
+struct CrossBarEntity{
+    int        id;
+    /*
+    int        startTreeId;
+    int        endTreeId;
+    QVector3D  startPoint;
+    QVector3D  endPoint;
+    int        configId;
+    bool       isValid;
+*/
+    GeomTriangles     triGeo;
+};
+typedef  std::vector<CrossBarEntity>          CrossBarEntityList;
 ///=================================================================================================================================
 class TreeSupport_EXPORT TreeSupportLibExport
 {

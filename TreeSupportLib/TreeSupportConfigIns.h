@@ -13,6 +13,7 @@ public:
     static bool initConfigGroup(const AnycubicSupport::SupportConfigGroup& configGroupIn,std::map<int,int>& oldToNewIDMap);
     static void clearConfig();
     static const TreeSupportConfig& getCurConfig();
+    static int getCurConfigId();
 
 
 public:

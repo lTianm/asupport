@@ -24,16 +24,6 @@ using namespace HoleRecogniseLib_BasicLogging;
 
 float TreeMergeSetComp::_distance = 6.f;
 
-// 帮助函数，生成一个符合UniformRandomBitGenerator要求的随机数生成器；
-// std::random_device虽然符合要求但是只适合于生成seed及安全要求较高的场合，因为速度可能很慢。
-// 所以我们选择std::mt19937算法，你可以自己选择其他合适的算法
-auto get_URBG()
-{
-    std::random_device rd;
-    // 使用random_device生成seed
-    std::mt19937 g(rd());
-    return g;
-}
 
 void TreeSupportLib::setTreeSupportConfig(TreeSupportConfigMy config)
 {

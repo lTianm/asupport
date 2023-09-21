@@ -64,6 +64,7 @@ public:
 	void buildIndex(const PointCloud &pointCloud);
 
     size_t knnSearch(const Vector &point, size_t num, std::vector<uint32_t> &outputIndex, std::vector<Scalar> &outputDistanceSq) const;
+    size_t knnSearch(const Point &point, size_t num, std::vector<uint32_t> &outputIndex, std::vector<Scalar> &outputDistanceSq) const;
 
     size_t radiusSearch(const Vector &point, Scalar radius, std::vector<std::pair<uint32_t, Scalar>> &indexDistances) const;
 

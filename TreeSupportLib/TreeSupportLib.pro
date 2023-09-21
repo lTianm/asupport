@@ -56,6 +56,7 @@ SOURCES += \
     Mesh/modelmeshmanager.cpp \
     Mesh/raycasterhelper.cpp \
     Mesh/trigdivmanager.cpp \
+    SupportBase.cpp \
     TreeSupportCollisionHelper.cpp \
     TreeSupportConfigHelper.cpp \
     TreeSupportDrawHelper.cpp \
@@ -68,6 +69,7 @@ SOURCES += \
     Utils/Graham/Graham.cpp \
     Utils/PointInPolygon.cpp \
     Utils/clipper.cpp \
+    Utils/concaveHull.cpp \
     Utils/kdTree/KdTree.cpp \
     Utils/kdTree/Vector.cpp \
     Utils/kdTree/matrix.cpp \
@@ -77,6 +79,17 @@ SOURCES += \
 
 HEADERS += \
     AutoPlaceMain.h \
+    CDT/CDT.h \
+    CDT/CDT.hpp \
+    CDT/CDTUtils.h \
+    CDT/CDTUtils.hpp \
+    CDT/KDTree.h \
+    CDT/LocatorKDTree.h \
+    CDT/Triangulation.h \
+    CDT/Triangulation.hpp \
+    CDT/portable_nth_element.hpp \
+    CDT/predicates.h \
+    CDT/remove_at.hpp \
     Delaunay/delaunay_new.hpp \
     Delaunay/delaunaytriangulation.h \
     Delaunay/include/delaunay.h \
@@ -95,6 +108,7 @@ HEADERS += \
     Mesh/raycasterhelper.h \
     Mesh/trigdivmanager.h \
     StructImpTreeSupportDef.h \
+    SupportBase.h \
     TreeSupportCollisionHelper.h \
     TreeSupportConfigHelper.h \
     TreeSupportDrawHelper.h \
@@ -138,6 +152,7 @@ HEADERS += \
     Utils/PointInPolygon.h \
     Utils/ThreadIndices.h \
     Utils/clipper.hpp \
+    Utils/concaveHull.h \
     Utils/homeyraft.h \
     Utils/kdTree/KdTree.h \
     Utils/kdTree/Vector.h \

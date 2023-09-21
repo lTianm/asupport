@@ -1,11 +1,13 @@
 #pragma once
 #include "TreeSupportLibExport.h"
 using namespace AnycubicSupport;
-class TreeSupportConfigIns
+class TreeSupportConfigHelper
 {
 private:
-    TreeSupportConfigIns() {}
+    TreeSupportConfigHelper() {}
     static int getID();
+
+
 public:
     static bool initConfig(const TreeSupportConfig &config);
     static bool updateConfig(const TreeSupportConfig &config);
@@ -14,6 +16,7 @@ public:
     static void clearConfig();
     static const TreeSupportConfig& getCurConfig();
     static int getCurConfigId();
+    static int getNodeAndTreeID();
 
 
 public:
@@ -21,6 +24,10 @@ public:
     static AnycubicSupport::SupportConfigGroup m_configGroup;
     static int ms_curConfigId;
     static int ms_configId;
+
+    //因为客户端会在同一个场景下导入多个模型，需要对多个模型交替操作，做数据序列化时也可能一步操作序列化同一场景下的多个模型，所以ID 不能混淆，所以要用静态变量，但程序一直使用情况下，
+    //比如切换场景后需要把之前的支撑数据清空，以免静态数据影响到下一次场景做支撑，所以需要提供清空场景中的静态数据，堆资源的接口
+    static int ms_id;
 
 
 

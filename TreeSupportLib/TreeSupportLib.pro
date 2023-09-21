@@ -56,9 +56,13 @@ SOURCES += \
     Mesh/modelmeshmanager.cpp \
     Mesh/raycasterhelper.cpp \
     Mesh/trigdivmanager.cpp \
-    TreeSupportConfigIns.cpp \
+    TreeSupportCollisionHelper.cpp \
+    TreeSupportConfigHelper.cpp \
+    TreeSupportDrawHelper.cpp \
     TreeSupportLibExport.cpp \
     TreeSupportLib.cpp \
+    TreeSupportOneTreeHelper.cpp \
+    TreeSupportSearchTip.cpp \
     Utils/Bvh/BvhInterface.cpp \
     Utils/CustomUtils.cpp \
     Utils/Graham/Graham.cpp \
@@ -91,9 +95,13 @@ HEADERS += \
     Mesh/raycasterhelper.h \
     Mesh/trigdivmanager.h \
     StructImpTreeSupportDef.h \
-    TreeSupportConfigIns.h \
+    TreeSupportCollisionHelper.h \
+    TreeSupportConfigHelper.h \
+    TreeSupportDrawHelper.h \
     TreeSupportLibExport.h \
     TreeSupportLib.h \
+    TreeSupportOneTreeHelper.h \
+    TreeSupportSearchTip.h \
     Utils/Bvh/BvhInterface.h \
     Utils/Bvh/bvh/binned_sah_builder.hpp \
     Utils/Bvh/bvh/bottom_up_algorithm.hpp \

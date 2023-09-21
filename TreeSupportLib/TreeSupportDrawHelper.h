@@ -1,0 +1,29 @@
+#ifndef TREESUPPORTDRAWHELPER_H
+#define TREESUPPORTDRAWHELPER_H
+
+#include "Mesh/modelmeshmanager.h"
+#include "Mesh/meshCommonArg.h"
+#include "StructImpTreeSupportDef.h"
+#include "TreeSupportLibExport.h"
+#include "Utils/clipper.hpp"
+#include <QList>
+#include "Utils/Bvh/BvhInterface.h"
+#include <unordered_set>
+#include <QMatrix4x4>
+#include "Utils/kdTree/KdTree.h"
+
+class TreeSupportDrawHelper
+{
+public:
+    bool calDrawtreePara(TreeMy* tree,bool isAdaptivePara,float scale,DrawTreePara& para);
+    bool drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut);
+    bool writeTreeEntityList(TreeEntityList& treeEntityList,std::string path);
+    bool writeCrossBarEntityList(CrossBarEntityList& crossBarEntityList,std::string path);
+    bool drawConnectBranch(std::map<int,CrossBarMy*>& idToCrossBarMap, CrossBarEntityList& crossBarEntityListOut);
+    bool drawCone( float downR,OpenMesh::Vec3d downCenter,float upR,OpenMesh::Vec3d upCenter,int port,GeomTriangles& cone);
+    bool drawTreeLine(TreeMy* tree,std::vector<QVector3D>& linePoint);
+    bool drawSphere(OpenMesh::Vec3d center, float radius,GeomTriangles& sphere);
+
+};
+
+#endif

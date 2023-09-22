@@ -29,7 +29,7 @@ public:
     TreeSupportConfig::SupportParaBase& getBaseConfig(){return m_baseConfig;}
     int generateSupportBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles);
 
-private:
+//private:
     /**
      * @brief convexHullBase    生成凸包底筏
      * @param points            支撑在平台上的点

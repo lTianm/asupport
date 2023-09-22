@@ -1,7 +1,6 @@
 #include "SupportBase.h"
 #include "CDT/CDT.h"
 
-using namespace std;
 namespace ACSlicer {
 
 const double PI = acos(-1);
@@ -63,7 +62,7 @@ convertToV2d(vector<QVector3D> points) {
     return res;
 }
 
-SupportBase::SupportBase(SupportParaBase& baseConfig): m_baseConfig(baseConfig){
+SupportBase::SupportBase(TreeSupportConfig::SupportParaBase& baseConfig): m_baseConfig(baseConfig){
     m_baseHoleConfig.holeEdgeNum = baseConfig.holeEdgeNum;
     m_baseHoleConfig.holeInterval = baseConfig.holeInterval;
     m_baseHoleConfig.holeRadius = baseConfig.holeRadius;
@@ -73,7 +72,7 @@ SupportBase::~SupportBase(){
 
 }
 
-void SupportBase::setBaseConfig(SupportParaBase& baseConfig){
+void SupportBase::setBaseConfig(TreeSupportConfig::SupportParaBase& baseConfig){
     m_baseConfig.enabled = baseConfig.enabled;
     m_baseConfig.height = baseConfig.height;
     m_baseConfig.offset = baseConfig.offset;
@@ -94,17 +93,17 @@ void SupportBase::setBaseConfig(SupportParaBase& baseConfig){
 
 int SupportBase::generateSupportBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles){
     int result = 0;
-    BasePlateType baseType = m_baseConfig.type;
+    TreeSupportConfig::BasePlateType baseType = m_baseConfig.type;
     Polygon basePolygon;
     vector<vector<QVector3D>> baseHoles;
 
-    if(baseType == RECTANGLE){
+    if(baseType == TreeSupportConfig::RECTANGLE){
         result = rectangleBase(bottomPoints, baseTriangles);
-    }else if(baseType == CONVEX_HULL){
+    }else if(baseType == TreeSupportConfig::CONVEX_HULL){
         result = convexHullBase(bottomPoints, baseTriangles);
-    }else if(baseType == MINIMUM_AREA){
+    }else if(baseType == TreeSupportConfig::MINIMUM_AREA){
         result = minAreaBase(bottomPoints, baseTriangles);
-    }else if(baseType == PROJECT_AREA){
+    }else if(baseType == TreeSupportConfig::PROJECT_AREA){
 
     }
     return result;
@@ -114,7 +113,8 @@ int SupportBase::convexHullBase(vector<QVector3D> bottomPoints, GeomTriangles& b
     if(bottomPoints.size()<3){
         return -1;
     }
-
+    m_baseConfig.height = 0;
+    m_baseConfig.enableHoles = false;
     float offset = m_baseConfig.offset;
     float height = m_baseConfig.height;
     float enableHoles = m_baseConfig.enableHoles;
@@ -435,11 +435,12 @@ int SupportBase::makeBaseTriangles(Polygon polygon, vector<vector<QVector3D>> ba
     }
 
     CDT::Triangulation<double> cdt;
-    CDT::RemoveDuplicates(vertices);
-    cdt.insertVertices(vertices);   
-    cdt.eraseSuperTriangle();
-//    cdt.insertEdges(edges);
-//    cdt.eraseOuterTrianglesAndHoles();
+//    CDT::RemoveDuplicates(vertices);
+    cdt.insertVertices(vertices);
+//    cdt.eraseSuperTriangle();
+    cdt.insertEdges(edges);
+    cdt.eraseOuterTrianglesAndHoles();
+
     CDT::TriangleVec triangles = cdt.triangles;
     baseTriangles.facecount = triangles.size();
     for (int i = 0; i < baseTriangles.facecount; ++i) {

@@ -10,6 +10,7 @@
 #include "TreeSupportLib.h"
 #include <QMatrix4x4>
 #include "SupportBase.h"
+#include "Utils/concaveHull.h"
 
 #ifndef _USE_MATH_DEFINES
 #define _USE_MATH_DEFINES
@@ -49,6 +50,31 @@ readInputFromFile(const std::string& fileName)
     f.close();
     return vv;
 }
+
+void
+writeToFile(const std::string& fileName, std::vector<QVector3D> points) {
+    std::ofstream f(fileName);
+    //    int sum = 0;
+    //    for (int i = 0; i < edges.size(); i++)
+    //    {
+    //        sum += edges[i].size();
+    //    }
+    f << points.size()<< '\n';
+    for (const auto& t : points)
+    {
+        const auto& x = t.x();
+        const auto& y = t.y();
+        f << x << ' ' << y <<  '\n';
+    }
+    //    for (const auto& e : edges) {
+    //        for (const auto& p : e) {
+    //            f << p.v1() << ' ' << p.v2() << '\n';
+    //        }
+    //    }
+    f.close();
+    return;
+}
+
 
 int main(int argc, char* argv[])
 {
@@ -158,36 +184,44 @@ int main(int argc, char* argv[])
 
 */
 
-      const std::string filePath = "C:\\Users\\baohongxin\\Documents\\support\\input\\randompoints20.txt";
-      const std::string modelPath = "D:\\models\\supportModelData\\dragon.stl";
+      const std::string filePath = "C:\\Users\\baohongxin\\Documents\\support\\input\\10000.txt";
+      const std::string modelPath = "D:\\models\\supportModelData\\bishop5.stl";
+      const std::string testPath = "D:\\models\\supportModelData\\guanyu\\helmed.stl";
 
       vector<QVector3D> bottomPoints = readInputFromFile(filePath);
       MyMesh testmesh, templateMesh;
 
-      ACSlicer::SupportParaBase baseConfig;
+      TreeSupportConfig::SupportParaBase baseConfig;
       baseConfig.enabled = true;
       baseConfig.enableHoles = true;
-      baseConfig.type = ACSlicer::MINIMUM_AREA;
+      baseConfig.type = TreeSupportConfig::CONVEX_HULL;
 
       ACSlicer::SupportBase *base = new ACSlicer::SupportBase(baseConfig);
-      ACSlicer::GeomTriangles baseTriangles;
+      GeomTriangles baseTriangles;
       //std::memset(baseTriangles, 0, sizeof(baseTriangles));
       baseTriangles.facecount = 0;
       baseTriangles.vertcount = 0;
-      //int result = base->generateSupportBase(testmesh, bottomPoints, baseTriangles);
+//      int result = base->generateSupportBase(testmesh, bottomPoints, baseTriangles);
 
       QList<GeomTriangle> originModelTemplate;
       MeshCommonArg::read(templateMesh,modelPath);
-      //MeshCommonArg::meshToTri(templateMesh,originModelTemplate);
+//      MeshCommonArg::meshToTri(templateMesh,originModelTemplate);
       vector<QVector3D> points;
       vector<vector<QVector3D>> holes;
-      //base->intersectingEdges(templateMesh, points);
       for (auto& vert : templateMesh.all_vertices()) {
         OpenMesh::Vec3d p = templateMesh.point(vert);
         points.push_back(QVector3D(p[0],p[1],0.0));
       }
+      const std::string file = "C:\\Users\\baohongxin\\Documents\\support\\input\\hull1.txt";
 
-      base->makeBaseTriangles(points,holes,baseTriangles);
+
+//      base->makeBaseTriangles(bottomPoints,holes,baseTriangles);
+      ConcaveHull *hull = new ConcaveHull(points);
+//      vector<QVector3D> polygon = hull->concaveHullprocess(bottomPoints,3);
+      vector<QVector3D> polygon;
+      hull->gethull(points,polygon);
+      //base->makeBaseTriangles(polygon, holes, baseTriangles);
+//      writeToFile(file, points);
 
       QList<GeomTriangle> originModelTest;
       GeomTriangle geoTriTest;
@@ -205,5 +239,5 @@ int main(int argc, char* argv[])
       }
 
       MeshCommonArg::triToMesh(originModelTest,testmesh);
-      MeshCommonArg::write(testmesh,"C:\\Users\\baohongxin\\Documents\\support\\input\\project.stl");
+      MeshCommonArg::write(testmesh,"C:\\Users\\baohongxin\\Documents\\support\\input\\bishop5.stl");
 }

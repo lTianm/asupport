@@ -63,7 +63,7 @@ convertToV2d(vector<QVector3D> points) {
     return res;
 }
 
-SupportBase::SupportBase(SupportParaBase& baseConfig): m_baseConfig(baseConfig){
+SupportBase::SupportBase(TreeSupportConfig::SupportParaBase& baseConfig): m_baseConfig(baseConfig){
     m_baseHoleConfig.holeEdgeNum = baseConfig.holeEdgeNum;
     m_baseHoleConfig.holeInterval = baseConfig.holeInterval;
     m_baseHoleConfig.holeRadius = baseConfig.holeRadius;
@@ -73,7 +73,7 @@ SupportBase::~SupportBase(){
 
 }
 
-void SupportBase::setBaseConfig(SupportParaBase& baseConfig){
+void SupportBase::setBaseConfig(TreeSupportConfig::SupportParaBase& baseConfig){
     m_baseConfig.enabled = baseConfig.enabled;
     m_baseConfig.height = baseConfig.height;
     m_baseConfig.offset = baseConfig.offset;
@@ -94,17 +94,17 @@ void SupportBase::setBaseConfig(SupportParaBase& baseConfig){
 
 int SupportBase::generateSupportBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles){
     int result = 0;
-    BasePlateType baseType = m_baseConfig.type;
+    TreeSupportConfig::BasePlateType baseType = m_baseConfig.type;
     Polygon basePolygon;
     vector<vector<QVector3D>> baseHoles;
 
-    if(baseType == RECTANGLE){
+    if(baseType == TreeSupportConfig::RECTANGLE){
         result = rectangleBase(bottomPoints, baseTriangles);
-    }else if(baseType == CONVEX_HULL){
+    }else if(baseType == TreeSupportConfig::CONVEX_HULL){
         result = convexHullBase(bottomPoints, baseTriangles);
-    }else if(baseType == MINIMUM_AREA){
+    }else if(baseType == TreeSupportConfig::MINIMUM_AREA){
         result = minAreaBase(bottomPoints, baseTriangles);
-    }else if(baseType == PROJECT_AREA){
+    }else if(baseType == TreeSupportConfig::PROJECT_AREA){
 
     }
     return result;

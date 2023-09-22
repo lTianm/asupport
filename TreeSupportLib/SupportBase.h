@@ -5,34 +5,13 @@
 #include <vector>
 #include <qvector3d.h>
 #include "Mesh/meshDef.h"
+#include "TreeSupportLibExport.h"
 
-//class MeshCommonArg;
 namespace ACSlicer {
 using namespace std;
+using namespace AnycubicSupport;
 typedef vector<pair<QVector3D, QVector3D>> Pair;
 typedef vector<QVector3D> Polygon;
-
-enum BasePlateType
-{
-    RECTANGLE = 0,
-    CONVEX_HULL,
-    MINIMUM_AREA,
-    PROJECT_AREA
-};
-
-struct SupportParaBase
-{
-    bool  enabled = false;//是否启用底板
-    float offset = 2.0f; //底板偏置
-    float height = 2.5f; //底板高度
-    float slotAngle = 90.0f; //底板槽角
-    BasePlateType type = RECTANGLE; //底部类型
-    bool enableHoles = false; //是否打洞
-    float holeRadius = 2.0f;
-    float holeInterval = 7.50f;//洞的间距
-    int holeEdgeNum = 12; //洞的多边形边数
-    float projectHeight = 1; //投影高度，投影类型底座中，从模型的投影高度位置夹取以下部分进行投影
-};
 
 struct BaseHoleConfig{
     float holeRadius = 1.0f;    //孔洞半径
@@ -40,19 +19,12 @@ struct BaseHoleConfig{
     int holeEdgeNum = 6;        //孔洞的多边形边数
 };
 
-struct GeomTriangles{
-    std::vector<std::array<float, 3>> vertices;
-    int                         vertcount;
-    std::vector<std::array<int, 3>>   faces;
-    int                         facecount;
-};
-
 class SupportBase{
 public:
-    SupportBase(SupportParaBase& baseConfig);
+    SupportBase(TreeSupportConfig::SupportParaBase& baseConfig);
     ~SupportBase();
-    void setBaseConfig(SupportParaBase& baseConfig);
-    SupportParaBase& getBaseConfig(){return m_baseConfig;}
+    void setBaseConfig(TreeSupportConfig::SupportParaBase& baseConfig);
+    TreeSupportConfig::SupportParaBase& getBaseConfig(){return m_baseConfig;}
     int generateSupportBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles);
 
 //private:
@@ -134,7 +106,7 @@ public:
 
 
 private:
-    SupportParaBase m_baseConfig;
+    TreeSupportConfig::SupportParaBase m_baseConfig;
     BaseHoleConfig m_baseHoleConfig;
 };
 

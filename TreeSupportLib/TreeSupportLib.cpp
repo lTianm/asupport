@@ -12,6 +12,7 @@
 #include "Utils/kdTree/KdTree.h"
 #include "Utils/kdTree/Vector.h"
 #include "Utils/kdTree/nanoflann.hpp"
+#include "SupportBase.h"
 
 
 #include <random> // std::default_random_engine
@@ -1071,8 +1072,23 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList);
     drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
 
-
-
+    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
+    TreeSupportConfig::SupportParaBase baseConfig;
+    ACSlicer::SupportBase supportBase(curConfig.supportParaBase);
+    //supportBase.setBaseConfig(baseConfig); //(curConfig.supportParaBase);
+    GeomTriangles baseTriangles;
+    vector<QVector3D> bottomPoints;
+    for(auto& tree:treeConnectVec)
+    {
+        OpenMesh::Vec3d bot;
+        if(tree->isGroundTree)
+        {
+            bot = tree->bottomPointVec[0]->point;
+            bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
+        }
+    }
+    supportBase.generateSupportBase(mesh,bottomPoints,baseTriangles);
+    drawHelper.writeSupportBase(baseTriangles,"E:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity.obj");
 
 
     /*

@@ -7,9 +7,9 @@
 #include "Mesh/meshDef.h"
 #include "TreeSupportLibExport.h"
 
-namespace ACSlicer {
 using namespace std;
 using namespace AnycubicSupport;
+namespace ACSlicer {
 typedef vector<pair<QVector3D, QVector3D>> Pair;
 typedef vector<QVector3D> Polygon;
 
@@ -21,9 +21,9 @@ struct BaseHoleConfig{
 
 class SupportBase{
 public:
-    SupportBase(TreeSupportConfig::SupportParaBase& baseConfig);
+    SupportBase(const TreeSupportConfig::SupportParaBase& baseConfig);
     ~SupportBase();
-    void setBaseConfig(TreeSupportConfig::SupportParaBase& baseConfig);
+    void setBaseConfig(const TreeSupportConfig::SupportParaBase& baseConfig);
     TreeSupportConfig::SupportParaBase& getBaseConfig(){return m_baseConfig;}
     int generateSupportBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles);
 

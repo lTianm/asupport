@@ -63,7 +63,7 @@ convertToV2d(vector<QVector3D> points) {
     return res;
 }
 
-SupportBase::SupportBase(TreeSupportConfig::SupportParaBase& baseConfig): m_baseConfig(baseConfig){
+SupportBase::SupportBase(const TreeSupportConfig::SupportParaBase& baseConfig): m_baseConfig(baseConfig){
     m_baseHoleConfig.holeEdgeNum = baseConfig.holeEdgeNum;
     m_baseHoleConfig.holeInterval = baseConfig.holeInterval;
     m_baseHoleConfig.holeRadius = baseConfig.holeRadius;
@@ -73,7 +73,7 @@ SupportBase::~SupportBase(){
 
 }
 
-void SupportBase::setBaseConfig(TreeSupportConfig::SupportParaBase& baseConfig){
+void SupportBase::setBaseConfig(const TreeSupportConfig::SupportParaBase& baseConfig){
     m_baseConfig.enabled = baseConfig.enabled;
     m_baseConfig.height = baseConfig.height;
     m_baseConfig.offset = baseConfig.offset;

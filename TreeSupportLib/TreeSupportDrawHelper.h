@@ -19,6 +19,7 @@ public:
     bool drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut);
     bool writeTreeEntityList(TreeEntityList& treeEntityList,std::string path);
     bool writeCrossBarEntityList(CrossBarEntityList& crossBarEntityList,std::string path);
+    bool writeSupportBase(GeomTriangles& geoTriList,std::string path);
     bool drawConnectBranch(std::map<int,CrossBarMy*>& idToCrossBarMap, CrossBarEntityList& crossBarEntityListOut);
     bool drawCone( float downR,OpenMesh::Vec3d downCenter,float upR,OpenMesh::Vec3d upCenter,int port,GeomTriangles& cone);
     bool drawTreeLine(TreeMy* tree,std::vector<QVector3D>& linePoint);

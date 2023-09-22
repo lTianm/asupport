@@ -668,3 +668,31 @@ bool TreeSupportDrawHelper::writeCrossBarEntityList(CrossBarEntityList& crossBar
     return true;
 }
 
+bool TreeSupportDrawHelper::writeSupportBase(GeomTriangles& geoTriList,std::string path)
+{
+    MyMesh meshSupport;
+    QList<GeomTriangle> originModel;
+    GeomTriangle geoTri;
+    int cntCone = 0;
+    int drawConeCntTest = 0;
+    //for(auto& crossBarEntity:crossBarEntityList)
+    {
+        for(auto& faceTemp: geoTriList.faces)
+        {
+            auto& vert0 = geoTriList.vertices[faceTemp[0]];
+
+            auto& vert1 = geoTriList.vertices[faceTemp[1]];
+
+            auto& vert2 =  geoTriList.vertices[faceTemp[2]];
+            geoTri.vertex[0] = {vert0[0],vert0[1],vert0[2]};
+            geoTri.vertex[1] = {vert1[0],vert1[1],vert1[2]};
+            geoTri.vertex[2] = {vert2[0],vert2[1],vert2[2]};
+            //if(cntCone !=1 && cntCone !=2 )
+            originModel.push_back(geoTri);
+        }
+        drawConeCntTest++;
+    }
+    util::saveToObj(originModel,path.c_str());
+    return true;
+}
+

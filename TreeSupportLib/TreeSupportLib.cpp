@@ -13,6 +13,11 @@
 #include "Utils/kdTree/Vector.h"
 #include "Utils/kdTree/nanoflann.hpp"
 #include "SupportBase.h"
+#include "Utils/CustomUtils.h"
+#include <omp.h>
+#include <execution>
+
+
 
 
 #include <random> // std::default_random_engine
@@ -101,13 +106,19 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
         std::set<OpenMesh::FaceHandle> bigDegreeDownFaceS;
         std::set<OpenMesh::FaceHandle> upFaceS;
         std::mutex mutex;
-#pragma omp parallel for
-        for(auto& face:mesh.faces())
+      //  start_timer();
+        //for(auto& face:mesh.faces())
+        // for(int index=0; index< mesh.n_faces();index++)
+
+  #pragma omp parallel for
+         for(int index=0; index< mesh.n_faces();index++)
         {
+            //cout<<"index== " <<index<<std::endl;
+            OpenMesh::FaceHandle face = mesh.face_handle(index);
             OpenMesh::Vec3d fn = mesh.calc_face_normal(face);
             OpenMesh::Vec3d verticalN(0,0,-1);
             double dotValue = Math3DHelper::dotProduct(fn,verticalN);
-            std::lock_guard<std::mutex> locker(mutex);
+            //std::lock_guard<std::mutex> locker(mutex);
             if(dotValue > maxSupportFaceDegree)
             {
                 mesh.set_texture_index(face,SUPPORT_FACE_INDEX); //标识为 1 ，是需要加支撑的面片
@@ -124,6 +135,41 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
                 upFaceS.insert(face);
             }
         }
+
+/*
+        std::vector<int> idVec;
+        idVec.resize(mesh.n_faces(),0);
+        for(int index=0; index< mesh.n_faces();index++)
+        {
+            idVec[index] = index;
+        }
+start_timer();
+        for_each(std::execution::par, idVec.begin(), idVec.end(), [&](int& index) {
+            //std::cout<<"index33000 == " <<index <<std::endl;
+            OpenMesh::FaceHandle face = mesh.face_handle(index);
+            OpenMesh::Vec3d fn = mesh.calc_face_normal(face);
+            OpenMesh::Vec3d verticalN(0,0,-1);
+            double dotValue = Math3DHelper::dotProduct(fn,verticalN);
+            //std::lock_guard<std::mutex> locker(mutex);
+            if(dotValue > maxSupportFaceDegree)
+            {
+                mesh.set_texture_index(face,SUPPORT_FACE_INDEX); //标识为 1 ，是需要加支撑的面片
+                supportFaceS.insert(face);
+            }
+            else if( dotValue > 0) //面片超出了加支撑的要求，但是仍旧朝向下方的面片，仍旧朝向下方的角度可以加入异常临界值考虑，比如与垂直向下放下夹角大于 89度定义为朝下
+            {
+                mesh.set_texture_index(face,MAX_DEGREE_DOWN_INDEX);
+                bigDegreeDownFaceS.insert(face);
+            }
+            else
+            {
+                mesh.set_texture_index(face,UP_FACE_INDEX);//朝向上方的面片
+                upFaceS.insert(face);
+            }
+        }
+                 );
+*/
+        end_timer("setModel time=======");
         tipSearchHelpler.m_supportFaceSMap[model.meshType] = std::move(supportFaceS);
         tipSearchHelpler.m_bigDegreeDownFaceSMap[model.meshType] = std::move(bigDegreeDownFaceS);
         m_upFaceSMap[model.meshType] = std::move(upFaceS);
@@ -525,8 +571,8 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
 
         std::sort(treeIndexNeedMergeVec.begin(),treeIndexNeedMergeVec.end(),[&]( int& ele1,int& ele2)
               {//按照距离中心支撑水平距离越近越优先合并，这样可以做到底部水平方向上支撑合并后不会靠得太近
-                    TreeMy* & treeEle1 = std::get<1>(mergeImfV[ treeIndexNeedMergeVec[ele1]] );
-                    TreeMy* & treeEle2 = std::get<1>(mergeImfV[ treeIndexNeedMergeVec[ele2]] );
+                    TreeMy* & treeEle1 = std::get<1>(mergeImfV[ ele1] );
+                    TreeMy* & treeEle2 = std::get<1>(mergeImfV[ ele2] );
                     OpenMesh::Vec3d supportTip1 = treeEle1->leafNodeVec[0]->point;
                     OpenMesh::Vec3d supportTip2 = treeEle2->leafNodeVec[0]->point;
                     supportTip1[2] = 0;
@@ -1072,6 +1118,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList);
     drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
 
+    /*
     const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
     TreeSupportConfig::SupportParaBase baseConfig;
     ACSlicer::SupportBase supportBase(curConfig.supportParaBase);
@@ -1089,7 +1136,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     }
     supportBase.generateSupportBase(mesh,bottomPoints,baseTriangles);
     drawHelper.writeSupportBase(baseTriangles,"E:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity.obj");
-
+*/
 
     /*
     for(auto& supportTip:supportTipV)

@@ -70,12 +70,15 @@ public:
 
         bvh.node_count = 1;
         bvh.nodes[0].bounding_box_proxy() = global_bbox;
-
+#ifdef _OPENMPMY
         #pragma omp parallel
+        #endif
         {
             // Sort the primitives on each axis once
             for (int axis = 0; axis < 3; ++axis) {
+#ifdef _OPENMPMY
                 #pragma omp single
+#endif
                 {
                     sorted_references[axis] = unsorted_references;
                     unsorted_references = reference_data.get() + axis * primitive_count;
@@ -86,9 +89,11 @@ public:
                            sorted_references[0] == bvh.primitive_indices.get() ||
                            sorted_references[1] == bvh.primitive_indices.get());
                 }
-
+#ifdef _OPENMPMY
                 #pragma omp for
+#endif
                 for (size_t i = 0; i < primitive_count; ++i) {
+
                     sorted_keys[i] = radix_sort.make_key(centers[i][axis]);
                     sorted_references[axis][i] = i;
                 }
@@ -181,7 +186,9 @@ public:
         [[maybe_unused]] bool should_spawn_tasks = item.work_size() > builder.task_spawn_threshold;
 
         // Sweep primitives to find the best cost
+#ifdef _OPENMPMY
         #pragma omp taskloop if (should_spawn_tasks) grainsize(1) default(shared)
+#endif
         for (int axis = 0; axis < 3; ++axis)
             best_splits[axis] = find_split(axis, item.begin, item.end);
 
@@ -216,18 +223,28 @@ public:
         auto right_bbox = BoundingBox<Scalar>::empty();
 
         // Partition reference arrays and compute bounding boxes
+#ifdef _OPENMPMY
         #pragma omp taskgroup
+#endif
         {
+#ifdef _OPENMPMY
             #pragma omp task if (should_spawn_tasks) default(shared)
+#endif
             { std::stable_partition(references[other_axis[0]] + item.begin, references[other_axis[0]] + item.end, partition_predicate); }
+#ifdef _OPENMPMY
             #pragma omp task if (should_spawn_tasks) default(shared)
+#endif
             { std::stable_partition(references[other_axis[1]] + item.begin, references[other_axis[1]] + item.end, partition_predicate); }
+#ifdef _OPENMPMY
             #pragma omp task if (should_spawn_tasks) default(shared)
+#endif
             {
                 for (size_t i = item.begin; i < split_index; ++i)
                     left_bbox.extend(bboxes[references[best_axis][i]]);
             }
+#ifdef _OPENMPMY
             #pragma omp task if (should_spawn_tasks) default(shared)
+#endif
             {
                 for (size_t i = split_index; i < item.end; ++i)
                     right_bbox.extend(bboxes[references[best_axis][i]]);
@@ -236,7 +253,9 @@ public:
 
         // Allocate space for children
         size_t first_child;
+#ifdef _OPENMPMY
         #pragma omp atomic capture
+ #endif
         { first_child = bvh.node_count; bvh.node_count += 2; }
 
         auto& left  = bvh.nodes[first_child + 0];

@@ -1,7 +1,7 @@
 
 #include "TreeSupportSearchTip.h"
 #include "TreeSupportConfigHelper.h"
-
+#include "omp.h"
 
 float SupportTipComparator::_distance = 0.f;
 VertLineFaceRelation SupportTipComparatorWithRelation::relation;
@@ -165,7 +165,7 @@ bool TreeSupportSearchTip::seperatorFaces(MyMesh& mesh,std::set<OpenMesh::FaceHa
     int groupNumInit  = GROUP_NUM_INIT;
     int groupNum = groupNumInit;
     std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
-#pragma omp parallel for
+//#pragma omp parallel for
     for(auto& facetemp:allFaceSet)
     {
         faceTextrueMap[facetemp] = mesh.texture_index(facetemp);
@@ -212,7 +212,7 @@ bool TreeSupportSearchTip::seperatorFaces(MyMesh& mesh,std::set<OpenMesh::FaceHa
         if(sumArea > TreeSupportConfigHelper::treeSupportConfig._supportFacesMinArea)
             faceAreaSet.insert(oneAreaFaceVec);
     }
-#pragma omp parallel for
+//#pragma omp parallel for
     for(auto& facetemp:faceTextrueMap)
     {
         mesh.set_texture_index(facetemp.first,facetemp.second);

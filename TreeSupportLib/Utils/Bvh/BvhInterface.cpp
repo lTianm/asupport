@@ -36,7 +36,7 @@ void BvhInterface::build(const MyMesh &mesh)
     _triIndexToFaceHandlerMap.clear();
     std::mutex mutex;
 #pragma omp parallel for
-    for (unsigned int i = 0; i < mesh.n_faces(); i++)
+    for ( int i = 0; i < (int)mesh.n_faces(); i++)
     {
         auto f_h = mesh.face_handle(i);
         std::vector<Vector3> vertices;

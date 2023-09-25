@@ -7,6 +7,7 @@ CONFIG -= app_bundle
 CONFIG += c++17
 
 
+
 win32{
     CONFIG(debug, debug|release){
         TARGET = TreeSupportLibd
@@ -40,6 +41,7 @@ INSTALLS+= target
 # depend on your compiler). Please consult the documentation of the
 # deprecated API in order to know how to port your code away from it.
 DEFINES += QT_DEPRECATED_WARNINGS
+#DEFINES += _OPENMPMY
 
 # You can also make your code fail to compile if it uses deprecated APIs.
 # In order to do so, uncomment the following line.
@@ -163,6 +165,9 @@ HEADERS += \
 
 INCLUDEPATH += Utils/Bvh
 
+
+QMAKE_CXXFLAGS+=/openmp
+
 macx {
 
 INCLUDEPATH +=lib/lib_macs/include
@@ -201,6 +206,20 @@ message(unix release)
     LIBS += -L$$PWD/lib/lib_unix/lib -lOpenMeshCore -lOpenMeshTools
     }
 }
+
+
+#LIBS += -lgomp -lpthread
+
+#LIBS += -fopenmp
+#QMAKE_LFLAGS+= -fopenmp
+#QMAKE_CXXFLAGS+= -fopenmp
+
+#QMAKE_LFLAGS+= -openmp
+#QMAKE_CXXFLAGS+= -openmp
+
+
+
+#QMAKE_CXXFLAGS+=/openmp
 
 #QMAKE_CXXFLAGS_RELEASE = $$QMAKE_CFLAGS_RELEASE_WITH_DEBUGINFO
 #QMAKE_LFLAGS_RELEASE = $$QMAKE_LFLAGS_RELEASE_WITH_DEBUGINFO

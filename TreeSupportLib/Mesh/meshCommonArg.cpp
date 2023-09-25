@@ -12,6 +12,9 @@
 #include "Utils/clipper.hpp"
 #include "Utils/PointInPolygon.h"
 #include "TreeSupportLibExport.h"
+#include "Utils/CustomUtils.h"
+#include <omp.h>
+
 using namespace TreeSupportLib_ClipperLib;
 bool MeshCommonArg::isOpenWriteFile = true;
 bool MeshCommonArg::getVertsToCircleDis(MyMesh& mesh,std::set<OpenMesh::VertexHandle>& originalVertInBallSet,OpenMesh::VertexHandle centerVertHandle,float ballR,OpenMesh::Vec3d moveDir,std::map<OpenMesh::VertexHandle,double> outVertToCircleDisMap)
@@ -225,8 +228,9 @@ bool MeshCommonArg::searchRegionFaceVertByVert(MyMesh& mesh, OpenMesh::VertexHan
 }
 bool MeshCommonArg::meshToTri(MyMesh& mesh,QList<GeomTriangle> &originModelOut)
 {
+    start_timer();
     std::mutex mutex;
-#pragma omp parallel for
+//#pragma omp parallel for
     for (const auto &face : mesh.faces()) //partMesh 转成 partVec
     {
         std::vector<OpenMesh::VertexHandle> top_vhs;
@@ -249,9 +253,10 @@ bool MeshCommonArg::meshToTri(MyMesh& mesh,QList<GeomTriangle> &originModelOut)
             ++count;
 
         }
-        std::lock_guard<std::mutex> locker(mutex);
+        //std::lock_guard<std::mutex> locker(mutex);
         originModelOut.push_back(std::move(temp));
     }
+    end_timer("meshToTri time=======");
 
     return true;
 }

@@ -230,18 +230,9 @@ bool MeshCommonArg::meshToTri(MyMesh& mesh,QList<GeomTriangle> &originModelOut)
 {
     start_timer();
     std::mutex mutex;
-    std::vector<QList<GeomTriangle>> conOriginModelV;
-    conOriginModelV.resize(4);
-    conOriginModelV[0].clear();
-    conOriginModelV[1].clear();
-    conOriginModelV[2].clear();
-    conOriginModelV[3].clear();
-    //for (const auto &face : mesh.faces()) //partMesh 转成 partVec
-    #pragma omp parallel for num_threads(4) schedule(dynamic,10000)
-    for(int index=0;index<mesh.n_faces();index++)
+//#pragma omp parallel for
+    for (const auto &face : mesh.faces()) //partMesh 转成 partVec
     {
-        int threadId = omp_get_thread_num();
-        OpenMesh::FaceHandle face = mesh.face_handle(index);
         std::vector<OpenMesh::VertexHandle> top_vhs;
         std::vector<OpenMesh::VertexHandle> bot_vhs;
         const auto face_normal = mesh.calc_normal(face);
@@ -251,8 +242,7 @@ bool MeshCommonArg::meshToTri(MyMesh& mesh,QList<GeomTriangle> &originModelOut)
         temp.normal[2] = face_normal[2];
         int count = 0;
 
-       // for (const auto &vertex : face.vertices()) //zyl 取一个面上的三个顶点，前后移动 half_thickness * face_normal
-        for (const auto &vertex : mesh.fv_range(face))
+        for (const auto &vertex : face.vertices()) //zyl 取一个面上的三个顶点，前后移动 half_thickness * face_normal
         {
 
             const auto &point = mesh.point(vertex);
@@ -264,21 +254,8 @@ bool MeshCommonArg::meshToTri(MyMesh& mesh,QList<GeomTriangle> &originModelOut)
 
         }
         //std::lock_guard<std::mutex> locker(mutex);
-        #pragma omp critical(noConcurrentArea)
-        {
-            originModelOut.push_back(std::move(temp));
-           // conOriginModelV[threadId].push_back(std::move(temp)); //写成这种先分后合的方式，调试发现速度并没有什么提升，而且conOriginModelV[threadId]同样会带来异常，还是得对 conOriginModelV加锁
-        }
+        originModelOut.push_back(std::move(temp));
     }
-/*
-    for(auto& conOriginModelTemp:conOriginModelV)
-    {
-        for(auto& ele: conOriginModelTemp)
-        {
-            originModelOut.push_back(std::move(ele));
-        }
-    }
-*/
     end_timer("meshToTri time=======");
 
     return true;
@@ -446,28 +423,19 @@ bool MeshCommonArg::GeomTrianglesPtrToGeomTriangle(const AnycubicSupport::GeomTr
     }
     return true;
 }
-//调试发现 并没有达到多好的并发提速效果
 bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,QMatrix4x4& mat,MyMesh& mesh,std::map<int,int>& triIndexToFaceIDMap,std::map<int,int>& faceIDToTriIndexMap)
 {
-    start_timer();
     std::vector<OpenMesh::VertexHandle> vhVec;
-    vhVec.resize(meshTri.vertsCount);
-    #pragma omp parallel for num_threads(2) schedule(dynamic,10000)
     for(int vertIndexTemp=0;vertIndexTemp<meshTri.vertsCount;vertIndexTemp++)
     {
         QVector4D q(meshTri.vertsPtr[vertIndexTemp*3+0], meshTri.vertsPtr[vertIndexTemp*3+1], meshTri.vertsPtr[vertIndexTemp*3+2],0);
         q = mat*q;
         OpenMesh::Vec3d p(q[0], q[1],q[2]);
-        #pragma omp critical(noConcurrentArea)
-        {
-            OpenMesh::VertexHandle v = mesh.add_vertex(p);//mesh.add_vertex 不是线程安全
-            //vhVec.push_back(v);
-            vhVec[vertIndexTemp] = std::move(v);
-        }
+        OpenMesh::VertexHandle v = mesh.add_vertex(p);
+        vhVec.push_back(v);
 
     }
     int vertIndex = -1;
-    #pragma omp parallel for num_threads(2) schedule(dynamic,10000)
     for (int faceCnt=0;faceCnt<meshTri.faceCount;faceCnt++) // part_supportsVec 转成 part_supportsMesh
     {
         std::vector<OpenMesh::VertexHandle> vhs;
@@ -476,22 +444,17 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
             vertIndex = meshTri.facesPtr[faceCnt*3+i];
             vhs.push_back(vhVec[vertIndex]);
         }
-        #pragma omp critical(noConcurrentArea)
+        OpenMesh::FaceHandle face =  mesh.add_face(vhs);
+        if(!face.is_valid())
         {
-            OpenMesh::FaceHandle face =  mesh.add_face(vhs);
-            if(!face.is_valid())
-            {
 
-            }
-            else
-            {
-                triIndexToFaceIDMap[faceCnt] = face.idx();
-                faceIDToTriIndexMap[face.idx()] = faceCnt;
-            }
         }
-
+        else
+        {
+            triIndexToFaceIDMap[faceCnt] = face.idx();
+            faceIDToTriIndexMap[face.idx()] = faceCnt;
+        }
     }
-    end_timer("MeshCommonArg::triToMesh time== ");
     return true;
 }
 /*

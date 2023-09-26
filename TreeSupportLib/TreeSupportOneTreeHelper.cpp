@@ -68,7 +68,6 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
             }
             if(res==CREATEVT_UPLINK_COLL_ISINSEGMENT ||  res==CREATEVT_TRUNCK_COLL_ISINSEGMENT)
             {
-                std::lock_guard<std::mutex> locker(mutex);
                 //Math3DHelper::getLinePoint(upLinkUpP,trunckDownPoint, m_CreateTreeFail_errorCode1_PointVec);
                 m_CreateTreeFail_errorCode1_PointVec.emplace_back(upLinkUpP[0],upLinkUpP[1],upLinkUpP[2]);
 
@@ -111,7 +110,6 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
                 }
                 if(res==CREATEVT_UPLINK_COLL_ISINSEGMENT ||  res==CREATEVT_TRUNCK_COLL_ISINSEGMENT)
                 {
-                    std::lock_guard<std::mutex> locker(mutex);
                     //Math3DHelper::getLinePoint(upLinkUpP,trunckDownPoint, m_CreateTreeFail_errorCode1_PointVec);
                     m_CreateTreeFail_errorCode1_PointVec.emplace_back(upLinkUpP[0],upLinkUpP[1],upLinkUpP[2]);
 
@@ -210,7 +208,6 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
                     }
                     if(res==CREATEVT_UPLINK_COLL_ISINSEGMENT ||  res==CREATEVT_TRUNCK_COLL_ISINSEGMENT)
                     {
-                        std::lock_guard<std::mutex> locker(mutex);
                         //Math3DHelper::getLinePoint(upLinkUpP,trunckDownPoint, m_CreateTreeFail_errorCode1_PointVec);
                         m_CreateTreeFail_errorCode1_PointVec.emplace_back(upLinkUpP[0],upLinkUpP[1],upLinkUpP[2]);
 
@@ -406,7 +403,6 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
             }
             if(res==CREATEVT_UPLINK_COLL_ISINSEGMENT ||  res==CREATEVT_TRUNCK_COLL_ISINSEGMENT)
             {
-                std::lock_guard<std::mutex> locker(mutex);
                 //Math3DHelper::getLinePoint(upLinkUpP,trunckDownPoint, m_CreateTreeFail_errorCode1_PointVec);
                 m_CreateTreeFail_errorCode1_PointVec.emplace_back(upLinkUpP[0],upLinkUpP[1],upLinkUpP[2]);
 
@@ -1075,15 +1071,13 @@ bool TreeSupportOneTreeHelper::allocationTreeMemory(OriginalTreeDataMy& treeData
         jointStart->attr = TRUNCK_UP_NODE;
         jointEnd->attr = TRUNCK_DOWN_NODE;
         bottom->attr = BOTTOM_TO_GROUND_NODE;
-        {
-            std::lock_guard<std::mutex> locker(mutex);
-            (*m_idToNodeMapPtr)[leaf->nodeId] = leaf;
-            (*m_idToNodeMapPtr)[link->nodeId] = link;
-            (*m_idToNodeMapPtr)[jointStart->nodeId] = jointStart;
-            (*m_idToNodeMapPtr)[jointEnd->nodeId] = jointEnd;
-            (*m_idToNodeMapPtr)[bottom->nodeId] = bottom;
-            (*m_idToTreeMapPtr)[tree->treeId] = tree;
-        }
+
+        (*m_idToNodeMapPtr)[leaf->nodeId] = leaf;
+        (*m_idToNodeMapPtr)[link->nodeId] = link;
+        (*m_idToNodeMapPtr)[jointStart->nodeId] = jointStart;
+        (*m_idToNodeMapPtr)[jointEnd->nodeId] = jointEnd;
+        (*m_idToNodeMapPtr)[bottom->nodeId] = bottom;
+        (*m_idToTreeMapPtr)[tree->treeId] = tree;
     }
     else
     {
@@ -1126,15 +1120,15 @@ bool TreeSupportOneTreeHelper::allocationTreeMemory(OriginalTreeDataMy& treeData
         jointStart->attr = TRUNCK_UP_NODE;
         jointEnd->attr = TRUNCK_DOWN_NODE;
         bottom->attr = BOTTOM_TO_GROUND_NODE;
-        {
-            std::lock_guard<std::mutex> locker(mutex);
-            (*m_idToNodeMapPtr)[leaf->nodeId] = leaf;
-            (*m_idToNodeMapPtr)[jointStart->nodeId] = jointStart;
-            (*m_idToNodeMapPtr)[jointEnd->nodeId] = jointEnd;
-            (*m_idToNodeMapPtr)[bottom->nodeId] = bottom;
-            (*m_idToTreeMapPtr)[tree->treeId] = tree;
-        }
+
+        (*m_idToNodeMapPtr)[leaf->nodeId] = leaf;
+        (*m_idToNodeMapPtr)[jointStart->nodeId] = jointStart;
+        (*m_idToNodeMapPtr)[jointEnd->nodeId] = jointEnd;
+        (*m_idToNodeMapPtr)[bottom->nodeId] = bottom;
+        (*m_idToTreeMapPtr)[tree->treeId] = tree;
     }
+
+
     return true;
 }
 

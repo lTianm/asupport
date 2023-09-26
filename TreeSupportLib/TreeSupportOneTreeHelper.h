@@ -33,8 +33,6 @@ public:
     std::map<int,NodeMy*>* m_idToNodeMapPtr;
     std::map<int,TreeMy*>* m_idToTreeMapPtr;
 
-    std::mutex mutex;
-
 };
 
 #endif

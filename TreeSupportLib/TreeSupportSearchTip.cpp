@@ -2,7 +2,6 @@
 #include "TreeSupportSearchTip.h"
 #include "TreeSupportConfigHelper.h"
 #include "omp.h"
-#include "Utils/CustomUtils.h"
 
 float SupportTipComparator::_distance = 0.f;
 VertLineFaceRelation SupportTipComparatorWithRelation::relation;
@@ -18,15 +17,11 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
 {
 
 
-    start_timer();
+
     seperatorFaces(mesh,m_supportFaceSMap[type],supportFaceVV); //得到各个需要支撑的面片区域
-    end_timer("searchSupportArea seperatorFaces time==");
     findLowestVert(mesh, m_bigDegreeDownFaceSMap[type],m_supportFaceSMap[type],supportVertV);
-    end_timer("searchSupportArea findLowestVert time==");
     findSupportLine(mesh,m_bigDegreeDownFaceSMap[type], m_supportFaceSMap[type],supportEdgeVVV);
-    end_timer("searchSupportArea findSupportLine time==");
     findLowestFace(mesh,m_supportFaceSMap[type], supportLowestFaceVV);
-    end_timer("searchSupportArea findLowestFace time==");
 
     // supportVertV.clear();
     // supportEdgeVVV.clear();
@@ -225,123 +220,6 @@ bool TreeSupportSearchTip::seperatorFaces(MyMesh& mesh,std::set<OpenMesh::FaceHa
     return true;
 }
 
-bool TreeSupportSearchTip::findLowestVert_oldSuc(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut)
-{
-
-    std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
-    std::set<OpenMesh::VertexHandle> allVert;
-    for(const auto& face:bigDegreeDownFaceSet)
-    {
-        for(const auto& vert: mesh.fv_range(face))
-        {
-            allVert.insert(vert);
-        }
-    }
-    for(const auto& face:supportFaceSet)
-    {
-        for(const auto& vert: mesh.fv_range(face))
-        {
-            allVert.insert(vert);
-        }
-    }
-    std::set<OpenMesh::VertexHandle> nextNeighborVertSetTemp;
-    std::set<OpenMesh::VertexHandle> nextNeighborVertSet;
-    std::set<OpenMesh::VertexHandle> visitVertSet;
-    std::set<OpenMesh::FaceHandle> visitFaceSet;
-    for(const auto& vert:allVert)  //此处可以想想如何改成可独立并发，不会相互影响
-    {
-
-        faceTextrueMap.clear();
-        int neighborNum = TreeSupportConfigHelper::treeSupportConfig._neighborSearchNum;
-        float neighborArea = 0.f;  //TreeSupportConfigHelper::treeSupportConfig._neighborSearchArea;
-
-        nextNeighborVertSet.clear();
-        nextNeighborVertSet.insert(vert);
-        visitVertSet.clear();
-        mesh.status(vert).set_selected(true); //当前领域点设置为已遍历
-        visitVertSet.insert(vert);
-        visitFaceSet.clear();
-
-        OpenMesh::Vec3d centerVertP = mesh.point(vert);
-        bool isLowestVert = true;
-        for(int i=0; i<neighborNum; i++) //周围领域遍历,一个个领域依序遍历
-        {
-            nextNeighborVertSetTemp.clear();
-            for(auto& vertTemp:nextNeighborVertSet )//下一个领域的点，通过下一领域的点寻找下一领域的面片，面片中再找出下下一领域的点
-            {
-
-                for(const auto& faceTemp: mesh.vf_range(vertTemp))
-                {
-                    if(mesh.texture_index(faceTemp) != VISIT_FLAG)//顶点的扩增一领域面片
-                    {
-                        neighborArea += mesh.calc_face_area(faceTemp);
-                        faceTextrueMap[faceTemp] = mesh.texture_index(faceTemp);
-                        mesh.set_texture_index(faceTemp,VISIT_FLAG);
-                        visitFaceSet.insert(faceTemp);
-                        for(const auto& fvTemp:mesh.fv_range(faceTemp))
-                        {
-                            if(!mesh.status(fvTemp).selected())
-                            {
-                                visitVertSet.insert(fvTemp);
-                                mesh.status(fvTemp).set_selected(true);
-                                nextNeighborVertSetTemp.insert(fvTemp); //下下一个领域的顶点
-                            }
-                        }
-
-                    }
-                }
-            }
-            for(auto& neigVert:nextNeighborVertSetTemp)
-            {
-                OpenMesh::Vec3d neigVertP = mesh.point(neigVert);
-                if(neigVertP[2] < (centerVertP[2] + 1e-3) ) //有点落在中心点下方，那么中心点就不是局部最低点
-                {
-                    isLowestVert = false;
-                    break;
-                }
-            }
-            if(!isLowestVert)
-            {
-                break;
-            }
-            if(i>0) //局部最低点扩增超出了面积范围，则继续作为最低点，结束判断
-            {
-                if(neighborArea > TreeSupportConfigHelper::treeSupportConfig._neighborSearchArea) //中心点周围领域面积超出要求范围，那么不用再扩增，这个就是最低点
-                {
-                    isLowestVert = true;
-                    break;
-                }
-            }
-            nextNeighborVertSet = nextNeighborVertSetTemp;
-        }
-        for(auto& visitVert:visitVertSet)
-        {
-            mesh.status(visitVert).set_selected(false);
-        }
-        for(auto& faceTemp: visitFaceSet)
-        {
-            mesh.set_texture_index(faceTemp,faceTextrueMap[faceTemp]);
-        }
-
-        if(!isLowestVert) //不是局部最低，则遍历下一个点
-        {
-            continue;
-        }
-        else
-        {
-            supportVertVOut.push_back(vert);
-        }
-        /*
-        for(auto& ele:faceTextrueMap) //函数处理结束，恢复texttrue
-        {
-            mesh.set_texture_index(ele.first,ele.second);
-
-        }*/
-    }
-
-    return true;
-}
-
 bool TreeSupportSearchTip::findLowestVert(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut)
 {
 
@@ -402,24 +280,12 @@ bool TreeSupportSearchTip::findLowestVert(MyMesh& mesh, std::set<OpenMesh::FaceH
                                 visitVertSet.insert(fvTemp);
                                 mesh.status(fvTemp).set_selected(true);
                                 nextNeighborVertSetTemp.insert(fvTemp); //下下一个领域的顶点
-
-                                OpenMesh::Vec3d neigVertP = mesh.point(fvTemp);
-                                if(neigVertP[2] < (centerVertP[2] + 1e-3) ) //有点落在中心点下方，那么中心点就不是局部最低点
-                                {
-                                    isLowestVert = false;
-                                    break;
-                                }
                             }
                         }
-                        if(!isLowestVert)
-                            break;
 
                     }
                 }
-                if(!isLowestVert)
-                    break;
             }
-            /*
             for(auto& neigVert:nextNeighborVertSetTemp)
             {
                 OpenMesh::Vec3d neigVertP = mesh.point(neigVert);
@@ -429,7 +295,6 @@ bool TreeSupportSearchTip::findLowestVert(MyMesh& mesh, std::set<OpenMesh::FaceH
                     break;
                 }
             }
-            */
             if(!isLowestVert)
             {
                 break;
@@ -575,6 +440,22 @@ bool TreeSupportSearchTip::findSupportLine(MyMesh& mesh,std::set<OpenMesh::FaceH
          }
 */
 
+        if(std::abs( hfeSeedFaceNormal[2]-(1)) < 1e-2)
+        {
+            hfeSeedFaceNormal = hfeSeedFaceNormal;
+        }
+        if(std::abs( hfeSeedFaceNormal[2]-(-1)) < 1e-2)
+        {
+            hfeSeedFaceNormal = hfeSeedFaceNormal;
+        }
+        if(std::abs( oppositFaceNormal[2]-(1)) < 1e-2)
+        {
+            oppositFaceNormal = oppositFaceNormal;
+        }
+        if(std::abs( oppositFaceNormal[2]-(-1)) < 1e-2)
+        {
+            oppositFaceNormal = oppositFaceNormal;
+        }
         return true;
     };
     auto setVisit = [&](OpenMesh::HalfedgeHandle hfe){

@@ -102,43 +102,73 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
         const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
         float maxFaceDegree = curConfig.supportParaBar.criticalAngle;
         float maxSupportFaceDegree = std::cos( Math3DHelper::angleToRadian(maxFaceDegree) );
-        start_timer();
         std::set<OpenMesh::FaceHandle> supportFaceS;
         std::set<OpenMesh::FaceHandle> bigDegreeDownFaceS;
         std::set<OpenMesh::FaceHandle> upFaceS;
         std::mutex mutex;
-        //num_threads(2) 调试发现：用两个线程去做，线程数量并非越多越好，线程之间切换也消耗时间，
-        //schedule(dynamic,30000) 一个线程一次执行取 循环次数索引值30000个，这30000个索引值执行时会在同一次线程中
-    #pragma omp parallel for num_threads(2) schedule(dynamic,30000)
-      //  #pragma omp parallel for schedule(dynamic,100)
+      //  start_timer();
+        //for(auto& face:mesh.faces())
+        // for(int index=0; index< mesh.n_faces();index++)
+
+  #pragma omp parallel for
          for(int index=0; index< mesh.n_faces();index++)
         {
-           // cout<<" setModel index == " <<index<<"omp_get_thread_num == "<<omp_get_thread_num() <<std::endl;
-
+            //cout<<"index== " <<index<<std::endl;
             OpenMesh::FaceHandle face = mesh.face_handle(index);
             OpenMesh::Vec3d fn = mesh.calc_face_normal(face);
             OpenMesh::Vec3d verticalN(0,0,-1);
             double dotValue = Math3DHelper::dotProduct(fn,verticalN);
-            //std::lock_guard<std::mutex> locker(mutex); // 多个线程对容器做插入操作，加锁，但会影响效率，最好用无锁机制
-            #pragma omp critical(noConcurrentArea) //取消并发的区域，相当于加锁，效率调试发现比 传统锁机制要快
+            //std::lock_guard<std::mutex> locker(mutex);
+            if(dotValue > maxSupportFaceDegree)
             {
-                if(dotValue > maxSupportFaceDegree)
-                {
-                    mesh.set_texture_index(face,SUPPORT_FACE_INDEX); //标识为 1 ，是需要加支撑的面片
-                    supportFaceS.insert(face);
-                }
-                else if( dotValue > 0) //面片超出了加支撑的要求，但是仍旧朝向下方的面片，仍旧朝向下方的角度可以加入异常临界值考虑，比如与垂直向下放下夹角大于 89度定义为朝下
-                {
-                    mesh.set_texture_index(face,MAX_DEGREE_DOWN_INDEX);
-                    bigDegreeDownFaceS.insert(face);
-                }
-                else
-                {
-                    mesh.set_texture_index(face,UP_FACE_INDEX);//朝向上方的面片
-                    upFaceS.insert(face);
-                }
+                mesh.set_texture_index(face,SUPPORT_FACE_INDEX); //标识为 1 ，是需要加支撑的面片
+                supportFaceS.insert(face);
+            }
+            else if( dotValue > 0) //面片超出了加支撑的要求，但是仍旧朝向下方的面片，仍旧朝向下方的角度可以加入异常临界值考虑，比如与垂直向下放下夹角大于 89度定义为朝下
+            {
+                mesh.set_texture_index(face,MAX_DEGREE_DOWN_INDEX);
+                bigDegreeDownFaceS.insert(face);
+            }
+            else
+            {
+                mesh.set_texture_index(face,UP_FACE_INDEX);//朝向上方的面片
+                upFaceS.insert(face);
             }
         }
+
+/*
+        std::vector<int> idVec;
+        idVec.resize(mesh.n_faces(),0);
+        for(int index=0; index< mesh.n_faces();index++)
+        {
+            idVec[index] = index;
+        }
+start_timer();
+        for_each(std::execution::par, idVec.begin(), idVec.end(), [&](int& index) {
+            //std::cout<<"index33000 == " <<index <<std::endl;
+            OpenMesh::FaceHandle face = mesh.face_handle(index);
+            OpenMesh::Vec3d fn = mesh.calc_face_normal(face);
+            OpenMesh::Vec3d verticalN(0,0,-1);
+            double dotValue = Math3DHelper::dotProduct(fn,verticalN);
+            //std::lock_guard<std::mutex> locker(mutex);
+            if(dotValue > maxSupportFaceDegree)
+            {
+                mesh.set_texture_index(face,SUPPORT_FACE_INDEX); //标识为 1 ，是需要加支撑的面片
+                supportFaceS.insert(face);
+            }
+            else if( dotValue > 0) //面片超出了加支撑的要求，但是仍旧朝向下方的面片，仍旧朝向下方的角度可以加入异常临界值考虑，比如与垂直向下放下夹角大于 89度定义为朝下
+            {
+                mesh.set_texture_index(face,MAX_DEGREE_DOWN_INDEX);
+                bigDegreeDownFaceS.insert(face);
+            }
+            else
+            {
+                mesh.set_texture_index(face,UP_FACE_INDEX);//朝向上方的面片
+                upFaceS.insert(face);
+            }
+        }
+                 );
+*/
         end_timer("setModel time=======");
         tipSearchHelpler.m_supportFaceSMap[model.meshType] = std::move(supportFaceS);
         tipSearchHelpler.m_bigDegreeDownFaceSMap[model.meshType] = std::move(bigDegreeDownFaceS);
@@ -482,7 +512,7 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
         });
         std::map<int,std::vector<int>> mergePosMap;
 
-        //qDebug()<<"point i=="<<i<<"  mergeImfV.size()== " <<mergeImfV.size();
+        qDebug()<<"point i=="<<i<<"  mergeImfV.size()== " <<mergeImfV.size();
         for(int t=0;t<mergeImfV.size();t++) //找出每个关节点位置假定上方支撑都下移合并到同一个关节点，这个关节点上成功合并的支撑索引Vector
         {
             std::vector<int> sucTreeIndexV;
@@ -1005,20 +1035,23 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
 
 
     std::vector<QVector3D> treeLinePoint;
-
+    TreeMy* tree;
     int cnt =0;
     int cntsuc = 0;
     int cntfail = 0;
     TreeEntityList treeEntityListFilter;
     std::vector<TreeMy*> treeVec;
 
-    start_timer();
-    #pragma omp parallel for num_threads(5) schedule(dynamic,100)
-    for(int i=0;i<supportTipV.size();i++)
+    for(auto& supportTip:supportTipV)
     {
-        SupportTip& supportTip = supportTipV[i];
-        TreeMy* tree;
         cnt++;
+        if(cnt==3)
+            cnt =cnt;
+        // if(cnt > 0 && cnt <= 55)
+        // if(cnt > 0 && cnt <= 10)
+        // if(cnt > 0 && cnt <= 3) //序号cnt,关闭一些明显正常的支撑，集中暴露有问题的支撑
+        // if(cnt > 0 && cnt <= 1)
+        //  if(cnt > 1 && cnt <= 2)
         {
             TreeEntity supportTreeTri;
             bool isAdaptivePara = false;
@@ -1031,18 +1064,12 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
                 tree->isAdaptivePara = isAdaptivePara;
                 tree->wholeScale = scale;
                 tree->upLinkScale = upLinkScale;
-                #pragma omp critical(noConcurrentArea)
-                {
-                    treeVec.push_back(tree);
-                }
-
+                treeVec.push_back(tree);
             }
         }
     }
-    end_timer("ctreat tree time ===");
-    start_timer();
+
     mergeTree(treeVec);
-    end_timer("mergeTree  time ===");
     for(auto& tree:treeVec)
     {
         TreeEntity supportTreeTri;
@@ -1085,10 +1112,8 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     drawHelper.writeTreeEntityList(treeEntityListTest,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeEntityListTest.obj");
 
 
-    start_timer();
-    connectTree(treeConnectVec);
-    end_timer("connectTree  time ===");
 
+    connectTree(treeConnectVec);
     CrossBarEntityList crossBarEntityList;
     drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList);
     drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");

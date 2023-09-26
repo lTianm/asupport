@@ -5,7 +5,8 @@
 #include <QList>
 #include "Mesh/meshDef.h"
 #include "Mesh/math3dhelper.h"
-
+#include "omp.h"
+#include "Utils/CustomUtils.h"
 
 std::map<int,OpenMesh::FaceHandle> BvhInterface::_initTriIndexToFaceHandlerMap;
  bool BvhInterface::_isHitFront = true;
@@ -34,8 +35,10 @@ void BvhInterface::build(const MyMesh &mesh)
     // update triangles
     _triangles.clear();
     _triIndexToFaceHandlerMap.clear();
+    _triangles.resize(mesh.n_faces());
     std::mutex mutex;
-#pragma omp parallel for
+    start_timer();
+#pragma omp parallel for num_threads(2) schedule(dynamic,30000)
     for ( int i = 0; i < (int)mesh.n_faces(); i++)
     {
         auto f_h = mesh.face_handle(i);
@@ -45,14 +48,21 @@ void BvhInterface::build(const MyMesh &mesh)
             const auto &point = mesh.point(v_h);
             vertices.emplace_back(point[0], point[1], point[2]);
         }
-        std::lock_guard<std::mutex> locker(mutex);
-        _triangles.emplace_back(vertices[0], vertices[1], vertices[2]);
-        _triIndexToFaceHandlerMap[i] = f_h;
+        //std::lock_guard<std::mutex> locker(mutex);
+        _triangles[i] = {vertices[0], vertices[1], vertices[2]};
+        #pragma omp critical(noConcurrentArea)
+        {
+            _triIndexToFaceHandlerMap[i] = f_h; //此处是否会需要锁机制？？
+        }
+
     }
+    end_timer("BvhInterface::build set _triangles _triIndexToFaceHandlerMap  time=======");
     // update builder
     auto [bboxes, centers] = bvh::compute_bounding_boxes_and_centers(_triangles.data(), _triangles.size());
     auto global_bbox = bvh::compute_bounding_boxes_union(bboxes.get(), _triangles.size());
     _builder.build(global_bbox, bboxes.get(), centers.get(), _triangles.size());
+    end_timer("BvhInterface::build BVHbuild time=======");
+
 }
 //射线是否射中模型上指定的面片区域
 bool BvhInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,const std::vector<OpenMesh::FaceHandle>& faceArea,bool& isHitFront) const

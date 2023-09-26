@@ -6,7 +6,7 @@ namespace ACSlicer {
 
 const double PI = acos(-1);
 
-static float crossproduct(QVector3D& v1, QVector3D& v2) {
+static float crossproduct(const QVector3D& v1, const QVector3D& v2) {
     return v1.x() * v2.y() - v1.y() * v2.x();
 }
 
@@ -52,7 +52,6 @@ static bool coverPoint(const vector<QVector3D>& points, const QVector3D& point, 
     return false;
 }
 
-
 vector<CDT::V2d<double>>
 convertToV2d(vector<QVector3D> points) {
     vector<CDT::V2d<double>> res;
@@ -97,7 +96,8 @@ int SupportBase::generateSupportBase(MyMesh& mesh, vector<QVector3D> bottomPoint
     TreeSupportConfig::BasePlateType baseType = m_baseConfig.type;
     Polygon basePolygon;
     vector<vector<QVector3D>> baseHoles;
-
+    baseTriangles.facecount = 0;
+    baseTriangles.vertcount = 0;
     if(baseType == TreeSupportConfig::RECTANGLE){
         result = rectangleBase(bottomPoints, baseTriangles);
     }else if(baseType == TreeSupportConfig::CONVEX_HULL){
@@ -114,8 +114,6 @@ int SupportBase::convexHullBase(vector<QVector3D> bottomPoints, GeomTriangles& b
     if(bottomPoints.size()<3){
         return -1;
     }
-    m_baseConfig.height = 0;
-    m_baseConfig.enableHoles = false;
     float offset = m_baseConfig.offset;
     float height = m_baseConfig.height;
     float enableHoles = m_baseConfig.enableHoles;
@@ -125,7 +123,8 @@ int SupportBase::convexHullBase(vector<QVector3D> bottomPoints, GeomTriangles& b
     GeomTriangles tempGeo;
 
     int result = convexHull(bottomPoints, convex);
-    result = expandPolygon(convex, offset, expand);
+    result = expandPolygon(convex, offset + 0.1, expand);
+    convex = expand;
     if(enableHoles){
         result = generateBaseHoles(expand, bottomPoints, baseHoles);
     }
@@ -203,8 +202,10 @@ int SupportBase::rectangleBase(vector<QVector3D> bottomPoints, GeomTriangles& ba
     vector<vector<QVector3D>> baseHoles, upHoles;
     GeomTriangles tempGeo;
 
-    int result = minAreaBoundingRectangle(bottomPoints, rect);
+//    int result = minAreaBoundingRectangle(bottomPoints, rect);
+    int result = boundingRectangle(bottomPoints, rect);
     result = expandPolygon(rect, offset, expand);
+    rect = expand;
     if(enableHoles){
         result = generateBaseHoles(expand, bottomPoints, baseHoles);
     }
@@ -588,10 +589,10 @@ int SupportBase::minAreaBoundingRectangle(vector<QVector3D> points, Polygon& pol
         QVector3D right_up = right_down + (heightVec / heightVec.length()) * height;
         QVector3D left_up = left_down + (heightVec / heightVec.length()) * height;
 
-        rec.push_back(left_up);
-        rec.push_back(right_up);
-        rec.push_back(right_down);
         rec.push_back(left_down);
+        rec.push_back(right_down);
+        rec.push_back(right_up);
+        rec.push_back(left_up);
 
         pair<double, Polygon> m_rec(rec_area, rec);
         boundRec.push_back(m_rec);
@@ -665,28 +666,16 @@ int SupportBase::boundingRectangle(vector<QVector3D> points, Polygon& polygon){
     {
         double x = boundary[i].x();
         double y = boundary[i].y();
-        if (x > right)
-        {
-            right = x;
-        }
-        else if (x < left)
-        {
-            left = x;
-        }
-
-        if (y > up)
-        {
-            up = y;
-        }
-        else if (y < down) {
-            down = y;
-        }
+        left = min(left,x);
+        right = max(right,x);
+        down = min(down, y);
+        up = max(up,y);
     }
 
     polygon.push_back(QVector3D(left, down, 0));
-    polygon.push_back(QVector3D(left, up, 0));
-    polygon.push_back(QVector3D(right, up, 0));
     polygon.push_back(QVector3D(right, down, 0));
+    polygon.push_back(QVector3D(right, up, 0));
+    polygon.push_back(QVector3D(left, up, 0));
 
     return result;
 }
@@ -700,17 +689,16 @@ int SupportBase::generateHoleCenters(Polygon polygon, vector<QVector3D> bottomPo
     float interval = m_baseHoleConfig.holeInterval;
 
     Polygon restrPoly;
-    int result= expandPolygon(polygon, -radius, restrPoly);
+    int result= expandPolygon(polygon, -radius-0.5, restrPoly);
     Polygon boundingRect;
     result = boundingRectangle(restrPoly, boundingRect);
 
-    // to do
-    //剔除不在inner里面的points点
-
     QVector3D candidate = boundingRect[0];
+//    candidate.setX(candidate.x() + 0.5);
+//    candidate.setY(candidate.y() + 0.5);
     while (candidate.x()<=boundingRect[2].x()) {
-        while (candidate.y()<=boundingRect[1].y()) {
-            if(inPolygon(restrPoly, candidate) && !coverPoint(bottomPoints, candidate, radius)){
+        while (candidate.y()<=boundingRect[2].y()) {
+            if(inPolygon(boundingRect, candidate) && !coverPoint(bottomPoints, candidate, radius)){
                 centers.push_back(candidate);
             }
             candidate.setY(candidate.y()+interval);
@@ -766,19 +754,31 @@ int SupportBase::expandPolygon(Polygon polygon, float offset, Polygon& expandPol
 
         float cross = crossproduct(vec1, vec2);
         QVector3D expandPoint, dir;
+        bool checkDirect;
         if (cross == 0){
             dir = QVector3D(vec1.y(),-vec1.x(),vec1.z());
             dir.normalize();
             expandPoint = polygon[i] + offset * dir;
-            if(inPolygon(polygon,expandPoint)){
+            checkDirect = inPolygon(polygon,expandPoint);
+            if(offset<0){
+                checkDirect = !checkDirect;
+            }
+            if(checkDirect){
                 expandPoint = polygon[i] - offset * dir;
             }
         }else{
             dir = vec1.normalized() + vec2.normalized();
-            QVector3D n1 = vec1.normalized();
-            dir.normalize();
-            float length = offset / abs(crossproduct(dir,n1));
-            expandPoint = polygon[i] + length * dir *(cross/abs(cross));
+//            QVector3D n1 = vec1.normalized();
+//            dir.normalize();
+            float length = offset / abs(crossproduct(vec1.normalized(),vec2.normalized()));
+            expandPoint = polygon[i] + length * dir;
+            checkDirect = inPolygon(polygon,expandPoint);
+            if(offset<0){
+                checkDirect = !checkDirect;
+            }
+            if(checkDirect){
+                expandPoint = polygon[i] - length * dir;
+            }
         }
         expandPoly.push_back(expandPoint);
     }

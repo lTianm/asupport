@@ -1109,7 +1109,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
         drawHelper.drawTreeLine(tree, treeLinePoint);
         treeEntityListTest.push_back(std::move(supportTreeTri));
     }
-    drawHelper.writeTreeEntityList(treeEntityListTest,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeEntityListTest.obj");
+    drawHelper.writeTreeEntityList(treeEntityListTest,"C:\\Users\\baohongxin\\Documents\\support\\input\\treeEntityListTest.obj");
 
 
 
@@ -1118,10 +1118,17 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList);
     drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
 
-    /*
     const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
     TreeSupportConfig::SupportParaBase baseConfig;
-    ACSlicer::SupportBase supportBase(curConfig.supportParaBase);
+    baseConfig.holeRadius = 2;
+    baseConfig.holeInterval = 5;
+    baseConfig.holeEdgeNum = 12;
+    baseConfig.type = TreeSupportConfig::RECTANGLE;
+    baseConfig.offset = 0.10;
+    baseConfig.enableHoles = true;
+    baseConfig.height = 5;
+    baseConfig.slotAngle = 60;
+    ACSlicer::SupportBase supportBase(baseConfig);
     //supportBase.setBaseConfig(baseConfig); //(curConfig.supportParaBase);
     GeomTriangles baseTriangles;
     vector<QVector3D> bottomPoints;
@@ -1134,9 +1141,13 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
             bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
         }
     }
+
+    const std::string file = "C:\\Users\\baohongxin\\Documents\\support\\input\\real.txt";
+    writeToFile(file,bottomPoints);
+
     supportBase.generateSupportBase(mesh,bottomPoints,baseTriangles);
-    drawHelper.writeSupportBase(baseTriangles,"E:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity.obj");
-*/
+    drawHelper.writeSupportBase(baseTriangles,"C:\\Users\\baohongxin\\Documents\\support\\input\\baseTrianglesEntity.obj");
+
 
     /*
     for(auto& supportTip:supportTipV)

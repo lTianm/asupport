@@ -733,7 +733,49 @@ void Math3DHelper::getLinePoint(OpenMesh::Vec3d pFrom,OpenMesh::Vec3d pTo,std::v
 }
 
 
+bool Math3DHelper::getRangePointVec(std::vector<QVector3D> range,OpenMesh::Vec3d dir,float step,std::vector<OpenMesh::Vec3d>& rangePointVec)
+{
+    double minx = range[0].x();
+    double maxx = range[0].x();
+    double miny = range[0].y();
+    double maxy = range[0].y();
 
+    for(int i = 1; i < range.size(); i++)
+    {
+        double x = range[i].x();
+        double y = range[i].y();
+        minx = std::min(minx,x);
+        maxx = std::max(maxx,x);
+        miny = std::min(miny, y);
+        maxy = std::max(maxy,y);
+    }
+
+    OpenMesh::Vec3d p;
+    for(double i = minx-step; i<= maxx+step; i+=step)
+    {
+        p[0]=i;
+        for (double j = miny-step; j <= maxx+step; j += step) {
+            p[1]= j;
+            p[2]= (0.0);
+            rangePointVec.emplace_back(std::move(p));
+        }
+    }
+    QMatrix4x4 trans;
+    auto rotationQua = QQuaternion::rotationTo(QVector3D(0,0,1),QVector3D(dir[0],dir[1],dir[2]));
+    QMatrix4x4 transRotation;
+    transRotation.rotate(rotationQua);
+    trans = transRotation;
+    QVector3D tempQp;
+    for(auto& pTemp:rangePointVec)
+    {
+        tempQp = trans*QVector3D(pTemp[0],pTemp[1],pTemp[2]);
+        pTemp[0] = tempQp[0];
+        pTemp[1] = tempQp[1];
+        pTemp[2] = tempQp[2];
+    }
+
+    return true;
+}
 
 
 

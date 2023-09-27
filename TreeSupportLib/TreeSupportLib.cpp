@@ -979,6 +979,21 @@ bool TreeSupportLib::executeAutoSupport(AnycubicSupport::TreeEntityList& support
     return executeAutoSupport2(mesh, MAIN_MESH,supportTriOut);
 }
 
+void
+writeToFile(const std::string& fileName, std::vector<QVector3D> points) {
+    std::ofstream f(fileName);
+    f << points.size()<< '\n';
+    for (const auto& t : points)
+    {
+        const auto& x = t.x();
+        const auto& y = t.y();
+        f << x << ' ' << y <<  '\n';
+    }
+    f.close();
+    return;
+}
+
+
 bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,TreeEntityList& treeEntityList)
 {
     BasicLogging::instance();
@@ -1095,15 +1110,15 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
 
     const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
     TreeSupportConfig::SupportParaBase baseConfig;
-    baseConfig.holeRadius = 2;
-    baseConfig.holeInterval = 5;
+    baseConfig.holeRadius = 3;
+    baseConfig.holeInterval = 7;
     baseConfig.holeEdgeNum = 12;
     baseConfig.type = TreeSupportConfig::RECTANGLE;
     baseConfig.offset = 0.10;
     baseConfig.enableHoles = true;
     baseConfig.height = 5;
     baseConfig.slotAngle = 60;
-    ACSlicer::SupportBase supportBase(baseConfig);
+    ACSlicer::SupportBase supportBase(baseConfig, &collisionCheckHelpler);
     //supportBase.setBaseConfig(baseConfig); //(curConfig.supportParaBase);
     GeomTriangles baseTriangles;
     vector<QVector3D> bottomPoints;
@@ -1116,11 +1131,13 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
             bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
         }
     }
-
+    vector<QVector3D> range, points;
+    supportBase.boundingRectangle(bottomPoints,range);
+    supportBase.intersectingEdges(mesh, range, points);
     const std::string file = "C:\\Users\\baohongxin\\Documents\\support\\input\\real.txt";
-    writeToFile(file,bottomPoints);
+    writeToFile(file, points);
 
-    supportBase.generateSupportBase(mesh,bottomPoints,baseTriangles);
+    //supportBase.generateSupportBase(mesh,bottomPoints,baseTriangles);
     drawHelper.writeSupportBase(baseTriangles,"C:\\Users\\baohongxin\\Documents\\support\\input\\baseTrianglesEntity.obj");
 
 

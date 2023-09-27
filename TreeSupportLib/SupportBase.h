@@ -6,6 +6,7 @@
 #include <qvector3d.h>
 #include "Mesh/meshDef.h"
 #include "TreeSupportLibExport.h"
+#include "TreeSupportCollisionHelper.h"
 
 using namespace std;
 using namespace AnycubicSupport;
@@ -21,7 +22,7 @@ struct BaseHoleConfig{
 
 class SupportBase{
 public:
-    SupportBase(const TreeSupportConfig::SupportParaBase& baseConfig);
+    SupportBase(const TreeSupportConfig::SupportParaBase& baseConfig, TreeSupportCollisionHelper* collisionCheckHelpler);
     ~SupportBase();
     void setBaseConfig(const TreeSupportConfig::SupportParaBase& baseConfig);
     TreeSupportConfig::SupportParaBase& getBaseConfig(){return m_baseConfig;}
@@ -102,12 +103,13 @@ public:
      */
     int expandPolygon(Polygon polygon, float offset, Polygon& expandPoly);
 
-    int intersectingEdges(MyMesh& mesh, vector<QVector3D>& vertBelowHeight);
+    int intersectingEdges(MyMesh& mesh, vector<QVector3D> range, vector<QVector3D>& points);
 
 
 private:
     TreeSupportConfig::SupportParaBase m_baseConfig;
     BaseHoleConfig m_baseHoleConfig;
+    TreeSupportCollisionHelper* m_collisionCheckHelpler;
 };
 
 } // namespace ACSlicer

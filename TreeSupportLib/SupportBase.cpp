@@ -1,5 +1,6 @@
 #include "SupportBase.h"
 #include "CDT/CDT.h"
+#include "Mesh/math3dhelper.h"
 
 using namespace std;
 namespace ACSlicer {
@@ -62,7 +63,8 @@ convertToV2d(vector<QVector3D> points) {
     return res;
 }
 
-SupportBase::SupportBase(const TreeSupportConfig::SupportParaBase& baseConfig): m_baseConfig(baseConfig){
+SupportBase::SupportBase(const TreeSupportConfig::SupportParaBase& baseConfig, TreeSupportCollisionHelper* collisionCheckHelpler)
+    : m_baseConfig(baseConfig),m_collisionCheckHelpler(collisionCheckHelpler){
     m_baseHoleConfig.holeEdgeNum = baseConfig.holeEdgeNum;
     m_baseHoleConfig.holeInterval = baseConfig.holeInterval;
     m_baseHoleConfig.holeRadius = baseConfig.holeRadius;
@@ -785,57 +787,17 @@ int SupportBase::expandPolygon(Polygon polygon, float offset, Polygon& expandPol
     return 1;
 }
 
-int SupportBase::intersectingEdges(MyMesh& mesh, vector<QVector3D>& vertBelowHeight ){
-//    vector<QVector3D> vertBelowHeight;
-    float height = 20.0;
+int SupportBase::intersectingEdges(MyMesh& mesh,vector<QVector3D> range, vector<QVector3D>& points){
+    OpenMesh::Vec3d dir(0,0,1);
+    float step = 1.0;
+    vector<OpenMesh::Vec3d> rangePointVec;
+    Math3DHelper::getRangePointVec(range, dir, step, rangePointVec);
+    for (auto&ray : rangePointVec) {
+        if(m_collisionCheckHelpler->checkRayCollision(ray, dir)){
+            points.push_back(QVector3D(ray[0],ray[1],ray[2]));
+        }
 
-    auto clamp = [](float a, float b, float x){
-        if(x>a && x>b){
-            return 0;
-        }else if(x<=a && x<=b){
-            return -1;
-        }else{
-            return 1;
-        }
-    };
-
-    auto e = mesh.edges();
-    for (auto& edge : mesh.edges()) {
-        if(edge.v0().selected()&&edge.v0().selected()){
-            continue;
-        }
-        OpenMesh::Vec3d v0 = mesh.point(edge.v0());
-        OpenMesh::Vec3d v1 = mesh.point(edge.v1());
-        int posStatus = clamp(v0[2],v1[2],height);
-        if(posStatus == -1){
-            continue;
-        }
-        if(posStatus == 0){
-            if(!edge.v0().selected()){
-                vertBelowHeight.push_back(QVector3D(v0[0],v0[1],0));
-            }
-            if(!edge.v1().selected()){
-                vertBelowHeight.push_back(QVector3D(v1[0],v1[1],0));
-            }
-        }else if(posStatus == 1){
-            OpenMesh::Vec3d vec = v1 - v0;
-            if(v0[2]>height){
-                if(!edge.v1().selected()){
-                    vertBelowHeight.push_back(QVector3D(v1[0],v1[1],0));
-                }
-            }else{
-                if(!edge.v0().selected()){
-                    vertBelowHeight.push_back(QVector3D(v0[0],v0[1],0));
-                }
-            }
-            float ratio = (height - v0[2]) / vec[2];
-            OpenMesh::Vec3d inter = OpenMesh::Vec3d(ratio*vec[0], ratio*vec[1], height - v0[2]) + v0;
-            //vertBelowHeight.push_back(QVector3D(inter[0],inter[1],0));
-        }
-        mesh.status(edge.v0()).set_selected(true);
-        mesh.status(edge.v1()).set_selected(true);
     }
-
     return 1;
 }
 }

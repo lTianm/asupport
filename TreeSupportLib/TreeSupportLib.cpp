@@ -109,7 +109,9 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
         std::mutex mutex;
         //num_threads(2) 调试发现：用两个线程去做，线程数量并非越多越好，线程之间切换也消耗时间，
         //schedule(dynamic,30000) 一个线程一次执行取 循环次数索引值30000个，这30000个索引值执行时会在同一次线程中
-    #pragma omp parallel for num_threads(2) schedule(dynamic,30000)
+        int n =         mesh.n_faces();
+        cout <<"nnnn== "<<n<<std::endl;
+#pragma omp parallel for num_threads(2) schedule(dynamic,30000)
       //  #pragma omp parallel for schedule(dynamic,100)
          for(int index=0; index< mesh.n_faces();index++)
         {
@@ -1092,6 +1094,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     CrossBarEntityList crossBarEntityList;
     drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList);
     drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
+
 
 //    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
 //    TreeSupportConfig::SupportParaBase baseConfig;

@@ -1093,35 +1093,35 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList);
     drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
 
-    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
-    TreeSupportConfig::SupportParaBase baseConfig;
-    baseConfig.holeRadius = 2;
-    baseConfig.holeInterval = 5;
-    baseConfig.holeEdgeNum = 12;
-    baseConfig.type = TreeSupportConfig::RECTANGLE;
-    baseConfig.offset = 0.10;
-    baseConfig.enableHoles = true;
-    baseConfig.height = 5;
-    baseConfig.slotAngle = 60;
-    ACSlicer::SupportBase supportBase(baseConfig);
-    //supportBase.setBaseConfig(baseConfig); //(curConfig.supportParaBase);
-    GeomTriangles baseTriangles;
-    vector<QVector3D> bottomPoints;
-    for(auto& tree:treeConnectVec)
-    {
-        OpenMesh::Vec3d bot;
-        if(tree->isGroundTree)
-        {
-            bot = tree->bottomPointVec[0]->point;
-            bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
-        }
-    }
+//    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
+//    TreeSupportConfig::SupportParaBase baseConfig;
+//    baseConfig.holeRadius = 2;
+//    baseConfig.holeInterval = 5;
+//    baseConfig.holeEdgeNum = 12;
+//    baseConfig.type = TreeSupportConfig::RECTANGLE;
+//    baseConfig.offset = 0.10;
+//    baseConfig.enableHoles = true;
+//    baseConfig.height = 5;
+//    baseConfig.slotAngle = 60;
+//    ACSlicer::SupportBase supportBase(baseConfig);
+//    //supportBase.setBaseConfig(baseConfig); //(curConfig.supportParaBase);
+//    GeomTriangles baseTriangles;
+//    vector<QVector3D> bottomPoints;
+//    for(auto& tree:treeConnectVec)
+//    {
+//        OpenMesh::Vec3d bot;
+//        if(tree->isGroundTree)
+//        {
+//            bot = tree->bottomPointVec[0]->point;
+//            bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
+//        }
+//    }
 
-    const std::string file = "C:\\Users\\baohongxin\\Documents\\support\\input\\real.txt";
-    writeToFile(file,bottomPoints);
+//    const std::string file = "C:\\Users\\baohongxin\\Documents\\support\\input\\real.txt";
+//    writeToFile(file,bottomPoints);
 
-    supportBase.generateSupportBase(mesh,bottomPoints,baseTriangles);
-    drawHelper.writeSupportBase(baseTriangles,"C:\\Users\\baohongxin\\Documents\\support\\input\\baseTrianglesEntity.obj");
+//    supportBase.generateSupportBase(mesh,bottomPoints,baseTriangles);
+//    drawHelper.writeSupportBase(baseTriangles,"C:\\Users\\baohongxin\\Documents\\support\\input\\baseTrianglesEntity.obj");
 
 
     /*

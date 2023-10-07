@@ -68,6 +68,7 @@ SOURCES += \
     TreeSupportOneTreeHelper.cpp \
     TreeSupportSearchTip.cpp \
     Utils/Bvh/BvhInterface.cpp \
+    Utils/Bvh/EmbreeInterface.cpp \
     Utils/CustomUtils.cpp \
     Utils/Graham/Graham.cpp \
     Utils/PointInPolygon.cpp \
@@ -120,6 +121,7 @@ HEADERS += \
     TreeSupportOneTreeHelper.h \
     TreeSupportSearchTip.h \
     Utils/Bvh/BvhInterface.h \
+    Utils/Bvh/EmbreeInterface.h \
     Utils/Bvh/bvh/binned_sah_builder.hpp \
     Utils/Bvh/bvh/bottom_up_algorithm.hpp \
     Utils/Bvh/bvh/bounding_box.hpp \
@@ -188,12 +190,15 @@ INCLUDEPATH +=lib/lib_macs/include
 win32{
 
 INCLUDEPATH +=lib/lib_windows/include
+INCLUDEPATH +=EmbreeLib/includeEmbree3
+
     CONFIG += debug_and_release
     CONFIG(debug, debug|release){  #//处理debug
     LIBS += -L$$PWD/../TreeSupportLib/lib/lib_windows/lib/ -lOpenMeshCored -lOpenMeshToolsd
-
+    LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/debug/ -lembree3 -ltbb_debug
     }else{  #//处理release
     LIBS += -L$$PWD/../TreeSupportLib/lib/lib_windows/lib/ -lOpenMeshCore -lOpenMeshTools
+    LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/release/ -lembree3 -ltbb
     }
 }
 

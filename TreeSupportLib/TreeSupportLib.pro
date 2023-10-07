@@ -3,6 +3,7 @@ QT += gui core
 #TEMPLATE = lib
 DEFINES += _USE_MATH_DEFINES
 DEFINES += TreeSupport_LIBRARY
+#DEFINES += _OPENMPMY
 CONFIG -= app_bundle
 CONFIG += c++17
 
@@ -167,6 +168,7 @@ INCLUDEPATH += Utils/Bvh
 
 
 QMAKE_CXXFLAGS+=/openmp
+#QMAKE_CXXFLAGS+=/openmpllvm
 
 macx {
 

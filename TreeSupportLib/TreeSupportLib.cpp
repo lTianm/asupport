@@ -12,7 +12,6 @@
 #include "Utils/kdTree/KdTree.h"
 #include "Utils/kdTree/Vector.h"
 #include "Utils/kdTree/nanoflann.hpp"
-#include "SupportBase.h"
 #include "Utils/CustomUtils.h"
 #include <omp.h>
 #include <execution>
@@ -1096,11 +1095,11 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
 
 
-//    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
-//    TreeSupportConfig::SupportParaBase baseConfig;
-//    baseConfig.holeRadius = 2;
-//    baseConfig.holeInterval = 5;
-//    baseConfig.holeEdgeNum = 12;
+  //  const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
+  //  TreeSupportConfig::SupportParaBase baseConfig;
+  //  baseConfig.holeRadius = 2;
+  //  baseConfig.holeInterval = 5;
+   // baseConfig.holeEdgeNum = 12;
 //    baseConfig.type = TreeSupportConfig::RECTANGLE;
 //    baseConfig.offset = 0.10;
 //    baseConfig.enableHoles = true;

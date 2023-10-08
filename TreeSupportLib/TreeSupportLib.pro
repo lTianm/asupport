@@ -67,6 +67,7 @@ SOURCES += \
     TreeSupportLib.cpp \
     TreeSupportOneTreeHelper.cpp \
     TreeSupportSearchTip.cpp \
+    Utils/Bvh/BVHCompInterface.cpp \
     Utils/Bvh/BvhInterface.cpp \
     Utils/Bvh/EmbreeInterface.cpp \
     Utils/CustomUtils.cpp \
@@ -120,6 +121,7 @@ HEADERS += \
     TreeSupportLib.h \
     TreeSupportOneTreeHelper.h \
     TreeSupportSearchTip.h \
+    Utils/Bvh/BVHCompInterface.h \
     Utils/Bvh/BvhInterface.h \
     Utils/Bvh/EmbreeInterface.h \
     Utils/Bvh/bvh/binned_sah_builder.hpp \
@@ -170,7 +172,6 @@ INCLUDEPATH += Utils/Bvh
 
 
 QMAKE_CXXFLAGS+=/openmp
-#QMAKE_CXXFLAGS+=/openmpllvm
 
 macx {
 

@@ -1038,11 +1038,19 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
                 }
 
             }
+            else
+            {
+                bool isAdaptivePara = false;
+                float scale = 1.f;
+                float upLinkScale = 1.f;
+                int res = oneTreeHelper.createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+
+            }
         }
     }
     end_timer("ctreat tree time ===");
     start_timer();
-    mergeTree(treeVec);
+    //mergeTree(treeVec);
     end_timer("mergeTree  time ===");
     for(auto& tree:treeVec)
     {

@@ -58,7 +58,7 @@ void EmbreeInterface::build(const MyMesh &mesh)
         OpenMesh::Vec3d p = mesh.point(vert);
         #pragma omp critical(noConcurrentArea)
         {
-            _verticeVec.push_back(p);
+            _verticeVec[i] = p;
             vertices[i].x = p[0];
             vertices[i].y = p[1];
             vertices[i].z = p[2];
@@ -102,9 +102,7 @@ void EmbreeInterface::build(const MyMesh &mesh)
         {
             _triIndexToFaceHandlerMap[i] = f_h; //此处是否会需要锁机制？？
         }
-
     }
-
     /*
     //float* vertices = (float*)rtcSetNewGeometryBuffer(geom, RTC_BUFFER_TYPE_VERTEX, 0, RTC_FORMAT_FLOAT3, 3 * sizeof(float), 3);
     //unsigned* indices = (unsigned*)rtcSetNewGeometryBuffer(geom, RTC_BUFFER_TYPE_INDEX, 0, RTC_FORMAT_UINT3, 3 * sizeof(unsigned), 1);
@@ -123,9 +121,6 @@ void EmbreeInterface::build(const MyMesh &mesh)
     rtcReleaseGeometry(geom);
     rtcCommitScene(scene);
     end_timer("EmbreeInterface::build commit scene  time=======");
-
-
-
 }
 //射线是否射中模型上指定的面片区域
 bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,const std::vector<OpenMesh::FaceHandle>& faceArea,bool& isHitFront) const
@@ -188,7 +183,7 @@ bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ra
     rtcIntersect1(scene, &context, &rayhit);
     if (rayhit.hit.geomID != RTC_INVALID_GEOMETRY_ID)
     {
-        intersect_id = rayhit.hit.geomID;
+        intersect_id = rayhit.hit.primID;
         intersect_pt = ray_origin + rayhit.ray.tfar * ray_direction;
         return true;
         //cout << "光线与几何体发生碰撞了，几何体ID是： " << rayhit.hit.geomID  << " 发射碰撞的距离=" << rayhit.ray.tfar << endl;

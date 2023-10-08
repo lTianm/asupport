@@ -9,6 +9,8 @@
 #include <QList>
 #include "Utils/Bvh/BvhInterface.h"
 #include "Utils/Bvh/EmbreeInterface.h"
+#include "Utils/Bvh/BVHCompInterface.h"
+
 #include <unordered_set>
 #include <QMatrix4x4>
 #include "Utils/kdTree/KdTree.h"
@@ -46,7 +48,8 @@ public:
 
     void initCollisionCheck( MyMesh& mesh);
 public:
-    //BvhInterface m_meshBvh;
+   // BvhInterface m_meshBvh;
     EmbreeInterface m_meshBvh;
+    //BVHCompInterface m_meshBvh;
 };
 #endif

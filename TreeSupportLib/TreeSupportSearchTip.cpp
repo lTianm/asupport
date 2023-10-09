@@ -26,7 +26,10 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
     //findLowestVert(mesh, m_bigDegreeDownFaceSMap[type],m_supportFaceSMap[type],supportVertV2);
     //std::cout<<"size1 size2=="<< supportVertV.size() <<"  "<<supportVertV2.size()<<std::endl;
     end_timer("searchSupportArea findLowestVert time==");
-    findSupportLine(mesh,m_bigDegreeDownFaceSMap[type], m_supportFaceSMap[type],supportEdgeVVV);
+    findSupportLineFast(mesh,m_bigDegreeDownFaceSMap[type], m_supportFaceSMap[type],supportEdgeVVV);
+    std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVVV2;
+    //findSupportLine(mesh,m_bigDegreeDownFaceSMap[type], m_supportFaceSMap[type],supportEdgeVVV2);
+
     end_timer("searchSupportArea findSupportLine time==");
     findLowestFace(mesh,m_supportFaceSMap[type], supportLowestFaceVV);
     end_timer("searchSupportArea findLowestFace time==");
@@ -85,6 +88,29 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
         }
     }
     MeshCommonArg::writePoints( lineVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestLine.obj");
+    std::vector<QVector3D> lineVec2;
+    for(auto& oneClusterEle: supportEdgeVVV2)
+    {
+        for(auto& oneLine:oneClusterEle)
+        {
+            for(auto& hfEle:oneLine)
+            {
+                OpenMesh::Vec3d pFrom = mesh.point(mesh.from_vertex_handle(hfEle));
+                OpenMesh::Vec3d pTo = mesh.point(mesh.to_vertex_handle(hfEle));
+
+                float len = mesh.calc_edge_length(hfEle);
+                int cnt = std::ceil(len/0.1f);
+                lineVec2.emplace_back(pFrom[0],pFrom[1],pFrom[2]);
+                lineVec2.emplace_back(pTo[0],pTo[1],pTo[2]);
+                for(int i=1;i<=cnt;i++)
+                {
+                    OpenMesh::Vec3d midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
+                    lineVec2.emplace_back(midP[0],midP[1],midP[2]);
+                }
+            }
+        }
+    }
+    MeshCommonArg::writePoints( lineVec2,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestLine2.obj");
 
     //过滤线
     std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>::iterator oneClusterItr = supportEdgeVVV.begin();
@@ -842,6 +868,268 @@ bool TreeSupportSearchTip::findSupportLine(MyMesh& mesh,std::set<OpenMesh::FaceH
     return true;
 }
 
+bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV)
+{
+    //start_timer();
+    //std::unordered_set<OpenMesh::HalfedgeHandle> allHfEdgeSet; //比 std::set稍微快一点点，几乎忽略不计，比如一千万个元素快100毫秒
+    std::unordered_set<OpenMesh::HalfedgeHandle> visitHfEdgeSet;
+    std::vector<OpenMesh::HalfedgeHandle> allHfEdgeVec;
+    for(auto& face:bigDegreeDownFaceSet)
+    {
+        for(const auto& hfe:mesh.fh_range(face))
+        {
+            //allHfEdgeSet.insert(hfe);
+            allHfEdgeVec.push_back(hfe);
+        }
+    }
+    for(auto& face:supportFaceSet)
+    {
+        for(const auto& hfe:mesh.fh_range(face))
+        {
+            //allHfEdgeSet.insert(hfe);
+            allHfEdgeVec.push_back(hfe);
+        }
+    }
+    //for(auto& hf:allHfEdgeSet)
+    {
+       // allHfEdgeVec.push_back(hf);
+    }
+    //修改这个函数，即便是调整很多判断退出的顺序应该也可以减少很多不必要的计算，速度可以提升
+    auto isSupportLowestLine = [&](OpenMesh::HalfedgeHandle hfeSeed)->bool{
+        OpenMesh::HalfedgeHandle oppositHf = mesh.opposite_halfedge_handle(hfeSeed);
+        OpenMesh::FaceHandle oppositFace = mesh.face_handle(oppositHf);
+        OpenMesh::Vec3d hfeDir = mesh.calc_edge_vector(hfeSeed).normalize();
+        float lineDotValue = Math3DHelper::dotProduct(hfeDir,OpenMesh::Vec3d(0,0,-1) );
+        if(std::abs(lineDotValue) > std::cos( Math3DHelper::angleToRadian(90-TreeSupportConfigHelper::treeSupportConfig._supportLineSlantingAngle)) ) //超出阈值不是支撑线
+        {
+            return false;
+        }
+        OpenMesh::FaceHandle hfeSeedFace = mesh.face_handle(hfeSeed);
+        if(!hfeSeedFace.is_valid())
+            return false; // 边界边不认为是局部最低线
+        float seedArea = mesh.calc_face_area(hfeSeedFace);
+        if(seedArea < 1e-2)
+            return false;
+        OpenMesh::Vec3d hfeSeedFaceNormal = mesh.calc_face_normal(hfeSeedFace);
+        OpenMesh::Vec3d hfeCrossDown = Math3DHelper::crossProduct(hfeSeedFaceNormal,OpenMesh::Vec3d(0,0,-1));
+
+        if(Math3DHelper::dotProduct(hfeCrossDown,hfeDir) <= 1e-4 || !oppositFace.is_valid())//hfeSeed的面片位于该半边下方，或者 hfeSeed 是边界边，对于边界边直接避开，不作为支撑线
+        {
+            return false;
+        }
+        float seedOppositeArea = mesh.calc_face_area(oppositFace);
+        if(seedOppositeArea < 1e-2) //有的面片是异常面片，没有面积，三点几乎共线的面片
+            return false;
+        OpenMesh::Vec3d oppositFaceNormal = mesh.calc_face_normal(oppositFace);
+
+        OpenMesh::Vec3d oppositHfeCrossDown = Math3DHelper::crossProduct(oppositFaceNormal,OpenMesh::Vec3d(0,0,-1));
+        if(Math3DHelper::dotProduct(oppositHfeCrossDown,hfeDir) >= -1e-4 )//hfeSeed的对向面片位于该半边下方
+        {
+            return false;
+        }
+        if(mesh.texture_index(hfeSeedFace)==UP_FACE_INDEX && mesh.texture_index(oppositFace)==UP_FACE_INDEX )
+        {
+            return false;
+        }
+        OpenMesh::Vec3d hfeCrossOpposite = Math3DHelper::crossProduct(hfeSeedFaceNormal,oppositFaceNormal);
+        if(Math3DHelper::dotProduct(hfeCrossOpposite,hfeDir) < 0 )//两张纸片挨着，两个面片的正向在内侧，相对着，这种情况舍弃，需要两个正向背对着的面片
+        {
+            return false;
+        }
+
+        if(Math3DHelper::dotProduct(hfeSeedFaceNormal,oppositFaceNormal) > std::cos(Math3DHelper::angleToRadian(10)) ) //5 两个面夹角太小，接近平整展开的形态
+        {
+            return false;
+        }
+        if(Math3DHelper::dotProduct(hfeSeedFaceNormal,oppositFaceNormal) < std::cos(Math3DHelper::angleToRadian(172)) ) //两个近乎竖直的面片挨着，太薄了，这种情况直接认定为异常情况，即便加支撑也没法添加到这么薄的区域。
+        {
+            return false;
+        }
+
+
+        OpenMesh::Vec3d planeDir = Math3DHelper::crossProduct(Math3DHelper::crossProduct(hfeDir,OpenMesh::Vec3d(0,0,-1)) , hfeDir);
+        planeDir = planeDir.normalize();
+        if( std::abs(Math3DHelper::dotProduct(planeDir,hfeSeedFaceNormal) ) > std::cos( Math3DHelper::angleToRadian( TreeSupportConfigHelper::treeSupportConfig._supportFaceBesidelineSlantingAngle)) || std::abs(Math3DHelper::dotProduct(planeDir,oppositFaceNormal) ) > std::cos( Math3DHelper::angleToRadian(TreeSupportConfigHelper::treeSupportConfig._supportFaceBesidelineSlantingAngle))  ) //局部最低线两侧面片必须与顺着中间边的平面有一定的张角，否则认为不构成最低线
+        {
+            return false;
+        }
+
+        //有一个面片是接近水平的
+        if(
+            Math3DHelper::dotProduct(oppositFaceNormal,OpenMesh::Vec3d(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(10))
+            )
+        {
+            return false;
+        }
+        if(
+            ( Math3DHelper::dotProduct(hfeSeedFaceNormal,OpenMesh::Vec3d(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(10)) ))
+        {
+            return false;
+        }
+        /*
+         if(( Math3DHelper::dotProduct(hfeSeedFaceNormal,OpenMesh::Vec3d(0,0,-1)) < std::cos(Math3DHelper::angleToRadian(85)) )
+             && Math3DHelper::dotProduct(oppositFaceNormal,OpenMesh::Vec3d(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(5))
+            )
+         {
+             return false;
+         }
+         if(Math3DHelper::dotProduct(oppositFaceNormal,OpenMesh::Vec3d(0,0,-1)) < std::cos(Math3DHelper::angleToRadian(85))
+             && ( Math3DHelper::dotProduct(hfeSeedFaceNormal,OpenMesh::Vec3d(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(5)) ))
+         {
+              return false;
+         }
+*/
+
+        return true;
+    };
+    auto setVisit = [&](OpenMesh::HalfedgeHandle hfe){
+        OpenMesh::HalfedgeHandle oppositHf = mesh.opposite_halfedge_handle(hfe);
+        mesh.status(hfe).set_selected(true);
+        visitHfEdgeSet.insert(hfe);
+        mesh.status(oppositHf).set_selected(true);//不做 oppositFace.is_valid() && mesh.texture_index(oppositFace) != UP_FACE_INDEX 判断
+        visitHfEdgeSet.insert(oppositHf);// 去除这种逻辑判断，对于边界半边，朝向上方的面片半边也去设置，只要其他地方不会对这类半边设置 select属性即可，这样做简化逻辑
+    };
+
+    //end_timer("init allHfEdgeVec");
+    std::set<OpenMesh::HalfedgeHandle> hfEdgeSet;
+    #pragma omp parallel for num_threads(3) schedule(dynamic,10000)
+    for(int i=0;i<allHfEdgeVec.size();i++) //花去 1.5 秒，时间主要消耗在这
+    {
+        OpenMesh::HalfedgeHandle& hfe = allHfEdgeVec[i];
+        if(!mesh.status(hfe).selected())
+        {
+            if(!isSupportLowestLine(hfe))
+            {
+                #pragma omp critical(noConcurrentArea)
+                {
+                    setVisit(hfe); //加锁
+                }
+            }
+            else
+            {
+                #pragma omp critical(noConcurrentArea)
+                {
+                    hfEdgeSet.insert(hfe); //加锁
+                }
+            }
+        }
+    }
+    //end_timer("init hfEdgeSet");
+
+    std::set<std::vector<OpenMesh::HalfedgeHandle>> supportEdgeVV;
+    while(hfEdgeSet.size()>0)// 全部处理最低线,计算最低线 200ms
+    {
+        auto itr = hfEdgeSet.begin();
+        OpenMesh::HalfedgeHandle hfeSeed = *itr;
+        hfEdgeSet.erase(itr);
+        if(mesh.status(hfeSeed).selected())
+            continue;
+        OpenMesh::HalfedgeHandle oppositHf = mesh.opposite_halfedge_handle(hfeSeed);
+
+        //这条种子边两侧是 （UP_FACE_INDEX,MAX_DEGREE_DOWN_INDEX） 或者  （ MAX_DEGREE_DOWN_INDEX,MAX_DEGREE_DOWN_INDEX ）
+        std::set<OpenMesh::HalfedgeHandle> childSeedSet;
+        childSeedSet.insert(hfeSeed);
+        supportEdgeVV.clear(); //一簇支撑线，一簇中有很多条支撑线，这些支撑线是联通的
+        while(childSeedSet.size()>0)
+        {
+            auto itr = childSeedSet.begin();
+            OpenMesh::HalfedgeHandle hfeChildSeed = *itr;
+            childSeedSet.erase(itr);
+            if(mesh.status(hfeChildSeed).selected())//有可能之前的探测出现环状，导致之前的子种子半边不再需要探测
+                continue;
+            OpenMesh::VertexHandle fromVert = mesh.from_vertex_handle(hfeChildSeed);
+            for(const auto& hfTemp: mesh.voh_range(fromVert))//检测探测半边的起点的其他方向是否也符合探测条件
+            {
+                if(hfTemp == hfeChildSeed)
+                    continue;
+                if(mesh.status(hfTemp).selected())//不去重复探测
+                    continue;
+                if(isSupportLowestLine(hfTemp))
+                {
+                    childSeedSet.insert(hfTemp); //这是要探测的种子的其他方向
+                }
+                else
+                {
+                    setVisit(hfTemp);
+                }
+            }
+            std::vector<OpenMesh::HalfedgeHandle> searchLine;
+            OpenMesh::HalfedgeHandle curHf = hfeChildSeed;
+            OpenMesh::HalfedgeHandle nextHf = curHf;
+            while(true)
+            {
+                searchLine.push_back(curHf);
+                setVisit(curHf);
+                OpenMesh::VertexHandle toVert = mesh.to_vertex_handle(curHf);
+                int cnt = 0;
+                for(const auto& hfTemp: mesh.voh_range(toVert)) //探测下一条边
+                {
+                    if(mesh.status(hfTemp).selected())//不去重复探测
+                        continue;
+                    if(hfTemp == mesh.opposite_halfedge_handle(curHf)) //探测到和自己的逆向边
+                    {
+                        mesh.status(hfTemp).set_selected(true);
+                        visitHfEdgeSet.insert(hfTemp);
+                        continue;
+                    }
+                    if(isSupportLowestLine(hfTemp))
+                    {
+                        if(cnt==0)
+                        {
+                            nextHf = hfTemp; //下一次的探测
+                            cnt++;
+                        }
+                        else
+                        {
+                            childSeedSet.insert(hfTemp); //探测到分叉口，作为下次路线探测的子种子
+                        }
+                    }
+                    else
+                    {
+                        setVisit(hfTemp);
+                    }
+
+                }
+                if(cnt==0) //当前次的探测结束，没有探测到有效的下一条半边
+                {
+                    break;
+                }
+                else
+                {
+                    curHf = nextHf;
+
+                }
+
+            }
+            supportEdgeVV.insert(searchLine); //探测到的一条线
+        }
+        if(supportEdgeVV.size()>0)
+            supportEdgeVVV.push_back(supportEdgeVV);
+    }
+    for(auto& hfe:visitHfEdgeSet)
+    {
+        mesh.status(hfe).set_selected(false);
+    }
+
+   // end_timer("cal lowest line");
+    {
+        //std::unordered_set<OpenMesh::HalfedgeHandle>().swap(allHfEdgeSet);
+    }
+    {
+        std::unordered_set<OpenMesh::HalfedgeHandle>().swap(visitHfEdgeSet); //305毫秒的释放时间
+
+    }
+    //end_timer("clear visitHfEdgeSet");
+    {
+        std::vector<OpenMesh::HalfedgeHandle>().swap(allHfEdgeVec); //25ms的释放时间，尽量少用 set，unorderset
+    }
+    //end_timer("clear allHfEdgeVec");
+    //allHfEdgeSet.clear();
+    //visitHfEdgeSet.clear();
+    //allHfEdgeVec.clear();
+    return true;
+}
+
 bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& allSupportFaceSet,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV)
 {
 
@@ -1021,14 +1309,14 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
                     tipRelaTemp.point = pCenter;
                     tipRelaTemp.atrr = LOWEST_LINE_POINT;
                     tipRelaTemp.lowestLineGroupIndex = i;
-/*
+
                     const auto& res = tempSet.insert(tipRelaTemp);
                     if(res.second)
                     {
                         supportTipTemp.attr = LOWEST_LINE_POINT;
                         supportTipV.push_back(supportTipTemp);
                     }
-*/
+
                 }
                 else
                 {
@@ -1054,14 +1342,14 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
                         tipRelaTemp.point = p;
                         tipRelaTemp.atrr = LOWEST_LINE_POINT;
                         tipRelaTemp.lowestLineGroupIndex = i;
-/*
+
                         const auto& res = tempSet.insert(tipRelaTemp);
                         if(res.second)
                         {
                             supportTipTemp.attr = LOWEST_LINE_POINT;
                             supportTipV.push_back(supportTipTemp);
                         }
-*/
+
                     }
                 }
 
@@ -1151,14 +1439,14 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
             tipRelaTemp.point = tipTemp.point;
             tipRelaTemp.atrr = LOWEST_VERT_POINT;
             tipRelaTemp.lowestVertH = vertAroundTipTemp.first;
-/*
+
             const auto& res = tempSet.insert(tipRelaTemp);
             if(res.second)
             {
                 tipTemp.attr = LOWEST_VERT_POINT;
                 supportTipV.push_back(tipTemp);
             }
-*/
+
 
         }
     }
@@ -1171,14 +1459,14 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
             tipRelaTemp.point = tipTemp.point;
             tipRelaTemp.atrr = LOWEST_LINE_POINT;
             tipRelaTemp.lowestLineGroupIndex = lowestLinesAroundTipTemp.first;
-/*
+
             const auto& res = tempSet.insert(tipRelaTemp);
             if(res.second)
             {
                 tipTemp.attr = LOWEST_LINE_POINT;
                 supportTipV.push_back(tipTemp);
             }
-*/
+
 
         }
     }
@@ -1192,14 +1480,14 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
             tipRelaTemp.point = tipTemp.point;
             tipRelaTemp.atrr = LOWEST_FACE_POINT;
             tipRelaTemp.lowestFaceAreaItr = lowestFaceAreaTipTemp.first;
-/*
+
             const auto& res = tempSet.insert(tipRelaTemp);
             if(res.second)
             {
                 tipTemp.attr = LOWEST_FACE_POINT;
                 supportTipV.push_back(tipTemp);
             }
-*/
+
 
         }
     }
@@ -1212,14 +1500,14 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
             tipRelaTemp.point = tipTemp.point;
             tipRelaTemp.atrr = SUPPORT_FACE_POINT;
             tipRelaTemp.supportAreaItr = supportFaceTipTemp.first;
-/*
+
             const auto& res = tempSet.insert(tipRelaTemp);
             if(res.second)
             {
                 tipTemp.attr = SUPPORT_FACE_POINT;
                 supportTipV.push_back(tipTemp);
             }
-*/
+
         }
     }
 

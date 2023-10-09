@@ -1019,6 +1019,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     {
         SupportTip& supportTip = supportTipV[i];
         TreeMy* tree;
+        //if(i==1) continue;
         cnt++;
         {
             TreeEntity supportTreeTri;
@@ -1043,7 +1044,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
                 bool isAdaptivePara = false;
                 float scale = 1.f;
                 float upLinkScale = 1.f;
-                int res = oneTreeHelper.createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+               // int res = oneTreeHelper.createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
 
             }
         }
@@ -1095,12 +1096,12 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
 
 
     start_timer();
-    connectTree(treeConnectVec);
+    //connectTree(treeConnectVec);
     end_timer("connectTree  time ===");
 
-    CrossBarEntityList crossBarEntityList;
-    drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList);
-    drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
+   // CrossBarEntityList crossBarEntityList;
+   // drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList);
+   // drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
 
 
   //  const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();

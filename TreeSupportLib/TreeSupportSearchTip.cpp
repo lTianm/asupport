@@ -21,7 +21,10 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
     start_timer();
     seperatorFaces(mesh,m_supportFaceSMap[type],supportFaceVV); //得到各个需要支撑的面片区域
     end_timer("searchSupportArea seperatorFaces time==");
-    findLowestVert(mesh, m_bigDegreeDownFaceSMap[type],m_supportFaceSMap[type],supportVertV);
+    findLowestVertFast(mesh, m_bigDegreeDownFaceSMap[type],m_supportFaceSMap[type],supportVertV);
+    //std::vector<OpenMesh::VertexHandle> supportVertV2;
+    //findLowestVert(mesh, m_bigDegreeDownFaceSMap[type],m_supportFaceSMap[type],supportVertV2);
+    //std::cout<<"size1 size2=="<< supportVertV.size() <<"  "<<supportVertV2.size()<<std::endl;
     end_timer("searchSupportArea findLowestVert time==");
     findSupportLine(mesh,m_bigDegreeDownFaceSMap[type], m_supportFaceSMap[type],supportEdgeVVV);
     end_timer("searchSupportArea findSupportLine time==");
@@ -294,7 +297,10 @@ bool TreeSupportSearchTip::findLowestVert_oldSuc(MyMesh& mesh, std::set<OpenMesh
             for(auto& neigVert:nextNeighborVertSetTemp)
             {
                 OpenMesh::Vec3d neigVertP = mesh.point(neigVert);
-                if(neigVertP[2] < (centerVertP[2] + 1e-3) ) //有点落在中心点下方，那么中心点就不是局部最低点
+                //很细小的面片，相邻顶点高度落差不大，很小，但面片又不是最低面，且因为这个区域很小，作为悬垂面会被过滤掉，所以需要解决这种特殊情况
+                //假设某个点距离 centerVertP[2]  落差刚好在(centerVertP[2] + 1e-4)的下方，则该点误判为 非最低点，而它周围的点其实都比它高而不可能判定为最低点，于是这个最低点被丢失
+                //if(neigVertP[2] < (centerVertP[2] ) )则最低面处的点都会被判定为最低点 ？？？？？？这个问题需要后续解决
+                if(neigVertP[2] < (centerVertP[2] + 1e-3) ) //对于面片很密集的情况下，1e-3值可能不够，1e-4 差不多  有点落在中心点下方，那么中心点就不是局部最低点
                 {
                     isLowestVert = false;
                     break;
@@ -345,6 +351,8 @@ bool TreeSupportSearchTip::findLowestVert_oldSuc(MyMesh& mesh, std::set<OpenMesh
 bool TreeSupportSearchTip::findLowestVert(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut)
 {
 
+    int size = sizeof(mesh);
+    printf("findLowestVert meshsize== %d",size);
     std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
     std::set<OpenMesh::VertexHandle> allVert;
     for(const auto& face:bigDegreeDownFaceSet)
@@ -404,7 +412,10 @@ bool TreeSupportSearchTip::findLowestVert(MyMesh& mesh, std::set<OpenMesh::FaceH
                                 nextNeighborVertSetTemp.insert(fvTemp); //下下一个领域的顶点
 
                                 OpenMesh::Vec3d neigVertP = mesh.point(fvTemp);
-                                if(neigVertP[2] < (centerVertP[2] + 1e-3) ) //有点落在中心点下方，那么中心点就不是局部最低点
+                                //很细小的面片，相邻顶点高度落差不大，很小，但面片又不是最低面，且因为这个区域很小，作为悬垂面会被过滤掉，所以需要解决这种特殊情况
+                                //假设某个点距离 centerVertP[2]  落差刚好在(centerVertP[2] + 1e-4)的下方，则该点误判为 非最低点，而它周围的点其实都比它高而不可能判定为最低点，于是这个最低点被丢失
+                                //if(neigVertP[2] < (centerVertP[2] ) )则最低面处的点都会被判定为最低点 ？？？？？？这个问题需要后续解决
+                                if(neigVertP[2] < (centerVertP[2] + 1e-3) ) //对于面片很密集的情况下，1e-3值可能不够，1e-4 差不多  有点落在中心点下方，那么中心点就不是局部最低点
                                 {
                                     isLowestVert = false;
                                     break;
@@ -467,6 +478,126 @@ bool TreeSupportSearchTip::findLowestVert(MyMesh& mesh, std::set<OpenMesh::FaceH
             mesh.set_texture_index(ele.first,ele.second);
 
         }*/
+    }
+
+    return true;
+}
+
+bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut)
+{
+
+    std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
+    std::vector<OpenMesh::VertexHandle> allVertVec;
+    std::set<OpenMesh::VertexHandle> allVertSet;
+    for(const auto& face:bigDegreeDownFaceSet)
+    {
+        for(const auto& vert: mesh.fv_range(face))
+        {
+            allVertSet.insert(vert);
+        }
+    }
+    for(const auto& face:supportFaceSet)
+    {
+        for(const auto& vert: mesh.fv_range(face))
+        {
+            allVertSet.insert(vert);
+        }
+    }
+    for(auto& vert:allVertSet)
+    {
+        allVertVec.push_back(vert);
+    }
+    #pragma omp parallel for num_threads(10) schedule(dynamic,3000)
+    for(int t=0;t<allVertVec.size();t++)  //此处可以想想如何改成可独立并发，不会相互影响
+    {
+
+        std::set<OpenMesh::VertexHandle> nextNeighborVertSetTemp;
+        std::set<OpenMesh::VertexHandle> nextNeighborVertSet;
+        std::set<OpenMesh::VertexHandle> visitVertSet;
+        std::set<OpenMesh::FaceHandle> visitFaceSet;
+
+        OpenMesh::VertexHandle vert =  allVertVec[t];
+        //faceTextrueMap.clear();
+        int neighborNum = TreeSupportConfigHelper::treeSupportConfig._neighborSearchNum;
+        float neighborArea = 0.f;  //TreeSupportConfigHelper::treeSupportConfig._neighborSearchArea;
+
+        nextNeighborVertSet.clear();
+        nextNeighborVertSet.insert(vert);
+        visitVertSet.clear();
+        //mesh.status(vert).set_selected(true); //当前领域点设置为已遍历
+        visitVertSet.insert(vert);
+        visitFaceSet.clear();
+
+        OpenMesh::Vec3d centerVertP = mesh.point(vert);
+        bool isLowestVert = true;
+        for(int i=0; i<neighborNum; i++) //周围领域遍历,一个个领域依序遍历
+        {
+            nextNeighborVertSetTemp.clear();
+            for(auto& vertTemp:nextNeighborVertSet )//下一个领域的点，通过下一领域的点寻找下一领域的面片，面片中再找出下下一领域的点
+            {
+
+                for(const auto& faceTemp: mesh.vf_range(vertTemp))
+                {
+                   // if(mesh.texture_index(faceTemp) != VISIT_FLAG)//顶点的扩增一领域面片
+                    auto insertRes = visitFaceSet.insert(faceTemp);
+                    //if(visitFaceSet.find(faceTemp) == visitFaceSet.end())
+                    if(insertRes.second)
+                    {
+                        neighborArea += mesh.calc_face_area(faceTemp);
+                        //faceTextrueMap[faceTemp] = mesh.texture_index(faceTemp);
+                        //mesh.set_texture_index(faceTemp,VISIT_FLAG);
+                        //visitFaceSet.insert(faceTemp);
+                        for(const auto& fvTemp:mesh.fv_range(faceTemp))
+                        {
+                            //if(!mesh.status(fvTemp).selected())
+                            auto insertResTemp = visitVertSet.insert(fvTemp);
+                            //if(visitVertSet.find(fvTemp) == visitVertSet.end())
+                            if(insertResTemp.second)
+                            {
+                                visitVertSet.insert(fvTemp);
+                                //mesh.status(fvTemp).set_selected(true);
+                                nextNeighborVertSetTemp.insert(fvTemp); //下下一个领域的顶点
+
+                                OpenMesh::Vec3d neigVertP = mesh.point(fvTemp);
+                                //很细小的面片，相邻顶点高度落差不大，很小，但面片又不是最低面，且因为这个区域很小，作为悬垂面会被过滤掉，所以需要解决这种特殊情况
+                                //假设某个点距离 centerVertP[2]  落差刚好在(centerVertP[2] + 1e-4)的下方，则该点误判为 非最低点，而它周围的点其实都比它高而不可能判定为最低点，于是这个最低点被丢失
+                                //if(neigVertP[2] < (centerVertP[2] ) )则最低面处的点都会被判定为最低点 ？？？？？？这个问题需要后续解决
+                                if(neigVertP[2] < (centerVertP[2] + 1e-3) ) //对于面片很密集的情况下，1e-3值可能不够，1e-4 差不多  有点落在中心点下方，那么中心点就不是局部最低点
+                                {
+                                    isLowestVert = false;
+                                    break;
+                                }
+                            }
+                        }
+                        if(!isLowestVert)
+                            break;
+
+                    }
+                }
+                if(!isLowestVert)
+                    break;
+            }
+            if(!isLowestVert)
+            {
+                break;
+            }
+            if(i>0) //局部最低点扩增超出了面积范围，则继续作为最低点，结束判断
+            {
+                if(neighborArea > TreeSupportConfigHelper::treeSupportConfig._neighborSearchArea) //中心点周围领域面积超出要求范围，那么不用再扩增，这个就是最低点
+                {
+                    isLowestVert = true;
+                    break;
+                }
+            }
+            nextNeighborVertSet = nextNeighborVertSetTemp;
+        }
+        if(isLowestVert) //不是局部最低，则遍历下一个点
+        {
+            #pragma omp critical(noConcurrentArea)
+            {
+                supportVertVOut.push_back(vert);
+            }
+        }
     }
 
     return true;
@@ -890,14 +1021,14 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
                     tipRelaTemp.point = pCenter;
                     tipRelaTemp.atrr = LOWEST_LINE_POINT;
                     tipRelaTemp.lowestLineGroupIndex = i;
-
+/*
                     const auto& res = tempSet.insert(tipRelaTemp);
                     if(res.second)
                     {
                         supportTipTemp.attr = LOWEST_LINE_POINT;
                         supportTipV.push_back(supportTipTemp);
                     }
-
+*/
                 }
                 else
                 {
@@ -923,14 +1054,14 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
                         tipRelaTemp.point = p;
                         tipRelaTemp.atrr = LOWEST_LINE_POINT;
                         tipRelaTemp.lowestLineGroupIndex = i;
-
+/*
                         const auto& res = tempSet.insert(tipRelaTemp);
                         if(res.second)
                         {
                             supportTipTemp.attr = LOWEST_LINE_POINT;
                             supportTipV.push_back(supportTipTemp);
                         }
-
+*/
                     }
                 }
 
@@ -1020,14 +1151,14 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
             tipRelaTemp.point = tipTemp.point;
             tipRelaTemp.atrr = LOWEST_VERT_POINT;
             tipRelaTemp.lowestVertH = vertAroundTipTemp.first;
-
+/*
             const auto& res = tempSet.insert(tipRelaTemp);
             if(res.second)
             {
                 tipTemp.attr = LOWEST_VERT_POINT;
                 supportTipV.push_back(tipTemp);
             }
-
+*/
 
         }
     }
@@ -1040,14 +1171,14 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
             tipRelaTemp.point = tipTemp.point;
             tipRelaTemp.atrr = LOWEST_LINE_POINT;
             tipRelaTemp.lowestLineGroupIndex = lowestLinesAroundTipTemp.first;
-
+/*
             const auto& res = tempSet.insert(tipRelaTemp);
             if(res.second)
             {
                 tipTemp.attr = LOWEST_LINE_POINT;
                 supportTipV.push_back(tipTemp);
             }
-
+*/
 
         }
     }
@@ -1061,14 +1192,14 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
             tipRelaTemp.point = tipTemp.point;
             tipRelaTemp.atrr = LOWEST_FACE_POINT;
             tipRelaTemp.lowestFaceAreaItr = lowestFaceAreaTipTemp.first;
-
+/*
             const auto& res = tempSet.insert(tipRelaTemp);
             if(res.second)
             {
                 tipTemp.attr = LOWEST_FACE_POINT;
                 supportTipV.push_back(tipTemp);
             }
-
+*/
 
         }
     }
@@ -1081,14 +1212,14 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
             tipRelaTemp.point = tipTemp.point;
             tipRelaTemp.atrr = SUPPORT_FACE_POINT;
             tipRelaTemp.supportAreaItr = supportFaceTipTemp.first;
-
+/*
             const auto& res = tempSet.insert(tipRelaTemp);
             if(res.second)
             {
                 tipTemp.attr = SUPPORT_FACE_POINT;
                 supportTipV.push_back(tipTemp);
             }
-
+*/
         }
     }
 

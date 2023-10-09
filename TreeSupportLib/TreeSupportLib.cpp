@@ -1051,7 +1051,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     }
     end_timer("ctreat tree time ===");
     start_timer();
-    //mergeTree(treeVec);
+    mergeTree(treeVec);
     end_timer("mergeTree  time ===");
     for(auto& tree:treeVec)
     {
@@ -1096,12 +1096,12 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
 
 
     start_timer();
-    //connectTree(treeConnectVec);
+    connectTree(treeConnectVec);
     end_timer("connectTree  time ===");
 
-   // CrossBarEntityList crossBarEntityList;
-   // drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList);
-   // drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
+    CrossBarEntityList crossBarEntityList;
+    drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList);
+    drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
 
 
   //  const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();

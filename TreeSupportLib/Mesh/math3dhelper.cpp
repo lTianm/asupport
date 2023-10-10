@@ -751,14 +751,17 @@ bool Math3DHelper::getRangePointVec(std::vector<QVector3D> range,OpenMesh::Vec3d
     }
 
     OpenMesh::Vec3d p;
-    for(double i = minx-step; i<= maxx+step; i+=step)
-    {
-        p[0]=i;
-        for (double j = miny-step; j <= maxx+step; j += step) {
-            p[1]= j;
-            p[2]= (0.0);
+    double x = minx - step;
+    while (x<=maxx+step) {
+        double y = miny - step;
+        p[0] = x;
+        while(y<=maxy+step){
+            p[1] = y;
+            p[2] = 0.0;
             rangePointVec.emplace_back(std::move(p));
+            y+=step;
         }
+        x+=step;
     }
     QMatrix4x4 trans;
     auto rotationQua = QQuaternion::rotationTo(QVector3D(0,0,1),QVector3D(dir[0],dir[1],dir[2]));

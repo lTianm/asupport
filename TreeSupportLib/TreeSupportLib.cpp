@@ -16,9 +16,7 @@
 #include "Utils/CustomUtils.h"
 #include <omp.h>
 #include <execution>
-
-
-
+#include <Utils/concaveHull.h>
 
 #include <random> // std::default_random_engine
 #include <chrono> // std::chrono::system_clock
@@ -1110,11 +1108,11 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
 
     const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
     TreeSupportConfig::SupportParaBase baseConfig;
-    baseConfig.holeRadius = 3;
-    baseConfig.holeInterval = 7;
+    baseConfig.holeRadius = 2;
+    baseConfig.holeInterval = 5;
     baseConfig.holeEdgeNum = 12;
-    baseConfig.type = TreeSupportConfig::RECTANGLE;
-    baseConfig.offset = 0.10;
+    baseConfig.type = TreeSupportConfig::PROJECT_AREA;
+    baseConfig.offset = 0.50;
     baseConfig.enableHoles = true;
     baseConfig.height = 5;
     baseConfig.slotAngle = 60;
@@ -1131,13 +1129,45 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
             bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
         }
     }
-    vector<QVector3D> range, points;
-    supportBase.boundingRectangle(bottomPoints,range);
-    supportBase.intersectingEdges(mesh, range, points);
-    const std::string file = "C:\\Users\\baohongxin\\Documents\\support\\input\\real.txt";
-    writeToFile(file, points);
 
-    //supportBase.generateSupportBase(mesh,bottomPoints,baseTriangles);
+    vector<QVector3D> points, rangeBox, shadow, convex, concave, expand, upconcave;
+    vector<int> convexIdx;
+    for (auto&vert : mesh.all_vertices()) {
+        OpenMesh::Vec3d p = mesh.point(vert);
+        points.push_back(QVector3D(p[0],p[1],0.0));
+    }
+    const std::string file2 = "C:\\Users\\baohongxin\\Documents\\support\\input\\points.txt";
+    writeToFile(file2, points);
+
+    supportBase.boundingRectangle(points, rangeBox);
+    supportBase.generateShadowPoints(rangeBox, shadow);
+    const std::string file5 = "C:\\Users\\baohongxin\\Documents\\support\\input\\project.txt";
+    writeToFile(file5, shadow);
+
+    vector<pair<int,QVector3D>> concavehull;
+    supportBase.convexHull(shadow, convex, convexIdx);
+    const std::string file3 = "C:\\Users\\baohongxin\\Documents\\support\\input\\convex.txt";
+    writeToFile(file3, convex);
+    ConcaveHull concaveHull(shadow);
+    start_timer();
+    concaveHull.generateConcaveHull(shadow, convex, convexIdx, 0.5, concavehull);
+    for (auto it : concavehull) {
+        concave.push_back(it.second);
+    }
+    end_timer("CONCAVE hull  time ===");
+    const std::string file4 = "C:\\Users\\baohongxin\\Documents\\support\\input\\concave.txt";
+    writeToFile(file4, concave);
+
+    concaveHull.expandConcaveHull(concavehull, convex, 1.5, expand);
+    const std::string file1 = "C:\\Users\\baohongxin\\Documents\\support\\input\\expand.txt";
+    writeToFile(file1, expand);
+
+//    concaveHull.generateConcaveHull(expand, convex, convexIdx, 1.0, upconcave);
+//    concave = concaveHull.concaveHullprocess(expand,3);
+//    concaveHull.generateConcaveHull(expand,1.0,concave);
+
+
+    supportBase.generateSupportBase(mesh,bottomPoints,baseTriangles);
     drawHelper.writeSupportBase(baseTriangles,"C:\\Users\\baohongxin\\Documents\\support\\input\\baseTrianglesEntity.obj");
 
 

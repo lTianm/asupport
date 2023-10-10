@@ -1,12 +1,14 @@
 #include "SupportBase.h"
 #include "CDT/CDT.h"
+#include "Mesh/math3dhelper.h"
+#include "Utils/concaveHull.h"
 
 using namespace std;
 namespace ACSlicer {
 
 const double PI = acos(-1);
 
-static float crossproduct(const QVector3D& v1, const QVector3D& v2) {
+static double crossproduct(const QVector3D& v1, const QVector3D& v2) {
     return v1.x() * v2.y() - v1.y() * v2.x();
 }
 
@@ -52,6 +54,21 @@ static bool coverPoint(const vector<QVector3D>& points, const QVector3D& point, 
     return false;
 }
 
+static bool isValidCenter(const Polygon& polygon, const QVector3D& center, float offset){
+    for (int i = 0; i < polygon.size(); ++i) {
+        int next = (i+1)%polygon.size();
+        QVector3D s = polygon[i];
+        QVector3D e = polygon[next];
+        QVector3D edge = e-s;
+        if(center.distanceToPoint(s)-offset<1e-6 ||
+            center.distanceToPoint(e)-offset<1e-6 ||
+            center.distanceToLine(s,edge)-offset<1e-6){
+            return false;
+        }
+    }
+    return true;
+}
+
 vector<CDT::V2d<double>>
 convertToV2d(vector<QVector3D> points) {
     vector<CDT::V2d<double>> res;
@@ -62,7 +79,8 @@ convertToV2d(vector<QVector3D> points) {
     return res;
 }
 
-SupportBase::SupportBase(const TreeSupportConfig::SupportParaBase& baseConfig): m_baseConfig(baseConfig){
+SupportBase::SupportBase(const TreeSupportConfig::SupportParaBase& baseConfig, TreeSupportCollisionHelper* collisionCheckHelpler)
+    : m_baseConfig(baseConfig),m_collisionCheckHelpler(collisionCheckHelpler){
     m_baseHoleConfig.holeEdgeNum = baseConfig.holeEdgeNum;
     m_baseHoleConfig.holeInterval = baseConfig.holeInterval;
     m_baseHoleConfig.holeRadius = baseConfig.holeRadius;
@@ -105,7 +123,7 @@ int SupportBase::generateSupportBase(MyMesh& mesh, vector<QVector3D> bottomPoint
     }else if(baseType == TreeSupportConfig::MINIMUM_AREA){
         result = minAreaBase(bottomPoints, baseTriangles);
     }else if(baseType == TreeSupportConfig::PROJECT_AREA){
-
+        result = projectBase(mesh, bottomPoints, baseTriangles);
     }
     return result;
 }
@@ -154,6 +172,7 @@ int SupportBase::convexHullBase(vector<QVector3D> bottomPoints, GeomTriangles& b
             baseTriangles.vertices.push_back(array<float,3>{baseHoles[i][j].x(), baseHoles[i][j].y(), height});
         }
     }
+    //上底面三角面片
     for (int i = 0; i < tempGeo.facecount; ++i) {
         array<int,3> face = array<int,3>{tempGeo.faces[i][0]+idxOffset,tempGeo.faces[i][1]+idxOffset,tempGeo.faces[i][2]+idxOffset};
         baseTriangles.facecount++;
@@ -235,6 +254,7 @@ int SupportBase::rectangleBase(vector<QVector3D> bottomPoints, GeomTriangles& ba
             baseTriangles.vertices.push_back(array<float,3>{baseHoles[i][j].x(), baseHoles[i][j].y(), height});
         }
     }
+//    上底面三角面
     for (int i = 0; i < tempGeo.facecount; ++i) {
         array<int,3> face = array<int,3>{tempGeo.faces[i][0]+idxOffset,tempGeo.faces[i][1]+idxOffset,tempGeo.faces[i][2]+idxOffset};
         baseTriangles.facecount++;
@@ -403,6 +423,137 @@ int SupportBase::minAreaBase(vector<QVector3D> bottomPoints, GeomTriangles& base
     return result;
 }
 
+int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles){
+    float offset = m_baseConfig.offset;
+    float height = m_baseConfig.height;
+    float enableHoles = m_baseConfig.enableHoles;
+
+    vector<QVector3D> projPoints, rangeBox, shadow, convex, concave;
+    vector<int> convexIdx;
+
+    for (auto&vert : mesh.all_vertices()) {
+        OpenMesh::Vec3d p = mesh.point(vert);
+        projPoints.push_back(QVector3D(p[0],p[1],0.0));
+    }
+//    projPoints.insert(projPoints.end(),bottomPoints.begin(),bottomPoints.end());
+
+    boundingRectangle(projPoints, rangeBox);
+    generateShadowPoints(rangeBox, shadow);
+    convexHull(shadow, convex, convexIdx);
+
+    vector<pair<int,QVector3D>> concavehull;
+    ConcaveHull concaveHull(shadow);
+    concaveHull.generateConcaveHull(shadow, convex, convexIdx, 0.00, concavehull);
+
+    Polygon expand, upHull, upConcave;
+    vector<vector<QVector3D>> baseHoles, upHoles;
+    GeomTriangles tempGeo;
+
+    //下底面凹包外扩
+    int result = concaveHull.expandConcaveHull(concavehull, convex, offset+0.5, expand);
+    concave = expand;
+    if(enableHoles){
+        result = generateBaseHoles(concave, bottomPoints, baseHoles);
+
+//        vector<QVector3D> centers;
+//        float radius = m_baseHoleConfig.holeRadius;
+//        float interval = m_baseHoleConfig.holeInterval;
+
+//        Polygon restrPoly;
+////        concaveHull.expandConcaveHull(concavehull, convex, -radius-1.00, restrPoly);
+//        Polygon boundingRect;
+//        boundingRectangle(concave, boundingRect);
+
+//        QVector3D candidate = boundingRect[0];
+//        while (candidate.x()<=boundingRect[2].x()) {
+//            while (candidate.y()<=boundingRect[2].y()) {
+//                if(inPolygon(concave, candidate) && !coverPoint(bottomPoints, candidate, radius) && isValidCenter(concave, candidate, radius)){
+//                    centers.push_back(candidate);
+//                }
+//                candidate.setY(candidate.y()+interval);
+//            }
+//            candidate.setX(candidate.x()+interval);
+//            candidate.setY(boundingRect[0].y());
+//        }
+
+//        vector<QVector3D> bounding;
+
+//        int edgeNum = m_baseHoleConfig.holeEdgeNum;
+//        float r = m_baseHoleConfig.holeRadius;
+//        for (size_t i = 0; i < centers.size(); i++)
+//        {   bounding.clear();
+//            generateHoleBounding(centers[i], r, edgeNum, bounding);
+//            baseHoles.push_back(bounding);
+//        }
+    }
+    //下底面三角面片
+    result = makeBaseTriangles(concave, baseHoles, tempGeo);
+
+    int idxOffset = 0;
+    int bottomoffset = tempGeo.vertcount;
+    baseTriangles.vertcount += tempGeo.vertcount;
+    baseTriangles.vertices.insert(baseTriangles.vertices.end(), tempGeo.vertices.begin(), tempGeo.vertices.end());
+    for (int i = 0; i < tempGeo.facecount; ++i) {
+        array<int,3> face = array<int,3>{tempGeo.faces[i][2]+idxOffset,tempGeo.faces[i][1]+idxOffset,tempGeo.faces[i][0]+idxOffset};
+        baseTriangles.facecount++;
+        baseTriangles.faces.push_back(face);
+    }
+
+    float slotAngle = m_baseConfig.slotAngle;
+    float rad = slotAngle / 180.0 *PI;
+
+    float upoffset = abs(rad)< 1e-6?0:(height*(1/tan(rad)));
+    result = concaveHull.expandConcaveHull(concavehull, convex, upoffset+0.5, upConcave);
+    for (int i = 0; i < upConcave.size(); ++i) {
+        upConcave[i].setZ(height);
+    }
+
+    idxOffset = baseTriangles.vertcount;
+    baseTriangles.vertcount += tempGeo.vertcount;
+
+    for (auto&ver:upConcave) {
+        baseTriangles.vertices.push_back(array<float,3>{ver.x(), ver.y(), ver.z()});
+    }
+    for (int i = 0; i < baseHoles.size(); ++i) {
+        for (int j = 0; j < baseHoles[i].size(); ++j) {
+            baseTriangles.vertices.push_back(array<float,3>{baseHoles[i][j].x(), baseHoles[i][j].y(), height});
+        }
+    }
+    for (int i = 0; i < tempGeo.facecount; ++i) {
+        array<int,3> face = array<int,3>{tempGeo.faces[i][0]+idxOffset,tempGeo.faces[i][1]+idxOffset,tempGeo.faces[i][2]+idxOffset};
+        baseTriangles.facecount++;
+        baseTriangles.faces.push_back(face);
+    }
+
+    // 上下边缘
+    for(int i = 0; i < concave.size(); i++) {
+        int index = (i+1) % (concave.size());
+        baseTriangles.faces.push_back(array<int,3>{i, index + bottomoffset,i + bottomoffset});//下上上
+        baseTriangles.facecount++;
+        baseTriangles.faces.push_back(array<int,3>{i, index, index + bottomoffset}); // 下下上
+        baseTriangles.facecount++;
+    }
+
+    // 上下孔洞
+    int baseHoleOffset = concave.size();
+    int upHoleOffset = bottomoffset + upConcave.size();
+    for (int j = 0; j < baseHoles.size(); ++j) {
+        for(int i = 0; i < baseHoles[j].size(); i++) {
+            int bottom = i+baseHoleOffset;
+            int up = i+upHoleOffset;
+            int index = (i+1) % (baseHoles[j].size());
+            baseTriangles.faces.push_back(array<int,3>{bottom,  index + upHoleOffset, up});//下上上
+            baseTriangles.facecount++;
+            baseTriangles.faces.push_back(array<int,3>{bottom, index + baseHoleOffset, index + upHoleOffset}); // 下下上
+            baseTriangles.facecount++;
+        }
+        baseHoleOffset += baseHoles[j].size();
+        upHoleOffset += baseHoles[j].size();
+    }
+
+    return result;
+}
+
 int SupportBase::makeBaseTriangles(Polygon polygon, vector<vector<QVector3D>> baseHoles, GeomTriangles& baseTriangles){
     int result = 0;
     vector<QVector3D> qtvert(polygon.begin(), polygon.end());
@@ -461,8 +612,8 @@ int SupportBase::convexHull(vector<QVector3D> points, Polygon& polygon) {
     QVector3D original_point = points[key];
     for (int i = 1; i < points.size(); i++) {//定位横纵坐标都最小的点
         QVector3D compare_point = points[i];
-        if ((compare_point.x() - original_point.x()) < 1e-6 ||
-            (std::abs(compare_point.x() - original_point.x()) < 1e-6 && (compare_point.y() - original_point.y()) < 1e-6)) {
+        if ((compare_point.y() - original_point.y()) < 1e-6 ||
+            (std::abs(compare_point.y() - original_point.y()) < 1e-6 && (compare_point.x() - original_point.x()) < 1e-6)) {
             original_point = compare_point;
             key = i;
         }
@@ -472,7 +623,59 @@ int SupportBase::convexHull(vector<QVector3D> points, Polygon& polygon) {
     sort(points.begin() + 1, points.end(), [original_point](QVector3D& p1, QVector3D& p2) {
         QVector3D vec1 = p1 - original_point;
         QVector3D vec2 = p2 - original_point;
-        float cross = crossproduct(vec1, vec2);
+        double cross = crossproduct(vec1.normalized(), vec2.normalized());
+        if (cross > 1e-6) { //  叉积大于0 则p2在p1逆时针方向，为左旋; p1排在p2的前面
+            return true;
+        }
+        else if (std::abs(cross) < 1e-6) {// 叉积=0， 则两点在同一条线上，取距离较短的，小于是true,大于是false
+            if (vec1.length() < vec2.length())
+                return true;
+        }
+        return false;
+        });
+
+    polygon.push_back(points[0]);
+    polygon.push_back(points[1]);
+
+    for (int i = 2; i < points.size(); i++) {
+        int len = polygon.size();
+        QVector3D vec1 = polygon[len - 1] - polygon[len - 2];
+        QVector3D vec2 = points[i] - polygon[len - 2];
+        while (crossproduct(vec1.normalized(), vec2.normalized()) <= 1e-6) { // Vector(polygon[len - 2], points[i])  在 Vector(polygon[len - 2], polygon[len - 1])的右边
+            polygon.pop_back();
+            len = polygon.size();
+            if (len < 2)
+                break;
+            vec1 = polygon[len - 1] - polygon[len - 2];
+            vec2 = points[i] - polygon[len - 2];
+        }
+        polygon.push_back(points[i]);
+    }
+
+    return 1;
+}
+
+int SupportBase::convexHull(vector<QVector3D>&points, vector<QVector3D>& polygon, vector<int>& indices) {
+    polygon.clear();
+    indices.clear();
+    if(points.size()<3){
+        return -1;
+    }
+    int key = 0;
+    QVector3D original_point = points[key];
+    for (int i = 1; i < points.size(); i++) {//定位横纵坐标都最小的点
+        QVector3D compare_point = points[i];
+        if ((compare_point.y() - original_point.y()) < 1e-6) {
+            original_point = compare_point;
+            key = i;
+        }
+    }
+    swap(points[key], points[0]);
+    //根据极角排序
+    sort(points.begin() + 1, points.end(), [original_point](QVector3D& p1, QVector3D& p2) {
+        QVector3D vec1 = p1 - original_point;
+        QVector3D vec2 = p2 - original_point;
+        float cross = crossproduct(vec1.normalized(), vec2.normalized());
         if (cross > 1e-6) { //  叉积大于0 则p2在p1逆时针方向，为左旋; p1排在p2的前面
             return true;
         }
@@ -481,20 +684,20 @@ int SupportBase::convexHull(vector<QVector3D> points, Polygon& polygon) {
                 return true;
         }
         return false;
-        });
+    });
 
     polygon.push_back(points[0]);
     polygon.push_back(points[1]);
-//    indices.push_back(0);
-//    indices.push_back(1);
+    indices.push_back(0);
+    indices.push_back(1);
 
     for (int i = 2; i < points.size(); i++) {
         int len = polygon.size();
         QVector3D vec1 = polygon[len - 1] - polygon[len - 2];
         QVector3D vec2 = points[i] - polygon[len - 2];
-        while (crossproduct(vec1, vec2) <= 1e-6) { // Vector(res[len - 2], pointList[i])  在 Vector(res[len - 2], res[len - 1])的右边
+        while (crossproduct(vec1.normalized(), vec2.normalized()) <= 1e-6) { // Vector(res[len - 2], pointList[i])  在 Vector(res[len - 2], res[len - 1])的右边
             polygon.pop_back();
-//            indices.pop_back();
+            indices.pop_back();
             len = polygon.size();
             if (len < 2)
                 break;
@@ -502,7 +705,7 @@ int SupportBase::convexHull(vector<QVector3D> points, Polygon& polygon) {
             vec2 = points[i] - polygon[len - 2];
         }
         polygon.push_back(points[i]);
-//        indices.push_back(i);
+        indices.push_back(i);
     }
 
     return 1;
@@ -680,16 +883,12 @@ int SupportBase::boundingRectangle(vector<QVector3D> points, Polygon& polygon){
     return result;
 }
 
-int SupportBase::projectPolygon(vector<QVector3D> points, Polygon& polygon, vector<int>& indices) {
-    return 0;
-}
-
 int SupportBase::generateHoleCenters(Polygon polygon, vector<QVector3D> bottomPoints, vector<QVector3D>& centers){
     float radius = m_baseHoleConfig.holeRadius;
     float interval = m_baseHoleConfig.holeInterval;
 
     Polygon restrPoly;
-    int result= expandPolygon(polygon, -radius-0.5, restrPoly);
+    int result= expandPolygon(polygon, -radius-0.50, restrPoly);
     Polygon boundingRect;
     result = boundingRectangle(restrPoly, boundingRect);
 
@@ -698,7 +897,7 @@ int SupportBase::generateHoleCenters(Polygon polygon, vector<QVector3D> bottomPo
 //    candidate.setY(candidate.y() + 0.5);
     while (candidate.x()<=boundingRect[2].x()) {
         while (candidate.y()<=boundingRect[2].y()) {
-            if(inPolygon(boundingRect, candidate) && !coverPoint(bottomPoints, candidate, radius)){
+            if(inPolygon(restrPoly, candidate) && !coverPoint(bottomPoints, candidate, radius)){
                 centers.push_back(candidate);
             }
             candidate.setY(candidate.y()+interval);
@@ -752,7 +951,7 @@ int SupportBase::expandPolygon(Polygon polygon, float offset, Polygon& expandPol
             vec2 = polygon[i + 1] - polygon[i];
         }
 
-        float cross = crossproduct(vec1, vec2);
+        double cross = crossproduct(vec1.normalized(), vec2.normalized());
         QVector3D expandPoint, dir;
         bool checkDirect;
         if (cross == 0){
@@ -768,9 +967,7 @@ int SupportBase::expandPolygon(Polygon polygon, float offset, Polygon& expandPol
             }
         }else{
             dir = vec1.normalized() + vec2.normalized();
-//            QVector3D n1 = vec1.normalized();
-//            dir.normalize();
-            float length = offset / abs(crossproduct(vec1.normalized(),vec2.normalized()));
+            float length = offset / abs(cross);
             expandPoint = polygon[i] + length * dir;
             checkDirect = inPolygon(polygon,expandPoint);
             if(offset<0){
@@ -785,57 +982,16 @@ int SupportBase::expandPolygon(Polygon polygon, float offset, Polygon& expandPol
     return 1;
 }
 
-int SupportBase::intersectingEdges(MyMesh& mesh, vector<QVector3D>& vertBelowHeight ){
-//    vector<QVector3D> vertBelowHeight;
-    float height = 20.0;
-
-    auto clamp = [](float a, float b, float x){
-        if(x>a && x>b){
-            return 0;
-        }else if(x<=a && x<=b){
-            return -1;
-        }else{
-            return 1;
+int SupportBase::generateShadowPoints(vector<QVector3D> rangeBox, vector<QVector3D>& points){
+    OpenMesh::Vec3d dir(0,0,1);
+    float step = 1.00;
+    vector<OpenMesh::Vec3d> rangePointVec;
+    Math3DHelper::getRangePointVec(rangeBox, dir, step, rangePointVec);
+    for (auto&ray : rangePointVec) {
+        if(m_collisionCheckHelpler->checkRayCollision(ray, dir)){
+            points.push_back(QVector3D(ray[0],ray[1],ray[2]));
         }
-    };
-
-    auto e = mesh.edges();
-    for (auto& edge : mesh.edges()) {
-        if(edge.v0().selected()&&edge.v0().selected()){
-            continue;
-        }
-        OpenMesh::Vec3d v0 = mesh.point(edge.v0());
-        OpenMesh::Vec3d v1 = mesh.point(edge.v1());
-        int posStatus = clamp(v0[2],v1[2],height);
-        if(posStatus == -1){
-            continue;
-        }
-        if(posStatus == 0){
-            if(!edge.v0().selected()){
-                vertBelowHeight.push_back(QVector3D(v0[0],v0[1],0));
-            }
-            if(!edge.v1().selected()){
-                vertBelowHeight.push_back(QVector3D(v1[0],v1[1],0));
-            }
-        }else if(posStatus == 1){
-            OpenMesh::Vec3d vec = v1 - v0;
-            if(v0[2]>height){
-                if(!edge.v1().selected()){
-                    vertBelowHeight.push_back(QVector3D(v1[0],v1[1],0));
-                }
-            }else{
-                if(!edge.v0().selected()){
-                    vertBelowHeight.push_back(QVector3D(v0[0],v0[1],0));
-                }
-            }
-            float ratio = (height - v0[2]) / vec[2];
-            OpenMesh::Vec3d inter = OpenMesh::Vec3d(ratio*vec[0], ratio*vec[1], height - v0[2]) + v0;
-            //vertBelowHeight.push_back(QVector3D(inter[0],inter[1],0));
-        }
-        mesh.status(edge.v0()).set_selected(true);
-        mesh.status(edge.v1()).set_selected(true);
     }
-
     return 1;
 }
 }

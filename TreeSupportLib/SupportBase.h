@@ -6,6 +6,7 @@
 #include <qvector3d.h>
 #include "Mesh/meshDef.h"
 #include "TreeSupportLibExport.h"
+#include "TreeSupportCollisionHelper.h"
 
 using namespace std;
 using namespace AnycubicSupport;
@@ -21,7 +22,7 @@ struct BaseHoleConfig{
 
 class SupportBase{
 public:
-    SupportBase(const TreeSupportConfig::SupportParaBase& baseConfig);
+    SupportBase(const TreeSupportConfig::SupportParaBase& baseConfig, TreeSupportCollisionHelper* collisionCheckHelpler);
     ~SupportBase();
     void setBaseConfig(const TreeSupportConfig::SupportParaBase& baseConfig);
     TreeSupportConfig::SupportParaBase& getBaseConfig(){return m_baseConfig;}
@@ -55,7 +56,7 @@ public:
      * @param baseTriangles     底筏几何数据
      * @return
      */
-    int projectBase(vector<QVector3D> points, GeomTriangles& baseTriangles);
+    int projectBase(MyMesh& mesh, vector<QVector3D> points, GeomTriangles& baseTriangles);
 
     /**
      * @brief convexHull    生成给定点集凸包
@@ -66,11 +67,12 @@ public:
      */
     int convexHull(vector<QVector3D> points, Polygon& polygon);
 
+    int convexHull(vector<QVector3D>& points, vector<QVector3D>& polygon, vector<int>& indices);
+
     int makeBaseTriangles(Polygon polygon, vector<vector<QVector3D>> baseHoles, GeomTriangles& baseTriangles);
 
     int makePointPairs(vector<QVector3D> points, double range, Pair& pointPairs);
 
-    int projectPolygon(vector<QVector3D> points, Polygon& polygon, vector<int>& indices);
     /**
      * @brief minAreaBoundingRectangle 最小外接矩形
      * @param points    点集
@@ -102,12 +104,13 @@ public:
      */
     int expandPolygon(Polygon polygon, float offset, Polygon& expandPoly);
 
-    int intersectingEdges(MyMesh& mesh, vector<QVector3D>& vertBelowHeight);
+    int generateShadowPoints(vector<QVector3D> rangeBox, vector<QVector3D>& points);
 
 
 private:
     TreeSupportConfig::SupportParaBase m_baseConfig;
     BaseHoleConfig m_baseHoleConfig;
+    TreeSupportCollisionHelper* m_collisionCheckHelpler;
 };
 
 } // namespace ACSlicer

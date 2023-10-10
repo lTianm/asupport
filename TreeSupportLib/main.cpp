@@ -36,21 +36,40 @@ int main(int argc, char* argv[])
 
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian_tangzhe.stl";
     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
-     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\tanHuangTu.stl";
-    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ziYouNvSheng.stl";
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\XiaoChuan.stl";
       //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\LowestLineAroundFaceSet11.stl";
-      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\bitong.stl";
-     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\renTiGuGe.stl"; //这个非常慢，特别是前 600个支撑点很慢，查原因。
-      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\Standalone_Gurun_Bow.stl"; //小恐龙
-     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\Phoenix.stl";  //躺龙
 
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\jianShen.stl";
-     std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ArmoredDragon.stl";
     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ArmoredDragon_modify.stl";
 
 
     //std:string templateSourcePath = "D:\\models\\supportModelData\\guanyu.stl";
+
+    //以下提供给测试
+    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\Phoenix.stl";  //躺龙
+    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ArmoredDragon.stl";
+    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\tanHuangTu.stl";
+    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\bitong.stl";
+   std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\Standalone_Gurun_Bow.stl"; //小恐龙
+
+     //--------------测试组给到的模型
+    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\threeHeadDragon.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ziYouNvSheng.stl"; //锁链位置 局部最低点丢失
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\wangZuo.stl"; //有时生成的支撑反向面片，存在问题
+     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\renTiGuGe.stl";
+
+     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\LiuYueMang.stl"; //这个模型很漫长，且生成的支撑太密集，异常
+     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chrismasTree.stl";
+
+    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\HONOR_GUARD_SHIELD.stl";
+
+     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\bishop5.stl";
+    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\01-kg-f-greatsword-3-helmed-repaired-1.stl"; //崩溃了
+
+
+
+
+
 
 
 

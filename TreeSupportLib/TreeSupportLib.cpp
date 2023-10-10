@@ -1159,10 +1159,10 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     baseConfig.holeRadius = 2;
     baseConfig.holeInterval = 5;
     baseConfig.holeEdgeNum = 12;
-    baseConfig.type = TreeSupportConfig::MINIMUM_AREA;
+    baseConfig.type = TreeSupportConfig::RECTANGLE;
     baseConfig.offset = 0.10;
     baseConfig.enableHoles = true;
-    baseConfig.height = 5;
+    baseConfig.height = 2;
     baseConfig.slotAngle = 60;
     ACSlicer::SupportBase supportBase(baseConfig);
     //supportBase.setBaseConfig(baseConfig); //(curConfig.supportParaBase);

@@ -15,6 +15,7 @@
 #include "Utils/CustomUtils.h"
 #include <omp.h>
 #include <execution>
+#include "SupportBase.h"
 
 
 
@@ -1033,11 +1034,60 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
                 tree->isAdaptivePara = isAdaptivePara;
                 tree->wholeScale = scale;
                 tree->upLinkScale = upLinkScale;
-                #pragma omp critical(noConcurrentArea)
-                {
-                    treeVec.push_back(tree);
-                }
+                //treeVec.push_back(tree);
 
+                cntsuc++;
+                DrawTreePara para;
+                drawHelper.calDrawtreePara(tree,isAdaptivePara,scale,para);
+
+                int filterType = -1;
+                OpenMesh::Vec3d newBottomPt;
+                bool checkRes = oneTreeHelper.checkVerticalTrunckCollision(mesh,tree, para,filterType,newBottomPt) ;
+                if( !checkRes)
+                {
+                    #pragma omp critical(noConcurrentArea)
+                    {
+                        treeVec.push_back(tree);
+                    }
+                }
+                else{
+
+                    if(filterType == 1) //落模型支撑的底部link中心线出现穿模，因为之前的最高点探测区域中有竖直墙壁，此处穿的就是竖直墙壁，修正底部点即可。
+                    {
+                        tree->bottomPointVec[0]->point = newBottomPt;
+                        tree->treeAttr = RETROGRADE;
+                        #pragma omp critical(noConcurrentArea)
+                        {
+                            treeVec.push_back(tree);
+                        }
+                    }
+                    else
+                    {
+                        if(supportTip.attr == LOWEST_VERT_POINT ||supportTip.attr == LOWEST_LINE_POINT )
+                        {
+                            bool adjustRes = adjustTrunck(mesh,tree,para);
+                            if(adjustRes)
+                            {
+                                #pragma omp critical(noConcurrentArea)
+                                {
+                                    treeVec.push_back(tree);
+                                }
+                            }
+                            else
+                            {
+                                drawHelper.drawTree(tree,para,supportTreeTri);
+                                drawHelper.drawTreeLine(tree, treeLinePoint);
+                                treeEntityListFilter.push_back(std::move(supportTreeTri));
+                            }
+                        }
+                        else
+                        {
+                            drawHelper.drawTree(tree,para,supportTreeTri);
+                            drawHelper.drawTreeLine(tree, treeLinePoint);
+                            treeEntityListFilter.push_back(std::move(supportTreeTri));
+                        }
+                    }
+                }
             }
             else
             {
@@ -1061,7 +1111,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
         float upLinkScale = 1.f;
         DrawTreePara para;
 
-        drawHelper.calDrawtreePara(tree,isAdaptivePara,scale,para);
+        drawHelper.calDrawtreePara(tree,tree->isAdaptivePara,tree->wholeScale,para);
         drawHelper.drawTree(tree,para,supportTreeTri);
         drawHelper.drawTreeLine(tree, treeLinePoint);
         treeEntityList.push_back(std::move(supportTreeTri));
@@ -1104,54 +1154,131 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
 
 
-  //  const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
-  //  TreeSupportConfig::SupportParaBase baseConfig;
-  //  baseConfig.holeRadius = 2;
-  //  baseConfig.holeInterval = 5;
-   // baseConfig.holeEdgeNum = 12;
-//    baseConfig.type = TreeSupportConfig::RECTANGLE;
-//    baseConfig.offset = 0.10;
-//    baseConfig.enableHoles = true;
-//    baseConfig.height = 5;
-//    baseConfig.slotAngle = 60;
-//    ACSlicer::SupportBase supportBase(baseConfig);
-//    //supportBase.setBaseConfig(baseConfig); //(curConfig.supportParaBase);
-//    GeomTriangles baseTriangles;
-//    vector<QVector3D> bottomPoints;
-//    for(auto& tree:treeConnectVec)
-//    {
-//        OpenMesh::Vec3d bot;
-//        if(tree->isGroundTree)
-//        {
-//            bot = tree->bottomPointVec[0]->point;
-//            bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
-//        }
-//    }
+    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
+    TreeSupportConfig::SupportParaBase baseConfig;
+    baseConfig.holeRadius = 2;
+    baseConfig.holeInterval = 5;
+    baseConfig.holeEdgeNum = 12;
+    baseConfig.type = TreeSupportConfig::MINIMUM_AREA;
+    baseConfig.offset = 0.10;
+    baseConfig.enableHoles = true;
+    baseConfig.height = 5;
+    baseConfig.slotAngle = 60;
+    ACSlicer::SupportBase supportBase(baseConfig);
+    //supportBase.setBaseConfig(baseConfig); //(curConfig.supportParaBase);
+    GeomTriangles baseTriangles;
+    vector<QVector3D> bottomPoints;
+    for(auto& tree:treeConnectVec)
+    {
+        OpenMesh::Vec3d bot;
+        if(tree->isGroundTree)
+        {
+            bot = tree->bottomPointVec[0]->point;
+            bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
+        }
+    }
 
-//    const std::string file = "C:\\Users\\baohongxin\\Documents\\support\\input\\real.txt";
-//    writeToFile(file,bottomPoints);
+    //const std::string file = "C:\\Users\\baohongxin\\Documents\\support\\input\\real.txt";
+    //writeToFile(file,bottomPoints);
 
-//    supportBase.generateSupportBase(mesh,bottomPoints,baseTriangles);
-//    drawHelper.writeSupportBase(baseTriangles,"C:\\Users\\baohongxin\\Documents\\support\\input\\baseTrianglesEntity.obj");
+    supportBase.generateSupportBase(mesh,bottomPoints,baseTriangles);
+
+    end_timer("generateSupportBase  time ===");
+    drawHelper.writeSupportBase(baseTriangles,"E:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity.obj");
 
 
-    /*
+
+
+/*
+
+    drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
+    drawHelper.writeTreeEntityList(treeEntityListFilter,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter.obj");
+
+    MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
+    MeshCommonArg::writePoints( oneTreeHelper.m_CreateTreeFail_errorCode3_PointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail33_errorCode3_PointVec.obj");
+
+    MeshCommonArg::writePoints( oneTreeHelper.m_CreateTreeFail_errorCode1_PointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail11_errorCode1_PointVec.obj");
+*/
+
+
+/*  //test
+    GeomTriangles coneTest;
+    QList<GeomTriangle> originModelTest;
+    MyMesh meshConeTestmesh;
+    GeomTriangle geoTriTest;
+    drawCone( 2,OpenMesh::Vec3d(1,5,2),1, OpenMesh::Vec3d(4,6,10),10,coneTest);
+    for(auto& faceTemp: coneTest.faces)
+    {
+        auto& vert0 = coneTest.vertices[faceTemp[0]];
+
+        auto& vert1 = coneTest.vertices[faceTemp[1]];
+
+        auto& vert2 =  coneTest.vertices[faceTemp[2]];
+        geoTriTest.vertex[0] = {vert0[0],vert0[1],vert0[2]};
+        geoTriTest.vertex[1] = {vert1[0],vert1[1],vert1[2]};
+        geoTriTest.vertex[2] = {vert2[0],vert2[1],vert2[2]};
+        originModelTest.push_back(geoTriTest);
+    }
+    MeshCommonArg::triToMesh(originModelTest,meshConeTestmesh);
+    MeshCommonArg::write(meshConeTestmesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\meshConeTestMesh.stl");
+*/
+
+
+
+
+    return true;
+}
+
+bool TreeSupportLib::executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,TreeEntityList& treeEntityList)
+{
+    BasicLogging::instance();
+
+    std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVV;
+    std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVV;
+    std::vector<OpenMesh::VertexHandle> supportVertV;
+    std::vector<std::vector<OpenMesh::FaceHandle>> supportLowestFaceVV;
+    tipSearchHelpler.searchSupportArea(mesh,type ,supportFaceVV,supportEdgeVV,supportVertV,supportLowestFaceVV);
+    std::vector<SupportTip> supportTipV;
+
+    tipSearchHelpler.samplingTips(mesh, supportFaceVV,supportEdgeVV,supportVertV,supportLowestFaceVV,supportTipV);
+    //test
+    std::vector<QVector3D> pointVec;
+
+    for(auto& supportTip:supportTipV)
+    {
+        pointVec.emplace_back(supportTip.point[0],supportTip.point[1],supportTip.point[2]);
+    }
+
+
+    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportFaceTipPoint.obj");
+
+
+
+    std::vector<QVector3D> treeLinePoint;
+
+    int cnt =0;
+    int cntsuc = 0;
+    int cntfail = 0;
+    TreeEntityList treeEntityListFilter;
+    std::vector<TreeMy*> treeVec;
+
+    TreeMy* tree;
     for(auto& supportTip:supportTipV)
     {
         cnt++;
         if(cnt==3)
             cnt =cnt;
-       // if(cnt > 0 && cnt <= 55)
+        // if(cnt > 0 && cnt <= 55)
         // if(cnt > 0 && cnt <= 10)
-       // if(cnt > 0 && cnt <= 3) //序号cnt,关闭一些明显正常的支撑，集中暴露有问题的支撑
-       // if(cnt > 0 && cnt <= 1)
-       //  if(cnt > 1 && cnt <= 2)
+        // if(cnt > 0 && cnt <= 3) //序号cnt,关闭一些明显正常的支撑，集中暴露有问题的支撑
+        // if(cnt > 0 && cnt <= 1)
+        //  if(cnt > 1 && cnt <= 2)
         {
             TreeEntity supportTreeTri;
             bool isAdaptivePara = false;
             float scale = 1.f;
             float upLinkScale = 1.f;
-            int res = createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+            int res = oneTreeHelper.createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
             if(res == CREATETREE_SUC)
             {
                 tree->supportTip = supportTip;
@@ -1164,21 +1291,21 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
 
                 cntsuc++;
                 DrawTreePara para;
-                calDrawtreePara(tree,isAdaptivePara,scale,para);
+                drawHelper.calDrawtreePara(tree,isAdaptivePara,scale,para);
 
                 int filterType = -1;
                 OpenMesh::Vec3d newBottomPt;
-                if(!checkVerticalTrunckCollision(mesh,tree, para,filterType,newBottomPt))
+                if(!oneTreeHelper.checkVerticalTrunckCollision(mesh,tree, para,filterType,newBottomPt))
                 {
-                    drawTree(tree,para,supportTreeTri);
-                    drawTreeLine(tree, treeLinePoint);
+                    drawHelper.drawTree(tree,para,supportTreeTri);
+                    drawHelper.drawTreeLine(tree, treeLinePoint);
                     treeEntityList.push_back(std::move(supportTreeTri));
 
                     if(false && (cnt == 3387))
                     {
                         isAdaptivePara = false;
                         scale = 1.0f;
-                        int res = createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                        int res = oneTreeHelper.createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
                     }
 
                     TreeEntityList treeEntityListFilterTemp;
@@ -1190,7 +1317,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
                         //  createOneTree(mesh,supportTip,tree);
                         //   createOneTree(mesh,supportTip,tree);
                         TreeEntity supportTreeTriTemp1;
-                        drawTree(tree,para,supportTreeTriTemp1);
+                        drawHelper.drawTree(tree,para,supportTreeTriTemp1);
                         treeEntityListFilterTemp.push_back(std::move(supportTreeTriTemp1));
                         QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportTreeTrunckHeightTooShort_";
                         pathTemp += QString::number(cnt);
@@ -1207,18 +1334,18 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
                     {
                         isAdaptivePara = false;
                         scale = 1.0f;
-                       // int res = createOneTree(mesh,supportTip,tree,isAdaptivePara,scale);
+                        // int res = createOneTree(mesh,supportTip,tree,isAdaptivePara,scale);
                     }
 
                     if(value < cosValueTemp)
                     {
                         TreeEntity supportTreeTriTemp1;
-                        drawTree(tree,para,supportTreeTriTemp1);
+                        drawHelper.drawTree(tree,para,supportTreeTriTemp1);
                         treeEntityListFilterTemp2.push_back(std::move(supportTreeTriTemp1));
                         QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportTreeDownLink_NoVertical_";
                         pathTemp += QString::number(cnt);
                         pathTemp += ".obj";
-                        writeTreeEntityList(treeEntityListFilterTemp2,pathTemp.toStdString());
+                        drawHelper.writeTreeEntityList(treeEntityListFilterTemp2,pathTemp.toStdString());
                     }
 
                 }
@@ -1228,33 +1355,33 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
                     {
                         tree->bottomPointVec[0]->point = newBottomPt;
                         tree->treeAttr = RETROGRADE;
-                        calDrawtreePara(tree,isAdaptivePara,scale,para);
-                        drawTree(tree,para,supportTreeTri);
-                        drawTreeLine(tree, treeLinePoint);
+                        drawHelper.calDrawtreePara(tree,isAdaptivePara,scale,para);
+                        drawHelper.drawTree(tree,para,supportTreeTri);
+                        drawHelper.drawTreeLine(tree, treeLinePoint);
                         treeEntityList.push_back(std::move(supportTreeTri));
                     }
                     else
                     {
                         if(supportTip.attr == LOWEST_VERT_POINT ||supportTip.attr == LOWEST_LINE_POINT )
                         {
-                            bool trimRes = trimTrunck(mesh,tree,para);
-                            if(trimRes)
+                            bool adjustRes = adjustTrunck(mesh,tree,para);
+                            if(adjustRes)
                             {
-                                drawTree(tree,para,supportTreeTri);
-                                drawTreeLine(tree, treeLinePoint);
+                                drawHelper.drawTree(tree,para,supportTreeTri);
+                                drawHelper.drawTreeLine(tree, treeLinePoint);
                                 treeEntityList.push_back(std::move(supportTreeTri));
                             }
                             else
                             {
-                                drawTree(tree,para,supportTreeTri);
-                                drawTreeLine(tree, treeLinePoint);
+                                drawHelper.drawTree(tree,para,supportTreeTri);
+                                drawHelper.drawTreeLine(tree, treeLinePoint);
                                 treeEntityListFilter.push_back(std::move(supportTreeTri));
                             }
                         }
                         else
                         {
-                            drawTree(tree,para,supportTreeTri);
-                            drawTreeLine(tree, treeLinePoint);
+                            drawHelper.drawTree(tree,para,supportTreeTri);
+                            drawHelper.drawTreeLine(tree, treeLinePoint);
                             treeEntityListFilter.push_back(std::move(supportTreeTri));
                         }
 
@@ -1278,12 +1405,12 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
                 //MeshCommonArg::writePoints( pointVecTemp,pathTemp.toStdString());
 
                 BasicLogging::instance();
-                qDebug()<<"cnt=="<<cnt<<"res=="<<res;
+               // qDebug()<<"cnt=="<<cnt<<"res=="<<res;
                 if(false && (cnt == 3))
                 {
-                    bool res1 = createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-                     res1 = createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-                     res1 = createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                    bool res1 = oneTreeHelper.createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                    res1 = oneTreeHelper.createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                    res1 = oneTreeHelper.createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
                     res1 = res1;
 
                 }
@@ -1293,17 +1420,17 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
 
 
 
-    writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
-    writeTreeEntityList(treeEntityListFilter,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter.obj");
+    drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
+    drawHelper.writeTreeEntityList(treeEntityListFilter,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter.obj");
 
     MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
-    MeshCommonArg::writePoints( m_CreateTreeFail_errorCode3_PointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail33_errorCode3_PointVec.obj");
+    MeshCommonArg::writePoints( oneTreeHelper.m_CreateTreeFail_errorCode3_PointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail33_errorCode3_PointVec.obj");
 
-    MeshCommonArg::writePoints( m_CreateTreeFail_errorCode1_PointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail11_errorCode1_PointVec.obj");
-*/
+    MeshCommonArg::writePoints( oneTreeHelper.m_CreateTreeFail_errorCode1_PointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail11_errorCode1_PointVec.obj");
 
 
-/*  //test
+
+    /*  //test
     GeomTriangles coneTest;
     QList<GeomTriangle> originModelTest;
     MyMesh meshConeTestmesh;
@@ -1380,7 +1507,7 @@ void TreeSupportLib::boundary2DInterpolation(std::vector<std::vector<QVector2D>>
 ///////////////生成支撑
 
 //改函数名字，不容易理解
-bool TreeSupportLib::trimTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
+bool TreeSupportLib::adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
 {
     if(tree->isGroundTree)
         return false;
@@ -1398,7 +1525,7 @@ bool TreeSupportLib::trimTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
     OpenMesh::Vec3d upLinkUpPos;
     OpenMesh::Vec3d linkDir;
 
-    while(true)
+    while(true) //upLinkUpPos 寻找支撑点位置
     {
         if(curNode->attr == LEAF_NODE)
         {

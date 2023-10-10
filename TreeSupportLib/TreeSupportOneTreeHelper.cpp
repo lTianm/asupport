@@ -235,7 +235,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
     //add code
     if( !collisionCheckHelpler->checkRayGroupCollision(upLinkDowmP,verticalDownDir,biggerTrunckWidth/2+antiCollision) )
     {
-        OriginalTreeDataMy treeData;
+        OriginalTreeDataMy treeData;  //需要考虑把 treedata的构建放入函数中，以便统一管理
         treeData.isGroundTree =true;
         treeData.treeAttr = NORMALTREE;
         treeData.bottomP = {upLinkDowmP[0],upLinkDowmP[1],0};
@@ -244,6 +244,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
         treeData.upLinkDownP = upLinkDowmP;
         treeData.upLinkUpP = upLinkUpP;
         treeData.isHasStick = false;
+        treeData.tipNormal = supportTip.normnal;
         allocationTreeMemory( treeData,tree);
         return CREATETREE_SUC;
     }
@@ -377,7 +378,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
 
     if(isFindTrunck)//生成一颗支撑树 ,一些字段的值暂时没有设置
     {
-        OriginalTreeDataMy treeData;
+        OriginalTreeDataMy treeData;  //需要考虑把 treedata的构建放入函数中，以便统一管理
         treeData.isGroundTree =true;
         treeData.treeAttr = NORMALTREE;
         treeData.bottomP = {searchTrunckEndP[0],searchTrunckEndP[1],0};
@@ -386,6 +387,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
         treeData.upLinkDownP = upLinkDowmP;
         treeData.upLinkUpP = supportTip.point;
         treeData.isHasStick = true;
+        treeData.tipNormal = supportTip.normnal;
         allocationTreeMemory( treeData,tree);
         return CREATETREE_SUC;
     }
@@ -826,6 +828,7 @@ bool TreeSupportOneTreeHelper::getOriginalTreeDataBeforeLinkCal( SupportTip& sup
     float biggerTrunckWidth = std::max(curConfig.supportParaBar.structure.bar.trunk.topWidth,curConfig.supportParaBar.structure.bar.trunk.botWidth);
 
     treeData.tipNormal = supportTip.normnal;
+
     if(isGround)
     {
         if(upLinkUpP[2] > (supportUpLinkLength+treeDownBaseHeight+ biggerTrunckWidth/2))//biggerTrunckWidth/2 用来预留一个关节球体
@@ -933,6 +936,7 @@ bool TreeSupportOneTreeHelper::getOriginalTreeDataAfterLinkCal(SupportTip& suppo
     float biggerTrunckWidth = std::max(curConfig.supportParaBar.structure.bar.trunk.topWidth,curConfig.supportParaBar.structure.bar.trunk.botWidth);
 
     treeData.tipNormal = supportTip.normnal;
+
     if(isGround)
     {
         if(upLinkDownP[2] > (treeDownBaseHeight+ biggerTrunckWidth/2))//biggerTrunckWidth/2 用来预留一个关节球体

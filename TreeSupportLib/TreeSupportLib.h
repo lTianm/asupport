@@ -84,8 +84,9 @@ public:
     void boundary2DInterpolation(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<QVector2D>>& contoursOut);
 private:
     bool executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,TreeEntityList& treeEntityList);
+    bool executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,TreeEntityList& treeEntityList);
 
-       bool trimTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para);
+       bool adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para);
     static int getID();
     void clearTreeSupport();  //清除所有动态申请的内存
     bool mergeTree(std::vector<TreeMy*>& treeVec);

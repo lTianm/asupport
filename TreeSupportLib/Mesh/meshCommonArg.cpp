@@ -17,6 +17,19 @@
 
 using namespace TreeSupportLib_ClipperLib;
 bool MeshCommonArg::isOpenWriteFile = true;
+//openmesh 中自带的 calc_vertex_normal 函数存在问题，要么计算得到的法向为（0，0，0），要么是（nan，nan，nan）,踩过这个坑，也可能这个函数要正确运行需要做些预处理工作。
+//提出提供自己写的方法,calc_vertex_normal 即便放开了 request_vertex_normal权限，计算的结果一样是错误的
+OpenMesh::Vec3d MeshCommonArg::calVertNormal(MyMesh& mesh,OpenMesh::VertexHandle vert)
+{
+    OpenMesh::Vec3d fnSum;
+    for(const auto& face:mesh.vf_range(vert))
+    {
+        OpenMesh::Vec3d fn =  mesh.calc_face_normal(face);
+        fnSum += fn;
+    }
+    fnSum.normalize();
+    return std::move(fnSum);
+}
 bool MeshCommonArg::getVertsToCircleDis(MyMesh& mesh,std::set<OpenMesh::VertexHandle>& originalVertInBallSet,OpenMesh::VertexHandle centerVertHandle,float ballR,OpenMesh::Vec3d moveDir,std::map<OpenMesh::VertexHandle,double> outVertToCircleDisMap)
 {
     OpenMesh::Vec3d centerP = mesh.point(centerVertHandle);
@@ -649,6 +662,7 @@ void MeshCommonArg::requestStatus(MyMesh& mesh)
         mesh.request_face_status();
     if(!mesh.has_edge_status())
         mesh.request_edge_status();
+
 }
 
 void MeshCommonArg::releaseStatus(MyMesh& mesh)
@@ -659,6 +673,7 @@ void MeshCommonArg::releaseStatus(MyMesh& mesh)
         mesh.release_face_status();
     if(mesh.has_edge_status())
         mesh.release_edge_status();
+
 }
 
 //一个连通的面集，中间可能有洞，这样边缘线就会有多条

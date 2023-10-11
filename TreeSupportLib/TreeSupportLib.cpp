@@ -807,6 +807,7 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
             int cnt = 0;
             for(int k=0;k<indexDistances.size();k++)
             {
+
                 int searchIndex = (int)indexDistances[k].first;
                 if((searchIndex == centerTreeIndex) || (searchIndex == startIndex)) //(searchIndex == startIndex) 不允许首尾连接
                 {
@@ -847,7 +848,9 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
                     curZ += crossBarHeight + interval;
                     if( (curZ+crossBarHeight) > upPosZ)
                         break;
+
                 }
+
                 for(auto& line:crossLineVec)
                 {
                     bool isColl = collisionCheckHelpler.checkConeCollision(line.first, crossBarR,line.second,crossBarR,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
@@ -954,8 +957,6 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
             }
         }
     }
-
-
     for(auto& ele:crossBarDataVec)
     {
         CrossBarMy* crossBar = new CrossBarMy();
@@ -968,8 +969,6 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
         crossBar->isValid = true;
         m_idToCrossBarMap[crossBar->id] = crossBar;
     }
-
-
 
     return true;
 }
@@ -1102,7 +1101,6 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     end_timer("ctreat tree time ===");
     start_timer();
     mergeTree(treeVec);
-    end_timer("mergeTree  time ===");
     for(auto& tree:treeVec)
     {
         TreeEntity supportTreeTri;
@@ -1116,6 +1114,8 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
         drawHelper.drawTreeLine(tree, treeLinePoint);
         treeEntityList.push_back(std::move(supportTreeTri));
     }
+    end_timer("mergeTree  time  ===");
+
     drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
     MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
 
@@ -1127,6 +1127,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
             treeConnectVec.push_back(tree);
         }
     }
+
     //test
     TreeEntityList treeEntityListTest;
     for(auto& tree:treeConnectVec)
@@ -1142,7 +1143,8 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
         drawHelper.drawTreeLine(tree, treeLinePoint);
         treeEntityListTest.push_back(std::move(supportTreeTri));
     }
-    drawHelper.writeTreeEntityList(treeEntityListTest,"C:\\Users\\baohongxin\\Documents\\support\\input\\treeEntityListTest.obj");
+
+    drawHelper.writeTreeEntityList(treeEntityListTest,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeEntityListTest.obj");
 
 
     start_timer();
@@ -1153,7 +1155,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList);
     drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
 
-
+/*
     const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
     TreeSupportConfig::SupportParaBase baseConfig;
     baseConfig.holeRadius = 2;
@@ -1164,7 +1166,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     baseConfig.enableHoles = true;
     baseConfig.height = 2;
     baseConfig.slotAngle = 60;
-    ACSlicer::SupportBase supportBase(baseConfig);
+    ACSlicer::SupportBase supportBase(baseConfig, &collisionCheckHelpler);
     //supportBase.setBaseConfig(baseConfig); //(curConfig.supportParaBase);
     GeomTriangles baseTriangles;
     vector<QVector3D> bottomPoints;
@@ -1186,7 +1188,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     end_timer("generateSupportBase  time ===");
     drawHelper.writeSupportBase(baseTriangles,"E:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity.obj");
 
-
+*/
 
 
 /*

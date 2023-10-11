@@ -1261,8 +1261,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
     {
         SupportTip supportTipTemp;
         supportTipTemp.point = mesh.point(vertTemp);
-        supportTipTemp.normnal = mesh.calc_vertex_normal(vertTemp);
-
+        supportTipTemp.normnal = MeshCommonArg::calVertNormal(mesh,vertTemp);
         SupportTipWithRelation tipRelaTemp;
         tipRelaTemp.point = mesh.point(vertTemp);
         tipRelaTemp.atrr = LOWEST_VERT_POINT;

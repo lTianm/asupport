@@ -121,6 +121,7 @@ public:
     using Boundary = std::list<OpenMesh::VertexHandle>;
     MeshCommonArg(){
     }
+    static OpenMesh::Vec3d calVertNormal(MyMesh& mesh,OpenMesh::VertexHandle vert);
     static bool searchRegionFaceVertByVert(MyMesh& mesh, OpenMesh::VertexHandle vert,int regionNum,std::unordered_set<OpenMesh::FaceHandle>& allRegionFaceSetOut,std::unordered_set<OpenMesh::VertexHandle>& allRegionVertSetOut,std::vector<std::unordered_set<OpenMesh::VertexHandle>>& regionVertVec);
     static bool meshToTri(MyMesh& mesh,QList<GeomTriangle> &originModelOut);
     static bool triToMesh(QList<GeomTriangle> &originModel,MyMesh& mesh);

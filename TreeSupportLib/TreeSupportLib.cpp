@@ -991,6 +991,75 @@ writeToFile(const std::string& fileName, std::vector<QVector3D> points) {
     return;
 }
 
+static double crossproduct(const QVector3D& v1, const QVector3D& v2) {
+    return v1.x() * v2.y() - v1.y() * v2.x();
+}
+
+static int clamp(double x)
+{
+    if(fabs(x)<1e-6)
+        return 0;
+    else
+        return x<0?-1:1;
+}
+
+static bool onSegment(const QVector3D& P1,const QVector3D& P2,const QVector3D& Q)
+{
+    QVector3D v1 = P1 - Q;
+    QVector3D v2 = P2 - Q;
+    return clamp(crossproduct(v1,v2))==0 && clamp(QVector3D::dotProduct(v1,v2))<=0;
+}
+
+static bool inPolygon(const vector<QVector3D>& polygon, const QVector3D& point){
+    bool flag = false;
+    QVector3D P1,P2;
+    int num = polygon.size();
+    for(int i=0,j=num-1;i<=num-1;j=i++)
+    {
+        P1 = polygon[i];
+        P2 = polygon[j];
+        if(onSegment(P1, P2, point))
+            return true; //点在多边形一条边上
+        if( (clamp(P1.y()-point.y())>0 != clamp(P2.y()-point.y())>0)
+            && clamp(point.x() - (point.y()-P1.y())*(P1.x()-P2.x())/(P1.y()-P2.y())-P1.x())<0)
+            flag = !flag;
+    }
+    return flag;
+}
+
+static bool coverPoint(const vector<QVector3D>& points, const QVector3D& point, float radius){
+    for (int i = 0; i < points.size(); ++i) {
+        double lenght = point.distanceToPoint(points[i]);
+        if(lenght<=radius){
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool isValidCenter(const vector<QVector3D>& polygon, const QVector3D& center, float offset){
+    for (int i = 0; i < polygon.size(); ++i) {
+        int next = (i+1)%polygon.size();
+        QVector3D s = polygon[i];
+        QVector3D e = polygon[next];
+
+        QVector3D edge = (e-s).normalized();
+        QVector3D dir = (center - s).normalized();
+        float length = center.distanceToPoint(s);
+        float cross = crossproduct(edge,dir);
+        float distance=length*abs(cross);
+        float dis = center.distanceToLine(s,edge);
+        if( distance < offset){
+            QVector3D rev_edge = (s-e).normalized();
+            QVector3D rev_dir = (center - e).normalized();
+            if( QVector3D::dotProduct(edge,dir)>0 && QVector3D::dotProduct(rev_edge, rev_dir)>0){
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 
 bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,TreeEntityList& treeEntityList)
 {
@@ -1158,14 +1227,52 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     const std::string file4 = "C:\\Users\\baohongxin\\Documents\\support\\input\\concave.txt";
     writeToFile(file4, concave);
 
-    concaveHull.expandConcaveHull(concavehull, convex, 1.5, expand);
+    concaveHull.expandConcaveHull(concavehull, convex, 0.5, expand);
     const std::string file1 = "C:\\Users\\baohongxin\\Documents\\support\\input\\expand.txt";
     writeToFile(file1, expand);
 
-//    concaveHull.generateConcaveHull(expand, convex, convexIdx, 1.0, upconcave);
-//    concave = concaveHull.concaveHullprocess(expand,3);
-//    concaveHull.generateConcaveHull(expand,1.0,concave);
+    vector<QVector3D> restrPoly;
+//    supportBase.expandPolygon(concave, -baseConfig.holeRadius-0.50, restrPoly);
+    vector<vector<QVector3D>> baseHoles;
+    vector<QVector3D> centers;
+//    supportBase.generateHoleCenters(concave, bottomPoints, centers);
+//    concaveHull.expandConcaveHull(concavehull, convex, -baseConfig.holeRadius-1.00, restrPoly);
+//    const std::string file9 = "C:\\Users\\baohongxin\\Documents\\support\\input\\restrPoly.txt";
+//    writeToFile(file9, restrPoly);
+    vector<QVector3D> boundingRect;
+    supportBase.boundingRectangle(expand, boundingRect);
+    vector<QVector3D> sets = bottomPoints;
+    bottomPoints.insert(bottomPoints.end(),expand.begin(),expand.end());
+    QVector3D candidate = boundingRect[0];
+    while (candidate.x()<=boundingRect[2].x()) {
+        while (candidate.y()<=boundingRect[2].y()) {
+            if(inPolygon(expand, candidate) && !coverPoint(bottomPoints, candidate, baseConfig.holeRadius) && isValidCenter(expand, candidate, baseConfig.holeRadius+0.5)){
+                centers.push_back(candidate);
+            }
+            candidate.setY(candidate.y()+baseConfig.holeInterval);
+        }
+        candidate.setX(candidate.x()+baseConfig.holeInterval);
+        candidate.setY(boundingRect[0].y());
+    }
 
+    vector<QVector3D> bounding;
+    int edgeNum = baseConfig.holeEdgeNum;
+    float radius = baseConfig.holeRadius;
+    for (size_t i = 0; i < centers.size(); i++)
+    {   bounding.clear();
+        supportBase.generateHoleBounding(centers[i],radius, edgeNum, bounding);
+        baseHoles.push_back(bounding);
+    }
+    const std::string file6 = "C:\\Users\\baohongxin\\Documents\\support\\input\\centers.txt";
+    writeToFile(file6, centers);
+    vector<QVector3D> edges;
+    for (auto&hole : baseHoles) {
+        for (auto& e : hole) {
+            edges.push_back(e);
+        }
+    }
+    const std::string file7 = "C:\\Users\\baohongxin\\Documents\\support\\input\\edges.txt";
+    writeToFile(file7, edges);
 
     supportBase.generateSupportBase(mesh,bottomPoints,baseTriangles);
     drawHelper.writeSupportBase(baseTriangles,"C:\\Users\\baohongxin\\Documents\\support\\input\\baseTrianglesEntity.obj");

@@ -54,19 +54,26 @@ static bool coverPoint(const vector<QVector3D>& points, const QVector3D& point, 
     return false;
 }
 
-static bool isValidCenter(const Polygon& polygon, const QVector3D& center, float offset){
+static bool intersectEdge(const Polygon& polygon, const QVector3D& center, float offset){
     for (int i = 0; i < polygon.size(); ++i) {
         int next = (i+1)%polygon.size();
         QVector3D s = polygon[i];
         QVector3D e = polygon[next];
-        QVector3D edge = e-s;
-        if(center.distanceToPoint(s)-offset<1e-6 ||
-            center.distanceToPoint(e)-offset<1e-6 ||
-            center.distanceToLine(s,edge)-offset<1e-6){
-            return false;
+
+        QVector3D edge = (e-s).normalized();
+        QVector3D dir = (center - s).normalized();
+        float length = center.distanceToPoint(s);
+        float cross = crossproduct(edge,dir);
+        float distance=length*abs(cross);
+        if( distance < offset){
+            QVector3D rev_edge = (s-e).normalized();
+            QVector3D rev_dir = (center - e).normalized();
+            if( QVector3D::dotProduct(edge,dir)>0 && QVector3D::dotProduct(rev_edge, rev_dir)>0){
+                return true;
+            }
         }
     }
-    return true;
+    return false;
 }
 
 vector<CDT::V2d<double>>
@@ -453,38 +460,7 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
     int result = concaveHull.expandConcaveHull(concavehull, convex, offset+0.5, expand);
     concave = expand;
     if(enableHoles){
-        result = generateBaseHoles(concave, bottomPoints, baseHoles);
-
-//        vector<QVector3D> centers;
-//        float radius = m_baseHoleConfig.holeRadius;
-//        float interval = m_baseHoleConfig.holeInterval;
-
-//        Polygon restrPoly;
-////        concaveHull.expandConcaveHull(concavehull, convex, -radius-1.00, restrPoly);
-//        Polygon boundingRect;
-//        boundingRectangle(concave, boundingRect);
-
-//        QVector3D candidate = boundingRect[0];
-//        while (candidate.x()<=boundingRect[2].x()) {
-//            while (candidate.y()<=boundingRect[2].y()) {
-//                if(inPolygon(concave, candidate) && !coverPoint(bottomPoints, candidate, radius) && isValidCenter(concave, candidate, radius)){
-//                    centers.push_back(candidate);
-//                }
-//                candidate.setY(candidate.y()+interval);
-//            }
-//            candidate.setX(candidate.x()+interval);
-//            candidate.setY(boundingRect[0].y());
-//        }
-
-//        vector<QVector3D> bounding;
-
-//        int edgeNum = m_baseHoleConfig.holeEdgeNum;
-//        float r = m_baseHoleConfig.holeRadius;
-//        for (size_t i = 0; i < centers.size(); i++)
-//        {   bounding.clear();
-//            generateHoleBounding(centers[i], r, edgeNum, bounding);
-//            baseHoles.push_back(bounding);
-//        }
+        generateBaseHoles(expand, bottomPoints, baseHoles);
     }
     //下底面三角面片
     result = makeBaseTriangles(concave, baseHoles, tempGeo);
@@ -886,18 +862,16 @@ int SupportBase::boundingRectangle(vector<QVector3D> points, Polygon& polygon){
 int SupportBase::generateHoleCenters(Polygon polygon, vector<QVector3D> bottomPoints, vector<QVector3D>& centers){
     float radius = m_baseHoleConfig.holeRadius;
     float interval = m_baseHoleConfig.holeInterval;
-
-    Polygon restrPoly;
-    int result= expandPolygon(polygon, -radius-0.50, restrPoly);
-    Polygon boundingRect;
-    result = boundingRectangle(restrPoly, boundingRect);
-
+    vector<QVector3D> boundingRect;
+    boundingRectangle(polygon, boundingRect);
+    vector<QVector3D> sets = bottomPoints;
+    bottomPoints.insert(bottomPoints.end(),polygon.begin(),polygon.end());
     QVector3D candidate = boundingRect[0];
-//    candidate.setX(candidate.x() + 0.5);
-//    candidate.setY(candidate.y() + 0.5);
     while (candidate.x()<=boundingRect[2].x()) {
         while (candidate.y()<=boundingRect[2].y()) {
-            if(inPolygon(restrPoly, candidate) && !coverPoint(bottomPoints, candidate, radius)){
+            if(inPolygon(polygon, candidate) &&
+                !coverPoint(bottomPoints, candidate, radius) &&
+                !intersectEdge(polygon, candidate, radius+0.5)){
                 centers.push_back(candidate);
             }
             candidate.setY(candidate.y()+interval);
@@ -906,7 +880,7 @@ int SupportBase::generateHoleCenters(Polygon polygon, vector<QVector3D> bottomPo
         candidate.setY(boundingRect[0].y());
     }
 
-    return result;
+    return 1;
 }
 
 int SupportBase::generateHoleBounding(QVector3D center,float radius, int edgeNum, vector<QVector3D>& bounding){
@@ -984,7 +958,7 @@ int SupportBase::expandPolygon(Polygon polygon, float offset, Polygon& expandPol
 
 int SupportBase::generateShadowPoints(vector<QVector3D> rangeBox, vector<QVector3D>& points){
     OpenMesh::Vec3d dir(0,0,1);
-    float step = 1.00;
+    float step = 0.50;
     vector<OpenMesh::Vec3d> rangePointVec;
     Math3DHelper::getRangePointVec(rangeBox, dir, step, rangePointVec);
     for (auto&ray : rangePointVec) {

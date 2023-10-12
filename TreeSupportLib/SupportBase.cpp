@@ -477,7 +477,6 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
 
     float slotAngle = m_baseConfig.slotAngle;
     float rad = slotAngle / 180.0 *PI;
-
     float upoffset = abs(rad)< 1e-6?0:(height*(1/tan(rad)));
     result = concaveHull.expandConcaveHull(concavehull, convex, upoffset+0.5, upConcave);
     for (int i = 0; i < upConcave.size(); ++i) {
@@ -631,7 +630,7 @@ int SupportBase::convexHull(vector<QVector3D> points, Polygon& polygon) {
     return 1;
 }
 
-int SupportBase::convexHull(vector<QVector3D>&points, vector<QVector3D>& polygon, vector<int>& indices) {
+int SupportBase::convexHull(vector<QVector3D> points, Polygon& polygon, vector<int>& indices) {
     polygon.clear();
     indices.clear();
     if(points.size()<3){

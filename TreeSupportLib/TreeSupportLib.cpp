@@ -1001,7 +1001,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     }
 
 
-    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportFaceTipPoint.obj");
+    MeshCommonArg::writePoints( pointVec,"E:\\test_output\\supportFaceTipPoint.obj");
 
 
 
@@ -1116,8 +1116,8 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     }
     end_timer("mergeTree  time  ===");
 
-    drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
-    MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
+    drawHelper.writeTreeEntityList(treeEntityList,"E:\\test_output\\supportMesh.obj");
+    MeshCommonArg::writePoints( treeLinePoint,"E:\\test_output\\treeLinePoint.obj");
 
     std::vector<TreeMy*> treeConnectVec;
     for(auto& tree:treeVec)
@@ -1144,7 +1144,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
         treeEntityListTest.push_back(std::move(supportTreeTri));
     }
 
-    drawHelper.writeTreeEntityList(treeEntityListTest,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeEntityListTest.obj");
+    drawHelper.writeTreeEntityList(treeEntityListTest,"E:\\test_output\\treeEntityListTest.obj");
 
 
     start_timer();
@@ -1153,15 +1153,15 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
 
     CrossBarEntityList crossBarEntityList;
     drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList);
-    drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
+    drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\test_output\\crossBarEntityList.obj");
 
-/*
+
     const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
     TreeSupportConfig::SupportParaBase baseConfig;
     baseConfig.holeRadius = 2;
     baseConfig.holeInterval = 5;
     baseConfig.holeEdgeNum = 12;
-    baseConfig.type = TreeSupportConfig::RECTANGLE;
+    baseConfig.type = TreeSupportConfig::PROJECT_AREA;
     baseConfig.offset = 0.10;
     baseConfig.enableHoles = true;
     baseConfig.height = 2;
@@ -1186,9 +1186,9 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     supportBase.generateSupportBase(mesh,bottomPoints,baseTriangles);
 
     end_timer("generateSupportBase  time ===");
-    drawHelper.writeSupportBase(baseTriangles,"E:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity.obj");
+    drawHelper.writeSupportBase(baseTriangles,"E:\\test_output\\baseTrianglesEntity.obj");
 
-*/
+
 
 
 /*

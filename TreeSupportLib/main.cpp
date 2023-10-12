@@ -64,7 +64,7 @@ int main(int argc, char* argv[])
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\HONOR_GUARD_SHIELD.stl";
 
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\bishop5.stl";
-      std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\01-kg-f-greatsword-3-helmed-repaired-1.stl"; //崩溃了
+      std::string templateSourcePath = "D:\\models\\supportModelData\\my_model.stl";
 
 
 

@@ -38,11 +38,8 @@ public:
     ConcaveHull(vector<QVector3D> points);
     ~ConcaveHull();
     void setPoint(vector<QVector3D> points);
-    void setPoint(vector<Point> points);
     int generateConcaveHull(vector<QVector3D> points, vector<QVector3D> convex, vector<int> indices, float concavity, vector<QVector3D>& concaveHull);
     int generateConcaveHull(vector<QVector3D> points, vector<QVector3D> convex, vector<int> indices, float concavity, vector<pair<int,QVector3D>>& concaveHull);
-    int generateConcaveHull(vector<QVector3D> points, float r, vector<QVector3D>& concaveHull);
-    vector<QVector3D> concaveHullprocess(vector<QVector3D> points, int k);
     int expandConcaveHull(vector<pair<int,QVector3D>>& concaveHull, vector<QVector3D> convex, float offset, vector<QVector3D>& expand);
 
 private:
@@ -51,12 +48,10 @@ private:
     vector<QVector3D> getNeighborsInRadius(vector<QVector3D> points, QVector3D point, float radius, vector<QVector3D> exclusive);
     map<int, QVector3D> getNeighborsInRadius(vector<QVector3D> points, QVector3D point, float radius);
     int sortByAngle(vector<QVector3D>&kNearestNeigbors, QVector3D currentPoint, QVector3D prePoint);
-
     bool boundingBoxIntersect(QVector3D a, QVector3D b, QVector3D c, QVector3D d);
     bool lineSegmentCross(QVector3D a, QVector3D b, QVector3D c, QVector3D d);
     bool lineIntersect(QVector3D a, QVector3D b, QVector3D c, QVector3D d);
 
-    vector<QVector3D> shiftPoint(vector<QVector3D> points, QVector3D dir, float offset);
 private:
     KdTree* _kdtree;
     PointCloud *_pointCloud;

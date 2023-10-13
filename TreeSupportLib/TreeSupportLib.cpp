@@ -1161,7 +1161,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     baseConfig.holeRadius = 2;
     baseConfig.holeInterval = 5;
     baseConfig.holeEdgeNum = 12;
-    baseConfig.type = TreeSupportConfig::PROJECT_AREA;
+    baseConfig.type = TreeSupportConfig::MINIMUM_AREA;
     baseConfig.offset = 0.10;
     baseConfig.enableHoles = true;
     baseConfig.height = 2;

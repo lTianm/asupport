@@ -421,9 +421,17 @@ int SupportBase::minAreaBase(vector<QVector3D> bottomPoints, GeomTriangles& base
         baseTriangles.facecount++;
         baseTriangles.faces.push_back(array<int, 3>{circlePointNum + local, circlePointNum + local +2, upOffset + local + 2});
         baseTriangles.facecount++;
+        baseTriangles.faces.push_back(array<int, 3>{circlePointNum + local + 2, upOffset + local + 3 , upOffset + local + 2});
+        baseTriangles.facecount++;
+        baseTriangles.faces.push_back(array<int ,3>{circlePointNum + local + 2, circlePointNum + local + 3 , upOffset + local + 3});
+        baseTriangles.facecount++;
         baseTriangles.faces.push_back(array<int, 3>{circlePointNum + local + 1, upOffset + local + 1, upOffset + local + 3});
         baseTriangles.facecount++;
         baseTriangles.faces.push_back(array<int, 3>{circlePointNum + local + 1, upOffset + local + 3, circlePointNum + local + 3});
+        baseTriangles.facecount++;
+        baseTriangles.faces.push_back(array<int, 3>{circlePointNum + local + 1, upOffset + local, upOffset + local + 1});
+        baseTriangles.facecount++;
+        baseTriangles.faces.push_back(array<int, 3>{circlePointNum + local + 1, circlePointNum + local, upOffset + local});
         baseTriangles.facecount++;
     }
 

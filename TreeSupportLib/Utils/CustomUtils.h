@@ -11,4 +11,5 @@ void start_timer();
 std::vector<double>& pathVec();
 void printPathVec();
 void end_timer(const char *msg = nullptr);
+void printRunPath(const char *msg);
 #endif // CUSTOMUTILS_H

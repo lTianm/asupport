@@ -49,6 +49,7 @@ namespace TreeSupportDef{
 //支撑点相关
 enum SupportTipAttr
 {
+    INIT_SUPPORT_TIP_ARR = 0,
     SUPPORT_FACE_POINT = 1,
     LOWEST_FACE_POINT = 2,
     LOWEST_LINE_POINT = 3,
@@ -72,6 +73,13 @@ enum TextureIndex{
         OpenMesh::Vec3d point;
         OpenMesh::Vec3d normnal;
         SupportTipAttr attr;
+        SupportTip(OpenMesh::Vec3d pointT,OpenMesh::Vec3d normnalT,SupportTipAttr attrT)
+        {
+            point = pointT;
+            normnal = normnalT;
+            attr = attrT;
+        }
+        SupportTip(){}
     };
     class ItrCmp
     {

@@ -90,6 +90,8 @@ private:
     static int getID();
     void clearTreeSupport();  //清除所有动态申请的内存
     bool mergeTree(std::vector<TreeMy*>& treeVec);
+    bool mergeTreeFast(std::vector<TreeMy*>& treeVec);
+
     bool mergeTree_old(std::vector<TreeMy*>& treeVec);
     bool connectTree(std::vector<TreeMy*>& treeVec);
 private:

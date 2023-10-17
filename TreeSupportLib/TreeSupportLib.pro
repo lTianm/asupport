@@ -200,6 +200,7 @@ INCLUDEPATH +=EmbreeLib/includeEmbree3
     }else{  #//处理release
     LIBS += -L$$PWD/../TreeSupportLib/lib/lib_windows/lib/ -lOpenMeshCore -lOpenMeshTools
     LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/release/ -lembree3 -ltbb
+    LIBS += -lDbgHelp
     }
 }
 
@@ -229,6 +230,7 @@ message(unix release)
 
 #QMAKE_CXXFLAGS+=/openmp
 
+QMAKE_LFLAGS_RELEASE=/INCREMENTAL:NO/DEBUG
 QMAKE_CXXFLAGS_RELEASE = $$QMAKE_CFLAGS_RELEASE_WITH_DEBUGINFO
 QMAKE_LFLAGS_RELEASE = $$QMAKE_LFLAGS_RELEASE_WITH_DEBUGINFO
 

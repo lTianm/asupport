@@ -573,17 +573,22 @@ bool Math3DHelper::getRoundAndCrossLine(OpenMesh::Vec3d centerP1,float circleR1,
     }
     int size =  roundPointVec1.size();
     int midIndex = size/2;
-    for(int i=0;i<roundPointVec1.size();i++)
+    //for(int i=0;i<roundPointVec1.size();i++) //老的速度优化前的写法
+    int step = std::ceil(roundPointVec1.size()/5);
+
+    for(int i=0;i<roundPointVec1.size();i=i+step)
     {
         //crossLineVec.emplace_back(roundPointVec1[i],roundPointVec2[(i+midIndex)%size]);
         roundLineVec.emplace_back(roundPointVec1[i],roundPointVec2[(i+midIndex)%size]);
     }
+    /*
     int mid2Index = size/4;
     for(int i=0;i<roundPointVec1.size();i++)
     {
         //crossLineVec.emplace_back(roundPointVec1[i],roundPointVec2[(i+mid2Index)%size]);
         roundLineVec.emplace_back(roundPointVec1[i],roundPointVec2[(i+mid2Index)%size]);
     }
+    */
     return true;
 }
 

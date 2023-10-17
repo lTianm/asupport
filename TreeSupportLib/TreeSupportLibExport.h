@@ -28,22 +28,22 @@ typedef struct _TreeSupportConfigMy
   //  float _maxFaceDegree = 60.0f; //---->criticalAngle   //与垂直向下方向夹角小于 _maxFaceDegree的添加支撑
     int _neighborSearchNum = 5;  //判断局部最低点时，最多根据周围 _neighborSearchNum 领域做判断
     float _neighborSearchArea =1; //判断局部最低点时，最多根据周围面积 _neighborSearchArea 区域做判断
-    float _minLineLength = 1;   //寻找线时，低于这个值的线条会被过滤
-    float _areaInsideDensity = 0.2; // 悬垂面支撑区域内部的支撑点采样密度，保持点之间距离 areaInsideDensity  ，这个参数可能不用对外公布
+    float _minLineLength = 1;   //OP 寻找线时，低于这个值的线条会被过滤
+    float _areaInsideDensity = 2;//0.2; // 悬垂面支撑区域内部的支撑点采样密度，保持点之间距离 areaInsideDensity  ，这个参数可能不用对外公布
      float _areaRoudDensity = 0.1;  // 悬垂面支撑区域边缘的支撑点采样密度，保持点之间距离 areaRoudDensity
      //float _supportAreaBoundaryOffsetDis = 1.f; //--->borderOffset  //悬垂面联通区域边缘向内偏置 _supportAreaBoundaryOffsetDis距离后开始加支撑
      float _supportLineSlantingAngle = 20.0f; // 局部最低线的倾斜角度阈值，超出这个值就不是局部最低线
      float _supportFaceBesidelineSlantingAngle = 10.f; // 5.0f;//局部最低线的两侧面片相对于最低线所在相对水平面的夹角
-     float _supportFacesMinArea = 1.f; //4.f //一个悬垂面支撑区域的面积至少要达到 _supportFacesMinArea，否则被过滤
+     float _supportFacesMinArea = 1.f; //OP  4.f //一个悬垂面支撑区域的面积至少要达到 _supportFacesMinArea，否则被过滤
 
      //float _supportUpLinkLenght = 1.f; //---> ConnectTop.length //上接触link的长度
      //float _supportUpLinkUpCircleR = 0.2f; //----> supportParaBar.structure.connect.top.topWidth // 上接触的上底面半径
      //float _supportUpLinkDownCircleR = 0.5f; //----> supportParaBar.structure.connect.top.topWidth // 上接触的下底面半径
 
-     int _stickSearchPort = 100; // 树枝绕着垂线旋转探测，一周的探测方向等分成 _stickSearchPort个方向
-     float _stickMaxHorizontalLength = 50.f; //40.f; // 5.f; //树枝在水平方向的长度最大值
+     int _stickSearchPort =  10; //100; // 树枝绕着垂线旋转探测，一周的探测方向等分成 _stickSearchPort个方向
+     float _stickMaxHorizontalLength = 50.f; //OP  40.f; // 5.f; //树枝在水平方向的长度最大值
      //float _stickMaxAngleToVertical = 45.f; //---> maxBranchAngle // 树枝与垂直向下的方向最大的夹角，默认情况下以这个角度进行探测树枝，合并树枝时可能导致树枝与垂直向下方向夹角小于这个角度
-     float _stickGrowStepLength = 0.5f; //树枝探测向树枝方向延伸的步长
+     float _stickGrowStepLength = 1.f; // 0.5f; //树枝探测向树枝方向延伸的步长 参数如何设置合适？？
      //float _supportStickUpCircleR = 0.3f; //---> supportParaBar.structure.bar.brunch.topWidth /2// 树枝stick 上底面半径
      //float _supportStickDownCircleR = 0.5f; //---> supportParaBar.structure.bar.brunch.botWidth /2 // 树枝stick 的下底面半径
      float _linkSearchAngle = 45;  //link探测时的旋转角度
@@ -53,21 +53,21 @@ typedef struct _TreeSupportConfigMy
      //float _treeDowmBaseHeight = 0.5f; //----> supportParaBar.structure.connect.platform.height //底座高度
      //float _treeDowmBaseCircleR = 0.5f; //--->supportParaBar.structure.connect.platform.radius // 底座半径
 
-     float supportUpLinkUpWidth = 0.4f; //上方link 的顶部宽度
-     float supportDownLinkDownWidth = 0.4f;
-     float downLinkToFaceMinAngle = 60; //底部连接downlink与面片的夹角至少为 downLinkToFaceMinAngle度
-     float _createDownLinkToFaceMinAngle = 70; // 60
+     float supportUpLinkUpWidth = 0.4f; //OP   上方link 的顶部宽度
+     float supportDownLinkDownWidth = 0.4f; //OP  下方link的底部宽度
+     float downLinkToFaceMinAngle = 60; //OP   底部连接downlink与面片的夹角至少为 downLinkToFaceMinAngle度
+     float _createDownLinkToFaceMinAngle = 70; //??是否导出 60
 
-     float _downLinkMaxDegrees = 45.f; //底部link 相对垂线方向的最大倾斜角度
+     float _downLinkMaxDegrees = 45.f; //OP  底部link 相对垂线方向的最大倾斜角度
      float _bottomLinkSearchUnit = 0.2f; // 探测底部link时的不断收缩的step步伐值
 
      float lowestFaceAnchorDistance = 3.f; //最低面区域的锚点间距
-     float _lowestFaceAngle = 5;
+     float _lowestFaceAngle = 5; //最低面的倾斜角度
 
-     float _coneCollErrorScal = 1;
-     int _trimTrunckPort = 30;
+     float _coneCollErrorScal = 1; //计算误差的设置
+     int _trimTrunckPort = 15; //到底多少次合适，能保证效果，又可以保证速度，少做射线求交次数 30;
 
-     int _maxBranchNum = 6;
+     int _maxBranchNum = 6;  //OP 合并支撑时主干最多的分支数量
      float _mergeTreeSearchAroundR = 10.f;
 
 

@@ -1,5 +1,10 @@
 
+
 #include "Mesh/meshDef.h"
+#include <windows.h> //这个头文件的引入位置有讲究，放错的顺序会头文件内部出现冲突
+#include <DbgHelp.h>
+//#include <fileapi.h>
+#include <processthreadsapi.h>
 #include "Mesh/meshCommonArg.h"
 #include <QList>
 #include "StructImpTreeSupportDef.h"
@@ -9,6 +14,9 @@
 #include "Utils/CustomUtils.h"
 #include "TreeSupportLib.h"
 #include <QMatrix4x4>
+#include <QtMessageHandler>
+#include "Utils/log/BasicLogging.h"
+
 
 #include <omp.h>
 
@@ -30,8 +38,51 @@ void progressCall(int progress,int errcode, QString str)
         }
     }
 }
+
+long __stdcall callBACk(_EXCEPTION_POINTERS* excp)
+{
+
+//创建Dump文件
+    //QTime::currentTime().toString("HH时mm分ss秒zzz.dmp").utf16()
+//QTime::currentTime().toString("HH时mm分ss秒zzz.dmp").utf16()
+    HANDLE hDumpFile = CreateFile(L"zyl.dmp", GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL, NULL);
+   // HANDLE hDumpFile=CreateFile(L"1.txt",GENERIC_WRITE,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
+    if( hDumpFile != INVALID_HANDLE_VALUE){
+        //Dump信息
+        qDebug()<<"write dump";
+
+        MINIDUMP_EXCEPTION_INFORMATION dumplnfo;
+        dumplnfo.ExceptionPointers = excp;
+        dumplnfo.ThreadId = GetCurrentThreadId();
+        dumplnfo.ClientPointers = TRUE;
+        //写入Dump文件内容
+        bool res = MiniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(), hDumpFile,MiniDumpNormal, &dumplnfo, NULL, NULL);
+        if(res)
+        {
+            qDebug()<<"write dump suc";
+
+        }
+    }
+
+    qDebug()<<"ong __stdcall callBACk(_EXCEPTION_POINTERS* ex";
+    //QMessageBox::c(0,"Error","error",MB_OK);
+    qDebug()<<"Error address "<<excp->ExceptionRecord->ExceptionAddress;
+   qDebug()<< "eax %x ebx %x ecx %x edx %x/n"<<excp->ContextRecord->Rax<<excp->ContextRecord->Rbx<<excp->ContextRecord->Rcx<<excp->ContextRecord->Rdx;
+
+
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
 int main(int argc, char* argv[])
 {
+    HoleRecogniseLib_BasicLogging::BasicLogging::instance();
+
+
+    SetUnhandledExceptionFilter(callBACk);
+
+    //TreeSupportLib* a = new TreeSupportLib;
+   //a = nullptr;
+   // a->cleanTreeSupport();
 
 
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian_tangzhe.stl";
@@ -46,25 +97,25 @@ int main(int argc, char* argv[])
     //std:string templateSourcePath = "D:\\models\\supportModelData\\guanyu.stl";
 
     //以下提供给测试
-    //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\Phoenix.stl";  //躺龙
-    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ArmoredDragon.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\Phoenix.stl";  //躺龙
+     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ArmoredDragon.stl";
     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\tanHuangTu.stl";
-    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\bitong.stl";
+    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\bitong.stl"; //偶发崩溃过，需要调查
     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\Standalone_Gurun_Bow.stl"; //小恐龙
 
      //--------------测试组给到的模型
     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\threeHeadDragon.stl";
-     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ziYouNvSheng.stl"; //锁链位置 局部最低点丢失
-     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\wangZuo.stl"; //有时生成的支撑反向面片，存在问题
-     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\renTiGuGe.stl";
+    //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ziYouNvSheng.stl"; //锁链位置 局部最低点丢失
+   //   std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\wangZuo.stl"; //有时生成的支撑反向面片，存在问题
+    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\renTiGuGe.stl";
 
-     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\LiuYueMang.stl"; //这个模型很漫长，且生成的支撑太密集，异常
+     std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\LiuYueMang.stl"; //这个模型很漫长，且生成的支撑太密集，异常
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chrismasTree.stl";
 
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\HONOR_GUARD_SHIELD.stl";
 
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\bishop5.stl";
-      std::string templateSourcePath = "D:\\models\\supportModelData\\chrismasTree.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\01-kg-f-greatsword-3-helmed-repaired-1.stl"; //崩溃了,已经解决
 
 
 
@@ -203,5 +254,8 @@ int main(int argc, char* argv[])
      }
 
 */
+
+
+
 
 }

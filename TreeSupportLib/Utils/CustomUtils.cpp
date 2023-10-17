@@ -38,3 +38,9 @@ void printPathVec()
 	g_start_time_point = end_time_point;
 }
 
+void printRunPath(const char *msg)
+{
+    return ;
+    std::cout <<msg <<std::endl;
+}
+

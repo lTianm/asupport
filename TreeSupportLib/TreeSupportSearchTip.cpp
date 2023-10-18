@@ -13,6 +13,10 @@ void TreeSupportSearchTip::clearTreeSupportTipSearch()
     m_supportFaceSMap.clear();
     m_bigDegreeDownFaceSMap.clear();
 }
+void TreeSupportSearchTip::initTreeSupportSearchTip(TreeSupportCollisionHelper* collisionCheckHelplerTemp)
+{
+    collisionCheckHelpler = collisionCheckHelplerTemp;
+}
 
 bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType type,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV)
 {
@@ -590,8 +594,8 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                                 //很细小的面片，相邻顶点高度落差不大，很小，但面片又不是最低面，且因为这个区域很小，作为悬垂面会被过滤掉，所以需要解决这种特殊情况
                                 //假设某个点距离 centerVertP[2]  落差刚好在(centerVertP[2] + 1e-4)的下方，则该点误判为 非最低点，而它周围的点其实都比它高而不可能判定为最低点，于是这个最低点被丢失
                                 //if(neigVertP[2] < (centerVertP[2] ) )则最低面处的点都会被判定为最低点 ？？？？？？这个问题需要后续解决
-                                if(neigVertP[2] < (centerVertP[2] + 1e-4) ) //对于面片很密集的情况下，1e-3值可能不够，1e-4 差不多  有点落在中心点下方，那么中心点就不是局部最低点
-                                //if(neigVertP[2] < (centerVertP[2]) )
+                                //if(neigVertP[2] < (centerVertP[2] + 1e-4) ) //对于面片很密集的情况下，1e-3值可能不够，1e-4 差不多  有点落在中心点下方，那么中心点就不是局部最低点
+                                if(neigVertP[2] < (centerVertP[2]) )
                                 {
                                     isLowestVert = false;
                                     break;
@@ -624,15 +628,41 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
         }
         if(isLowestVert) //不是局部最低，则遍历下一个点
         {
-           // OpenMesh::Vec3d vertN = MeshCommonArg::calVertNormalByAvgAngle(mesh,vert);
-           // if(vertN[2] < 0 )
+            OpenMesh::Vec3d vertN = MeshCommonArg::calVertNormalByAvgAngle(mesh,vert);
+            if(vertN[2] < 0 )
             {
-              //  if((sumVeritcalDis/NeighborVertNum) > 1e-2) //过滤局部最低面中的误判为最低点的点
+                if((sumVeritcalDis/NeighborVertNum) > 1e-2) //？？？此处需要优化逻辑，过滤局部最低面中的误判为最低点的点,这个过滤方法并不完善，局部最低面中的某个点，它的周围点距离它的平均高度落差也可以小于 1e-2
                 {
-                    #pragma omp critical(noConcurrentArea)
+                    bool isFilter = false;
                     {
-                        supportVertVOut.push_back(vert);
+                        OpenMesh::Vec3d vertP = mesh.point(vert);
+                        OpenMesh::Vec3d segDir(0,0,-1);
+                        OpenMesh::Vec3d originalP = vertP + segDir*1e-3 ;
+                        segDir.normalize();
+                        bool isFront = false;
+                        OpenMesh::Vec3d intersect_pt;
+                        size_t intersect_id;
+                        bool isHitTemp = collisionCheckHelpler->checkRayCollision(originalP,segDir, intersect_pt,intersect_id,isFront);
+                        //射中模型内部，这种点不作为最低点，这会导致有些模型有缝隙的，射线刚好从缝隙射入模型内部，而射线的起点原本是局部最低点，如此最低点会丢失
+                        //最好的逻辑是顶点周围面片朝内，或者朝外的几何关系判断。
+                        if(isHitTemp && !isFront)
+                            isFilter = true;
+                        else if(isHitTemp)
+                        {
+                            float dis = Math3DHelper::distance(intersect_pt,vertP);//夹在缝隙中的最低点
+                            if(dis < 1e-1)
+                                isFilter = true;
+
+                        }
                     }
+                    if(!isFilter)
+                    {
+                        #pragma omp critical(noConcurrentArea)
+                        {
+                            supportVertVOut.push_back(vert);
+                        }
+                    }
+
                 }
 
             }

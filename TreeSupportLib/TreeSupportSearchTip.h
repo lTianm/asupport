@@ -11,6 +11,7 @@
 #include <unordered_set>
 #include <QMatrix4x4>
 #include "Utils/kdTree/KdTree.h"
+#include "TreeSupportCollisionHelper.h"
 
 
 using namespace  TreeSupportDef;
@@ -228,10 +229,14 @@ public:
     bool calSpaceRelation(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> lowestLinesToRangeFaceMap,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMap,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,VertLineFaceRelation& relationOut);
 
     void clearTreeSupportTipSearch();
+    void initTreeSupportSearchTip(TreeSupportCollisionHelper* collisionCheckHelplerTemp);
+
 
 public:
     std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle> > m_supportFaceSMap;
     std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle>> m_bigDegreeDownFaceSMap;
+    TreeSupportCollisionHelper* collisionCheckHelpler;
+
 
 
 };

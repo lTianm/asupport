@@ -62,6 +62,7 @@ void TreeSupportLib::initTreeSupport( MyMesh& mesh) //这个接口要导出，�
 {
     collisionCheckHelpler.initCollisionCheck(mesh);
     oneTreeHelper.initTreeSupportOneTreeHelper(&collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
+    //tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
     MeshCommonArg::requestStatus(mesh);
 }
 bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec)
@@ -1429,6 +1430,7 @@ bool TreeSupportLib::executeAutoSupport(AnycubicSupport::TreeEntityList& support
 bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,TreeEntityList& treeEntityList)
 {
     BasicLogging::instance();
+    tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
 
     std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVV;
     std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVV;
@@ -1555,7 +1557,8 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     }
     end_timer("ctreat tree time ===");
     start_timer();
-    mergeTreeFast(treeVec);
+   //mergeTreeFast(treeVec);
+    mergeTree(treeVec);
 
     for(auto& tree:treeVec)
     {
@@ -1573,7 +1576,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
 
     end_timer("mergeTree  time  ===");
 
-    //drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
+    drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
     //MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
     end_timer("write supportMesh.obj  ===");
 

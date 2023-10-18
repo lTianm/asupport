@@ -39,6 +39,24 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
     OpenMesh::Vec3d upLinkUpP;
     OpenMesh::Vec3d verticalDownDir(0,0,-1);
     OpenMesh::Vec3d linkDir;
+
+    {
+        OpenMesh::Vec3d segDir(0,0,-1);
+        OpenMesh::Vec3d originalP = supportTip.point + segDir*1e-3 ;
+        segDir.normalize();
+        bool isFront = false;
+        OpenMesh::Vec3d intersect_pt;
+        size_t intersect_id;
+        bool isHitTemp = collisionCheckHelpler->checkRayCollision(originalP,segDir, intersect_pt,intersect_id,isFront);
+        if(isHitTemp && !isFront)
+            return CREATEVT_OTHER_FAILERROR;
+        else if(isHitTemp)
+        {
+            float dis = Math3DHelper::distance(intersect_pt,supportTip.point);
+            if(dis < 1e-1)
+                return CREATEVT_OTHER_FAILERROR;
+        }
+    }
     if(tipType == AnycubicSupport::TreeSupportConfig::PERPENDICULAR) //垂直面片的link
     {
         upLinkDowmP = supportTip.point + supportUpLinkLength *supportTip.normnal;//此处当心 _supportUpLinkLength < 1e-2,可能有bug

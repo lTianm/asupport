@@ -96,8 +96,8 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
         }
         //para.trunckDowmCircleR = minLen/3; //这样衔接位置可以绘制 minLen/2 半径的球体衔接
         para.trunckDowmCircleR = minLen*0.5; //1.0会导致补充碰撞检测中会有支撑被过滤，
-        para.treeDowmBaseCircleR = para.trunckDowmCircleR;
-        para.bottomBaseUpR = para.treeDowmBaseCircleR;
+        //para.treeDowmBaseCircleR = para.trunckDowmCircleR; //再如何退化，落地支撑不能影响到底座的上下宽度
+        //para.bottomBaseUpR = para.treeDowmBaseCircleR;
         para.trunckUpCircleR = para.trunckDowmCircleR;
         para.supportStickDownCircleR = 1.0*para.trunckUpCircleR;
         para.supportStickUpCircleR = 0.7*para.trunckUpCircleR; //0.7
@@ -238,17 +238,23 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
     supportTreeTriOut.treeId = tree->treeId;
     ConeEntity coneEnt;
     SphereEntity sphereEnt;
-    if( !(tree->isMergeFrom && !tree->isMergeTo))
+    if( !(tree->isMergeFrom && !tree->isMergeTo)) //单根支撑，或者主干中央支撑
     {
         if(tree->isGroundTree)
         {
-            for(auto& botP:tree->bottomPointVec) //底部点连接到主干底端
+            for(auto& botP:tree->bottomPointVec) //底部点连接到主干底端 ,绘制底座
             {
+
+               // if(std::abs(treeDowmBaseCircleR-bottomBaseUpR)<0.2)
+                {
+                  //  bottomBaseUpR = bottomBaseUpR;
+                }
                 drawCone(  treeDowmBaseCircleR,botP->point, bottomBaseUpR,tree->jointPointVec[0]->point,port,coneEnt.triGeo);
                 coneEnt.nodeConnect.parentNodeId1 = botP->nodeId;
                 coneEnt.nodeConnect.childNodeId2 = tree->jointPointVec[0]->nodeId;
                 coneEnt.attibute = Ground;
                 supportTreeTriOut.cones.push_back(std::move(coneEnt));
+
             }
         }
         else //落模型上的支撑

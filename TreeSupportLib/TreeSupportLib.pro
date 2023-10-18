@@ -1,6 +1,6 @@
 QT += gui core
 
-#TEMPLATE = lib
+TEMPLATE = lib
 DEFINES += _USE_MATH_DEFINES
 DEFINES += TreeSupport_LIBRARY
 #DEFINES += _OPENMPMY
@@ -196,10 +196,14 @@ INCLUDEPATH +=EmbreeLib/includeEmbree3
     CONFIG += debug_and_release
     CONFIG(debug, debug|release){  #//处理debug
     LIBS += -L$$PWD/../TreeSupportLib/lib/lib_windows/lib/ -lOpenMeshCored -lOpenMeshToolsd
-    LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/debug/ -lembree3 -ltbb_debug
+    #LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/debug/ -lembree3Copy -ltbb_debug
+    #debug模式使用 release模式下的第三方库
+    LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/release/ -lembree3_v3.13.5 -ltbb
+    #LIBS += -lDbgHelp
+
     }else{  #//处理release
     LIBS += -L$$PWD/../TreeSupportLib/lib/lib_windows/lib/ -lOpenMeshCore -lOpenMeshTools
-    LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/release/ -lembree3 -ltbb
+    LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/release/ -lembree3_v3.13.5 -ltbb
     LIBS += -lDbgHelp
     }
 }
@@ -230,7 +234,8 @@ message(unix release)
 
 #QMAKE_CXXFLAGS+=/openmp
 
-QMAKE_LFLAGS_RELEASE=/INCREMENTAL:NO/DEBUG
-QMAKE_CXXFLAGS_RELEASE = $$QMAKE_CFLAGS_RELEASE_WITH_DEBUGINFO
-QMAKE_LFLAGS_RELEASE = $$QMAKE_LFLAGS_RELEASE_WITH_DEBUGINFO
+#release的崩溃调试方法
+#QMAKE_LFLAGS_RELEASE=/INCREMENTAL:NO/DEBUG
+#QMAKE_CXXFLAGS_RELEASE = $$QMAKE_CFLAGS_RELEASE_WITH_DEBUGINFO
+#QMAKE_LFLAGS_RELEASE = $$QMAKE_LFLAGS_RELEASE_WITH_DEBUGINFO
 

@@ -441,7 +441,7 @@ bool TreeSupportSearchTip::findLowestVert(MyMesh& mesh, std::set<OpenMesh::FaceH
                                 //很细小的面片，相邻顶点高度落差不大，很小，但面片又不是最低面，且因为这个区域很小，作为悬垂面会被过滤掉，所以需要解决这种特殊情况
                                 //假设某个点距离 centerVertP[2]  落差刚好在(centerVertP[2] + 1e-4)的下方，则该点误判为 非最低点，而它周围的点其实都比它高而不可能判定为最低点，于是这个最低点被丢失
                                 //if(neigVertP[2] < (centerVertP[2] ) )则最低面处的点都会被判定为最低点 ？？？？？？这个问题需要后续解决
-                                if(neigVertP[2] < (centerVertP[2] + 1e-3) ) //对于面片很密集的情况下，1e-3值可能不够，1e-4 差不多  有点落在中心点下方，那么中心点就不是局部最低点
+                                if(neigVertP[2] < (centerVertP[2] + 1e-4) ) //对于面片很密集的情况下，1e-3值可能不够，1e-4 差不多  有点落在中心点下方，那么中心点就不是局部最低点
                                 {
                                     isLowestVert = false;
                                     break;
@@ -556,6 +556,8 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
 
         OpenMesh::Vec3d centerVertP = mesh.point(vert);
         bool isLowestVert = true;
+        float sumVeritcalDis = 0.f;
+        int NeighborVertNum = 0;
         for(int i=0; i<neighborNum; i++) //周围领域遍历,一个个领域依序遍历
         {
             nextNeighborVertSetTemp.clear();
@@ -588,11 +590,14 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                                 //很细小的面片，相邻顶点高度落差不大，很小，但面片又不是最低面，且因为这个区域很小，作为悬垂面会被过滤掉，所以需要解决这种特殊情况
                                 //假设某个点距离 centerVertP[2]  落差刚好在(centerVertP[2] + 1e-4)的下方，则该点误判为 非最低点，而它周围的点其实都比它高而不可能判定为最低点，于是这个最低点被丢失
                                 //if(neigVertP[2] < (centerVertP[2] ) )则最低面处的点都会被判定为最低点 ？？？？？？这个问题需要后续解决
-                                if(neigVertP[2] < (centerVertP[2] + 1e-3) ) //对于面片很密集的情况下，1e-3值可能不够，1e-4 差不多  有点落在中心点下方，那么中心点就不是局部最低点
+                                if(neigVertP[2] < (centerVertP[2] + 1e-4) ) //对于面片很密集的情况下，1e-3值可能不够，1e-4 差不多  有点落在中心点下方，那么中心点就不是局部最低点
+                                //if(neigVertP[2] < (centerVertP[2]) )
                                 {
                                     isLowestVert = false;
                                     break;
                                 }
+                                sumVeritcalDis += std::abs(neigVertP[2] - centerVertP[2]);
+                                NeighborVertNum++;
                             }
                         }
                         if(!isLowestVert)
@@ -619,9 +624,17 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
         }
         if(isLowestVert) //不是局部最低，则遍历下一个点
         {
-            #pragma omp critical(noConcurrentArea)
+           // OpenMesh::Vec3d vertN = MeshCommonArg::calVertNormalByAvgAngle(mesh,vert);
+           // if(vertN[2] < 0 )
             {
-                supportVertVOut.push_back(vert);
+              //  if((sumVeritcalDis/NeighborVertNum) > 1e-2) //过滤局部最低面中的误判为最低点的点
+                {
+                    #pragma omp critical(noConcurrentArea)
+                    {
+                        supportVertVOut.push_back(vert);
+                    }
+                }
+
             }
         }
     }

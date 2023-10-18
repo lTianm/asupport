@@ -1205,7 +1205,6 @@ bool TreeSupportLib::mergeTree_old(std::vector<TreeMy*>& treeVec)
 
 bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
 {
-    printRunPath("connectTree 1");
     const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
     int checkCollPort = TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort;
     float startHeight  = curConfig.supportParaBar.structure.cross.startHeight;
@@ -1231,7 +1230,6 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
     beConnectedFlagVec.resize(pointCloud.pts.size(),false);
     connectNumVec.resize(pointCloud.pts.size(),0);
     kdtree.buildIndex(pointCloud);
-    printRunPath("connectTree 2");
 
     for(int i=0;i<pointCloud.pts.size();i++)
     {
@@ -1253,7 +1251,6 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
             OpenMesh::Vec3d centerTrunckUpP = treeVec[centerTreeIndex]->stickNode->point;
             OpenMesh::Vec3d centerTrunckDowmP = treeVec[centerTreeIndex]->jointPointVec[0]->point;
             int cnt = 0;
-            printRunPath("connectTree 5");
 
             for(int k=0;k<indexDistances.size();k++)
             {
@@ -1269,7 +1266,6 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
                     cnt++;
                     continue;
                 }
-                printRunPath("connectTree 6");
                 OpenMesh::Vec3d searchTrunckUpP = treeVec[searchIndex]->stickNode->point;
                 OpenMesh::Vec3d searchTrunckDowmP = treeVec[searchIndex]->jointPointVec[0]->point;
                 if( (searchTrunckUpP[2] < centerTrunckDowmP[2] )||(searchTrunckDowmP[2] > centerTrunckUpP[2] ))
@@ -1277,7 +1273,6 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
                     cnt++;
                     continue;
                 }
-                printRunPath("connectTree 7");
                 float upPosZ = std::min(centerTrunckUpP[2],searchTrunckUpP[2]);
                 float downPosZ = std::max(centerTrunckDowmP[2],searchTrunckDowmP[2]);
                 float crossBarHeight = std::tan(Math3DHelper::angleToRadian(angle))*std::sqrt(indexDistances[k].second);
@@ -1286,7 +1281,6 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
                     cnt++;
                     continue;
                 }
-                printRunPath("connectTree 8");
                 std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;
                 std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVecTemp;
                 float curZ = downPosZ + startHeight;
@@ -1299,14 +1293,10 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
                     OpenMesh::Vec3d crossEndP2 ={searchTrunckUpP[0],searchTrunckUpP[1],curZ};
                     crossLineVec.emplace_back(crossStartP2,crossEndP2);
                     curZ += crossBarHeight + interval;
-                    printRunPath("connectTree 9");
-
                     if( (curZ+crossBarHeight) > upPosZ)
                         break;
 
                 }
-                printRunPath("connectTree 10");
-
                 for(auto& line:crossLineVec)
                 {
                     bool isColl = collisionCheckHelpler.checkConeCollision(line.first, crossBarR,line.second,crossBarR,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
@@ -1315,8 +1305,6 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
                         crossBarDataVecTemp.emplace_back(treeVec[centerTreeIndex]->treeId,line.first,treeVec[searchIndex]->treeId,line.second);
                     }
                 }
-                printRunPath("connectTree 11");
-
                 if(crossBarDataVecTemp.size()>0)
                 {
                     std::copy(crossBarDataVecTemp.begin(),crossBarDataVecTemp.end(), std::back_inserter(crossBarDataVec) );
@@ -1325,8 +1313,6 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
                     isLoopGoOn = true;
                     connectNumVec[searchIndex]++;
                     connectNumVec[centerTreeIndex]++;
-                    printRunPath("connectTree 12");
-
                     break;
 
                 }
@@ -1338,12 +1324,8 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
             }
             if(cnt == indexDistances.size())
                 isLoopGoOn = false;
-            printRunPath("connectTree 13");
-
         }
     }
-    printRunPath("connectTree 3");
-
     for(int i=0;i<connectNumVec.size();i++)
     {
         if(false && connectNumVec[i]==0)
@@ -1421,8 +1403,6 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
             }
         }
     }
-    printRunPath("connectTree 4");
-
     for(auto& ele:crossBarDataVec)
     {
         CrossBarMy* crossBar = new CrossBarMy();

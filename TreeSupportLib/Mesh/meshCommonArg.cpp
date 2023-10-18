@@ -30,6 +30,40 @@ OpenMesh::Vec3d MeshCommonArg::calVertNormal(MyMesh& mesh,OpenMesh::VertexHandle
     fnSum.normalize();
     return std::move(fnSum);
 }
+//顶点周围面片对应的角的度数作为权重
+OpenMesh::Vec3d MeshCommonArg::calVertNormalByAvgAngle(MyMesh& mesh,OpenMesh::VertexHandle vert)
+{
+    OpenMesh::Vec3d fnSum(0,0,0);
+    std::vector<OpenMesh::Vec3d> rangeVertPV;
+    OpenMesh::Vec3d vertP = mesh.point(vert);
+    OpenMesh::Vec3d dir1;
+    OpenMesh::Vec3d dir2;
+    float sumAngle = 0;
+    for(const auto& face:mesh.vf_range(vert))
+    {
+        OpenMesh::Vec3d fn =  mesh.calc_face_normal(face);
+        for(const auto& vertTemp:mesh.fv_range(face))
+        {
+            if(vertTemp != vert)
+            {
+                OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
+                rangeVertPV.push_back(std::move(pTemp));
+            }
+        }
+        dir1 = rangeVertPV[0] - vertP;
+        dir2 = rangeVertPV[1] - vertP;
+        dir1 = dir1.normalize();
+        dir2 = dir2.normalize();
+        float cosV = Math3DHelper::dotProduct(dir1,dir2);
+        float angle = std::acos(cosV);
+        fnSum += angle*fn;
+        sumAngle += angle;
+
+    }
+    fnSum /= sumAngle;
+    fnSum = fnSum.normalize();
+    return std::move(fnSum);
+}
 bool MeshCommonArg::getVertsToCircleDis(MyMesh& mesh,std::set<OpenMesh::VertexHandle>& originalVertInBallSet,OpenMesh::VertexHandle centerVertHandle,float ballR,OpenMesh::Vec3d moveDir,std::map<OpenMesh::VertexHandle,double> outVertToCircleDisMap)
 {
     OpenMesh::Vec3d centerP = mesh.point(centerVertHandle);

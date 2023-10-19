@@ -95,7 +95,7 @@ int main(int argc, char* argv[])
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ArmoredDragon_modify.stl";
 
 
-    //std:string templateSourcePath = "D:\\models\\supportModelData\\guanyu.stl";
+    std:string templateSourcePath = "D:\\models\\supportModelData\\guanyu.stl";
 
     //以下提供给测试
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\Phoenix.stl";  //躺龙
@@ -110,7 +110,7 @@ int main(int argc, char* argv[])
    //   std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\wangZuo.stl"; //有时生成的支撑反向面片，存在问题
     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\renTiGuGe.stl";
 
-     std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\LiuYueMang.stl"; //这个模型很漫长，且生成的支撑太密集，异常
+     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\LiuYueMang.stl"; //这个模型很漫长，且生成的支撑太密集，异常
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chrismasTree.stl";
 
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\HONOR_GUARD_SHIELD.stl";
@@ -185,7 +185,7 @@ int main(int argc, char* argv[])
       lib->setModel(modelVec);
 
      // lib.initTreeSupport(partTemplate);
-        AnycubicSupport::TreeEntityList supportTriOut;
+        AnycubicSupport::EntityList supportTriOut;
         lib->executeAutoSupport(supportTriOut);
 
         AnycubicSupport::TreeGroup treeDataOut;

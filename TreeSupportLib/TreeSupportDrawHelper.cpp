@@ -327,7 +327,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
 
     std::set<NodeMy*> drawNodeSet;
     drawNodeSet.insert(tree->stickNode);
-    while(drawNodeSet.size()>0)
+    while(drawNodeSet.size()>0) //树的 trunck的up顶点以上的绘制，所有树都会绘制这个区域，但 这个顶点以下区域只会对单根支撑或者 合并后的中央支撑绘制
     {
         const auto& itr = drawNodeSet.begin();
         NodeMy* curNode = *itr;

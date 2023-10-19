@@ -37,12 +37,11 @@ void TreeSupportLib::setTreeSupportConfig(TreeSupportConfigMy config)
 }
 bool TreeSupportLib::initConfig(const TreeSupportConfig &config)
 {
-    TreeSupportConfigMy configMy;
-    setTreeSupportConfig(configMy);
+    //TreeSupportConfigMy configMy;
+   // setTreeSupportConfig(configMy);
    // return TreeSupportConfigHelper::initConfig(config);
-    TreeSupportConfig configTemp;
-    TreeSupportConfigHelper::initConfig(configTemp);
-    return true;
+   // TreeSupportConfig configTemp;
+    return TreeSupportConfigHelper::initConfig(config);
 }
 bool  TreeSupportLib::updateConfig(const TreeSupportConfig &config)
 {
@@ -68,8 +67,8 @@ void TreeSupportLib::initTreeSupport( MyMesh& mesh) //这个接口要导出，�
 bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec)
 {
     clearTreeSupport();
-    TreeSupportConfig config;
-    initConfig(config);
+    //TreeSupportConfig config;
+    //initConfig(config);
     for(auto& model:modelVec )
     {
         if(model.meshType != MAIN_MESH)//暂时只处理主体模型
@@ -1419,7 +1418,7 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
 
     return true;
 }
-bool TreeSupportLib::executeAutoSupport(AnycubicSupport::TreeEntityList& supportTriOut)
+bool TreeSupportLib::executeAutoSupport(AnycubicSupport::EntityList& supportTriOut)
 {
     if(m_meshMap.find(MAIN_MESH) == m_meshMap.end())
         return false;
@@ -1427,8 +1426,12 @@ bool TreeSupportLib::executeAutoSupport(AnycubicSupport::TreeEntityList& support
     return executeAutoSupport2(mesh, MAIN_MESH,supportTriOut);
 }
 
-bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,TreeEntityList& treeEntityList)
+bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList)
 {
+    TreeEntityList& treeEntityList = entityList.treeEntityList;
+    CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
+    GeomTriangles& baseTriGeo= entityList.baseTriGeo;
+
     BasicLogging::instance();
     tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
 
@@ -1613,11 +1616,11 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     connectTree(treeConnectVec);
     end_timer("connectTree  time ===");
 
-    CrossBarEntityList crossBarEntityList;
+    //CrossBarEntityList crossBarEntityList;
     drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList);
     drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
 
-/*
+
     const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
     TreeSupportConfig::SupportParaBase baseConfig;
     baseConfig.holeRadius = 2;
@@ -1630,7 +1633,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     baseConfig.slotAngle = 60;
     ACSlicer::SupportBase supportBase(baseConfig, &collisionCheckHelpler);
     //supportBase.setBaseConfig(baseConfig); //(curConfig.supportParaBase);
-    GeomTriangles baseTriangles;
+    //GeomTriangles baseTriangles;
     vector<QVector3D> bottomPoints;
     for(auto& tree:treeConnectVec)
     {
@@ -1645,12 +1648,12 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     //const std::string file = "C:\\Users\\baohongxin\\Documents\\support\\input\\real.txt";
     //writeToFile(file,bottomPoints);
 
-    supportBase.generateSupportBase(mesh,bottomPoints,baseTriangles);
+    supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
 
     end_timer("generateSupportBase  time ===");
-    drawHelper.writeSupportBase(baseTriangles,"E:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity.obj");
+    drawHelper.writeSupportBase(baseTriGeo,"E:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity.obj");
 
-*/
+
 
 
 /*
@@ -1693,9 +1696,12 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Tre
     return true;
 }
 
-bool TreeSupportLib::executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,TreeEntityList& treeEntityList)
+bool TreeSupportLib::executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList)
 {
     BasicLogging::instance();
+    TreeEntityList& treeEntityList = entityList.treeEntityList;
+    CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
+    GeomTriangles& baseTriGeo= entityList.baseTriGeo;
 
     std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVV;
     std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVV;

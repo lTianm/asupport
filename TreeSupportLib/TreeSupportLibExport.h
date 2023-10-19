@@ -15,9 +15,6 @@
 #endif
 
 
-
-
-
 //这个后面要删除掉
 typedef struct _TreeSupportConfigMy
 {
@@ -464,7 +461,7 @@ struct TreeEntity{
 
 typedef  std::vector<TreeEntity>          TreeEntityList;
 
-
+//目前规定 crosbar不允许调节，只有手动支撑中发生支撑调整时，自动增加或者删除操作
 struct CrossBarEntity{
     int        id;
     /*
@@ -478,6 +475,13 @@ struct CrossBarEntity{
     GeomTriangles     triGeo;
 };
 typedef  std::vector<CrossBarEntity>          CrossBarEntityList;
+
+struct EntityList{
+    TreeEntityList treeEntityList;
+    CrossBarEntityList crossBarEntityList;
+    GeomTriangles    baseTriGeo;
+};
+
 ///=================================================================================================================================
 class TreeSupport_EXPORT TreeSupportLibExport
 {
@@ -487,7 +491,7 @@ public:
     //自动支撑;
     virtual bool  setTreeGroups(const TreeGroup& treeDataIn,const SupportConfigGroup& config) = 0; //config id list
     virtual bool  getTreeGroups(TreeGroup& treeDataOut,SupportConfigGroup& config)const = 0;
-    virtual bool  executeAutoSupport(TreeEntityList& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
+    virtual bool  executeAutoSupport(EntityList& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
     virtual bool  setModel(const SupportModelType &model) = 0;
     virtual bool  initConfig(const TreeSupportConfig &config) = 0;
     virtual bool  updateConfig(const TreeSupportConfig &config) = 0; //发生配置变更时，调用这个接口，该接口不会做前后diff判断，直接当做变更后新的配置

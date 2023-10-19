@@ -70,7 +70,7 @@ public:
      //自动支撑;
     bool  setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config); //config id list
      bool  getTreeGroups(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config)const ;
-     bool  executeAutoSupport(AnycubicSupport::TreeEntityList& supportTriOut); //id - GeomTriangles 映射表，适应手动支撑;
+     bool  executeAutoSupport(AnycubicSupport::EntityList& supportTriOut); //id - GeomTriangles 映射表，适应手动支撑;
      bool  setModel(const AnycubicSupport::SupportModelType &model);
      bool  updateConfig(const TreeSupportConfig &config);
 
@@ -83,8 +83,8 @@ public:
 public:
     void boundary2DInterpolation(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<QVector2D>>& contoursOut);
 private:
-    bool executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,TreeEntityList& treeEntityList);
-    bool executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,TreeEntityList& treeEntityList);
+    bool executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList);
+    bool executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList);
 
        bool adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para);
     static int getID();

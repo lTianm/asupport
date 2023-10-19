@@ -75,9 +75,16 @@ public:
      bool  updateConfig(const TreeSupportConfigG &config);
 
      //手动支撑;
-     bool addTreeByHandle(QVector3D point, int faceIndex, GeomTrianglesType meshType, TreeEntity& supportTreeTriOut); //id - GeomTriangles 映射表;
-     bool changeTreeByHandle()  {return true;}
-     bool delTreeByHandle() {return true;}
+     //point要求是在算法库内部的坐标系下，目前设定为点击朝上方的面片不会生成支撑，方向只要朝下的面片都会生成支撑，没做是否点击在悬垂面上的判断
+      bool addTreeByHandle(QVector3D point, int faceIndex, GeomTrianglesType meshType, TreeEntity& supportTreeTriOut) ; //id - GeomTriangles 映射表;  因为同一个操作对象中有主体，内壳，刻字标签，三份数据在TreeSupportLib需要靠 meshType区分
+     //newPos 水平方向的位置，水平方向上移动
+      bool moveTreeConeNodeByHandle(int treeId,int coneNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut) ;
+     //只能上下方向移动
+      bool moveTreeSphereNodeByHandle(int treeId,int SphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut);
+     //合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树
+      bool delTreeByHandle(int coneNodeId) ;
+
+
      ~TreeSupportLib();
      TreeSupportLib();
 public:

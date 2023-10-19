@@ -2114,6 +2114,33 @@ bool TreeSupportLib::addTreeByHandle(QVector3D point, int faceIndex, GeomTriangl
     return true;
 }
 
+
+
+
+//newPos 水平方向的位置，水平方向上移动
+bool TreeSupportLib::moveTreeConeNodeByHandle(int treeId,int coneNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
+{
+    return true;
+}
+//只能上下方向移动
+bool TreeSupportLib::moveTreeSphereNodeByHandle(int treeId,int SphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
+{
+    return true;
+}
+//合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树
+bool TreeSupportLib::delTreeByHandle(int coneNodeId)
+{
+    return true;
+}
+
+
+
+
+
+
+
+
+
 bool  TreeSupportLib::getTreeGroups(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config)const
 {
     config = TreeSupportConfigHelper::m_configGroup;

@@ -11,23 +11,23 @@ void TreeSupportOneTreeHelper::initTreeSupportOneTreeHelper(TreeSupportCollision
 //此处只写垂直向下的支撑？？，垂直的link 也一样有树枝分叉
 int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale)
 {
-    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     int checkCollPort = TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort; //此处会引起自由女生支撑缺少，在第一层位置处，后续需要鼠标点击支撑得到支撑ID 打印输出的功能。
     //int port = curConfig.supportParaBar.structure.bar.polygonEdgeNumber;
-    float supportUpLinkLength = curConfig.supportParaBar.structure.connect.top.length;
-    float supportUpLinkUpCircleR = TreeSupportConfigHelper::treeSupportConfig.supportUpLinkUpWidth/2;
-    float supportUpLinkDownCircleR  = curConfig.supportParaBar.structure.bar.brunch.topWidth/2;
-    float stickMaxAngleToVertical = curConfig.supportParaBar.structure.bar.trunk.maxBranchAngle;
-    float trunckUpCircleR = curConfig.supportParaBar.structure.bar.trunk.topWidth / 2;
-    float trunckDowmCircleR = curConfig.supportParaBar.structure.bar.trunk.botWidth / 2;
-    float treeDownBaseHeight = curConfig.supportParaBar.structure.connect.platform.height ;
-    AnycubicSupport::TreeSupportConfig::ConnectTipType tipType = curConfig.supportParaBar.structure.connect.top.tipType;
-    float antiCollision = curConfig.supportParaBar.noSupportOffset;
-    float biggerStickWidth = std::max(curConfig.supportParaBar.structure.bar.brunch.topWidth,curConfig.supportParaBar.structure.bar.brunch.botWidth);
-    float biggerTrunckWidth = std::max(curConfig.supportParaBar.structure.bar.trunk.topWidth,curConfig.supportParaBar.structure.bar.trunk.botWidth);
-    float bottomBaseDownR = curConfig.supportParaBar.structure.connect.platform.radius;
-    float bottomBaseSlotAngle = curConfig.supportParaBar.structure.connect.platform.slotAngle;
-    float bottomBaseHeight = curConfig.supportParaBar.structure.connect.platform.height;
+    float supportUpLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length;
+    float supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth/2;
+    float supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2;
+    float stickMaxAngleToVertical = curConfig.configOld.supportParaBar.structure.bar.trunk.maxBranchAngle;
+    float trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2;
+    float trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2;
+    float treeDownBaseHeight = curConfig.configOld.supportParaBar.structure.connect.platform.height ;
+    AnycubicSupport::TreeSupportConfig::ConnectTipType tipType = curConfig.configOld.supportParaBar.structure.connect.top.tipType;
+    float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
+    float biggerStickWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth,curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth);
+    float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
+    float bottomBaseDownR = curConfig.configOld.supportParaBar.structure.connect.platform.radius;
+    float bottomBaseSlotAngle = curConfig.configOld.supportParaBar.structure.connect.platform.slotAngle;
+    float bottomBaseHeight = curConfig.configOld.supportParaBar.structure.connect.platform.height;
     float bottomBaseUpR = bottomBaseDownR - std::tan(Math3DHelper::angleToRadian(bottomBaseSlotAngle))*bottomBaseHeight;
     TreeSupportConfigMy::ConnectTipTypeMy connectType = (tipType==AnycubicSupport::TreeSupportConfig::VERTICAL) ?TreeSupportConfigMy::VERTICAL:TreeSupportConfigMy::PERPENDICULAR;
 
@@ -276,7 +276,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
     OpenMesh::Vec3d centerPForStickSearch = upLinkDowmP + OpenMesh::Vec3d(0,0,-1);
     std::vector<OpenMesh::Vec3d> pointAroundVerticalVec; //pointAroundVerticalVec 与
     Math3DHelper::getRoundPointVec(centerPForStickSearch,OpenMesh::Vec3d(0,0,-1), std::tan(Math3DHelper::angleToRadian(stickMaxAngleToVertical)) , TreeSupportConfigHelper::treeSupportConfig._stickSearchPort ,pointAroundVerticalVec);
-    float stickMaxLength =  TreeSupportConfigHelper::treeSupportConfig._stickMaxHorizontalLength /(std::sin(Math3DHelper::angleToRadian(stickMaxAngleToVertical))); //允许的树枝的最大长度
+    float stickMaxLength =  curConfig.configNew._stickMaxHorizontalLength /(std::sin(Math3DHelper::angleToRadian(stickMaxAngleToVertical))); //允许的树枝的最大长度
     int maxStep = std::ceil(stickMaxLength/TreeSupportConfigHelper::treeSupportConfig._stickGrowStepLength);
     OpenMesh::Vec3d searchTrunckStartP;
     OpenMesh::Vec3d searchTrunckEndP;
@@ -452,17 +452,17 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
 
 bool TreeSupportOneTreeHelper::createDownLink(MyMesh& mesh,OpenMesh::Vec3d trunckDownP,float trunckLen,bool& isAdaptivePara,float& scale,OpenMesh::Vec3d& bottomP)
 {
-    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float biggerTrunckWidth = std::max(curConfig.supportParaBar.structure.bar.trunk.topWidth,curConfig.supportParaBar.structure.bar.trunk.botWidth);
-    float trunckUpCircleR = curConfig.supportParaBar.structure.bar.trunk.topWidth / 2;
-    float trunckDowmCircleR = curConfig.supportParaBar.structure.bar.trunk.botWidth / 2;
-    float antiCollision = curConfig.supportParaBar.noSupportOffset;
-    int port = curConfig.supportParaBar.structure.bar.polygonEdgeNumber;
-    float downLinkLen = curConfig.supportParaBar.structure.connect.bottom.length;
-    float downLinkToFnMaxAngle = 90 - TreeSupportConfigHelper::treeSupportConfig.downLinkToFaceMinAngle ;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
+    float trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2;
+    float trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2;
+    float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
+    int port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
+    float downLinkLen = curConfig.configOld.supportParaBar.structure.connect.bottom.length;
+    float downLinkToFnMaxAngle = 90 - curConfig.configNew.downLinkToFaceMinAngle ;
 
-    float supportDownLinkDownR = TreeSupportConfigHelper::treeSupportConfig.supportDownLinkDownWidth/2;
-    float supportDownLinkUpCircleR  = curConfig.supportParaBar.structure.bar.brunch.botWidth/2;
+    float supportDownLinkDownR = curConfig.configNew.supportDownLinkDownWidth/2;
+    float supportDownLinkUpCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2;
     float createDownLinkToFaceMinAngle = TreeSupportConfigHelper::treeSupportConfig._createDownLinkToFaceMinAngle;
 
     float scaleTemp = 1.0f;
@@ -589,14 +589,14 @@ bool TreeSupportOneTreeHelper::createDownLink(MyMesh& mesh,OpenMesh::Vec3d trunc
 //垂直落地，或者垂直落模型，不发生底部downlink折弯,所以trunckDownPointOut无效
 int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale)
 {
-    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float biggerTrunckWidth = std::max(curConfig.supportParaBar.structure.bar.trunk.topWidth,curConfig.supportParaBar.structure.bar.trunk.botWidth);
-    float trunckUpCircleR = curConfig.supportParaBar.structure.bar.trunk.topWidth / 2;
-    float trunckDowmCircleR = curConfig.supportParaBar.structure.bar.trunk.botWidth / 2;
-    float antiCollision = curConfig.supportParaBar.noSupportOffset;
-    int port = curConfig.supportParaBar.structure.bar.polygonEdgeNumber;
-    float downLinkLen = curConfig.supportParaBar.structure.connect.bottom.length;
-    float downLinkToFnMaxAngle = 90 - TreeSupportConfigHelper::treeSupportConfig.downLinkToFaceMinAngle ;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
+    float trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2;
+    float trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2;
+    float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
+    int port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
+    float downLinkLen = curConfig.configOld.supportParaBar.structure.connect.bottom.length;
+    float downLinkToFnMaxAngle = 90 - curConfig.configNew.downLinkToFaceMinAngle ;
     OpenMesh::Vec3d verticalDir(0,0,-1);
 
     scale = 1.f;
@@ -670,7 +670,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isFromUpLin
     std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
     //此处的旋转搜索半径有待优化。
     //此处存在 downLinkMaxRolationR 比 fun_widdth（trunckUpCircleR，trunckDowmCircleR，antiCollision）小的问题，如此会导致可能支撑杆触碰模型。
-    float downLinkMaxRolationR = std::sin(Math3DHelper::angleToRadian(TreeSupportConfigHelper::treeSupportConfig._downLinkMaxDegrees)) * curConfig.supportParaBar.structure.connect.bottom.length;
+    float downLinkMaxRolationR = std::sin(Math3DHelper::angleToRadian(curConfig.configNew._downLinkMaxDegrees)) * curConfig.configOld.supportParaBar.structure.connect.bottom.length;
     // 如果downlink 太长，那么搜索范围只需要不发生模型碰撞即可，尽量做到支撑点能添加上的都添加上支撑，如果搜索范围太大，那么downLink的上方可能超出到 trunck的上顶点
     //可以按照downLink 的默认长度，但是不能固定底部的45的保障。
     downLinkMaxRolationR = std::min( downLinkMaxRolationR, biggerTrunckWidth+antiCollision );
@@ -708,7 +708,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isFromUpLin
                     && intersect_pt[2] > highestBottomPre[2] + 0.1f) { // 0.1f 需要和原先笔直下落的落点产生一些高度差，那才有更换最高点的价值 ？？？0.1需要研究下这个参数值
                     OpenMesh::Vec3d dir = (intersect_pt - trunckUpPoint).normalized();
                     //这种情况会导致探测到的link斜向上相交超出到 trunck 的 trunckUpPoint点之上方，不允许
-                    if(Math3DHelper::dotProduct(dir,  OpenMesh::Vec3d(0,0,-1)) < cos(Math3DHelper::angleToRadian(TreeSupportConfigHelper::treeSupportConfig._downLinkMaxDegrees)))
+                    if(Math3DHelper::dotProduct(dir,  OpenMesh::Vec3d(0,0,-1)) < cos(Math3DHelper::angleToRadian(curConfig.configNew._downLinkMaxDegrees)))
                         continue;
 
                     highestBottom = intersect_pt;
@@ -847,11 +847,11 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isFromUpLin
 //从 upLinkUpP 位置直接生成竖直向下的支撑，
 bool TreeSupportOneTreeHelper::getOriginalTreeDataBeforeLinkCal( SupportTip& supportTip,OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint, bool isGround, bool isVertical,OriginalTreeDataMy& treeData)
 {
-    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float supportUpLinkLength = curConfig.supportParaBar.structure.connect.top.length;
-    float supportDownLinkLength = curConfig.supportParaBar.structure.connect.bottom.length;
-    float treeDownBaseHeight = curConfig.supportParaBar.structure.connect.platform.height ;
-    float biggerTrunckWidth = std::max(curConfig.supportParaBar.structure.bar.trunk.topWidth,curConfig.supportParaBar.structure.bar.trunk.botWidth);
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float supportUpLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length;
+    float supportDownLinkLength = curConfig.configOld.supportParaBar.structure.connect.bottom.length;
+    float treeDownBaseHeight = curConfig.configOld.supportParaBar.structure.connect.platform.height ;
+    float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
 
     treeData.tipNormal = supportTip.normnal;
 
@@ -955,11 +955,11 @@ bool TreeSupportOneTreeHelper::getOriginalTreeDataBeforeLinkCal( SupportTip& sup
 // isVertical true时
 bool TreeSupportOneTreeHelper::getOriginalTreeDataAfterLinkCal(SupportTip& supportTip, OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d upLinkDownP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint,bool isGround, bool isVertical,OriginalTreeDataMy& treeData)
 {
-    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float supportUpLinkLength = curConfig.supportParaBar.structure.connect.top.length;
-    float supportDownLinkLength = curConfig.supportParaBar.structure.connect.bottom.length;
-    float treeDownBaseHeight = curConfig.supportParaBar.structure.connect.platform.height ;
-    float biggerTrunckWidth = std::max(curConfig.supportParaBar.structure.bar.trunk.topWidth,curConfig.supportParaBar.structure.bar.trunk.botWidth);
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float supportUpLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length;
+    float supportDownLinkLength = curConfig.configOld.supportParaBar.structure.connect.bottom.length;
+    float treeDownBaseHeight = curConfig.configOld.supportParaBar.structure.connect.platform.height ;
+    float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
 
     treeData.tipNormal = supportTip.normnal;
 
@@ -1174,7 +1174,7 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,TreeMy*
 
     if(!tree->isGroundTree) //防止竖直杆周围有垂直墙壁，在之前的寻找最高点时无法与垂直墙壁相交，存在无法避障风险，此处补充碰撞检测
     {
-        const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
+        const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
 
         bool isHitTemp;
         std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
@@ -1191,7 +1191,7 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,TreeMy*
         //对生成的trunck 和底部的 downLink 做碰撞检测，对于退化型的碰撞检测的参数需要动态计算。
         roundLineVec.clear();
         crossLineVec.clear();
-        float collR = std::max(para.trunckDowmCircleR,para.trunckUpCircleR) + curConfig.supportParaBar.noSupportOffset;
+        float collR = std::max(para.trunckDowmCircleR,para.trunckUpCircleR) + curConfig.configOld.supportParaBar.noSupportOffset;
         Math3DHelper::getRoundAndCrossLine(tree->stickNode->point,collR,trunckDowmCenter,collR,verticalDir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec,crossLineVec);
 
         //test

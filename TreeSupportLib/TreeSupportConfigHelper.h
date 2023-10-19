@@ -10,12 +10,12 @@ private:
 
 
 public:
-    static bool initConfig(const TreeSupportConfig &config);
-    static bool updateConfig(const TreeSupportConfig &config);
-    static const TreeSupportConfig& getChildConfig(int configId);
+    static bool initConfig(const TreeSupportConfigG &config);
+    static bool updateConfig(const TreeSupportConfigG &config);
+    static const TreeSupportConfigG& getChildConfig(int configId);
     static bool initConfigGroup(const AnycubicSupport::SupportConfigGroup& configGroupIn,std::map<int,int>& oldToNewIDMap);
     static void clearConfig();
-    static const TreeSupportConfig& getCurConfig();
+    static const TreeSupportConfigG& getCurConfig();
     static int getCurConfigId();
     static int getNodeAndTreeID();
 

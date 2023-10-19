@@ -63,7 +63,7 @@ public:
     void cleanTreeSupport(); //清除不需要再用的动态申请的内存
     static bool clearSupportScene();
 
-     bool initConfig(const TreeSupportConfig &config);
+     bool initConfig(const TreeSupportConfigG &config);
      bool initConfigGroup(const AnycubicSupport::SupportConfigGroup& configGroupIn,std::map<int,int>& oldToNewIDMap);
      TreeSupportConfigMy getTreeSupportConfig();
 
@@ -72,7 +72,7 @@ public:
      bool  getTreeGroups(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config)const ;
      bool  executeAutoSupport(AnycubicSupport::EntityList& supportTriOut); //id - GeomTriangles 映射表，适应手动支撑;
      bool  setModel(const AnycubicSupport::SupportModelType &model);
-     bool  updateConfig(const TreeSupportConfig &config);
+     bool  updateConfig(const TreeSupportConfigG &config);
 
      //手动支撑;
      bool addTreeByHandle(QVector3D point, int faceIndex, GeomTrianglesType meshType, TreeEntity& supportTreeTriOut); //id - GeomTriangles 映射表;

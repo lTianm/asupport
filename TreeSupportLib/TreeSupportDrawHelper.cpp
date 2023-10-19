@@ -14,41 +14,41 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
     {
         scale = tree->upLinkScale;
     }
-    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
-    para.port = curConfig.supportParaBar.structure.bar.polygonEdgeNumber;
-    para.supportStickUpCircleR = curConfig.supportParaBar.structure.bar.brunch.topWidth /2 *scale;
-    para.supportStickDownCircleR = curConfig.supportParaBar.structure.bar.brunch.botWidth /2 *scale;
-    para.upEmbedWidthInDepth = curConfig.supportParaBar.structure.connect.top.topWidth *scale; //上方嵌入体的顶部的宽度
-    para.upEmbedDistanceInPart = curConfig.supportParaBar.structure.connect.top.distanceInPart; //上方嵌入体的顶部的插入深度
-    para.upLinkLength = curConfig.supportParaBar.structure.connect.top.length; //绘制中使用支撑点到uplink的底部点的距离即可
-    para.downEmbedWidthInDepth = curConfig.supportParaBar.structure.connect.bottom.topWidth *scale;
-    para.downEmbedDistanceInPart = curConfig.supportParaBar.structure.connect.bottom.distanceInPart;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    para.port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
+    para.supportStickUpCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth /2 *scale;
+    para.supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth /2 *scale;
+    para.upEmbedWidthInDepth = curConfig.configOld.supportParaBar.structure.connect.top.topWidth *scale; //上方嵌入体的顶部的宽度
+    para.upEmbedDistanceInPart = curConfig.configOld.supportParaBar.structure.connect.top.distanceInPart; //上方嵌入体的顶部的插入深度
+    para.upLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length; //绘制中使用支撑点到uplink的底部点的距离即可
+    para.downEmbedWidthInDepth = curConfig.configOld.supportParaBar.structure.connect.bottom.topWidth *scale;
+    para.downEmbedDistanceInPart = curConfig.configOld.supportParaBar.structure.connect.bottom.distanceInPart;
 
     //float supportUpLinkUpCircleR = 0.5*(upLinkLength*upEmbedWidthInDepth + upEmbedDistanceInPart*supportStickUpCircleR)/(upLinkLength+upEmbedDistanceInPart)  ; //这个量需要计算得到,使得link 和 embed在衔接处可以保持光滑衔接
-    para.supportUpLinkUpCircleR = TreeSupportConfigHelper::treeSupportConfig.supportUpLinkUpWidth /2 *scale;
+    para.supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth /2 *scale;
     para.supportUpLinkUpCircleRFromSet = para.supportUpLinkUpCircleR ;
-    para.supportUpLinkDownCircleR  = curConfig.supportParaBar.structure.bar.brunch.topWidth/2 *scale; //此处数值衔接stick 的上方宽度，需要修改
-    para.supportDownLinkUpCircleR = curConfig.supportParaBar.structure.bar.trunk.botWidth/2 *scale; // supportDownLinkUpCircleR 是实际空间位置中的 下方link的上方
-    para.supportDownLinkLen = curConfig.supportParaBar.structure.connect.bottom.length;
+    para.supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2 *scale; //此处数值衔接stick 的上方宽度，需要修改
+    para.supportDownLinkUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth/2 *scale; // supportDownLinkUpCircleR 是实际空间位置中的 下方link的上方
+    para.supportDownLinkLen = curConfig.configOld.supportParaBar.structure.connect.bottom.length;
     if(!tree->isGroundTree)
     {
         para.supportDownLinkLen = Math3DHelper::distance(tree->bottomPointVec[0]->point,tree->jointPointVec[0]->point);
     }
     //float supportDownLinkDownCircleR  = 0.5*(supportDownLinkLen*downEmbedWidthInDepth + downEmbedDistanceInPart*supportDownLinkUpCircleR)/(supportDownLinkLen+downEmbedDistanceInPart)  ;
-    para.supportDownLinkDownCircleR  = TreeSupportConfigHelper::treeSupportConfig.supportDownLinkDownWidth /2 *scale;
+    para.supportDownLinkDownCircleR  = curConfig.configNew.supportDownLinkDownWidth /2 *scale;
     para.supportDownLinkDownCircleRFromSet = para.supportDownLinkDownCircleR;
-    para.trunckUpCircleR = curConfig.supportParaBar.structure.bar.trunk.topWidth / 2 *scale;
-    para.trunckDowmCircleR = curConfig.supportParaBar.structure.bar.trunk.botWidth / 2 *scale;
-    para.treeDowmBaseCircleR = curConfig.supportParaBar.structure.connect.platform.radius;
-    para.bottomBaseSlotAngle = curConfig.supportParaBar.structure.connect.platform.slotAngle;
-    para.bottomBaseHeight = curConfig.supportParaBar.structure.connect.platform.height;
+    para.trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2 *scale;
+    para.trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2 *scale;
+    para.treeDowmBaseCircleR = curConfig.configOld.supportParaBar.structure.connect.platform.radius;
+    para.bottomBaseSlotAngle = curConfig.configOld.supportParaBar.structure.connect.platform.slotAngle;
+    para.bottomBaseHeight = curConfig.configOld.supportParaBar.structure.connect.platform.height;
     para.bottomBaseUpR = para.treeDowmBaseCircleR - std::tan(Math3DHelper::angleToRadian(para.bottomBaseSlotAngle))*para.bottomBaseHeight;
 
-    para.isUpLinkBallContact = curConfig.supportParaBar.structure.connect.top.ballContact *scale;
-    para.isDownLinkBallContact = curConfig.supportParaBar.structure.connect.bottom.ballContact *scale;
+    para.isUpLinkBallContact = curConfig.configOld.supportParaBar.structure.connect.top.ballContact *scale;
+    para.isDownLinkBallContact = curConfig.configOld.supportParaBar.structure.connect.bottom.ballContact *scale;
 
-    para.upEmbedBallDiameter = curConfig.supportParaBar.structure.connect.top.ballDiameter *scale;
-    para.downEmbedBallDiameter = curConfig.supportParaBar.structure.connect.bottom.ballDiameter *scale;
+    para.upEmbedBallDiameter = curConfig.configOld.supportParaBar.structure.connect.top.ballDiameter *scale;
+    para.downEmbedBallDiameter = curConfig.configOld.supportParaBar.structure.connect.bottom.ballDiameter *scale;
 
     if(tree->isMergeFrom && !tree->isMergeTo) //合并的支撑只需要用到上述参数，不需要考虑自适应退化的问题。
     {
@@ -140,9 +140,9 @@ bool TreeSupportDrawHelper::drawConnectBranch(std::map<int,CrossBarMy*>& idToCro
         CrossBarEntity crossBarEntity;
         CrossBarMy*& crossBar = ele.second;
         crossBarEntity.id = crossBar->id;
-        const TreeSupportConfig& configTemp = TreeSupportConfigHelper::getChildConfig(crossBar->configId);
-        float crossBarR  = configTemp.supportParaBar.structure.cross.width/2;
-        int port = configTemp.supportParaBar.structure.bar.polygonEdgeNumber;
+        const TreeSupportConfigG& configTemp = TreeSupportConfigHelper::getChildConfig(crossBar->configId);
+        float crossBarR  = configTemp.configOld.supportParaBar.structure.cross.width/2;
+        int port = configTemp.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
         drawCone(crossBarR,{crossBar->startPoint[0],crossBar->startPoint[1],crossBar->startPoint[2]}, crossBarR, {crossBar->endPoint[0],crossBar->endPoint[1],crossBar->endPoint[2]},port,crossBarEntity.triGeo);
         crossBarEntityListOut.push_back(std::move(crossBarEntity));
     }
@@ -199,7 +199,7 @@ bool TreeSupportDrawHelper::drawTreeLine(TreeMy* tree,std::vector<QVector3D>& li
 bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut)
 {
 
-    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
 
     int &port = para.port;
     float& supportStickUpCircleR = para.supportStickUpCircleR;

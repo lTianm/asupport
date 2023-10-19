@@ -32,7 +32,7 @@ void TreeSupportConfigHelper::clearConfig()
 }
 
 //不论时恢复场景，或者空场景下进行支撑生成，都需要设置当前config
-bool  TreeSupportConfigHelper::initConfig(const TreeSupportConfig &config)
+bool  TreeSupportConfigHelper::initConfig(const TreeSupportConfigG &config)
 {
 
     m_configGroup.configsContainer.configVec.push_back(config);
@@ -46,7 +46,7 @@ bool  TreeSupportConfigHelper::initConfig(const TreeSupportConfig &config)
     return true;
 
 }
-bool TreeSupportConfigHelper::updateConfig(const TreeSupportConfig &config)
+bool TreeSupportConfigHelper::updateConfig(const TreeSupportConfigG &config)
 {
     m_configGroup.configsContainer.configVec.push_back(config);
     ms_curConfigId = getID();
@@ -54,7 +54,7 @@ bool TreeSupportConfigHelper::updateConfig(const TreeSupportConfig &config)
 
     return true;
 }
-const TreeSupportConfig& TreeSupportConfigHelper::getChildConfig(int configId)
+const TreeSupportConfigG& TreeSupportConfigHelper::getChildConfig(int configId)
 {
     /*
     if(m_configGroup.idToConfigMap.find(configId) == m_configGroup.idToConfigMap.end())
@@ -77,7 +77,7 @@ int TreeSupportConfigHelper::getCurConfigId()
 {
     return ms_curConfigId;
 }
-const TreeSupportConfig& TreeSupportConfigHelper::getCurConfig()
+const TreeSupportConfigG& TreeSupportConfigHelper::getCurConfig()
 {
     /*
     if(m_configGroup.idToConfigMap.find(configId) == m_configGroup.idToConfigMap.end())

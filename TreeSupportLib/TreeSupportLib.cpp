@@ -35,15 +35,15 @@ void TreeSupportLib::setTreeSupportConfig(TreeSupportConfigMy config)
 {
     TreeSupportConfigHelper::treeSupportConfig = config;
 }
-bool TreeSupportLib::initConfig(const TreeSupportConfig &config)
+bool TreeSupportLib::initConfig(const TreeSupportConfigG &config)
 {
-    //TreeSupportConfigMy configMy;
-   // setTreeSupportConfig(configMy);
+    TreeSupportConfigMy configMy;
+    setTreeSupportConfig(configMy);
    // return TreeSupportConfigHelper::initConfig(config);
    // TreeSupportConfig configTemp;
     return TreeSupportConfigHelper::initConfig(config);
 }
-bool  TreeSupportLib::updateConfig(const TreeSupportConfig &config)
+bool  TreeSupportLib::updateConfig(const TreeSupportConfigG &config)
 {
     return TreeSupportConfigHelper::updateConfig(config);
 }
@@ -56,7 +56,7 @@ TreeSupportConfigMy TreeSupportLib::getTreeSupportConfig()
     return TreeSupportConfigHelper::treeSupportConfig;
 }
 
-
+//这个函数看着已经用不到了
 void TreeSupportLib::initTreeSupport( MyMesh& mesh) //这个接口要导出，因为模型设置和配置设置完成后会做一些初始化计算工作,setModel ，initConfig 不能有接口的先后执行顺序
 {
     collisionCheckHelpler.initCollisionCheck(mesh);
@@ -64,11 +64,12 @@ void TreeSupportLib::initTreeSupport( MyMesh& mesh) //这个接口要导出，�
     //tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
     MeshCommonArg::requestStatus(mesh);
 }
+//这个函数成了 init的功能
 bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec)
 {
     clearTreeSupport();
-    //TreeSupportConfig config;
-    //initConfig(config);
+    TreeSupportConfigG config;
+    initConfig(config);
     for(auto& model:modelVec )
     {
         if(model.meshType != MAIN_MESH)//暂时只处理主体模型
@@ -96,11 +97,12 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
         m_meshMap[model.meshType] = std::move(meshMain);
         collisionCheckHelpler.initCollisionCheck(m_meshMap[model.meshType]);
         oneTreeHelper.initTreeSupportOneTreeHelper(&collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
+        //tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
         MeshCommonArg::requestStatus(m_meshMap[model.meshType]);
 
         MyMesh& mesh = m_meshMap[model.meshType];
-        const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
-        float maxFaceDegree = curConfig.supportParaBar.criticalAngle;
+        const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+        float maxFaceDegree = curConfig.configOld.supportParaBar.criticalAngle;
         float maxSupportFaceDegree = std::cos( Math3DHelper::angleToRadian(maxFaceDegree) );
         start_timer();
         std::set<OpenMesh::FaceHandle> supportFaceS;
@@ -268,12 +270,12 @@ void TreeSupportLib::cleanTreeSupport()
 
 bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
 {
-    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     int checkCollPort = TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort; //此处会引起自由女生支撑缺少，在第一层位置处，后续需要鼠标点击支撑得到支撑ID 打印输出的功能。
-    float supportUpLinkDownCircleR  = curConfig.supportParaBar.structure.bar.brunch.topWidth/2;
-    float supportStickDownCircleR = curConfig.supportParaBar.structure.bar.brunch.botWidth/2;
-    float antiCollision = curConfig.supportParaBar.noSupportOffset;
-    int maxBranchNum = TreeSupportConfigHelper::treeSupportConfig._maxBranchNum;
+    float supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2;
+    float supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2;
+    float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
+    int maxBranchNum = curConfig.configNew._maxBranchNum;
     float mergeTreeSearchAroundR = TreeSupportConfigHelper::treeSupportConfig._mergeTreeSearchAroundR;
 
     /*
@@ -426,8 +428,8 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
                 mergePos = treeCenter->stickNode->point;
             }
 
-            float supportUpLinkDownCircleR  = curConfig.supportParaBar.structure.bar.brunch.topWidth/2;
-            float supportStickDownCircleR = curConfig.supportParaBar.structure.bar.brunch.botWidth/2;
+            float supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2;
+            float supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2;
             float scale = treeCur->isAdaptivePara ? treeCur->upLinkScale : 1.f;
             bool isColl = collisionCheckHelpler.checkConeCollision(upLinkDownP, supportUpLinkDownCircleR*scale,mergePos,supportStickDownCircleR*scale,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
             if(isColl)
@@ -632,12 +634,12 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
 
 bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
 {
-    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     int checkCollPort = TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort; //此处会引起自由女生支撑缺少，在第一层位置处，后续需要鼠标点击支撑得到支撑ID 打印输出的功能。
-    float supportUpLinkDownCircleR  = curConfig.supportParaBar.structure.bar.brunch.topWidth/2;
-    float supportStickDownCircleR = curConfig.supportParaBar.structure.bar.brunch.botWidth/2;
-    float antiCollision = curConfig.supportParaBar.noSupportOffset;
-    int maxBranchNum = TreeSupportConfigHelper::treeSupportConfig._maxBranchNum;
+    float supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2;
+    float supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2;
+    float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
+    int maxBranchNum = curConfig.configNew._maxBranchNum;
     float mergeTreeSearchAroundR = TreeSupportConfigHelper::treeSupportConfig._mergeTreeSearchAroundR;
 
     /*
@@ -799,8 +801,8 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
                 mergePos = treeCenter->stickNode->point;
             }
 
-            float supportUpLinkDownCircleR  = curConfig.supportParaBar.structure.bar.brunch.topWidth/2;
-            float supportStickDownCircleR = curConfig.supportParaBar.structure.bar.brunch.botWidth/2;
+            float supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2;
+            float supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2;
             float scale = treeCur->isAdaptivePara ? treeCur->upLinkScale : 1.f;
             bool isColl = collisionCheckHelpler.checkConeCollision(upLinkDownP, supportUpLinkDownCircleR*scale,mergePos,supportStickDownCircleR*scale,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
             if(isColl)
@@ -1205,13 +1207,13 @@ bool TreeSupportLib::mergeTree_old(std::vector<TreeMy*>& treeVec)
 
 bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
 {
-    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     int checkCollPort = TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort;
-    float startHeight  = curConfig.supportParaBar.structure.cross.startHeight;
-    float angle  = curConfig.supportParaBar.structure.cross.angle;
-    float interval  = curConfig.supportParaBar.structure.cross.interval;
-    float crossBarR  = curConfig.supportParaBar.structure.cross.width/2;
-    float antiCollision = curConfig.supportParaBar.noSupportOffset;
+    float startHeight  = curConfig.configOld.supportParaBar.structure.cross.startHeight;
+    float angle  = curConfig.configOld.supportParaBar.structure.cross.angle;
+    float interval  = curConfig.configOld.supportParaBar.structure.cross.interval;
+    float crossBarR  = curConfig.configOld.supportParaBar.structure.cross.width/2;
+    float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
 
     std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVec;
     KdTree kdtree;
@@ -1621,7 +1623,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
 
 
-    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     TreeSupportConfig::SupportParaBase baseConfig;
     baseConfig.holeRadius = 2;
     baseConfig.holeInterval = 5;
@@ -1981,9 +1983,9 @@ bool TreeSupportLib::adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
 {
     if(tree->isGroundTree)
         return false;
-    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float antiCollision = curConfig.supportParaBar.noSupportOffset;
-    int port = curConfig.supportParaBar.structure.bar.polygonEdgeNumber;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
+    int port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
 
     OpenMesh::Vec3d trunckUpPoint = tree->stickNode->point;
     OpenMesh::Vec3d  trunckDowmCenter{trunckUpPoint[0],trunckUpPoint[1],tree->jointPointVec[0]->point[2]};

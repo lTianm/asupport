@@ -95,7 +95,7 @@ int main(int argc, char* argv[])
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ArmoredDragon_modify.stl";
 
 
-    std:string templateSourcePath = "D:\\models\\supportModelData\\guanyu.stl";
+    std:string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu.stl";
 
     //以下提供给测试
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\Phoenix.stl";  //躺龙
@@ -117,15 +117,6 @@ int main(int argc, char* argv[])
 
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\bishop5.stl";
       // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\01-kg-f-greatsword-3-helmed-repaired-1.stl"; //崩溃了,已经解决
-
-
-
-
-
-
-
-
-
 
 
 
@@ -173,7 +164,7 @@ int main(int argc, char* argv[])
 
 
       std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
-      TreeSupportConfig config;
+      TreeSupportConfigG config;
       lib->initConfig(config);
 
       std::vector<float> vertVec;

@@ -22,6 +22,8 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
 {
 
 
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+
     start_timer();
     seperatorFaces(mesh,m_supportFaceSMap[type],supportFaceVV); //得到各个需要支撑的面片区域
     end_timer("searchSupportArea seperatorFaces time==");
@@ -124,7 +126,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
         while(oneLineItr != (*oneClusterItr).end())
         {
             double lineLen = MeshCommonArg::calLineLen(mesh,*oneLineItr);
-            if( lineLen < TreeSupportConfigHelper::treeSupportConfig._minLineLength)
+            if( lineLen < curConfig.configNew._minLineLength)
             {
                 oneLineItr = oneClusterItr->erase(oneLineItr); //暂时不过滤，测试用
             }
@@ -199,6 +201,8 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
 
 bool TreeSupportSearchTip::seperatorFaces(MyMesh& mesh,std::set<OpenMesh::FaceHandle> allFaceSet,std::set<std::vector<OpenMesh::FaceHandle>>& faceAreaSet)
 {
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+
     //分类 allFaceSet
     int groupNumInit  = GROUP_NUM_INIT;
     int groupNum = groupNumInit;
@@ -247,7 +251,7 @@ bool TreeSupportSearchTip::seperatorFaces(MyMesh& mesh,std::set<OpenMesh::FaceHa
         {
             sumArea += mesh.calc_face_area(faceTemp);
         }
-        if(sumArea > TreeSupportConfigHelper::treeSupportConfig._supportFacesMinArea)
+        if(sumArea > curConfig.configNew._supportFacesMinArea)
             faceAreaSet.insert(oneAreaFaceVec);
     }
 //#pragma omp parallel for
@@ -1309,9 +1313,9 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
     end_timer("calSpaceRelation time");
 
     //std::vector<SupportTip> supportTipV;
-    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float lowestAnchorDistance = curConfig.supportParaBar.lowestAnchorDistance;
-    float anchorDistance = curConfig.supportParaBar.anchorDistance;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
+    float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
     float lowestFaceAnchorDistance = TreeSupportConfigHelper::treeSupportConfig.lowestFaceAnchorDistance;
     SupportTipComparatorWithRelation::updateSpaceRelation(spaceRelation);
     SupportTipComparatorWithRelation::updateDistance(lowestAnchorDistance);
@@ -1679,9 +1683,9 @@ bool TreeSupportSearchTip::samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle
 
 bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexHandle centerVert,std::set<OpenMesh::FaceHandle>& faceInBallVecOut,std::vector<SupportTip>& vertAroundTip)
 {
-    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float reinforceBallR = curConfig.supportParaBar.reinforceHeight;
-    float lowestAnchorDistance = curConfig.supportParaBar.lowestAnchorDistance;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
+    float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
     //std::set<OpenMesh::FaceHandle> faceInBallVecOut;
     OpenMesh::Vec3d centerVertP = mesh.point(centerVert);
     MeshCommonArg::getBallRegionFacesByVertHandle(mesh,centerVert,reinforceBallR, faceInBallVecOut); //有一种情况，球体半径范围内内环朝下，中环朝上，外环再朝下，这样外环也会被搜索出来加支撑，这种情况认为是合理的。
@@ -1717,9 +1721,9 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
 bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV)
 {
 
-    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float supportAreaBoundaryOffsetDis = curConfig.supportParaBar.borderOffset;
-    float anchorDistance = curConfig.supportParaBar.anchorDistance;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float supportAreaBoundaryOffsetDis = curConfig.configOld.supportParaBar.borderOffset;
+    float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
     //最外层轮廓线内缩 距离 A,进行过滤，再将内缩后的线外扩 A/2 ,外扩后的轮廓线上进行插值，这样可以保证边缘轮廓点与内部轮廓点保持一定间距，不会偶尔有些点靠太近
     constexpr float kScale = 1e4f;
     //  for_each(supportFaceVV.begin(),supportFaceVV.end(),[&]( const std::vector<OpenMesh::FaceHandle>& supportArea){ //每次处理一个悬垂面联通区域
@@ -1832,9 +1836,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
 bool TreeSupportSearchTip::samplingSupportFaceAreasTips(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV)
 {
 
-    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float supportAreaBoundaryOffsetDis = curConfig.supportParaBar.borderOffset;
-    float anchorDistance = curConfig.supportParaBar.anchorDistance;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float supportAreaBoundaryOffsetDis = curConfig.configOld.supportParaBar.borderOffset;
+    float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
     //最外层轮廓线内缩 距离 A,进行过滤，再将内缩后的线外扩 A/2 ,外扩后的轮廓线上进行插值，这样可以保证边缘轮廓点与内部轮廓点保持一定间距，不会偶尔有些点靠太近
     constexpr float kScale = 1e4f;
     std::vector<SupportTip> oneAreaTip;
@@ -1931,9 +1935,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTips(MyMesh& mesh, std::set<s
 //一簇最低线的周围采样，多簇需要多次循环调用
 bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,std::set<std::vector<OpenMesh::HalfedgeHandle>>& supportEdgeVV,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>& lineRangeFaceVOut,std::vector<SupportTip>& lowestLinesAroundTip)
 {
-    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float reinforceBallR = curConfig.supportParaBar.reinforceHeight;
-    float lowestAnchorDistance = curConfig.supportParaBar.lowestAnchorDistance;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
+    float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
 
     //std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> lineRangeFaceVOut;
     for(auto& line:supportEdgeVV)
@@ -1994,7 +1998,7 @@ bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,std::set<std::vec
 
 bool TreeSupportSearchTip::samplingLowestFaceTips(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportLowestFaceV,std::vector<SupportTip>& lowestOneFaceAreaTip)
 {
-    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float lowestAnchorDistance = TreeSupportConfigHelper::treeSupportConfig.lowestFaceAnchorDistance;
     std::vector<SupportTip> faceSamplingPointV;
     samplingFaceTips(mesh, supportLowestFaceV,faceSamplingPointV);

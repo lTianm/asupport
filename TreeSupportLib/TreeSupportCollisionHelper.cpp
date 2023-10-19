@@ -17,8 +17,8 @@ float TreeSupportCollisionHelper::getAntiCollisionR(OpenMesh::Vec3d centerp1, fl
 }
 bool TreeSupportCollisionHelper::checkConeCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel)
 {
-    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float criticalAngle = curConfig.supportParaBar.criticalAngle;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float criticalAngle = curConfig.configOld.supportParaBar.criticalAngle;
     float linkSearchAngle = TreeSupportConfigHelper::treeSupportConfig._linkSearchAngle;
     float increaseR = getAntiCollisionR(centerp1, r1, centerp2, r2, antiCollision);
     if(std::isnan(increaseR))
@@ -157,8 +157,8 @@ bool TreeSupportCollisionHelper::checkSegmentCollision(std::pair<OpenMesh::Vec3d
 bool TreeSupportCollisionHelper::checkSegmentCollision(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float r, bool& isSomeSegInModel)
 {
 
-    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float criticalAngle = curConfig.supportParaBar.criticalAngle;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float criticalAngle = curConfig.configOld.supportParaBar.criticalAngle;
     float linkSearchAngle = TreeSupportConfigHelper::treeSupportConfig._linkSearchAngle;
     float coneCollErrorScal = TreeSupportConfigHelper::treeSupportConfig._coneCollErrorScal;
     float firstInsectError  = 1.f*coneCollErrorScal;
@@ -326,8 +326,8 @@ bool TreeSupportCollisionHelper::checkRayCollision(OpenMesh::Vec3d originalPoint
 
 bool TreeSupportCollisionHelper::checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float r,OpenMesh::Vec3d& intersect_pt)
 {
-    const TreeSupportConfig& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float criticalAngle = curConfig.supportParaBar.criticalAngle;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float criticalAngle = curConfig.configOld.supportParaBar.criticalAngle;
     float linkSearchAngle = TreeSupportConfigHelper::treeSupportConfig._linkSearchAngle;
     float coneCollErrorScal = TreeSupportConfigHelper::treeSupportConfig._coneCollErrorScal;
     float firstInsectError  = 1.f*coneCollErrorScal;

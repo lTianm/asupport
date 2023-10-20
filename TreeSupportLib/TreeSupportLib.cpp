@@ -68,8 +68,8 @@ void TreeSupportLib::initTreeSupport( MyMesh& mesh) //这个接口要导出，�
 bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec)
 {
     clearTreeSupport();
-    TreeSupportConfigG config;
-    initConfig(config);
+//    TreeSupportConfigG config;
+//    initConfig(config);
     for(auto& model:modelVec )
     {
         if(model.meshType != MAIN_MESH)//暂时只处理主体模型
@@ -1624,36 +1624,23 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
 
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
-    TreeSupportConfig::SupportParaBase baseConfig;
-    baseConfig.holeRadius = 2;
-    baseConfig.holeInterval = 5;
-    baseConfig.holeEdgeNum = 12;
-    baseConfig.type = TreeSupportConfig::RECTANGLE;
-    baseConfig.offset = 0.10;
-    baseConfig.enableHoles = true;
-    baseConfig.height = 2;
-    baseConfig.slotAngle = 60;
-    ACSlicer::SupportBase supportBase(baseConfig, &collisionCheckHelpler);
-    //supportBase.setBaseConfig(baseConfig); //(curConfig.supportParaBase);
-    //GeomTriangles baseTriangles;
-    vector<QVector3D> bottomPoints;
-    for(auto& tree:treeConnectVec)
-    {
-        OpenMesh::Vec3d bot;
-        if(tree->isGroundTree)
+    if(curConfig.configOld.supportParaBase.enabled){
+        ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &collisionCheckHelpler);
+        vector<QVector3D> bottomPoints;
+        for(auto& tree:treeConnectVec)
         {
-            bot = tree->bottomPointVec[0]->point;
-            bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
+            OpenMesh::Vec3d bot;
+            if(tree->isGroundTree)
+            {
+                bot = tree->bottomPointVec[0]->point;
+                bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
+            }
         }
+
+        supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
     }
 
-    //const std::string file = "C:\\Users\\baohongxin\\Documents\\support\\input\\real.txt";
-    //writeToFile(file,bottomPoints);
-
-    supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
-
-    end_timer("generateSupportBase  time ===");
-    drawHelper.writeSupportBase(baseTriGeo,"E:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity.obj");
+//    drawHelper.writeSupportBase(baseTriGeo,"E:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity.obj");
 
 
 

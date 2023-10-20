@@ -171,14 +171,17 @@ void TreeSupportLib::clearTreeSupport()
 {
     for(auto& ele:m_idToNodeMap)
     {
+        if(ele.second != NULL)
         delete ele.second;
     }
     for(auto& ele:m_idToTreeMap)
     {
+       if(ele.second != NULL)
         delete ele.second;
     }
     for(auto& ele:m_idToCrossBarMap)
     {
+       if(ele.second != NULL)
         delete ele.second;
     }
 
@@ -1214,6 +1217,7 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
     float interval  = curConfig.configOld.supportParaBar.structure.cross.interval;
     float crossBarR  = curConfig.configOld.supportParaBar.structure.cross.width/2;
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
+    float _connectTreeSearchR = TreeSupportConfigHelper::treeSupportConfig._connectTreeSearchR;
 
     std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVec;
     KdTree kdtree;
@@ -1247,7 +1251,7 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
             centerP[0] = pointCloud.pts[seedIndex].x;
             centerP[1] = pointCloud.pts[seedIndex].y;
             centerP[2] = pointCloud.pts[seedIndex].z;
-            float rSq = 16*16;
+            float rSq = _connectTreeSearchR*_connectTreeSearchR; //这个值不该写死
             kdtree.radiusSearch(centerP,rSq,indexDistances);
             int centerTreeIndex = seedIndex;
             OpenMesh::Vec3d centerTrunckUpP = treeVec[centerTreeIndex]->stickNode->point;
@@ -1271,7 +1275,7 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
                 OpenMesh::Vec3d searchTrunckUpP = treeVec[searchIndex]->stickNode->point;
                 OpenMesh::Vec3d searchTrunckDowmP = treeVec[searchIndex]->jointPointVec[0]->point;
                 if( (searchTrunckUpP[2] < centerTrunckDowmP[2] )||(searchTrunckDowmP[2] > centerTrunckUpP[2] ))
-                {
+                { //位置低处 的trunck,和高处的trunck没法进行连接
                     cnt++;
                     continue;
                 }
@@ -1279,7 +1283,7 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
                 float downPosZ = std::max(centerTrunckDowmP[2],searchTrunckDowmP[2]);
                 float crossBarHeight = std::tan(Math3DHelper::angleToRadian(angle))*std::sqrt(indexDistances[k].second);
                 if((upPosZ - downPosZ) < (crossBarHeight+startHeight) )
-                {
+                {//能进行连接的区间发现一层 crossbar都没法添加
                     cnt++;
                     continue;
                 }
@@ -1287,7 +1291,7 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
                 std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVecTemp;
                 float curZ = downPosZ + startHeight;
                 while(true)
-                {
+                {//生成交叉crossbar
                     OpenMesh::Vec3d crossStartP1 ={centerTrunckDowmP[0],centerTrunckDowmP[1],curZ};
                     OpenMesh::Vec3d crossEndP1 ={searchTrunckUpP[0],searchTrunckUpP[1],curZ+crossBarHeight};
                     crossLineVec.emplace_back(crossStartP1,crossEndP1);
@@ -1300,7 +1304,7 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
 
                 }
                 for(auto& line:crossLineVec)
-                {
+                {//没有触碰模型的crossbar加入保存
                     bool isColl = collisionCheckHelpler.checkConeCollision(line.first, crossBarR,line.second,crossBarR,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
                     if(!isColl)
                     {
@@ -1308,12 +1312,12 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
                     }
                 }
                 if(crossBarDataVecTemp.size()>0)
-                {
+                {//准备连接下一个树的位置，不断扩散进行connnet
                     std::copy(crossBarDataVecTemp.begin(),crossBarDataVecTemp.end(), std::back_inserter(crossBarDataVec) );
                     beConnectedFlagVec[searchIndex] = true;
                     seedIndex = searchIndex;
                     isLoopGoOn = true;
-                    connectNumVec[searchIndex]++;
+                    connectNumVec[searchIndex]++; //某根支撑trunck 进行connnect 的次数
                     connectNumVec[centerTreeIndex]++;
                     break;
 
@@ -1330,14 +1334,14 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
     }
     for(int i=0;i<connectNumVec.size();i++)
     {
-        if(false && connectNumVec[i]==0)
+        if( connectNumVec[i]==0) //被独立出来的单根支撑需要再次去补充连接
         {
             std::vector<std::pair<uint32_t, Scalar>> indexDistances;
             Vector centerP;
             centerP[0] = pointCloud.pts[i].x;
             centerP[1] = pointCloud.pts[i].y;
             centerP[2] = pointCloud.pts[i].z;
-            float rSq = 16*16;
+            float rSq = _connectTreeSearchR*_connectTreeSearchR;
             kdtree.radiusSearch(centerP,rSq,indexDistances);
             int centerTreeIndex = i;
             OpenMesh::Vec3d centerTrunckUpP = treeVec[centerTreeIndex]->stickNode->point;
@@ -1490,6 +1494,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
             int res = oneTreeHelper.createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
             if(res == CREATETREE_SUC)
             {
+                tree->isValid = true;
                 tree->supportTip = supportTip;
                 tree->isAdaptivePara = isAdaptivePara;
                 tree->wholeScale = scale;
@@ -1536,6 +1541,8 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
                             }
                             else
                             {
+                                tree->isValid = false;
+
                                 drawHelper.drawTree(tree,para,supportTreeTri);
                                 drawHelper.drawTreeLine(tree, treeLinePoint);
                                 treeEntityListFilter.push_back(std::move(supportTreeTri));
@@ -1543,6 +1550,8 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
                         }
                         else
                         {
+                            tree->isValid = false;
+
                             drawHelper.drawTree(tree,para,supportTreeTri);
                             drawHelper.drawTreeLine(tree, treeLinePoint);
                             treeEntityListFilter.push_back(std::move(supportTreeTri));
@@ -2034,10 +2043,139 @@ bool TreeSupportLib::adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
     }
     return false;
 }
-
-
-bool TreeSupportLib::addTreeByHandle(QVector3D point, int faceIndex, GeomTrianglesType meshType, AnycubicSupport::TreeEntity& supportTreeTriOut)
+//先不做出预览效果，预览效果对速度要求太快，可以点点击生成，不合适再调整或者删除，预览效果需要用到临时存储
+bool TreeSupportLib::oneTreeConnectByHandle(TreeMy* oneTree,std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>>& crossBarDataVec)
 {
+    std::vector<TreeMy*> treeVec;
+    std::map<int,int> connectNumMap;
+    for(auto& ele:m_idToTreeMap)
+    {
+        connectNumMap[ele.second->treeId] = 0;
+    }
+    for(auto& ele:m_idToTreeMap) //耽误速度，可以预先准备这个数据
+    {
+        if(ele.second->isValid && ele.second->treeId != oneTree->treeId) //oneTree创建时已经加入到了 idToTreeMap 中
+        {
+            if(ele.second->isMergeFrom && !ele.second->isMergeTo)
+            {
+               connectNumMap[ele.second->treeId]++;
+            }
+            if(!ele.second->isMergeFrom && ele.second->isMergeTo)
+            {
+               treeVec.push_back(ele.second);
+            }
+            else if(!ele.second->isMergeFrom && ele.second->isMergeTo)
+            {
+               connectNumMap[ele.second->treeId]++;
+               treeVec.push_back(ele.second);
+            }
+        }
+    }
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    int checkCollPort = TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort;
+    float startHeight  = curConfig.configOld.supportParaBar.structure.cross.startHeight;
+    float angle  = curConfig.configOld.supportParaBar.structure.cross.angle;
+    float interval  = curConfig.configOld.supportParaBar.structure.cross.interval;
+    float crossBarR  = curConfig.configOld.supportParaBar.structure.cross.width/2;
+    float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
+    float _connectTreeSearchR = TreeSupportConfigHelper::treeSupportConfig._connectTreeSearchR;
+
+    //std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVec;
+    KdTree kdtree;
+    KdTree::PointCloud pointCloud;
+    for(int i=0;i<treeVec.size();i++) //需要动态新增节点，更新 KD 树
+    {
+        KdTree::Point kdp ;
+        kdp.x = treeVec[i]->stickNode->point[0];
+        kdp.y = treeVec[i]->stickNode->point[1];
+        kdp.z = 0;
+        pointCloud.pts.push_back(kdp);
+    }
+    KdTree::PointCloud pointCloudCopy = pointCloud; //可以对 pointCloudCopy做随机处理
+    std::vector<bool> beConnectedFlagVec;
+    beConnectedFlagVec.resize(pointCloud.pts.size(),false);
+    kdtree.buildIndex(pointCloud);
+
+    {
+        std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+        Vector centerP;
+        centerP[0] = oneTree->stickNode->point[0];
+        centerP[1] = oneTree->stickNode->point[1];
+        centerP[2] = 0;
+        float rSq = _connectTreeSearchR*_connectTreeSearchR;
+        kdtree.radiusSearch(centerP,rSq,indexDistances);
+        OpenMesh::Vec3d centerTrunckUpP = oneTree->stickNode->point;
+        OpenMesh::Vec3d centerTrunckDowmP = oneTree->jointPointVec[0]->point;
+        int cnt = 0;
+        for(int k=0;k<indexDistances.size();k++)
+        {
+            int searchIndex = (int)indexDistances[k].first;
+            int connectCnt = connectNumMap[ treeVec[searchIndex]->treeId];
+            if( connectCnt >=3) //一根支撑不超过 4次连接
+            {
+               cnt++;
+               continue;
+            }
+            OpenMesh::Vec3d searchTrunckUpP = treeVec[searchIndex]->stickNode->point;
+            OpenMesh::Vec3d searchTrunckDowmP = treeVec[searchIndex]->jointPointVec[0]->point;
+            if( (searchTrunckUpP[2] < centerTrunckDowmP[2] )||(searchTrunckDowmP[2] > centerTrunckUpP[2] ))
+            {
+               cnt++;
+               continue;
+            }
+            float upPosZ = std::min(centerTrunckUpP[2],searchTrunckUpP[2]);
+            float downPosZ = std::max(centerTrunckDowmP[2],searchTrunckDowmP[2]);
+            float crossBarHeight = std::tan(Math3DHelper::angleToRadian(angle))*std::sqrt(indexDistances[k].second);
+            if((upPosZ - downPosZ) < (crossBarHeight+startHeight) )
+            {
+               cnt++;
+               continue;
+            }
+            std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;
+            //std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVecTemp;
+            float curZ = downPosZ + startHeight;
+            while(true)
+            {
+               OpenMesh::Vec3d crossStartP1 ={centerTrunckDowmP[0],centerTrunckDowmP[1],curZ};
+               OpenMesh::Vec3d crossEndP1 ={searchTrunckUpP[0],searchTrunckUpP[1],curZ+crossBarHeight};
+               crossLineVec.emplace_back(crossStartP1,crossEndP1);
+               OpenMesh::Vec3d crossStartP2 ={centerTrunckDowmP[0],centerTrunckDowmP[1],curZ+crossBarHeight};
+               OpenMesh::Vec3d crossEndP2 ={searchTrunckUpP[0],searchTrunckUpP[1],curZ};
+               crossLineVec.emplace_back(crossStartP2,crossEndP2);
+               curZ += crossBarHeight + interval;
+               if( (curZ+crossBarHeight) > upPosZ)
+                   break;
+            }
+            for(auto& line:crossLineVec)
+            {
+               bool isColl = collisionCheckHelpler.checkConeCollision(line.first, crossBarR,line.second,crossBarR,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
+               if(!isColl)
+               {
+                   crossBarDataVec.emplace_back(oneTree->treeId,line.first,treeVec[searchIndex]->treeId,line.second);
+               }
+            }
+
+            //if(crossBarDataVecTemp.size()>0)
+            {
+              // std::copy(crossBarDataVecTemp.begin(),crossBarDataVecTemp.end(), std::back_inserter(crossBarDataVec) );
+               //connectNumVec[searchIndex]++;
+               //connectNumVec[centerTreeIndex]++;
+               break;
+            }
+        }
+    }
+
+
+
+
+    return true;
+}
+bool TreeSupportLib::addTreeByHandle(QVector3D point, int faceIndex, GeomTrianglesType meshType, AnycubicSupport::OneTreeCreateHandleEntity& oneTreeCreateHandleEntityOut)
+{
+
+    TreeEntity& supportTreeTriOut = oneTreeCreateHandleEntityOut.treeEntity;
+    CrossBarEntityList& crossBarEntityList = oneTreeCreateHandleEntityOut.crossBarEntityList;
+
 
     if(m_triIndexToFaceIDMapS.find(meshType) == m_triIndexToFaceIDMapS.end())
     {
@@ -2067,9 +2205,6 @@ bool TreeSupportLib::addTreeByHandle(QVector3D point, int faceIndex, GeomTriangl
         return false;
     }
 
-
-
-
     SupportTip tip;
     tip.point = OpenMesh::Vec3d{point[0],point[1],point[2]};
     tip.normnal = fn;
@@ -2078,8 +2213,11 @@ bool TreeSupportLib::addTreeByHandle(QVector3D point, int faceIndex, GeomTriangl
     float scale;
     float upLinkScale;
     int res = oneTreeHelper.createOneTree(mesh,tip,tree,isAdaptivePara,scale,upLinkScale);
+    bool creatTreeSuc = false;
     if(res == CREATETREE_SUC)
     {
+        tree->isValid = true;
+
         DrawTreePara para;
         drawHelper.calDrawtreePara(tree,isAdaptivePara,scale,para);
         int filterType = -1;
@@ -2091,6 +2229,7 @@ bool TreeSupportLib::addTreeByHandle(QVector3D point, int faceIndex, GeomTriangl
             treeEntityList.push_back(supportTreeTriOut);
             drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\addTreeByHandle.obj");
                 //createOneTree(mesh,tip,tree);
+            creatTreeSuc = true;
         }
         else
         {
@@ -2103,14 +2242,38 @@ bool TreeSupportLib::addTreeByHandle(QVector3D point, int faceIndex, GeomTriangl
                 TreeEntityList treeEntityList;
                 treeEntityList.push_back(supportTreeTriOut);
                 drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\addTreeByHandle.obj");
+                creatTreeSuc = true;
+            }
+            else
+            {
+                tree->isValid = false;
+
             }
         }
     }
+    if(creatTreeSuc)
+    {
+        //生成连接 crossbar
+        std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVec;
+        oneTreeConnectByHandle(tree, crossBarDataVec);
+        std::map<int,CrossBarMy*> idToCrossBarMapTemp;
+        for(auto& ele:crossBarDataVec)
+        {
+            CrossBarMy* crossBar = new CrossBarMy();
+            crossBar->configId = TreeSupportConfigHelper::getCurConfigId();
+            crossBar->id = TreeSupportConfigHelper::getNodeAndTreeID();
+            crossBar->startTreeId = std::get<0>(ele);
+            crossBar->startPoint = {(float)std::get<1>(ele)[0],(float)std::get<1>(ele)[1],(float)std::get<1>(ele)[2]};
+            crossBar->endTreeId = std::get<2>(ele);
+            crossBar->endPoint = {(float)std::get<3>(ele)[0],(float)std::get<3>(ele)[1],(float)std::get<3>(ele)[2]};
+            crossBar->isValid = true;
+            m_idToCrossBarMap[crossBar->id] = crossBar;
+            idToCrossBarMapTemp[crossBar->id] = crossBar;
 
-
-
-
-
+        }
+        drawHelper.drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList);
+        //drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
+    }
     return true;
 }
 
@@ -2127,17 +2290,105 @@ bool TreeSupportLib::moveTreeSphereNodeByHandle(int treeId,int SphereNodeId, QVe
 {
     return true;
 }
-//合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树
-bool TreeSupportLib::delTreeByHandle(int coneNodeId)
+bool TreeSupportLib::deleteOneTree(TreeMy* tree)
 {
+    std::vector<NodeMy*> nodeVec;
+
+    std::set<NodeMy*> drawNodeSet;
+    drawNodeSet.insert(tree->stickNode);
+    nodeVec.push_back(tree->stickNode);
+    while(drawNodeSet.size()>0) //树的 trunck的up顶点以上的绘制，所有树都会绘制这个区域，但 这个顶点以下区域只会对单根支撑或者 合并后的中央支撑绘制
+    {
+        const auto& itr = drawNodeSet.begin();
+        NodeMy* curNode = *itr;
+        drawNodeSet.erase(itr);
+        if(curNode->attr != LEAF_NODE )
+        {
+            for(auto& childNode : curNode->childNodeList)
+            {
+                drawNodeSet.insert(childNode);
+                nodeVec.push_back(childNode);
+
+            }
+        }
+    }
+    for(auto& nodePtr:tree->jointPointVec)
+    {
+        m_idToNodeMap[nodePtr->nodeId] = NULL;
+        delete nodePtr;
+    }
+    for(auto& nodePtr:tree->bottomPointVec)
+    {
+        m_idToNodeMap[nodePtr->nodeId] = NULL;
+        delete nodePtr;
+    }
+    for(auto& nodePtr:nodeVec)
+    {
+        m_idToNodeMap[nodePtr->nodeId] = NULL;
+        delete nodePtr;
+    }
+    m_idToTreeMap[tree->treeId] = NULL;
+    delete tree;
     return true;
 }
+//合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树
+bool TreeSupportLib::delTreeByHandle(int coneNodeId,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec)
+{
+    NodeMy* node =  m_idToNodeMap[coneNodeId];
+    int treeId = node->treeId;
+    TreeMy* tree = m_idToTreeMap[treeId];
+    bool isDeleteMergeTree = false;
+    if(!tree->isMergeFrom&& tree->isMergeTo )//归并树，，如果是树的分叉则传入的
+    {
+        if(node->attr == TRUNCK_UP_NODE || node->attr == TRUNCK_DOWN_NODE ) //node是 trunck 部分
+        {
+            isDeleteMergeTree = true;
+        }
+        else if(node->attr == STICK_NODE || node->attr == LINK_NODE)
+        {
+            return false; //删除的是中央树的 stick，这样会带来很复杂的数据结构的变更，此处暂略不处理
+        }
+    }
+    //删除crossbar
+    if(isDeleteMergeTree || (!tree->isMergeFrom&& !tree->isMergeTo))
+    {
+        //std::vector<CrossBarMy*> needDeleCrossBarVec;
+        for(auto& ele: m_idToCrossBarMap)
+        {
+            if(ele.second->startTreeId==tree->treeId || ele.second->endTreeId==tree->treeId)
+            {
+                deleteCrossbarVec.push_back(ele.second->id);
+                //needDeleCrossBarVec.push_back(ele.second);
+                delete ele.second;
+                ele.second = NULL;
+            }
+        }
+
+    }
+
+    if(isDeleteMergeTree)
+    {
+        for(auto& treeEle:m_idToTreeMap)//删除周围归并树
+        {
+            if(treeEle.second->mergeToTreeId == treeId )
+            {
+                deleteTreeVec.push_back(treeEle.second->treeId);
+                deleteOneTree(treeEle.second);
+            }
+        }
+        deleteTreeVec.push_back(tree->treeId);
+        deleteOneTree(tree); //中央树删除
+    }
+    else
+    {
+        deleteTreeVec.push_back(tree->treeId);
+        deleteOneTree(tree);
+
+    }
 
 
-
-
-
-
+    return true;
+}
 
 
 

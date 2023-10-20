@@ -151,7 +151,7 @@ enum TextureIndex{
         bool isAdaptivePara;
         float wholeScale;  //每个部位在做tree生成过程中自适应产生的各个比例值累乘得到的结果
         float upLinkScale; //uplink在做生成时产生的收缩比例，这个比例值会用于tree的合并后的绘制中。
-        std::vector<NodeMy*> leafNodeVec;
+        std::vector<NodeMy*> leafNodeVec; // leafNodeVec中目前实际存储的就一个节点，且该节点可以在 stickNode 的不断深入遍历中获得
         bool isHasStick;
         bool isMergeFrom;
         bool isMergeTo;

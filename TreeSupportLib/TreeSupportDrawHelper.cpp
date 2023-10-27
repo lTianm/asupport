@@ -702,3 +702,30 @@ bool TreeSupportDrawHelper::writeSupportBase(GeomTriangles& geoTriList,std::stri
     return true;
 }
 
+bool TreeSupportDrawHelper::drawAllTree(std::map<int,TreeMy*>& idToTreeMap,TreeEntityList& treeEntityList)
+{
+    std::vector<TreeMy*> treeVec;
+    for(auto& ele: idToTreeMap)
+    {
+        if(ele.second !=NULL && ele.second->isValid)
+        {
+            treeVec.push_back(ele.second);
+        }
+    }
+    for(auto& tree:treeVec)
+    {
+        TreeEntity supportTreeTri;
+        bool isAdaptivePara = false;
+        float scale = 1.f;
+        float upLinkScale = 1.f;
+        DrawTreePara para;
+
+        calDrawtreePara(tree,tree->isAdaptivePara,tree->wholeScale,para);
+        drawTree(tree,para,supportTreeTri);
+        treeEntityList.push_back(std::move(supportTreeTri));
+    }
+   // writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
+
+    return true;
+}
+

@@ -24,6 +24,7 @@ public:
     bool drawCone( float downR,OpenMesh::Vec3d downCenter,float upR,OpenMesh::Vec3d upCenter,int port,GeomTriangles& cone);
     bool drawTreeLine(TreeMy* tree,std::vector<QVector3D>& linePoint);
     bool drawSphere(OpenMesh::Vec3d center, float radius,GeomTriangles& sphere);
+    bool drawAllTree(std::map<int,TreeMy*>& m_idToTreeMap,TreeEntityList& treeEntityList);
 
 };
 

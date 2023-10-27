@@ -568,9 +568,11 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
                 treeCur->stickNode->point = mergePos;
                 if(treeIndex != nearestTreeIndex)
                 {
-                    treeCur->jointPointVec[0] = treeCenter->jointPointVec[0];
-                    treeCur->bottomPointVec.clear();
-                    treeCur->bottomPointVec.push_back(treeCenter->bottomPointVec[0]);
+                    //treeCur->jointPointVec[0] = treeCenter->jointPointVec[0];
+                    treeCur->jointPointVec[0]->point = treeCenter->jointPointVec[0]->point;
+                    //treeCur->bottomPointVec.clear();
+                    //treeCur->bottomPointVec.push_back(treeCenter->bottomPointVec[0]);
+                    treeCur->bottomPointVec[0]->point = treeCenter->bottomPointVec[0]->point;
                     treeCur->isGroundTree = treeCenter->isGroundTree;
                 }
 
@@ -594,15 +596,18 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
                 link->attr = LINK_NODE;
                 link->point = treeCur->stickNode->point;
                 link->pre = treeCur->stickNode;
-                treeCur->stickNode->childNodeList[0] = link;
+                treeCur->stickNode->childNodeList[0] = link; //sticknode 到 linknode 之间就是 stick
                 treeCur->stickNode->point = mergePos;
                 treeCur->isHasStick = true;
                 m_idToNodeMap[link->nodeId] = link;
                 if(treeIndex != nearestTreeIndex)
                 {
-                    treeCur->jointPointVec[0] = treeCenter->jointPointVec[0];
-                    treeCur->bottomPointVec.clear();
-                    treeCur->bottomPointVec.push_back(treeCenter->bottomPointVec[0]);
+                    //treeCur->jointPointVec[0] = treeCenter->jointPointVec[0];
+                    treeCur->jointPointVec[0]->point = treeCenter->jointPointVec[0]->point;
+
+                    //treeCur->bottomPointVec.clear();
+                    //treeCur->bottomPointVec.push_back(treeCenter->bottomPointVec[0]);
+                    treeCur->bottomPointVec[0]->point = treeCenter->bottomPointVec[0]->point;
                     treeCur->isGroundTree = treeCenter->isGroundTree;
                 }
             }
@@ -1021,9 +1026,13 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
                 treeCur->stickNode->point = mergeData.mergePos;
                 if(treeIndex != mergeData.nearestTreeIndex)
                 {
-                    treeCur->jointPointVec[0] = treeCenter->jointPointVec[0];
-                    treeCur->bottomPointVec.clear();
-                    treeCur->bottomPointVec.push_back(treeCenter->bottomPointVec[0]);
+                    //treeCur->jointPointVec[0] = treeCenter->jointPointVec[0];
+                    treeCur->jointPointVec[0]->point = treeCenter->jointPointVec[0]->point;
+
+                    //treeCur->bottomPointVec.clear();
+                    //treeCur->bottomPointVec.push_back(treeCenter->bottomPointVec[0]);
+                    treeCur->bottomPointVec[0]->point = treeCenter->bottomPointVec[0]->point;
+
                     treeCur->isGroundTree = treeCenter->isGroundTree;
                 }
 
@@ -1057,9 +1066,13 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
                 }
                 if(treeIndex != mergeData.nearestTreeIndex)
                 {
-                    treeCur->jointPointVec[0] = treeCenter->jointPointVec[0];
-                    treeCur->bottomPointVec.clear();
-                    treeCur->bottomPointVec.push_back(treeCenter->bottomPointVec[0]);
+                    //treeCur->jointPointVec[0] = treeCenter->jointPointVec[0];
+                    treeCur->jointPointVec[0]->point = treeCenter->jointPointVec[0]->point;
+
+                    //treeCur->bottomPointVec.clear();
+                    //treeCur->bottomPointVec.push_back(treeCenter->bottomPointVec[0]);
+                    treeCur->bottomPointVec[0]->point = treeCenter->bottomPointVec[0]->point;
+
                     treeCur->isGroundTree = treeCenter->isGroundTree;
                 }
             }
@@ -1632,6 +1645,45 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
 
 
+
+
+    //手动支撑自测：
+    int size = treeConnectVec.size();
+    int index = size/2;
+    TreeMy* treeTest =  treeConnectVec[index];
+    int nodeId = treeTest->jointPointVec[0]->nodeId;
+    std::vector<int> deleteTreeVec;
+    std::vector<int> deleteCrossbarVec;
+    start_timer();
+    //delTreeByHandle(nodeId,deleteTreeVec,deleteCrossbarVec);
+
+    /*
+    OpenMesh::Vec3d trunckPos = treeTest->jointPointVec[0]->point;
+    QVector3D trunckPosQ(trunckPos[0] + 2,trunckPos[1] + 2,trunckPos[2]);
+    OneTreeMoveHandleEntity entityOut;
+    moveTreeConeNodeByHandle(treeTest->treeId,nodeId,trunckPosQ,entityOut);
+    */
+
+
+    int verticalMoveNodeId = treeTest->stickNode->nodeId;
+    OpenMesh::Vec3d trunckPos = treeTest->stickNode->point;
+    QVector3D trunckPosQ(trunckPos[0],trunckPos[1],trunckPos[2]-4);
+    OneTreeMoveHandleEntity entityOut;
+    moveTreeSphereNodeByHandle(treeTest->treeId,verticalMoveNodeId, trunckPosQ, entityOut);
+
+
+
+    end_timer("deleteOneTree  time ===");
+    std::map<int,TreeMy*> idToTreeMap;
+    TreeEntityList treeEntityListTemp;
+    drawHelper.drawAllTree(m_idToTreeMap,treeEntityListTemp);
+    drawHelper.writeTreeEntityList(treeEntityListTemp,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshDeleOnetree.obj");
+
+
+
+
+
+    /*
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     if(curConfig.configOld.supportParaBase.enabled){
         ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &collisionCheckHelpler);
@@ -1648,6 +1700,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
         supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
     }
+*/
 
 //    drawHelper.writeSupportBase(baseTriGeo,"E:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity.obj");
 
@@ -2265,10 +2318,12 @@ bool TreeSupportLib::addTreeByHandle(QVector3D point, int faceIndex, GeomTriangl
 }
 //批量删除支撑，底阀的接口
 //newPos 水平方向的位置，水平方向上移动
-bool TreeSupportLib::moveTreeConeNodeByHandle(int treeId,int coneNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
+bool TreeSupportLib::moveTreeConeNodeByHandle(GeomTrianglesType meshType,int treeId,int coneNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
+    /*
     TreeEntityList& supportTreeTriOut = entityOut.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityOut.crossBarEntityList;
+    MyMesh& mesh = m_meshMap[meshType];
 
     //移动trunck上下点
     TreeMy* tree = m_idToTreeMap[treeId];
@@ -2289,15 +2344,50 @@ bool TreeSupportLib::moveTreeConeNodeByHandle(int treeId,int coneNodeId,QVector3
         trunckDownNode->point[1] = newPos[1];
         trunckUpNode->point[0] = newPos[0];
         trunckUpNode->point[1] = newPos[1];
+
+        OpenMesh::Vec3d trunckDownPoint;
+        OpenMesh::Vec3d bottomPoint;
+        bool isGroud;
+        bool isVertical;
+        bool isAdaptivePara;
+        float scale;
+        float upLinkScale;
+        int res = oneTreeHelper.createVerticalTrunck(mesh,false,trunckUpNode->point, trunckDownPoint, bottomPoint, isGroud,isVertical, isAdaptivePara,scale,upLinkScale);
+        if(tree->isHasStick) //先做没有碰撞检测的，用户目测避障
+        {
+            tree->bottomPointVec[0]->point = bottomPoint;
+            tree->jointPointVec[0]->point = trunckDownPoint;
+
+        }
+        else
+        {
+            NodeMy* link = new NodeMy();
+            link->childNodeList.push_back(tree->leafNodeVec[0]);
+            tree->leafNodeVec[0]->pre = link;
+            link->nodeId = TreeSupportConfigHelper::getNodeAndTreeID();
+            link->treeId = tree->treeId;
+            link->attr = LINK_NODE;
+            link->point = tree->stickNode->point;
+            link->pre = tree->stickNode;
+            tree->stickNode->childNodeList[0] = link;
+            tree->isHasStick = true;
+            m_idToNodeMap[link->nodeId] = link;
+            tree->jointPointVec[0]->point = trunckDownPoint;
+            tree->bottomPointVec[0]->point = bottomPoint;
+
+        }
+*/
+    /*
         OpenMesh::Vec3d botP = trunckDownNode->point;
         OpenMesh::Vec3d dir = trunckUpNode->point - botP;
         dir.normalize();
         drawHelper.calDrawtreePara(tree,tree->isAdaptivePara,tree->wholeScale,para);
         roundLineVec.clear();
         Math3DHelper::getRoundLine(botP,para.supportDownLinkDownCircleR,trunckDownNode->point,para.supportDownLinkUpCircleR,dir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
-    }
+*/
+  //  }
 
-
+/*
     // 碰撞检测
     bool isHit = false;
     for (auto& seg : roundLineVec) {
@@ -2317,7 +2407,8 @@ bool TreeSupportLib::moveTreeConeNodeByHandle(int treeId,int coneNodeId,QVector3
     {
         return false;
     }
-
+*/
+    /*
     std::vector<int> updateTreeVec;
     for(auto& treeEle:m_idToTreeMap)//更新树
     {
@@ -2375,7 +2466,7 @@ bool TreeSupportLib::moveTreeConeNodeByHandle(int treeId,int coneNodeId,QVector3
 
     }
     drawHelper.drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList);
-
+*/
     return true;
 }
 //只能上下方向移动
@@ -2400,7 +2491,16 @@ bool TreeSupportLib::moveTreeSphereNodeByHandle(int treeId,int sphereNodeId, QVe
     int operatorType = -1;
     if(trunckDownNode->nodeId == sphereNodeId)
     {
+        if(tree->isGroundTree)
+            return false;
         operatorType = 0;
+    }
+    else if(trunckUpNode->nodeId == sphereNodeId && trunckUpNode->childNodeList[0]->attr == LINK_NODE)
+    {
+        operatorType = 1;
+    }
+    if(operatorType==0)
+    {
         trunckDownNode->point = {newPos[0],newPos[1],newPos[2]};
         OpenMesh::Vec3d botP = tree->bottomPointVec[0]->point;
         OpenMesh::Vec3d dir = trunckDownNode->point - botP;
@@ -2408,37 +2508,79 @@ bool TreeSupportLib::moveTreeSphereNodeByHandle(int treeId,int sphereNodeId, QVe
         drawHelper.calDrawtreePara(tree,tree->isAdaptivePara,tree->wholeScale,para);
         roundLineVec.clear();
         Math3DHelper::getRoundLine(botP,para.supportDownLinkDownCircleR,trunckDownNode->point,para.supportDownLinkUpCircleR,dir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
-    }
-    else if(trunckUpNode->nodeId == sphereNodeId && trunckUpNode->childNodeList[0]->attr == LINK_NODE)
-    {
-        operatorType = 1;
-        trunckUpNode->point = {newPos[0],newPos[1],newPos[2]};
-        OpenMesh::Vec3d stickNodeP = trunckUpNode->childNodeList[0]->point;
-        OpenMesh::Vec3d dir = stickNodeP - trunckUpNode->point ;
-        dir.normalize();
-        drawHelper.calDrawtreePara(tree,tree->isAdaptivePara,tree->wholeScale,para);
-        roundLineVec.clear();
-        Math3DHelper::getRoundLine(trunckUpNode->point,para.supportStickDownCircleR,stickNodeP,para.supportStickUpCircleR,dir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
-    }
 
-    // 碰撞检测
-    bool isHit = false;
-    for (auto& seg : roundLineVec) {
-        //isHitTemp = checkSegmentCollision(seg,isFromUpLinkUp,TreeSupportConfigMy::VERTICAL,r, isSomeSegInModelTemp);
-        OpenMesh::Vec3d segDir = seg.second - seg.first;
-        segDir.normalize();
-        isFront = false;
-        OpenMesh::Vec3d intersect_pt;
-        bool isHitTemp = collisionCheckHelpler.checkRayCollision(seg.first,segDir,true,TreeSupportConfigMy::VERTICAL,para.supportDownLinkDownCircleR,intersect_pt);
-        if(isHitTemp)
+        // 碰撞检测
+        bool isHit = false;
+        for (auto& seg : roundLineVec) {
+            OpenMesh::Vec3d segDir = seg.second - seg.first;
+            segDir.normalize();
+            isFront = false;
+            OpenMesh::Vec3d intersect_pt;
+            bool isSomeSegInModel = false;
+            bool isHitTemp = collisionCheckHelpler.checkSegmentCollision(seg, intersect_pt,isSomeSegInModel);
+            //bool isHitTemp = collisionCheckHelpler.checkRayCollision(seg.first,segDir,true,TreeSupportConfigMy::VERTICAL,para.supportDownLinkDownCircleR,intersect_pt);
+            if(isHitTemp)
+            {
+                isHit = true;
+                break;
+            }
+        }
+        if(isHit)
         {
-            isHit = true;
-            break;
+            return false;
         }
     }
-    if(isHit)
+    else if(operatorType == 1)
     {
-        return false;
+        for(auto& treeEle:m_idToTreeMap)
+        {
+            if(treeEle.second->mergeToTreeId == treeId || treeEle.second->treeId == treeId)
+            {
+                bool isUpLink = false;
+                trunckUpNode->point = {newPos[0],newPos[1],newPos[2]};
+                OpenMesh::Vec3d stickNodeP = trunckUpNode->childNodeList[0]->point;
+                if(trunckUpNode->childNodeList[0]->attr == LINK_NODE)
+                {
+                   isUpLink = true;
+                }
+                OpenMesh::Vec3d dir =  trunckUpNode->point - stickNodeP ;
+                dir.normalize();
+                drawHelper.calDrawtreePara(tree,tree->isAdaptivePara,tree->wholeScale,para);
+                roundLineVec.clear();
+                Math3DHelper::getRoundLine(stickNodeP ,para.supportStickDownCircleR,trunckUpNode->point,para.supportStickUpCircleR,dir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
+
+                // 碰撞检测
+                bool isHit = false;
+                for (auto& seg : roundLineVec) {
+                   //isHitTemp = checkSegmentCollision(seg,isFromUpLinkUp,TreeSupportConfigMy::VERTICAL,r, isSomeSegInModelTemp);
+                   OpenMesh::Vec3d segDir = seg.second - seg.first;
+                   segDir.normalize();
+                   isFront = false;
+                   OpenMesh::Vec3d intersect_pt;
+                   bool isSomeSegInModel = false;
+                   bool isHitTemp = false;
+                   if(isUpLink)
+                   {
+                      isHitTemp = collisionCheckHelpler.checkSegmentCollision(seg,isUpLink,TreeSupportConfigMy::VERTICAL,para.supportDownLinkDownCircleR, isSomeSegInModel);
+
+                   }
+                   else
+                   {
+                      isHitTemp = collisionCheckHelpler.checkSegmentCollision(seg, intersect_pt,isSomeSegInModel);
+
+                   }
+                   if(isHitTemp)
+                   {
+                        isHit = true;
+                        break;
+                   }
+                }
+                if(isHit)
+                {
+                   return false;
+                }
+            }
+        }
     }
 
     std::vector<int> updateTreeVec;

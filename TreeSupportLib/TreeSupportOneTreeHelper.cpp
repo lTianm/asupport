@@ -9,7 +9,7 @@ void TreeSupportOneTreeHelper::initTreeSupportOneTreeHelper(TreeSupportCollision
     m_idToTreeMapPtr = idToTreeMapPtr;
 }
 //此处只写垂直向下的支撑？？，垂直的link 也一样有树枝分叉
-int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale)
+int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     int checkCollPort = TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort; //此处会引起自由女生支撑缺少，在第一层位置处，后续需要鼠标点击支撑得到支撑ID 打印输出的功能。
@@ -98,7 +98,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
         }
         OriginalTreeDataMy treeData;
         getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint, isGround,isVertical,treeData);
-        allocationTreeMemory( treeData,tree);
+        allocationTreeMemory( treeData,tree,isNeedSave);
         return CREATETREE_SUC;
     }
     linkDir = upLinkDowmP - upLinkUpP;
@@ -143,7 +143,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
             }
             OriginalTreeDataMy treeData;
             getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint, isGround,isVertical,treeData);
-            allocationTreeMemory( treeData,tree);
+            allocationTreeMemory( treeData,tree,isNeedSave);
             return CREATETREE_SUC;
         }
         isUpLinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(upLinkUpP+ 1e-3*linkDir, supportUpLinkUpCircleR,upLinkDowmP,supportUpLinkDownCircleR,true,connectType,antiCollision,checkCollPort); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
@@ -245,7 +245,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
 
                 OriginalTreeDataMy treeData;
                 getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint,isGround, isVertical,treeData);
-                allocationTreeMemory( treeData,tree);
+                allocationTreeMemory( treeData,tree,isNeedSave);
                 return CREATETREE_SUC;
             }
             else
@@ -269,7 +269,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
         treeData.upLinkUpP = upLinkUpP;
         treeData.isHasStick = false;
         treeData.tipNormal = supportTip.normnal;
-        allocationTreeMemory( treeData,tree);
+        allocationTreeMemory( treeData,tree,isNeedSave);
         return CREATETREE_SUC;
     }
     //探测stick
@@ -412,7 +412,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
         treeData.upLinkUpP = supportTip.point;
         treeData.isHasStick = true;
         treeData.tipNormal = supportTip.normnal;
-        allocationTreeMemory( treeData,tree);
+        allocationTreeMemory( treeData,tree,isNeedSave);
         return CREATETREE_SUC;
     }
     else //落在模型上的支撑，或者落地距离太短的支撑
@@ -444,7 +444,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
         }
         OriginalTreeDataMy treeData;
         getOriginalTreeDataAfterLinkCal(supportTip,upLinkUpP,upLinkDowmP,bottomPoint,trunckDownPoint, isGround,isVertical,treeData);
-        allocationTreeMemory( treeData,tree);
+        allocationTreeMemory( treeData,tree,isNeedSave);
         return CREATETREE_SUC;
     }
     return CREATETREE_SUC;
@@ -1056,7 +1056,7 @@ bool TreeSupportOneTreeHelper::getOriginalTreeDataAfterLinkCal(SupportTip& suppo
     return true;
 }
 
-bool TreeSupportOneTreeHelper::allocationTreeMemory(OriginalTreeDataMy& treeDataOut,TreeMy*& tree)
+bool TreeSupportOneTreeHelper::allocationTreeMemory(OriginalTreeDataMy& treeDataOut,TreeMy*& tree,bool isNeedSave)
 {
     if(treeDataOut.isHasStick)
     {
@@ -1084,13 +1084,25 @@ bool TreeSupportOneTreeHelper::allocationTreeMemory(OriginalTreeDataMy& treeData
         tree->isGroundTree = treeDataOut.isGroundTree;
         tree->isValid = true;
         tree->treeAttr = treeDataOut.treeAttr;
+        if(isNeedSave)
+        {
+            leaf->nodeId = TreeSupportConfigHelper::getNodeAndTreeID();
+            link->nodeId = TreeSupportConfigHelper::getNodeAndTreeID();
+            jointStart->nodeId = TreeSupportConfigHelper::getNodeAndTreeID();
+            jointEnd->nodeId = TreeSupportConfigHelper::getNodeAndTreeID();
+            bottom->nodeId = TreeSupportConfigHelper::getNodeAndTreeID();
+            tree->treeId = TreeSupportConfigHelper::getNodeAndTreeID();
+        }
+        else
+        {
+            leaf->nodeId = TreeSupportConfigHelper::getNodeAndTreeTempID();
+            link->nodeId = TreeSupportConfigHelper::getNodeAndTreeTempID();
+            jointStart->nodeId = TreeSupportConfigHelper::getNodeAndTreeTempID();
+            jointEnd->nodeId = TreeSupportConfigHelper::getNodeAndTreeTempID();
+            bottom->nodeId = TreeSupportConfigHelper::getNodeAndTreeTempID();
+            tree->treeId = TreeSupportConfigHelper::getNodeAndTreeTempID();
+        }
 
-        leaf->nodeId = TreeSupportConfigHelper::getNodeAndTreeID();
-        link->nodeId = TreeSupportConfigHelper::getNodeAndTreeID();
-        jointStart->nodeId = TreeSupportConfigHelper::getNodeAndTreeID();
-        jointEnd->nodeId = TreeSupportConfigHelper::getNodeAndTreeID();
-        bottom->nodeId = TreeSupportConfigHelper::getNodeAndTreeID();
-        tree->treeId = TreeSupportConfigHelper::getNodeAndTreeID();
 
         leaf->treeId = tree->treeId;
         link->treeId = tree->treeId;
@@ -1107,12 +1119,15 @@ bool TreeSupportOneTreeHelper::allocationTreeMemory(OriginalTreeDataMy& treeData
         bottom->attr = BOTTOM_TO_GROUND_NODE;
         {
             std::lock_guard<std::mutex> locker(mutex);
-            (*m_idToNodeMapPtr)[leaf->nodeId] = leaf;
-            (*m_idToNodeMapPtr)[link->nodeId] = link;
-            (*m_idToNodeMapPtr)[jointStart->nodeId] = jointStart;
-            (*m_idToNodeMapPtr)[jointEnd->nodeId] = jointEnd;
-            (*m_idToNodeMapPtr)[bottom->nodeId] = bottom;
-            (*m_idToTreeMapPtr)[tree->treeId] = tree;
+            if(isNeedSave)
+            {
+                (*m_idToNodeMapPtr)[leaf->nodeId] = leaf;
+                (*m_idToNodeMapPtr)[link->nodeId] = link;
+                (*m_idToNodeMapPtr)[jointStart->nodeId] = jointStart;
+                (*m_idToNodeMapPtr)[jointEnd->nodeId] = jointEnd;
+                (*m_idToNodeMapPtr)[bottom->nodeId] = bottom;
+                (*m_idToTreeMapPtr)[tree->treeId] = tree;
+            }
         }
     }
     else
@@ -1137,12 +1152,23 @@ bool TreeSupportOneTreeHelper::allocationTreeMemory(OriginalTreeDataMy& treeData
         tree->isGroundTree = treeDataOut.isGroundTree;
         tree->isValid = true;
         tree->treeAttr = treeDataOut.treeAttr;
+        if(isNeedSave)
+        {
+            leaf->nodeId = TreeSupportConfigHelper::getNodeAndTreeID();
+            jointStart->nodeId = TreeSupportConfigHelper::getNodeAndTreeID();
+            jointEnd->nodeId = TreeSupportConfigHelper::getNodeAndTreeID();
+            bottom->nodeId = TreeSupportConfigHelper::getNodeAndTreeID();
+            tree->treeId = TreeSupportConfigHelper::getNodeAndTreeID();
+        }
+        else
+        {
+            leaf->nodeId = TreeSupportConfigHelper::getNodeAndTreeTempID();
+            jointStart->nodeId = TreeSupportConfigHelper::getNodeAndTreeTempID();
+            jointEnd->nodeId = TreeSupportConfigHelper::getNodeAndTreeTempID();
+            bottom->nodeId = TreeSupportConfigHelper::getNodeAndTreeTempID();
+            tree->treeId = TreeSupportConfigHelper::getNodeAndTreeTempID();
+        }
 
-        leaf->nodeId = TreeSupportConfigHelper::getNodeAndTreeID();
-        jointStart->nodeId = TreeSupportConfigHelper::getNodeAndTreeID();
-        jointEnd->nodeId = TreeSupportConfigHelper::getNodeAndTreeID();
-        bottom->nodeId = TreeSupportConfigHelper::getNodeAndTreeID();
-        tree->treeId = TreeSupportConfigHelper::getNodeAndTreeID();
         tree->leafNodeVec.push_back(leaf);
         tree->isHasStick = false;
 
@@ -1158,11 +1184,15 @@ bool TreeSupportOneTreeHelper::allocationTreeMemory(OriginalTreeDataMy& treeData
         bottom->attr = BOTTOM_TO_GROUND_NODE;
         {
             std::lock_guard<std::mutex> locker(mutex);
-            (*m_idToNodeMapPtr)[leaf->nodeId] = leaf;
-            (*m_idToNodeMapPtr)[jointStart->nodeId] = jointStart;
-            (*m_idToNodeMapPtr)[jointEnd->nodeId] = jointEnd;
-            (*m_idToNodeMapPtr)[bottom->nodeId] = bottom;
-            (*m_idToTreeMapPtr)[tree->treeId] = tree;
+            if(isNeedSave)
+            {
+                (*m_idToNodeMapPtr)[leaf->nodeId] = leaf;
+                (*m_idToNodeMapPtr)[jointStart->nodeId] = jointStart;
+                (*m_idToNodeMapPtr)[jointEnd->nodeId] = jointEnd;
+                (*m_idToNodeMapPtr)[bottom->nodeId] = bottom;
+                (*m_idToTreeMapPtr)[tree->treeId] = tree;
+            }
+
         }
     }
     return true;

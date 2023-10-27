@@ -22,6 +22,10 @@ int TreeSupportConfigHelper::getNodeAndTreeID()
     ms_id++;
     return ms_id;
 }
+int TreeSupportConfigHelper::getNodeAndTreeTempID()
+{
+    return 1;
+}
 void TreeSupportConfigHelper::clearConfig()
 {
     ms_id = 0;

@@ -580,7 +580,7 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
             else
             {
                 OpenMesh::Vec3d upLinkDownP = treeCur->leafNodeVec[0]->pre->point;
-                if(treeIndex == nearestTreeIndex)
+                if(treeIndex == nearestTreeIndex) //所以归并树中，存在其中成员树没有stick,这颗树也一定是中央支撑树，其他树在归并中肯定会要么原先有stick，要么创建stick
                 {
                     if(std::abs(upLinkDownP[0]-mergePos[0])<1e-6 && std::abs(upLinkDownP[1]-mergePos[1])<1e-6  && std::abs(upLinkDownP[2]-mergePos[2])<1e-6 )
                     {
@@ -1657,12 +1657,12 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     start_timer();
     //delTreeByHandle(nodeId,deleteTreeVec,deleteCrossbarVec);
 
-    /*
+/*
     OpenMesh::Vec3d trunckPos = treeTest->jointPointVec[0]->point;
     QVector3D trunckPosQ(trunckPos[0] + 2,trunckPos[1] + 2,trunckPos[2]);
     OneTreeMoveHandleEntity entityOut;
-    moveTreeConeNodeByHandle(treeTest->treeId,nodeId,trunckPosQ,entityOut);
-    */
+    moveTreeConeNodeByHandle(MAIN_MESH,treeTest->treeId,nodeId,trunckPosQ,entityOut);
+*/
 
 
     int verticalMoveNodeId = treeTest->stickNode->nodeId;
@@ -2092,19 +2092,21 @@ bool TreeSupportLib::oneTreeConnectByHandle(TreeMy* oneTree,std::vector<std::tup
     {
         connectNumMap[ele.second->treeId] = 0;
     }
+    //此处统计merge归并数量没有任何意义，是需要计算支撑之间的连接关系，而不是归并关系
+    //此处需要重写？？？？？
     for(auto& ele:m_idToTreeMap) //耽误速度，可以预先准备这个数据
     {
         if(ele.second->isValid && ele.second->treeId != oneTree->treeId) //oneTree创建时已经加入到了 idToTreeMap 中
         {
-            if(ele.second->isMergeFrom && !ele.second->isMergeTo)
+            if(ele.second->isMergeFrom && !ele.second->isMergeTo)//归并树中的mergefrom树
             {
-               connectNumMap[ele.second->treeId]++;
+               connectNumMap[ele.second->mergeToTreeId]++; //统计中央支撑树的归并数量
             }
-            if(!ele.second->isMergeFrom && ele.second->isMergeTo)
+            if(!ele.second->isMergeFrom && ele.second->isMergeTo) //归并树的中央支撑树，这个树需要纳入kd树中建立查找关系
             {
                treeVec.push_back(ele.second);
             }
-            else if(!ele.second->isMergeFrom && ele.second->isMergeTo)
+            else if(!ele.second->isMergeFrom && !ele.second->isMergeTo) //独立的单根树
             {
                connectNumMap[ele.second->treeId]++;
                treeVec.push_back(ele.second);
@@ -2210,7 +2212,7 @@ bool TreeSupportLib::oneTreeConnectByHandle(TreeMy* oneTree,std::vector<std::tup
 
     return true;
 }
-bool TreeSupportLib::addTreeByHandle(QVector3D point, int faceIndex, GeomTrianglesType meshType, AnycubicSupport::OneTreeCreateHandleEntity& oneTreeCreateHandleEntityOut)
+bool TreeSupportLib::addTreeByHandle(bool isPreview, QVector3D point, int faceIndex, GeomTrianglesType meshType, AnycubicSupport::OneTreeCreateHandleEntity& oneTreeCreateHandleEntityOut)
 {
 
     TreeEntity& supportTreeTriOut = oneTreeCreateHandleEntityOut.treeEntity;
@@ -2225,6 +2227,7 @@ bool TreeSupportLib::addTreeByHandle(QVector3D point, int faceIndex, GeomTriangl
     {
         return false;
     }
+    std::map<int,CrossBarMy*> idToCrossBarMapTemp;
      MyMesh& mesh = m_meshMap[meshType];
     int faceId = m_triIndexToFaceIDMapS[meshType][faceIndex];
     OpenMesh::FaceHandle face = mesh.face_handle(faceId);
@@ -2252,7 +2255,8 @@ bool TreeSupportLib::addTreeByHandle(QVector3D point, int faceIndex, GeomTriangl
     bool isAdaptivePara;
     float scale;
     float upLinkScale;
-    int res = oneTreeHelper.createOneTree(mesh,tip,tree,isAdaptivePara,scale,upLinkScale);
+    //是预览模式则创建tree时不用缓存到map,非预览模式则需要保存
+    int res = oneTreeHelper.createOneTree(mesh,tip,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
     bool creatTreeSuc = false;
     if(res == CREATETREE_SUC)
     {
@@ -2296,37 +2300,65 @@ bool TreeSupportLib::addTreeByHandle(QVector3D point, int faceIndex, GeomTriangl
         //生成连接 crossbar
         std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVec;
         oneTreeConnectByHandle(tree, crossBarDataVec);
-        std::map<int,CrossBarMy*> idToCrossBarMapTemp;
         for(auto& ele:crossBarDataVec)
         {
             CrossBarMy* crossBar = new CrossBarMy();
             crossBar->configId = TreeSupportConfigHelper::getCurConfigId();
-            crossBar->id = TreeSupportConfigHelper::getNodeAndTreeID();
+            if(isPreview)
+            {
+                crossBar->id = TreeSupportConfigHelper::getNodeAndTreeTempID();
+            }
+            else
+            {
+                crossBar->id = TreeSupportConfigHelper::getNodeAndTreeID();
+            }
             crossBar->startTreeId = std::get<0>(ele);
             crossBar->startPoint = {(float)std::get<1>(ele)[0],(float)std::get<1>(ele)[1],(float)std::get<1>(ele)[2]};
             crossBar->endTreeId = std::get<2>(ele);
             crossBar->endPoint = {(float)std::get<3>(ele)[0],(float)std::get<3>(ele)[1],(float)std::get<3>(ele)[2]};
             crossBar->isValid = true;
-            m_idToCrossBarMap[crossBar->id] = crossBar;
-            idToCrossBarMapTemp[crossBar->id] = crossBar;
+            if(isPreview)
+            {
+                idToCrossBarMapTemp[crossBar->id] = crossBar;
+            }
+            else
+            {
+                m_idToCrossBarMap[crossBar->id] = crossBar;
+            }
 
         }
         drawHelper.drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList);
         //drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
     }
+    if(isPreview)
+    {
+        //释放内存
+        for(auto& ele:idToCrossBarMapTemp)
+        {
+            delete ele.second;
+        }
+        deleteOnePreviewTempTree(tree);
+    }
     return true;
 }
 //批量删除支撑，底阀的接口
 //newPos 水平方向的位置，水平方向上移动
+//treeId 必须是中央支撑树
 bool TreeSupportLib::moveTreeConeNodeByHandle(GeomTrianglesType meshType,int treeId,int coneNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
-    /*
+
+
     TreeEntityList& supportTreeTriOut = entityOut.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityOut.crossBarEntityList;
     MyMesh& mesh = m_meshMap[meshType];
 
     //移动trunck上下点
     TreeMy* tree = m_idToTreeMap[treeId];
+    int configId = tree->configId;
+    //此处不一定是采用当前配置，使用之前支撑的老的配置
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getChildConfig(configId);
+    float treeDownBaseHeight = curConfig.configOld.supportParaBar.structure.connect.platform.height ;
+
     if(tree == nullptr)
         return false;
     NodeMy* trunckDownNode = tree->jointPointVec[0];
@@ -2349,17 +2381,31 @@ bool TreeSupportLib::moveTreeConeNodeByHandle(GeomTrianglesType meshType,int tre
         OpenMesh::Vec3d bottomPoint;
         bool isGroud;
         bool isVertical;
-        bool isAdaptivePara;
-        float scale;
-        float upLinkScale;
+        bool isAdaptivePara = false;
+        float scale = 1.f;
+        float upLinkScale = 1.f;
         int res = oneTreeHelper.createVerticalTrunck(mesh,false,trunckUpNode->point, trunckDownPoint, bottomPoint, isGroud,isVertical, isAdaptivePara,scale,upLinkScale);
-        if(tree->isHasStick) //先做没有碰撞检测的，用户目测避障
+        if(res!=CREATEVT_SUC)
+            return false;
+        else
+        {
+            tree->isGroundTree = isGroud;
+            tree->isAdaptivePara = isAdaptivePara;
+            tree->wholeScale = scale;
+
+        }
+        if(isVertical && isGroud)
+        {
+            trunckDownPoint ={bottomPoint[0],bottomPoint[1],treeDownBaseHeight};
+
+        }
+        if(tree->isHasStick) //先做没有碰撞检测的，用户目测避障， 中央支撑树有stick
         {
             tree->bottomPointVec[0]->point = bottomPoint;
             tree->jointPointVec[0]->point = trunckDownPoint;
 
         }
-        else
+        else //这种无stick 的情况会发生在 单根支撑情况下,也会发生在归并树的中央支撑树的 情况下
         {
             NodeMy* link = new NodeMy();
             link->childNodeList.push_back(tree->leafNodeVec[0]);
@@ -2376,7 +2422,7 @@ bool TreeSupportLib::moveTreeConeNodeByHandle(GeomTrianglesType meshType,int tre
             tree->bottomPointVec[0]->point = bottomPoint;
 
         }
-*/
+
     /*
         OpenMesh::Vec3d botP = trunckDownNode->point;
         OpenMesh::Vec3d dir = trunckUpNode->point - botP;
@@ -2385,7 +2431,7 @@ bool TreeSupportLib::moveTreeConeNodeByHandle(GeomTrianglesType meshType,int tre
         roundLineVec.clear();
         Math3DHelper::getRoundLine(botP,para.supportDownLinkDownCircleR,trunckDownNode->point,para.supportDownLinkUpCircleR,dir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
 */
-  //  }
+    }
 
 /*
     // 碰撞检测
@@ -2408,18 +2454,21 @@ bool TreeSupportLib::moveTreeConeNodeByHandle(GeomTrianglesType meshType,int tre
         return false;
     }
 */
-    /*
+
     std::vector<int> updateTreeVec;
     for(auto& treeEle:m_idToTreeMap)//更新树
     {
-        if(treeEle.second->mergeToTreeId == treeId )//更新归并树数据
+        if(treeEle.second!=NULL && treeEle.second->mergeToTreeId == treeId )//更新归并树数据
         {
             NodeMy* trunckDownNode = treeEle.second->jointPointVec[0];
             NodeMy* trunckUpNode = treeEle.second->stickNode;
-            trunckDownNode->point[0] = newPos[0];
-            trunckDownNode->point[1] = newPos[1];
-            trunckUpNode->point[0] = newPos[0];
-            trunckUpNode->point[1] = newPos[1];
+            trunckDownNode->point = tree->bottomPointVec[0]->point;
+            trunckUpNode->point = tree->stickNode->point;
+            treeEle.second->bottomPointVec[0]->point = tree->bottomPointVec[0]->point;
+            treeEle.second->isGroundTree = tree->isGroundTree;
+            treeEle.second->isAdaptivePara = tree->isAdaptivePara;
+            treeEle.second->wholeScale = tree->wholeScale;
+
             updateTreeVec.push_back(treeEle.second->treeId);
         }
     }
@@ -2466,7 +2515,7 @@ bool TreeSupportLib::moveTreeConeNodeByHandle(GeomTrianglesType meshType,int tre
 
     }
     drawHelper.drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList);
-*/
+
     return true;
 }
 //只能上下方向移动
@@ -2687,6 +2736,43 @@ bool TreeSupportLib::deleteOneTree(TreeMy* tree)
         delete nodePtr;
     }
     m_idToTreeMap[tree->treeId] = NULL;
+    delete tree;
+    return true;
+}
+bool TreeSupportLib::deleteOnePreviewTempTree(TreeMy* tree)
+{
+    std::vector<NodeMy*> nodeVec;
+
+    std::set<NodeMy*> drawNodeSet;
+    drawNodeSet.insert(tree->stickNode);
+    nodeVec.push_back(tree->stickNode);
+    while(drawNodeSet.size()>0) //树的 trunck的up顶点以上的绘制，所有树都会绘制这个区域，但 这个顶点以下区域只会对单根支撑或者 合并后的中央支撑绘制
+    {
+        const auto& itr = drawNodeSet.begin();
+        NodeMy* curNode = *itr;
+        drawNodeSet.erase(itr);
+        if(curNode->attr != LEAF_NODE )
+        {
+            for(auto& childNode : curNode->childNodeList)
+            {
+                drawNodeSet.insert(childNode);
+                nodeVec.push_back(childNode);
+
+            }
+        }
+    }
+    for(auto& nodePtr:tree->jointPointVec)
+    {
+        delete nodePtr;
+    }
+    for(auto& nodePtr:tree->bottomPointVec)
+    {
+        delete nodePtr;
+    }
+    for(auto& nodePtr:nodeVec)
+    {
+        delete nodePtr;
+    }
     delete tree;
     return true;
 }

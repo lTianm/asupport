@@ -18,6 +18,8 @@ public:
     static const TreeSupportConfigG& getCurConfig();
     static int getCurConfigId();
     static int getNodeAndTreeID();
+    static int getNodeAndTreeTempID();
+
 
 
 public:

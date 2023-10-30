@@ -1,5 +1,4 @@
 
-
 #include "Utils/CustomUtils.h"
 #include <chrono>
 #include <iostream>
@@ -44,44 +43,4 @@ void printRunPath(const char *msg)
     return ;
     std::cout <<msg <<std::endl;
 }
-/*
-long __stdcall callBACk(_EXCEPTION_POINTERS* excp)
-{
-
-    //创建Dump文件
-    //QTime::currentTime().toString("HH时mm分ss秒zzz.dmp").utf16()
-    //QTime::currentTime().toString("HH时mm分ss秒zzz.dmp").utf16()
-    HANDLE hDumpFile = CreateFile(L"zyl.dmp", GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL, NULL);
-    // HANDLE hDumpFile=CreateFile(L"1.txt",GENERIC_WRITE,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
-    if( hDumpFile != INVALID_HANDLE_VALUE){
-        //Dump信息
-        qDebug()<<"write dump";
-
-        MINIDUMP_EXCEPTION_INFORMATION dumplnfo;
-        dumplnfo.ExceptionPointers = excp;
-        dumplnfo.ThreadId = GetCurrentThreadId();
-        dumplnfo.ClientPointers = TRUE;
-        //写入Dump文件内容
-        bool res = MiniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(), hDumpFile,MiniDumpNormal, &dumplnfo, NULL, NULL);
-        if(res)
-        {
-            qDebug()<<"write dump suc";
-
-        }
-    }
-
-    qDebug()<<"ong __stdcall callBACk(_EXCEPTION_POINTERS* ex";
-    //QMessageBox::c(0,"Error","error",MB_OK);
-    qDebug()<<"Error address "<<excp->ExceptionRecord->ExceptionAddress;
-    qDebug()<< "eax %x ebx %x ecx %x edx %x/n"<<excp->ContextRecord->Rax<<excp->ContextRecord->Rbx<<excp->ContextRecord->Rcx<<excp->ContextRecord->Rdx;
-
-
-    return EXCEPTION_EXECUTE_HANDLER;
-}
-void initDmp()
-{
-    SetUnhandledExceptionFilter(callBACk);
-
-}
-*/
 

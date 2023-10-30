@@ -1584,8 +1584,8 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     }
     end_timer("ctreat tree time ===");
     start_timer();
-    mergeTreeFast(treeVec);
-    //mergeTree(treeVec);
+   //mergeTreeFast(treeVec);
+    mergeTree(treeVec);
 
     for(auto& tree:treeVec)
     {
@@ -1603,7 +1603,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
     end_timer("mergeTree  time  ===");
 
- //   drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
+    drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
     //MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
     end_timer("write supportMesh.obj  ===");
 
@@ -1642,11 +1642,11 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
     //CrossBarEntityList crossBarEntityList;
     drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList);
-   // drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
+    drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
 
 
 
-/*
+
     //手动支撑自测：
     int size = treeConnectVec.size();
     int index = size/2;
@@ -1657,33 +1657,33 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     start_timer();
     //delTreeByHandle(nodeId,deleteTreeVec,deleteCrossbarVec);
 
-
+/*
     OpenMesh::Vec3d trunckPos = treeTest->jointPointVec[0]->point;
     QVector3D trunckPosQ(trunckPos[0] + 2,trunckPos[1] + 2,trunckPos[2]);
     OneTreeMoveHandleEntity entityOut;
     moveTreeConeNodeByHandle(MAIN_MESH,treeTest->treeId,nodeId,trunckPosQ,entityOut);
 */
 
-/*
+
     int verticalMoveNodeId = treeTest->stickNode->nodeId;
     OpenMesh::Vec3d trunckPos = treeTest->stickNode->point;
     QVector3D trunckPosQ(trunckPos[0],trunckPos[1],trunckPos[2]-4);
     OneTreeMoveHandleEntity entityOut;
     moveTreeSphereNodeByHandle(treeTest->treeId,verticalMoveNodeId, trunckPosQ, entityOut);
-*/
 
-/*
+
+
     end_timer("deleteOneTree  time ===");
     std::map<int,TreeMy*> idToTreeMap;
     TreeEntityList treeEntityListTemp;
     drawHelper.drawAllTree(m_idToTreeMap,treeEntityListTemp);
     drawHelper.writeTreeEntityList(treeEntityListTemp,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshDeleOnetree.obj");
-*/
 
 
 
 
 
+    /*
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     if(curConfig.configOld.supportParaBase.enabled){
         ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &collisionCheckHelpler);
@@ -1700,9 +1700,9 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
         supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
     }
+*/
 
-
-  //  drawHelper.writeSupportBase(baseTriGeo,"E:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity.obj");
+//    drawHelper.writeSupportBase(baseTriGeo,"E:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity.obj");
 
 
 

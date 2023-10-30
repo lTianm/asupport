@@ -1,6 +1,6 @@
 QT += gui core
 
-TEMPLATE = lib
+#TEMPLATE = lib
 DEFINES += _USE_MATH_DEFINES
 DEFINES += TreeSupport_LIBRARY
 #DEFINES += _OPENMPMY
@@ -224,6 +224,19 @@ message(unix release)
     }
 }
 
+
+#LIBS += -lgomp -lpthread
+
+#LIBS += -fopenmp
+#QMAKE_LFLAGS+= -fopenmp
+#QMAKE_CXXFLAGS+= -fopenmp
+
+#QMAKE_LFLAGS+= -openmp
+#QMAKE_CXXFLAGS+= -openmp
+
+
+
+#QMAKE_CXXFLAGS+=/openmp
 
 #release的崩溃调试方法
 QMAKE_LFLAGS_RELEASE=/INCREMENTAL:NO/DEBUG

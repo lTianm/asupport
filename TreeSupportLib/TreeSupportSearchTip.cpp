@@ -126,7 +126,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
         while(oneLineItr != (*oneClusterItr).end())
         {
             double lineLen = MeshCommonArg::calLineLen(mesh,*oneLineItr);
-            if( lineLen < curConfig.configNew.minLineLength)
+            if( lineLen < curConfig.configNew._minLineLength)
             {
                 oneLineItr = oneClusterItr->erase(oneLineItr); //暂时不过滤，测试用
             }
@@ -251,7 +251,7 @@ bool TreeSupportSearchTip::seperatorFaces(MyMesh& mesh,std::set<OpenMesh::FaceHa
         {
             sumArea += mesh.calc_face_area(faceTemp);
         }
-        if(sumArea > curConfig.configNew.supportFacesMinArea)
+        if(sumArea > curConfig.configNew._supportFacesMinArea)
             faceAreaSet.insert(oneAreaFaceVec);
     }
 //#pragma omp parallel for

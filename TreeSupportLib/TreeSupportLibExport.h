@@ -84,13 +84,13 @@ typedef struct _TreeSupportConfigMy
 //这是新增用户设置项
 typedef struct _TreeSupportConfigNew
 {
-     float _minLineLength = 1;   //OP 寻找线时，低于这个值的线条会被过滤
-     float _supportFacesMinArea = 1.f; //OP  4.f //一个悬垂面支撑区域的面积至少要达到 _supportFacesMinArea，否则被过滤
-     float _stickMaxHorizontalLength = 50.f; //OP  40.f; // 5.f; //树枝在水平方向的长度最大值
+     float minLineLength = 1;   //OP 寻找线时，低于这个值的线条会被过滤
+     float supportFacesMinArea = 1.f; //OP  4.f //一个悬垂面支撑区域的面积至少要达到 _supportFacesMinArea，否则被过滤
+     float stickMaxHorizontalLength = 50.f; //OP  40.f; // 5.f; //树枝在水平方向的长度最大值
      float supportUpLinkUpWidth = 0.4f; //OP   上方link 的顶部宽度
      float supportDownLinkDownWidth = 0.4f; //OP  下方link的底部宽度
      float downLinkToFaceMinAngle = 60; //OP   底部连接downlink与面片的夹角至少为 downLinkToFaceMinAngle度
-     float _downLinkMaxDegrees = 45.f; //OP  底部link 相对垂线方向的最大倾斜角度
+     float downLinkMaxDegrees = 45.f; //OP  底部link 相对垂线方向的最大倾斜角度
      int _maxBranchNum = 6;  //OP 合并支撑时主干最多的分支数量
 }TreeSupportConfigNew;
 

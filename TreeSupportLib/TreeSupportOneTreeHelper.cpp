@@ -40,7 +40,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
     OpenMesh::Vec3d verticalDownDir(0,0,-1);
     OpenMesh::Vec3d linkDir;
 
-    {
+    {//支撑点竖直向下距离模型太近，也就是缝隙中的点，这种点舍弃不需要添加支撑
         OpenMesh::Vec3d segDir(0,0,-1);
         OpenMesh::Vec3d originalP = supportTip.point + segDir*1e-3 ;
         segDir.normalize();
@@ -69,7 +69,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
         upLinkUpP = supportTip.point ;
     }
     if(upLinkDowmP[2] < 0 || upLinkDowmP[2] < trunckUpCircleR*2) //退化成垂直向下的柱子，关节位置会放置球体，球体半径通常要求等于 trunckUpCircleR
-    {
+    { //退化成短小支撑
         //add code
         //退化成竖直的支撑杆
         OpenMesh::Vec3d trunckDownPoint;
@@ -105,7 +105,10 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
     linkDir = linkDir.normalized();
     bool isUpLinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(upLinkUpP+ 1e-3*linkDir, supportUpLinkUpCircleR,upLinkDowmP,supportUpLinkDownCircleR,true,connectType,antiCollision,checkCollPort); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
 
-    if(isUpLinkCollision && tipType == AnycubicSupport::TreeSupportConfig::VERTICAL) //上接触垂直link与模型发生了碰撞，改换成垂直面片的方式
+    //以下不是退化的短小支撑，是正常的支撑
+    // 前面处理的如果是 竖直方式的uplink 且uplink与模型碰撞，则此处修改为 垂直面片的uplink 方式
+
+    if(isUpLinkCollision && tipType == AnycubicSupport::TreeSupportConfig::VERTICAL) //上接触竖直link与模型发生了碰撞，改换成垂直面片的方式
     {
 
         upLinkDowmP = supportTip.point + supportUpLinkLength *supportTip.normnal;
@@ -113,6 +116,8 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
         linkDir = upLinkDowmP - upLinkUpP;
         linkDir = linkDir.normalized();
         connectType = TreeSupportConfigMy::PERPENDICULAR;
+        // 但此情况下再次做 判读，应该不会成立，因为之前按照 verticlal 方式都不成立，那么uplink 发生倾斜为垂直面片方向就更不会成立
+        //此处需要考虑代码优化，简化流程？？？？？？
         if(upLinkDowmP[2] < 0 || upLinkDowmP[2] < trunckUpCircleR*2) //退化成垂直向下的柱子，关节位置会放置球体，球体半径通常要求等于 trunckUpCircleR
         {
             //add code
@@ -213,6 +218,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
                     }
                 }
             }
+            //完成探测，用户设置的可能是vertiacl link，也可能是 PERPENDICULAR 方式，如果是vertical 方式，则此处的补充处理就是多余的，PERPENDICULAR方式则可以补充处理。
             if(!isFindLink) //没有探测到符合要求的link
             {
                 //退化成垂直支撑杆
@@ -587,6 +593,7 @@ bool TreeSupportOneTreeHelper::createDownLink(MyMesh& mesh,OpenMesh::Vec3d trunc
 
 
 //垂直落地，或者垂直落模型，不发生底部downlink折弯,所以trunckDownPointOut无效
+//createVerticalTrunck 的处理需要区别对待，分为退化型短小支撑，和正常支撑
 int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -612,7 +619,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isFromUpLin
     OpenMesh::Vec3d trunckDowmGroudPoint(trunckUpPoint[0],trunckUpPoint[1],0);
     bool isSomeSegInModel  =false;
     bool isTrunckCollision ;
-    if(isFromUpLinkUp)
+    if(isFromUpLinkUp)  //这两个  if else 没啥区别？？？，如果是 uplink 则需要其他检测方法
     {
         isTrunckCollision = collisionCheckHelpler->checkConeCollisionWithError(trunckUpPoint,trunckUpCircleR,trunckDowmGroudPoint,trunckDowmCircleR,isFromUpLinkUp, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModel);
     }
@@ -630,7 +637,8 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isFromUpLin
     }
     if(isTrunckCollision && isSomeSegInModel) //这种情况需要解决，探测一个合适的trunck,这个trunck 的上顶点可能是 uplink 的上顶点
     {
-        for(int i=0;i<3;i++) //尝试自适应比例缩小修正。
+        //如果对于 不是从uplink顶部位置开始的，前面已经产生了 uplink，从这个uplinkDown 位置产生竖直trunck,这时缩小trunck比例，但实际上使用stick拐弯就不用缩小了。
+        for(int i=0;i<3;i++) //尝试自适应比例缩小修正。  当心这个scale 影响到的是 uplink ，但却会影响整个竖直落地支撑，导致支撑主干细小
         {
             scale /= 2;
             isSomeSegInModel  =false;
@@ -762,7 +770,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isFromUpLin
             trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
             OpenMesh::Vec3d bottomP;
             float trunckLen = trunckUpPoint[2] - trunckDownPointOut[2];
-            bool res = createDownLink(mesh,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP);
+            bool res = createDownLink(mesh,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
             if(res)
             {
                 bottomPointOut = bottomP;

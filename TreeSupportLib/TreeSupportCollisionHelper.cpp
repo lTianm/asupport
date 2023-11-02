@@ -140,6 +140,8 @@ bool TreeSupportCollisionHelper::checkSegmentCollision(std::pair<OpenMesh::Vec3d
     dir = target - original;
     isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_ptQ,isHitFront);
     intersect_pt = {intersect_ptQ[0],intersect_ptQ[1],intersect_ptQ[2]};
+    isSomeSegInModel = false;
+
     if(isHit)
     {
         if(!isHitFront)
@@ -181,6 +183,8 @@ bool TreeSupportCollisionHelper::checkSegmentCollision(std::pair<OpenMesh::Vec3d
     QVector3D intersect_pt;
     bool isHit = false;
     bool isHitFront = true;
+    isSomeSegInModel = false;
+
 
     original[0] = seg.first[0];
     original[1] = seg.first[1];
@@ -239,6 +243,7 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(std::vector<std::pai
     QVector3D intersect_pt;
     bool isHit = false;
     bool isHitFront = true;
+    isSomeSegInModel = false;
     for(auto& seg:segmentVec)
     {
         original[0] = seg.first[0];

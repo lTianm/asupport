@@ -69,6 +69,10 @@ typedef struct _TreeSupportConfigMy
      float _mergeTreeSearchAroundR = 10.f;
 
      float _connectTreeSearchR = 16.f;
+     float _autoAdjustNum1 = 1; //自适应时缩小一半的次数
+     float _autoAdjustNum2 = 2; //自适应时缩小一半的次数
+     float _autoAdjustNum3 = 3; //自适应时缩小一半的次数
+     float _mergePosOffsetDis = 1.f;
 
 
 

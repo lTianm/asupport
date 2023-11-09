@@ -646,11 +646,12 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
             {
                 linkDirTemp = upLinkDownTemp - upLinkUpP;
                 linkDirTemp = linkDirTemp.normalized();
-
+                float cosValueTemp = Math3DHelper::dotProduct(linkDirTemp,verticalDownDir);
+                if(cosValueTemp < std::cos(Math3DHelper::angleToRadian(85))) //link朝上的无效支撑
+                    continue;
+                /* //test
                 std::vector<QVector3D> pointVec;
                 pointVec.push_back(QVector3D(upLinkUpP[0],upLinkUpP[1],upLinkUpP[2]));
-
-                /* //test
                 for(int i=0;i<20;i++)
                 {
                     OpenMesh::Vec3d p = upLinkUpP+ 0.2*linkDirTemp;

@@ -16,7 +16,7 @@ extern  std::vector<double> pathVecv;
 void start_timer();
 std::vector<double>& pathVec();
 void printPathVec();
-void end_timer(const char *msg = nullptr);
+int end_timer(const char *msg = nullptr);
 void printRunPath(const char *msg);
 
 //long __stdcall callBACk(_EXCEPTION_POINTERS* excp);

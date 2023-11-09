@@ -525,6 +525,8 @@ struct OneNodeDeleteHandle
     int coneNodeId;
 };*/
 
+typedef void(*ProgressCallback)(int, int,QString); //进度值，返回码，描述信息
+
 
 ///=================================================================================================================================
 class TreeSupport_EXPORT TreeSupportLibExport
@@ -548,10 +550,16 @@ public:
     //只能上下方向移动
     virtual bool moveTreeSphereNodeByHandle(int treeId,int SphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut) = 0;
     //合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树
-    virtual       bool delTreeByHandle(int coneNodeId,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec) = 0;
+    virtual bool delTreeByHandle(int coneNodeId,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec) = 0;
 
     //从支撑场景切换到其他场景时，需要清理支撑场景，调用这个接口,这个接口会清理configID对应的计数器，支撑中的各个控件的ID计数器，如果不清空这些数据会一直保留在整个程序运行生命期，原理上不调用这个接口也可以
     static bool clearSupportScene();
+
+    //testInerface
+    virtual bool getSupportPoint(std::vector<std::pair<QVector3D,int>>& lowestVertSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestLineSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestVertAroundSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestLineAroundSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestFaceSupportPointV,std::vector<std::pair<QVector3D,int>>& supportAreaSupportPointV)=0;
+
+    virtual bool setProcessCallBack(ProgressCallback callbackFun)=0;
+
 
 };
 

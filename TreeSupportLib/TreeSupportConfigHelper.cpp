@@ -5,6 +5,7 @@ TreeSupportConfigMy TreeSupportConfigHelper::treeSupportConfig;
 int TreeSupportConfigHelper::ms_curConfigId = 0;
 int TreeSupportConfigHelper::ms_configId = -1;
 int  TreeSupportConfigHelper::ms_id = 0;
+int TreeSupportConfigHelper::ms_tipId = -1;
 std::mutex TreeSupportConfigHelper::configMutex;
 
  AnycubicSupport::SupportConfigGroup TreeSupportConfigHelper::m_configGroup;
@@ -19,8 +20,14 @@ int TreeSupportConfigHelper::getID()
 int TreeSupportConfigHelper::getNodeAndTreeID()
 {
     std::lock_guard<std::mutex> locker(configMutex);
-    ms_id++;
-    return ms_id;
+    ms_tipId++;
+    return ms_tipId;
+}
+int TreeSupportConfigHelper::getTipID()
+{
+    std::lock_guard<std::mutex> locker(configMutex);
+    ms_tipId++;
+    return ms_tipId;
 }
 int TreeSupportConfigHelper::getNodeAndTreeTempID()
 {

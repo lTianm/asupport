@@ -15,7 +15,8 @@
 class TreeSupportDrawHelper
 {
 public:
-    bool calDrawtreePara(TreeMy* tree,bool isAdaptivePara,float scale,DrawTreePara& para);
+    bool calDrawtreePara(TreeMy* tree,bool isAdaptivePara,float scale,bool isSaveRetrogradeScale,DrawTreePara& para);
+    bool calDrawtreePara_old(TreeMy* tree,bool isAdaptivePara,float scale,DrawTreePara& para);
     bool drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut);
     bool writeTreeEntityList(TreeEntityList& treeEntityList,std::string path);
     bool writeCrossBarEntityList(CrossBarEntityList& crossBarEntityList,std::string path);

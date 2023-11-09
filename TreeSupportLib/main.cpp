@@ -103,12 +103,12 @@ int main(int argc, char* argv[])
     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ArmoredDragon.stl";
     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\tanHuangTu.stl";
     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\bitong.stl"; //偶发崩溃过，需要调查
-    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\Standalone_Gurun_Bow.stl"; //小恐龙
+    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\Standalone_Gurun_Bow.stl"; //小恐龙
 
      //--------------测试组给到的模型
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\threeHeadDragon.stl";
     //丢掉了锁链位置的 局部最低点，并且出现怪异形态的支撑
-   // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ziYouNvSheng.stl"; //锁链位置 局部最低点丢失
+    std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ziYouNvSheng.stl"; //锁链位置 局部最低点丢失
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\wangZuo.stl"; //有时生成的支撑反向面片，存在问题
     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\renTiGuGe.stl";
 
@@ -119,8 +119,36 @@ int main(int argc, char* argv[])
 
     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\bishop5.stl";
     //出现一根细小支撑
-       std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\01-kg-f-greatsword-3-helmed-repaired-1.stl"; //崩溃了,已经解决
+    //   std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\01-kg-f-greatsword-3-helmed-repaired-1.stl"; //崩溃了,已经解决
 
+//////////////////调整后的模
+ //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\01-kg-f-greatsword-3-helmed-repaired-1.stl"; //崩溃了,已经解决
+  // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\bishop5.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\chiguotianwang.stl";
+
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\CiBeiLong.stl";
+
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\HaiZeiWang.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\HONOR_GUARD_SHIELD.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\JianShen.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\LiuMangXing.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\LiWuShenDanShu.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\Luthumos.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\NiuMoWang.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\Phoenix.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\RenTiGuGe.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\SanTouLong.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\ShaoGang.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\SunWuKong.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\The_Green_Knight_Pose_3.stl";
+
+
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\The_Little_Prince_and_the_Fox.stl";
+      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\WangZuo.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\ZiYouNvShen.stl";
+
+
+   // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\originalMesh.stl";
 
 
      std::vector<QVector3D> contourQ;
@@ -169,6 +197,7 @@ int main(int argc, char* argv[])
       std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
       TreeSupportConfigG config;
       lib->initConfig(config);
+      lib->setProcessCallBack(progressCall);
 
       std::vector<float> vertVec;
       std::vector<int> faceVec;

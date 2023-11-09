@@ -15,6 +15,8 @@
 #include "TreeSupportCollisionHelper.h"
 #include "TreeSupportDrawHelper.h"
 #include "TreeSupportOneTreeHelper.h"
+#include "Mesh/ProcessManager.h"
+
 
 using namespace  TreeSupportDef;
 using namespace  AnycubicSupport;
@@ -86,6 +88,11 @@ public:
       bool deleteOneTree(TreeMy* tree);
       bool deleteOnePreviewTempTree(TreeMy* tree);
 
+      bool getSupportPoint(std::vector<std::pair<QVector3D,int>>& lowestVertSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestLineSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestVertAroundSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestLineAroundSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestFaceSupportPointV,std::vector<std::pair<QVector3D,int>>& supportAreaSupportPointV);
+
+      bool setProcessCallBack(ProgressCallback callbackFun);
+
+
 
 
 
@@ -103,8 +110,6 @@ private:
     void clearTreeSupport();  //清除所有动态申请的内存
     bool mergeTree(std::vector<TreeMy*>& treeVec);
     bool mergeTreeFast(std::vector<TreeMy*>& treeVec);
-
-    bool mergeTree_old(std::vector<TreeMy*>& treeVec);
     bool connectTree(std::vector<TreeMy*>& treeVec);
     bool oneTreeConnectByHandle(TreeMy* oneTree,std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>>& crossBarDataVecTemp);
 
@@ -125,6 +130,8 @@ private:
    std::map<GeomTrianglesType, std::map<int,int>> m_triIndexToFaceIDMapS;
    std::map<GeomTrianglesType, std::map<int,int>> m_faceIDToTriIndexMapS;
    TreeSupportSearchTip tipSearchHelpler;
+
+   ProcessManager processManeger;
 
    int faceIdClick;  //测试手动支撑用的
    OpenMesh::Vec3d pointClick;

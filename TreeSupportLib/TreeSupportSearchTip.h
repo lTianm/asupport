@@ -236,6 +236,13 @@ public:
     std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle> > m_supportFaceSMap;
     std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle>> m_bigDegreeDownFaceSMap;
     TreeSupportCollisionHelper* collisionCheckHelpler;
+    std::vector<std::pair<QVector3D,int>> m_lowestVertSupportPointV;
+    std::vector<std::pair<QVector3D,int>> m_lowestLineSupportPointV;
+    std::vector<std::pair<QVector3D,int>> m_lowestVertAroundSupportPointV;
+    std::vector<std::pair<QVector3D,int>> m_lowestLineAroundSupportPointV;
+
+    std::vector<std::pair<QVector3D,int>> m_lowestFaceSupportPointV;
+    std::vector<std::pair<QVector3D,int>> m_supportAreaSupportPointV;
 
 
 

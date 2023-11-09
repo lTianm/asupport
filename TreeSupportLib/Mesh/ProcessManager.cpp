@@ -12,7 +12,7 @@ ProcessManager &ProcessManager::instance()
     finishByErr();
     throw str;
 }
-void ProcessManager::init( ProgressCallback processCallbackInput)
+void ProcessManager::init( TreeSupportDef::ProgressCallback processCallbackInput)
 {
     processCallback = processCallbackInput;
 }
@@ -36,15 +36,20 @@ void ProcessManager::createMesh()
     if(processCallback)
         processCallback(5,0 ,suffixStr);
 }
-void ProcessManager::findSeperateAreaOriginalEnd()
+void ProcessManager::finishSetMode()
 {
     if(processCallback)
-        processCallback(15,0 ,"findSeperateAreaOriginalEnd");
+        processCallback(15,0 ,"finishSetMode");
 }
-void ProcessManager::offsetFilterAreasEnd()
+void ProcessManager::finishSearchSupportArea()
 {
     if(processCallback)
-        processCallback(25,0 ,"offsetFilterAreasEnd");
+        processCallback(25,0 ,"finishSearchSupportArea");
+}
+void ProcessManager::finishSamplingPoint()
+{
+    if(processCallback)
+        processCallback(35,0 ,"finishSamplingPoint");
 }
 void ProcessManager::generateSupport(int cnt,int size)
 {
@@ -53,41 +58,32 @@ void ProcessManager::generateSupport(int cnt,int size)
         processCallback(25+pro,0 ,"generateSupport");
 }
 
-/*
-void ProcessManager::getContoursEnd()
+
+void ProcessManager::finishSupportGenerate()
 {
     if(processCallback)
-        processCallback(35,0 ,"getContoursEnd");
+        processCallback(60,0 ,"finishSupportGenerate");
 }
-void ProcessManager::getCotrSupportEnd()
+void ProcessManager::finishMergeTree()
 {
     if(processCallback)
-        processCallback(50,0 ,"getCotrSupportEnd");
+        processCallback(70,0 ,"finishMergeTree");
 }
-void ProcessManager::getFillSupportEnd()
+void ProcessManager::finishConnectTree()
 {
     if(processCallback)
-        processCallback(75,0 ,"getFillSupportEnd");
+        processCallback(80,0 ,"finishConnectTree");
 }
-*/
-void ProcessManager::getBaseSupportEnd()
+
+void ProcessManager::finishBaseGenerate()
 {
     if(processCallback)
-        processCallback(80,0 ,"getBaseSupportEnd");
+        processCallback(90,0 ,"finishBaseGenerate");
 }
-void ProcessManager::extendEnd()
+void ProcessManager::argSucessEnd()
 {
     if(processCallback)
-        processCallback(92,0 ,"extendEnd");
+        processCallback(100,0 ,"argSucessEnd");
 }
-void ProcessManager::finishGenerateSupportMesh()
-{
-    if(processCallback)
-        processCallback(95,0 ,"finishGenerateSupportMesh");
-}
-void ProcessManager::finishSupportArg()
-{
-    if(processCallback)
-        processCallback(100,0 ,"finishSupportArg");
-}
+
 

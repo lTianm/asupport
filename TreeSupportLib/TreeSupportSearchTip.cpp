@@ -1334,7 +1334,9 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
         if(res.second)
         {
             supportTipTemp.attr = LOWEST_VERT_POINT;
+            supportTipTemp.tipId = TreeSupportConfigHelper::getTipID();
             supportTipV.push_back(supportTipTemp);
+            m_lowestVertSupportPointV.emplace_back(QVector3D((float)supportTipTemp.point[0],(float)supportTipTemp.point[1],(float)supportTipTemp.point[2]),supportTipTemp.tipId);
         }
 
 
@@ -1376,7 +1378,10 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
                     if(res.second)
                     {
                         supportTipTemp.attr = LOWEST_LINE_POINT;
+                        supportTipTemp.tipId = TreeSupportConfigHelper::getTipID();
                         supportTipV.push_back(supportTipTemp);
+                        m_lowestLineSupportPointV.emplace_back(QVector3D((float)supportTipTemp.point[0],(float)supportTipTemp.point[1],(float)supportTipTemp.point[2]),supportTipTemp.tipId);
+
                     }
 
                 }
@@ -1409,7 +1414,10 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
                         if(res.second)
                         {
                             supportTipTemp.attr = LOWEST_LINE_POINT;
+                            supportTipTemp.tipId = TreeSupportConfigHelper::getTipID();
                             supportTipV.push_back(supportTipTemp);
+                            m_lowestLineSupportPointV.emplace_back(QVector3D((float)supportTipTemp.point[0],(float)supportTipTemp.point[1],(float)supportTipTemp.point[2]),supportTipTemp.tipId);
+
                         }
 
                     }
@@ -1506,7 +1514,10 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
             if(res.second)
             {
                 tipTemp.attr = LOWEST_VERT_POINT;
+                tipTemp.tipId = TreeSupportConfigHelper::getTipID();
                 supportTipV.push_back(tipTemp);
+                m_lowestVertAroundSupportPointV.emplace_back(QVector3D((float)tipTemp.point[0],(float)tipTemp.point[1],(float)tipTemp.point[2]),tipTemp.tipId);
+
             }
 
 
@@ -1526,7 +1537,10 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
             if(res.second)
             {
                 tipTemp.attr = LOWEST_LINE_POINT;
+                tipTemp.tipId = TreeSupportConfigHelper::getTipID();
                 supportTipV.push_back(tipTemp);
+                m_lowestLineAroundSupportPointV.emplace_back(QVector3D((float)tipTemp.point[0],(float)tipTemp.point[1],(float)tipTemp.point[2]),tipTemp.tipId);
+
             }
 
 
@@ -1547,7 +1561,10 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
             if(res.second)
             {
                 tipTemp.attr = LOWEST_FACE_POINT;
+                tipTemp.tipId = TreeSupportConfigHelper::getTipID();
                 supportTipV.push_back(tipTemp);
+                m_lowestFaceSupportPointV.emplace_back(QVector3D((float)tipTemp.point[0],(float)tipTemp.point[1],(float)tipTemp.point[2]),tipTemp.tipId);
+
             }
 
 
@@ -1567,7 +1584,10 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
             if(res.second)
             {
                 tipTemp.attr = SUPPORT_FACE_POINT;
+                tipTemp.tipId = TreeSupportConfigHelper::getTipID();
                 supportTipV.push_back(tipTemp);
+                m_supportAreaSupportPointV.emplace_back(QVector3D((float)tipTemp.point[0],(float)tipTemp.point[1],(float)tipTemp.point[2]),tipTemp.tipId);
+
             }
 
         }

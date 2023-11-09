@@ -73,6 +73,7 @@ enum TextureIndex{
         OpenMesh::Vec3d point;
         OpenMesh::Vec3d normnal;
         SupportTipAttr attr;
+        int tipId;
         SupportTip(OpenMesh::Vec3d pointT,OpenMesh::Vec3d normnalT,SupportTipAttr attrT)
         {
             point = pointT;
@@ -150,6 +151,7 @@ enum TextureIndex{
         SupportTip supportTip;
         bool isAdaptivePara;
         float wholeScale;  //每个部位在做tree生成过程中自适应产生的各个比例值累乘得到的结果
+        float retrogradeScale; // 在 wholeScale 基础上因为支撑退化原因发生的第二次自适应的比例值
         float upLinkScale; //uplink在做生成时产生的收缩比例，这个比例值会用于tree的合并后的绘制中。
         std::vector<NodeMy*> leafNodeVec; // leafNodeVec中目前实际存储的就一个节点，且该节点可以在 stickNode 的不断深入遍历中获得
         bool isHasStick;
@@ -162,6 +164,9 @@ enum TextureIndex{
             isMergeFrom = false;
             isMergeTo = false;
             mergeToTreeId = -1;
+            wholeScale = 1.f;
+            retrogradeScale = 1.f;
+            upLinkScale = 1.f;
         }
     };
 

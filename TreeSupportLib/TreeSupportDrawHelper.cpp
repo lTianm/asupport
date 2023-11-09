@@ -5,12 +5,155 @@
 
 
 //合并支撑会带来参数计算的紊乱，需要想清楚这块的逻辑
-bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,float scaleIn,DrawTreePara& para)
+bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,float scaleIn,bool isSaveRetrogradeScale,DrawTreePara& para)
 {
     if(!isAdaptivePara || scaleIn >1.0f)
         scaleIn = 1.0f;
     float scale = scaleIn;
-    if(tree->isMergeFrom && !tree->isMergeTo)
+    if(tree->isMergeFrom && !tree->isMergeTo)//怀疑这个引起了自由女神存在单根落模型的支撑uplink 在merge处理后突然变大？？？？
+    {
+        scale = tree->wholeScale*tree->retrogradeScale;
+        //scale = tree->upLinkScale;
+    }
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    para.port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
+    para.supportStickUpCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth /2 *scale;
+    para.supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth /2 *scale;
+    para.upEmbedWidthInDepth = curConfig.configOld.supportParaBar.structure.connect.top.topWidth *scale; //上方嵌入体的顶部的宽度
+    para.upEmbedDistanceInPart = curConfig.configOld.supportParaBar.structure.connect.top.distanceInPart; //上方嵌入体的顶部的插入深度
+    para.upLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length; //绘制中使用支撑点到uplink的底部点的距离即可
+    para.downEmbedWidthInDepth = curConfig.configOld.supportParaBar.structure.connect.bottom.topWidth *scale;
+    para.downEmbedDistanceInPart = curConfig.configOld.supportParaBar.structure.connect.bottom.distanceInPart;
+
+    //float supportUpLinkUpCircleR = 0.5*(upLinkLength*upEmbedWidthInDepth + upEmbedDistanceInPart*supportStickUpCircleR)/(upLinkLength+upEmbedDistanceInPart)  ; //这个量需要计算得到,使得link 和 embed在衔接处可以保持光滑衔接
+    para.supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth /2 *scale;
+    para.supportUpLinkUpCircleRFromSet = para.supportUpLinkUpCircleR ;
+    para.supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2 *scale; //此处数值衔接stick 的上方宽度，需要修改
+    para.supportDownLinkUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth/2 *scale; // supportDownLinkUpCircleR 是实际空间位置中的 下方link的上方
+    para.supportDownLinkLen = curConfig.configOld.supportParaBar.structure.connect.bottom.length;
+    if(!tree->isGroundTree)
+    {
+        para.supportDownLinkLen = Math3DHelper::distance(tree->bottomPointVec[0]->point,tree->jointPointVec[0]->point);
+    }
+    //float supportDownLinkDownCircleR  = 0.5*(supportDownLinkLen*downEmbedWidthInDepth + downEmbedDistanceInPart*supportDownLinkUpCircleR)/(supportDownLinkLen+downEmbedDistanceInPart)  ;
+    para.supportDownLinkDownCircleR  = curConfig.configNew.supportDownLinkDownWidth /2 *scale;
+    para.supportDownLinkDownCircleRFromSet = para.supportDownLinkDownCircleR;
+    para.trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2 *scale;
+    para.trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2 *scale;
+    para.treeDowmBaseCircleR = curConfig.configOld.supportParaBar.structure.connect.platform.radius;
+    para.bottomBaseSlotAngle = curConfig.configOld.supportParaBar.structure.connect.platform.slotAngle;
+    para.bottomBaseHeight = curConfig.configOld.supportParaBar.structure.connect.platform.height;
+    para.bottomBaseUpR = para.treeDowmBaseCircleR - std::tan(Math3DHelper::angleToRadian(para.bottomBaseSlotAngle))*para.bottomBaseHeight;
+
+    para.isUpLinkBallContact = curConfig.configOld.supportParaBar.structure.connect.top.ballContact *scale;
+    para.isDownLinkBallContact = curConfig.configOld.supportParaBar.structure.connect.bottom.ballContact *scale;
+
+    para.upEmbedBallDiameter = curConfig.configOld.supportParaBar.structure.connect.top.ballDiameter *scale;
+    para.downEmbedBallDiameter = curConfig.configOld.supportParaBar.structure.connect.bottom.ballDiameter *scale;
+
+    if(tree->isMergeFrom && !tree->isMergeTo) //合并的支撑只需要用到上述参数，不需要考虑自适应退化的问题。
+    {//这会带来原先一个落模型的细小支撑在合并到周围树上去后变粗。而中央支撑又是自适应细小的支撑。此处这么做的原因是去共享中央树的trunck
+        return true;
+    }
+
+    float trunckLen;
+    float minLen;
+    float stickMinLen = std::numeric_limits<float>::max();
+    float stickLenTemp = 0.f;
+    float botMinLen = std::numeric_limits<float>::max();
+    float botLenTemp = 0.f;
+
+    float retrogradeScale = 1.f;
+    //退化型支撑的自适应参数修改
+    if(tree->treeAttr == RETROGRADE  )//暂时只考虑柱状支撑，多层树状先不考虑,且默认 tree->jointPointVec中只有一个关节点, 底座位置是垂直方向放置trunck,衔接处不用添加圆球
+    { //退化支撑的配置自适应修改
+        stickMinLen = std::numeric_limits<float>::max();
+        stickLenTemp = 0.f;
+        for(const auto& linkNodeTemp:tree->stickNode->childNodeList) //最短的树枝 长度
+        {
+            stickLenTemp = Math3DHelper::distance(linkNodeTemp->point,tree->stickNode->point);
+            if(stickLenTemp < stickMinLen)
+            {
+                stickMinLen = stickLenTemp;
+            }
+        }
+
+        if(!tree->isGroundTree)
+        {
+            for(const auto& botNodeTemp:tree->bottomPointVec) //最短的底座长度
+            {
+                botLenTemp = Math3DHelper::distance(botNodeTemp->point,tree->jointPointVec[0]->point);
+                if(botLenTemp < botMinLen)
+                {
+                    botMinLen = botLenTemp;
+                }
+            }
+        }
+
+        trunckLen = Math3DHelper::distance(tree->stickNode->point,tree->jointPointVec[0]->point);
+        minLen = std::min( std::min(stickMinLen,trunckLen), std::min(para.trunckDowmCircleR*2,para.trunckUpCircleR*2) );
+        if(!tree->isGroundTree)
+        {
+            minLen = std::min(minLen,botMinLen); //下接触的长度
+        }
+        //para.trunckDowmCircleR = minLen/3; //这样衔接位置可以绘制 minLen/2 半径的球体衔接
+        retrogradeScale = minLen*0.5/para.trunckDowmCircleR;
+        para.trunckDowmCircleR = minLen*0.5; //1.0会导致补充碰撞检测中会有支撑被过滤，
+        //para.treeDowmBaseCircleR = para.trunckDowmCircleR; //再如何退化，落地支撑不能影响到底座的上下宽度
+        //para.bottomBaseUpR = para.treeDowmBaseCircleR;
+        //para.trunckUpCircleR = para.trunckDowmCircleR;
+        para.trunckUpCircleR *= retrogradeScale;
+        //para.supportStickDownCircleR = 1.0*para.trunckUpCircleR;
+        para.supportStickDownCircleR *= retrogradeScale;
+        //para.supportStickUpCircleR = 0.7*para.trunckUpCircleR; //0.7
+        para.supportStickUpCircleR *=  retrogradeScale;
+        //para.supportUpLinkDownCircleR = para.supportStickUpCircleR;
+        para.supportUpLinkDownCircleR *= retrogradeScale;
+        //退化型的树没有树枝stick，直接 trunck 链接到支撑点 leaf
+        float upLinkLengthReal = Math3DHelper::distance(tree->stickNode->point,tree->stickNode->childNodeList[0]->point);//计算自适应link 的长度。
+        float upEmbedDistanceInPartReal = (upLinkLengthReal/para.upLinkLength)*para.upEmbedDistanceInPart; //等比例缩小
+        para.upLinkLength = upLinkLengthReal;
+        para.upEmbedDistanceInPart = upEmbedDistanceInPartReal;
+
+        //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
+        para.supportUpLinkUpCircleR *= retrogradeScale;
+        para.upEmbedWidthInDepth = 0.6*para.supportUpLinkUpCircleR;
+        para.downEmbedWidthInDepth = para.upEmbedWidthInDepth;
+
+        //para.supportDownLinkUpCircleR = para.supportUpLinkDownCircleR;  //暂时沿用上方link的宽度，后期需要自适应计算
+        para.supportDownLinkUpCircleR *= retrogradeScale;
+        //para.supportDownLinkDownCircleR = para.supportUpLinkUpCircleR;
+        para.supportDownLinkDownCircleR *= retrogradeScale;
+
+        float upEmbedBallDiameterScale =  (para.supportUpLinkUpCircleR/para.supportUpLinkUpCircleRFromSet)* para.upEmbedBallDiameter;
+
+        float downEmbedBallDiameterScale = (para.supportDownLinkDownCircleR/para.supportDownLinkDownCircleRFromSet)* para.downEmbedBallDiameter;
+
+        para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR,upEmbedBallDiameterScale );
+        para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR,downEmbedBallDiameterScale) ;
+
+
+    }
+    if(isSaveRetrogradeScale)
+        tree->retrogradeScale = scale*retrogradeScale;//此处是否写  tree->retrogradeScale = retrogradeScale; 更合适？？？
+    //后面需要删除这段代码
+    para.trunckLen = trunckLen;
+    para.minLen = minLen;
+    para.stickMinLen = stickMinLen ;
+    para.stickLenTemp = stickLenTemp;
+    para.botMinLen = botMinLen ;
+    para.botLenTemp = botLenTemp ;
+    return true;
+}
+
+
+//合并支撑会带来参数计算的紊乱，需要想清楚这块的逻辑
+bool TreeSupportDrawHelper::calDrawtreePara_old(TreeMy* tree,bool isAdaptivePara,float scaleIn,DrawTreePara& para)
+{
+    if(!isAdaptivePara || scaleIn >1.0f)
+        scaleIn = 1.0f;
+    float scale = scaleIn;
+    if(tree->isMergeFrom && !tree->isMergeTo)//怀疑这个引起了自由女神存在单根落模型的支撑uplink 在merge处理后突然变大？？？？
     {
         scale = tree->upLinkScale;
     }
@@ -51,7 +194,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
     para.downEmbedBallDiameter = curConfig.configOld.supportParaBar.structure.connect.bottom.ballDiameter *scale;
 
     if(tree->isMergeFrom && !tree->isMergeTo) //合并的支撑只需要用到上述参数，不需要考虑自适应退化的问题。
-    {
+    {//这会带来原先一个落模型的细小支撑在合并到周围树上去后变粗。而中央支撑又是自适应细小的支撑。此处这么做的原因是去共享中央树的trunck
         return true;
     }
 
@@ -133,6 +276,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
     para.botLenTemp = botLenTemp ;
     return true;
 }
+
 bool TreeSupportDrawHelper::drawConnectBranch(std::map<int,CrossBarMy*>& idToCrossBarMap, CrossBarEntityList& crossBarEntityListOut)
 {
     for(auto& ele:idToCrossBarMap)
@@ -720,7 +864,7 @@ bool TreeSupportDrawHelper::drawAllTree(std::map<int,TreeMy*>& idToTreeMap,TreeE
         float upLinkScale = 1.f;
         DrawTreePara para;
 
-        calDrawtreePara(tree,tree->isAdaptivePara,tree->wholeScale,para);
+        calDrawtreePara(tree,tree->isAdaptivePara,tree->wholeScale,true,para);
         drawTree(tree,para,supportTreeTri);
         treeEntityList.push_back(std::move(supportTreeTri));
     }

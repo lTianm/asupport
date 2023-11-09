@@ -75,7 +75,9 @@ bool TreeSupportCollisionHelper::checkConeCollision(OpenMesh::Vec3d centerp1, fl
     float firstInsectError  = 0.f;
     float increaseR = getAntiCollisionR(centerp1, r1, centerp2, r2, antiCollision);
     if(std::isnan(increaseR))
+    {
         return false;
+    }
 
     std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
     std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;

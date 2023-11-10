@@ -145,7 +145,7 @@ struct  TreeSupportConfig
     {
         bool  enabled = false; //是否启用断点
         float height = 0.1f; //断点高度
-        float width = 0.28f;  //断点宽度
+        float width = 0.3f;  //断点宽度
         float startHeight = 0.1f; //起始高度
         float endHeight = 0.1f;  //终止高度
     } ;
@@ -173,7 +173,7 @@ struct  TreeSupportConfig
 
     struct ConnectPlatform
     {
-        bool  enabled = false;
+        bool  enabled = true; //没用上 ？？？？
         float	height = 0.5; //1.0;
         float	radius = 2.f;//1.0; //半径
         float	slotAngle = 45; //90 倾斜角
@@ -188,7 +188,7 @@ struct  TreeSupportConfig
 
     struct Brunch
     {
-        int maxBrunchNum = 1; //最大分支数量
+        int maxBrunchNum = 1; //最大分支数量，没用到？？？？
         float topWidth = 1.2;//分支顶部宽度
         float botWidth = 1.2;//分支底部宽度
     } ;
@@ -198,7 +198,7 @@ struct  TreeSupportConfig
         float topWidth = 1.2;//主杆顶部宽度
         float botWidth = 1.2;//主杆底部宽度
         float maxHeight = 5;//主杆最大高度
-        int heightType = 0; //主杆高度类型，有自动高度，最大高度，最大分支角度
+        int heightType = 0; //主杆高度类型，有自动高度，最大高度，最大分支角度， 没用上？？？？
         float maxBranchAngle = 45; //最大分支角度
     } ;
 
@@ -246,7 +246,7 @@ struct  TreeSupportConfig
         float borderOffset = 0.5f;  //边缘偏置 0.5
         float noSupportOffset = 0.5;// 0.001f;//0.5f; //2.0f; //无支撑偏置
 
-        bool  reinforceLowestPts = false; //加强最低点区域
+        bool  reinforceLowestPts = true; //加强最低点区域  没用上？？？？？？
         float lowestAnchorDistance = 1.5f; //最低点区域锚点间距
         float reinforceHeight = 2.0f;  //加强高度
 
@@ -268,7 +268,7 @@ struct  TreeSupportConfig
         float height = 0.5f; //底板高度
         float slotAngle = 90.0f; //底板槽角
         BasePlateType type = RECTANGLE; //底部类型
-        bool enableHoles = false; //是否打洞
+        bool enableHoles = true; //是否打洞
         float holeRadius = 1.0f;
         float holeInterval = 3.0f;//洞的间距
         int holeEdgeNum = 6; //洞的多边形边数

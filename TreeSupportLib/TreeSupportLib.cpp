@@ -679,6 +679,8 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
         DrawTreePara para;
         drawHelper.calDrawtreePara(tree,tree->isAdaptivePara,tree->wholeScale,true,para);
         drawTreeParaVec.push_back(std::move(para));
+
+        std::cout<<"zyl treeid== "<<tree->treeId<<std::endl;
     }
 
     KdTree kdtree;
@@ -826,10 +828,10 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
             OpenMesh::Vec3d upLinkDownP = treeCur->leafNodeVec[0]->pre->point;
             float horizontalDis = Math3DHelper::distance(OpenMesh::Vec3d(upLinkDownP[0],upLinkDownP[1],0),OpenMesh::Vec3d(treeCenter->stickNode->point[0],treeCenter->stickNode->point[1],0));
             float verticalOffset = std::tan(Math3DHelper::angleToRadian(45))*horizontalDis;
-            if((upLinkDownP[2]- verticalOffset) <  treeCenter->jointPointVec[0]->point[2])
+            if((upLinkDownP[2]- verticalOffset) <  treeCenter->jointPointVec[0]->point[2])//理想归并点在 中央支撑的trunck 下方
                 continue;
             mergePos = {treeCenter->stickNode->point[0],treeCenter->stickNode->point[1],(upLinkDownP[2]- verticalOffset) };
-            if((upLinkDownP[2]- verticalOffset) >  treeCenter->stickNode->point[2])
+            if((upLinkDownP[2]- verticalOffset) >  treeCenter->stickNode->point[2]) //理想归并点在 中央支撑的trunck 上方
             {
                 mergePos = treeCenter->stickNode->point;
             }
@@ -840,7 +842,7 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
             bool isColl =  collisionCheckHelpler.checkConeCollision(upLinkDownP, supportUpLinkDownCircleR*scale,mergePos,supportStickDownCircleR*scale,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
             if(isColl)
                 continue;
-            mergeImfV.emplace_back(treeIndex,treeCur,mergePos); //多条支撑的 mergePos 可能是同一个位置，所以代码中需要做这种特殊考虑
+            mergeImfV.emplace_back(treeIndex,treeCur,mergePos); //多条支撑的 mergePos 可能是同一个位置，所以代码中需要做这种特殊考虑，目前下述代码支持这种特殊情况
 
         }
 
@@ -856,6 +858,7 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
 
 
         //mergeImfV排序过，按照归并点从上到下的顺序排序
+        //mergeImfV 支持上下顺序中出现同一个位置重复的归并点
         for(int t=0;t<mergeImfV.size();t++) //找出每个关节点位置假定上方支撑都下移合并到同一个关节点，这个关节点上成功合并的支撑索引Vector
         {
             //std::vector<int> sucTreeIndexV;
@@ -906,6 +909,19 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
         OpenMesh::Vec3d centerTreeStickNodeP = treeCenter->stickNode->point;
         OpenMesh::Vec3d centerTreeTrunkDowmNodeP = treeCenter->jointPointVec[0]->point;
 
+        int indextemptest= 0;
+        if(treeCenter->treeId==4355)
+        {
+            indextemptest++;
+        }
+        if(treeCenter->treeId==11867)
+        {
+            indextemptest++;
+        }
+        if(treeCenter->treeId==8406)
+        {
+            indextemptest++;
+        }
 
         for(auto& ele:mergePosMap)//找出各种关节点合并成功合并支撑数最多的情况,这种查找会从各个合并点自上而下检查，得到一个最多的合并方案
         {
@@ -916,8 +932,28 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
                 OpenMesh::Vec3d mergePosTemp = std::get<2>(mergeImfV[ ele.first] );
                 if(std::abs(centerTreeStickNodeP[0]-mergePosTemp[0])<1e-6 && std::abs(centerTreeStickNodeP[1]-mergePosTemp[1])<1e-6  && std::abs(centerTreeStickNodeP[2]-mergePosTemp[2])<1e-6 )
                 {
-                    maxSizeTemp = ele.second.size();
-                    key = ele.first;
+                    //可能存在周边树的理想归并点在中央树的trunck 上方，然后归并点下移到 中央树trunck 的上方点。
+                    if(ele.first != nearestTreeIndex)
+                    {
+                        TreeMy* & treeTemp = std::get<1>(mergeImfV[ele.first]);
+                        DrawTreePara& paraTemp = drawTreeParaVec[ele.first];
+                        DrawTreePara& paraCenter = drawTreeParaVec[nearestTreeIndex];
+                        if(paraTemp.trunckUpCircleR > paraCenter.trunckUpCircleR)
+                        {
+                            continue;
+                        }
+                        else
+                        {
+                            maxSizeTemp = ele.second.size();
+                            key = ele.first;
+                        }
+                    }
+                    else
+                    {
+                        maxSizeTemp = ele.second.size();
+                        key = ele.first;
+                    }
+
                 }
                 else
                 {
@@ -935,6 +971,20 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
                         TreeMy* & treeTemp = std::get<1>(mergeImfV[ele.first]);
                         DrawTreePara& paraTemp = drawTreeParaVec[ele.first];
                         DrawTreePara& paraCenter = drawTreeParaVec[nearestTreeIndex];
+                        int treeTempId = treeTemp->treeId;
+                        int indextemptest= 0;
+                        if(treeCenter->treeId==4355)
+                        {
+                            indextemptest++;
+                        }
+                        if(treeCenter->treeId==11867)
+                        {
+                            indextemptest++;
+                        }
+                        if(treeCenter->treeId==8406)
+                        {
+                            indextemptest++;
+                        }
                         if(paraTemp.trunckUpCircleR > paraCenter.trunckUpCircleR)
                         {
                             continue;

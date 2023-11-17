@@ -2284,13 +2284,14 @@ bool MeshCommonArg::findFaceSetBoundary(MyMesh& mesh,std::set<OpenMesh::FaceHand
 //得到联通面片集合的轮廓线，联通区域内可能有环洞，所以有多条轮廓
 bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& faceArea,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec)
 {
-    std::set<OpenMesh::HalfedgeHandle> hfeSet;
-     std::set<OpenMesh::HalfedgeHandle> hfeBoundarySet;
+    std::vector<OpenMesh::HalfedgeHandle> hfeSet;
+     std::vector<OpenMesh::HalfedgeHandle> hfeBoundarySet;
+    std::vector<OpenMesh::HalfedgeHandle> hfeInsideSet;
     for(auto& face:faceArea)
     {
         for(const auto& hfeTemp:mesh.fh_range(face))
         {
-            hfeSet.insert(hfeTemp);
+            hfeSet.push_back(hfeTemp);
             mesh.status(hfeTemp).set_selected(true);
         }
     }
@@ -2299,20 +2300,27 @@ bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh:
         OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(hfe);
         if(mesh.status(oppositeHf).selected() == true) //为true ，则属于 hfeSet，且之前被设置成了 true,也就是有双向半边
         {
-            mesh.status(hfe).set_selected(false);
-            mesh.status(oppositeHf).set_selected(false);
+            //mesh.status(hfe).set_selected(false);
+            //mesh.status(oppositeHf).set_selected(false);
+            hfeInsideSet.push_back(hfe);
+            hfeInsideSet.push_back(oppositeHf);
         }
         else
         {
-            hfeBoundarySet.insert(hfe);
+            hfeBoundarySet.push_back(hfe);
         }
+    }
+    for(auto& hfe:hfeInsideSet)
+    {
+        mesh.status(hfe).set_selected(false);
     }
     auto itr = hfeBoundarySet.begin();
     while(itr != hfeBoundarySet.end())
     {
-        if(!mesh.status(*itr).selected())
+        if(!mesh.status(*itr).selected()) //hfeBoundarySet中的边初始化为 true，搜索纳入边缘线的半边设置为 false
         {
-            itr++;
+            itr++; //itr 纳入过边缘线，所以尝试下一条半边作为种子
+            continue;
         }
         std::vector<OpenMesh::HalfedgeHandle> line;
         OpenMesh::HalfedgeHandle hfSeed = *itr;
@@ -2341,7 +2349,7 @@ bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh:
              }
 
          }
-         boundaryLineResVec.push_back(line);
+         boundaryLineResVec.push_back(std::move(line));
          itr++;
     }
     for(auto& hfe:hfeSet) //以防万一，还是全部恢复场景
@@ -2382,10 +2390,10 @@ void MeshCommonArg::offset_contours(std::vector<std::vector<QVector3D>> &contour
     TreeSupportLib_ClipperLib::Paths output_paths;
     TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
     clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon);
-    clipperOffset.Execute(output_paths, offsetDis * kScale);
+    clipperOffset.Execute(output_paths, offsetDis * kScale);//负值内缩，正值外扩
     TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);
     // output_paths -> contours
-    contours.clear();
+    //contours.clear();
     std::for_each(output_paths.cbegin(), output_paths.cend(), [&](const TreeSupportLib_ClipperLib::Path &output_path) {
         std::vector<QVector2D> polyline;
         std::for_each(output_path.cbegin(), output_path.cend(), [&](const TreeSupportLib_ClipperLib::IntPoint &point) {
@@ -2395,9 +2403,31 @@ void MeshCommonArg::offset_contours(std::vector<std::vector<QVector3D>> &contour
     });
 }
 
+//内外层轮廓线收缩距离太大时，有些情况下会造成偏置后得到很细小区域的封闭曲线，这需要进一步调查？？？？，比如小船模型测试发现
+void MeshCommonArg::offset_contours(std::vector<std::vector<QVector3D>> &contours, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths)
+{
+    constexpr float kScale = 1.0e6f;
+    // contours -> input_paths
+    TreeSupportLib_ClipperLib::Paths input_paths;
+    std::for_each(contours.cbegin(), contours.cend(), [&](const std::vector<QVector3D> &contour) {
+        TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        input_paths.push_back(std::move(input_path));
+    });
+    // offset
+    //TreeSupportLib_ClipperLib::Paths output_paths;
+    TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
+    clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon);
+    clipperOffset.Execute(output_paths, -offsetDis * kScale);//负值内缩，正值外扩
+    TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);
+
+}
+
 void MeshCommonArg::exchangeContourFromQvec2PolygonPoint(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<PointInPolygon::Point>>& contoursOutput )
 {
-    constexpr float kScale = 1e4f;
+    constexpr float kScale = 1e6f;
     for_each(contoursInput.begin(),contoursInput.end(),[&](const std::vector<QVector2D>& contour){
         std::vector<PointInPolygon::Point> pathTemp;
         for_each(contour.begin(),contour.end(),[&](const QVector2D& qp){
@@ -2451,7 +2481,97 @@ bool MeshCommonArg::checkPolyonPointInLineGroup(std::vector<std::vector<std::vec
     return isInsideRes;
 }
 
-//轮廓线嵌套关系最多两层，外层，内层，但是可能有多组轮廓线
+bool MeshCommonArg::checkPolyonPointInLineGroup(std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,TreeSupportLib_ClipperLib::IntPoint polygonP)
+{
+    bool isInsideRes = false;;
+    for(auto& oneGroupLines: classifyContoursPolygonVec)
+    {
+        if(oneGroupLines.size()==1)//有一条封闭轮廓线包含该点
+        {
+            bool isInsideTemp = TreeSupportLib_ClipperLib::PointInPolygon(polygonP,oneGroupLines[0]);
+            if(isInsideTemp)
+            {
+                isInsideRes = true;
+                break;
+            }
+        }
+        else
+        {
+            std::vector<bool> isInsideTempVec;
+            for(auto& oneLine:oneGroupLines)
+            {
+                bool isInsideTemp = TreeSupportLib_ClipperLib::PointInPolygon(polygonP,oneLine);
+                isInsideTempVec.push_back(isInsideTemp);
+            }
+            if(!isInsideTempVec[0])//在该组的最外层轮廓线外，那么不可能在该组内部
+                continue;
+            bool isInsideThisOneGroup = false;
+            for(int i=1;i<isInsideTempVec.size();i++)
+            {
+                if(!isInsideTempVec[i])
+                {
+                    isInsideThisOneGroup = true;
+                    break;
+                }
+            }
+            if(isInsideThisOneGroup)
+            {
+                isInsideRes = true;
+                break;
+            }
+        }
+    }
+    return isInsideRes;
+}
+
+//分组存在逻辑问题
+void MeshCommonArg::classifyContours(TreeSupportLib_ClipperLib::Paths& contoursInput,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursVec)
+{
+    std::vector<bool> selectFlagVec;
+    selectFlagVec.resize(contoursInput.size(),false);
+
+    for(int i=0;i<contoursInput.size();i++)
+    {
+        TreeSupportLib_ClipperLib::Paths polylineGroup;
+        int cnt = 0;
+        //因为最多两层嵌套，所以完成过嵌套分类的可以跳过
+        if(selectFlagVec[i])
+            continue;
+        for(int j=0;j<contoursInput.size();j++)
+        {
+            if(i==j)
+                continue;
+            if(selectFlagVec[j])
+                continue;
+            bool res =TreeSupportLib_ClipperLib::PointInPolygon(contoursInput[j][0],contoursInput[i]);
+            if(res)
+            {
+                if(cnt==0)
+                {
+                    selectFlagVec[i] = true;
+                    polylineGroup.push_back(contoursInput[i]);
+                }
+                selectFlagVec[j] = true;
+                polylineGroup.push_back(contoursInput[j]);
+                cnt++;
+            }
+
+
+        }
+        if(polylineGroup.size() >0)
+            classifyContoursVec.push_back(std::move(polylineGroup));
+    }
+    for(int k=0;k<selectFlagVec .size();k++)
+    {
+        if(!selectFlagVec[k])
+        {
+             TreeSupportLib_ClipperLib::Paths  polylineGroup;
+            polylineGroup.push_back(contoursInput[k]);
+            classifyContoursVec.push_back(std::move(polylineGroup));
+        }
+    }
+}
+//轮廓线嵌套关系最多两层，外层，内层，但是可能有多组轮廓线，一条外层轮廓线可以内含多条内部轮廓线，但内部轮廓线不存在嵌套关系。
 void MeshCommonArg::classifyContours(std::vector<std::vector<PointInPolygon::Point>>& contoursInput,std::vector<std::vector<std::vector<PointInPolygon::Point>>>& classifyContoursVec)
 {
 
@@ -2461,6 +2581,9 @@ void MeshCommonArg::classifyContours(std::vector<std::vector<PointInPolygon::Poi
     {
         std::vector<std::vector<PointInPolygon::Point>> polylineGroup;
         int cnt = 0;
+        //因为最多两层嵌套，所以完成过嵌套分类的可以跳过
+        if(selectFlagVec[i])
+            continue;
         for(int j=0;j<contoursInput.size();j++)
         {
             if(i==j)

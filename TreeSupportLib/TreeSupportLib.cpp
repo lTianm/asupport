@@ -679,8 +679,6 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
         DrawTreePara para;
         drawHelper.calDrawtreePara(tree,tree->isAdaptivePara,tree->wholeScale,true,para);
         drawTreeParaVec.push_back(std::move(para));
-
-        std::cout<<"zyl treeid== "<<tree->treeId<<std::endl;
     }
 
     KdTree kdtree;
@@ -1498,7 +1496,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
     end_timer("ctreat tree time ===");
     start_timer();
-    mergeTreeFast(treeVec);
+   // mergeTreeFast(treeVec);
     //mergeTree(treeVec);//
 
     processManeger.finishMergeTree();
@@ -1898,47 +1896,6 @@ bool TreeSupportLib::executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,Ent
 
 
     return true;
-}
-
-//此处对于小区域内每个线段都很短，但弯曲又很厉害的情况，插值可以考虑更好的方法？？
-void TreeSupportLib::boundary2DInterpolation(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<QVector2D>>& contoursOut)
-{
-    std::vector<QVector2D> lineNew;
-    float dis = 0.f;
-    QVector2D insertP;
-    int index = 1;
-    for(auto& line:contoursInput)
-    {
-        lineNew.clear();
-        QVector2D cur = line[0];
-        lineNew.push_back(cur);
-        for(int i=1;i<=line.size();i++)
-        {
-            index = i%line.size();
-            dis = cur.distanceToPoint(line[index]);
-            if(dis < TreeSupportConfigHelper::treeSupportConfig._areaRoudDensity)
-            {
-                continue;
-            }
-            else
-            {
-                if(dis > 1.5*TreeSupportConfigHelper::treeSupportConfig._areaRoudDensity)
-                {
-                    int seg = std::ceil(dis/TreeSupportConfigHelper::treeSupportConfig._areaRoudDensity)-1; //插入 seg 个点
-                    for(int j=0;j<seg;j++)
-                    {
-                        insertP = cur + (line[index]-cur)*(float(j+1)/(seg+1));
-                        lineNew.push_back(insertP);
-                    }
-                }
-                cur = line[index];
-               lineNew.push_back(cur);
-            }
-        }
-        lineNew.pop_back(); //去除最后一次重复添加的起始点
-        contoursOut.push_back(lineNew);
-    }
-
 }
 
 

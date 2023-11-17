@@ -164,9 +164,13 @@ public:
     static bool getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& faceArea,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec);
     static bool convertHfeBoundary2Contour(MyMesh& mesh,const std::vector<OpenMesh::HalfedgeHandle>& hfeBoundary,std::vector<QVector3D>& contour);
     static void offset_contours(std::vector<std::vector<QVector3D>> &contours, double offsetDis,std::vector<std::vector<QVector2D>> &offsetContours);
+    static void offset_contours(std::vector<std::vector<QVector3D>> &contours, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths);
+    static void classifyContours(TreeSupportLib_ClipperLib::Paths& contoursInput,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursVec);
     static void classifyContours(std::vector<std::vector<PointInPolygon::Point>>& contoursInput,std::vector<std::vector<std::vector<PointInPolygon::Point>>>& classifyContoursVec);
     static void exchangeContourFromQvec2PolygonPoint(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<PointInPolygon::Point>>& contoursOutput);
     static bool checkPolyonPointInLineGroup(std::vector<std::vector<std::vector<PointInPolygon::Point>>>& classifyContoursPolygonVec,PointInPolygon::Point polygonP);
+    static bool checkPolyonPointInLineGroup(std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,TreeSupportLib_ClipperLib::IntPoint polygonP);
+
     static bool getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec);
     static bool getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::HalfedgeHandle halfEdeHandle,float cylinderR,std::set<OpenMesh::FaceHandle>& faceInCylinderVec);
     static bool getCylinderRegionFacesByHalfedgFilterUpFace(MyMesh& mesh,OpenMesh::HalfedgeHandle halfEdeHandle,float cylinderR,std::set<OpenMesh::FaceHandle>& faceInCylinderVec);

@@ -1538,7 +1538,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
             {
                 tipTemp.attr = LOWEST_LINE_POINT;
                 tipTemp.tipId = TreeSupportConfigHelper::getTipID();
-                supportTipV.push_back(tipTemp);
+                //supportTipV.push_back(tipTemp);
                 m_lowestLineAroundSupportPointV.emplace_back(QVector3D((float)tipTemp.point[0],(float)tipTemp.point[1],(float)tipTemp.point[2]),tipTemp.tipId);
 
             }
@@ -1562,7 +1562,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
             {
                 tipTemp.attr = LOWEST_FACE_POINT;
                 tipTemp.tipId = TreeSupportConfigHelper::getTipID();
-                supportTipV.push_back(tipTemp);
+               // supportTipV.push_back(tipTemp);
                 m_lowestFaceSupportPointV.emplace_back(QVector3D((float)tipTemp.point[0],(float)tipTemp.point[1],(float)tipTemp.point[2]),tipTemp.tipId);
 
             }
@@ -1585,7 +1585,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
             {
                 tipTemp.attr = SUPPORT_FACE_POINT;
                 tipTemp.tipId = TreeSupportConfigHelper::getTipID();
-                supportTipV.push_back(tipTemp);
+               // supportTipV.push_back(tipTemp);
                 m_supportAreaSupportPointV.emplace_back(QVector3D((float)tipTemp.point[0],(float)tipTemp.point[1],(float)tipTemp.point[2]),tipTemp.tipId);
 
             }
@@ -1738,6 +1738,178 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
     return true;
 }
 
+bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast_old(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV)
+{
+
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float supportAreaBoundaryOffsetDis = curConfig.configOld.supportParaBar.borderOffset;
+    float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
+    //最外层轮廓线内缩 距离 A,进行过滤，再将内缩后的线外扩 A/2 ,外扩后的轮廓线上进行插值，这样可以保证边缘轮廓点与内部轮廓点保持一定间距，不会偶尔有些点靠太近
+    constexpr float kScale = 1e4f;
+    //  for_each(supportFaceVV.begin(),supportFaceVV.end(),[&]( const std::vector<OpenMesh::FaceHandle>& supportArea){ //每次处理一个悬垂面联通区域
+
+    std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> supportFaceVVItrV;
+    auto supportFaceVVItrTemp = supportFaceVV.begin();
+    while(supportFaceVVItrTemp != supportFaceVV.end())
+    {
+        supportFaceVVItrV.push_back(supportFaceVVItrTemp);
+        supportFaceVVItrTemp++;
+    }
+
+    //auto supportFaceVVItr = supportFaceVV.begin();
+    //while(supportFaceVVItr != supportFaceVV.end())
+    start_timer();
+#pragma omp parallel for   //num_threads(5) schedule(dynamic,100)
+    for(int t=0;t<supportFaceVVItrV.size();t++)
+    {
+        std::vector<SupportTip> oneAreaTip;
+
+        std::set<std::vector<OpenMesh::FaceHandle>>::iterator supportFaceVVItr = supportFaceVVItrV[t];
+        oneAreaTip.clear();
+        std::vector<SupportTip> faceSamplingPointV;
+        const std::vector<OpenMesh::FaceHandle>& supportArea = *supportFaceVVItr;
+        samplingFaceTips(mesh, supportArea, faceSamplingPointV);
+
+
+          // 偏置，边缘加强采样功能暂时关闭。
+         std::vector<std::vector<OpenMesh::HalfedgeHandle>> boundaryLineResVec;
+         MeshCommonArg::getFaceAreaBoundary(mesh,supportArea,boundaryLineResVec);//supportArea 可能有洞，所以会有多条轮廓线
+         std::vector<std::vector<QVector3D>> contourVec; //一个悬垂联通区域的边缘线坐标线
+         for(auto& line:boundaryLineResVec)
+         {
+             std::vector<QVector3D> contourTemp;
+             MeshCommonArg::convertHfeBoundary2Contour(mesh,line,contourTemp);
+             contourVec.push_back(std::move(contourTemp));
+         }
+         std::vector<std::vector<QVector2D>> offsetFilterContours;//向内偏置后，原先最外层轮廓线可能分裂成两条外层轮廓线，需要重新分组，得到嵌套关系
+         //在 xy 平面上进行偏置
+         //supportAreaBoundaryOffsetDis + TreeSupportConfigHelper::treeSupportConfig._areaRoudDensity 这是面片采样的偏置
+         MeshCommonArg::offset_contours(contourVec, -(supportAreaBoundaryOffsetDis + TreeSupportConfigHelper::treeSupportConfig._areaRoudDensity),offsetFilterContours);
+         std::vector<std::vector<PointInPolygon::Point>> contoursPolygen;
+         MeshCommonArg::exchangeContourFromQvec2PolygonPoint(offsetFilterContours,contoursPolygen );
+         std::vector<std::vector<std::vector<PointInPolygon::Point>>> classifyContoursPolygonVec;
+         MeshCommonArg::classifyContours(contoursPolygen,classifyContoursPolygonVec); //对偏置后的轮廓线完成了分组，每组中的0序号是外层轮廓线
+
+         /*
+         int cntTemp = 0;
+         constexpr float kScale = 1e4f;
+         // for(auto& contoursPolygen:classifyContoursPolygonVec)
+         {
+             std::vector<QVector3D> pointVec;
+             for(auto& line:contourVec)
+             {
+                for(auto& p:line)
+                {
+                    pointVec.emplace_back(p[0],p[1],p[2]);
+                }
+             }
+             QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\contourVec_";
+             pathTemp += QString::number(cntTemp);
+             pathTemp += ".obj";
+             MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+
+         }
+
+        // for(auto& contoursPolygen:classifyContoursPolygonVec)
+         {
+             cntTemp++;
+             std::vector<QVector3D> pointVec;
+             for(auto& line:contoursPolygen)
+             {
+                for(auto& p:line)
+                {
+                    pointVec.emplace_back((float)p.x/kScale,(float)p.y/kScale,0);
+                }
+             }
+             QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\offsetLineGroup_";
+             pathTemp += QString::number(cntTemp);
+             pathTemp += ".obj";
+             MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+
+         }
+    */
+
+
+
+         std::vector<SupportTip> faceSamplingPointOffetFilterV;
+         faceSamplingPointOffetFilterV.reserve(faceSamplingPointV.size());
+         //在 xy 平面上判断是否包含在轮廓线中
+         for_each(faceSamplingPointV.begin(),faceSamplingPointV.end(),[&](const SupportTip& p){
+                PointInPolygon::Point polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
+                bool isInArea = MeshCommonArg::checkPolyonPointInLineGroup(classifyContoursPolygonVec, polygonP);
+                if(isInArea)
+                {
+                    faceSamplingPointOffetFilterV.push_back(p); //偏置过滤剩下的悬垂面支撑点
+                }
+         });
+
+         /*
+         //supportAreaBoundaryOffsetDis 这是边缘采样的偏置，得到边缘轮廓线在 xy平面上的投影，从投影线向悬垂区域做射线，得到悬垂区域的内缩轮廓点
+         std::vector<std::vector<QVector2D>> offsetBoundaryContours;
+         MeshCommonArg::offset_contours(contourVec, -supportAreaBoundaryOffsetDis,offsetBoundaryContours);
+         std::vector<std::vector<QVector2D>> boundaryInterpolationContours;
+         //边缘插值
+         boundary2DInterpolation(offsetBoundaryContours,boundaryInterpolationContours);
+         QVector3D up_direction(0,0,1);
+         size_t intersect_id;
+         QVector3D intersect_pt;
+         std::vector<OpenMesh::FaceHandle> faceArea;
+         bool isHitFront;
+         for(auto& line:boundaryInterpolationContours)//边缘加强采样的点
+         {
+            for(auto& p:line)
+            {
+
+                bool res = collisionCheckHelpler->intersect(p, up_direction,intersect_id, intersect_pt,supportArea,isHitFront);
+                if(res&&isHitFront)
+                {
+                    //faceSamplingPointOffetFilterV.emplace_back(intersect_pt[0],intersect_pt[1],intersect_pt[2]);
+                    OpenMesh::Vec3d pTemp = {intersect_pt[0],intersect_pt[1],intersect_pt[2]};
+                    OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(mesh.face_handle(intersect_id));
+                    faceSamplingPointOffetFilterV.emplace_back(pTemp,fnTemp,SUPPORT_FACE_POINT);
+
+                }
+            }
+         }
+        */
+//*/
+
+        // SupportTipComparator::updateDistance(50);
+        //  SupportTipComparator::updateDistance(200);
+        //   SupportTipComparator::updateDistance(400);
+
+
+        //方便调试，暂时不做随机处理
+        unsigned seed = std::chrono::system_clock::now ().time_since_epoch ().count ();
+        //std::shuffle(faceSamplingPointV.begin(), faceSamplingPointV.end(), std::default_random_engine (seed));
+        SupportTipComparator::updateDistance(anchorDistance);
+        std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet; //点太多，考虑用kd 树替换
+        for(const auto& pTemp:faceSamplingPointV) //采用的是与set中元素逐个比较的方法，136528个点做比较，真正插入oneAreaTip的点是200个样子，速度还行，调试状态0.8秒完成，考虑是否有必要用点云去重方法，这个方法的弊端是支撑点间距要足够大，否则要过滤及插入oneAreaTip的点会很多，效率就会明显慢下来
+       // for(const auto& pTemp:faceSamplingPointOffetFilterV)
+        {
+
+            const auto& res = tempSet.insert(pTemp);
+            if(res.second)
+            {
+                oneAreaTip.push_back(pTemp);
+            }
+
+        }
+        //用kd树去重方法可以减少set插入的匹对，但应该也没什么明显效果提速，因为tempSet中的元素不会有多少个，间距摆在那。
+        #pragma omp critical(noConcurrentArea)
+        {
+            supportFaceTipV.emplace_back(supportFaceVVItr,oneAreaTip);
+        }
+
+        //supportFaceVVItr++;
+    }
+
+    end_timer("samplingSupportFaceAreasTips time");
+    //});
+    return true;
+}
+
+
 bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV)
 {
 
@@ -1771,35 +1943,128 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
         samplingFaceTips(mesh, supportArea, faceSamplingPointV);
 
 
-        /* 偏置，边缘加强采样功能暂时关闭。
-         std::vector<std::vector<OpenMesh::HalfedgeHandle>> boundaryLineResVec;
-         MeshCommonArg::getFaceAreaBoundary(mesh,supportArea,boundaryLineResVec);
-         std::vector<std::vector<QVector3D>> contourVec; //一个悬垂联通区域的边缘线坐标线
-         for(auto& line:boundaryLineResVec)
-         {
-             std::vector<QVector3D> contourTemp;
-             MeshCommonArg::convertHfeBoundary2Contour(mesh,line,contourTemp);
-             contourVec.push_back(std::move(contourTemp));
-         }
-         std::vector<std::vector<QVector2D>> offsetFilterContours;//向内偏置后，原先最外层轮廓线可能分裂成两条外层轮廓线，需要重新分组，得到嵌套关系
-         MeshCommonArg::offset_contours(contourVec, supportAreaBoundaryOffsetDis + TreeSupportConfigHelper::treeSupportConfig._areaRoudDensity,offsetFilterContours);
-         std::vector<std::vector<PointInPolygon::Point>> contoursPolygen;
-         MeshCommonArg::exchangeContourFromQvec2PolygonPoint(offsetFilterContours,contoursPolygen );
-         std::vector<std::vector<std::vector<PointInPolygon::Point>>> classifyContoursPolygonVec;
-         MeshCommonArg::classifyContours(contoursPolygen,classifyContoursPolygonVec); //对偏置后的轮廓线完成了分组，每组中的0序号是外层轮廓线
-         std::vector<OpenMesh::Vec3d> faceSamplingPointOffetFilterV;
-         faceSamplingPointOffetFilterV.reserve(faceSamplingPointV.size());
-         for_each(faceSamplingPointV.begin(),faceSamplingPointV.end(),[&](const OpenMesh::Vec3d& p){
-                PointInPolygon::Point polygonP(static_cast<long long>(p[0]*kScale),static_cast<long long>(p[1]*kScale) );
+        // /* 偏置，边缘加强采样功能暂时关闭。
+        std::vector<std::vector<OpenMesh::HalfedgeHandle>> boundaryLineResVec;
+        MeshCommonArg::getFaceAreaBoundary(mesh,supportArea,boundaryLineResVec);//supportArea 可能有洞，所以会有多条轮廓线
+        std::vector<std::vector<QVector3D>> contourVec; //一个悬垂联通区域的边缘线坐标线
+        for(auto& line:boundaryLineResVec)
+        {
+            std::vector<QVector3D> contourTemp;
+            MeshCommonArg::convertHfeBoundary2Contour(mesh,line,contourTemp);
+            contourVec.push_back(std::move(contourTemp));
+        }
+        std::vector<std::vector<QVector2D>> offsetFilterContours;//向内偏置后，原先最外层轮廓线可能分裂成两条外层轮廓线，需要重新分组，得到嵌套关系
+        //在 xy 平面上进行偏置
+        //supportAreaBoundaryOffsetDis + TreeSupportConfigHelper::treeSupportConfig._areaRoudDensity 这是面片采样的偏置
+        TreeSupportLib_ClipperLib::Paths offsetPaths;
+        MeshCommonArg::offset_contours(contourVec, (supportAreaBoundaryOffsetDis + TreeSupportConfigHelper::treeSupportConfig._areaRoudDensity),offsetPaths);
+        std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVec;
+        MeshCommonArg::classifyContours(offsetPaths,classifyContoursPolygonVec);
+
+
+        int cntTemp = 0;
+        constexpr float kScale = 1.0e6f;
+        cntTemp++;
+
+        // for(auto& contoursPolygen:classifyContoursPolygonVec)
+        {
+            std::vector<QVector3D> pointVec;
+            std::vector<QVector3D> pointxyVec;
+            for(auto& line:contourVec)
+            {
+                for(int index=0;index<line.size();index++)
+                {
+                    QVector3D& p = line[index];
+                    pointVec.emplace_back(p[0],p[1],p[2]);
+                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    QVector3D& pNext = line[(index+1)%line.size()];
+                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    std::vector<QVector3D> linePointVec;
+                    Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
+                    pointVec.emplace_back(p[0],p[1],p[2]);
+                    std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
+
+                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    QVector3D& pNext2 = line[(index+1)%line.size()];
+                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    std::vector<QVector3D> linePointVec2;
+                    Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
+                    pointxyVec.emplace_back(p[0],p[1],0);
+                    std::copy(linePointVec2.begin(),linePointVec2.end(), std::back_inserter(pointxyVec) );
+                }
+            }
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\contourVec_";
+            pathTemp +=QString::number(t) +"_"+ QString::number(cntTemp);
+            pathTemp += ".obj";
+            MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+
+            QString pathTemp1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\contourVecXY_";
+            pathTemp1 +=QString::number(t) +"_"+ QString::number(cntTemp);
+            pathTemp1 += ".obj";
+            MeshCommonArg::writePoints( pointxyVec,pathTemp1.toStdString());
+        }
+
+        {
+            std::vector<QVector3D> pointVec;
+            for(auto& paths:classifyContoursPolygonVec)
+            {
+                for(auto& path:paths)
+                {
+                    for(int index=0;index<path.size();index++)
+                    {
+                        TreeSupportLib_ClipperLib::IntPoint& p = path[index];
+                        pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
+                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
+                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        std::vector<QVector3D> linePointVec;
+                        Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
+                        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
+
+
+                    }
+                }
+            }
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\offsetLineGroup_";
+            pathTemp +=QString::number(t) +"_"+ QString::number(cntTemp);
+            pathTemp += ".obj";
+            MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+
+        }
+
+        std::vector<SupportTip> faceSamplingPointOffetFilterV;
+        faceSamplingPointOffetFilterV.reserve(faceSamplingPointV.size());
+        //在 xy 平面上判断是否包含在轮廓线中
+        SupportTipComparator::updateDistance(anchorDistance);
+        std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet; //点太多，考虑用kd 树替换
+
+        for_each(faceSamplingPointV.begin(),faceSamplingPointV.end(),[&](const SupportTip& p){
+            const auto& res = tempSet.insert(p);
+            if(res.second)
+            {
+                TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
                 bool isInArea = MeshCommonArg::checkPolyonPointInLineGroup(classifyContoursPolygonVec, polygonP);
                 if(isInArea)
                 {
-                    faceSamplingPointOffetFilterV.push_back(p); //偏置过滤剩下的悬垂面支撑点
+                    //faceSamplingPointOffetFilterV.push_back(p); //偏置过滤剩下的悬垂面支撑点
+                    oneAreaTip.push_back(p);
+
                 }
-         });
+                else
+                {
+                    tempSet.erase(res.first);
+                }
+            }
+
+
+        });
+
+        /*
+         //supportAreaBoundaryOffsetDis 这是边缘采样的偏置，得到边缘轮廓线在 xy平面上的投影，从投影线向悬垂区域做射线，得到悬垂区域的内缩轮廓点
          std::vector<std::vector<QVector2D>> offsetBoundaryContours;
-         MeshCommonArg::offset_contours(contourVec, supportAreaBoundaryOffsetDis,offsetBoundaryContours);
+         MeshCommonArg::offset_contours(contourVec, -supportAreaBoundaryOffsetDis,offsetBoundaryContours);
          std::vector<std::vector<QVector2D>> boundaryInterpolationContours;
+         //边缘插值
          boundary2DInterpolation(offsetBoundaryContours,boundaryInterpolationContours);
          QVector3D up_direction(0,0,1);
          size_t intersect_id;
@@ -1811,25 +2076,33 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
             for(auto& p:line)
             {
 
-                bool res = m_meshBvh.intersect(p, up_direction,intersect_id, intersect_pt,supportArea,isHitFront);
+                bool res = collisionCheckHelpler->intersect(p, up_direction,intersect_id, intersect_pt,supportArea,isHitFront);
                 if(res&&isHitFront)
                 {
-                    faceSamplingPointOffetFilterV.emplace_back(intersect_pt[0],intersect_pt[1],intersect_pt[2]);
+                    //faceSamplingPointOffetFilterV.emplace_back(intersect_pt[0],intersect_pt[1],intersect_pt[2]);
+                    OpenMesh::Vec3d pTemp = {intersect_pt[0],intersect_pt[1],intersect_pt[2]};
+                    OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(mesh.face_handle(intersect_id));
+                    faceSamplingPointOffetFilterV.emplace_back(pTemp,fnTemp,SUPPORT_FACE_POINT);
+
                 }
             }
-         }*/
+         }
+        */
+        //*/
 
         // SupportTipComparator::updateDistance(50);
         //  SupportTipComparator::updateDistance(200);
         //   SupportTipComparator::updateDistance(400);
 
 
+/*
         //方便调试，暂时不做随机处理
         unsigned seed = std::chrono::system_clock::now ().time_since_epoch ().count ();
         //std::shuffle(faceSamplingPointV.begin(), faceSamplingPointV.end(), std::default_random_engine (seed));
         SupportTipComparator::updateDistance(anchorDistance);
         std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet; //点太多，考虑用kd 树替换
-        for(const auto& pTemp:faceSamplingPointV) //采用的是与set中元素逐个比较的方法，136528个点做比较，真正插入oneAreaTip的点是200个样子，速度还行，调试状态0.8秒完成，考虑是否有必要用点云去重方法，这个方法的弊端是支撑点间距要足够大，否则要过滤及插入oneAreaTip的点会很多，效率就会明显慢下来
+          for(const auto& pTemp:faceSamplingPointV) //采用的是与set中元素逐个比较的方法，136528个点做比较，真正插入oneAreaTip的点是200个样子，速度还行，调试状态0.8秒完成，考虑是否有必要用点云去重方法，这个方法的弊端是支撑点间距要足够大，否则要过滤及插入oneAreaTip的点会很多，效率就会明显慢下来
+       // for(const auto& pTemp:faceSamplingPointOffetFilterV)
         {
 
             const auto& res = tempSet.insert(pTemp);
@@ -1839,8 +2112,10 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
             }
 
         }
-        //用kd树去重方法可以减少set插入的匹对，但应该也没什么明显效果提速，因为tempSet中的元素不会有多少个，间距摆在那。
-        #pragma omp critical(noConcurrentArea)
+*/
+
+//用kd树去重方法可以减少set插入的匹对，但应该也没什么明显效果提速，因为tempSet中的元素不会有多少个，间距摆在那。
+#pragma omp critical(noConcurrentArea)
         {
             supportFaceTipV.emplace_back(supportFaceVVItr,oneAreaTip);
         }
@@ -1852,6 +2127,237 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
     //});
     return true;
 }
+
+bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast_old2(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV)
+{
+
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float supportAreaBoundaryOffsetDis = curConfig.configOld.supportParaBar.borderOffset;
+    float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
+    //最外层轮廓线内缩 距离 A,进行过滤，再将内缩后的线外扩 A/2 ,外扩后的轮廓线上进行插值，这样可以保证边缘轮廓点与内部轮廓点保持一定间距，不会偶尔有些点靠太近
+    constexpr float kScale = 1e4f;
+    //  for_each(supportFaceVV.begin(),supportFaceVV.end(),[&]( const std::vector<OpenMesh::FaceHandle>& supportArea){ //每次处理一个悬垂面联通区域
+
+    std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> supportFaceVVItrV;
+    auto supportFaceVVItrTemp = supportFaceVV.begin();
+    while(supportFaceVVItrTemp != supportFaceVV.end())
+    {
+        supportFaceVVItrV.push_back(supportFaceVVItrTemp);
+        supportFaceVVItrTemp++;
+    }
+
+    //auto supportFaceVVItr = supportFaceVV.begin();
+    //while(supportFaceVVItr != supportFaceVV.end())
+    start_timer();
+#pragma omp parallel for   //num_threads(5) schedule(dynamic,100)
+    for(int t=0;t<supportFaceVVItrV.size();t++)
+    {
+        std::vector<SupportTip> oneAreaTip;
+
+        std::set<std::vector<OpenMesh::FaceHandle>>::iterator supportFaceVVItr = supportFaceVVItrV[t];
+        oneAreaTip.clear();
+        std::vector<SupportTip> faceSamplingPointV;
+        const std::vector<OpenMesh::FaceHandle>& supportArea = *supportFaceVVItr;
+        samplingFaceTips(mesh, supportArea, faceSamplingPointV);
+
+
+        // /* 偏置，边缘加强采样功能暂时关闭。
+        std::vector<std::vector<OpenMesh::HalfedgeHandle>> boundaryLineResVec;
+        MeshCommonArg::getFaceAreaBoundary(mesh,supportArea,boundaryLineResVec);//supportArea 可能有洞，所以会有多条轮廓线
+        std::vector<std::vector<QVector3D>> contourVec; //一个悬垂联通区域的边缘线坐标线
+        for(auto& line:boundaryLineResVec)
+        {
+            std::vector<QVector3D> contourTemp;
+            MeshCommonArg::convertHfeBoundary2Contour(mesh,line,contourTemp);
+            contourVec.push_back(std::move(contourTemp));
+        }
+        std::vector<std::vector<QVector2D>> offsetFilterContours;//向内偏置后，原先最外层轮廓线可能分裂成两条外层轮廓线，需要重新分组，得到嵌套关系
+        //在 xy 平面上进行偏置
+        //supportAreaBoundaryOffsetDis + TreeSupportConfigHelper::treeSupportConfig._areaRoudDensity 这是面片采样的偏置
+        MeshCommonArg::offset_contours(contourVec, -(supportAreaBoundaryOffsetDis + TreeSupportConfigHelper::treeSupportConfig._areaRoudDensity),offsetFilterContours);
+        std::vector<std::vector<PointInPolygon::Point>> contoursPolygen;
+        MeshCommonArg::exchangeContourFromQvec2PolygonPoint(offsetFilterContours,contoursPolygen );
+        std::vector<std::vector<std::vector<PointInPolygon::Point>>> classifyContoursPolygonVec;
+        MeshCommonArg::classifyContours(contoursPolygen,classifyContoursPolygonVec); //对偏置后的轮廓线完成了分组，每组中的0序号是外层轮廓线
+
+        /*
+        int cntTemp = 0;
+        constexpr float kScale = 1e4f;
+        // for(auto& contoursPolygen:classifyContoursPolygonVec)
+        {
+            std::vector<QVector3D> pointVec;
+            for(auto& line:contourVec)
+            {
+                for(auto& p:line)
+                {
+                    pointVec.emplace_back(p[0],p[1],p[2]);
+                }
+            }
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\contourVec_";
+            pathTemp += QString::number(cntTemp);
+            pathTemp += ".obj";
+            MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+
+        }
+
+        // for(auto& contoursPolygen:classifyContoursPolygonVec)
+        {
+            cntTemp++;
+            std::vector<QVector3D> pointVec;
+            for(auto& line:contoursPolygen)
+            {
+                for(auto& p:line)
+                {
+                    pointVec.emplace_back((float)p.x/kScale,(float)p.y/kScale,0);
+                }
+            }
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\offsetLineGroup_";
+            pathTemp += QString::number(cntTemp);
+            pathTemp += ".obj";
+            MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+
+        }
+        */
+
+
+
+
+        std::vector<SupportTip> faceSamplingPointOffetFilterV;
+        faceSamplingPointOffetFilterV.reserve(faceSamplingPointV.size());
+        //在 xy 平面上判断是否包含在轮廓线中
+        SupportTipComparator::updateDistance(anchorDistance);
+        std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet; //点太多，考虑用kd 树替换
+
+        for_each(faceSamplingPointV.begin(),faceSamplingPointV.end(),[&](const SupportTip& p){
+            const auto& res = tempSet.insert(p);
+            if(res.second)
+            {
+                PointInPolygon::Point polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
+                bool isInArea = MeshCommonArg::checkPolyonPointInLineGroup(classifyContoursPolygonVec, polygonP);
+                if(isInArea)
+                {
+                    //faceSamplingPointOffetFilterV.push_back(p); //偏置过滤剩下的悬垂面支撑点
+                    oneAreaTip.push_back(p);
+
+                }
+                else
+                {
+                    tempSet.erase(res.first);
+                }
+            }
+
+
+        });
+        /*
+         //supportAreaBoundaryOffsetDis 这是边缘采样的偏置，得到边缘轮廓线在 xy平面上的投影，从投影线向悬垂区域做射线，得到悬垂区域的内缩轮廓点
+         std::vector<std::vector<QVector2D>> offsetBoundaryContours;
+         MeshCommonArg::offset_contours(contourVec, -supportAreaBoundaryOffsetDis,offsetBoundaryContours);
+         std::vector<std::vector<QVector2D>> boundaryInterpolationContours;
+         //边缘插值
+         boundary2DInterpolation(offsetBoundaryContours,boundaryInterpolationContours);
+         QVector3D up_direction(0,0,1);
+         size_t intersect_id;
+         QVector3D intersect_pt;
+         std::vector<OpenMesh::FaceHandle> faceArea;
+         bool isHitFront;
+         for(auto& line:boundaryInterpolationContours)//边缘加强采样的点
+         {
+            for(auto& p:line)
+            {
+
+                bool res = collisionCheckHelpler->intersect(p, up_direction,intersect_id, intersect_pt,supportArea,isHitFront);
+                if(res&&isHitFront)
+                {
+                    //faceSamplingPointOffetFilterV.emplace_back(intersect_pt[0],intersect_pt[1],intersect_pt[2]);
+                    OpenMesh::Vec3d pTemp = {intersect_pt[0],intersect_pt[1],intersect_pt[2]};
+                    OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(mesh.face_handle(intersect_id));
+                    faceSamplingPointOffetFilterV.emplace_back(pTemp,fnTemp,SUPPORT_FACE_POINT);
+
+                }
+            }
+         }
+        */
+        //*/
+
+        // SupportTipComparator::updateDistance(50);
+        //  SupportTipComparator::updateDistance(200);
+        //   SupportTipComparator::updateDistance(400);
+
+
+        /*
+        //方便调试，暂时不做随机处理
+        unsigned seed = std::chrono::system_clock::now ().time_since_epoch ().count ();
+        //std::shuffle(faceSamplingPointV.begin(), faceSamplingPointV.end(), std::default_random_engine (seed));
+        SupportTipComparator::updateDistance(anchorDistance);
+        std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet; //点太多，考虑用kd 树替换
+        //  for(const auto& pTemp:faceSamplingPointV) //采用的是与set中元素逐个比较的方法，136528个点做比较，真正插入oneAreaTip的点是200个样子，速度还行，调试状态0.8秒完成，考虑是否有必要用点云去重方法，这个方法的弊端是支撑点间距要足够大，否则要过滤及插入oneAreaTip的点会很多，效率就会明显慢下来
+        for(const auto& pTemp:faceSamplingPointOffetFilterV)
+        {
+
+            const auto& res = tempSet.insert(pTemp);
+            if(res.second)
+            {
+                oneAreaTip.push_back(pTemp);
+            }
+
+        }
+        */
+//用kd树去重方法可以减少set插入的匹对，但应该也没什么明显效果提速，因为tempSet中的元素不会有多少个，间距摆在那。
+#pragma omp critical(noConcurrentArea)
+        {
+            supportFaceTipV.emplace_back(supportFaceVVItr,oneAreaTip);
+        }
+
+        //supportFaceVVItr++;
+    }
+
+    end_timer("samplingSupportFaceAreasTips time");
+    //});
+    return true;
+}
+
+
+//此处对于小区域内每个线段都很短，但弯曲又很厉害的情况，插值可以考虑更好的方法？？
+void TreeSupportSearchTip::boundary2DInterpolation(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<QVector2D>>& contoursOut)
+{
+    std::vector<QVector2D> lineNew;
+    float dis = 0.f;
+    QVector2D insertP;
+    int index = 1;
+    for(auto& line:contoursInput)
+    {
+        lineNew.clear();
+        QVector2D cur = line[0];
+        lineNew.push_back(cur);
+        for(int i=1;i<=line.size();i++)
+        {
+            index = i%line.size();
+            dis = cur.distanceToPoint(line[index]);
+            if(dis < TreeSupportConfigHelper::treeSupportConfig._areaRoudDensity)
+            {
+                continue;
+            }
+            else
+            {
+                if(dis > 1.5*TreeSupportConfigHelper::treeSupportConfig._areaRoudDensity)
+                {
+                    int seg = std::ceil(dis/TreeSupportConfigHelper::treeSupportConfig._areaRoudDensity)-1; //插入 seg 个点
+                    for(int j=0;j<seg;j++)
+                    {
+                        insertP = cur + (line[index]-cur)*(float(j+1)/(seg+1));
+                        lineNew.push_back(insertP);
+                    }
+                }
+                cur = line[index];
+                lineNew.push_back(cur);
+            }
+        }
+        lineNew.pop_back(); //去除最后一次重复添加的起始点
+        contoursOut.push_back(lineNew);
+    }
+
+}
+
 
 bool TreeSupportSearchTip::samplingSupportFaceAreasTips(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV)
 {

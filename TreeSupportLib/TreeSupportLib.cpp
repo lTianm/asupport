@@ -1496,7 +1496,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
     end_timer("ctreat tree time ===");
     start_timer();
-   // mergeTreeFast(treeVec);
+    mergeTreeFast(treeVec);
     //mergeTree(treeVec);//
 
     processManeger.finishMergeTree();

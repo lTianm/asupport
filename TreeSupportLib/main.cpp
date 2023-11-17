@@ -87,8 +87,8 @@ int main(int argc, char* argv[])
 
 
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian_tangzhe.stl";
-     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
-      std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\XiaoChuan.stl";
+    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
+    //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\XiaoChuan.stl";
       //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\LowestLineAroundFaceSet11.stl";
 
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\jianShen.stl";
@@ -100,7 +100,7 @@ int main(int argc, char* argv[])
     //以下提供给测试
     //Phoenix ArmoredDragon 出现 if(maxSizeTemp <= 0 ) 异常
     //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\Phoenix.stl";  //躺龙
-    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ArmoredDragon.stl";
+     std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ArmoredDragon.stl";
     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\tanHuangTu.stl";
     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\bitong.stl"; //偶发崩溃过，需要调查
     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\Standalone_Gurun_Bow.stl"; //小恐龙

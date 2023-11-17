@@ -18,6 +18,47 @@ void TreeSupportSearchTip::initTreeSupportSearchTip(TreeSupportCollisionHelper* 
     collisionCheckHelpler = collisionCheckHelplerTemp;
 }
 
+bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV)
+{
+    //分类 allFaceSet
+    int groupNumInit  = LOWEST_FACE_INDEX;
+    int groupNum = groupNumInit;
+    std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
+    //#pragma omp parallel for
+    for(auto& faceV:supportLowestFaceVV)
+    {
+        for(auto& facetemp:faceV)
+        {
+            faceTextrueMap[facetemp] = mesh.texture_index(facetemp);
+            mesh.set_texture_index(facetemp,groupNumInit);
+        }
+
+    }
+    std::vector<OpenMesh::VertexHandle> supportVertVTemp;
+    for(auto& vert:supportVertV)
+    {
+        bool isOnLowestFace = false;
+        for(const auto& face: mesh.vf_range(vert))
+        {
+            if(mesh.texture_index(face)==LOWEST_FACE_INDEX)
+            {
+                isOnLowestFace = true;
+                break;
+            }
+        }
+        if(!isOnLowestFace)
+        {
+            supportVertVTemp.push_back(vert);
+        }
+    }
+    supportVertV = supportVertVTemp;
+    for(auto& facetemp:faceTextrueMap)
+    {
+        mesh.set_texture_index(facetemp.first,facetemp.second);
+    }
+
+    return true;
+}
 bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType type,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV)
 {
 
@@ -25,7 +66,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
 
     start_timer();
-    seperatorFaces(mesh,m_supportFaceSMap[type],supportFaceVV); //得到各个需要支撑的面片区域
+    seperatorFaces(mesh,SUPPORT_FACE_INDEX,m_supportFaceSMap[type],supportFaceVV); //得到各个需要支撑的面片区域
     end_timer("searchSupportArea seperatorFaces time==");
     findLowestVertFast(mesh, m_bigDegreeDownFaceSMap[type],m_supportFaceSMap[type],supportVertV);
     //std::vector<OpenMesh::VertexHandle> supportVertV2;
@@ -39,6 +80,9 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
     end_timer("searchSupportArea findSupportLine time==");
     findLowestFace(mesh,m_supportFaceSMap[type], supportLowestFaceVV);
     end_timer("searchSupportArea findLowestFace time==");
+    filterLowestPoint(mesh,supportVertV, supportLowestFaceVV);
+    end_timer("searchSupportArea filterLowestPoint time==");
+
 
     // supportVertV.clear();
     // supportEdgeVVV.clear();
@@ -199,7 +243,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
     return true;
 }
 
-bool TreeSupportSearchTip::seperatorFaces(MyMesh& mesh,std::set<OpenMesh::FaceHandle> allFaceSet,std::set<std::vector<OpenMesh::FaceHandle>>& faceAreaSet)
+bool TreeSupportSearchTip::seperatorFaces(MyMesh& mesh,int type,std::set<OpenMesh::FaceHandle> allFaceSet,std::set<std::vector<OpenMesh::FaceHandle>>& faceAreaSet)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
 
@@ -251,8 +295,17 @@ bool TreeSupportSearchTip::seperatorFaces(MyMesh& mesh,std::set<OpenMesh::FaceHa
         {
             sumArea += mesh.calc_face_area(faceTemp);
         }
-        if(sumArea > curConfig.configNew._supportFacesMinArea)
-            faceAreaSet.insert(oneAreaFaceVec);
+        if(type==SUPPORT_FACE_INDEX)
+        {
+            if(sumArea > curConfig.configNew._supportFacesMinArea)
+                faceAreaSet.insert(oneAreaFaceVec);
+        }
+        else if((type==LOWEST_FACE_INDEX))
+        {
+            if(sumArea > curConfig.configNew._supportLowestFacesMinArea)
+                faceAreaSet.insert(oneAreaFaceVec);
+        }
+
     }
 //#pragma omp parallel for
     for(auto& facetemp:faceTextrueMap)
@@ -1193,7 +1246,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
         }
     }
     std::set<std::vector<OpenMesh::FaceHandle>> supportLowestFaceVS;
-    seperatorFaces(mesh,allLowstFaceSet,supportLowestFaceVS);
+    seperatorFaces(mesh,LOWEST_FACE_INDEX,allLowstFaceSet,supportLowestFaceVS);
     for(auto& area:supportLowestFaceVS)
     {
         supportLowestFaceVV.push_back(area);
@@ -1538,7 +1591,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
             {
                 tipTemp.attr = LOWEST_LINE_POINT;
                 tipTemp.tipId = TreeSupportConfigHelper::getTipID();
-                //supportTipV.push_back(tipTemp);
+                supportTipV.push_back(tipTemp);
                 m_lowestLineAroundSupportPointV.emplace_back(QVector3D((float)tipTemp.point[0],(float)tipTemp.point[1],(float)tipTemp.point[2]),tipTemp.tipId);
 
             }
@@ -1562,7 +1615,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
             {
                 tipTemp.attr = LOWEST_FACE_POINT;
                 tipTemp.tipId = TreeSupportConfigHelper::getTipID();
-               // supportTipV.push_back(tipTemp);
+                supportTipV.push_back(tipTemp);
                 m_lowestFaceSupportPointV.emplace_back(QVector3D((float)tipTemp.point[0],(float)tipTemp.point[1],(float)tipTemp.point[2]),tipTemp.tipId);
 
             }
@@ -1585,7 +1638,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
             {
                 tipTemp.attr = SUPPORT_FACE_POINT;
                 tipTemp.tipId = TreeSupportConfigHelper::getTipID();
-               // supportTipV.push_back(tipTemp);
+                supportTipV.push_back(tipTemp);
                 m_supportAreaSupportPointV.emplace_back(QVector3D((float)tipTemp.point[0],(float)tipTemp.point[1],(float)tipTemp.point[2]),tipTemp.tipId);
 
             }

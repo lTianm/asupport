@@ -62,6 +62,7 @@ enum TextureIndex{
     UP_FACE_INDEX = 3,  //朝上的面片
     GROUP_NUM_INIT = 6,
     VISIT_FLAG = 7,
+    LOWEST_FACE_INDEX = 8, //局部最低面
     GROUP_NUM_RELEATION_INIT = 100
 
 

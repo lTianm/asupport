@@ -2659,8 +2659,12 @@ bool TreeSupportLib::deleteOnePreviewTempTree(TreeMy* tree)
 bool TreeSupportLib::delTreeByHandle(int coneNodeId,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec)
 {
     NodeMy* node =  m_idToNodeMap[coneNodeId];
+    if(node == NULL)
+        return false;
     int treeId = node->treeId;
     TreeMy* tree = m_idToTreeMap[treeId];
+    if(tree == NULL)
+        return false;
     bool isDeleteMergeTree = false;
     if(!tree->isMergeFrom&& tree->isMergeTo )//归并树，，如果是树的分叉则传入的
     {
@@ -2679,6 +2683,8 @@ bool TreeSupportLib::delTreeByHandle(int coneNodeId,std::vector<int>& deleteTree
         //std::vector<CrossBarMy*> needDeleCrossBarVec;
         for(auto& ele: m_idToCrossBarMap)
         {
+            if(ele.second == NULL)
+                continue;
             if(ele.second->startTreeId==tree->treeId || ele.second->endTreeId==tree->treeId)
             {
                 deleteCrossbarVec.push_back(ele.second->id);
@@ -2694,6 +2700,8 @@ bool TreeSupportLib::delTreeByHandle(int coneNodeId,std::vector<int>& deleteTree
     {
         for(auto& treeEle:m_idToTreeMap)//删除周围归并树
         {
+            if(treeEle.second == NULL)
+                continue;
             if(treeEle.second->mergeToTreeId == treeId )
             {
                 deleteTreeVec.push_back(treeEle.second->treeId);

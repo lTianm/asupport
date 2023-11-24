@@ -32,6 +32,7 @@ public:
 public:
     std::vector<QVector3D> m_CreateTreeFail_errorCode3_PointVec;
     std::vector<QVector3D> m_CreateTreeFail_errorCode1_PointVec;
+    std::vector<std::pair<int,int>> m_errcodeTipIdVec;
     TreeSupportCollisionHelper* collisionCheckHelpler;
     std::map<int,NodeMy*>* m_idToNodeMapPtr;
     std::map<int,TreeMy*>* m_idToTreeMapPtr;

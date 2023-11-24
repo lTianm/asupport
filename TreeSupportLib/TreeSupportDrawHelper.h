@@ -16,8 +16,11 @@ class TreeSupportDrawHelper
 {
 public:
     bool calDrawtreePara(TreeMy* tree,bool isAdaptivePara,float scale,bool isSaveRetrogradeScale,DrawTreePara& para);
+    bool calDrawtreePara_old2(TreeMy* tree,bool isAdaptivePara,float scale,bool isSaveRetrogradeScale,DrawTreePara& para);
+
     bool calDrawtreePara_old(TreeMy* tree,bool isAdaptivePara,float scale,DrawTreePara& para);
     bool drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut);
+    bool drawTree_old(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut);
     bool writeTreeEntityList(TreeEntityList& treeEntityList,std::string path);
     bool writeCrossBarEntityList(CrossBarEntityList& crossBarEntityList,std::string path);
     bool writeSupportBase(GeomTriangles& geoTriList,std::string path);
@@ -25,7 +28,11 @@ public:
     bool drawCone( float downR,OpenMesh::Vec3d downCenter,float upR,OpenMesh::Vec3d upCenter,int port,GeomTriangles& cone);
     bool drawTreeLine(TreeMy* tree,std::vector<QVector3D>& linePoint);
     bool drawSphere(OpenMesh::Vec3d center, float radius,GeomTriangles& sphere);
+    bool drawPartSphere(OpenMesh::Vec3d fn1,OpenMesh::Vec3d fn2, float radius1,float radius2,OpenMesh::Vec3d center,GeomTriangles& sphere);
+
     bool drawAllTree(std::map<int,TreeMy*>& m_idToTreeMap,TreeEntityList& treeEntityList);
+private:
+    bool drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d center, float radius, float angle,GeomTriangles& sphere);
 
 };
 

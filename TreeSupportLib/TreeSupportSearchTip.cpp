@@ -24,7 +24,6 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
     int groupNumInit  = LOWEST_FACE_INDEX;
     int groupNum = groupNumInit;
     std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
-    //#pragma omp parallel for
     for(auto& faceV:supportLowestFaceVV)
     {
         for(auto& facetemp:faceV)
@@ -1388,6 +1387,8 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
         {
             supportTipTemp.attr = LOWEST_VERT_POINT;
             supportTipTemp.tipId = TreeSupportConfigHelper::getTipID();
+            if(supportTipTemp.tipId==483 || supportTipTemp.tipId==486)
+                supportTipTemp.tipId = supportTipTemp.tipId;
             supportTipV.push_back(supportTipTemp);
             m_lowestVertSupportPointV.emplace_back(QVector3D((float)supportTipTemp.point[0],(float)supportTipTemp.point[1],(float)supportTipTemp.point[2]),supportTipTemp.tipId);
         }
@@ -1560,14 +1561,16 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
         {
             SupportTipWithRelation tipRelaTemp;
             tipRelaTemp.point = tipTemp.point;
-            tipRelaTemp.atrr = LOWEST_VERT_POINT;
+            tipRelaTemp.atrr = LOWEST_VERT_AROUND_POINT;
             tipRelaTemp.lowestVertH = vertAroundTipTemp.first;
 
             const auto& res = tempSet.insert(tipRelaTemp);
             if(res.second)
             {
-                tipTemp.attr = LOWEST_VERT_POINT;
+                tipTemp.attr = LOWEST_VERT_AROUND_POINT;
                 tipTemp.tipId = TreeSupportConfigHelper::getTipID();
+                if(tipTemp.tipId==483 || tipTemp.tipId==486)
+                    tipTemp.tipId = tipTemp.tipId;
                 supportTipV.push_back(tipTemp);
                 m_lowestVertAroundSupportPointV.emplace_back(QVector3D((float)tipTemp.point[0],(float)tipTemp.point[1],(float)tipTemp.point[2]),tipTemp.tipId);
 
@@ -1583,13 +1586,13 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
         {
             SupportTipWithRelation tipRelaTemp;
             tipRelaTemp.point = tipTemp.point;
-            tipRelaTemp.atrr = LOWEST_LINE_POINT;
+            tipRelaTemp.atrr = LOWEST_LINE_AROUND_POINT;
             tipRelaTemp.lowestLineGroupIndex = lowestLinesAroundTipTemp.first;
 
             const auto& res = tempSet.insert(tipRelaTemp);
             if(res.second)
             {
-                tipTemp.attr = LOWEST_LINE_POINT;
+                tipTemp.attr = LOWEST_LINE_AROUND_POINT;
                 tipTemp.tipId = TreeSupportConfigHelper::getTipID();
                 supportTipV.push_back(tipTemp);
                 m_lowestLineAroundSupportPointV.emplace_back(QVector3D((float)tipTemp.point[0],(float)tipTemp.point[1],(float)tipTemp.point[2]),tipTemp.tipId);
@@ -1996,7 +1999,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
         samplingFaceTips(mesh, supportArea, faceSamplingPointV);
 
 
-        // /* 偏置，边缘加强采样功能暂时关闭。
+         /* 偏置，边缘加强采样功能暂时关闭。
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> boundaryLineResVec;
         MeshCommonArg::getFaceAreaBoundary(mesh,supportArea,boundaryLineResVec);//supportArea 可能有洞，所以会有多条轮廓线
         std::vector<std::vector<QVector3D>> contourVec; //一个悬垂联通区域的边缘线坐标线
@@ -2111,7 +2114,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
 
 
         });
-
+*/
         /*
          //supportAreaBoundaryOffsetDis 这是边缘采样的偏置，得到边缘轮廓线在 xy平面上的投影，从投影线向悬垂区域做射线，得到悬垂区域的内缩轮廓点
          std::vector<std::vector<QVector2D>> offsetBoundaryContours;
@@ -2148,7 +2151,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
         //   SupportTipComparator::updateDistance(400);
 
 
-/*
+
         //方便调试，暂时不做随机处理
         unsigned seed = std::chrono::system_clock::now ().time_since_epoch ().count ();
         //std::shuffle(faceSamplingPointV.begin(), faceSamplingPointV.end(), std::default_random_engine (seed));
@@ -2165,7 +2168,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
             }
 
         }
-*/
+
 
 //用kd树去重方法可以减少set插入的匹对，但应该也没什么明显效果提速，因为tempSet中的元素不会有多少个，间距摆在那。
 #pragma omp critical(noConcurrentArea)

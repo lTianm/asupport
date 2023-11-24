@@ -907,31 +907,16 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
         OpenMesh::Vec3d centerTreeStickNodeP = treeCenter->stickNode->point;
         OpenMesh::Vec3d centerTreeTrunkDowmNodeP = treeCenter->jointPointVec[0]->point;
 
-        int indextemptest= 0;
-        if(treeCenter->treeId==4355)
-        {
-            indextemptest++;
-        }
-        if(treeCenter->treeId==11867)
-        {
-            indextemptest++;
-        }
-        if(treeCenter->treeId==8406)
-        {
-            indextemptest++;
-        }
-
         for(auto& ele:mergePosMap)//找出各种关节点合并成功合并支撑数最多的情况,这种查找会从各个合并点自上而下检查，得到一个最多的合并方案
         {
             if(ele.second.size() >maxSizeTemp)
             {
-
-
                 OpenMesh::Vec3d mergePosTemp = std::get<2>(mergeImfV[ ele.first] );
                 if(std::abs(centerTreeStickNodeP[0]-mergePosTemp[0])<1e-6 && std::abs(centerTreeStickNodeP[1]-mergePosTemp[1])<1e-6  && std::abs(centerTreeStickNodeP[2]-mergePosTemp[2])<1e-6 )
                 {
                     //可能存在周边树的理想归并点在中央树的trunck 上方，然后归并点下移到 中央树trunck 的上方点。
-                    if(ele.first != nearestTreeIndex)
+                    int treeIndexTemp = std::get<0>(mergeImfV[ele.first]);
+                    if(treeIndexTemp != nearestTreeIndex)
                     {
                         TreeMy* & treeTemp = std::get<1>(mergeImfV[ele.first]);
                         DrawTreePara& paraTemp = drawTreeParaVec[ele.first];
@@ -970,19 +955,6 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
                         DrawTreePara& paraTemp = drawTreeParaVec[ele.first];
                         DrawTreePara& paraCenter = drawTreeParaVec[nearestTreeIndex];
                         int treeTempId = treeTemp->treeId;
-                        int indextemptest= 0;
-                        if(treeCenter->treeId==4355)
-                        {
-                            indextemptest++;
-                        }
-                        if(treeCenter->treeId==11867)
-                        {
-                            indextemptest++;
-                        }
-                        if(treeCenter->treeId==8406)
-                        {
-                            indextemptest++;
-                        }
                         if(paraTemp.trunckUpCircleR > paraCenter.trunckUpCircleR)
                         {
                             continue;
@@ -1042,6 +1014,7 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
     #pragma omp parallel for num_threads(5) schedule(dynamic,1000)
     for(int k=0;k<mergeDataVec.size();k++)
     {
+
         MergeData& mergeData = mergeDataVec[k];
         for(int i=0;i<mergeData.num;i++)//执行合并过程
         {
@@ -1111,6 +1084,14 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
                 treeCur->isMergeTo= false;
                 treeVec[mergeData.nearestTreeIndex]->isMergeFrom = false;
                 treeVec[mergeData.nearestTreeIndex]->isMergeTo = true;
+            }
+
+            OpenMesh::Vec3d p1 = treeCur->stickNode->point;
+            OpenMesh::Vec3d p2 = treeCur->stickNode->childNodeList[0]->point;
+            if(std::abs(p1[0]-p2[0])<1e-6 && std::abs(p1[1]-p2[1])<1e-6  && std::abs(p1[2]-p2[2])<1e-6 )
+            {
+                p1 = p2;
+                std::cout<<"zyl p1 p2 k=="<<k<<" i="<< i<<std::endl;
             }
 
         }
@@ -1356,6 +1337,8 @@ bool TreeSupportLib::executeAutoSupport(AnycubicSupport::EntityList& supportTriO
 
 bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList)
 {
+     HoleRecogniseLib_BasicLogging::BasicLogging::instance();
+
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
     GeomTriangles& baseTriGeo= entityList.baseTriGeo;
@@ -1405,6 +1388,11 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     for(int i=0;i<supportTipV.size();i++)
     {
         SupportTip& supportTip = supportTipV[i];
+        if(supportTip.tipId == 4280 || supportTip.tipId == 4904 ||supportTip.tipId == 4913
+            ||supportTip.tipId == 1444 ||supportTip.tipId == 1473 ||supportTip.tipId == 1475)
+        {
+            supportTip.tipId = supportTip.tipId ;
+        }
         TreeMy* tree;
         //if(i==1) continue;
         cnt++;
@@ -1663,6 +1651,11 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
     processManeger.argSucessEnd();
 
+    for(int i=0;i<oneTreeHelper.m_errcodeTipIdVec.size();i++)
+    {
+        qDebug()<<"zyl failTip tipId=="<<oneTreeHelper.m_errcodeTipIdVec[i].first <<" errorCode=="<< oneTreeHelper.m_errcodeTipIdVec[i].second;
+    }
+
     return true;
 }
 
@@ -1802,7 +1795,7 @@ bool TreeSupportLib::executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,Ent
                     }
                     else
                     {
-                        if(supportTip.attr == LOWEST_VERT_POINT ||supportTip.attr == LOWEST_LINE_POINT )
+                        if(supportTip.attr == LOWEST_VERT_POINT || supportTip.attr == LOWEST_VERT_AROUND_POINT || supportTip.attr == LOWEST_LINE_AROUND_POINT ||supportTip.attr == LOWEST_LINE_POINT )
                         {
                             bool adjustRes = adjustTrunck(mesh,tree,para);
                             if(adjustRes)

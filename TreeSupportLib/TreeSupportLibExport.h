@@ -458,7 +458,7 @@ enum SphereAttribute{  //自下而上的位置关系定义sphere
 
 struct SphereEntity{
     SphereAttribute     attribute;
-    int                 nodeId; //占据位置处的nodeId
+    int                 nodeId; //占据位置处的nodeId ,值为 -1 时，
     GeomTriangles             triGeo;
 };
 
@@ -547,12 +547,12 @@ public:
     //手动支撑;
     //point要求是在算法库内部的坐标系下，目前设定为点击朝上方的面片不会生成支撑，方向只要朝下的面片都会生成支撑，没做是否点击在悬垂面上的判断
     virtual bool addTreeByHandle(bool isPreview,QVector3D point, int faceIndex, GeomTrianglesType meshType, OneTreeCreateHandleEntity& supportTreeTriOut) = 0; //id - GeomTriangles 映射表;  因为同一个操作对象中有主体，内壳，刻字标签，三份数据在TreeSupportLib需要靠 meshType区分
-    //newPos 水平方向的位置，水平方向上移动
-    virtual bool moveTreeConeNodeByHandle(GeomTrianglesType meshType,int treeId,int coneNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut) = 0;
+    //newPos 水平方向的位置，水平方向上移动,用cone的下端位置的nodeid当作cone的标识
+    virtual bool moveTreeConeNodeByHandle(GeomTrianglesType meshType,int treeId,int coneDownPosNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut) = 0;
     //只能上下方向移动
     virtual bool moveTreeSphereNodeByHandle(int treeId,int SphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut) = 0;
-    //合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树
-    virtual bool delTreeByHandle(int coneNodeId,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec) = 0;
+    //合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树，  ,用cone的下端位置的nodeid当作cone的标识
+    virtual bool delTreeByHandle(int coneDownPosNodeId,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec) = 0;
 
     //从支撑场景切换到其他场景时，需要清理支撑场景，调用这个接口,这个接口会清理configID对应的计数器，支撑中的各个控件的ID计数器，如果不清空这些数据会一直保留在整个程序运行生命期，原理上不调用这个接口也可以
     static bool clearSupportScene();

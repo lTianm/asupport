@@ -53,7 +53,9 @@ enum SupportTipAttr
     SUPPORT_FACE_POINT = 1,
     LOWEST_FACE_POINT = 2,
     LOWEST_LINE_POINT = 3,
-    LOWEST_VERT_POINT = 4
+    LOWEST_LINE_AROUND_POINT = 4,
+    LOWEST_VERT_POINT = 5,
+    LOWEST_VERT_AROUND_POINT = 6
 
 };
 enum TextureIndex{
@@ -159,6 +161,7 @@ enum TextureIndex{
         bool isMergeFrom;
         bool isMergeTo;
         int mergeToTreeId;
+        bool isSmallPillar; //当前这个机制暂时还没纳入， 退化成小柱子,存在缝隙中的局部最低点，如果这个点生成的支撑太细小则不具备好的支撑能力，按照以往的逻辑进行等比例退化不合适，修改成退化为小柱子。
     public:
         TreeMy()
         {
@@ -168,6 +171,7 @@ enum TextureIndex{
             wholeScale = 1.f;
             retrogradeScale = 1.f;
             upLinkScale = 1.f;
+            isSmallPillar = false;
         }
     };
 

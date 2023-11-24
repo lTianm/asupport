@@ -83,16 +83,20 @@ public:
             // SupportTipWithRelation eleLower;
             //  SupportTipWithRelation eleHigher;
 
-            if(eleLower.atrr == eleHigher.atrr)
+            //if(eleLower.atrr == eleHigher.atrr)
+            if( ((eleLower.atrr==LOWEST_VERT_POINT||eleLower.atrr==LOWEST_VERT_AROUND_POINT) && (eleHigher.atrr==LOWEST_VERT_POINT||eleHigher.atrr==LOWEST_VERT_AROUND_POINT) ) ||
+                ((eleLower.atrr==LOWEST_LINE_POINT||eleLower.atrr==LOWEST_LINE_AROUND_POINT) && (eleHigher.atrr==LOWEST_LINE_POINT||eleHigher.atrr==LOWEST_LINE_AROUND_POINT) ) ||
+                ((eleLower.atrr==LOWEST_FACE_POINT) && (eleHigher.atrr==LOWEST_FACE_POINT) ) ||
+                ((eleLower.atrr==SUPPORT_FACE_POINT) && (eleHigher.atrr==SUPPORT_FACE_POINT) ) )
             {
-                if(eleLower.atrr == LOWEST_VERT_POINT)
+                if(eleLower.atrr == LOWEST_VERT_POINT || eleLower.atrr == LOWEST_VERT_AROUND_POINT)
                 {
                     if(eleLower.lowestVertH == eleHigher.lowestVertH) //来自同一个局部最低点周围的点，所以需要过滤
                     {
                         return true;
                     }
                 }
-                else if(eleLower.atrr == LOWEST_LINE_POINT)
+                else if(eleLower.atrr == LOWEST_LINE_POINT || eleLower.atrr == LOWEST_LINE_AROUND_POINT)
                 {
                     if(eleLower.lowestLineGroupIndex == eleHigher.lowestLineGroupIndex)
                     {
@@ -117,9 +121,9 @@ public:
 
             else
             {
-                if(eleHigher.atrr==LOWEST_VERT_POINT)
+                if(eleHigher.atrr==LOWEST_VERT_POINT || eleHigher.atrr == LOWEST_VERT_AROUND_POINT)
                 {
-                    if(eleLower.atrr==LOWEST_LINE_POINT)
+                    if(eleLower.atrr==LOWEST_LINE_POINT || eleLower.atrr==LOWEST_LINE_AROUND_POINT)
                     {
                         if(relation.lowestVertToLowestLineMap.find(eleHigher.lowestVertH) != relation.lowestVertToLowestLineMap.end())
                         {
@@ -148,7 +152,7 @@ public:
                         }
                     }
                 }
-                else if(eleHigher.atrr==LOWEST_LINE_POINT)
+                else if(eleHigher.atrr==LOWEST_LINE_POINT || eleHigher.atrr==LOWEST_LINE_AROUND_POINT)
                 {
                     if(eleLower.atrr==LOWEST_FACE_POINT)
                     {

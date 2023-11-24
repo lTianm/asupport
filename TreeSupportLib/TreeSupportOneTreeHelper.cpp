@@ -530,7 +530,9 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
             //暂时注释
             if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK ||  res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK)
             {
+                std::lock_guard<std::mutex> locker(mutex);
                 //Math3DHelper::getLinePoint(upLinkUpP,trunckDownPoint, m_CreateTreeFail_errorCode3_PointVec);
+                m_errcodeTipIdVec.emplace_back(supportTip.tipId,res);
 
             }
             if(res==CREATEVT_UPLINK_COLL_ISINSEGMENT ||  res==CREATEVT_TRUNCK_COLL_ISINSEGMENT)
@@ -538,6 +540,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
                 std::lock_guard<std::mutex> locker(mutex);
                 //Math3DHelper::getLinePoint(upLinkUpP,trunckDownPoint, m_CreateTreeFail_errorCode1_PointVec);
                 m_CreateTreeFail_errorCode1_PointVec.emplace_back(upLinkUpP[0],upLinkUpP[1],upLinkUpP[2]);
+                m_errcodeTipIdVec.emplace_back(supportTip.tipId,res);
 
             }
 
@@ -689,8 +692,9 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
                     //暂时注释
                     if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK ||  res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK)
                     {
-                        //std::lock_guard<std::mutex> locker(mutex);
+                        std::lock_guard<std::mutex> locker(mutex);
                         //Math3DHelper::getLinePoint(upLinkUpP,trunckDownPoint, m_CreateTreeFail_errorCode3_PointVec);
+                        m_errcodeTipIdVec.emplace_back(supportTip.tipId,res);
 
                     }
                     if(res==CREATEVT_UPLINK_COLL_ISINSEGMENT ||  res==CREATEVT_TRUNCK_COLL_ISINSEGMENT)
@@ -698,7 +702,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
                         std::lock_guard<std::mutex> locker(mutex);
                         //Math3DHelper::getLinePoint(upLinkUpP,trunckDownPoint, m_CreateTreeFail_errorCode1_PointVec);
                         m_CreateTreeFail_errorCode1_PointVec.emplace_back(upLinkUpP[0],upLinkUpP[1],upLinkUpP[2]);
-
+                        m_errcodeTipIdVec.emplace_back(supportTip.tipId,res);
                     }
 
 
@@ -890,15 +894,18 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
             //暂时注释
             if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK ||  res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK)
             {
-                //std::lock_guard<std::mutex> locker(mutex);
+                std::lock_guard<std::mutex> locker(mutex);
                 //Math3DHelper::getLinePoint(upLinkUpP,upLinkDowmP, m_CreateTreeFail_errorCode3_PointVec);
                 //Math3DHelper::getLinePoint(upLinkDowmP,trunckDownPoint, m_CreateTreeFail_errorCode3_PointVec);
+                m_errcodeTipIdVec.emplace_back(supportTip.tipId,res);
+
             }
             if(res==CREATEVT_UPLINK_COLL_ISINSEGMENT ||  res==CREATEVT_TRUNCK_COLL_ISINSEGMENT)
             {
                 std::lock_guard<std::mutex> locker(mutex);
                 //Math3DHelper::getLinePoint(upLinkUpP,trunckDownPoint, m_CreateTreeFail_errorCode1_PointVec);
                 m_CreateTreeFail_errorCode1_PointVec.emplace_back(upLinkUpP[0],upLinkUpP[1],upLinkUpP[2]);
+                m_errcodeTipIdVec.emplace_back(supportTip.tipId,res);
 
             }
 
@@ -1334,7 +1341,16 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isFromUpLin
     {
         trunckUpPoint += 1e-3*verticalDir;
     }
-
+    bool isHitTemp = false;
+    OpenMesh::Vec3d intersect_pt;
+    isHitTemp = collisionCheckHelpler->checkRayCollision(trunckUpPoint,verticalDir,intersect_pt);
+    OpenMesh::Vec3d straightBottom(trunckUpPoint[0],trunckUpPoint[1],0);
+    OpenMesh::Vec3d highestBottom = straightBottom;
+    if(isHitTemp)
+    {
+        straightBottom = intersect_pt;
+        highestBottom = straightBottom;
+    }
 
     OpenMesh::Vec3d trunckDowmGroudPoint(trunckUpPoint[0],trunckUpPoint[1],0);
     bool isSomeSegInModel  =false;
@@ -1343,7 +1359,12 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isFromUpLin
     if(isFromUpLinkUp)  //这两个  if else 没啥区别？？？，如果是 uplink 则需要其他检测方法,方法不准确会导致不合理的自适应缩小
     {
         //用最严格的方式但又能比使用直筒 trunckUpCircleR做uplink判断带来的误差小。
-        float minUplinkLen = std::min(uplinkLenPara,(float)trunckUpPoint[2]/3);
+        float len1 = (float)trunckUpPoint[2]/3;
+        if(isHitTemp)
+        {
+            len1 = Math3DHelper::distance(intersect_pt,trunckUpPoint)/3;
+        }
+        float minUplinkLen = std::min(uplinkLenPara,len1);
         OpenMesh::Vec3d heighestUplinkDownPos(trunckUpPoint[0],trunckUpPoint[1],trunckUpPoint[2]-minUplinkLen);
         isUplinkCollision = collisionCheckHelpler->checkConeCollisionWithError(trunckUpPoint,supportUpLinkUpWidth,heighestUplinkDownPos,trunckUpCircleR,isFromUpLinkUp, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModel);
         isTrunckCollision = collisionCheckHelpler->checkConeCollision(heighestUplinkDownPos,trunckUpCircleR,trunckDowmGroudPoint,trunckDowmCircleR,isFromUpLinkUp, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModel);
@@ -1380,9 +1401,10 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isFromUpLin
                 isGroud = true;
                 return CREATEVT_SUC;
             }
+            //这段逻辑需要推敲？？？海盗船上的螺旋小区域出现执行到此处添加支撑失败的问题
             if(isSomeSegInModel || isUplinkCollision ) //trunck 的侧边 仍旧嵌入模型 ，或者uplink碰撞模型
             {
-                return CREATEVT_UPLINK_COLL_ISINSEGMENT;
+               // return CREATEVT_UPLINK_COLL_ISINSEGMENT;
             }
             //剩下的情况就是 !isUplinkCollision && !isSomeSegInModel && isTrunckCollision  ，因为 uplink 的缩小需要保留到后续的支撑生成中，所以 scale 需要保留
 
@@ -1450,19 +1472,17 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isFromUpLin
     // 如果downlink 太长，那么搜索范围只需要不发生模型碰撞即可，尽量做到支撑点能添加上的都添加上支撑，如果搜索范围太大，那么downLink的上方可能超出到 trunck的上顶点
     //可以按照downLink 的默认长度，但是不能固定底部的45的保障。
     downLinkMaxRolationR = std::min( downLinkMaxRolationR, biggerTrunckWidth+antiCollision );
-    bool isHitTemp = false;
-    OpenMesh::Vec3d intersect_pt;
     size_t intersect_id;
     size_t highestBotIntersectId;
-    OpenMesh::Vec3d straightBottom(trunckUpPoint[0],trunckUpPoint[1],0);
-    OpenMesh::Vec3d highestBottom = straightBottom;
+    //OpenMesh::Vec3d straightBottom(trunckUpPoint[0],trunckUpPoint[1],0);
+    //OpenMesh::Vec3d highestBottom = straightBottom;
     float highestRadius = 0.f;
-    isHitTemp = collisionCheckHelpler->checkRayCollision(trunckUpPoint,verticalDir,intersect_pt);
-    if(isHitTemp)
-    {
-        straightBottom = intersect_pt;
-        highestBottom = straightBottom;
-    }
+    //isHitTemp = collisionCheckHelpler->checkRayCollision(trunckUpPoint,verticalDir,intersect_pt);
+   // if(isHitTemp)
+    //{
+       // straightBottom = intersect_pt;
+       // highestBottom = straightBottom;
+   // }
     bool isFindOtherHighest = false;
     float increaseR = 0.5;
     bool isSomeSegInModelTemp; //解决避开垂直方向的模型区域的方法，让射线倾斜，倾斜后底部中央会有 increaseR的半径区域无法在倾斜方式探测中覆盖，需要补充探测

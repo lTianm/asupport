@@ -97,6 +97,193 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
             minLen = std::min(minLen,botMinLen); //下接触的长度
         }
         //para.trunckDowmCircleR = minLen/3; //这样衔接位置可以绘制 minLen/2 半径的球体衔接
+        //退化成小柱子   tree->isSmallPillar 之前计算已经发生退化的则维持退化，否则会进入 else层的逻辑
+        if(tree->isSmallPillar || (minLen < 0.4 &&  (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) )
+        {
+            minLen = 1.0;
+            tree->isSmallPillar = true;
+            retrogradeScale = minLen*0.5/para.trunckDowmCircleR;
+            para.trunckDowmCircleR = minLen*0.5; //1.0会导致补充碰撞检测中会有支撑被过滤，
+            //para.treeDowmBaseCircleR = para.trunckDowmCircleR; //再如何退化，落地支撑不能影响到底座的上下宽度
+            //para.bottomBaseUpR = para.treeDowmBaseCircleR;
+            //para.trunckUpCircleR = para.trunckDowmCircleR;
+            para.trunckUpCircleR = para.trunckDowmCircleR;
+            //para.supportStickDownCircleR = 1.0*para.trunckUpCircleR;
+            para.supportStickDownCircleR = para.trunckDowmCircleR;
+            //para.supportStickUpCircleR = 0.7*para.trunckUpCircleR; //0.7
+            para.supportStickUpCircleR =  para.trunckDowmCircleR;
+            //para.supportUpLinkDownCircleR = para.supportStickUpCircleR;
+            para.supportUpLinkDownCircleR = para.trunckDowmCircleR;
+            //退化型的树没有树枝stick，直接 trunck 链接到支撑点 leaf
+            float upLinkLengthReal = Math3DHelper::distance(tree->stickNode->point,tree->stickNode->childNodeList[0]->point);//计算自适应link 的长度。
+            float upEmbedDistanceInPartReal = (upLinkLengthReal/para.upLinkLength)*para.upEmbedDistanceInPart; //等比例缩小
+//            para.upLinkLength = upLinkLengthReal;
+//            para.upEmbedDistanceInPart = upEmbedDistanceInPartReal;
+
+            //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
+            para.supportUpLinkUpCircleR = para.trunckDowmCircleR;
+            para.upEmbedWidthInDepth = 0.2*para.supportUpLinkUpCircleR;
+            para.downEmbedWidthInDepth = para.upEmbedWidthInDepth;
+
+            //para.supportDownLinkUpCircleR = para.supportUpLinkDownCircleR;  //暂时沿用上方link的宽度，后期需要自适应计算
+            para.supportDownLinkUpCircleR = para.trunckDowmCircleR;
+            //para.supportDownLinkDownCircleR = para.supportUpLinkUpCircleR;
+            para.supportDownLinkDownCircleR = para.trunckDowmCircleR;
+
+            float upEmbedBallDiameterScale =  (para.supportUpLinkUpCircleR/para.supportUpLinkUpCircleRFromSet)* para.upEmbedBallDiameter;
+
+            float downEmbedBallDiameterScale = (para.supportDownLinkDownCircleR/para.supportDownLinkDownCircleRFromSet)* para.downEmbedBallDiameter;
+
+            para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR,upEmbedBallDiameterScale );
+            para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR,downEmbedBallDiameterScale) ;
+        }
+        else
+        {
+            retrogradeScale = minLen*0.5/para.trunckDowmCircleR;
+            para.trunckDowmCircleR = minLen*0.5; //1.0会导致补充碰撞检测中会有支撑被过滤，
+            //para.treeDowmBaseCircleR = para.trunckDowmCircleR; //再如何退化，落地支撑不能影响到底座的上下宽度
+            //para.bottomBaseUpR = para.treeDowmBaseCircleR;
+            //para.trunckUpCircleR = para.trunckDowmCircleR;
+            para.trunckUpCircleR *= retrogradeScale;
+            //para.supportStickDownCircleR = 1.0*para.trunckUpCircleR;
+            para.supportStickDownCircleR *= retrogradeScale;
+            //para.supportStickUpCircleR = 0.7*para.trunckUpCircleR; //0.7
+            para.supportStickUpCircleR *=  retrogradeScale;
+            //para.supportUpLinkDownCircleR = para.supportStickUpCircleR;
+            para.supportUpLinkDownCircleR *= retrogradeScale;
+            //退化型的树没有树枝stick，直接 trunck 链接到支撑点 leaf
+            float upLinkLengthReal = Math3DHelper::distance(tree->stickNode->point,tree->stickNode->childNodeList[0]->point);//计算自适应link 的长度。
+            float upEmbedDistanceInPartReal = (upLinkLengthReal/para.upLinkLength)*para.upEmbedDistanceInPart; //等比例缩小
+            para.upLinkLength = upLinkLengthReal;
+            para.upEmbedDistanceInPart = upEmbedDistanceInPartReal;
+
+            //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
+            para.supportUpLinkUpCircleR *= retrogradeScale;
+            para.upEmbedWidthInDepth = 0.6*para.supportUpLinkUpCircleR;
+            para.downEmbedWidthInDepth = para.upEmbedWidthInDepth;
+
+            //para.supportDownLinkUpCircleR = para.supportUpLinkDownCircleR;  //暂时沿用上方link的宽度，后期需要自适应计算
+            para.supportDownLinkUpCircleR *= retrogradeScale;
+            //para.supportDownLinkDownCircleR = para.supportUpLinkUpCircleR;
+            para.supportDownLinkDownCircleR *= retrogradeScale;
+
+            float upEmbedBallDiameterScale =  (para.supportUpLinkUpCircleR/para.supportUpLinkUpCircleRFromSet)* para.upEmbedBallDiameter;
+
+            float downEmbedBallDiameterScale = (para.supportDownLinkDownCircleR/para.supportDownLinkDownCircleRFromSet)* para.downEmbedBallDiameter;
+
+            para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR,upEmbedBallDiameterScale );
+            para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR,downEmbedBallDiameterScale) ;
+        }
+
+
+
+    }
+    if(isSaveRetrogradeScale)
+        tree->retrogradeScale = scale*retrogradeScale;//此处是否写  tree->retrogradeScale = retrogradeScale; 更合适？？？
+    //后面需要删除这段代码
+    para.trunckLen = trunckLen;
+    para.minLen = minLen;
+    para.stickMinLen = stickMinLen ;
+    para.stickLenTemp = stickLenTemp;
+    para.botMinLen = botMinLen ;
+    para.botLenTemp = botLenTemp ;
+    return true;
+}
+
+
+//合并支撑会带来参数计算的紊乱，需要想清楚这块的逻辑
+bool TreeSupportDrawHelper::calDrawtreePara_old2(TreeMy* tree,bool isAdaptivePara,float scaleIn,bool isSaveRetrogradeScale,DrawTreePara& para)
+{
+    if(!isAdaptivePara || scaleIn >1.0f)
+        scaleIn = 1.0f;
+    float scale = scaleIn;
+    if(tree->isMergeFrom && !tree->isMergeTo)//怀疑这个引起了自由女神存在单根落模型的支撑uplink 在merge处理后突然变大？？？？
+    {
+        scale = tree->wholeScale*tree->retrogradeScale;
+        //scale = tree->upLinkScale;
+    }
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    para.port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
+    para.supportStickUpCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth /2 *scale;
+    para.supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth /2 *scale;
+    para.upEmbedWidthInDepth = curConfig.configOld.supportParaBar.structure.connect.top.topWidth *scale; //上方嵌入体的顶部的宽度
+    para.upEmbedDistanceInPart = curConfig.configOld.supportParaBar.structure.connect.top.distanceInPart; //上方嵌入体的顶部的插入深度
+    para.upLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length; //绘制中使用支撑点到uplink的底部点的距离即可
+    para.downEmbedWidthInDepth = curConfig.configOld.supportParaBar.structure.connect.bottom.topWidth *scale;
+    para.downEmbedDistanceInPart = curConfig.configOld.supportParaBar.structure.connect.bottom.distanceInPart;
+
+    //float supportUpLinkUpCircleR = 0.5*(upLinkLength*upEmbedWidthInDepth + upEmbedDistanceInPart*supportStickUpCircleR)/(upLinkLength+upEmbedDistanceInPart)  ; //这个量需要计算得到,使得link 和 embed在衔接处可以保持光滑衔接
+    para.supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth /2 *scale;
+    para.supportUpLinkUpCircleRFromSet = para.supportUpLinkUpCircleR ;
+    para.supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2 *scale; //此处数值衔接stick 的上方宽度，需要修改
+    para.supportDownLinkUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth/2 *scale; // supportDownLinkUpCircleR 是实际空间位置中的 下方link的上方
+    para.supportDownLinkLen = curConfig.configOld.supportParaBar.structure.connect.bottom.length;
+    if(!tree->isGroundTree)
+    {
+        para.supportDownLinkLen = Math3DHelper::distance(tree->bottomPointVec[0]->point,tree->jointPointVec[0]->point);
+    }
+    //float supportDownLinkDownCircleR  = 0.5*(supportDownLinkLen*downEmbedWidthInDepth + downEmbedDistanceInPart*supportDownLinkUpCircleR)/(supportDownLinkLen+downEmbedDistanceInPart)  ;
+    para.supportDownLinkDownCircleR  = curConfig.configNew.supportDownLinkDownWidth /2 *scale;
+    para.supportDownLinkDownCircleRFromSet = para.supportDownLinkDownCircleR;
+    para.trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2 *scale;
+    para.trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2 *scale;
+    para.treeDowmBaseCircleR = curConfig.configOld.supportParaBar.structure.connect.platform.radius;
+    para.bottomBaseSlotAngle = curConfig.configOld.supportParaBar.structure.connect.platform.slotAngle;
+    para.bottomBaseHeight = curConfig.configOld.supportParaBar.structure.connect.platform.height;
+    para.bottomBaseUpR = para.treeDowmBaseCircleR - std::tan(Math3DHelper::angleToRadian(para.bottomBaseSlotAngle))*para.bottomBaseHeight;
+
+    para.isUpLinkBallContact = curConfig.configOld.supportParaBar.structure.connect.top.ballContact *scale;
+    para.isDownLinkBallContact = curConfig.configOld.supportParaBar.structure.connect.bottom.ballContact *scale;
+
+    para.upEmbedBallDiameter = curConfig.configOld.supportParaBar.structure.connect.top.ballDiameter *scale;
+    para.downEmbedBallDiameter = curConfig.configOld.supportParaBar.structure.connect.bottom.ballDiameter *scale;
+
+    if(tree->isMergeFrom && !tree->isMergeTo) //合并的支撑只需要用到上述参数，不需要考虑自适应退化的问题。
+    {//这会带来原先一个落模型的细小支撑在合并到周围树上去后变粗。而中央支撑又是自适应细小的支撑。此处这么做的原因是去共享中央树的trunck
+        return true;
+    }
+
+    float trunckLen;
+    float minLen;
+    float stickMinLen = std::numeric_limits<float>::max();
+    float stickLenTemp = 0.f;
+    float botMinLen = std::numeric_limits<float>::max();
+    float botLenTemp = 0.f;
+
+    float retrogradeScale = 1.f;
+    //退化型支撑的自适应参数修改
+    if(tree->treeAttr == RETROGRADE  )//暂时只考虑柱状支撑，多层树状先不考虑,且默认 tree->jointPointVec中只有一个关节点, 底座位置是垂直方向放置trunck,衔接处不用添加圆球
+    { //退化支撑的配置自适应修改
+        stickMinLen = std::numeric_limits<float>::max();
+        stickLenTemp = 0.f;
+        for(const auto& linkNodeTemp:tree->stickNode->childNodeList) //最短的树枝 长度
+        {
+            stickLenTemp = Math3DHelper::distance(linkNodeTemp->point,tree->stickNode->point);
+            if(stickLenTemp < stickMinLen)
+            {
+                stickMinLen = stickLenTemp;
+            }
+        }
+
+        if(!tree->isGroundTree)
+        {
+            for(const auto& botNodeTemp:tree->bottomPointVec) //最短的底座长度
+            {
+                botLenTemp = Math3DHelper::distance(botNodeTemp->point,tree->jointPointVec[0]->point);
+                if(botLenTemp < botMinLen)
+                {
+                    botMinLen = botLenTemp;
+                }
+            }
+        }
+
+        trunckLen = Math3DHelper::distance(tree->stickNode->point,tree->jointPointVec[0]->point);
+        minLen = std::min( std::min(stickMinLen,trunckLen), std::min(para.trunckDowmCircleR*2,para.trunckUpCircleR*2) );
+        if(!tree->isGroundTree)
+        {
+            minLen = std::min(minLen,botMinLen); //下接触的长度
+        }
+        //para.trunckDowmCircleR = minLen/3; //这样衔接位置可以绘制 minLen/2 半径的球体衔接
         retrogradeScale = minLen*0.5/para.trunckDowmCircleR;
         para.trunckDowmCircleR = minLen*0.5; //1.0会导致补充碰撞检测中会有支撑被过滤，
         //para.treeDowmBaseCircleR = para.trunckDowmCircleR; //再如何退化，落地支撑不能影响到底座的上下宽度
@@ -340,7 +527,7 @@ bool TreeSupportDrawHelper::drawTreeLine(TreeMy* tree,std::vector<QVector3D>& li
     return true;
 }
 
-bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut)
+bool TreeSupportDrawHelper::drawTree_old(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut)
 {
 
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -389,9 +576,9 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
             for(auto& botP:tree->bottomPointVec) //底部点连接到主干底端 ,绘制底座
             {
 
-               // if(std::abs(treeDowmBaseCircleR-bottomBaseUpR)<0.2)
+                // if(std::abs(treeDowmBaseCircleR-bottomBaseUpR)<0.2)
                 {
-                  //  bottomBaseUpR = bottomBaseUpR;
+                    //  bottomBaseUpR = bottomBaseUpR;
                 }
                 drawCone(  treeDowmBaseCircleR,botP->point, bottomBaseUpR,tree->jointPointVec[0]->point,port,coneEnt.triGeo);
                 coneEnt.nodeConnect.parentNodeId1 = botP->nodeId;
@@ -567,6 +754,288 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
     }
     return true;
 }
+
+bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut)
+{
+
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+
+    int &port = para.port;
+    float& supportStickUpCircleR = para.supportStickUpCircleR;
+    float &supportStickDownCircleR = para.supportStickDownCircleR;
+    float &upEmbedWidthInDepth = para.upEmbedWidthInDepth; //上方嵌入体的顶部的宽度
+    float &upEmbedDistanceInPart = para.upEmbedDistanceInPart; //上方嵌入体的顶部的插入深度
+    float &upLinkLength = para.upLinkLength ; //绘制中使用支撑点到uplink的底部点的距离即可
+    float &downEmbedWidthInDepth = para.downEmbedWidthInDepth;
+    float &downEmbedDistanceInPart = para.downEmbedDistanceInPart ;
+
+    //float supportUpLinkUpCircleR = 0.5*(upLinkLength*upEmbedWidthInDepth + upEmbedDistanceInPart*supportStickUpCircleR)/(upLinkLength+upEmbedDistanceInPart)  ; //这个量需要计算得到,使得link 和 embed在衔接处可以保持光滑衔接
+    float &supportUpLinkUpCircleR = para.supportUpLinkUpCircleR ;
+    float &supportUpLinkUpCircleRFromSet = para.supportUpLinkUpCircleRFromSet ;
+    float &supportUpLinkDownCircleR  = para.supportUpLinkDownCircleR ; //此处数值衔接stick 的上方宽度，需要修改
+    float &supportDownLinkUpCircleR = para.supportDownLinkUpCircleR ; // supportDownLinkUpCircleR 是实际空间位置中的 下方link的上方
+    float &supportDownLinkLen = para.supportDownLinkLen ;
+
+    //float supportDownLinkDownCircleR  = 0.5*(supportDownLinkLen*downEmbedWidthInDepth + downEmbedDistanceInPart*supportDownLinkUpCircleR)/(supportDownLinkLen+downEmbedDistanceInPart)  ;
+    float &supportDownLinkDownCircleR  =para.supportDownLinkDownCircleR ;
+    float &supportDownLinkDownCircleRFromSet = para.supportDownLinkDownCircleRFromSet ;
+    float &trunckUpCircleR = para.trunckUpCircleR ;
+    float &trunckDowmCircleR = para.trunckDowmCircleR ;
+    float &treeDowmBaseCircleR = para.treeDowmBaseCircleR ;
+    float &bottomBaseSlotAngle = para.bottomBaseSlotAngle ;
+    float &bottomBaseHeight = para.bottomBaseHeight ;
+    float &bottomBaseUpR = para.bottomBaseUpR ;
+
+    bool  &isUpLinkBallContact = para.isUpLinkBallContact ;
+    bool  &isDownLinkBallContact = para.isDownLinkBallContact ;
+
+    float &upEmbedBallDiameter = para.upEmbedBallDiameter ;
+    float &downEmbedBallDiameter = para.downEmbedBallDiameter ;
+
+    float sphereScale = 0.01;
+
+
+
+    supportTreeTriOut.treeId = tree->treeId;
+    ConeEntity coneEnt;
+    SphereEntity sphereEnt;
+    if( !(tree->isMergeFrom && !tree->isMergeTo)) //单根支撑，或者主干中央支撑
+    {
+        if(tree->isGroundTree)
+        {
+            for(auto& botP:tree->bottomPointVec) //底部点连接到主干底端 ,绘制底座
+            {
+
+               // if(std::abs(treeDowmBaseCircleR-bottomBaseUpR)<0.2)
+                {
+                  //  bottomBaseUpR = bottomBaseUpR;
+                }
+                drawCone(  treeDowmBaseCircleR,botP->point, bottomBaseUpR,tree->jointPointVec[0]->point,port,coneEnt.triGeo);
+                coneEnt.nodeConnect.parentNodeId1 = botP->nodeId;
+                coneEnt.nodeConnect.childNodeId2 = tree->jointPointVec[0]->nodeId;
+                coneEnt.attibute = Ground;
+                supportTreeTriOut.cones.push_back(std::move(coneEnt));
+
+            }
+        }
+        else //落模型上的支撑
+        {
+            //绘制插入深度，断点，球形接触等等
+            //绘制插入的DownEmbed
+            ConeAttribute coneType;
+            if(isDownLinkBallContact) //下接触 顶尖球形接触
+            {
+                OpenMesh::Vec3d downPoint =  tree->bottomPointVec[0]->point;//下接触的点
+                drawSphere(downPoint,downEmbedBallDiameter,sphereEnt.triGeo);
+
+                sphereEnt.attribute = BottEmbedSphere;
+                sphereEnt.nodeId = -1;
+                supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
+
+            }
+            else //无球形接触，就正常的插入深度  ,底部插入深度的自适应设置处理不完善，后续需要补充
+            {
+                coneType = DownEmbed;
+                OpenMesh::Vec3d normal = tree->jointPointVec[0]->point - tree->bottomPointVec[0]->point;
+                normal = normal.normalize();
+                OpenMesh::Vec3d downEmbedEndPoint =  tree->bottomPointVec[0]->point - normal*downEmbedDistanceInPart;
+                drawCone(  downEmbedWidthInDepth/2,downEmbedEndPoint,supportDownLinkDownCircleR,tree->bottomPointVec[0]->point, port,coneEnt.triGeo);
+                coneEnt.nodeConnect.parentNodeId1 = -1;//没有为 embed 控件分配nodeid ，
+                coneEnt.nodeConnect.childNodeId2 = tree->bottomPointVec[0]->nodeId;
+                coneEnt.attibute = coneType;  // embed 就是嵌入模型的尖端控件
+                supportTreeTriOut.cones.push_back(std::move(coneEnt));
+
+            }
+            //绘制 DownLink
+            drawCone(  supportDownLinkDownCircleR,tree->bottomPointVec[0]->point, trunckDowmCircleR,tree->jointPointVec[0]->point,port,coneEnt.triGeo);
+            coneEnt.nodeConnect.parentNodeId1 = tree->bottomPointVec[0]->nodeId;
+            coneEnt.nodeConnect.childNodeId2 = tree->jointPointVec[0]->nodeId;
+            coneEnt.attibute = DownLink;
+            supportTreeTriOut.cones.push_back(std::move(coneEnt));
+
+
+        }
+        if(!tree->isGroundTree)
+        {
+            //绘制trunckDown 位置处的关节球
+            OpenMesh::Vec3d trunckDownPoint =  tree->jointPointVec[0]->point;//下接触的点
+           // drawSphere(trunckDownPoint,trunckDowmCircleR*sphereScale,sphereEnt.triGeo);
+
+            OpenMesh::Vec3d fn1 = trunckDownPoint - tree->bottomPointVec[0]->point;
+            fn1 = fn1.normalize();
+            OpenMesh::Vec3d fn2 = trunckDownPoint - tree->stickNode->point;
+            fn2 = fn2.normalize();
+            float radius1 = trunckDowmCircleR;
+            float radius2 = trunckDowmCircleR;
+            OpenMesh::Vec3d center = trunckDownPoint;
+            drawPartSphere(fn1,fn2, radius1,radius2, center,sphereEnt.triGeo);
+
+            sphereEnt.attribute = TrunckDownSphere;
+            sphereEnt.nodeId = tree->jointPointVec[0]->nodeId;
+            supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
+        }
+
+
+
+        //绘制主干
+        auto& upJoint = tree->stickNode;
+        auto& downJoint = tree->jointPointVec[0];
+        drawCone(  trunckDowmCircleR,downJoint->point,trunckUpCircleR,upJoint->point, port,coneEnt.triGeo);
+        coneEnt.nodeConnect.parentNodeId1 = downJoint->nodeId;
+        coneEnt.nodeConnect.childNodeId2 = upJoint->nodeId;
+        coneEnt.attibute = Trunk;
+        supportTreeTriOut.cones.push_back(std::move(coneEnt));
+
+        //绘制trunckUp 位置处的关节球 ,最好确定是否存在拐弯，拐弯才绘制关节球
+
+        OpenMesh::Vec3d trunckUpPoint =  tree->stickNode->point;//下接触的点
+        //drawSphere(trunckUpPoint,trunckUpCircleR*sphereScale,sphereEnt.triGeo);
+
+        OpenMesh::Vec3d fn1 = trunckUpPoint - tree->jointPointVec[0]->point;
+        fn1 = fn1.normalize();
+        OpenMesh::Vec3d fn2 = trunckUpPoint - tree->stickNode->childNodeList[0]->point;
+        fn2 = fn2.normalize();
+        float radius1 = trunckUpCircleR;
+        float radius2 = trunckUpCircleR;
+        OpenMesh::Vec3d center = trunckUpPoint;
+        drawPartSphere(fn1,fn2, radius1,radius2, center,sphereEnt.triGeo);
+
+        sphereEnt.attribute = TrunckUpSphere;
+        sphereEnt.nodeId = tree->jointPointVec[0]->nodeId;
+        supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
+
+    }
+
+
+    std::set<NodeMy*> drawNodeSet;
+    drawNodeSet.insert(tree->stickNode);
+    while(drawNodeSet.size()>0) //树的 trunck的up顶点以上的绘制，所有树都会绘制这个区域，但 这个顶点以下区域只会对单根支撑或者 合并后的中央支撑绘制
+    {
+        const auto& itr = drawNodeSet.begin();
+        NodeMy* curNode = *itr;
+        drawNodeSet.erase(itr);
+        if(curNode->attr != LEAF_NODE )
+        {
+            for(auto& childNode : curNode->childNodeList)
+            {
+                drawNodeSet.insert(childNode);
+                ConeAttribute coneType;
+                if(curNode->attr == STICK_NODE) //多层树枝stick时会出现这类节点
+                {
+                    coneType = Stick;
+                    drawCone( supportStickDownCircleR,curNode->point, supportStickUpCircleR,childNode->point,port,coneEnt.triGeo);
+                    OpenMesh::Vec3d curPoint =  curNode->point;//Stick关节球
+                    //drawSphere(curPoint,supportStickDownCircleR*sphereScale,sphereEnt.triGeo);
+
+                    OpenMesh::Vec3d fn1 = curNode->point - curNode->pre->point;
+                    fn1 = fn1.normalize();
+                    OpenMesh::Vec3d fn2 = curNode->point - curNode->childNodeList[0]->point;
+                    fn2 = fn2.normalize();
+                    float radius1 = supportStickDownCircleR;
+                    float radius2 = supportStickDownCircleR;
+                    OpenMesh::Vec3d center = curNode->point;
+                    drawPartSphere(fn1,fn2, radius1,radius2, center,sphereEnt.triGeo);
+
+                    sphereEnt.attribute = StickToLinkSphere;
+                    sphereEnt.nodeId = curNode->nodeId;
+                    supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
+
+                }
+                else if(curNode->attr == LINK_NODE) //curNode的preNode一定是 stickNode
+                {
+                    coneType = UpLink;
+                    drawCone(  supportUpLinkDownCircleR,curNode->point,supportUpLinkUpCircleR,childNode->point,port,coneEnt.triGeo);
+                    OpenMesh::Vec3d curPoint =  curNode->point;//link底部的关节球
+                    //drawSphere(curPoint,supportStickDownCircleR*sphereScale,sphereEnt.triGeo);
+
+                    OpenMesh::Vec3d fn1 = curNode->point - curNode->pre->point;
+                    fn1 = fn1.normalize();
+                    OpenMesh::Vec3d fn2 = curNode->point - curNode->childNodeList[0]->point;
+                    fn2 = fn2.normalize();
+                    float radius1 = supportUpLinkDownCircleR;
+                    float radius2 = supportUpLinkDownCircleR;
+                    OpenMesh::Vec3d center = curNode->point;
+                    drawPartSphere(fn1,fn2, radius1,radius2, center,sphereEnt.triGeo);
+
+                    sphereEnt.attribute = StickToLinkSphere;
+                    sphereEnt.nodeId = curNode->nodeId;
+                    supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
+
+                }
+                else if(curNode->attr == TRUNCK_UP_NODE) //绘制树枝
+                {
+                    if(childNode->attr == LEAF_NODE ) // TRUNCK_UP_NODE 可以连接 STICK_NODE（多层树枝），或者 LINK_NODE（一层树枝），或者 LEAF_NODE（没有树枝，直接link末端与TRUNCK_UP_NODE重合 ）
+                    {
+                        coneType = UpLink;
+                        drawCone(  supportUpLinkDownCircleR,curNode->point,supportUpLinkUpCircleR,childNode->point, port,coneEnt.triGeo);
+                        //此处要出现拐弯才需要绘制关节球 ,此处在 trunck 绘制过程中已经绘制，不需要重复绘制
+                        // OpenMesh::Vec3d curPoint =  curNode->point;//trunck 上部的关节球
+                        // drawSphere(curPoint,supportUpLinkDownCircleR,sphereEnt.triGeo);
+                        // sphereEnt.attribute = TrunckToLinkSphere;
+                        // sphereEnt.nodeId = curNode->nodeId;
+                        //  supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
+                    }
+                    else
+                    {
+
+                        coneType = Stick;
+                        drawCone(  supportStickDownCircleR,curNode->point,supportStickUpCircleR,childNode->point, port,coneEnt.triGeo);
+                        //此处要出现拐弯才需要绘制关节球
+                        OpenMesh::Vec3d curPoint =  curNode->point;//trunck 上部的关节球
+                        //drawSphere(curPoint,supportStickDownCircleR*sphereScale,sphereEnt.triGeo);
+
+                        OpenMesh::Vec3d fn1 = curNode->point - tree->jointPointVec[0]->point;
+                        fn1 = fn1.normalize();
+                        OpenMesh::Vec3d fn2 = curNode->point - curNode->childNodeList[0]->point;
+                        fn2 = fn2.normalize();
+                        float radius1 = trunckUpCircleR;
+                        float radius2 = trunckUpCircleR;
+                        OpenMesh::Vec3d center = curNode->point;
+                        drawPartSphere(fn1,fn2, radius1,radius2, center,sphereEnt.triGeo);
+
+                        sphereEnt.attribute = TrunckUpSphere;
+                        sphereEnt.nodeId = curNode->nodeId;
+                        supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
+                    }
+                }
+                coneEnt.nodeConnect.parentNodeId1 = curNode->nodeId;
+                coneEnt.nodeConnect.childNodeId2 = childNode->nodeId;
+                coneEnt.attibute = coneType;
+                supportTreeTriOut.cones.push_back(std::move(coneEnt));
+
+
+            }
+        }
+        else //绘制插入深度，断点，球形接触  等等
+        {
+            ConeAttribute coneType;
+            if(isUpLinkBallContact) //顶尖球形接触
+            {
+                coneType = UpEmbed;
+                OpenMesh::Vec3d tipPoint =  curNode->point;//支撑点为中心绘制球体
+                drawSphere(tipPoint,upEmbedBallDiameter,sphereEnt.triGeo);
+                sphereEnt.attribute = TopEmbedSphere;
+                sphereEnt.nodeId = -1;
+                supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
+
+            }
+            else //无球形接触，就正常的插入深度
+            {
+                coneType = UpEmbed;
+                OpenMesh::Vec3d embedEndPoint =  curNode->point - curNode->normal*upEmbedDistanceInPart;
+                drawCone(  supportUpLinkUpCircleR,curNode->point,upEmbedWidthInDepth/2,embedEndPoint, port,coneEnt.triGeo);
+                coneEnt.nodeConnect.parentNodeId1 = curNode->nodeId;
+                coneEnt.nodeConnect.childNodeId2 = -1; //没有为 embed 控件分配nodeid ，
+                coneEnt.attibute = coneType;  // embed 就是嵌入模型的尖端控件
+                supportTreeTriOut.cones.push_back(std::move(coneEnt));
+
+            }
+        }
+
+    }
+    return true;
+}
+
 bool TreeSupportDrawHelper::drawCone(float downR,OpenMesh::Vec3d downCenter,float upR,OpenMesh::Vec3d upCenter,int port,GeomTriangles& cone)
 {
     std::vector<OpenMesh::Vec3d> downRoundPointVec;
@@ -632,13 +1101,14 @@ bool TreeSupportDrawHelper::drawCone(float downR,OpenMesh::Vec3d downCenter,floa
 
     return true;
 }
+
 bool TreeSupportDrawHelper::drawSphere(OpenMesh::Vec3d center, float radius,GeomTriangles& sphere)
 {
     QList<GeomTriangle> unitCirleTriangles;
     int spherePort = 16;
     float zPortions = spherePort;
     float xyPortions = spherePort;
-    float zAngleUnit = M_PI / zPortions, zyAngleUnit = 2.0 * M_PI / (xyPortions - 1);
+    float zAngleUnit = M_PI / zPortions, xyAngleUnit = 2.0 * M_PI / (xyPortions - 1);
 
     auto normal_ = [](QVector3D v0, QVector3D v1, QVector3D v2) {
         return QVector3D::normal(v1 - v0, v2 - v1);
@@ -649,35 +1119,35 @@ bool TreeSupportDrawHelper::drawSphere(OpenMesh::Vec3d center, float radius,Geom
 
             QList<QVector3D> quad;
 
-            float z_ = cos(z * zAngleUnit);
+            float z_ = cos(z * zAngleUnit); //z * zAngleUnit 是球体半径线段与 z轴正方向的夹角
             float r_ = sqrt(1.0 - z_ * z_);
-            float x_ = r_ * cos(x * zyAngleUnit);
-            float y_ = r_ * sin(x * zyAngleUnit);
+            float x_ = r_ * cos(x * xyAngleUnit);
+            float y_ = r_ * sin(x * xyAngleUnit);
             sphere.vertices.push_back({x_, y_, z_});
             index0 = sphere.vertices.size()-1;
 
             z_ = cos((z + 1) * zAngleUnit);
             r_ = sqrt(1.0 - z_ * z_);
-            x_ = r_ * cos(x * zyAngleUnit);
-            y_ = r_ * sin(x * zyAngleUnit);
+            x_ = r_ * cos(x * xyAngleUnit);
+            y_ = r_ * sin(x * xyAngleUnit);
             sphere.vertices.push_back({x_, y_, z_});
 
             z_ = cos((z + 1) * zAngleUnit);
             r_ = sqrt(1.0 - z_ * z_);
-            x_ = r_ * cos((x + 1) * zyAngleUnit);
-            y_ = r_ * sin((x + 1) * zyAngleUnit);
+            x_ = r_ * cos((x + 1) * xyAngleUnit);
+            y_ = r_ * sin((x + 1) * xyAngleUnit);
             sphere.vertices.push_back({x_, y_, z_});
 
             z_ = cos(z * zAngleUnit);
             r_ = sqrt(1.0 - z_ * z_);
-            x_ = r_ * cos((x + 1) * zyAngleUnit);
-            y_ = r_ * sin((x + 1) * zyAngleUnit);
+            x_ = r_ * cos((x + 1) * xyAngleUnit);
+            y_ = r_ * sin((x + 1) * xyAngleUnit);
             sphere.vertices.push_back({x_, y_, z_});
 
             sphere.faces.push_back({index0,index0+1,index0+2});
             sphere.faces.push_back({index0,index0+2,index0+3});
 
-            if(z==(zPortions-2))
+            if(z==(zPortions-2)) //补充球体上下极点处的最后一层 和第一层的面片
             {
                 z_ = -1;
                 x_ = 0;
@@ -700,8 +1170,6 @@ bool TreeSupportDrawHelper::drawSphere(OpenMesh::Vec3d center, float radius,Geom
     sphere.facecount = sphere.faces.size();
     sphere.vertcount = sphere.vertices.size();
 
-    QList<GeomTriangle> triangles = unitCirleTriangles;
-
     QMatrix4x4 transform;
     QVector3D centerQ(center[0],center[1],center[2]);
     transform.translate(centerQ);
@@ -712,6 +1180,112 @@ bool TreeSupportDrawHelper::drawSphere(OpenMesh::Vec3d center, float radius,Geom
     }
     return true;
 
+}
+//fn1 圆面的法向
+bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d fn1,OpenMesh::Vec3d fn2, float radius1,float radius2,OpenMesh::Vec3d center,GeomTriangles& sphere)
+{
+    float dotValue =  Math3DHelper::dotProduct(fn1,fn2);
+    float angle = std::acos(dotValue);
+    float radius = std::max(radius1,radius2);
+    OpenMesh::Vec3d dir = fn1;
+    drawPartSphere(dir, center, radius, angle, sphere);
+    return true;
+}
+
+//球体上下被截去一部分的图形  angle 两个圆形的夹角  ， dir 是第一序号，也就是底部的面片的法向
+bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d center, float radius, float angle,GeomTriangles& sphere)
+{
+    QList<GeomTriangle> unitCirleTriangles;
+    int spherePort = 16;
+    float zPortions = spherePort;
+    float xyPortions = spherePort;
+    float zAngleUnit = M_PI / zPortions, xyAngleUnit = 2.0 * M_PI / (xyPortions - 1);
+
+    int startZ = std::floor((M_PI/2 - angle/2)/zAngleUnit);
+    int endZ = zPortions - startZ + 1;
+
+    startZ = 8;
+    endZ = 12;
+
+    auto normal_ = [](QVector3D v0, QVector3D v1, QVector3D v2) {
+        return QVector3D::normal(v1 - v0, v2 - v1);
+    };
+    int index0 = -1;
+    for (int z = startZ; z < (endZ-1); ++z) { //绘制单位球体  ,此处单位圆可以提前绘制好，减少计算量
+        for (int x = 0; x < xyPortions; ++x) { //球面上从上到下的经度顺序，截取上下两个个纬度，纬度方向逆时针顺序
+
+            QList<QVector3D> quad;
+
+            float z_ = cos(z * zAngleUnit); //z * zAngleUnit 是球体半径线段与 z轴正方向的夹角
+            float r_ = sqrt(1.0 - z_ * z_);
+            float x_ = r_ * cos(x * xyAngleUnit);
+            float y_ = r_ * sin(x * xyAngleUnit);
+            sphere.vertices.push_back({x_, y_, z_});
+            index0 = sphere.vertices.size()-1;
+
+            z_ = cos((z + 1) * zAngleUnit);
+            r_ = sqrt(1.0 - z_ * z_);
+            x_ = r_ * cos(x * xyAngleUnit);
+            y_ = r_ * sin(x * xyAngleUnit);
+            sphere.vertices.push_back({x_, y_, z_});
+
+            z_ = cos((z + 1) * zAngleUnit);
+            r_ = sqrt(1.0 - z_ * z_);
+            x_ = r_ * cos((x + 1) * xyAngleUnit);
+            y_ = r_ * sin((x + 1) * xyAngleUnit);
+            sphere.vertices.push_back({x_, y_, z_});
+
+            z_ = cos(z * zAngleUnit);
+            r_ = sqrt(1.0 - z_ * z_);
+            x_ = r_ * cos((x + 1) * xyAngleUnit);
+            y_ = r_ * sin((x + 1) * xyAngleUnit);
+            sphere.vertices.push_back({x_, y_, z_});
+
+            sphere.faces.push_back({index0,index0+1,index0+2});
+            sphere.faces.push_back({index0,index0+2,index0+3});
+
+            if(z==(endZ-2)) //补充半球体 最后一层 和第一层的面片
+            {
+                z_ = cos(z * zAngleUnit);
+                x_ = 0;
+                y_ = 0;
+                sphere.vertices.push_back({x_, y_, z_});
+                sphere.faces.push_back({index0+1,index0+4,index0+2});
+
+            }
+            else if(z== startZ)
+            {
+                z_ = cos(z * zAngleUnit);
+                x_ = 0;
+                y_ = 0;
+                sphere.vertices.push_back({x_, y_, z_});
+                sphere.faces.push_back({index0+4,index0,index0+3});
+
+            }
+        }
+    }
+    sphere.facecount = sphere.faces.size();
+    sphere.vertcount = sphere.vertices.size();
+
+    QVector3D p1( -std::cos(angle/2), -std::sin(angle/2),0); //单位球体中，两个圆形面片被xy平面平分，负Z 轴方向的面片在球体上的一个交点 p1,p2是 p1处的切线交 x轴 的交点
+    QVector3D p2( -1/std::cos(angle/2), 0,0);
+    QVector3D dirOriginal = p2-p1;
+    dirOriginal.normalized();
+    //auto rotationQua = QQuaternion::rotationTo(dirOriginal,QVector3D(dir[0],dir[1],dir[2]));
+    auto rotationQua = QQuaternion::rotationTo(QVector3D(dir[0],dir[1],dir[2]),dirOriginal);
+    QMatrix4x4 transRotation;
+    transRotation.rotate(rotationQua);
+
+    QMatrix4x4 transform;
+    QVector3D centerQ(center[0],center[1],center[2]);
+    transform.translate(centerQ);
+    transform.scale(radius);
+    for (auto& v : sphere.vertices) {
+        //QVector3D vTr = transform*transRotation* QVector3D(v[0],v[1],v[2]);
+        QVector3D vTr = transform* QVector3D(v[0],v[1],v[2]);
+        v = {vTr[0],vTr[1],vTr[2]};
+    }
+    return true;
 }
 bool TreeSupportDrawHelper::writeTreeEntityList(TreeEntityList& treeEntityList,std::string path)
 {

@@ -1656,6 +1656,8 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
         qDebug()<<"zyl failTip tipId=="<<oneTreeHelper.m_errcodeTipIdVec[i].first <<" errorCode=="<< oneTreeHelper.m_errcodeTipIdVec[i].second;
     }
 
+    drawHelper.testDrawPartSphere();
+
     return true;
 }
 

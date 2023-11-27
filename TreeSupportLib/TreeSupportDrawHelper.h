@@ -31,8 +31,11 @@ public:
     bool drawPartSphere(OpenMesh::Vec3d fn1,OpenMesh::Vec3d fn2, float radius1,float radius2,OpenMesh::Vec3d center,GeomTriangles& sphere);
 
     bool drawAllTree(std::map<int,TreeMy*>& m_idToTreeMap,TreeEntityList& treeEntityList);
+
+    bool testDrawPartSphere();
+
 private:
-    bool drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d center, float radius, float angle,GeomTriangles& sphere);
+    bool drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d fn2,OpenMesh::Vec3d center, float radius, float angle,GeomTriangles& sphere);
 
 };
 

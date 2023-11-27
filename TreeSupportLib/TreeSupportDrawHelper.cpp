@@ -100,7 +100,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
         //退化成小柱子   tree->isSmallPillar 之前计算已经发生退化的则维持退化，否则会进入 else层的逻辑
         if(tree->isSmallPillar || (minLen < 0.4 &&  (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) )
         {
-            minLen = 1.0;
+            minLen = 0.5;
             tree->isSmallPillar = true;
             retrogradeScale = minLen*0.5/para.trunckDowmCircleR;
             para.trunckDowmCircleR = minLen*0.5; //1.0会导致补充碰撞检测中会有支撑被过滤，
@@ -139,8 +139,22 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
         }
         else
         {
+            float trunckR = std::min(para.trunckDowmCircleR,para.trunckUpCircleR);
             retrogradeScale = minLen*0.5/para.trunckDowmCircleR;
-            para.trunckDowmCircleR = minLen*0.5; //1.0会导致补充碰撞检测中会有支撑被过滤，
+            if(retrogradeScale < 0.5) //允许退化，但退化需要有个度，不会退化得太细小
+            {
+                retrogradeScale = 0.5;
+                para.trunckDowmCircleR *= 0.5;
+            }
+            else
+            {
+                para.trunckDowmCircleR = minLen*0.5; //1.0会导致补充碰撞检测中会有支撑被过滤，
+
+            }
+            //retrogradeScale =  1.f;
+
+
+
             //para.treeDowmBaseCircleR = para.trunckDowmCircleR; //再如何退化，落地支撑不能影响到底座的上下宽度
             //para.bottomBaseUpR = para.treeDowmBaseCircleR;
             //para.trunckUpCircleR = para.trunckDowmCircleR;
@@ -1181,19 +1195,49 @@ bool TreeSupportDrawHelper::drawSphere(OpenMesh::Vec3d center, float radius,Geom
     return true;
 
 }
+
+bool TreeSupportDrawHelper::testDrawPartSphere()
+{
+    OpenMesh::Vec3d center(0,0,0);
+    OpenMesh::Vec3d fn1(0,1,0);
+    OpenMesh::Vec3d fn2(1,0,0);
+    float radius = 5;
+    float dotValue =  Math3DHelper::dotProduct(fn1,fn2);
+    float angle = std::acos(dotValue);
+
+    GeomTriangles sphere;
+    SphereEntity sphereEnt;
+    drawPartSphere(fn1, fn2,center, radius, angle, sphereEnt.triGeo);
+
+    TreeEntityList treeEntityListTest;
+    TreeEntity supportTreeTri;
+
+
+    sphereEnt.attribute = TrunckDownSphere;
+    sphereEnt.nodeId = -1;
+    supportTreeTri.spheres.push_back(std::move(sphereEnt));
+
+    treeEntityListTest.push_back(std::move(supportTreeTri));
+
+    writeTreeEntityList(treeEntityListTest,"E:\\zyl\\modelData\\supportModelData\\outputData\\testDrawPartSphere.obj");
+
+
+    return true;
+}
 //fn1 圆面的法向
 bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d fn1,OpenMesh::Vec3d fn2, float radius1,float radius2,OpenMesh::Vec3d center,GeomTriangles& sphere)
 {
     float dotValue =  Math3DHelper::dotProduct(fn1,fn2);
-    float angle = std::acos(dotValue);
+    float angle = M_PI - std::acos(dotValue);
     float radius = std::max(radius1,radius2);
     OpenMesh::Vec3d dir = fn1;
-    drawPartSphere(dir, center, radius, angle, sphere);
+
+    drawPartSphere(dir, fn2,center, radius, angle, sphere);
     return true;
 }
 
 //球体上下被截去一部分的图形  angle 两个圆形的夹角  ， dir 是第一序号，也就是底部的面片的法向
-bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d center, float radius, float angle,GeomTriangles& sphere)
+bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d fn2,OpenMesh::Vec3d center, float radius, float angle,GeomTriangles& sphere)
 {
     QList<GeomTriangle> unitCirleTriangles;
     int spherePort = 16;
@@ -1201,17 +1245,27 @@ bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d 
     float xyPortions = spherePort;
     float zAngleUnit = M_PI / zPortions, xyAngleUnit = 2.0 * M_PI / (xyPortions - 1);
 
-    int startZ = std::floor((M_PI/2 - angle/2)/zAngleUnit);
-    int endZ = zPortions - startZ + 1;
 
-    startZ = 8;
-    endZ = 12;
+    int startZ = std::floor((M_PI/2 - angle/2)/zAngleUnit);
+    int endZ = zPortions - startZ ;
+
+   // startZ = 7; // 1-->6    9-->15
+   // endZ = 9;
+    bool isStrait = false;
+    if(startZ>=7)
+    {
+        std::cout<<"drawPartSphere isStrait "<<std::endl;
+        isStrait = true;
+        startZ = 7;
+        endZ = zPortions - startZ ;
+    }
+
 
     auto normal_ = [](QVector3D v0, QVector3D v1, QVector3D v2) {
         return QVector3D::normal(v1 - v0, v2 - v1);
     };
     int index0 = -1;
-    for (int z = startZ; z < (endZ-1); ++z) { //绘制单位球体  ,此处单位圆可以提前绘制好，减少计算量
+    for (int z = startZ; z < (endZ); ++z) { //第startZ 到 endz 层  绘制单位球体  ,此处单位圆可以提前绘制好，减少计算量
         for (int x = 0; x < xyPortions; ++x) { //球面上从上到下的经度顺序，截取上下两个个纬度，纬度方向逆时针顺序
 
             QList<QVector3D> quad;
@@ -1244,16 +1298,16 @@ bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d 
             sphere.faces.push_back({index0,index0+1,index0+2});
             sphere.faces.push_back({index0,index0+2,index0+3});
 
-            if(z==(endZ-2)) //补充半球体 最后一层 和第一层的面片
+            if(z==(endZ-1)) //补充半球体 最后一层 和第一层的面片
             {
-                z_ = cos(z * zAngleUnit);
+                z_ = cos((z+1) * zAngleUnit);
                 x_ = 0;
                 y_ = 0;
                 sphere.vertices.push_back({x_, y_, z_});
                 sphere.faces.push_back({index0+1,index0+4,index0+2});
 
             }
-            else if(z== startZ)
+            if(z== startZ)
             {
                 z_ = cos(z * zAngleUnit);
                 x_ = 0;
@@ -1267,22 +1321,35 @@ bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d 
     sphere.facecount = sphere.faces.size();
     sphere.vertcount = sphere.vertices.size();
 
-    QVector3D p1( -std::cos(angle/2), -std::sin(angle/2),0); //单位球体中，两个圆形面片被xy平面平分，负Z 轴方向的面片在球体上的一个交点 p1,p2是 p1处的切线交 x轴 的交点
-    QVector3D p2( -1/std::cos(angle/2), 0,0);
-    QVector3D dirOriginal = p2-p1;
-    dirOriginal.normalized();
-    //auto rotationQua = QQuaternion::rotationTo(dirOriginal,QVector3D(dir[0],dir[1],dir[2]));
-    auto rotationQua = QQuaternion::rotationTo(QVector3D(dir[0],dir[1],dir[2]),dirOriginal);
+
+    OpenMesh::Vec3d fn1CrossFn2Axis = Math3DHelper::crossProduct(dir,fn2);
+    OpenMesh::Vec3d tangleOneEdgeDir = Math3DHelper::crossProduct(fn2,fn1CrossFn2Axis);
+    tangleOneEdgeDir.normalize();
+    OpenMesh::Vec3d tangleOneVertP = center + tangleOneEdgeDir*radius;
+    float secondEdgeLen = std::atan(angle/2)*radius;
+    OpenMesh::Vec3d tangleSecondVertP = tangleOneVertP + fn2*secondEdgeLen;
+    OpenMesh::Vec3d midleDirBetFn1AndFn2 = tangleSecondVertP - center;
+    OpenMesh::Vec3d midelAxis = Math3DHelper::crossProduct(midleDirBetFn1AndFn2,fn1CrossFn2Axis);
+    midelAxis.normalize();
+    QVector3D  upDir(0,0,1);
+    auto rotationQua = QQuaternion::rotationTo(upDir,QVector3D(midelAxis[0],midelAxis[1],midelAxis[2]));
     QMatrix4x4 transRotation;
     transRotation.rotate(rotationQua);
+
+    QMatrix4x4 scaleMatrix;
+    scaleMatrix.scale(radius);
 
     QMatrix4x4 transform;
     QVector3D centerQ(center[0],center[1],center[2]);
     transform.translate(centerQ);
-    transform.scale(radius);
+
+    QMatrix4x4 transformLast = transform*transRotation* scaleMatrix;
+    if(isStrait)
+    {
+        transformLast = transform* scaleMatrix;
+    }
     for (auto& v : sphere.vertices) {
-        //QVector3D vTr = transform*transRotation* QVector3D(v[0],v[1],v[2]);
-        QVector3D vTr = transform* QVector3D(v[0],v[1],v[2]);
+        QVector3D vTr = transformLast*QVector3D(v[0],v[1],v[2]);
         v = {vTr[0],vTr[1],vTr[2]};
     }
     return true;

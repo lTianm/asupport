@@ -718,7 +718,8 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
     int cntIndex = 277;
     for(int i=0;i<pointCloud.pts.size();i++)
     {
-
+        if(i==1072 || i==1373 || i==1611)
+            i=i;
         //if(sumcnt > 10)
         // break;
         if(visitFlagVec[i])
@@ -901,6 +902,11 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
             }
 
         }
+        if(mergePosMap.size()==0) //中央支撑树的归并点在 mergeImfv 中也并非排 第 0 序号，导致轮到中央支撑计算归并时会因为附带其他也归并到这个位置的树也同时计算，这样上方代码中就可能出现 mergePosMap.size()==0，取消归并即可
+        {
+            visitFlagVec[nearestTreeIndex] = true;
+            continue;
+        }
         int maxSizeTemp = 0;
         int key = -1; //找出最合适的归并位置 key
         TreeMy* & treeCenter = treeVec[nearestTreeIndex];
@@ -972,7 +978,7 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
         }
         if(maxSizeTemp <= 0 ) //这个基本不会发生，因为其中至少有中央支撑，这根支撑使得 maxSizeTemp 至少为 1
         {
-            std::cout<<"if(maxSizeTemp <= 0 )" <<std::endl;
+            std::cout<<"if(maxSizeTemp <= 0 ) i=="<<i <<std::endl;
             continue;
         }
         //TreeMy* & treeCenter = treeVec[nearestTreeIndex];
@@ -1653,7 +1659,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
     for(int i=0;i<oneTreeHelper.m_errcodeTipIdVec.size();i++)
     {
-        qDebug()<<"zyl failTip tipId=="<<oneTreeHelper.m_errcodeTipIdVec[i].first <<" errorCode=="<< oneTreeHelper.m_errcodeTipIdVec[i].second;
+        //qDebug()<<"zyl failTip tipId=="<<oneTreeHelper.m_errcodeTipIdVec[i].first <<" errorCode=="<< oneTreeHelper.m_errcodeTipIdVec[i].second;
     }
 
     drawHelper.testDrawPartSphere();

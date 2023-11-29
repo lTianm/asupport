@@ -74,7 +74,10 @@ public:
     bool operator()(const SupportTipWithRelation& ele1,const SupportTipWithRelation& ele2) const
     {
 
-        if(Math3DHelper::distance( ele1.point ,ele2.point) > _distance) //挨着很远，不用进行过滤，直接插入set
+        float dis = Math3DHelper::distance( ele1.point ,ele2.point);
+        if(dis < 1e-3)
+            return true; //靠太近直接过滤
+        if(dis > _distance) //挨着很远，不用进行过滤，直接插入set
             return false;
         else //挨着近，判断是否过滤，过滤返回true
         {

@@ -1999,6 +1999,8 @@ bool TreeSupportOneTreeHelper::allocationTreeMemory(OriginalTreeDataMy& treeData
 bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para,int& type,OpenMesh::Vec3d& newBottomPt)
 {
 
+    if(tree->isSmallPillar) //小柱子直接不做二次检测
+        return false;
     if(!tree->isGroundTree) //防止竖直杆周围有垂直墙壁，在之前的寻找最高点时无法与垂直墙壁相交，存在无法避障风险，此处补充碰撞检测
     {
         const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();

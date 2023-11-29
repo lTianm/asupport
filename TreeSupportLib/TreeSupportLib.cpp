@@ -2361,6 +2361,8 @@ bool TreeSupportLib::moveTreeConeNodeByHandle(GeomTrianglesType meshType,int tre
     std::vector<int> deleteCrossbarVec;
     for(auto& ele: m_idToCrossBarMap)
     {
+        if(ele.second == NULL)
+            continue;
         if(ele.second->startTreeId==tree->treeId || ele.second->endTreeId==tree->treeId)
         {
             deleteCrossbarVec.push_back(ele.second->id);
@@ -2790,7 +2792,6 @@ bool  TreeSupportLib::getTreeGroups(AnycubicSupport::TreeGroup& treeDataOut,Anyc
     return true;
 }
 
-
 bool  TreeSupportLib::setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config)
 {
     clearTreeSupport();
@@ -2926,7 +2927,60 @@ bool  TreeSupportLib::setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn
     return true;
 }
 
+bool TreeSupportLib::getTreeRelative(int coneNodeId,std::vector<int>& treeVec,std::vector<int>& crossbarVec){
+    NodeMy* node =  m_idToNodeMap[coneNodeId];
+    if(node == NULL)
+        return false;
+    int treeId = node->treeId;
+    TreeMy* tree = m_idToTreeMap[treeId];
+    if(tree == NULL)
+        return false;
+    bool isMergeTree = false;
+    if(!tree->isMergeFrom&& tree->isMergeTo )//归并树，，如果是树的分叉则传入的
+    {
+        if(node->attr == TRUNCK_UP_NODE || node->attr == TRUNCK_DOWN_NODE ) //node是 trunck 部分
+        {
+            isMergeTree = true;
+        }
+        else if(node->attr == STICK_NODE || node->attr == LINK_NODE)
+        {
+            return false;
+        }
+    }
+    //crossbar
+    if(isMergeTree || (!tree->isMergeFrom&& !tree->isMergeTo))
+    {
+        for(auto& ele: m_idToCrossBarMap)
+        {
+            if(ele.second == NULL)
+                continue;
+            if(ele.second->startTreeId==tree->treeId || ele.second->endTreeId==tree->treeId)
+            {
+                crossbarVec.push_back(ele.second->id);
+            }
+        }
 
+    }
+
+    if(isMergeTree)
+    {
+        for(auto& treeEle:m_idToTreeMap)//周围归并树
+        {
+            if(treeEle.second == NULL)
+                continue;
+            if(treeEle.second->mergeToTreeId == treeId )
+            {
+                treeVec.push_back(treeEle.second->treeId);
+            }
+        }
+        treeVec.push_back(tree->treeId);
+    }
+    else
+    {
+        treeVec.push_back(tree->treeId);
+    }
+    return true;
+}
 
 
 

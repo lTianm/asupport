@@ -562,6 +562,8 @@ public:
 
     virtual bool setProcessCallBack(ProgressCallback callbackFun)=0;
 
+    virtual bool getTreeRelative(int coneNodeId,std::vector<int>& treeVec,std::vector<int>& crossbarVec)=0;
+
 
 };
 

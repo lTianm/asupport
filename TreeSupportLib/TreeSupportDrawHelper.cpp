@@ -4,6 +4,11 @@
 #include "Mesh/IO/IO.h"
 
 
+void TreeSupportDrawHelper::initTreeSupportDrawHelper(TreeSupportSearchTip* tipSearchHelplerTemp)
+{
+    tipSearchHelpler = tipSearchHelplerTemp;
+}
+
 //合并支撑会带来参数计算的紊乱，需要想清楚这块的逻辑
 bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,float scaleIn,bool isSaveRetrogradeScale,DrawTreePara& para)
 {
@@ -51,8 +56,9 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
     para.upEmbedBallDiameter = curConfig.configOld.supportParaBar.structure.connect.top.ballDiameter *scale;
     para.downEmbedBallDiameter = curConfig.configOld.supportParaBar.structure.connect.bottom.ballDiameter *scale;
 
-    float smallPillarHeight=curConfig.configNew._smallPillarHeight;
-    float smallPillarWidth=curConfig.configNew._smallPillarWidth;
+    float smallPillarHeight = curConfig.configNew._smallPillarHeight;
+    float smallPillarWidth = curConfig.configNew._smallPillarWidth;
+    float upEmbDistanceScaleInDepth = curConfig.configNew._upEmbDistanceScaleInDepth;
 
     if(tree->isMergeFrom && !tree->isMergeTo) //合并的支撑只需要用到上述参数，不需要考虑自适应退化的问题。
     {//这会带来原先一个落模型的细小支撑在合并到周围树上去后变粗。而中央支撑又是自适应细小的支撑。此处这么做的原因是去共享中央树的trunck
@@ -103,7 +109,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
         //退化成小柱子   tree->isSmallPillar 之前计算已经发生退化的则维持退化，否则会进入 else层的逻辑
         float treeHeight = std::abs(tree->supportTip.point[2] - tree->bottomPointVec[0]->point[2] );
         //float treeHeight = 1.f; //此处小柱子宽度， tree 的高度不要写死。  treeHeight<2.f && minLen < 0.4
-        if(tree->isSmallPillar || ( smallPillarHeight<2.f  &&  (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) )
+        if(tree->isSmallPillar || ( treeHeight<smallPillarHeight  &&  (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) )
         {
             minLen = smallPillarWidth;
             tree->isSmallPillar = true;
@@ -123,7 +129,8 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
             float upLinkLengthReal = Math3DHelper::distance(tree->stickNode->point,tree->stickNode->childNodeList[0]->point);//计算自适应link 的长度。
             float upEmbedDistanceInPartReal = (upLinkLengthReal/para.upLinkLength)*para.upEmbedDistanceInPart; //等比例缩小
 //            para.upLinkLength = upLinkLengthReal;
-//            para.upEmbedDistanceInPart = upEmbedDistanceInPartReal;
+            float thicknessCal = tipSearchHelpler->m_tipThicknessMap[tree->supportTip.tipId].second * upEmbDistanceScaleInDepth;
+            para.upEmbedDistanceInPart = std::min( upEmbedDistanceInPartReal,thicknessCal );
 
             //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
             para.supportUpLinkUpCircleR = para.trunckDowmCircleR;
@@ -174,7 +181,9 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
             float upLinkLengthReal = Math3DHelper::distance(tree->stickNode->point,tree->stickNode->childNodeList[0]->point);//计算自适应link 的长度。
             float upEmbedDistanceInPartReal = (upLinkLengthReal/para.upLinkLength)*para.upEmbedDistanceInPart; //等比例缩小
             para.upLinkLength = upLinkLengthReal;
-            para.upEmbedDistanceInPart = upEmbedDistanceInPartReal;
+            float thicknessCal = tipSearchHelpler->m_tipThicknessMap[tree->supportTip.tipId].second * upEmbDistanceScaleInDepth;
+            para.upEmbedDistanceInPart = std::min( upEmbedDistanceInPartReal,thicknessCal );
+            //para.upEmbedDistanceInPart = upEmbedDistanceInPartReal;
 
             //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
             para.supportUpLinkUpCircleR *= retrogradeScale;
@@ -191,8 +200,12 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
             float downEmbedBallDiameterScale = (para.supportDownLinkDownCircleR/para.supportDownLinkDownCircleRFromSet)* para.downEmbedBallDiameter;
 
             para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR,upEmbedBallDiameterScale );
-            para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR,downEmbedBallDiameterScale) ;
         }
+    }
+    else
+    {
+        float thicknessCal = tipSearchHelpler->m_tipThicknessMap[tree->supportTip.tipId].second * upEmbDistanceScaleInDepth;
+        para.upEmbedDistanceInPart = std::min( para.upEmbedDistanceInPart,thicknessCal );
     }
     if(isSaveRetrogradeScale)
         tree->retrogradeScale = scale*retrogradeScale;//此处是否写  tree->retrogradeScale = retrogradeScale; 更合适？？？

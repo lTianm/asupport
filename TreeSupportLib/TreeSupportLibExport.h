@@ -97,10 +97,11 @@ typedef struct _TreeSupportConfigNew
      float _downLinkMaxDegrees = 45.f; //OP  底部link 相对垂线方向的最大倾斜角度
      int _maxBranchNum = 6;  //OP 合并支撑时主干最多的分支数量
 
-     float _smallPillarHeight = 2.f;
-     float _smallPillarWidth = 0.4f;
-
+     float _smallPillarHeight = 3.f; //支撑高度小于 _smallPillarHeight的局部最低性质的支撑会退化成小柱子
+     float _smallPillarWidth = 0.4f; //小柱子的宽度
      float _supportLowestFacesMinArea = 0.f; //一个局部最低面区域的最小面积,这个面积以下的区域可能会在其中确定局部最低点，如果没有最低点，也不是最低面，那么不会被添加支撑
+
+     float _upEmbDistanceScaleInDepth = 0.4; // 薄片位置上方衔接处插入薄片深度 占 薄片厚度的比例
 }TreeSupportConfigNew;
 
 

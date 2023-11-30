@@ -1253,6 +1253,47 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
     return true;
 }
 
+bool TreeSupportSearchTip::calTipThickness(MyMesh& mesh,std::vector<SupportTip>& supportTipV)
+{
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float upDistanceInPart = curConfig.configOld.supportParaBar.structure.connect.top.distanceInPart;
+    float downDistanceInPart = curConfig.configOld.supportParaBar.structure.connect.bottom.distanceInPart;
+    float thickNessThinValue = std::max(upDistanceInPart,downDistanceInPart);
+
+    size_t intersect_id;
+    QVector3D intersect_pt;
+    bool isHit = false;
+    bool isHitFront = true;
+
+    for(auto& supportTip: supportTipV)
+    {
+        OpenMesh::Vec3d startPoint = supportTip.point -supportTip.normnal*1e-4;
+        QVector3D startPointQ(startPoint[0],startPoint[1],startPoint[2]);
+        QVector3D dir(-supportTip.normnal[0],-supportTip.normnal[1],-supportTip.normnal[2]);
+        isHit = collisionCheckHelpler->intersect(startPointQ, dir, intersect_id, intersect_pt,isHitFront);
+        if(isHit)
+        {
+            float thickness = Math3DHelper::distance(supportTip.point,{intersect_pt[0],intersect_pt[1],intersect_pt[2]});
+            if(thickness < thickNessThinValue)
+            {
+                m_tipThicknessMap[supportTip.tipId] = std::pair<bool,float>(true,thickness);
+            }
+            else
+            {
+                m_tipThicknessMap[supportTip.tipId] = std::pair<bool,float>(false,thickness);
+
+            }
+        }
+        else
+        {
+            m_tipThicknessMap[supportTip.tipId] = std::pair<bool,float>(false,10.f); //出现破洞的情况，手动赋值厚度为 10
+
+        }
+
+    }
+    return true;
+}
+
 //需要建立最低点，最低线，最低面，悬垂面之间的关联关系，在做set插入过程的点距离比较时，只有有关联关系的点才做距离比较，这样的过滤才有意义，不在一组中的点挨得再近也无关。
 //对悬垂面的面片的textureIndex 设置特殊值，将分组信息加入其中，这样其他最低点，最低线，最低面就知道自己属于哪一组，同理操作点，线，最低面之间的关联关系的建立。
 // std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> lowestLinesToRangeFaceMap中的int 是 lowestEdgeVV中的index

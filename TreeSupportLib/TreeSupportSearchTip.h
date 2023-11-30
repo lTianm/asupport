@@ -243,6 +243,7 @@ public:
 
     void boundary2DInterpolation(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<QVector2D>>& contoursOut);
 
+    bool calTipThickness(MyMesh& mesh,std::vector<SupportTip>& supportTipV);
 
 
 public:
@@ -257,7 +258,7 @@ public:
     std::vector<std::pair<QVector3D,int>> m_lowestFaceSupportPointV;
     std::vector<std::pair<QVector3D,int>> m_supportAreaSupportPointV;
 
-
+    std::map<int,std::pair<bool,float>> m_tipThicknessMap;
 
 };
 

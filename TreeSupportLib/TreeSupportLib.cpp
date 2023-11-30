@@ -1351,6 +1351,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
     BasicLogging::instance();
     tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
+    drawHelper.initTreeSupportDrawHelper(&tipSearchHelpler);
 
     std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVV;
     std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVV;
@@ -1363,6 +1364,8 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
     tipSearchHelpler.samplingTips(mesh, supportFaceVV,supportEdgeVV,supportVertV,supportLowestFaceVV,supportTipV);
     processManeger.finishSamplingPoint();
+    tipSearchHelpler.calTipThickness(mesh,supportTipV);
+
 
     std::cout<<"supportTipV.size == "<< supportTipV.size() <<std::endl;
 

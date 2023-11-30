@@ -410,3 +410,8 @@ bool TreeSupportCollisionHelper::intersect(const QVector3D &ray_origin, const QV
     return m_meshBvh.intersect(ray_origin, ray_direction,intersect_id, intersect_pt, faceArea,isHitFront);
 
 }
+bool TreeSupportCollisionHelper::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,bool& isHitFront) const
+{
+    return m_meshBvh.intersect(ray_origin, ray_direction,intersect_id, intersect_pt,isHitFront);
+
+}

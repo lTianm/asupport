@@ -11,10 +11,13 @@
 #include <unordered_set>
 #include <QMatrix4x4>
 #include "Utils/kdTree/KdTree.h"
+#include "TreeSupportSearchTip.h"
 
 class TreeSupportDrawHelper
 {
 public:
+    void initTreeSupportDrawHelper(TreeSupportSearchTip* tipSearchHelpler);
+
     bool calDrawtreePara(TreeMy* tree,bool isAdaptivePara,float scale,bool isSaveRetrogradeScale,DrawTreePara& para);
     bool calDrawtreePara_old2(TreeMy* tree,bool isAdaptivePara,float scale,bool isSaveRetrogradeScale,DrawTreePara& para);
 
@@ -37,6 +40,8 @@ public:
 private:
     bool drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d fn2,OpenMesh::Vec3d center, float radius, float angle,GeomTriangles& sphere);
 
+private:
+    TreeSupportSearchTip* tipSearchHelpler;
 };
 
 #endif

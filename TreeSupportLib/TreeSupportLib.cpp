@@ -904,7 +904,7 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
         }
         if(mergePosMap.size()==0) //中央支撑树的归并点在 mergeImfv 中也并非排 第 0 序号，导致轮到中央支撑计算归并时会因为附带其他也归并到这个位置的树也同时计算，这样上方代码中就可能出现 mergePosMap.size()==0，取消归并即可
         {
-            visitFlagVec[nearestTreeIndex] = true;
+           // visitFlagVec[nearestTreeIndex] = true; //不做设置，方便下次归并到其他中央支撑上去
             continue;
         }
         int maxSizeTemp = 0;

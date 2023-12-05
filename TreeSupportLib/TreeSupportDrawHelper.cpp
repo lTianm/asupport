@@ -12,6 +12,7 @@ void TreeSupportDrawHelper::initTreeSupportDrawHelper(TreeSupportSearchTip* tipS
 //合并支撑会带来参数计算的紊乱，需要想清楚这块的逻辑
 bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,float scaleIn,bool isSaveRetrogradeScale,DrawTreePara& para)
 {
+
     if(!isAdaptivePara || scaleIn >1.0f)
         scaleIn = 1.0f;
     float scale = scaleIn;
@@ -1243,7 +1244,8 @@ bool TreeSupportDrawHelper::testDrawPartSphere()
 bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d fn1,OpenMesh::Vec3d fn2, float radius1,float radius2,OpenMesh::Vec3d center,GeomTriangles& sphere)
 {
     float dotValue =  Math3DHelper::dotProduct(fn1,fn2);
-    float angle = M_PI - std::acos(dotValue);
+    float angle = M_PI - std::acos(dotValue); //180度 - 法向量的夹角 得到两个平面的夹角
+    //float angle = std::acos(dotValue);
     float radius = std::max(radius1,radius2);
     OpenMesh::Vec3d dir = fn1;
 
@@ -1255,7 +1257,7 @@ bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d fn1,OpenMesh::Vec3d f
 bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d fn2,OpenMesh::Vec3d center, float radius, float angle,GeomTriangles& sphere)
 {
     QList<GeomTriangle> unitCirleTriangles;
-    int spherePort = 16;
+    int spherePort = 32;
     float zPortions = spherePort;
     float xyPortions = spherePort;
     float zAngleUnit = M_PI / zPortions, xyAngleUnit = 2.0 * M_PI / (xyPortions - 1);
@@ -1267,11 +1269,14 @@ bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d 
    // startZ = 7; // 1-->6    9-->15
    // endZ = 9;
     bool isStrait = false;
-    if(startZ>=7)
+    if(startZ>=15)  // spherePort==16  if(startZ>=7)
     {
         //std::cout<<"drawPartSphere isStrait "<<std::endl;
-        isStrait = true;
-        startZ = 7;
+        if(angle < Math3DHelper::angleToRadian(4))
+        {
+            isStrait = true;
+        }
+        startZ = 15;
         endZ = zPortions - startZ ;
     }
 
@@ -1336,33 +1341,38 @@ bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d 
     sphere.facecount = sphere.faces.size();
     sphere.vertcount = sphere.vertices.size();
 
-
-    OpenMesh::Vec3d fn1CrossFn2Axis = Math3DHelper::crossProduct(dir,fn2);
-    OpenMesh::Vec3d tangleOneEdgeDir = Math3DHelper::crossProduct(fn2,fn1CrossFn2Axis);
-    tangleOneEdgeDir.normalize();
-    OpenMesh::Vec3d tangleOneVertP = center + tangleOneEdgeDir*radius;
-    float secondEdgeLen = std::atan(angle/2)*radius;
-    OpenMesh::Vec3d tangleSecondVertP = tangleOneVertP + fn2*secondEdgeLen;
-    OpenMesh::Vec3d midleDirBetFn1AndFn2 = tangleSecondVertP - center;
-    OpenMesh::Vec3d midelAxis = Math3DHelper::crossProduct(midleDirBetFn1AndFn2,fn1CrossFn2Axis);
-    midelAxis.normalize();
-    QVector3D  upDir(0,0,1);
-    auto rotationQua = QQuaternion::rotationTo(upDir,QVector3D(midelAxis[0],midelAxis[1],midelAxis[2]));
     QMatrix4x4 transRotation;
-    transRotation.rotate(rotationQua);
+    if(!isStrait)
+    {
+        OpenMesh::Vec3d fn1CrossFn2Axis = Math3DHelper::crossProduct(dir,fn2);
+        fn1CrossFn2Axis.normalize();
+        OpenMesh::Vec3d tangleOneEdgeDir = Math3DHelper::crossProduct(fn2,fn1CrossFn2Axis);
+        tangleOneEdgeDir.normalize();
+        OpenMesh::Vec3d tangleOneVertP = center + tangleOneEdgeDir*radius;
+        float secondEdgeLen = std::atan(angle/2)*radius;
+        OpenMesh::Vec3d tangleSecondVertP = tangleOneVertP + fn2*secondEdgeLen;
+        OpenMesh::Vec3d midleDirBetFn1AndFn2 = tangleSecondVertP - center;
+        OpenMesh::Vec3d midelAxis = Math3DHelper::crossProduct(midleDirBetFn1AndFn2,fn1CrossFn2Axis);
+        midelAxis.normalize();
+        QVector3D  upDir(0,0,1);
+        auto rotationQua = QQuaternion::rotationTo(upDir,QVector3D(midelAxis[0],midelAxis[1],midelAxis[2]));
+        transRotation.rotate(rotationQua);
+    }
+    else
+    {
+        QVector3D  upDir(0,0,1);
+        OpenMesh::Vec3d midelAxis = dir;
+        auto rotationQua = QQuaternion::rotationTo(upDir,QVector3D(midelAxis[0],midelAxis[1],midelAxis[2]));
+        transRotation.rotate(rotationQua);
+    }
 
     QMatrix4x4 scaleMatrix;
     scaleMatrix.scale(radius);
-
     QMatrix4x4 transform;
     QVector3D centerQ(center[0],center[1],center[2]);
     transform.translate(centerQ);
 
     QMatrix4x4 transformLast = transform*transRotation* scaleMatrix;
-    if(isStrait)
-    {
-        transformLast = transform* scaleMatrix;
-    }
     for (auto& v : sphere.vertices) {
         QVector3D vTr = transformLast*QVector3D(v[0],v[1],v[2]);
         v = {vTr[0],vTr[1],vTr[2]};

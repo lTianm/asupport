@@ -722,27 +722,7 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
             mergeTreeSearchAroundR = mergeTreeSearchAroundR /2;
         for(int i=0;i<pointCloud.pts.size();i++)
         {
-            if(i==1072 || i==1373 || i==1611)
-                i=i;
-            int treeIdTemp1 = treeVec[i]->treeId;
-            if(treeIdTemp1 > 7780 )
-            {
-                treeIdTemp1 =  1;
-                treeIdTemp1 = 2;
-            }
-            treeIdTemp1 = treeVec[i]->treeId;
-            if(treeIdTemp1 > 7780 )
-            {
-                treeIdTemp1 =  1;
-                treeIdTemp1 = 2;
-            }
-            treeIdTemp1 = 3;
-            if(treeVec[i]->treeId == 7802 || treeVec[i]->treeId == 7807 || treeVec[i]->treeId == 7812 || treeVec[i]->treeId == 7817|| treeVec[i]->treeId == 10111)
-            {
-                i = i;
-                int kk=i;
-                kk++;
-            }
+
             //if(sumcnt > 10)
             // break;
             if(visitFlagVec[i])

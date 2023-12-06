@@ -1403,8 +1403,8 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     for(int i=0;i<supportTipV.size();i++)
     {
         SupportTip& supportTip = supportTipV[i];
-        if(supportTip.tipId == 4280 || supportTip.tipId == 4904 ||supportTip.tipId == 4913
-            ||supportTip.tipId == 1444 ||supportTip.tipId == 1473 ||supportTip.tipId == 1475)
+        if(supportTip.tipId == 61 || supportTip.tipId == 64 ||supportTip.tipId == 81 || supportTip.tipId == 57
+            )
         {
             supportTip.tipId = supportTip.tipId ;
         }
@@ -1507,6 +1507,12 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
     for(auto& tree:treeVec)
     {
+        if(tree->supportTip.tipId == 61 || tree->supportTip.tipId == 64 ||tree->supportTip.tipId == 81 || tree->supportTip.tipId == 57
+            )
+        {
+            tree->supportTip.tipId = tree->supportTip.tipId ;
+        }
+
         TreeEntity supportTreeTri;
         bool isAdaptivePara = false;
         float scale = 1.f;

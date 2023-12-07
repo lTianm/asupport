@@ -128,7 +128,8 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
             para.supportUpLinkDownCircleR = para.trunckDowmCircleR;
             //退化型的树没有树枝stick，直接 trunck 链接到支撑点 leaf
             float upLinkLengthReal = Math3DHelper::distance(tree->stickNode->point,tree->stickNode->childNodeList[0]->point);//计算自适应link 的长度。
-            float upEmbedDistanceInPartReal = (upLinkLengthReal/para.upLinkLength)*para.upEmbedDistanceInPart; //等比例缩小
+            //float upEmbedDistanceInPartReal = (upLinkLengthReal/para.upLinkLength)*para.upEmbedDistanceInPart; //等比例缩小
+            float upEmbedDistanceInPartReal = para.upEmbedDistanceInPart; //等比例缩小,不要轻易改变插入深度
 //            para.upLinkLength = upLinkLengthReal;
             float thicknessCal = tipSearchHelpler->m_tipThicknessMap[tree->supportTip.tipId].second * upEmbDistanceScaleInDepth;
             para.upEmbedDistanceInPart = std::min( upEmbedDistanceInPartReal,thicknessCal );
@@ -180,7 +181,13 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
             para.supportUpLinkDownCircleR *= retrogradeScale;
             //退化型的树没有树枝stick，直接 trunck 链接到支撑点 leaf
             float upLinkLengthReal = Math3DHelper::distance(tree->stickNode->point,tree->stickNode->childNodeList[0]->point);//计算自适应link 的长度。
-            float upEmbedDistanceInPartReal = (upLinkLengthReal/para.upLinkLength)*para.upEmbedDistanceInPart; //等比例缩小
+            if(tree->isHasStick)
+            {
+                upLinkLengthReal = Math3DHelper::distance(tree->stickNode->childNodeList[0]->point,tree->stickNode->childNodeList[0]->childNodeList[0]->point);//计算自适应link 的长度。
+            }
+            //float upEmbedDistanceInPartReal = (upLinkLengthReal/para.upLinkLength)*para.upEmbedDistanceInPart; //等比例缩小
+            float upEmbedDistanceInPartReal = para.upEmbedDistanceInPart; //等比例缩小, 插入深度不要轻易改变，除非遇到薄片
+
             para.upLinkLength = upLinkLengthReal;
             float thicknessCal = tipSearchHelpler->m_tipThicknessMap[tree->supportTip.tipId].second * upEmbDistanceScaleInDepth;
             para.upEmbedDistanceInPart = std::min( upEmbedDistanceInPartReal,thicknessCal );
@@ -1052,7 +1059,13 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
             else //无球形接触，就正常的插入深度
             {
                 coneType = UpEmbed;
-                OpenMesh::Vec3d embedEndPoint =  curNode->point - curNode->normal*upEmbedDistanceInPart;
+                OpenMesh::Vec3d embedNormal = curNode->pre->point - curNode->point;
+                embedNormal.normalize();
+                //OpenMesh::Vec3d embedEndPoint =  curNode->point - curNode->normal*upEmbedDistanceInPart;
+                OpenMesh::Vec3d embedEndPoint =  curNode->point - embedNormal*upEmbedDistanceInPart;
+
+                if(upEmbedDistanceInPart > 0.301)
+                    upEmbedDistanceInPart = upEmbedDistanceInPart;
                 drawCone(  supportUpLinkUpCircleR,curNode->point,upEmbedWidthInDepth/2,embedEndPoint, port,coneEnt.triGeo);
                 coneEnt.nodeConnect.parentNodeId1 = curNode->nodeId;
                 coneEnt.nodeConnect.childNodeId2 = -1; //没有为 embed 控件分配nodeid ，

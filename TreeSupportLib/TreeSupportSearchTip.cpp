@@ -1250,6 +1250,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
     {
         supportLowestFaceVV.push_back(area);
     }
+
     return true;
 }
 

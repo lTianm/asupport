@@ -938,7 +938,8 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
         drawPartSphere(fn1,fn2, radius1,radius2, center,sphereEnt.triGeo);
 
         sphereEnt.attribute = TrunckUpSphere;
-        sphereEnt.nodeId = tree->jointPointVec[0]->nodeId;
+        //sphereEnt.nodeId = tree->jointPointVec[0]->nodeId;
+        sphereEnt.nodeId = tree->stickNode->nodeId;
         supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
 
     }

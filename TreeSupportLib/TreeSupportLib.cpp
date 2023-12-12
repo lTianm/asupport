@@ -18,6 +18,8 @@
 #include "SupportBase.h"
 
 #include "Mesh/ProcessManager.h"
+#include "StructImpTreeSupportDef.h"
+
 
 
 
@@ -1414,7 +1416,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     for(int i=0;i<supportTipV.size();i++)
     {
         SupportTip& supportTip = supportTipV[i];
-        if(supportTip.tipId == 61 || supportTip.tipId == 64 ||supportTip.tipId == 81 || supportTip.tipId == 57
+        if(supportTip.tipId == 3250 || supportTip.tipId == 3240
             )
         {
             supportTip.tipId = supportTip.tipId ;
@@ -2291,7 +2293,7 @@ bool TreeSupportLib::moveTreeConeNodeByHandle(GeomTrianglesType meshType,int tre
         bool isAdaptivePara = false;
         float scale = 1.f;
         float upLinkScale = 1.f;
-        int res = oneTreeHelper.createVerticalTrunck(mesh,false,trunckUpNode->point, trunckDownPoint, bottomPoint, isGroud,isVertical, isAdaptivePara,scale,upLinkScale);
+        int res = oneTreeHelper.createVerticalTrunck(mesh,INIT_SUPPORT_TIP_ARR,false,trunckUpNode->point, trunckDownPoint, bottomPoint, isGroud,isVertical, isAdaptivePara,scale,upLinkScale);
         if(res!=CREATEVT_SUC)
             return false;
         else

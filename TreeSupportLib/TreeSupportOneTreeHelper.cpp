@@ -76,7 +76,7 @@ int TreeSupportOneTreeHelper::createOneTree_old(MyMesh& mesh,SupportTip& support
         OpenMesh::Vec3d bottomPoint;
         bool isVertical;
         bool isGround;
-        int res = createVerticalTrunck(mesh,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+        int res = createVerticalTrunck(mesh,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
         if(res != CREATEVT_SUC)
         {
             //暂时注释
@@ -126,7 +126,7 @@ int TreeSupportOneTreeHelper::createOneTree_old(MyMesh& mesh,SupportTip& support
             OpenMesh::Vec3d bottomPoint;
             bool isVertical;
             bool isGround;
-            int res = createVerticalTrunck(mesh,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+            int res = createVerticalTrunck(mesh,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
             if(res != CREATEVT_SUC)
             {
                  //暂时注释
@@ -164,7 +164,7 @@ int TreeSupportOneTreeHelper::createOneTree_old(MyMesh& mesh,SupportTip& support
             OpenMesh::Vec3d bottomPoint;
             bool isVertical;
             bool isGround;
-            int res = createVerticalTrunck(mesh,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+            int res = createVerticalTrunck(mesh,supportTip.attr,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
             if(res != CREATEVT_SUC) return res;
             OriginalTreeDataMy treeDataOut;
             getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint, isGround,isVertical,treeDataOut);
@@ -227,7 +227,7 @@ int TreeSupportOneTreeHelper::createOneTree_old(MyMesh& mesh,SupportTip& support
                 OpenMesh::Vec3d bottomPoint;
                 bool isVertical;
                 bool isGround;
-                int res = createVerticalTrunck(mesh,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+                int res = createVerticalTrunck(mesh,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
                 if(res != CREATEVT_SUC)
                 {
                      //暂时注释
@@ -428,7 +428,7 @@ int TreeSupportOneTreeHelper::createOneTree_old(MyMesh& mesh,SupportTip& support
         OpenMesh::Vec3d bottomPoint;
         bool isVertical;
         bool isGround;
-        int res = createVerticalTrunck(mesh,false,upLinkDowmP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+        int res = createVerticalTrunck(mesh,supportTip.attr,false,upLinkDowmP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
         if(res != CREATEVT_SUC)
         {
              //暂时注释
@@ -524,7 +524,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
         OpenMesh::Vec3d bottomPoint;
         bool isVertical;
         bool isGround;
-        int res = createVerticalTrunck(mesh,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+        int res = createVerticalTrunck(mesh,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
         if(res != CREATEVT_SUC)
         {
             //暂时注释
@@ -580,7 +580,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
             OpenMesh::Vec3d bottomPoint;
             bool isVertical;
             bool isGround;
-            int res = createVerticalTrunck(mesh,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+            int res = createVerticalTrunck(mesh,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
             if(res != CREATEVT_SUC)
             {
                 //暂时注释
@@ -622,7 +622,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
             OpenMesh::Vec3d bottomPoint;
             bool isVertical;
             bool isGround;
-            int res = createVerticalTrunck(mesh,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+            int res = createVerticalTrunck(mesh,supportTip.attr,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
             if(res != CREATEVT_SUC) return res;
             OriginalTreeDataMy treeDataOut;
             getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint, isGround,isVertical,treeDataOut);
@@ -686,7 +686,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
                 OpenMesh::Vec3d bottomPoint;
                 bool isVertical;
                 bool isGround;
-                int res = createVerticalTrunck(mesh,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+                int res = createVerticalTrunck(mesh,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
                 if(res != CREATEVT_SUC)
                 {
                     //暂时注释
@@ -888,7 +888,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,SupportTip& supportTip,
         OpenMesh::Vec3d bottomPoint;
         bool isVertical;
         bool isGround;
-        int res = createVerticalTrunck(mesh,false,upLinkDowmP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+        int res = createVerticalTrunck(mesh,supportTip.attr,false,upLinkDowmP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
         if(res != CREATEVT_SUC)
         {
             //暂时注释
@@ -1317,7 +1317,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck_old(MyMesh& mesh,bool isFromU
 
 //垂直落地，或者垂直落模型，不发生底部downlink折弯,所以trunckDownPointOut无效
 //createVerticalTrunck 的处理需要区别对待，分为退化型短小支撑，和正常支撑
-int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale)
+int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
@@ -1378,8 +1378,13 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isFromUpLin
         //如果 isUplinkCollision==true,或者 trunck部分侧边嵌入模型，则需要自适应
         if(isUplinkCollision || isSomeSegInModel ) //这种情况需要解决，探测一个合适的trunck,这个trunck 的上顶点可能是 uplink 的上顶点
         {
+            int autoAdjustNumTemp = autoAdjustNum1;
+            if(supportTipAttr == LOWEST_VERT_POINT ) //局部最低点宁可多缩小几次也要保证尽可能产生支撑
+            {
+                autoAdjustNumTemp = autoAdjustNum3;
+            }
             //如果对于 不是从uplink顶部位置开始的，前面已经产生了 uplink，从这个uplinkDown 位置产生竖直trunck,这时缩小trunck比例，但实际上使用stick拐弯就不用缩小了。
-            for(int i=0;i<autoAdjustNum3;i++) //尝试自适应比例缩小修正。  当心这个scale 影响到的是 uplink ，但却会影响整个竖直落地支撑，导致支撑主干细小
+            for(int i=0;i<autoAdjustNumTemp;i++) //尝试自适应比例缩小修正。  当心这个scale 影响到的是 uplink ，但却会影响整个竖直落地支撑，导致支撑主干细小
             {
                 scale /= 2;
                 isSomeSegInModel  =false;

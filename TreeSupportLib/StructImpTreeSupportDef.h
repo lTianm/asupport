@@ -46,6 +46,9 @@ namespace TreeSupportDef{
     typedef void(*ProgressCallback)(int, int,QString); //进度值，返回码，描述信息
 
 }
+
+
+
 //支撑点相关
 enum SupportTipAttr
 {

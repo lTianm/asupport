@@ -27,7 +27,6 @@ class TreeMy;
 
 
 
-
 ///////////////////////////////
 typedef TreeMy* TreeMyPtr;
 class TreeMergeSetHashCal

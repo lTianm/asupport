@@ -113,6 +113,7 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
         float maxSupportFaceDegree = std::cos( Math3DHelper::angleToRadian(maxFaceDegree) );
         start_timer();
         std::set<OpenMesh::FaceHandle> supportFaceS;
+        std::set<OpenMesh::FaceHandle> lowestFaceS;
         std::set<OpenMesh::FaceHandle> bigDegreeDownFaceS;
         std::set<OpenMesh::FaceHandle> upFaceS;
         std::mutex mutex;
@@ -131,11 +132,18 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
             OpenMesh::Vec3d verticalN(0,0,-1);
             double dotValue = Math3DHelper::dotProduct(fn,verticalN);
             //std::lock_guard<std::mutex> locker(mutex); // 多个线程对容器做插入操作，加锁，但会影响效率，最好用无锁机制
+            float angleCosValue = std::cos(Math3DHelper::angleToRadian( TreeSupportConfigHelper::treeSupportConfig._lowestFaceAngle ));
             #pragma omp critical(noConcurrentArea) //取消并发的区域，相当于加锁，效率调试发现比 传统锁机制要快
             {
-                if(dotValue > maxSupportFaceDegree)
+                if(Math3DHelper::dotProduct(verticalN,fn) > angleCosValue)
                 {
-                    mesh.set_texture_index(face,SUPPORT_FACE_INDEX); //标识为 1 ，是需要加支撑的面片
+                    mesh.set_texture_index(face,SUPPORT_FACE_INDEX); //标识为 1
+                    lowestFaceS.insert(face);
+
+                }
+                else if(dotValue > maxSupportFaceDegree)
+                {
+                    mesh.set_texture_index(face,SUPPORT_FACE_INDEX); //标识为 1 ，是需要加支撑的面片,这其中包括了局部最低面
                     supportFaceS.insert(face);
                 }
                 else if( dotValue > 0) //面片超出了加支撑的要求，但是仍旧朝向下方的面片，仍旧朝向下方的角度可以加入异常临界值考虑，比如与垂直向下放下夹角大于 89度定义为朝下
@@ -151,6 +159,8 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
             }
         }
         end_timer("setModel time=======");
+
+        tipSearchHelpler.m_lowestFaceSMap[model.meshType] = std::move(lowestFaceS);
         tipSearchHelpler.m_supportFaceSMap[model.meshType] = std::move(supportFaceS);
         tipSearchHelpler.m_bigDegreeDownFaceSMap[model.meshType] = std::move(bigDegreeDownFaceS);
         m_upFaceSMap[model.meshType] = std::move(upFaceS);
@@ -1363,12 +1373,13 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVV;
     std::vector<OpenMesh::VertexHandle> supportVertV;
     std::vector<std::vector<OpenMesh::FaceHandle>> supportLowestFaceVV;
-    tipSearchHelpler.searchSupportArea(mesh,type ,supportFaceVV,supportEdgeVV,supportVertV,supportLowestFaceVV);
+    std::vector<LowestFaceAreaDescribe> supportLowestFaceDesV;
+    tipSearchHelpler.searchSupportArea(mesh,type ,supportFaceVV,supportEdgeVV,supportVertV,supportLowestFaceVV,supportLowestFaceDesV);
     processManeger.finishSearchSupportArea();
     std::vector<SupportTip> supportTipV;
     std::cout<<"start sampling == " <<std::endl;
 
-    tipSearchHelpler.samplingTips(mesh, supportFaceVV,supportEdgeVV,supportVertV,supportLowestFaceVV,supportTipV);
+    tipSearchHelpler.samplingTips(mesh, supportFaceVV,supportEdgeVV,supportVertV,supportLowestFaceVV,supportLowestFaceDesV,supportTipV);
     processManeger.finishSamplingPoint();
     tipSearchHelpler.calTipThickness(mesh,supportTipV);
 
@@ -1693,10 +1704,11 @@ bool TreeSupportLib::executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,Ent
     std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVV;
     std::vector<OpenMesh::VertexHandle> supportVertV;
     std::vector<std::vector<OpenMesh::FaceHandle>> supportLowestFaceVV;
-    tipSearchHelpler.searchSupportArea(mesh,type ,supportFaceVV,supportEdgeVV,supportVertV,supportLowestFaceVV);
+    std::vector<LowestFaceAreaDescribe> supportLowestFaceDesV;
+    tipSearchHelpler.searchSupportArea(mesh,type ,supportFaceVV,supportEdgeVV,supportVertV,supportLowestFaceVV,supportLowestFaceDesV);
     std::vector<SupportTip> supportTipV;
 
-    tipSearchHelpler.samplingTips(mesh, supportFaceVV,supportEdgeVV,supportVertV,supportLowestFaceVV,supportTipV);
+    tipSearchHelpler.samplingTips(mesh, supportFaceVV,supportEdgeVV,supportVertV,supportLowestFaceVV,supportLowestFaceDesV,supportTipV);
     //test
     std::vector<QVector3D> pointVec;
 

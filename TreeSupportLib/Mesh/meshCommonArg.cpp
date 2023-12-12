@@ -2281,7 +2281,7 @@ bool MeshCommonArg::findFaceSetBoundary(MyMesh& mesh,std::set<OpenMesh::FaceHand
     return true;
 
 }
-//得到联通面片集合的轮廓线，联通区域内可能有环洞，所以有多条轮廓
+//得到联通面片集合的轮廓线，联通区域内可能有环洞，所以有多条轮廓,边界线的方向是沿着faceArea的面片逆时针方向
 bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& faceArea,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec)
 {
     std::vector<OpenMesh::HalfedgeHandle> hfeSet;
@@ -2525,7 +2525,7 @@ bool MeshCommonArg::checkPolyonPointInLineGroup(std::vector<TreeSupportLib_Clipp
 }
 
 //分组存在逻辑问题
-void MeshCommonArg::classifyContours(TreeSupportLib_ClipperLib::Paths& contoursInput,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursVec)
+void MeshCommonArg::classifyContours(const TreeSupportLib_ClipperLib::Paths& contoursInput,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursVec)
 {
     std::vector<bool> selectFlagVec;
     selectFlagVec.resize(contoursInput.size(),false);

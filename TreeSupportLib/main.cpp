@@ -95,7 +95,7 @@ int main(int argc, char* argv[])
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ArmoredDragon_modify.stl";
 
 
-   // std:string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu.stl";
+    //std:string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu.stl";
 
     //以下提供给测试
     //Phoenix ArmoredDragon 出现 if(maxSizeTemp <= 0 ) 异常
@@ -151,6 +151,8 @@ int main(int argc, char* argv[])
    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\originalMesh.stl";
 
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\Link_Full.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\BaWangLong.stl";
+
 
 
 

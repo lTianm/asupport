@@ -249,7 +249,7 @@ struct  TreeSupportConfig
         float criticalAngle = 60.f;// 45.0f; // degree   支撑角度
         float anchorDistance = 4.f;//2.5f;   //锚点间距
         float borderAnchorDistance = 2.5f; //边界锚点间距
-        float borderOffset = 1.5f;  //边缘偏置 0.5
+        float borderOffset = 0.f;// 1.5f;  //边缘偏置 0.5
         float noSupportOffset = 0.5;// 0.001f;//0.5f; //2.0f; //无支撑偏置
 
         bool  reinforceLowestPts = true; //加强最低点区域  没用上？？？？？？

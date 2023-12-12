@@ -2494,6 +2494,9 @@ bool TreeSupportLib::moveTreeSphereNodeByHandle(int treeId,int sphereNodeId, QVe
     {
         for(auto& treeEle:m_idToTreeMap)
         {
+            if(treeEle.second == NULL){
+                continue;
+            }
             if(treeEle.second->mergeToTreeId == treeId || treeEle.second->treeId == treeId)
             {
                 bool isUpLink = false;
@@ -2546,6 +2549,9 @@ bool TreeSupportLib::moveTreeSphereNodeByHandle(int treeId,int sphereNodeId, QVe
     std::vector<int> updateTreeVec;
     for(auto& treeEle:m_idToTreeMap)//更新树
     {
+        if(treeEle.second == NULL){
+            continue;
+        }
         if(treeEle.second->mergeToTreeId == treeId )
         {
             NodeMy* trunckDownNode = treeEle.second->jointPointVec[0];
@@ -2579,6 +2585,9 @@ bool TreeSupportLib::moveTreeSphereNodeByHandle(int treeId,int sphereNodeId, QVe
     std::vector<int> deleteCrossbarVec;
     for(auto& ele: m_idToCrossBarMap)
     {
+        if(ele.second == NULL){
+            continue;
+        }
         if(ele.second->startTreeId==tree->treeId || ele.second->endTreeId==tree->treeId)
         {
             deleteCrossbarVec.push_back(ele.second->id);

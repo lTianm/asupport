@@ -836,6 +836,9 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
 
 
     supportTreeTriOut.treeId = tree->treeId;
+    supportTreeTriOut.isMergeFrom = tree->isMergeFrom;
+    supportTreeTriOut.isMergeTo = tree->isMergeTo;
+    supportTreeTriOut.mergeToTreeId = tree->mergeToTreeId;
     ConeEntity coneEnt;
     SphereEntity sphereEnt;
     if( !(tree->isMergeFrom && !tree->isMergeTo)) //单根支撑，或者主干中央支撑

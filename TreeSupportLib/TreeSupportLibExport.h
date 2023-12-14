@@ -485,6 +485,9 @@ struct ConeEntity{
 
 struct TreeEntity{
     int treeId;
+    bool isMergeFrom;
+    bool isMergeTo;
+    int mergeToTreeId;
     std::vector<ConeEntity>     cones;
     std::vector<SphereEntity>   spheres;
 };

@@ -1416,7 +1416,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     for(int i=0;i<supportTipV.size();i++)
     {
         SupportTip& supportTip = supportTipV[i];
-        if(supportTip.tipId == 3250 || supportTip.tipId == 3240
+        if(supportTip.tipId == 24
             )
         {
             supportTip.tipId = supportTip.tipId ;
@@ -1429,8 +1429,20 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
             bool isAdaptivePara = false;
             float scale = 1.f;
             float upLinkScale = 1.f;
-            int res = oneTreeHelper.createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+            bool isDecreaseAntiCollision = false;
+            int res = oneTreeHelper.createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
            // int res = oneTreeHelper.createOneTree_old(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+            if(res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑
+            {
+                if(supportTip.attr == LOWEST_VERT_POINT || supportTip.attr == LOWEST_FACE_POINT || supportTip.attr == LOWEST_LINE_POINT)
+                {
+                     isAdaptivePara = false;
+                     scale = 1.f;
+                     upLinkScale = 1.f;
+                     isDecreaseAntiCollision = true;
+                     res = oneTreeHelper.createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                }
+            }
             if(res == CREATETREE_SUC)
             {
                 tree->isValid = true;
@@ -1447,7 +1459,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
                 int filterType = -1;
                 OpenMesh::Vec3d newBottomPt;
                 bool checkRes = false;
-                checkRes = oneTreeHelper.checkVerticalTrunckCollision(mesh,tree, para,filterType,newBottomPt) ;
+                checkRes = oneTreeHelper.checkVerticalTrunckCollision(mesh,isDecreaseAntiCollision,tree, para,filterType,newBottomPt) ;
                 if( !checkRes)
                 {
                     #pragma omp critical(noConcurrentArea)
@@ -1748,7 +1760,7 @@ bool TreeSupportLib::executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,Ent
             bool isAdaptivePara = false;
             float scale = 1.f;
             float upLinkScale = 1.f;
-            int res = oneTreeHelper.createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+            int res = oneTreeHelper.createOneTree(mesh,false,supportTip,tree,isAdaptivePara,scale,upLinkScale);
             if(res == CREATETREE_SUC)
             {
                 tree->supportTip = supportTip;
@@ -1765,7 +1777,7 @@ bool TreeSupportLib::executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,Ent
 
                 int filterType = -1;
                 OpenMesh::Vec3d newBottomPt;
-                if(!oneTreeHelper.checkVerticalTrunckCollision(mesh,tree, para,filterType,newBottomPt))
+                if(!oneTreeHelper.checkVerticalTrunckCollision(mesh,false,tree, para,filterType,newBottomPt))
                 {
                     drawHelper.drawTree(tree,para,supportTreeTri);
                     drawHelper.drawTreeLine(tree, treeLinePoint);
@@ -1775,7 +1787,7 @@ bool TreeSupportLib::executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,Ent
                     {
                         isAdaptivePara = false;
                         scale = 1.0f;
-                        int res = oneTreeHelper.createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                        int res = oneTreeHelper.createOneTree(mesh,false,supportTip,tree,isAdaptivePara,scale,upLinkScale);
                     }
 
                     TreeEntityList treeEntityListFilterTemp;
@@ -1878,9 +1890,9 @@ bool TreeSupportLib::executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,Ent
                // qDebug()<<"cnt=="<<cnt<<"res=="<<res;
                 if(false && (cnt == 3))
                 {
-                    bool res1 = oneTreeHelper.createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-                    res1 = oneTreeHelper.createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-                    res1 = oneTreeHelper.createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                    bool res1 = oneTreeHelper.createOneTree(mesh,false,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                    res1 = oneTreeHelper.createOneTree(mesh,false,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                    res1 = oneTreeHelper.createOneTree(mesh,false,supportTip,tree,isAdaptivePara,scale,upLinkScale);
                     res1 = res1;
 
                 }
@@ -1975,7 +1987,7 @@ bool TreeSupportLib::adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
             tree->jointPointVec[0]->point = seg.second;
             tree->wholeScale = 1.f;
             drawHelper.calDrawtreePara(tree,false,1.0,true,para);
-            bool resCheck = oneTreeHelper.checkVerticalTrunckCollision(mesh,tree, para,type,newBottomPt);
+            bool resCheck = oneTreeHelper.checkVerticalTrunckCollision(mesh,false,tree, para,type,newBottomPt);
             if(!resCheck)
             {
                linkDir = seg.first - upLinkUpPos;
@@ -2165,7 +2177,7 @@ bool TreeSupportLib::addTreeByHandle(bool isPreview, QVector3D point, int faceIn
     float scale;
     float upLinkScale;
     //是预览模式则创建tree时不用缓存到map,非预览模式则需要保存
-    int res = oneTreeHelper.createOneTree(mesh,tip,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
+    int res = oneTreeHelper.createOneTree(mesh,false,tip,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
     bool creatTreeSuc = false;
     if(res == CREATETREE_SUC)
     {
@@ -2175,7 +2187,7 @@ bool TreeSupportLib::addTreeByHandle(bool isPreview, QVector3D point, int faceIn
         drawHelper.calDrawtreePara(tree,isAdaptivePara,scale,true,para);
         int filterType = -1;
         OpenMesh::Vec3d newBottomPt;
-        if(!oneTreeHelper.checkVerticalTrunckCollision(mesh,tree, para,filterType,newBottomPt))
+        if(!oneTreeHelper.checkVerticalTrunckCollision(mesh,false,tree, para,filterType,newBottomPt))
         {
             drawHelper.drawTree(tree,para,supportTreeTriOut);
             TreeEntityList treeEntityList;
@@ -2293,7 +2305,7 @@ bool TreeSupportLib::moveTreeConeNodeByHandle(GeomTrianglesType meshType,int tre
         bool isAdaptivePara = false;
         float scale = 1.f;
         float upLinkScale = 1.f;
-        int res = oneTreeHelper.createVerticalTrunck(mesh,INIT_SUPPORT_TIP_ARR,false,trunckUpNode->point, trunckDownPoint, bottomPoint, isGroud,isVertical, isAdaptivePara,scale,upLinkScale);
+        int res = oneTreeHelper.createVerticalTrunck(mesh,false,INIT_SUPPORT_TIP_ARR,false,trunckUpNode->point, trunckDownPoint, bottomPoint, isGroud,isVertical, isAdaptivePara,scale,upLinkScale);
         if(res!=CREATEVT_SUC)
             return false;
         else

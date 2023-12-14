@@ -713,7 +713,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
         if(isLowestVert) //不是局部最低，则遍历下一个点
         {
             OpenMesh::Vec3d vertN = MeshCommonArg::calVertNormalByAvgAngle(mesh,vert);
-            if(vertN[2] < 0 )
+            //if(vertN[2] < 0 ) //存在顶点平均法向向上的最低点，比如头发末端位置，一些尖端顶点的领域面片向上，一些向下，平均可能就向上。但探测的顶点本身就是取朝向下的面片进行探测，所以不会去取到一大片向上的面片区域中的凹陷点，不用担心这种情况
             {
                 if((sumVeritcalDis/NeighborVertNum) > 1e-2) //？？？此处需要优化逻辑，过滤局部最低面中的误判为最低点的点,这个过滤方法并不完善，局部最低面中的某个点，它的周围点距离它的平均高度落差也可以小于 1e-2
                 {

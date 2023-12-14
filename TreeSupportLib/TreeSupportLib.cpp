@@ -2011,12 +2011,16 @@ bool TreeSupportLib::oneTreeConnectByHandle(TreeMy* oneTree,std::vector<std::tup
     std::map<int,int> connectNumMap;
     for(auto& ele:m_idToTreeMap)
     {
+        if(ele.second == NULL)
+            continue;
         connectNumMap[ele.second->treeId] = 0;
     }
     //此处统计merge归并数量没有任何意义，是需要计算支撑之间的连接关系，而不是归并关系
     //此处需要重写？？？？？
     for(auto& ele:m_idToTreeMap) //耽误速度，可以预先准备这个数据
     {
+        if(ele.second == NULL)
+            continue;
         if(ele.second->isValid && ele.second->treeId != oneTree->treeId) //oneTree创建时已经加入到了 idToTreeMap 中
         {
             if(ele.second->isMergeFrom && !ele.second->isMergeTo)//归并树中的mergefrom树
@@ -2258,7 +2262,9 @@ bool TreeSupportLib::addTreeByHandle(bool isPreview, QVector3D point, int faceIn
         {
             delete ele.second;
         }
-        deleteOnePreviewTempTree(tree);
+        if(tree!=NULL){
+            deleteOnePreviewTempTree(tree);
+        }
     }
     return true;
 }
@@ -2275,6 +2281,8 @@ bool TreeSupportLib::moveTreeConeNodeByHandle(GeomTrianglesType meshType,int tre
 
     //移动trunck上下点
     TreeMy* tree = m_idToTreeMap[treeId];
+    if(tree == NULL)
+        return false;
     int configId = tree->configId;
     //此处不一定是采用当前配置，使用之前支撑的老的配置
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getChildConfig(configId);

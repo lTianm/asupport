@@ -502,6 +502,8 @@ struct CrossBarEntity{
     int        configId;
     bool       isValid;
 */
+    int        startTreeId;
+    int        endTreeId;
     GeomTriangles     triGeo;
 };
 typedef  std::vector<CrossBarEntity>          CrossBarEntityList;

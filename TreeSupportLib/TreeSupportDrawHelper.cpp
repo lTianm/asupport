@@ -508,6 +508,8 @@ bool TreeSupportDrawHelper::drawConnectBranch(std::map<int,CrossBarMy*>& idToCro
         CrossBarEntity crossBarEntity;
         CrossBarMy*& crossBar = ele.second;
         crossBarEntity.id = crossBar->id;
+        crossBarEntity.startTreeId = crossBar->startTreeId;
+        crossBarEntity.endTreeId = crossBar->endTreeId;
         const TreeSupportConfigG& configTemp = TreeSupportConfigHelper::getChildConfig(crossBar->configId);
         float crossBarR  = configTemp.configOld.supportParaBar.structure.cross.width/2;
         int port = configTemp.configOld.supportParaBar.structure.bar.polygonEdgeNumber;

@@ -1552,7 +1552,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
     end_timer("mergeTree  time  ===");
 
-    drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
+//    drawHelper.writeTreeEntityList(treeEntityList,"D:\\models\\supportMesh.obj");
     //MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
     end_timer("write supportMesh.obj  ===");
 
@@ -1593,7 +1593,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
     //CrossBarEntityList crossBarEntityList;
     drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList);
-    drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
+//    drawHelper.writeCrossBarEntityList(crossBarEntityList,"D:\\models\\crossBarEntityList.obj");
 
 
 
@@ -2481,7 +2481,8 @@ bool TreeSupportLib::moveTreeSphereNodeByHandle(int treeId,int sphereNodeId, QVe
     }
     if(operatorType==0)
     {
-        trunckDownNode->point = {newPos[0],newPos[1],newPos[2]};
+//        trunckDownNode->point = {newPos[0],newPos[1],newPos[2]};
+        trunckDownNode->point[2] = newPos[2];
         OpenMesh::Vec3d botP = tree->bottomPointVec[0]->point;
         OpenMesh::Vec3d dir = trunckDownNode->point - botP;
         dir.normalize();
@@ -2520,7 +2521,8 @@ bool TreeSupportLib::moveTreeSphereNodeByHandle(int treeId,int sphereNodeId, QVe
             if(treeEle.second->mergeToTreeId == treeId || treeEle.second->treeId == treeId)
             {
                 bool isUpLink = false;
-                trunckUpNode->point = {newPos[0],newPos[1],newPos[2]};
+//                trunckUpNode->point = {newPos[0],newPos[1],newPos[2]};
+                trunckUpNode->point[2] = newPos[2];
                 OpenMesh::Vec3d stickNodeP = trunckUpNode->childNodeList[0]->point;
                 if(trunckUpNode->childNodeList[0]->attr == LINK_NODE)
                 {
@@ -2578,11 +2580,13 @@ bool TreeSupportLib::moveTreeSphereNodeByHandle(int treeId,int sphereNodeId, QVe
             NodeMy* trunckUpNode = treeEle.second->stickNode;
             if(operatorType == 0)
             {
-                trunckDownNode->point = {newPos[0],newPos[1],newPos[2]};
+//                trunckDownNode->point = {newPos[0],newPos[1],newPos[2]};
+                trunckDownNode->point[2] = newPos[2];
             }
             else if(operatorType == 1)
             {
-                trunckUpNode->point = {newPos[0],newPos[1],newPos[2]};
+//                trunckUpNode->point = {newPos[0],newPos[1],newPos[2]};
+                trunckUpNode->point[2] = newPos[2];
             }
             updateTreeVec.push_back(treeEle.second->treeId);
         }
@@ -2597,7 +2601,7 @@ bool TreeSupportLib::moveTreeSphereNodeByHandle(int treeId,int sphereNodeId, QVe
         drawHelper.drawTree(treeTemp,para,supportTreeTri);
         supportTreeTriOut.push_back(std::move(supportTreeTri));
     }
-
+//    drawHelper.writeTreeEntityList(supportTreeTriOut,"D:\\models\\treeEntityList_move.obj");
 
     //删除crossbar，重新生成 crossbar
 
@@ -2636,6 +2640,7 @@ bool TreeSupportLib::moveTreeSphereNodeByHandle(int treeId,int sphereNodeId, QVe
 
     }
     drawHelper.drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList);
+//    drawHelper.writeCrossBarEntityList(crossBarEntityList,"D:\\models\\crossBarEntityList_move.obj");
     return true;
 }
 bool TreeSupportLib::deleteOneTree(TreeMy* tree)
@@ -3046,5 +3051,19 @@ bool TreeSupportLib::getTreeRelative(int coneNodeId,std::vector<int>& treeVec,st
     return true;
 }
 
-
+bool TreeSupportLib::getRelativeCross(int treeId, std::vector<int>& crossbarVec){
+    TreeMy* tree = m_idToTreeMap[treeId];
+    if(tree == NULL)
+        return false;
+    for(auto& ele: m_idToCrossBarMap)
+    {
+        if(ele.second == NULL)
+            continue;
+        if(ele.second->startTreeId==tree->treeId || ele.second->endTreeId==tree->treeId)
+        {
+            crossbarVec.push_back(ele.second->id);
+        }
+    }
+    return true;
+}
 

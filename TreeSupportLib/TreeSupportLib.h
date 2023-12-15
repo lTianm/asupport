@@ -93,8 +93,7 @@ public:
 
       bool getTreeRelative(int coneNodeId,std::vector<int>& treeVec,std::vector<int>& crossbarVec);
 
-
-
+      bool getRelativeCross(int treeId, std::vector<int>& crossbarVec);
 
 
      ~TreeSupportLib();

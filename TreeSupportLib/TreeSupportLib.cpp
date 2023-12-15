@@ -2220,6 +2220,14 @@ bool TreeSupportLib::addTreeByHandle(bool isPreview, QVector3D point, int faceIn
             }
         }
     }
+    else{
+        if(tree != NULL){
+            delete tree;
+            tree = NULL;
+        }
+        return false;
+    }
+
     if(creatTreeSuc)
     {
         //生成连接 crossbar
@@ -2256,7 +2264,7 @@ bool TreeSupportLib::addTreeByHandle(bool isPreview, QVector3D point, int faceIn
         //drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
     }
     if(isPreview)
-    {
+    {   qDebug()<<"create tree:"<< res;
         //释放内存
         for(auto& ele:idToCrossBarMapTemp)
         {
@@ -2687,7 +2695,6 @@ bool TreeSupportLib::deleteOneTree(TreeMy* tree)
 bool TreeSupportLib::deleteOnePreviewTempTree(TreeMy* tree)
 {
     std::vector<NodeMy*> nodeVec;
-
     std::set<NodeMy*> drawNodeSet;
     drawNodeSet.insert(tree->stickNode);
     nodeVec.push_back(tree->stickNode);
@@ -2719,6 +2726,7 @@ bool TreeSupportLib::deleteOnePreviewTempTree(TreeMy* tree)
         delete nodePtr;
     }
     delete tree;
+    tree = NULL;
     return true;
 }
 //合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树

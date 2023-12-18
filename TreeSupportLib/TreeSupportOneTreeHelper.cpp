@@ -930,7 +930,9 @@ bool TreeSupportOneTreeHelper::createDownLink(MyMesh& mesh,bool isDecreaseAntiCo
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
     if(isDecreaseAntiCollision)
         antiCollision = 0.1;
-    int port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
+    //int port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
+    int port = TreeSupportConfigHelper::treeSupportConfig._createVerticalTrunckPort;
+
     float downLinkLen = curConfig.configOld.supportParaBar.structure.connect.bottom.length;
     float downLinkToFnMaxAngle = 90 - curConfig.configNew.downLinkToFaceMinAngle ;
 
@@ -1330,7 +1332,8 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
     if(isDecreaseAntiCollision)
         antiCollision = 0.1;
-    int port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
+    //int port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
+    int port = TreeSupportConfigHelper::treeSupportConfig._createVerticalTrunckPort;
     float downLinkLen = curConfig.configOld.supportParaBar.structure.connect.bottom.length;
     float downLinkToFnMaxAngle = 90 - curConfig.configNew.downLinkToFaceMinAngle ;
     float supportUpLinkUpWidth = curConfig.configNew.supportUpLinkUpWidth;

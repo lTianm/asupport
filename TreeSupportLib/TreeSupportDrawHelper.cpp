@@ -910,7 +910,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
             float radius1 = trunckDowmCircleR;
             float radius2 = trunckDowmCircleR;
             OpenMesh::Vec3d center = trunckDownPoint;
-            drawPartSphere(fn1,fn2, radius1,radius2, center,sphereEnt.triGeo);
+            drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo);
 
             sphereEnt.attribute = TrunckDownSphere;
             sphereEnt.nodeId = tree->jointPointVec[0]->nodeId;
@@ -940,7 +940,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
         float radius1 = trunckUpCircleR;
         float radius2 = trunckUpCircleR;
         OpenMesh::Vec3d center = trunckUpPoint;
-        drawPartSphere(fn1,fn2, radius1,radius2, center,sphereEnt.triGeo);
+        drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo);
 
         sphereEnt.attribute = TrunckUpSphere;
         //sphereEnt.nodeId = tree->jointPointVec[0]->nodeId;
@@ -977,7 +977,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                     float radius1 = supportStickDownCircleR;
                     float radius2 = supportStickDownCircleR;
                     OpenMesh::Vec3d center = curNode->point;
-                    drawPartSphere(fn1,fn2, radius1,radius2, center,sphereEnt.triGeo);
+                    drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo);
 
                     sphereEnt.attribute = StickToLinkSphere;
                     sphereEnt.nodeId = curNode->nodeId;
@@ -998,7 +998,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                     float radius1 = supportUpLinkDownCircleR;
                     float radius2 = supportUpLinkDownCircleR;
                     OpenMesh::Vec3d center = curNode->point;
-                    drawPartSphere(fn1,fn2, radius1,radius2, center,sphereEnt.triGeo);
+                    drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo);
 
                     sphereEnt.attribute = StickToLinkSphere;
                     sphereEnt.nodeId = curNode->nodeId;
@@ -1034,7 +1034,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                         float radius1 = trunckUpCircleR;
                         float radius2 = trunckUpCircleR;
                         OpenMesh::Vec3d center = curNode->point;
-                        drawPartSphere(fn1,fn2, radius1,radius2, center,sphereEnt.triGeo);
+                        drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo);
 
                         sphereEnt.attribute = TrunckUpSphere;
                         sphereEnt.nodeId = curNode->nodeId;
@@ -1242,7 +1242,7 @@ bool TreeSupportDrawHelper::testDrawPartSphere()
 
     GeomTriangles sphere;
     SphereEntity sphereEnt;
-    drawPartSphere(fn1, fn2,center, radius, angle, sphereEnt.triGeo);
+    drawPartSphere(fn1, fn2,center, radius, angle, 32, sphereEnt.triGeo);
 
     TreeEntityList treeEntityListTest;
     TreeEntity supportTreeTri;
@@ -1260,7 +1260,7 @@ bool TreeSupportDrawHelper::testDrawPartSphere()
     return true;
 }
 //fn1 圆面的法向
-bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d fn1,OpenMesh::Vec3d fn2, float radius1,float radius2,OpenMesh::Vec3d center,GeomTriangles& sphere)
+bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d fn1,OpenMesh::Vec3d fn2, float radius1,float radius2,OpenMesh::Vec3d center,int port,GeomTriangles& sphere)
 {
     float dotValue =  Math3DHelper::dotProduct(fn1,fn2);
     float angle = M_PI - std::acos(dotValue); //180度 - 法向量的夹角 得到两个平面的夹角
@@ -1268,15 +1268,16 @@ bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d fn1,OpenMesh::Vec3d f
     float radius = std::max(radius1,radius2);
     OpenMesh::Vec3d dir = fn1;
 
-    drawPartSphere(dir, fn2,center, radius, angle, sphere);
+    drawPartSphere(dir, fn2,center, radius, angle,port, sphere);
     return true;
 }
 
 //球体上下被截去一部分的图形  angle 两个圆形的夹角  ， dir 是第一序号，也就是底部的面片的法向
-bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d fn2,OpenMesh::Vec3d center, float radius, float angle,GeomTriangles& sphere)
+bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d fn2,OpenMesh::Vec3d center, float radius, float angle,int port,GeomTriangles& sphere)
 {
+    port = 32;
     QList<GeomTriangle> unitCirleTriangles;
-    int spherePort = 32;
+    int spherePort = port;// 32;
     float zPortions = spherePort;
     float xyPortions = spherePort;
     float zAngleUnit = M_PI / zPortions, xyAngleUnit = 2.0 * M_PI / (xyPortions - 1);
@@ -1288,14 +1289,14 @@ bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d 
    // startZ = 7; // 1-->6    9-->15
    // endZ = 9;
     bool isStrait = false;
-    if(startZ>=15)  // spherePort==16  if(startZ>=7)
+    if(startZ>=(port/2-1))  // spherePort==16  if(startZ>=7)    spherePort==32  if(startZ>=15)
     {
         //std::cout<<"drawPartSphere isStrait "<<std::endl;
         if(angle < Math3DHelper::angleToRadian(4))
         {
             isStrait = true;
         }
-        startZ = 15;
+        startZ = (port/2-1); //15;
         endZ = zPortions - startZ ;
     }
 

@@ -64,7 +64,7 @@ typedef struct _TreeSupportConfigMy
 
      float _coneCollErrorScal = 1; //计算误差的设置
      int _trimTrunckPort = 15; //到底多少次合适，能保证效果，又可以保证速度，少做射线求交次数 30;
-
+     int _createVerticalTrunckPort = 6;
      //int _maxBranchNum = 6;  //OP 合并支撑时主干最多的分支数量
      float _mergeTreeSearchAroundR = 10.f;
 

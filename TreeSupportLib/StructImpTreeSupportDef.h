@@ -111,6 +111,16 @@ enum TextureIndex{
         std::map<OpenMesh::VertexHandle,std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> > lowestVertToSupportFaceMap; //一个局部最低点周围可以相邻很多悬垂面区域
         std::map<int,std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> > lowestLineToSupportFaceMap;
         std::map<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator>,ItrCmp > lowestFaceToSupportFaceMap;
+        void clear()
+        {
+            lowestVertToLowestLineMap.clear();
+            lowestVertToLowestFaceMap.clear();
+            lowestLineToLowestFaceMap.clear();
+            lowestVertToSupportFaceMap.clear();
+            lowestLineToSupportFaceMap.clear();
+            lowestFaceToSupportFaceMap.clear();
+
+        }
 
     } VertLineFaceRelation;
 

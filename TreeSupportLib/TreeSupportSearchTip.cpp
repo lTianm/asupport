@@ -1689,7 +1689,7 @@ bool TreeSupportSearchTip::calTipThickness(MyMesh& mesh,std::vector<SupportTip>&
 //需要建立最低点，最低线，最低面，悬垂面之间的关联关系，在做set插入过程的点距离比较时，只有有关联关系的点才做距离比较，这样的过滤才有意义，不在一组中的点挨得再近也无关。
 //对悬垂面的面片的textureIndex 设置特殊值，将分组信息加入其中，这样其他最低点，最低线，最低面就知道自己属于哪一组，同理操作点，线，最低面之间的关联关系的建立。
 // std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> lowestLinesToRangeFaceMap中的int 是 lowestEdgeVV中的index
-bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::vector<SupportTip>& supportTipV)
+bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::vector<SupportTip>& supportTipV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV,VertLineFaceRelation& spaceRelation)
 {
 
     std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> supportFaceTipV;
@@ -1794,7 +1794,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
     }
     end_timer("samplingLowestFaceTips time");
 
-    VertLineFaceRelation spaceRelation;
+    //VertLineFaceRelation spaceRelation;
     calSpaceRelation(mesh,supportFaceVV,lowestEdgeVV, lowestLinesToRangeFaceMap, lowestVertV, lowestVertToRangeFaceMap, supportLowestFaceVV,spaceRelation);
     end_timer("calSpaceRelation time");
 
@@ -1803,6 +1803,11 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
     float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
     float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
     float lowestFaceAnchorDistance = TreeSupportConfigHelper::treeSupportConfig.lowestFaceAnchorDistance;
+    lowestFaceAnchorDistance = curConfig.configOld.supportParaBar.anchorDistance /2; //局部最低面的密度参照 悬垂面密度
+
+
+    //std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
+
     SupportTipComparatorWithRelation::updateSpaceRelation(spaceRelation);
     SupportTipComparatorWithRelation::updateDistance(lowestAnchorDistance);
     std::unordered_set<SupportTipWithRelation,SupportRelationTipHashCal,SupportTipComparatorWithRelation> tempSet;
@@ -1824,6 +1829,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
             if(supportTipTemp.tipId==483 || supportTipTemp.tipId==486)
                 supportTipTemp.tipId = supportTipTemp.tipId;
             supportTipV.push_back(supportTipTemp);
+            supportTipDescV.emplace_back(tipRelaTemp,supportTipTemp);
             m_lowestVertSupportPointV.emplace_back(QVector3D((float)supportTipTemp.point[0],(float)supportTipTemp.point[1],(float)supportTipTemp.point[2]),supportTipTemp.tipId);
         }
 
@@ -1868,6 +1874,8 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
                         supportTipTemp.attr = LOWEST_LINE_POINT;
                         supportTipTemp.tipId = TreeSupportConfigHelper::getTipID();
                         supportTipV.push_back(supportTipTemp);
+                        supportTipDescV.emplace_back(tipRelaTemp,supportTipTemp);
+
                         m_lowestLineSupportPointV.emplace_back(QVector3D((float)supportTipTemp.point[0],(float)supportTipTemp.point[1],(float)supportTipTemp.point[2]),supportTipTemp.tipId);
 
                     }
@@ -1904,6 +1912,8 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
                             supportTipTemp.attr = LOWEST_LINE_POINT;
                             supportTipTemp.tipId = TreeSupportConfigHelper::getTipID();
                             supportTipV.push_back(supportTipTemp);
+                            supportTipDescV.emplace_back(tipRelaTemp,supportTipTemp);
+
                             m_lowestLineSupportPointV.emplace_back(QVector3D((float)supportTipTemp.point[0],(float)supportTipTemp.point[1],(float)supportTipTemp.point[2]),supportTipTemp.tipId);
 
                         }
@@ -2006,6 +2016,8 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
                 if(tipTemp.tipId==483 || tipTemp.tipId==486)
                     tipTemp.tipId = tipTemp.tipId;
                 supportTipV.push_back(tipTemp);
+                supportTipDescV.emplace_back(tipRelaTemp,tipTemp);
+
                 m_lowestVertAroundSupportPointV.emplace_back(QVector3D((float)tipTemp.point[0],(float)tipTemp.point[1],(float)tipTemp.point[2]),tipTemp.tipId);
 
             }
@@ -2029,6 +2041,8 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
                 tipTemp.attr = LOWEST_LINE_AROUND_POINT;
                 tipTemp.tipId = TreeSupportConfigHelper::getTipID();
                 supportTipV.push_back(tipTemp);
+                supportTipDescV.emplace_back(tipRelaTemp,tipTemp);
+
                 m_lowestLineAroundSupportPointV.emplace_back(QVector3D((float)tipTemp.point[0],(float)tipTemp.point[1],(float)tipTemp.point[2]),tipTemp.tipId);
 
             }
@@ -2053,6 +2067,8 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
                 tipTemp.attr = LOWEST_FACE_POINT;
                 tipTemp.tipId = TreeSupportConfigHelper::getTipID();
                 supportTipV.push_back(tipTemp);
+                supportTipDescV.emplace_back(tipRelaTemp,tipTemp);
+
                 m_lowestFaceSupportPointV.emplace_back(QVector3D((float)tipTemp.point[0],(float)tipTemp.point[1],(float)tipTemp.point[2]),tipTemp.tipId);
 
             }
@@ -2076,6 +2092,8 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
                 tipTemp.attr = SUPPORT_FACE_POINT;
                 tipTemp.tipId = TreeSupportConfigHelper::getTipID();
                 supportTipV.push_back(tipTemp);
+                supportTipDescV.emplace_back(tipRelaTemp,tipTemp);
+
                 m_supportAreaSupportPointV.emplace_back(QVector3D((float)tipTemp.point[0],(float)tipTemp.point[1],(float)tipTemp.point[2]),tipTemp.tipId);
 
             }
@@ -2096,6 +2114,95 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
 
     return true;
 
+}
+
+bool TreeSupportSearchTip::addNewTips(MyMesh& mesh,VertLineFaceRelation& spaceRelation,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& preSupportTipDescV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& newSupportTipDescV,std::vector<SupportTip>& supportTipVOut,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescVOut)
+{
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
+    float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
+    float lowestFaceAnchorDistance = TreeSupportConfigHelper::treeSupportConfig.lowestFaceAnchorDistance;
+    lowestFaceAnchorDistance = curConfig.configOld.supportParaBar.anchorDistance /2; //局部最低面的密度参照 悬垂面密度
+
+
+    SupportTipComparatorWithRelation::updateSpaceRelation(spaceRelation);
+    SupportTipComparatorWithRelation::updateDistance(0.001);
+    std::unordered_set<SupportTipWithRelation,SupportRelationTipHashCal,SupportTipComparatorWithRelation> tempSet;
+    for(auto& tip:preSupportTipDescV)
+    {
+        tempSet.insert(tip.first);
+    }
+    for(auto& tip:newSupportTipDescV)
+    {
+        if(tip.first.atrr == LOWEST_VERT_POINT)
+        {
+            SupportTipComparatorWithRelation::updateDistance(lowestAnchorDistance);
+
+        }
+        else if(tip.first.atrr == LOWEST_VERT_AROUND_POINT)
+        {
+            SupportTipComparatorWithRelation::updateDistance(lowestAnchorDistance);
+
+        }
+        else if(tip.first.atrr == LOWEST_LINE_POINT)
+        {
+            SupportTipComparatorWithRelation::updateDistance(lowestAnchorDistance);
+
+        }
+        else if(tip.first.atrr == LOWEST_LINE_AROUND_POINT)
+        {
+            SupportTipComparatorWithRelation::updateDistance(lowestAnchorDistance);
+
+        }
+        else if(tip.first.atrr == LOWEST_FACE_POINT)
+        {
+            SupportTipComparator::updateDistance(lowestFaceAnchorDistance);
+
+        }
+        else if(tip.first.atrr == SUPPORT_FACE_POINT)
+        {
+            SupportTipComparator::updateDistance(anchorDistance);
+
+        }
+        const auto& res = tempSet.insert(tip.first);
+        if(res.second)
+        {
+            tip.second.tipId = TreeSupportConfigHelper::getTipID();
+            supportTipDescVOut.push_back(tip);
+            supportTipVOut.push_back(tip.second);
+            if(tip.first.atrr == LOWEST_VERT_POINT)
+            {
+                m_lowestVertSupportPointV.emplace_back(QVector3D((float)tip.second.point[0],(float)tip.second.point[1],(float)tip.second.point[2]),tip.second.tipId);
+
+            }
+            else if(tip.first.atrr == LOWEST_VERT_AROUND_POINT)
+            {
+                m_lowestVertAroundSupportPointV.emplace_back(QVector3D((float)tip.second.point[0],(float)tip.second.point[1],(float)tip.second.point[2]),tip.second.tipId);
+
+            }
+            else if(tip.first.atrr == LOWEST_LINE_POINT)
+            {
+                m_lowestLineSupportPointV.emplace_back(QVector3D((float)tip.second.point[0],(float)tip.second.point[1],(float)tip.second.point[2]),tip.second.tipId);
+
+            }
+            else if(tip.first.atrr == LOWEST_LINE_AROUND_POINT)
+            {
+                m_lowestLineAroundSupportPointV.emplace_back(QVector3D((float)tip.second.point[0],(float)tip.second.point[1],(float)tip.second.point[2]),tip.second.tipId);
+
+            }
+            else if(tip.first.atrr == LOWEST_FACE_POINT)
+            {
+                m_lowestFaceSupportPointV.emplace_back(QVector3D((float)tip.second.point[0],(float)tip.second.point[1],(float)tip.second.point[2]),tip.second.tipId);
+
+            }
+            else if(tip.first.atrr == SUPPORT_FACE_POINT)
+            {
+                m_supportAreaSupportPointV.emplace_back(QVector3D((float)tip.second.point[0],(float)tip.second.point[1],(float)tip.second.point[2]),tip.second.tipId);
+
+            }
+        }
+    }
+    return true;
 }
 //面片支撑点的初步采样，顶点会作为采样点。
 bool TreeSupportSearchTip::samplingFaceTips(MyMesh& mesh, const std::vector<OpenMesh::FaceHandle>& supportArea, std::vector<SupportTip>& faceSamplingPointV)
@@ -3022,6 +3129,7 @@ bool TreeSupportSearchTip::samplingLowestFaceTips(MyMesh& mesh,const std::vector
        // return true;
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float lowestFaceAnchorDistance = TreeSupportConfigHelper::treeSupportConfig.lowestFaceAnchorDistance;
+    lowestFaceAnchorDistance = curConfig.configOld.supportParaBar.anchorDistance /2; //局部最低面的密度参照 悬垂面密度
     float supportAreaBoundaryOffsetDis = curConfig.configOld.supportParaBar.borderOffset;
 
     std::vector<SupportTip> faceSamplingPointV;

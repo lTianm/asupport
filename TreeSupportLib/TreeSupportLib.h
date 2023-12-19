@@ -102,13 +102,14 @@ public:
 private:
     bool executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList);
     bool executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList);
+    bool executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList);
 
        bool adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para);
     static int getID();
     void clearTreeSupport();  //清除所有动态申请的内存
     bool mergeTree(std::vector<TreeMy*>& treeVec);
     bool mergeTreeFast(std::vector<TreeMy*>& treeVec);
-    bool connectTree(std::vector<TreeMy*>& treeVec);
+    bool connectTree(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap);
     bool oneTreeConnectByHandle(TreeMy* oneTree,std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>>& crossBarDataVecTemp);
 
 private:
@@ -128,6 +129,20 @@ private:
    std::map<GeomTrianglesType, std::map<int,int>> m_triIndexToFaceIDMapS;
    std::map<GeomTrianglesType, std::map<int,int>> m_faceIDToTriIndexMapS;
    TreeSupportSearchTip tipSearchHelpler;
+
+   std::set<std::vector<OpenMesh::FaceHandle>> m_supportFaceVV;
+   std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> m_supportEdgeVV;
+   std::vector<OpenMesh::VertexHandle> m_supportVertV;
+   std::vector<std::vector<OpenMesh::FaceHandle>> m_supportLowestFaceVV;
+   std::vector<LowestFaceAreaDescribe> m_supportLowestFaceDesV;
+
+   std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescV;
+   VertLineFaceRelation m_spaceRelation;
+
+   std::vector<TreeMy*> m_treeConnectVec;
+
+
+
 
    ProcessManager processManeger;
 

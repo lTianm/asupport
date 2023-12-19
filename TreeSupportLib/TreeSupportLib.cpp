@@ -214,6 +214,14 @@ void TreeSupportLib::clearTreeSupport()
     m_faceIDToTriIndexMapS.clear();
     m_meshMap.clear();
     tipSearchHelpler.clearTreeSupportTipSearch();
+    m_supportFaceVV.clear();
+    m_supportEdgeVV.clear();
+    m_supportVertV.clear();
+    m_supportLowestFaceVV.clear();
+    m_supportLowestFaceDesV.clear();
+    m_supportTipDescV.clear();
+    m_spaceRelation.clear();
+
 }
 bool TreeSupportLib::clearSupportScene()
 {
@@ -1125,7 +1133,7 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
 
 }
 
-bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
+bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     int checkCollPort = TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort;
@@ -1336,7 +1344,7 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec)
         crossBar->endTreeId = std::get<2>(ele);
         crossBar->endPoint = {(float)std::get<3>(ele)[0],(float)std::get<3>(ele)[1],(float)std::get<3>(ele)[2]};
         crossBar->isValid = true;
-        m_idToCrossBarMap[crossBar->id] = crossBar;
+        idToCrossBarMap[crossBar->id] = crossBar;
     }
 
     return true;
@@ -1359,6 +1367,176 @@ bool TreeSupportLib::executeAutoSupport(AnycubicSupport::EntityList& supportTriO
     return executeAutoSupport2(mesh, MAIN_MESH,supportTriOut);
 }
 
+bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList)
+{
+    TreeEntityList& treeEntityList = entityList.treeEntityList;
+    CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
+    GeomTriangles& baseTriGeo= entityList.baseTriGeo;
+
+
+    std::vector<SupportTip> supportTipV;
+    std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
+    VertLineFaceRelation spaceRelation;
+    tipSearchHelpler.samplingTips(mesh, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,supportTipDescV,spaceRelation); //spaceRelation 与m_spaceRelatio 有着相同的数据
+    std::vector<SupportTip> supportTipVFilter;
+    std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescVFilter;
+    tipSearchHelpler.addNewTips(mesh, spaceRelation,m_supportTipDescV,supportTipDescV,supportTipVFilter,supportTipDescVFilter);
+    std::copy(supportTipDescVFilter.begin(),supportTipDescVFilter.end(), std::back_inserter(m_supportTipDescV) );
+
+    TreeEntityList treeEntityListFilter;
+    std::vector<TreeMy*> treeVec;
+    std::vector<QVector3D> treeLinePoint;
+
+
+#pragma omp parallel for num_threads(5) schedule(dynamic,100)
+    for(int i=0;i<supportTipVFilter.size();i++)
+    {
+        SupportTip& supportTip = supportTipVFilter[i];
+        if(supportTip.tipId == 24
+            )
+        {
+            supportTip.tipId = supportTip.tipId ;
+        }
+        TreeMy* tree;
+        //if(i==1) continue;
+        {
+            TreeEntity supportTreeTri;
+            bool isAdaptivePara = false;
+            float scale = 1.f;
+            float upLinkScale = 1.f;
+            bool isDecreaseAntiCollision = false;
+            int res = oneTreeHelper.createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+            // int res = oneTreeHelper.createOneTree_old(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+            if(res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑
+            {
+                if(supportTip.attr == LOWEST_VERT_POINT || supportTip.attr == LOWEST_FACE_POINT || supportTip.attr == LOWEST_LINE_POINT)
+                {
+                    isAdaptivePara = false;
+                    scale = 1.f;
+                    upLinkScale = 1.f;
+                    isDecreaseAntiCollision = true;
+                    res = oneTreeHelper.createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                }
+            }
+            if(res == CREATETREE_SUC)
+            {
+                tree->isValid = true;
+                tree->supportTip = supportTip;
+                tree->isAdaptivePara = isAdaptivePara;
+                tree->wholeScale = scale;
+                tree->upLinkScale = upLinkScale;
+                //treeVec.push_back(tree);
+
+                DrawTreePara para;
+                drawHelper.calDrawtreePara(tree,isAdaptivePara,scale,true,para);
+
+                int filterType = -1;
+                OpenMesh::Vec3d newBottomPt;
+                bool checkRes = false;
+                checkRes = oneTreeHelper.checkVerticalTrunckCollision(mesh,isDecreaseAntiCollision,tree, para,filterType,newBottomPt) ;
+                if( !checkRes)
+                {
+#pragma omp critical(noConcurrentArea)
+                    {
+                        treeVec.push_back(tree);
+                    }
+                }
+                else{
+
+                    if(filterType == 1) //落模型支撑的底部link中心线出现穿模，因为之前的最高点探测区域中有竖直墙壁，此处穿的就是竖直墙壁，修正底部点即可。
+                    {
+                        tree->bottomPointVec[0]->point = newBottomPt;
+                        tree->treeAttr = RETROGRADE;
+#pragma omp critical(noConcurrentArea)
+                        {
+                            treeVec.push_back(tree);
+                        }
+                    }
+                    else
+                    {
+                        if(supportTip.attr == LOWEST_VERT_POINT ||supportTip.attr == LOWEST_LINE_POINT )
+                        {
+                            bool adjustRes = adjustTrunck(mesh,tree,para);
+                            if(adjustRes)
+                            {
+#pragma omp critical(noConcurrentArea)
+                                {
+                                    treeVec.push_back(tree);
+                                }
+                            }
+                            else
+                            {
+                                tree->isValid = false;
+
+                                drawHelper.drawTree(tree,para,supportTreeTri);
+                                drawHelper.drawTreeLine(tree, treeLinePoint);
+                                treeEntityListFilter.push_back(std::move(supportTreeTri));
+                            }
+                        }
+                        else
+                        {
+                            tree->isValid = false;
+
+                            drawHelper.drawTree(tree,para,supportTreeTri);
+                            drawHelper.drawTreeLine(tree, treeLinePoint);
+                            treeEntityListFilter.push_back(std::move(supportTreeTri));
+                        }
+                    }
+                }
+            }
+            else
+            {
+                bool isAdaptivePara = false;
+                float scale = 1.f;
+                float upLinkScale = 1.f;
+                // int res = oneTreeHelper.createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+
+            }
+        }
+    }
+
+    mergeTreeFast(treeVec);
+
+
+    std::vector<TreeMy*> treeConnectVec;
+    for(auto& tree:treeVec)
+    {
+        if( (!tree->isMergeFrom && tree->isMergeTo) || (!tree->isMergeFrom && !tree->isMergeTo))//归并的支撑或者未做归并的独立支撑
+        {
+            treeConnectVec.push_back(tree);
+        }
+    }
+    std::map<int,CrossBarMy*> idToCrossBarMap;
+    connectTree(treeConnectVec,idToCrossBarMap);
+    drawHelper.drawConnectBranch(idToCrossBarMap, crossBarEntityList);
+    for(auto& ele:idToCrossBarMap)
+    {
+        m_idToCrossBarMap[ele.first] = ele.second;
+    }
+
+
+    std::copy(treeConnectVec.begin(),treeConnectVec.end(), std::back_inserter(m_treeConnectVec) );
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    if(curConfig.configOld.supportParaBase.enabled){
+        ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &collisionCheckHelpler);
+        vector<QVector3D> bottomPoints;
+        for(auto& tree:m_treeConnectVec)
+        {
+            OpenMesh::Vec3d bot;
+            if(tree->isGroundTree)
+            {
+                bot = tree->bottomPointVec[0]->point;
+                bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
+            }
+        }
+
+        supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
+    }
+
+
+    return true;
+}
+
 bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList)
 {
      HoleRecogniseLib_BasicLogging::BasicLogging::instance();
@@ -1371,17 +1549,20 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
     drawHelper.initTreeSupportDrawHelper(&tipSearchHelpler);
 
-    std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVV;
-    std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVV;
-    std::vector<OpenMesh::VertexHandle> supportVertV;
-    std::vector<std::vector<OpenMesh::FaceHandle>> supportLowestFaceVV;
-    std::vector<LowestFaceAreaDescribe> supportLowestFaceDesV;
-    tipSearchHelpler.searchSupportArea(mesh,type ,supportFaceVV,supportEdgeVV,supportVertV,supportLowestFaceVV,supportLowestFaceDesV);
+    //std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVV;
+    //std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVV;
+   // std::vector<OpenMesh::VertexHandle> supportVertV;
+    //std::vector<std::vector<OpenMesh::FaceHandle>> supportLowestFaceVV;
+    //std::vector<LowestFaceAreaDescribe> supportLowestFaceDesV;
+
+    tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV);
     processManeger.finishSearchSupportArea();
     std::vector<SupportTip> supportTipV;
     std::cout<<"start sampling == " <<std::endl;
 
-    tipSearchHelpler.samplingTips(mesh, supportFaceVV,supportEdgeVV,supportVertV,supportLowestFaceVV,supportLowestFaceDesV,supportTipV);
+    //std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
+    //VertLineFaceRelation spaceRelation;
+    tipSearchHelpler.samplingTips(mesh, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,m_supportTipDescV,m_spaceRelation);
     processManeger.finishSamplingPoint();
     tipSearchHelpler.calTipThickness(mesh,supportTipV);
 
@@ -1557,12 +1738,12 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     end_timer("write supportMesh.obj  ===");
 
 
-    std::vector<TreeMy*> treeConnectVec;
+    //std::vector<TreeMy*> treeConnectVec;
     for(auto& tree:treeVec)
     {
         if( (!tree->isMergeFrom && tree->isMergeTo) || (!tree->isMergeFrom && !tree->isMergeTo))//归并的支撑或者未做归并的独立支撑
         {
-            treeConnectVec.push_back(tree);
+            m_treeConnectVec.push_back(tree);
         }
     }
 
@@ -1586,7 +1767,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 */
 
     start_timer();
-    connectTree(treeConnectVec);
+    connectTree(m_treeConnectVec,m_idToCrossBarMap);
     end_timer("connectTree  time ===");
 
     processManeger.finishMergeTree();
@@ -1639,7 +1820,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     if(curConfig.configOld.supportParaBase.enabled){
         ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &collisionCheckHelpler);
         vector<QVector3D> bottomPoints;
-        for(auto& tree:treeConnectVec)
+        for(auto& tree:m_treeConnectVec)
         {
             OpenMesh::Vec3d bot;
             if(tree->isGroundTree)
@@ -1722,7 +1903,8 @@ bool TreeSupportLib::executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,Ent
     tipSearchHelpler.searchSupportArea(mesh,type ,supportFaceVV,supportEdgeVV,supportVertV,supportLowestFaceVV,supportLowestFaceDesV);
     std::vector<SupportTip> supportTipV;
 
-    tipSearchHelpler.samplingTips(mesh, supportFaceVV,supportEdgeVV,supportVertV,supportLowestFaceVV,supportLowestFaceDesV,supportTipV);
+    tipSearchHelpler.samplingTips(mesh, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,m_supportTipDescV,m_spaceRelation);
+
     //test
     std::vector<QVector3D> pointVec;
 

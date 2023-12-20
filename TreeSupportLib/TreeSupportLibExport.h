@@ -549,6 +549,7 @@ public:
     virtual bool  setTreeGroups(const TreeGroup& treeDataIn,const SupportConfigGroup& config) = 0; //config id list
     virtual bool  getTreeGroups(TreeGroup& treeDataOut,SupportConfigGroup& config)const = 0;
     virtual bool  executeAutoSupport(EntityList& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
+    virtual bool executeAutoAddSupport(EntityList& entityList) = 0;
     virtual bool  setModel(const SupportModelType &model) = 0;
     virtual bool  initConfig(const TreeSupportConfigG &config) = 0;
     virtual bool  updateConfig(const TreeSupportConfigG &config) = 0; //发生配置变更时，调用这个接口，该接口不会做前后diff判断，直接当做变更后新的配置

@@ -72,6 +72,8 @@ public:
     bool  setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config); //config id list
      bool  getTreeGroups(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config)const ;
      bool  executeAutoSupport(AnycubicSupport::EntityList& supportTriOut); //id - GeomTriangles 映射表，适应手动支撑;
+     bool executeAutoAddSupport(EntityList& entityList);
+
      bool  setModel(const AnycubicSupport::SupportModelType &model);
      bool  updateConfig(const TreeSupportConfigG &config);
 

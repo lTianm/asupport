@@ -1366,7 +1366,13 @@ bool TreeSupportLib::executeAutoSupport(AnycubicSupport::EntityList& supportTriO
     MyMesh& mesh = m_meshMap[MAIN_MESH];
     return executeAutoSupport2(mesh, MAIN_MESH,supportTriOut);
 }
-
+bool TreeSupportLib::executeAutoAddSupport(EntityList& entityList)
+{
+    if(m_meshMap.find(MAIN_MESH) == m_meshMap.end())
+        return false;
+    MyMesh& mesh = m_meshMap[MAIN_MESH];
+    return executeAutoAddSupport(mesh, MAIN_MESH,entityList);
+}
 bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList)
 {
     TreeEntityList& treeEntityList = entityList.treeEntityList;

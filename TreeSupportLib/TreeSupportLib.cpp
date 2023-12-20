@@ -1375,6 +1375,8 @@ bool TreeSupportLib::executeAutoAddSupport(EntityList& entityList)
 }
 bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList)
 {
+    start_timer();
+
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
     GeomTriangles& baseTriGeo= entityList.baseTriGeo;
@@ -1388,6 +1390,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescVFilter;
     tipSearchHelpler.addNewTips(mesh, spaceRelation,m_supportTipDescV,supportTipDescV,supportTipVFilter,supportTipDescVFilter);
     std::copy(supportTipDescVFilter.begin(),supportTipDescVFilter.end(), std::back_inserter(m_supportTipDescV) );
+    end_timer("executeAutoAddSupport addNewTips ===");
 
     TreeEntityList treeEntityListFilter;
     std::vector<TreeMy*> treeVec;
@@ -1500,8 +1503,28 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
             }
         }
     }
+    end_timer("executeAutoAddSupport create tree ===");
 
     mergeTreeFast(treeVec);
+
+    end_timer("executeAutoAddSupport merge tree ===");
+
+    //test
+    for(auto& tree:treeVec)
+    {
+        TreeEntity supportTreeTri;
+        bool isAdaptivePara = false;
+        float scale = 1.f;
+        float upLinkScale = 1.f;
+        DrawTreePara para;
+
+        drawHelper.calDrawtreePara(tree,tree->isAdaptivePara,tree->wholeScale,false,para);
+        drawHelper.drawTree(tree,para,supportTreeTri);
+        drawHelper.drawTreeLine(tree, treeLinePoint);
+        treeEntityList.push_back(std::move(supportTreeTri));
+    }
+    drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_add.obj");
+
 
 
     std::vector<TreeMy*> treeConnectVec;
@@ -1519,6 +1542,9 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     {
         m_idToCrossBarMap[ele.first] = ele.second;
     }
+    end_timer("executeAutoAddSupport connect tree ===");
+
+    drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList_add.obj");
 
 
     std::copy(treeConnectVec.begin(),treeConnectVec.end(), std::back_inserter(m_treeConnectVec) );
@@ -1538,6 +1564,9 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
 
         supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
     }
+    end_timer("executeAutoAddSupport generateSupportBase ===");
+
+    drawHelper.writeSupportBase(baseTriGeo,"E:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity_add.obj");
 
 
     return true;
@@ -1739,7 +1768,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
     end_timer("mergeTree  time  ===");
 
-//    drawHelper.writeTreeEntityList(treeEntityList,"D:\\models\\supportMesh.obj");
+    drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
     //MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
     end_timer("write supportMesh.obj  ===");
 
@@ -1780,7 +1809,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
     //CrossBarEntityList crossBarEntityList;
     drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList);
-//    drawHelper.writeCrossBarEntityList(crossBarEntityList,"D:\\models\\crossBarEntityList.obj");
+//    drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
 
 
 

@@ -18,19 +18,37 @@ void TreeSupportSearchTip::initTreeSupportSearchTip(TreeSupportCollisionHelper* 
     collisionCheckHelpler = collisionCheckHelplerTemp;
 }
 
-bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV)
+bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV)
 {
     //分类 allFaceSet
+    std::vector<OpenMesh::VertexHandle> supportVertVFilter;
     int groupNumInit  = LOWEST_FACE_INDEX;
     int groupNum = groupNumInit;
     std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
-    for(auto& faceV:supportLowestFaceVV)
+    for(int i=0;i<supportLowestFaceVV.size();i++)
     {
+        LowestFaceAreaDescribe& des = supportLowestFaceDesV[i];
+        if(!des.isImpendency &&des.isOffsetDisapear) //非悬空且偏置消失的最低面不用于过滤最低点，也就是这种区域的最低点要保留下来
+            continue;
+        std::vector<OpenMesh::FaceHandle>& faceV = supportLowestFaceVV[i];
         for(auto& facetemp:faceV)
         {
             faceTextrueMap[facetemp] = mesh.texture_index(facetemp);
             mesh.set_texture_index(facetemp,groupNumInit);
         }
+        //test
+        //test
+        std::set<OpenMesh::FaceHandle> supportLowestFaceSet;
+        for(auto& face:faceV)
+        {
+
+           supportLowestFaceSet.insert(face);
+
+        }
+        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestFaceSet_area_";
+        path+=QString::number(i) + ".stl";
+        MeshCommonArg::writeOutFaceSet(mesh,supportLowestFaceSet,path.toStdString());
+
 
     }
     std::vector<OpenMesh::VertexHandle> supportVertVTemp;
@@ -41,6 +59,7 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
         {
             if(mesh.texture_index(face)==LOWEST_FACE_INDEX)
             {
+                supportVertVFilter.push_back(vert);
                 isOnLowestFace = true;
                 break;
             }
@@ -55,6 +74,16 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
     {
         mesh.set_texture_index(facetemp.first,facetemp.second);
     }
+
+
+    std::vector<QVector3D> lowestPointVec;
+    for(auto& vertTemp:supportVertVFilter)
+    {
+        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        lowestPointVec.emplace_back(point[0],point[1],point[2]);
+    }
+    MeshCommonArg::writePoints( lowestPointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_filterTest.obj");
+
 
     return true;
 }
@@ -79,7 +108,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
     end_timer("searchSupportArea findSupportLine time==");
     findLowestFace(mesh,m_lowestFaceSMap[type], supportLowestFaceVV,supportLowestFaceDesV);
     end_timer("searchSupportArea findLowestFace time==");
-    filterLowestPoint(mesh,supportVertV, supportLowestFaceVV);
+    filterLowestPoint(mesh,supportVertV, supportLowestFaceVV,supportLowestFaceDesV);
     end_timer("searchSupportArea filterLowestPoint time==");
 
 
@@ -592,6 +621,7 @@ bool TreeSupportSearchTip::findLowestVert(MyMesh& mesh, std::set<OpenMesh::FaceH
 
 bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::set<OpenMesh::FaceHandle>& lowestFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut)
 {
+    std::vector<OpenMesh::VertexHandle> supportVertTest;
 
     std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
     std::vector<OpenMesh::VertexHandle> allVertVec;
@@ -712,6 +742,11 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
         }
         if(isLowestVert) //不是局部最低，则遍历下一个点
         {
+
+            #pragma omp critical(noConcurrentArea)
+            {
+                supportVertTest.push_back(vert);
+            }
             OpenMesh::Vec3d vertN = MeshCommonArg::calVertNormalByAvgAngle(mesh,vert);
             //if(vertN[2] < 0 ) //存在顶点平均法向向上的最低点，比如头发末端位置，一些尖端顶点的领域面片向上，一些向下，平均可能就向上。但探测的顶点本身就是取朝向下的面片进行探测，所以不会去取到一大片向上的面片区域中的凹陷点，不用担心这种情况
             {
@@ -752,6 +787,21 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
             }
         }
     }
+
+    std::vector<QVector3D> lowestPointVec;
+    for(auto& vertTemp:supportVertTest)
+    {
+        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        lowestPointVec.emplace_back(point[0],point[1],point[2]);
+    }
+    MeshCommonArg::writePoints( lowestPointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_findTest.obj");
+    std::vector<QVector3D> lowestPointVec2;
+    for(auto& vertTemp:supportVertVOut)
+    {
+        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        lowestPointVec2.emplace_back(point[0],point[1],point[2]);
+    }
+    MeshCommonArg::writePoints( lowestPointVec2,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_findOut.obj");
 
     return true;
 }
@@ -1458,7 +1508,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
                 QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceArea_offsetLineGroup_";
                 pathTemp +=QString::number(t) +"_"+ QString::number(cntTemp);
                 pathTemp += ".obj";
-                MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+                //MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
 
             }
 
@@ -2056,6 +2106,12 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh, std::set<std::vector<OpenM
     {
         for(auto& tipTemp:lowestFaceAreaTipTemp.second)
         {
+            OpenMesh::Vec3d p5(0.7299,-0.301782,5.97915);
+            OpenMesh::Vec3d p6(1.32204,-0.264290,6.26033);
+            float dis5 =  Math3DHelper::distance(p5,tipTemp.point);
+            float dis6 =  Math3DHelper::distance(p6,tipTemp.point);
+            if(dis5<0.1 || dis6<0.1)
+                dis5=dis5+1;
             SupportTipWithRelation tipRelaTemp;
             tipRelaTemp.point = tipTemp.point;
             tipRelaTemp.atrr = LOWEST_FACE_POINT;
@@ -3233,7 +3289,7 @@ bool TreeSupportSearchTip::samplingLowestFaceTips(MyMesh& mesh,const std::vector
         }
         */
 
-        if( !supportLowestFaceDes.isOffsetDisapear)//悬空与不悬空 的 缩进没消失的区域
+        if(!supportLowestFaceDes.isImpendency && !supportLowestFaceDes.isOffsetDisapear)//不悬空 且 缩进没消失的区域
         {
             std::vector<SupportTip> faceSamplingPointOffetFilterV;
             faceSamplingPointOffetFilterV.reserve(faceSamplingPointV.size());
@@ -3262,7 +3318,7 @@ bool TreeSupportSearchTip::samplingLowestFaceTips(MyMesh& mesh,const std::vector
 
             });
         }
-        else if(supportLowestFaceDes.isImpendency && supportLowestFaceDes.isOffsetDisapear) //悬空 且消失的区域,需要加支撑
+        else if(supportLowestFaceDes.isImpendency ) //悬空 需要加支撑，悬空区域不考虑缩进，因为可能缩进导致细小的悬空最低面消失
         {
             for(auto& supportPTemp:faceSamplingPointV)
             {
@@ -3333,7 +3389,7 @@ bool TreeSupportSearchTip::calSpaceRelation(MyMesh& mesh, std::set<std::vector<O
     std::map<OpenMesh::FaceHandle,int> oldfaceTextureMap;
     std::map<int,std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> idToLowestFaceVVItrMap;
     int oldTextureIndex = -1;
-    while(supportLowestFaceVVItr != supportLowestFaceVV.end())
+    while(supportLowestFaceVVItr != supportLowestFaceVV.end())//对最低面打上标识
     {
         for(auto& faceTemp: *supportLowestFaceVVItr )
         {
@@ -3349,7 +3405,7 @@ bool TreeSupportSearchTip::calSpaceRelation(MyMesh& mesh, std::set<std::vector<O
     for(auto& ele:lowestVertToRangeFaceMap)
     {
         std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> lowestVertRangeToLowestFaceGroupItrSet;
-        for(auto& faceTemp:ele.second)
+        for(auto& faceTemp:ele.second) //最低点的球体范围内衔接有 最低面，则认为该最低点邻接最低面，但实际中最低面有着与最低点同等的重要性，都不允许悬空加不上支撑，所以做空间排它性时不要对它们之间做排他处理。
         {
             textureTemp = mesh.texture_index(faceTemp);
             if(textureTemp > GROUP_NUM_RELEATION_INIT)

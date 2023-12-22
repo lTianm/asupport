@@ -147,13 +147,17 @@ int main(int argc, char* argv[])
 
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\The_Little_Prince_and_the_Fox.stl";
     //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\WangZuo.stl";
-      std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\ZiYouNvShen.stl";
+    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\ZiYouNvShen.stl";
 
 
    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\originalMesh.stl";
 
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\Link_Full.stl";
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\BaWangLong.stl";
+
+
+    std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\CiBeiLong_modify.stl";
+
 
 
 
@@ -218,12 +222,15 @@ int main(int argc, char* argv[])
         AnycubicSupport::EntityList supportTriOut;
         lib->executeAutoSupport(supportTriOut);
 
+        /*
         //config.configOld.supportParaBar.anchorDistance /= 2;
         config.configOld.supportParaBar.lowestAnchorDistance *= 0.8 ;
         config.configOld.supportParaBar.structure.bar.polygonEdgeNumber *= 2;
         lib->initConfig(config);
         AnycubicSupport::EntityList supportTriOut2;
         lib->executeAutoAddSupport(supportTriOut2);
+        */
+
 
         AnycubicSupport::TreeGroup treeDataOut;
         AnycubicSupport::SupportConfigGroup configGroup;

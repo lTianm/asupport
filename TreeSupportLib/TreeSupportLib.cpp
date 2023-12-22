@@ -1599,7 +1599,6 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     //VertLineFaceRelation spaceRelation;
     tipSearchHelpler.samplingTips(mesh, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,m_supportTipDescV,m_spaceRelation);
     processManeger.finishSamplingPoint();
-    tipSearchHelpler.calTipThickness(mesh,supportTipV);
 
 
     std::cout<<"supportTipV.size == "<< supportTipV.size() <<std::endl;
@@ -1632,7 +1631,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     for(int i=0;i<supportTipV.size();i++)
     {
         SupportTip& supportTip = supportTipV[i];
-        if(supportTip.tipId == 24
+        if(supportTip.tipId == 8265 || supportTip.tipId == 8266 || supportTip.tipId == 8267
             )
         {
             supportTip.tipId = supportTip.tipId ;
@@ -1680,6 +1679,9 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
                 {
                     #pragma omp critical(noConcurrentArea)
                     {
+                        OpenMesh::Vec3d tipNormal = tree->leafNodeVec[0]->pre->point - tree->leafNodeVec[0]->point;
+                        tipNormal.normalize();
+                        supportTip.normnal = tipNormal;
                         treeVec.push_back(tree);
                     }
                 }
@@ -1691,6 +1693,10 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
                         tree->treeAttr = RETROGRADE;
                         #pragma omp critical(noConcurrentArea)
                         {
+
+                            OpenMesh::Vec3d tipNormal = tree->leafNodeVec[0]->pre->point - tree->leafNodeVec[0]->point;
+                            tipNormal.normalize();
+                            supportTip.normnal = tipNormal;
                             treeVec.push_back(tree);
                         }
                     }
@@ -1703,6 +1709,10 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
                             {
                                 #pragma omp critical(noConcurrentArea)
                                 {
+
+                                    OpenMesh::Vec3d tipNormal = tree->leafNodeVec[0]->pre->point - tree->leafNodeVec[0]->point;
+                                    tipNormal.normalize();
+                                    supportTip.normnal = tipNormal;
                                     treeVec.push_back(tree);
                                 }
                             }
@@ -1745,6 +1755,8 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
     processManeger.finishMergeTree();
 
+
+    tipSearchHelpler.calTipThickness(mesh,supportTipV);
 
     for(auto& tree:treeVec)
     {

@@ -24,8 +24,8 @@ typedef struct _TreeSupportConfigMy
 
     //悬垂面，最低点，线
   //  float _maxFaceDegree = 60.0f; //---->criticalAngle   //与垂直向下方向夹角小于 _maxFaceDegree的添加支撑
-    int _neighborSearchNum = 5;  //判断局部最低点时，最多根据周围 _neighborSearchNum 领域做判断
-    float _neighborSearchArea =1; //判断局部最低点时，最多根据周围面积 _neighborSearchArea 区域做判断
+    int _neighborSearchNum = 3;// 5;  //判断局部最低点时，最多根据周围 _neighborSearchNum 领域做判断
+   float _neighborSearchArea = 0.5; //1;  //判断局部最低点时，最多根据周围面积 _neighborSearchArea 区域做判断
     //float _minLineLength = 1;   //OP 寻找线时，低于这个值的线条会被过滤
     float _areaInsideDensity = 2;//0.2; // 悬垂面支撑区域内部的支撑点采样密度，保持点之间距离 areaInsideDensity  ，这个参数可能不用对外公布
      float _areaRoudDensity = 0.1;  // 悬垂面支撑区域边缘的支撑点采样密度，保持点之间距离 areaRoudDensity

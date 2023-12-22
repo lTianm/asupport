@@ -63,6 +63,10 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
 
     if(tree->isMergeFrom && !tree->isMergeTo) //合并的支撑只需要用到上述参数，不需要考虑自适应退化的问题。
     {//这会带来原先一个落模型的细小支撑在合并到周围树上去后变粗。而中央支撑又是自适应细小的支撑。此处这么做的原因是去共享中央树的trunck
+        //此处需要增加插入深度的自适应？？？
+        float thicknessCal = tipSearchHelpler->m_tipThicknessMap[tree->supportTip.tipId].second * upEmbDistanceScaleInDepth;
+        para.upEmbedDistanceInPart = std::min( para.upEmbedDistanceInPart,thicknessCal );
+
         return true;
     }
 

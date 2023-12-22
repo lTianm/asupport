@@ -123,6 +123,47 @@ bool TreeSupportCollisionHelper::checkSegmentCollision(std::pair<OpenMesh::Vec3d
     return checkSegmentCollision(seg,intersect_pt,intersect_id,  isSomeSegInModel);
 
 }
+
+bool TreeSupportCollisionHelper::checkSegmentCollisionWithError(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,float error,OpenMesh::Vec3d& intersect_pt, bool& isSomeSegInModel)
+{
+    size_t intersect_id;
+    return checkSegmentCollisionWithError(seg,error,intersect_pt,intersect_id,  isSomeSegInModel);
+
+}
+bool TreeSupportCollisionHelper::checkSegmentCollisionWithError(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,float error,OpenMesh::Vec3d& intersect_pt,size_t& intersect_id, bool& isSomeSegInModel)
+{
+    QVector3D original;
+    QVector3D target;
+    QVector3D dir;
+    //size_t intersect_id;
+    QVector3D intersect_ptQ;
+    bool isHit = false;
+    bool isHitFront = true;
+
+    original[0] = seg.first[0];
+    original[1] = seg.first[1];
+    original[2] = seg.first[2];
+    target[0] = seg.second[0];
+    target[1] = seg.second[1];
+    target[2] = seg.second[2];
+    dir = target - original;
+    isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_ptQ,isHitFront);
+    intersect_pt = {intersect_ptQ[0],intersect_ptQ[1],intersect_ptQ[2]};
+    isSomeSegInModel = false;
+
+    if(isHit)
+    {
+        if(!isHitFront)
+        {
+            isSomeSegInModel = true;
+            //return true;
+        }
+        if( Math3DHelper::distance(original,intersect_ptQ)+error < Math3DHelper::distance(original,target) ) //发生了碰撞
+            return true;
+
+    }
+    return false;
+}
 bool TreeSupportCollisionHelper::checkSegmentCollision(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,OpenMesh::Vec3d& intersect_pt,size_t& intersect_id, bool& isSomeSegInModel)
 {
     QVector3D original;

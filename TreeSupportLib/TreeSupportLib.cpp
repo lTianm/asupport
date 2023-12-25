@@ -221,12 +221,14 @@ void TreeSupportLib::clearTreeSupport()
     m_supportLowestFaceDesV.clear();
     m_supportTipDescV.clear();
     m_spaceRelation.clear();
+    m_treeConnectVec.clear();
 
 }
 bool TreeSupportLib::clearSupportScene()
 {
 
     TreeSupportConfigHelper::clearConfig();
+    TreeSupportConfigHelper::resetId();
     return true;
 }
 void TreeSupportLib::cleanTreeSupport()

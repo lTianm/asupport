@@ -97,7 +97,7 @@ public:
 
       bool getRelativeCross(int treeId, std::vector<int>& crossbarVec);
 
-
+      void clearTreeSupport();
      ~TreeSupportLib();
      TreeSupportLib();
 public:
@@ -108,7 +108,7 @@ private:
 
        bool adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para);
     static int getID();
-    void clearTreeSupport();  //清除所有动态申请的内存
+//    void clearTreeSupport();  //清除所有动态申请的内存
     bool mergeTree(std::vector<TreeMy*>& treeVec);
     bool mergeTreeFast(std::vector<TreeMy*>& treeVec);
     bool connectTree(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap);

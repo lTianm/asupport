@@ -310,6 +310,7 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
     int maxBranchNum = curConfig.configNew._maxBranchNum;
     float mergeTreeSearchAroundR = TreeSupportConfigHelper::treeSupportConfig._mergeTreeSearchAroundR;
+    mergeTreeSearchAroundR *= 2;
     float mergePosOffsetDis = TreeSupportConfigHelper::treeSupportConfig._mergePosOffsetDis;
 
     /*
@@ -679,6 +680,8 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
     int maxBranchNum = curConfig.configNew._maxBranchNum;
     float mergeTreeSearchAroundR = TreeSupportConfigHelper::treeSupportConfig._mergeTreeSearchAroundR;
+    mergeTreeSearchAroundR *= 2;
+
     float mergePosOffsetDis = TreeSupportConfigHelper::treeSupportConfig._mergePosOffsetDis;
     /*
     float stickMaxAngleToVertical = curConfig.supportParaBar.structure.bar.trunk.maxBranchAngle;
@@ -845,7 +848,8 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
                     mergeImfV.emplace_back(treeIndex,treeCur,mergePos); //这个是中心支撑杆，支撑杆需要 stickNode 位置下移动
                     continue;
                 }
-                if(mergeImfV.size() > 50)// indexDistances 存在容量为 1400多的数据量，严重影响速度，限定大小，但 nearestTreeIndex 需要加入到  mergeImfV
+                //if(mergeImfV.size() > 50)// indexDistances 存在容量为 1400多的数据量，严重影响速度，限定大小，但 nearestTreeIndex 需要加入到  mergeImfV
+                if(mergeImfV.size() > 100)
                     continue;
 
 

@@ -158,8 +158,13 @@ bool TreeSupportCollisionHelper::checkSegmentCollisionWithError(std::pair<OpenMe
             isSomeSegInModel = true;
             //return true;
         }
-        if( Math3DHelper::distance(original,intersect_ptQ)+error < Math3DHelper::distance(original,target) ) //发生了碰撞
-            return true;
+        if( Math3DHelper::distance(original,intersect_ptQ) < Math3DHelper::distance(original,target) ) //发生了碰撞
+        {
+            if(std::abs(intersect_ptQ[2]-target[2]) > error) //因为这个功能用于二次碰撞检测中的 trunck竖直部位的检测，所以只考虑垂直上的误差，针对模型 海贼王螺旋位置处的bug 修复
+            {
+                return true;
+            }
+        }
 
     }
     return false;

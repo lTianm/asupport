@@ -1355,13 +1355,14 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
 
     return true;
 }
-bool TreeSupportLib::getSupportPoint(std::vector<std::pair<QVector3D,int>>& lowestVertSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestLineSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestVertAroundSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestLineAroundSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestFaceSupportPointV,std::vector<std::pair<QVector3D,int>>& supportAreaSupportPointV)
+bool TreeSupportLib::getSupportPoint(std::vector<std::pair<QVector3D,int>>& lowestVertSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestLineSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestVertAroundSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestLineAroundSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestFaceImpendencySupportPointV,std::vector<std::pair<QVector3D,int>>& lowestFaceNoImpendencySupportPointV,std::vector<std::pair<QVector3D,int>>& supportAreaSupportPointV)
 {
     lowestVertSupportPointV = tipSearchHelpler.m_lowestVertSupportPointV;
     lowestLineSupportPointV = tipSearchHelpler.m_lowestLineSupportPointV;
     lowestVertAroundSupportPointV = tipSearchHelpler.m_lowestVertAroundSupportPointV;
     lowestLineAroundSupportPointV = tipSearchHelpler.m_lowestLineAroundSupportPointV;
-    lowestFaceSupportPointV = tipSearchHelpler.m_lowestFaceSupportPointV;
+    lowestFaceImpendencySupportPointV = tipSearchHelpler.m_lowestFaceImpendencySupportPointV;
+    lowestFaceNoImpendencySupportPointV = tipSearchHelpler.m_lowestFaceNoImpendencySupportPointV;
     supportAreaSupportPointV = tipSearchHelpler.m_supportAreaSupportPointV;
     return true;
 }
@@ -1391,7 +1392,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     std::vector<SupportTip> supportTipV;
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
     VertLineFaceRelation spaceRelation;
-    tipSearchHelpler.samplingTips(mesh, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,supportTipDescV,spaceRelation); //spaceRelation 与m_spaceRelatio 有着相同的数据
+    tipSearchHelpler.samplingTips(mesh,true, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,supportTipDescV,spaceRelation); //spaceRelation 与m_spaceRelatio 有着相同的数据
     std::vector<SupportTip> supportTipVFilter;
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescVFilter;
     tipSearchHelpler.addNewTips(mesh, spaceRelation,m_supportTipDescV,supportTipDescV,supportTipVFilter,supportTipDescVFilter);
@@ -1603,7 +1604,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
     //std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
     //VertLineFaceRelation spaceRelation;
-    tipSearchHelpler.samplingTips(mesh, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,m_supportTipDescV,m_spaceRelation);
+    tipSearchHelpler.samplingTips(mesh,false, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,m_supportTipDescV,m_spaceRelation);
     processManeger.finishSamplingPoint();
 
 
@@ -1956,7 +1957,7 @@ bool TreeSupportLib::executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,Ent
     tipSearchHelpler.searchSupportArea(mesh,type ,supportFaceVV,supportEdgeVV,supportVertV,supportLowestFaceVV,supportLowestFaceDesV);
     std::vector<SupportTip> supportTipV;
 
-    tipSearchHelpler.samplingTips(mesh, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,m_supportTipDescV,m_spaceRelation);
+    tipSearchHelpler.samplingTips(mesh,false, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,m_supportTipDescV,m_spaceRelation);
 
     //test
     std::vector<QVector3D> pointVec;

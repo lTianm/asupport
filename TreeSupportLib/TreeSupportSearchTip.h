@@ -31,6 +31,7 @@ class SupportTipWithRelation
 public:
     OpenMesh::Vec3d point;
     SupportTipAttr atrr;
+    SupportTipAttr atrrChild;
     //union BeyondEle{
     OpenMesh::VertexHandle lowestVertH;
     int lowestLineGroupIndex;
@@ -253,7 +254,7 @@ public:
 
     bool addNewTips(MyMesh& mesh,VertLineFaceRelation& spaceRelation,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& preSupportTipDescV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& newSupportTipDescV, std::vector<SupportTip>& supportTipVOut,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescVOut);
 
-    bool samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV, std::vector<SupportTip>& supportTipV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV,VertLineFaceRelation& spaceRelation);
+    bool samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV, std::vector<SupportTip>& supportTipV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV,VertLineFaceRelation& spaceRelation);
     bool samplingFaceTips(MyMesh& mesh, const std::vector<OpenMesh::FaceHandle>& supportArea, std::vector<SupportTip>& faceSamplingPointV);
     bool samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle face, std::vector<SupportTip>& faceSamplingPointV);
 
@@ -289,7 +290,9 @@ public:
     std::vector<std::pair<QVector3D,int>> m_lowestVertAroundSupportPointV;
     std::vector<std::pair<QVector3D,int>> m_lowestLineAroundSupportPointV;
 
-    std::vector<std::pair<QVector3D,int>> m_lowestFaceSupportPointV;
+    std::vector<std::pair<QVector3D,int>> m_lowestFaceImpendencySupportPointV;
+    std::vector<std::pair<QVector3D,int>> m_lowestFaceNoImpendencySupportPointV;
+
     std::vector<std::pair<QVector3D,int>> m_supportAreaSupportPointV;
 
     std::map<int,std::pair<bool,float>> m_tipThicknessMap;

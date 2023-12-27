@@ -58,7 +58,9 @@ enum SupportTipAttr
     LOWEST_LINE_POINT = 3,
     LOWEST_LINE_AROUND_POINT = 4,
     LOWEST_VERT_POINT = 5,
-    LOWEST_VERT_AROUND_POINT = 6
+    LOWEST_VERT_AROUND_POINT = 6,
+    LOWEST_FACE_POINT_Impendency = 7,
+    LOWEST_FACE_POINT_NoImpendency = 8
 
 };
 enum TextureIndex{
@@ -79,6 +81,7 @@ enum TextureIndex{
         OpenMesh::Vec3d point;
         OpenMesh::Vec3d normnal;
         SupportTipAttr attr;
+        SupportTipAttr attrChild; //子属性
         int tipId;
         SupportTip(OpenMesh::Vec3d pointT,OpenMesh::Vec3d normnalT,SupportTipAttr attrT)
         {
@@ -86,7 +89,12 @@ enum TextureIndex{
             normnal = normnalT;
             attr = attrT;
         }
-        SupportTip(){}
+        SupportTip()
+        {
+            attr = INIT_SUPPORT_TIP_ARR;
+            attrChild = INIT_SUPPORT_TIP_ARR;
+
+        }
     };
     class ItrCmp
     {

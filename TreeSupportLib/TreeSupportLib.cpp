@@ -2458,7 +2458,6 @@ bool TreeSupportLib::addTreeByHandle(bool isPreview, QVector3D point, int faceIn
     }
     else{
         if(tree != NULL){
-            delete tree;
             tree = NULL;
         }
         return false;

@@ -2281,6 +2281,12 @@ bool MeshCommonArg::findFaceSetBoundary(MyMesh& mesh,std::set<OpenMesh::FaceHand
     return true;
 
 }
+
+bool MeshCommonArg::getLineOneAroundBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& aroundBoundaryLineVecOut)
+{
+    return true;
+}
+
 //得到联通面片集合的轮廓线，联通区域内可能有环洞，所以有多条轮廓,边界线的方向是沿着faceArea的面片逆时针方向
 bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& faceArea,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec)
 {
@@ -2403,6 +2409,39 @@ void MeshCommonArg::offset_contours(std::vector<std::vector<QVector3D>> &contour
     });
 }
 
+bool MeshCommonArg::contoursADecreaseB(std::vector<std::vector<QVector3D>> &contoursA,std::vector<std::vector<QVector3D>> &contoursB,float offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths)
+{
+    constexpr float kScale = 1.0e6f;
+    TreeSupportLib_ClipperLib::Paths input_pathsA;
+    std::for_each(contoursA.cbegin(), contoursA.cend(), [&](const std::vector<QVector3D> &contour) {
+        TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        input_pathsA.push_back(std::move(input_path));
+    });
+    /*
+    TreeSupportLib_ClipperLib::Paths input_pathsB;
+    std::for_each(contoursB.cbegin(), contoursB.cend(), [&](const std::vector<QVector3D> &contour) {
+        TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        input_pathsB.push_back(std::move(input_path));
+    });
+    */
+    TreeSupportLib_ClipperLib::Paths input_pathsBOffset;
+    MeshCommonArg::offset_contours(contoursB, offsetDis,input_pathsBOffset);
+
+    TreeSupportLib_ClipperLib::Clipper clipper;
+    clipper.AddPaths(input_pathsA,TreeSupportLib_ClipperLib::ptSubject,true);
+    clipper.AddPaths(input_pathsBOffset,TreeSupportLib_ClipperLib::ptClip,true);
+    //TreeSupportLib_ClipperLib::Paths output_paths;
+    clipper.Execute(TreeSupportLib_ClipperLib::ctDifference, output_paths,TreeSupportLib_ClipperLib::pftNonZero);
+
+    return true;
+}
+
 //内外层轮廓线收缩距离太大时，有些情况下会造成偏置后得到很细小区域的封闭曲线，这需要进一步调查？？？？，比如小船模型测试发现
 void MeshCommonArg::offset_contours(std::vector<std::vector<QVector3D>> &contours, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths)
 {
@@ -2420,7 +2459,7 @@ void MeshCommonArg::offset_contours(std::vector<std::vector<QVector3D>> &contour
     //TreeSupportLib_ClipperLib::Paths output_paths;
     TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
     clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon);
-    clipperOffset.Execute(output_paths, -offsetDis * kScale);//负值内缩，正值外扩
+    clipperOffset.Execute(output_paths, offsetDis * kScale);//负值内缩，正值外扩
     TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
 
 }

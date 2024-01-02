@@ -102,6 +102,9 @@ typedef struct _TreeSupportConfigNew
      float _supportLowestFacesMinArea = 0.f; //一个局部最低面区域的最小面积,这个面积以下的区域可能会在其中确定局部最低点，如果没有最低点，也不是最低面，那么不会被添加支撑
 
      float _upEmbDistanceScaleInDepth = 0.4; // 薄片位置上方衔接处插入薄片深度 占 薄片厚度的比例
+
+     float lowestFaceBorderOffset = 0.001f;// 1.5f;  //边缘偏置 0.5
+
 }TreeSupportConfigNew;
 
 
@@ -249,7 +252,7 @@ struct  TreeSupportConfig
         float criticalAngle = 60.f;// 45.0f; // degree   支撑角度
         float anchorDistance = 4.f;//2.5f;   //锚点间距
         float borderAnchorDistance = 2.5f; //边界锚点间距
-        float borderOffset = 0.f;// 1.5f;  //边缘偏置 0.5
+        float borderOffset = 2.0f;// 1.5f;  //边缘偏置 0.5
         float noSupportOffset = 0.5;// 0.001f;//0.5f; //2.0f; //无支撑偏置
 
         bool  reinforceLowestPts = true; //加强最低点区域  没用上？？？？？？

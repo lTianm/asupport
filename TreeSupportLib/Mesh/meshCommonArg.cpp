@@ -2456,11 +2456,78 @@ void MeshCommonArg::offset_contours(std::vector<std::vector<QVector3D>> &contour
         input_paths.push_back(std::move(input_path));
     });
     // offset
-    //TreeSupportLib_ClipperLib::Paths output_paths;
+    TreeSupportLib_ClipperLib::Paths paths;
     TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
-    clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon);
-    clipperOffset.Execute(output_paths, offsetDis * kScale);//负值内缩，正值外扩
-    TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+    for(auto path:input_paths){
+        clipperOffset.Clear();
+        paths.clear();
+        clipperOffset.AddPath(path, TreeSupportLib_ClipperLib::JoinType::jtRound, TreeSupportLib_ClipperLib::EndType::etOpenRound);
+        clipperOffset.Execute(paths, offsetDis * kScale);
+        output_paths.insert(output_paths.end(), paths.begin(), paths.end());
+//        {
+//            std::vector<QVector3D> valid_pathsVec;
+//            for(int index=0;index<path.size();index++)
+//            {
+//                 TreeSupportLib_ClipperLib::IntPoint& p = path[index];
+//                 valid_pathsVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
+//                 OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+//                 TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
+//                 OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+//                 std::vector<QVector3D> linePointVec;
+//                 Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
+//                 std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(valid_pathsVec) );
+//            }
+
+//            QString path1 = "E:\\test_output\\singlepaths_.obj";
+//            MeshCommonArg::writePoints( valid_pathsVec, path1.toStdString());
+
+//            std::vector<QVector3D> valid_pathsVec1;
+//            for(auto& path:paths)
+//            {
+//                for(int index=0;index<path.size();index++)
+//                 {
+//                     TreeSupportLib_ClipperLib::IntPoint& p = path[index];
+//                     valid_pathsVec1.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
+//                     OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+//                     TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
+//                     OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+//                     std::vector<QVector3D> linePointVec;
+//                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
+//                     std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(valid_pathsVec1) );
+//                 }
+//            }
+//            QString path = "E:\\test_output\\inflate_paths_.obj";
+//            MeshCommonArg::writePoints( valid_pathsVec1, path.toStdString());
+//        }
+    }
+
+//    clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtRound, TreeSupportLib_ClipperLib::EndType::etOpenRound);
+//    clipperOffset.Execute(output_paths, offsetDis * kScale);//负值内缩，正值外扩
+//    TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+
+}
+
+void MeshCommonArg::offset_contours(std::vector<std::vector<QVector3D>> &contours, double offsetDis,PathLists& outputs)
+{
+    constexpr float kScale = 1.0e6f;
+    TreeSupportLib_ClipperLib::Paths input_paths;
+    std::for_each(contours.cbegin(), contours.cend(), [&](const std::vector<QVector3D> &contour) {
+        TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        input_paths.push_back(std::move(input_path));
+    });
+    // offset
+    TreeSupportLib_ClipperLib::Paths paths;
+    TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
+    for(auto &path:input_paths){
+        paths.clear();
+        clipperOffset.Clear();
+        clipperOffset.AddPath(path, TreeSupportLib_ClipperLib::JoinType::jtRound, TreeSupportLib_ClipperLib::EndType::etOpenRound);
+        clipperOffset.Execute(paths, offsetDis * kScale);
+        outputs.push_back(paths);
+    }
 
 }
 

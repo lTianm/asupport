@@ -119,6 +119,7 @@ private:
 
 public:
     using Boundary = std::list<OpenMesh::VertexHandle>;
+    using PathLists = std::vector<TreeSupportLib_ClipperLib::Paths>;
     MeshCommonArg(){
     }
     static OpenMesh::Vec3d calVertNormal(MyMesh& mesh,OpenMesh::VertexHandle vert);
@@ -168,6 +169,8 @@ public:
     static bool convertHfeBoundary2Contour(MyMesh& mesh,const std::vector<OpenMesh::HalfedgeHandle>& hfeBoundary,std::vector<QVector3D>& contour);
     static void offset_contours(std::vector<std::vector<QVector3D>> &contours, double offsetDis,std::vector<std::vector<QVector2D>> &offsetContours);
     static void offset_contours(std::vector<std::vector<QVector3D>> &contours, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths);
+    static void offset_contours(std::vector<std::vector<QVector3D>> &contours, double offsetDis,PathLists& outputs);
+
     static bool contoursADecreaseB(std::vector<std::vector<QVector3D>> &contoursA,std::vector<std::vector<QVector3D>> &contoursB,float offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths);
 
     static void classifyContours(const TreeSupportLib_ClipperLib::Paths& contoursInput,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursVec);

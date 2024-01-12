@@ -2282,10 +2282,6 @@ bool MeshCommonArg::findFaceSetBoundary(MyMesh& mesh,std::set<OpenMesh::FaceHand
 
 }
 
-bool MeshCommonArg::getLineOneAroundBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& aroundBoundaryLineVecOut)
-{
-    return true;
-}
 
 //得到联通面片集合的轮廓线，联通区域内可能有环洞，所以有多条轮廓,边界线的方向是沿着faceArea的面片逆时针方向
 bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& faceArea,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec)
@@ -2367,7 +2363,7 @@ bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh:
 
 // contour存入轮廓线的（x,y）坐标点
 
-bool MeshCommonArg::convertHfeBoundary2Contour(MyMesh& mesh,const std::vector<OpenMesh::HalfedgeHandle>& hfeBoundary,std::vector<QVector3D>& contour)
+bool MeshCommonArg::convertHfeBoundary2Contour(MyMesh& mesh,bool isClose,const std::vector<OpenMesh::HalfedgeHandle>& hfeBoundary,std::vector<QVector3D>& contour)
 {
     OpenMesh::Vec3d vp;
     OpenMesh::VertexHandle vert;
@@ -2376,6 +2372,13 @@ bool MeshCommonArg::convertHfeBoundary2Contour(MyMesh& mesh,const std::vector<Op
         vp = mesh.point(vert);
         contour.emplace_back(vp[0],vp[1],vp[2]);
     });
+    //if(!isClose)
+    {
+        vert = mesh.to_vertex_handle(hfeBoundary[hfeBoundary.size()-1]);
+        vp = mesh.point(vert);
+        contour.emplace_back(vp[0],vp[1],vp[2]);
+    }
+
     return true;
 }
 
@@ -2430,14 +2433,66 @@ bool MeshCommonArg::contoursADecreaseB(std::vector<std::vector<QVector3D>> &cont
         input_pathsB.push_back(std::move(input_path));
     });
     */
-    TreeSupportLib_ClipperLib::Paths input_pathsBOffset;
-    MeshCommonArg::offset_contours(contoursB, offsetDis,input_pathsBOffset);
+    if(contoursB.size() >0)
+    {
+        TreeSupportLib_ClipperLib::Paths input_pathsBOffset;
+        MeshCommonArg::offset_contours(contoursB, offsetDis,input_pathsBOffset);
 
-    TreeSupportLib_ClipperLib::Clipper clipper;
-    clipper.AddPaths(input_pathsA,TreeSupportLib_ClipperLib::ptSubject,true);
-    clipper.AddPaths(input_pathsBOffset,TreeSupportLib_ClipperLib::ptClip,true);
-    //TreeSupportLib_ClipperLib::Paths output_paths;
-    clipper.Execute(TreeSupportLib_ClipperLib::ctDifference, output_paths,TreeSupportLib_ClipperLib::pftNonZero);
+        TreeSupportLib_ClipperLib::Clipper clipper;
+        clipper.AddPaths(input_pathsA,TreeSupportLib_ClipperLib::ptSubject,true);
+        clipper.AddPaths(input_pathsBOffset,TreeSupportLib_ClipperLib::ptClip,true);
+        //TreeSupportLib_ClipperLib::Paths output_paths;
+        clipper.Execute(TreeSupportLib_ClipperLib::ctDifference, output_paths,TreeSupportLib_ClipperLib::pftNonZero);
+    }
+    else
+    {
+        output_paths = input_pathsA;
+    }
+
+    return true;
+}
+//input_pathsBOffset 膨胀的结果   ，output_paths 整体减去非悬垂区域的结果
+bool MeshCommonArg::contoursADecreaseOpenB(std::vector<std::vector<QVector3D>> &contoursA,std::vector<std::vector<QVector3D>> &contoursB,float offsetDis,TreeSupportLib_ClipperLib::Paths& clip_pathsBOffset,TreeSupportLib_ClipperLib::Paths& output_paths)
+{
+    constexpr float kScale = 1.0e6f;
+    TreeSupportLib_ClipperLib::Paths input_pathsA;
+    std::for_each(contoursA.cbegin(), contoursA.cend(), [&](const std::vector<QVector3D> &contour) {
+        TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        input_pathsA.push_back(std::move(input_path));
+    });
+    /*
+    TreeSupportLib_ClipperLib::Paths input_pathsB;
+    std::for_each(contoursB.cbegin(), contoursB.cend(), [&](const std::vector<QVector3D> &contour) {
+        TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        input_pathsB.push_back(std::move(input_path));
+    });
+    */
+    if(contoursB.size() >0)
+    {
+        /*
+        TreeSupportLib_ClipperLib::Paths input_pathsBOffset;
+        MeshCommonArg::offset_openContours4(contoursB, offsetDis,input_pathsBOffset);
+        clip_pathsBOffset = input_pathsBOffset;
+        TreeSupportLib_ClipperLib::Clipper clipper;
+        TreeSupportLib_ClipperLib::Paths supportOffsetpathsOffsetTemp;
+        clipper.AddPaths(input_pathsA,TreeSupportLib_ClipperLib::ptSubject,true);
+        clipper.AddPaths(input_pathsBOffset,TreeSupportLib_ClipperLib::ptClip,true);
+        //TreeSupportLib_ClipperLib::Paths output_paths;
+        clipper.Execute(TreeSupportLib_ClipperLib::ctIntersection, supportOffsetpathsOffsetTemp,TreeSupportLib_ClipperLib::pftNonZero);
+        // clipper.Execute(TreeSupportLib_ClipperLib::ctDifference, output_paths,TreeSupportLib_ClipperLib::pftNonZero);
+        //TreeSupportLib_ClipperLib::Paths supportOffsetpathsOffset;
+        */
+    }
+    else
+    {
+        output_paths = input_pathsA;
+    }
 
     return true;
 }
@@ -2463,6 +2518,419 @@ void MeshCommonArg::offset_contours(std::vector<std::vector<QVector3D>> &contour
     TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
 
 }
+void MeshCommonArg::offset_openContours(std::vector<std::vector<QVector3D>> &contours, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths)
+{
+    constexpr float kScale = 1.0e6f;
+    // contours -> input_paths
+    TreeSupportLib_ClipperLib::Paths input_paths;
+    std::for_each(contours.cbegin(), contours.cend(), [&](const std::vector<QVector3D> &contour) {
+        TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        input_paths.push_back(std::move(input_path));
+    });
+    TreeSupportLib_ClipperLib::Paths offset_paths;
+    for(int i=0;i<input_paths.size();i++)
+    {
+        TreeSupportLib_ClipperLib::Path& path = input_paths[i];
+        TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
+        Paths solution;
+        int myStartIndex;
+        int myEndIndex;
+        clipperOffset.AddPath(path, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etOpenRound);
+        clipperOffset.MyExecute(solution, offsetDis * kScale,myStartIndex,myEndIndex);//负值内缩，正值外扩
+        TreeSupportLib_ClipperLib::SimplifyPolygons(solution, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+        if(solution.size()==0)
+        {
+             //clipperOffset.AddPath(path, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon);
+             //clipperOffset.Execute(solution, offsetDis * kScale);//负值内缩，正值外扩
+        }
+        if(solution.size()==0)
+        {
+             continue;
+        }
+        Path res = solution[0];
+
+        QVector3D dirStart = contours[i][1]-contours[i][0];
+        dirStart[2] =0;
+        dirStart.normalize();
+        QVector3D dirEnd = contours[i][contours[i].size()-1]-contours[i][contours[i].size()-2];
+        dirEnd[2] =0;
+        dirEnd.normalize();
+        float value1 = std::numeric_limits<float>::max();
+        float value2 = -std::numeric_limits<float>::max();
+        int startIndex = -1;
+        int endIndex = -1;
+        for(int t=0;t<res.size();t++)
+        {
+             QVector3D p(res[t].X/kScale,res[t].Y/kScale,0);
+             QVector3D dirTemp1 = p - contours[i][0];
+             dirTemp1[2] =0;
+             dirTemp1.normalize();
+             QVector3D dirTemp2 = p - contours[i][contours[i].size()-1];
+             dirTemp2[2] =0;
+             dirTemp2.normalize();
+             float value1Temp = Math3DHelper::dotProduct(dirTemp1,dirStart);
+             float value2Temp = Math3DHelper::dotProduct(dirTemp2,dirEnd);
+             if(value1Temp < value1)
+             {
+                  startIndex = t;
+                  value1 = value1Temp;
+             }
+             if(value2Temp > value2)
+             {
+                  endIndex = t;
+                  value2 = value2Temp;
+             }
+
+
+        }
+
+
+
+
+
+
+        if(res.size() != path.size()*2)
+        {
+             res = res;
+        }
+        int midIndex = res.size()/2;
+        Path halfRes ;
+        int step = 4;
+        if(startIndex < endIndex)
+        {
+             for(int k=(startIndex);k<=(endIndex);k++)
+             //for(int k=(0);k<=(midIndex+1);k++)
+             {
+                 halfRes.push_back(res[k]);
+             }
+        }
+        else
+        {
+             for(int k=(endIndex );k<=(startIndex);k++)
+             //for(int k=(0);k<=(midIndex+1);k++)
+             {
+                 //halfRes.push_back(res[k]);
+             }
+
+             for(int k=(startIndex );k<=(res.size()-1);k++)
+             //for(int k=(0);k<=(midIndex+1);k++)
+             {
+                 halfRes.push_back(res[k]);
+             }
+             for(int k=(0 );k<=(endIndex);k++)
+             //for(int k=(0);k<=(midIndex+1);k++)
+             {
+                 halfRes.push_back(res[k]);
+             }
+        }
+
+
+        for(int k=(endIndex);k<=(res.size()-1);k++)
+        {
+            // halfRes.push_back(res[k]);
+        }
+        for(int k=(0);k<=(startIndex);k++)
+        {
+           //  halfRes.push_back(res[k]);
+        }
+
+
+        //halfRes.push_back(res[0]);
+        for(int k=res.size()-2;k>(midIndex-2);k--)
+        {
+            // halfRes.push_back(res[k]);
+        }
+
+
+        for(int j=path.size()-1;j>=0;j--)
+        {
+             //halfRes.push_back(path[j]);
+        }
+        for(int j=0;j<path.size();j++)
+        {
+            // halfRes.push_back(path[j]);
+        }
+        offset_paths.push_back(halfRes);
+
+        //offset_paths.push_back(res);
+
+        //offset_paths = solution;
+    }
+
+    output_paths = offset_paths;
+    /*
+    // offset
+    //TreeSupportLib_ClipperLib::Paths output_paths;
+    TreeSupportLib_ClipperLib::Clipper clipper;
+    clipper.AddPaths(offset_paths, TreeSupportLib_ClipperLib::ptSubject, true);
+    clipper.Execute(TreeSupportLib_ClipperLib::ctUnion, output_paths,TreeSupportLib_ClipperLib::pftNonZero);
+    TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+      */
+
+}
+
+void MeshCommonArg::offset_openContours2(std::vector<std::vector<QVector3D>> &contours, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths)
+{
+    constexpr float kScale = 1.0e6f;
+    // contours -> input_paths
+    TreeSupportLib_ClipperLib::Paths input_paths;
+    std::for_each(contours.cbegin(), contours.cend(), [&](const std::vector<QVector3D> &contour) {
+        TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        input_paths.push_back(std::move(input_path));
+    });
+
+    for(int i=0;i<input_paths.size();i++)
+    {
+
+        TreeSupportLib_ClipperLib::Path& input_path = input_paths[i];
+        int input_pathSize = input_path.size();
+        for(int j=input_pathSize-1;j>=0;j--)
+        {
+             input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(input_path[j].X+1), static_cast<TreeSupportLib_ClipperLib::cInt>(input_path[j].Y+1)));
+
+        }
+    }
+    TreeSupportLib_ClipperLib::Paths offset_paths;
+    for(int i=0;i<input_paths.size();i++)
+    {
+
+        TreeSupportLib_ClipperLib::Path& path = input_paths[i];
+        TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
+        Paths solution;
+        int myStartIndex;
+        int myEndIndex;
+        clipperOffset.AddPath(path, TreeSupportLib_ClipperLib::JoinType::jtRound, TreeSupportLib_ClipperLib::EndType::etClosedPolygon);
+        //clipperOffset.MyExecute(solution, offsetDis * kScale,myStartIndex,myEndIndex);//负值内缩，正值外扩
+        clipperOffset.MyExecute2(solution, offsetDis * kScale,myStartIndex,myEndIndex);//负值内缩，正值外扩
+        //TreeSupportLib_ClipperLib::SimplifyPolygons(solution, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+        if(solution.size()==0)
+        {
+            //clipperOffset.AddPath(path, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon);
+            //clipperOffset.Execute(solution, offsetDis * kScale);//负值内缩，正值外扩
+        }
+        if(solution.size()==0)
+        {
+             continue;
+        }
+        Path res = solution[0];
+        QVector3D dirStart = contours[i][1]-contours[i][0];
+        dirStart[2] =0;
+        dirStart.normalize();
+        QVector3D dirEnd = contours[i][contours[i].size()-1]-contours[i][contours[i].size()-2];
+        dirEnd[2] =0;
+        dirEnd.normalize();
+        float value1 = std::numeric_limits<float>::max();
+        float value2 = -std::numeric_limits<float>::max();
+        int startIndex = -1;
+        int endIndex = -1;
+        for(int t=0;t<res.size();t++)
+        {
+             QVector3D p(res[t].X/kScale,res[t].Y/kScale,0);
+             QVector3D dirTemp1 = p - contours[i][0];
+             dirTemp1[2] =0;
+             dirTemp1.normalize();
+             QVector3D dirTemp2 = p - contours[i][contours[i].size()-1];
+             dirTemp2[2] =0;
+             dirTemp2.normalize();
+             float value1Temp = Math3DHelper::dotProduct(dirTemp1,dirStart);
+             float value2Temp = Math3DHelper::dotProduct(dirTemp2,dirEnd);
+             if(value1Temp < value1)
+             {
+                  startIndex = t;
+                  value1 = value1Temp;
+             }
+             if(value2Temp > value2)
+             {
+                  endIndex = t;
+                  value2 = value2Temp;
+             }
+
+
+        }
+
+
+        if(res.size() != path.size()*2)
+        {
+             res = res;
+        }
+        int midIndex = res.size()/2;
+        Path halfRes ;
+        int step = 4;
+        int sizeIndex = res.size();
+        if(myEndIndex == sizeIndex)
+        {
+             TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
+             solution.clear();
+             clipperOffset.AddPath(path, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etOpenRound);
+             //clipperOffset.MyExecute(solution, offsetDis * kScale,myStartIndex,myEndIndex);//负值内缩，正值外扩
+             //clipperOffset.MyExecute2(solution, offsetDis * kScale,myStartIndex,myEndIndex);//负值内缩，正值外扩
+             clipperOffset.Execute(solution, offsetDis * kScale);//负值内缩，正值外扩
+             //会影响path中的元素个数
+             TreeSupportLib_ClipperLib::SimplifyPolygons(solution, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+
+        }
+        for(int k=(startIndex);k<=(endIndex);k++)
+        //for(int k=(0);k<=(midIndex+1);k++)
+        {
+             halfRes.push_back(res[k]);
+        }
+        //halfRes.push_back(res[0]);
+        for(int k=res.size()-2;k>(midIndex-2);k--)
+        {
+            // halfRes.push_back(res[k]);
+        }
+
+
+        for(int j=path.size()-1;j>=0;j--)
+        {
+            //halfRes.push_back(path[j]);
+        }
+        for(int j=0;j<path.size();j++)
+        {
+            // halfRes.push_back(path[j]);
+        }
+        offset_paths.push_back(halfRes);
+
+        //offset_paths.push_back(res);
+
+        //offset_paths = solution;
+    }
+
+    output_paths = offset_paths;
+    /*
+    // offset
+    //TreeSupportLib_ClipperLib::Paths output_paths;
+    TreeSupportLib_ClipperLib::Clipper clipper;
+    clipper.AddPaths(offset_paths, TreeSupportLib_ClipperLib::ptSubject, true);
+    clipper.Execute(TreeSupportLib_ClipperLib::ctUnion, output_paths,TreeSupportLib_ClipperLib::pftNonZero);
+    TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+      */
+
+}
+
+void MeshCommonArg::offset_openContours3(std::vector<std::vector<QVector3D>> &contours, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths)
+{
+    constexpr float kScale = 1.0e6f;
+    // contours -> input_paths
+    TreeSupportLib_ClipperLib::Paths input_paths;
+    std::for_each(contours.cbegin(), contours.cend(), [&](const std::vector<QVector3D> &contour) {
+        TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        input_paths.push_back(std::move(input_path));
+    });
+    TreeSupportLib_ClipperLib::Paths offset_paths;
+    for(int i=0;i<input_paths.size();i++)
+    {
+        TreeSupportLib_ClipperLib::Path& path = input_paths[i];
+        TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
+        Paths solution;
+        int myStartIndex;
+        int myEndIndex;
+        clipperOffset.AddPath(path, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etOpenRound);
+        clipperOffset.MyExecute(solution, offsetDis * kScale,myStartIndex,myEndIndex);//负值内缩，正值外扩
+        TreeSupportLib_ClipperLib::SimplifyPolygons(solution, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+
+
+
+        if(solution.size()==0)
+        {
+            //clipperOffset.AddPath(path, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon);
+            //clipperOffset.Execute(solution, offsetDis * kScale);//负值内缩，正值外扩
+        }
+        if(solution.size()==0)
+        {
+             continue;
+        }
+        Path res = solution[0];
+
+        QVector3D startP = contours[i][0];
+        startP[2] = 0;
+        QVector3D endP = contours[i][contours[i].size()-1];
+        endP[2] = 0;
+        QVector3D dirContour = endP - startP;
+        dirContour.normalize();
+        QVector3D offsetStartP = startP -offsetDis*dirContour;
+        QVector3D offsetEndP = endP + offsetDis*dirContour;
+        QVector3D upDir(0,0,1);
+        QVector3D offsetDir = Math3DHelper::crossProduct(dirContour,upDir);
+        offsetDir.normalize();
+        offsetDir = -offsetDir; //求交集时倒向面片那侧 ，line 的左侧
+
+        QVector3D offsetStartP2 = offsetStartP + offsetDir*2*offsetDis;
+        QVector3D offsetEndP2 = offsetEndP + offsetDir*2*offsetDis;
+        TreeSupportLib_ClipperLib::Path pathNew = path;
+        pathNew.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(offsetEndP[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(offsetEndP[1] * kScale)));
+        pathNew.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(offsetEndP2[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(offsetEndP2[1] * kScale)));
+        pathNew.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(offsetStartP2[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(offsetStartP2[1] * kScale)));
+        pathNew.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(offsetStartP[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(offsetStartP[1] * kScale)));
+
+        TreeSupportLib_ClipperLib::Clipper clipper;
+        clipper.AddPath(res, TreeSupportLib_ClipperLib::ptSubject, true);
+        clipper.AddPath(pathNew, TreeSupportLib_ClipperLib::ptClip, true);
+
+        clipper.Execute(TreeSupportLib_ClipperLib::ctIntersection, output_paths,TreeSupportLib_ClipperLib::pftNonZero);
+        TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+        if(output_paths.size()>0)
+            offset_paths.push_back(output_paths[0]);
+        else
+        {
+            std::cout<< "offset_openContours3 output_paths.size()==0" <<std::endl;
+        }
+
+    }
+
+    //output_paths = offset_paths;
+
+    // offset
+    //TreeSupportLib_ClipperLib::Paths output_paths;
+    TreeSupportLib_ClipperLib::Clipper clipper;
+    clipper.AddPaths(offset_paths, TreeSupportLib_ClipperLib::ptSubject, true);
+    clipper.Execute(TreeSupportLib_ClipperLib::ctUnion, output_paths,TreeSupportLib_ClipperLib::pftNonZero);
+    TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+
+
+}
+
+void MeshCommonArg::offset_openContours4(std::vector<std::vector<QVector3D>> &contours, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths)
+{
+    constexpr float kScale = 1.0e6f;
+    // contours -> input_paths
+    TreeSupportLib_ClipperLib::Paths input_paths;
+    std::for_each(contours.cbegin(), contours.cend(), [&](const std::vector<QVector3D> &contour) {
+        TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        input_paths.push_back(std::move(input_path));
+    });
+    TreeSupportLib_ClipperLib::Paths offset_paths;
+    TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
+    Paths solution;
+
+   // clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etOpenRound);
+    clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon); //etOpenRound在需要做大量循环时会发现严重效率低下。
+    clipperOffset.Execute(solution, offsetDis * kScale);//负值内缩，正值外扩
+    TreeSupportLib_ClipperLib::SimplifyPolygons(solution, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+    output_paths = solution;
+    /*
+    // offset
+    //TreeSupportLib_ClipperLib::Paths output_paths;
+    TreeSupportLib_ClipperLib::Clipper clipper;
+    clipper.AddPaths(offset_paths, TreeSupportLib_ClipperLib::ptSubject, true);
+    clipper.Execute(TreeSupportLib_ClipperLib::ctUnion, output_paths,TreeSupportLib_ClipperLib::pftNonZero);
+    TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+      */
+
+}
+
 
 void MeshCommonArg::exchangeContourFromQvec2PolygonPoint(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<PointInPolygon::Point>>& contoursOutput )
 {

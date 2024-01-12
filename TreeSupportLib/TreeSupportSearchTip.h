@@ -227,6 +227,49 @@ private:
 
 };
 
+class NoDepencyEdgeHashCal
+{
+public:
+    size_t operator()(const std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>& v) const
+    {
+        return 1;
+    }
+};
+class NoDepencyEdgeComparator
+{
+public:
+
+    bool operator()(const std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>& ele1,const std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>& ele2) const
+    {
+        /*
+        if(ele1.first.X < ele2.first.X)
+            return false;
+        else if(ele1.first.X > ele2.first.X)
+            return false;
+        else if(ele1.first.Y < ele2.first.Y)
+            return false;
+        else if(ele1.first.Y > ele2.first.Y)
+            return false;
+        else if(ele1.second.X < ele2.second.X)
+            return false;
+        else if(ele1.second.X > ele2.second.X)
+            return false;
+        else if(ele1.second.Y < ele2.second.Y)
+            return false;
+        else if(ele1.second.Y > ele2.second.Y)
+            return false;
+        return true;
+*/
+        if(std::abs(ele1.first.X-ele2.first.X )<10 &&
+            std::abs(ele1.first.Y-ele2.first.Y )<10 &&
+            std::abs(ele1.second.X-ele2.second.X )<10 &&
+            std::abs(ele1.second.Y-ele2.second.Y )<10
+            )
+            return true;
+        return false;
+    }
+};
+
 ///////////////////////////////////////采样 end
 
 
@@ -261,6 +304,8 @@ public:
     bool samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexHandle centerVert,std::set<OpenMesh::FaceHandle>& faceInBallVec,std::vector<SupportTip>& vertAroundTip);
     bool samplingSupportFaceAreasTips(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV);
     bool samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV);
+    bool samplingSupportFaceAreasTipsFast_old3(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV);
+
     bool samplingSupportFaceAreasTipsFast_old(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV);
     bool samplingSupportFaceAreasTipsFast_old2(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV);
 
@@ -279,6 +324,8 @@ public:
 private:
     bool isLowestFaceAreaImpendency(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec);
     bool getLowestFaceAreaNoImpendencyPartBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyCloseLineResVecOut);
+    bool getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec, std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyboundaryResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& oppositeNoImdepencyCloseLineResVecOut);
+    bool contoursADecreaseOpenB(std::vector<std::vector<QVector3D>> &contoursA,std::vector<std::vector<QVector3D>> &contoursB,const std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator>& nodepencyEdgeSet,float offsetDis,TreeSupportLib_ClipperLib::Paths& clip_pathsBOffset,TreeSupportLib_ClipperLib::Paths& output_paths);
 
 public:
     std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle> > m_supportFaceSMap;
@@ -297,6 +344,9 @@ public:
     std::vector<std::pair<QVector3D,int>> m_supportAreaSupportPointV;
 
     std::map<int,std::pair<bool,float>> m_tipThicknessMap;
+    //一个悬垂面区域的迭代器 映射到 这个区域外边缘的非悬垂边的集合
+   // std::map<std::set<std::vector<OpenMesh::FaceHandle>>::const_iterator,std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator>> m_supportAreaToNoDepencyBoundaryMap;
+     std::map<int,std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator>> m_supportAreaToNoDepencyBoundaryMap;
 
 };
 

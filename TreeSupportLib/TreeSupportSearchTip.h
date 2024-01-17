@@ -276,8 +276,8 @@ public:
 
     bool calTipThickness(MyMesh& mesh,std::vector<SupportTip>& supportTipV);
 
-    void searchNoSupportEdges(MyMesh& mesh, GeomTrianglesType type, std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVV, std::vector<vector<QVector3D>> &edgeLines, std::vector<QVector3D> &pointVec);
-    void searchNoSupportEdges(MyMesh& mesh, GeomTrianglesType type, std::vector<OpenMesh::FaceHandle> supportFaces, std::vector<vector<QVector3D>> &edgeLines, std::vector<QVector3D> &pointVec, int t);
+    void searchNoSupportEdges(MyMesh& mesh, GeomTrianglesType type, std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVV, std::vector<vector<QVector3D>> &edgeLines);
+    void searchNoSupportEdges(MyMesh& mesh, GeomTrianglesType type, std::vector<OpenMesh::FaceHandle> supportFaces, std::vector<vector<QVector3D>> &edgeLines, int t);
 private:
     bool isLowestFaceAreaImpendency(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec);
     bool getLowestFaceAreaNoImpendencyPartBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyCloseLineResVecOut);

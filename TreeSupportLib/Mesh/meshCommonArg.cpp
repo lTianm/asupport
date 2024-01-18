@@ -2459,11 +2459,11 @@ void MeshCommonArg::offset_contours(std::vector<std::vector<QVector3D>> &contour
     TreeSupportLib_ClipperLib::Paths paths;
     TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
     for(auto path:input_paths){
-        clipperOffset.Clear();
-        paths.clear();
-        clipperOffset.AddPath(path, TreeSupportLib_ClipperLib::JoinType::jtRound, TreeSupportLib_ClipperLib::EndType::etOpenRound);
-        clipperOffset.Execute(paths, offsetDis * kScale);
-        output_paths.insert(output_paths.end(), paths.begin(), paths.end());
+//        clipperOffset.Clear();
+//        paths.clear();
+//        clipperOffset.AddPath(path, TreeSupportLib_ClipperLib::JoinType::jtRound, TreeSupportLib_ClipperLib::EndType::etOpenRound);
+//        clipperOffset.Execute(paths, offsetDis * kScale);
+//        output_paths.insert(output_paths.end(), paths.begin(), paths.end());
 //        {
 //            std::vector<QVector3D> valid_pathsVec;
 //            for(int index=0;index<path.size();index++)
@@ -2501,9 +2501,9 @@ void MeshCommonArg::offset_contours(std::vector<std::vector<QVector3D>> &contour
 //        }
     }
 
-//    clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtRound, TreeSupportLib_ClipperLib::EndType::etOpenRound);
-//    clipperOffset.Execute(output_paths, offsetDis * kScale);//负值内缩，正值外扩
-//    TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+    clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtRound, TreeSupportLib_ClipperLib::EndType::etOpenRound);
+    clipperOffset.Execute(output_paths, offsetDis * kScale);//负值内缩，正值外扩
+    TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
 
 }
 
@@ -2524,7 +2524,7 @@ void MeshCommonArg::offset_contours(std::vector<std::vector<QVector3D>> &contour
     for(auto &path:input_paths){
         paths.clear();
         clipperOffset.Clear();
-        clipperOffset.AddPath(path, TreeSupportLib_ClipperLib::JoinType::jtRound, TreeSupportLib_ClipperLib::EndType::etOpenRound);
+        clipperOffset.AddPath(path, TreeSupportLib_ClipperLib::JoinType::jtRound, TreeSupportLib_ClipperLib::EndType::etOpenButt);
         clipperOffset.Execute(paths, offsetDis * kScale);
         outputs.push_back(paths);
     }

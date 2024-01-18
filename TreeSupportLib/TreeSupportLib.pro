@@ -171,7 +171,7 @@ HEADERS += \
 INCLUDEPATH += Utils/Bvh
 
 #关闭并发可以使得每次采集获取的支撑点都相同，方便调试
-#QMAKE_CXXFLAGS+=/openmp
+QMAKE_CXXFLAGS+=/openmp
 
 macx {
 

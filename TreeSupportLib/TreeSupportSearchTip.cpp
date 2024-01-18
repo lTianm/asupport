@@ -87,6 +87,7 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
 
     return true;
 }
+
 bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType type,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV)
 {
 
@@ -282,6 +283,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
 
     return true;
 }
+
 bool TreeSupportSearchTip::findSupportFacesArea(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -318,7 +320,7 @@ void TreeSupportSearchTip::searchNoSupportEdges(MyMesh& mesh,
 //    for(auto face: m_upFaceSMap[type]){
 //        candidateFaceIndex.insert(mesh.texture_index(face));
 //    }
-//    std::set<OpenMesh::FaceHandle> supportFaces;
+    std::set<OpenMesh::FaceHandle> supportFaces;
     std::map<OpenMesh::HalfedgeHandle, int> edges;// <悬垂面边缘半边, 遍历标志>
     std::map<int, OpenMesh::HalfedgeHandle> fromheMap; // <from_vertex_idx, halfedge>
     std::map<int, OpenMesh::HalfedgeHandle> toheMap;// <to_vertex_idx, halfedge>
@@ -341,7 +343,7 @@ void TreeSupportSearchTip::searchNoSupportEdges(MyMesh& mesh,
                     auto op_norm = mesh.calc_face_normal(op_face);
                     if(Math3DHelper::dotProduct(face_vec, op_norm)>0){
                         edges[*heIters] = 0;
-                        //                    supportFaces.insert(op_face);
+//                        supportFaces.insert(op_face);
                         int from_idx = from_vert.idx();
                         int to_idx = to_vert.idx();
                         fromheMap[from_idx] = *heIters;
@@ -418,7 +420,7 @@ void TreeSupportSearchTip::searchNoSupportEdges(MyMesh& mesh,
                     auto op_norm = mesh.calc_face_normal(op_face);
                     if(!isLowestVert && Math3DHelper::dotProduct(face_vec, op_norm)>0){
                         edges[*heIters] = 0;
-                        supportFaces.insert(op_face);
+//                        supportFaces.insert(op_face);
                     }
                 }
             }
@@ -466,7 +468,7 @@ void TreeSupportSearchTip::searchNoSupportEdges(MyMesh& mesh,
     }
 
 
-    MeshCommonArg::writeOutFaceSet(mesh,supportFaces,"E:\\test_output\\supportFaces.stl");
+//    MeshCommonArg::writeOutFaceSet(mesh,supportFaces,"E:\\test_output\\supportFaces.stl");
 }
 
 
@@ -1496,6 +1498,7 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::set<OpenMesh::F
     //allHfEdgeVec.clear();
     return true;
 }
+
 bool TreeSupportSearchTip::isLowestFaceAreaImpendency(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec)
 {
     for(auto& line: boundaryLineResVec)
@@ -1581,7 +1584,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
             //在 xy 平面上进行偏置
             //supportAreaBoundaryOffsetDis + TreeSupportConfigHelper::treeSupportConfig._areaRoudDensity 这是面片采样的偏置
             TreeSupportLib_ClipperLib::Paths offsetPaths;
-            MeshCommonArg::offset_contours(contourVec, (supportAreaBoundaryOffsetDis),offsetPaths);
+            MeshCommonArg::offset_contours(contourVec, -(supportAreaBoundaryOffsetDis),offsetPaths);
             std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVec;
             MeshCommonArg::classifyContours(offsetPaths,classifyContoursPolygonVec);
 
@@ -1924,7 +1927,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
 {
 
     std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> supportFaceTipV;
-    samplingSupportFaceAreasTipsFast(mesh, supportFaceVV,supportFaceTipV);
+    samplingSupportFaceAreasTipsFast_new(mesh, supportFaceVV,supportFaceTipV);
 
     std::vector<QVector3D> supportTipsVec;
     for(auto& supportFaceTipTemp:supportFaceTipV)  //这种简单叠加的距离比较方式会导致不在同一个区域，本无关联的支撑点，单纯因为距离靠得近导致被过滤，需要考虑解决这种问题。
@@ -1935,7 +1938,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
         }
     }
     MeshCommonArg::writePoints( supportTipsVec,"E:\\test_output\\supportAreaTips.obj");
-
+    std::cout<<"supportFaceTip NUMS:"<< supportTipsVec.size();
 
     std::vector<std::pair<OpenMesh::VertexHandle,std::vector<SupportTip>> > vertAroundTipVec;
     std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMap;
@@ -2777,7 +2780,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast_old(MyMesh& mesh, st
     return true;
 }
 
-bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV)
+bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast_new(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV)
 {
 
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -2801,20 +2804,11 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
         std::vector<SupportTip> faceSamplingPointV;
         const std::vector<OpenMesh::FaceHandle>& supportArea = *supportFaceVVItr;
         samplingFaceTips(mesh, supportArea, faceSamplingPointV);
-//        end_timer("samplingFaceTips");
-//        std::vector<QVector3D> supportTipVTipVec;
-//        for(auto& supportTip:faceSamplingPointV)
-//        {
-//            supportTipVTipVec.emplace_back(supportTip.point[0],supportTip.point[1],supportTip.point[2]);
-//        }
-//        QString pathTemp = "E:\\test_output\\faceSampling_";
-//        pathTemp +=QString::number(t) + ".obj";
-//        MeshCommonArg::writePoints( supportTipVTipVec,pathTemp.toStdString());
 
          // 偏置，边缘加强采样功能暂时关闭。
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> boundaryLineResVec;
         MeshCommonArg::getFaceAreaBoundary(mesh,supportArea,boundaryLineResVec);//supportArea 可能有洞，所以会有多条轮廓线
-        end_timer("getFaceAreaBoundary");
+//        end_timer("getFaceAreaBoundary");
         std::vector<std::vector<QVector3D>> contourVec; //一个悬垂联通区域的边缘线坐标线
         for(auto& line:boundaryLineResVec)
         {
@@ -2825,7 +2819,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
 
         std::vector<vector<QVector3D>> edgeLines;
         searchNoSupportEdges(mesh, MAIN_MESH, supportArea, edgeLines, t);
-        end_timer("searchNoSupportEdges");
+//        end_timer("searchNoSupportEdges");
         int cntTemp = 0;
         cntTemp++;
         // 悬垂面边缘线和投影
@@ -2890,144 +2884,38 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
             });
             input_paths.push_back(std::move(input_path));
         });
-        end_timer("offset_contours");
+//        end_timer("offset_contours");
         TreeSupportLib_ClipperLib::Clipper clipper;
         TreeSupportLib_ClipperLib::Paths clipped_paths, vaild_paths, output_paths;
-//        clipper.AddPaths(input_paths, TreeSupportLib_ClipperLib::ptSubject, true);
-//        clipper.AddPaths(offsetPaths, TreeSupportLib_ClipperLib::ptClip, true);
-//        clipper.Execute(TreeSupportLib_ClipperLib::ctIntersection, output_paths, TreeSupportLib_ClipperLib::pftNonZero);
-//        std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVec;
-//        MeshCommonArg::classifyContours(output_paths,classifyContoursPolygonVec);
-
-
-//        int offsetcnt = 0;
         for (int i=0; i<outputs.size();i++) {
-//            auto edgeLine = edgeLines[i];
-//            auto offsetPath = outputs[i];
-//            auto checkPt = edgeLine[0];
             auto checkPt = TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(edgeLines[i][0].x() * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(edgeLines[i][0].y() * kScale));
-//            offsetcnt++;
             clipper.Clear();
             clipped_paths.clear();
             clipper.AddPaths(input_paths, TreeSupportLib_ClipperLib::ptSubject, true);
             clipper.AddPaths(outputs[i], TreeSupportLib_ClipperLib::ptClip, true);
             clipper.Execute(TreeSupportLib_ClipperLib::ctIntersection, clipped_paths, TreeSupportLib_ClipperLib::pftNonZero);
-
-            {
-//                std::vector<QVector3D> valid_pathsVec;
-//                for(auto& path:clipped_paths)
-//                {
-//                    for(int index=0;index<path.size();index++)
-//                    {
-//                        TreeSupportLib_ClipperLib::IntPoint& p = path[index];
-//                        valid_pathsVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-//                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
-//                        TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-//                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
-//                        std::vector<QVector3D> linePointVec;
-//                        Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
-//                        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(valid_pathsVec) );
-//                    }
-//                }
-//                QString path1 = "E:\\test_output\\clipped_paths_";
-//                path1 +=QString::number(t) +"_"+ QString::number(offsetcnt);
-//                path1 += ".obj";
-//                MeshCommonArg::writePoints( valid_pathsVec, path1.toStdString());
-            }
-
-            {
-//                std::vector<QVector3D> offsetpathsVec;
-//                for(auto& path:offsetPath){
-//                    for(int index=0;index<path.size();index++)
-//                    {
-//                        TreeSupportLib_ClipperLib::IntPoint& p = path[index];
-//                        offsetpathsVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-//                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
-//                        TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%offsetPath.size()];
-//                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
-//                        std::vector<QVector3D> linePointVec;
-//                        Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
-//                        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(offsetpathsVec) );
-//                        if(t==87){
-//                            QString path1 = "E:\\test_output\\offsetpath_";
-//                            path1 +=QString::number(t) +"_"+QString::number(offsetcnt)+ "_"+ QString::number(index);
-//                            path1 += ".obj";
-////                            MeshCommonArg::writePoints( linePointVec, path1.toStdString());
-//                        }
-//                    }
-//                }
-
-//                QString path1 = "E:\\test_output\\offsetpath_";
-//                path1 +=QString::number(t) +"_"+QString::number(offsetcnt)+ "_"+ QString::number(i);
-//                path1 += ".obj";
-//                MeshCommonArg::writePoints( offsetpathsVec, path1.toStdString());
-            }
-
             if(clipped_paths.size()>1){
                 int res = 0;
                 for (auto path : clipped_paths) {
                     res = TreeSupportLib_ClipperLib::PointInPolygon(checkPt, path);
                     if(res != 0){
                         vaild_paths.push_back(path);
-
-                        {
-//                            std::vector<QVector3D> valid_pathsVec;
-//                            for(int index=0;index<path.size();index++)
-//                            {
-//                                TreeSupportLib_ClipperLib::IntPoint& p = path[index];
-//                                valid_pathsVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-//                                OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
-//                                TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-//                                OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
-//                                std::vector<QVector3D> linePointVec;
-//                                Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
-//                                std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(valid_pathsVec) );
-//                            }
-
-//                            QString path1 = "E:\\test_output\\valid_paths_";
-//                            path1 +=QString::number(t) +"_"+ QString::number(offsetcnt);
-//                            path1 += ".obj";
-//                            MeshCommonArg::writePoints( valid_pathsVec, path1.toStdString());
-                        }
-
                         break;
                     }
                 }
             }else if(clipped_paths.size() == 1){
                 vaild_paths.push_back(clipped_paths[0]);
-
-                {
-//                    std::vector<QVector3D> valid_pathsVec;
-//                    auto path = clipped_paths[0];
-//                    for(int index=0;index<path.size();index++)
-//                    {
-//                        TreeSupportLib_ClipperLib::IntPoint& p = path[index];
-//                        valid_pathsVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-//                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
-//                        TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-//                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
-//                        std::vector<QVector3D> linePointVec;
-//                        Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
-//                        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(valid_pathsVec) );
-//                    }
-
-//                    QString path1 = "E:\\test_output\\valid_paths_";
-//                    path1 +=QString::number(t) +"_"+ QString::number(offsetcnt);
-//                    path1 += ".obj";
-//                    MeshCommonArg::writePoints( valid_pathsVec, path1.toStdString());
-                }
             }
 
         }
-
-        end_timer("valid paths");
+//        end_timer("valid paths");
         clipper.Clear();
         clipper.AddPaths(input_paths, TreeSupportLib_ClipperLib::ptSubject, true);
         clipper.AddPaths(vaild_paths, TreeSupportLib_ClipperLib::ptClip, true);
         clipper.Execute(TreeSupportLib_ClipperLib::ctDifference, output_paths, TreeSupportLib_ClipperLib::pftNonZero);
         std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVec;
         MeshCommonArg::classifyContours(output_paths,classifyContoursPolygonVec);
-        end_timer("clipper path");
+//        end_timer("clipper path");
 
         // 被裁剪区域和裁剪区域
         {
@@ -3070,7 +2958,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
 //            MeshCommonArg::writePoints( offsetPathsVec, path1.toStdString());
         }
 
-        // 裁剪区域
+        // 有效裁剪区域
         {
 //            std::vector<QVector3D> valid_pathsVec;
 //            for(auto& path:vaild_paths)
@@ -3091,44 +2979,6 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
 //            path1 +=QString::number(t) +"_"+ QString::number(cntTemp);
 //            path1 += ".obj";
 //            MeshCommonArg::writePoints( valid_pathsVec, path1.toStdString());
-        }
-
-        // 裁剪前悬垂区域
-        {
-//            std::vector<QVector3D> pointVec;
-//            std::vector<QVector3D> pointxyVec;
-//            for(auto& line:contourVec)
-//            {
-//                for(int index=0;index<line.size();index++)
-//                {
-//                    QVector3D& p = line[index];
-//                    pointVec.emplace_back(p[0],p[1],p[2]);
-//                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
-//                    QVector3D& pNext = line[(index+1)%line.size()];
-//                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
-//                    std::vector<QVector3D> linePointVec;
-//                    Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
-//                    pointVec.emplace_back(p[0],p[1],p[2]);
-//                    std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
-
-//                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
-//                    QVector3D& pNext2 = line[(index+1)%line.size()];
-//                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
-//                    std::vector<QVector3D> linePointVec2;
-//                    Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
-//                    pointxyVec.emplace_back(p[0],p[1],0);
-//                    std::copy(linePointVec2.begin(),linePointVec2.end(), std::back_inserter(pointxyVec) );
-//                }
-//            }
-//            QString pathTemp = "E:\\test_output\\contourVec_";
-//            pathTemp +=QString::number(t) +"_"+ QString::number(cntTemp);
-//            pathTemp += ".obj";
-////            MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
-
-//            QString pathTemp1 = "E:\\test_output\\contourVecXY_";
-//            pathTemp1 +=QString::number(t) +"_"+ QString::number(cntTemp);
-//            pathTemp1 += ".obj";
-//            MeshCommonArg::writePoints( pointxyVec,pathTemp1.toStdString());
         }
 
         // 裁剪后区域
@@ -3182,16 +3032,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
 
 
         });
-//        end_timer("filter tips");
-//        std::vector<QVector3D> tipxy;
-//        for(auto p:oneAreaTip){
-//            auto pt = p.point;
-//            tipxy.push_back(QVector3D(pt[0], pt[1], 0));
-//        }
-//        QString tippath = "E:\\test_output\\tipXY_";
-//        tippath +=QString::number(t) +"_"+ QString::number(cntTemp);
-//        tippath += ".obj";
-//        MeshCommonArg::writePoints( tipxy,tippath.toStdString());
+
 
         /*
          //supportAreaBoundaryOffsetDis 这是边缘采样的偏置，得到边缘轮廓线在 xy平面上的投影，从投影线向悬垂区域做射线，得到悬垂区域的内缩轮廓点
@@ -3451,7 +3292,6 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast_old2(MyMesh& mesh, s
     return true;
 }
 
-
 //此处对于小区域内每个线段都很短，但弯曲又很厉害的情况，插值可以考虑更好的方法？？
 void TreeSupportSearchTip::boundary2DInterpolation(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<QVector2D>>& contoursOut)
 {
@@ -3492,7 +3332,6 @@ void TreeSupportSearchTip::boundary2DInterpolation(std::vector<std::vector<QVect
     }
 
 }
-
 
 bool TreeSupportSearchTip::samplingSupportFaceAreasTips(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV)
 {

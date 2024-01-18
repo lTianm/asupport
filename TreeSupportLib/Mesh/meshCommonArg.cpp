@@ -2916,7 +2916,8 @@ void MeshCommonArg::offset_openContours4(std::vector<std::vector<QVector3D>> &co
     Paths solution;
 
    // clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etOpenRound);
-    clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon); //etOpenRound在需要做大量循环时会发现严重效率低下。
+    //clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon); //etOpenRound在需要做大量循环时会发现严重效率低下。
+    clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etOpenButt); //etOpenRound在需要做大量循环时会发现严重效率低下。
     clipperOffset.Execute(solution, offsetDis * kScale);//负值内缩，正值外扩
     TreeSupportLib_ClipperLib::SimplifyPolygons(solution, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
     output_paths = solution;

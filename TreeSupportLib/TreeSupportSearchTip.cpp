@@ -1351,7 +1351,7 @@ bool TreeSupportSearchTip::getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& me
 
     int outsideLineIndex = -1;
     int len = -1;
-    for(int i=0; i< boundaryLineResVec.size();i++)
+    for(int i=0; i< boundaryLineResVec.size();i++) //只对最外层边缘做扩张过滤
     {
         int hfNum = boundaryLineResVec[i].size();
         if( hfNum > len)
@@ -1416,7 +1416,8 @@ bool TreeSupportSearchTip::getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& me
             {
                 OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
                 float dotValue = Math3DHelper::dotProduct(faceNormal,oppositeFaceNormal);
-                if(dotValue > 0 ) // opppositeFace 对 face 起到了支撑作用，hf 是非悬空的边
+                float valueTemp = std::cos(Math3DHelper::angleToRadian(60));
+                if(dotValue > 0)// && dotValue < valueTemp) // opppositeFace 对 face 起到了支撑作用，hf 是非悬空的边
                 {
                     //不是悬空最低面
                     if(!lineStart)
@@ -2890,7 +2891,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyboundaryResVec;
         getSupportFaceAreaNoImpendencyPartBoundary(mesh,boundaryLineResVec,noImdepencyboundaryResVec,oppositeNoImdepencyLineResVec);
         std::vector<std::vector<QVector3D>> noImdepencyContourVec; //一个悬垂联通区域的边缘线坐标线
-        if( true|| t!=2)
+        if(true|| t!=2)
         {
             for(auto& line:noImdepencyboundaryResVec)
             {
@@ -2903,7 +2904,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
         {
             for(int m=0;m<noImdepencyboundaryResVec.size();m++) //支撑线的数据
             {
-                if(m<40 && m>0)
+                if(m<20 && m>0)
                 {
                     auto& line = noImdepencyboundaryResVec[m];
                     std::vector<QVector3D> contourTemp;
@@ -2915,7 +2916,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
         }
 
         std::vector<std::vector<QVector3D>> oppositeNoImdepencyContourVec; //一个悬垂联通区域的边缘线坐标线
-        if(true|| t!=2)
+        if( true||t!=2)
         {
             for(auto& line:oppositeNoImdepencyLineResVec)
             {
@@ -2928,7 +2929,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
         {
             for(int m=0;m<oppositeNoImdepencyLineResVec.size();m++) //支撑环的数据，需要和支撑线数据保持一致
             {
-                if(m<40 && m>0)
+                if(m<20 && m>0)
                 {
                     auto& line = oppositeNoImdepencyLineResVec[m];
                     std::vector<QVector3D> contourTemp;
@@ -2972,7 +2973,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
         TreeSupportLib_ClipperLib::Paths offsetPaths;
         //MeshCommonArg::offset_contours(contourVec, -(supportAreaBoundaryOffsetDis + TreeSupportConfigHelper::treeSupportConfig._areaRoudDensity),offsetPaths);
         TreeSupportLib_ClipperLib::Paths clip_pathsBOffset;
-        contoursADecreaseOpenB(contourVec,oppositeNoImdepencyContourVec,m_supportAreaToNoDepencyBoundaryMap[t],supportAreaBoundaryOffsetDis,clip_pathsBOffset,offsetPaths);
+        contoursADecreaseOpenB(contourVec,noImdepencyContourVec,m_supportAreaToNoDepencyBoundaryMap[t],supportAreaBoundaryOffsetDis,clip_pathsBOffset,offsetPaths);
         std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVec;
         MeshCommonArg::classifyContours(offsetPaths,classifyContoursPolygonVec);
 
@@ -3178,10 +3179,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
                     tempSet.erase(res.first);
                 }
             }
-
-
         });
 */
+
         /*
          //supportAreaBoundaryOffsetDis 这是边缘采样的偏置，得到边缘轮廓线在 xy平面上的投影，从投影线向悬垂区域做射线，得到悬垂区域的内缩轮廓点
          std::vector<std::vector<QVector2D>> offsetBoundaryContours;

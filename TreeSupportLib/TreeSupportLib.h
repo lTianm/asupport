@@ -114,6 +114,7 @@ private:
     bool connectTree(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap);
     bool oneTreeConnectByHandle(TreeMy* oneTree,std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>>& crossBarDataVecTemp);
 
+    bool isShortFilter(TreeMy* tree);
 private:
     TreeSupportCollisionHelper collisionCheckHelpler;
     TreeSupportOneTreeHelper oneTreeHelper;

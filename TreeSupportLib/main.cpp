@@ -123,7 +123,7 @@ int main(int argc, char* argv[])
 
     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\YingXiongLianMengJinKeSiV1_toufa.stl";
     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\YingXiongLianMengJinKeSiV1.stl";
-    std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\YingXiongLianMengJinKeSiV1_yaodai.stl";
+    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\YingXiongLianMengJinKeSiV1_yaodai.stl";
 
     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\ShaoGang_fushouTwo_first.stl";
 
@@ -139,7 +139,7 @@ int main(int argc, char* argv[])
 
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\CiBeiLong.stl";
 
-     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\HaiZeiWang.stl";
+      std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\HaiZeiWang.stl";
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\HONOR_GUARD_SHIELD.stl";
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\JianShen.stl";
     //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\LiuMangXing.stl";

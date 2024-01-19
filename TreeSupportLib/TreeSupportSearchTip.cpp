@@ -2846,9 +2846,13 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
     float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
+    bool reinforceLowestPtsFlag = curConfig.configOld.supportParaBar.reinforceLowestPts;
     //std::set<OpenMesh::FaceHandle> faceInBallVecOut;
     OpenMesh::Vec3d centerVertP = mesh.point(centerVert);
-    MeshCommonArg::getBallRegionFacesByVertHandle(mesh,centerVert,reinforceBallR, faceInBallVecOut); //有一种情况，球体半径范围内内环朝下，中环朝上，外环再朝下，这样外环也会被搜索出来加支撑，这种情况认为是合理的。
+    if(reinforceLowestPtsFlag)
+    {
+        MeshCommonArg::getBallRegionFacesByVertHandle(mesh,centerVert,reinforceBallR, faceInBallVecOut); //有一种情况，球体半径范围内内环朝下，中环朝上，外环再朝下，这样外环也会被搜索出来加支撑，这种情况认为是合理的。
+    }
     std::vector<SupportTip> faceSamplingPointV;
     for(auto& faceTemp:faceInBallVecOut)
     {
@@ -4427,18 +4431,22 @@ bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,std::set<std::vec
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
     float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
-
+    bool reinforceLowestLine = curConfig.configNew.reinforceLowestLine;
     //std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> lineRangeFaceVOut;
-    for(auto& line:supportEdgeVV)
+    if(reinforceLowestLine)
     {
-        for(auto& hfe:line)
+        for(auto& line:supportEdgeVV)
         {
-            std::set<OpenMesh::FaceHandle> faceInCylinderVec;
-            //MeshCommonArg::getCylinderRegionFacesByHalfedgFilterUpFace(mesh, hfe,reinforceBallR,faceInCylinderVec);
-            MeshCommonArg::getCylinderRegionFacesByHalfedg(mesh, hfe,reinforceBallR,faceInCylinderVec); //这个函数不过滤边周围的朝上的面片，这样方便检查最低线是否查找正确，不正确的区域导入程序运行即可跟踪调试。
-            lineRangeFaceVOut.emplace_back(hfe,faceInCylinderVec);
+            for(auto& hfe:line)
+            {
+                std::set<OpenMesh::FaceHandle> faceInCylinderVec;
+                //MeshCommonArg::getCylinderRegionFacesByHalfedgFilterUpFace(mesh, hfe,reinforceBallR,faceInCylinderVec);
+                MeshCommonArg::getCylinderRegionFacesByHalfedg(mesh, hfe,reinforceBallR,faceInCylinderVec); //这个函数不过滤边周围的朝上的面片，这样方便检查最低线是否查找正确，不正确的区域导入程序运行即可跟踪调试。
+                lineRangeFaceVOut.emplace_back(hfe,faceInCylinderVec);
+            }
         }
     }
+
     std::vector<SupportTip> faceSamplingPointV;
     SupportTipComparator::updateDistance(lowestAnchorDistance);
     std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet;

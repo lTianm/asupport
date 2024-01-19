@@ -60,12 +60,14 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
     float smallPillarHeight = curConfig.configNew._smallPillarHeight;
     float smallPillarWidth = curConfig.configNew._smallPillarWidth;
     float upEmbDistanceScaleInDepth = curConfig.configNew._upEmbDistanceScaleInDepth;
+    float minUpEmbDistanceInDepth = curConfig.configNew._minUpEmbDistanceInDepth;
 
     if(tree->isMergeFrom && !tree->isMergeTo) //合并的支撑只需要用到上述参数，不需要考虑自适应退化的问题。
     {//这会带来原先一个落模型的细小支撑在合并到周围树上去后变粗。而中央支撑又是自适应细小的支撑。此处这么做的原因是去共享中央树的trunck
         //此处需要增加插入深度的自适应？？？
         float thicknessCal = tipSearchHelpler->m_tipThicknessMap[tree->supportTip.tipId].second * upEmbDistanceScaleInDepth;
         para.upEmbedDistanceInPart = std::min( para.upEmbedDistanceInPart,thicknessCal );
+        para.upEmbedDistanceInPart = std::max(minUpEmbDistanceInDepth,para.upEmbedDistanceInPart);
 
         return true;
     }
@@ -114,7 +116,8 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
         //退化成小柱子   tree->isSmallPillar 之前计算已经发生退化的则维持退化，否则会进入 else层的逻辑
         float treeHeight = std::abs(tree->supportTip.point[2] - tree->bottomPointVec[0]->point[2] );
         //float treeHeight = 1.f; //此处小柱子宽度， tree 的高度不要写死。  treeHeight<2.f && minLen < 0.4
-        if(tree->isSmallPillar || ( treeHeight<smallPillarHeight  &&  (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) )
+        if(tree->isSmallPillar || ( treeHeight<smallPillarHeight && !tree->isGroundTree ) || ( treeHeight<smallPillarHeight  &&  (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) )
+        // if(tree->isSmallPillar || ( treeHeight<smallPillarHeight  &&  (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) )
         {
             minLen = smallPillarWidth;
             tree->isSmallPillar = true;
@@ -137,6 +140,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
 //            para.upLinkLength = upLinkLengthReal;
             float thicknessCal = tipSearchHelpler->m_tipThicknessMap[tree->supportTip.tipId].second * upEmbDistanceScaleInDepth;
             para.upEmbedDistanceInPart = std::min( upEmbedDistanceInPartReal,thicknessCal );
+            para.upEmbedDistanceInPart = std::max(minUpEmbDistanceInDepth,para.upEmbedDistanceInPart);
 
             //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
             para.supportUpLinkUpCircleR = para.trunckDowmCircleR;
@@ -195,6 +199,8 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
             para.upLinkLength = upLinkLengthReal;
             float thicknessCal = tipSearchHelpler->m_tipThicknessMap[tree->supportTip.tipId].second * upEmbDistanceScaleInDepth;
             para.upEmbedDistanceInPart = std::min( upEmbedDistanceInPartReal,thicknessCal );
+            para.upEmbedDistanceInPart = std::max(minUpEmbDistanceInDepth,para.upEmbedDistanceInPart);
+
             //para.upEmbedDistanceInPart = upEmbedDistanceInPartReal;
 
             //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
@@ -218,6 +224,8 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
     {
         float thicknessCal = tipSearchHelpler->m_tipThicknessMap[tree->supportTip.tipId].second * upEmbDistanceScaleInDepth;
         para.upEmbedDistanceInPart = std::min( para.upEmbedDistanceInPart,thicknessCal );
+        para.upEmbedDistanceInPart = std::max(minUpEmbDistanceInDepth,para.upEmbedDistanceInPart);
+
     }
     if(isSaveRetrogradeScale)
         tree->retrogradeScale = scale*retrogradeScale;//此处是否写  tree->retrogradeScale = retrogradeScale; 更合适？？？
@@ -838,6 +846,9 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
     float sphereScale = 0.01;
 
 
+    bool reinforceLowestLineFlag = curConfig.configNew.reinforceLowestLine;
+
+
 
     supportTreeTriOut.treeId = tree->treeId;
     supportTreeTriOut.isMergeFrom = tree->isMergeFrom;
@@ -856,11 +867,23 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                 {
                   //  bottomBaseUpR = bottomBaseUpR;
                 }
-                drawCone(  treeDowmBaseCircleR,botP->point, bottomBaseUpR,tree->jointPointVec[0]->point,port,coneEnt.triGeo);
-                coneEnt.nodeConnect.parentNodeId1 = botP->nodeId;
-                coneEnt.nodeConnect.childNodeId2 = tree->jointPointVec[0]->nodeId;
-                coneEnt.attibute = Ground;
-                supportTreeTriOut.cones.push_back(std::move(coneEnt));
+                if(reinforceLowestLineFlag)
+                {
+                    drawCone(  treeDowmBaseCircleR,botP->point, bottomBaseUpR,tree->jointPointVec[0]->point,port,coneEnt.triGeo);
+                    coneEnt.nodeConnect.parentNodeId1 = botP->nodeId;
+                    coneEnt.nodeConnect.childNodeId2 = tree->jointPointVec[0]->nodeId;
+                    coneEnt.attibute = Ground;
+                    supportTreeTriOut.cones.push_back(std::move(coneEnt));
+                }
+                else
+                {
+                    drawCone(  trunckDowmCircleR,botP->point, trunckDowmCircleR,tree->jointPointVec[0]->point,port,coneEnt.triGeo);
+                    coneEnt.nodeConnect.parentNodeId1 = botP->nodeId;
+                    coneEnt.nodeConnect.childNodeId2 = tree->jointPointVec[0]->nodeId;
+                    coneEnt.attibute = Ground;
+                    supportTreeTriOut.cones.push_back(std::move(coneEnt));
+                }
+
 
             }
         }

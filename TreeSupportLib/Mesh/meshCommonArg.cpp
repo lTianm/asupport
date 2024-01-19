@@ -2514,6 +2514,7 @@ void MeshCommonArg::offset_contours(std::vector<std::vector<QVector3D>> &contour
     TreeSupportLib_ClipperLib::Paths paths;
     TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
     clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon);
+    //clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtRound, TreeSupportLib_ClipperLib::EndType::etOpenRound);
     clipperOffset.Execute(output_paths, offsetDis * kScale);//负值内缩，正值外扩
     TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
 

@@ -1579,9 +1579,29 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     return true;
 }
 
+
+bool TreeSupportLib::isShortFilter(TreeMy* tree)
+{
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float shortSupportLength = curConfig.configOld.supportParaBar.structure.filter.shortSupportLength;
+    bool filterShortFlag = curConfig.configOld.supportParaBar.structure.filter.filterShort;
+
+    OpenMesh::Vec3d botP = tree->bottomPointVec[0]->point;
+    OpenMesh::Vec3d upP = tree->supportTip.point;
+    float height = upP[2] - botP[2];
+    //落平台，非局部最低性质的点，太短的会被过滤
+    if(filterShortFlag && height < shortSupportLength && !tree->isGroundTree && !( tree->supportTip.attr == LOWEST_VERT_POINT || tree->supportTip.attr == LOWEST_FACE_POINT || tree->supportTip.attr == LOWEST_LINE_POINT ))
+    {
+        return true;
+    }
+    return false;
+}
 bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList)
 {
      HoleRecogniseLib_BasicLogging::BasicLogging::instance();
+
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
 
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
@@ -1689,7 +1709,8 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
                         OpenMesh::Vec3d tipNormal = tree->leafNodeVec[0]->pre->point - tree->leafNodeVec[0]->point;
                         tipNormal.normalize();
                         supportTip.normnal = tipNormal;
-                        treeVec.push_back(tree);
+                        if(!isShortFilter(tree))
+                            treeVec.push_back(tree);
                     }
                 }
                 else{
@@ -1704,7 +1725,8 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
                             OpenMesh::Vec3d tipNormal = tree->leafNodeVec[0]->pre->point - tree->leafNodeVec[0]->point;
                             tipNormal.normalize();
                             supportTip.normnal = tipNormal;
-                            treeVec.push_back(tree);
+                            if(!isShortFilter(tree))
+                                treeVec.push_back(tree);
                         }
                     }
                     else
@@ -1720,7 +1742,8 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
                                     OpenMesh::Vec3d tipNormal = tree->leafNodeVec[0]->pre->point - tree->leafNodeVec[0]->point;
                                     tipNormal.normalize();
                                     supportTip.normnal = tipNormal;
-                                    treeVec.push_back(tree);
+                                    if(!isShortFilter(tree))
+                                        treeVec.push_back(tree);
                                 }
                             }
                             else
@@ -1821,7 +1844,10 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 */
 
     start_timer();
-    connectTree(m_treeConnectVec,m_idToCrossBarMap);
+    if(crossBarEnable)
+    {
+        connectTree(m_treeConnectVec,m_idToCrossBarMap);
+    }
     end_timer("connectTree  time ===");
 
     processManeger.finishMergeTree();
@@ -1870,7 +1896,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
 
 
-    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    //const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     if(curConfig.configOld.supportParaBase.enabled){
         ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &collisionCheckHelpler);
         vector<QVector3D> bottomPoints;

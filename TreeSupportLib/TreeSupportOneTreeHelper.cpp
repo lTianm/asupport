@@ -1340,6 +1340,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
     float uplinkLenPara = curConfig.configOld.supportParaBar.structure.connect.top.length;
     int autoAdjustNum3 = TreeSupportConfigHelper::treeSupportConfig._autoAdjustNum3;
     int autoAdjustNum1 = TreeSupportConfigHelper::treeSupportConfig._autoAdjustNum1;
+    float treeShrinkScale = curConfig.configNew._treeShrinkScale;
     OpenMesh::Vec3d verticalDir(0,0,-1);
 
     scale = 1.f;
@@ -1395,7 +1396,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
             //如果对于 不是从uplink顶部位置开始的，前面已经产生了 uplink，从这个uplinkDown 位置产生竖直trunck,这时缩小trunck比例，但实际上使用stick拐弯就不用缩小了。
             for(int i=0;i<autoAdjustNumTemp;i++) //尝试自适应比例缩小修正。  当心这个scale 影响到的是 uplink ，但却会影响整个竖直落地支撑，导致支撑主干细小
             {
-                scale /= 2;
+                scale *= treeShrinkScale;
                 isSomeSegInModel  =false;
                 isUplinkCollision = collisionCheckHelpler->checkConeCollisionWithError(trunckUpPoint,supportUpLinkUpWidth*scale,heighestUplinkDownPos,trunckUpCircleR*scale,isFromUpLinkUp, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModel);
                 isTrunckCollision = collisionCheckHelpler->checkConeCollision(heighestUplinkDownPos,trunckUpCircleR*scale,trunckDowmGroudPoint,trunckDowmCircleR*scale,isFromUpLinkUp, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModel);
@@ -1446,7 +1447,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
             //如果对于 不是从uplink顶部位置开始的，前面已经产生了 uplink，从这个uplinkDown 位置产生竖直trunck,这时缩小trunck比例，但实际上使用stick拐弯就不用缩小了。
             for(int i=0;i<autoAdjustNum1;i++) //尝试自适应比例缩小修正。  当心这个scale 影响到的是 uplink ，但却会影响整个竖直落地支撑，导致支撑主干细小
             {
-                scale /= 2;
+                scale *= treeShrinkScale;
                 isSomeSegInModel  =false;
                 isTrunckCollision = collisionCheckHelpler->checkConeCollision(trunckUpPoint,trunckUpCircleR*scale,trunckDowmGroudPoint,trunckDowmCircleR*scale,isFromUpLinkUp, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModel);
                 if( !(isTrunckCollision && isSomeSegInModel)) //使用交叉线段做碰撞检测后，isTrunckCollision==false，则一定有 isSomeSegInModel==false
@@ -2018,7 +2019,7 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
     {
         antiCollision = 0.1;
     }
-    if(tree->isSmallPillar) //小柱子直接不做二次检测
+    if(tree->isSmallPillar && (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) //局部最低性质的小柱子直接不做二次检测，悬垂区域的小柱子会做二次检测
         return false;
     if(!tree->isGroundTree) //防止竖直杆周围有垂直墙壁，在之前的寻找最高点时无法与垂直墙壁相交，存在无法避障风险，此处补充碰撞检测
     {

@@ -107,7 +107,8 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
     //findSupportLine(mesh,m_bigDegreeDownFaceSMap[type], m_supportFaceSMap[type],supportEdgeVVV2);
 
     end_timer("searchSupportArea findSupportLine time==");
-    findLowestFaceNew(mesh,m_lowestFaceSMap[type], supportLowestFaceVV,supportLowestFaceDesV);
+    //findLowestFace_BHX(mesh,m_lowestFaceSMap[type], supportLowestFaceVV,supportLowestFaceDesV);
+    findLowestFace(mesh,m_lowestFaceSMap[type], supportLowestFaceVV,supportLowestFaceDesV);
     end_timer("searchSupportArea findLowestFace time==");
     filterLowestPoint(mesh,supportVertV, supportLowestFaceVV,supportLowestFaceDesV);
     end_timer("searchSupportArea filterLowestPoint time==");
@@ -2120,7 +2121,7 @@ bool TreeSupportSearchTip::findLowestFaceOld(MyMesh& mesh,std::set<OpenMesh::Fac
 }
 
 // edited by bhx
-bool TreeSupportSearchTip::findLowestFaceNew(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& lowestFaceSet,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV)
+bool TreeSupportSearchTip::findLowestFace_BHX(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& lowestFaceSet,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV)
 {
 
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -2205,7 +2206,8 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
 {
 
     std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> supportFaceTipV;
-    samplingSupportFaceAreasTipsFast_new(mesh, supportFaceVV,supportFaceTipV);
+    //samplingSupportFaceAreasTipsFast_BHX(mesh, supportFaceVV,supportFaceTipV);
+    samplingSupportFaceAreasTipsFast(mesh, supportFaceVV,supportFaceTipV);
     std::vector<std::pair<OpenMesh::VertexHandle,std::vector<SupportTip>> > vertAroundTipVec;
     std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMap;
     int lowestVertCnt = 0;
@@ -2298,7 +2300,8 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
     while(supportLowestFaceVVItr != supportLowestFaceVV.end())
     {
         std::vector<SupportTip> lowestOneFaceAreaTip;
-        samplingLowestFaceTips_new(mesh,*supportLowestFaceVVItr,supportLowestFaceDesV[supportLowestFaceVVItr-supportLowestFaceVV.begin()],lowestOneFaceAreaTip, tipcnt);
+        //samplingLowestFaceTips_BHX(mesh,*supportLowestFaceVVItr,supportLowestFaceDesV[supportLowestFaceVVItr-supportLowestFaceVV.begin()],lowestOneFaceAreaTip, tipcnt);
+        samplingLowestFaceTips(mesh,*supportLowestFaceVVItr,supportLowestFaceDesV[supportLowestFaceVVItr-supportLowestFaceVV.begin()],lowestOneFaceAreaTip);
         if(lowestOneFaceAreaTip.size() >0){
             lowestFaceAreaTipVec.emplace_back(supportLowestFaceVVItr,std::move(lowestOneFaceAreaTip));
         }
@@ -2324,7 +2327,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
 
     SupportTipComparatorWithRelation::updateSpaceRelation(spaceRelation);
     SupportTipComparatorWithRelation::updateDistance(lowestAnchorDistance);
-//    std::unordered_set<SupportTipWithRelation,SupportRelationTipHashCal,SupportTipComparatorWithRelation> tempSet;
+    std::unordered_set<SupportTipWithRelation,SupportRelationTipHashCal,SupportTipComparatorWithRelation> tempSet;
     for(auto& vertTemp:lowestVertV) //最低点
     {
         SupportTip supportTipTemp;
@@ -3470,7 +3473,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
 }
 
 // edited by bhx
-bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast_new(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV)
+bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast_BHX(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV)
 {
 
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -3538,7 +3541,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast_new(MyMesh& mesh, st
         TreeSupportLib_ClipperLib::Paths input_paths;
         TreeSupportLib_ClipperLib::Paths offsetPaths;
         MeshCommonArg::PathLists outputs;
-        MeshCommonArg::offset_contours(edgeLines, supportAreaBoundaryOffsetDis, outputs);
+        MeshCommonArg::offset_contours_BHX(edgeLines, supportAreaBoundaryOffsetDis, outputs);
         {
 //        std::vector<QVector3D> pointVec;
 //        int id = 0;
@@ -3791,6 +3794,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast_new(MyMesh& mesh, st
     }
 
     end_timer("samplingSupportFaceAreasTips time");
+    return true;
 }
 
 //input_pathsBOffset 膨胀的结果   ，output_paths 整体减去非悬垂区域的结果
@@ -4662,7 +4666,7 @@ bool TreeSupportSearchTip::samplingLowestFaceTips(MyMesh& mesh,const std::vector
 }
 
 // edited by bhx
-bool TreeSupportSearchTip::samplingLowestFaceTips_new(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportLowestFaceV,LowestFaceAreaDescribe& supportLowestFaceDes,std::vector<SupportTip>& lowestOneFaceAreaTip, int t)
+bool TreeSupportSearchTip::samplingLowestFaceTips_BHX(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportLowestFaceV,LowestFaceAreaDescribe& supportLowestFaceDes,std::vector<SupportTip>& lowestOneFaceAreaTip, int t)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float lowestFaceAnchorDistance = TreeSupportConfigHelper::treeSupportConfig.lowestFaceAnchorDistance;
@@ -4697,7 +4701,7 @@ bool TreeSupportSearchTip::samplingLowestFaceTips_new(MyMesh& mesh,const std::ve
     TreeSupportLib_ClipperLib::Paths input_paths;
     TreeSupportLib_ClipperLib::Paths offsetPaths;
     MeshCommonArg::PathLists outputs;
-    MeshCommonArg::offset_contours(edgeLines, supportAreaBoundaryOffsetDis, outputs);
+    MeshCommonArg::offset_contours_BHX(edgeLines, supportAreaBoundaryOffsetDis, outputs);
     std::for_each(contourVec.cbegin(), contourVec.cend(), [&](const std::vector<QVector3D> &contour) {
         TreeSupportLib_ClipperLib::Path input_path;
         std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {

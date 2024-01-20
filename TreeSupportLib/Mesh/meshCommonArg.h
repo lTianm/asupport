@@ -168,7 +168,7 @@ public:
     static void offset_contours(std::vector<std::vector<QVector3D>> &contours, double offsetDis,std::vector<std::vector<QVector2D>> &offsetContours);
     static void offset_contours(std::vector<std::vector<QVector3D>> &contours, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths);
     // edited by bhx
-    static void offset_contours(std::vector<std::vector<QVector3D>> &contours, double offsetDis,PathLists& outputs);
+    static void offset_contours_BHX(std::vector<std::vector<QVector3D>> &contours, double offsetDis,PathLists& outputs);
 
     static void offset_openContours(std::vector<std::vector<QVector3D>> &contours, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths);
     static void offset_openContours2(std::vector<std::vector<QVector3D>> &contours, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths);

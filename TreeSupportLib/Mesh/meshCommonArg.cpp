@@ -2934,7 +2934,7 @@ void MeshCommonArg::offset_openContours4(std::vector<std::vector<QVector3D>> &co
 }
 
 // edited by bhx
-void MeshCommonArg::offset_contours(std::vector<std::vector<QVector3D>> &contours, double offsetDis,PathLists& outputs)
+void MeshCommonArg::offset_contours_BHX(std::vector<std::vector<QVector3D>> &contours, double offsetDis,PathLists& outputs)
 {
     constexpr float kScale = 1.0e6f;
     TreeSupportLib_ClipperLib::Paths input_paths;

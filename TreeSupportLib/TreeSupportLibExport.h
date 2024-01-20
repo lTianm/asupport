@@ -105,6 +105,7 @@ typedef struct _TreeSupportConfigNew
      float lowestFaceBorderOffset = 0.01f;// 1.5f;  //边缘偏置 0.5
      bool reinforceLowestLine = true;
      float _treeShrinkScale = 0.5; //link或者trunck 穿模时会尝试按照该比例缩小一次。
+     float _minUpEmbDistanceInDepth = 0.2; //最小的插入深度
 
 }TreeSupportConfigNew;
 

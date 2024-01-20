@@ -670,7 +670,7 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
 
 }
 
-
+//这个函数在release openMp 作用下哨岗模型运行这段函数运行了 24秒，需要优化性能。
 bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -848,8 +848,8 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
                     mergeImfV.emplace_back(treeIndex,treeCur,mergePos); //这个是中心支撑杆，支撑杆需要 stickNode 位置下移动
                     continue;
                 }
-                //if(mergeImfV.size() > 50)// indexDistances 存在容量为 1400多的数据量，严重影响速度，限定大小，但 nearestTreeIndex 需要加入到  mergeImfV
-                if(mergeImfV.size() > 100)
+                if(mergeImfV.size() > 50)// indexDistances 存在容量为 1400多的数据量，严重影响速度，限定大小，但 nearestTreeIndex 需要加入到  mergeImfV
+                //if(mergeImfV.size() > 100) //影响速度
                     continue;
 
 
@@ -1598,7 +1598,7 @@ bool TreeSupportLib::isShortFilter(TreeMy* tree)
 }
 bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList)
 {
-     HoleRecogniseLib_BasicLogging::BasicLogging::instance();
+     //HoleRecogniseLib_BasicLogging::BasicLogging::instance();
 
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
@@ -1782,6 +1782,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     start_timer();
     mergeTreeFast(treeVec);
     //mergeTree(treeVec);//
+    end_timer("mergeTree  time  ===");
 
     processManeger.finishMergeTree();
 
@@ -1790,12 +1791,6 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
     for(auto& tree:treeVec)
     {
-        if(tree->supportTip.tipId == 61 || tree->supportTip.tipId == 64 ||tree->supportTip.tipId == 81 || tree->supportTip.tipId == 57
-            )
-        {
-            tree->supportTip.tipId = tree->supportTip.tipId ;
-        }
-
         TreeEntity supportTreeTri;
         bool isAdaptivePara = false;
         float scale = 1.f;
@@ -1808,7 +1803,6 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
         treeEntityList.push_back(std::move(supportTreeTri));
     }
 
-    end_timer("mergeTree  time  ===");
 
     drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
     //MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");

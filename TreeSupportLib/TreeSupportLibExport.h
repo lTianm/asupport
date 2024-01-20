@@ -222,7 +222,7 @@ struct  TreeSupportConfig
 
     struct CrossConnection
     {
-        bool  enabled = false; //是否启用交叉连接
+        bool  enabled = true; //是否启用交叉连接
         CrossType crossType = MST_METHOD; //交叉类型
         CrossConnectType connectType = CROSS_CONNECT;//交叉类型
         float startHeight = 3.0f; //起始高度

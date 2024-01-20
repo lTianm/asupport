@@ -3182,7 +3182,10 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
 
                 }
             }
-            m_supportAreaToNoDepencyBoundaryMap[t] = std::move(nodepencyEdgeSet);
+            #pragma omp critical(noConcurrentArea)
+            {
+                m_supportAreaToNoDepencyBoundaryMap[t] = std::move(nodepencyEdgeSet);
+            }
         }
 
 
@@ -3459,7 +3462,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
 
 
 //用kd树去重方法可以减少set插入的匹对，但应该也没什么明显效果提速，因为tempSet中的元素不会有多少个，间距摆在那。
-#pragma omp critical(noConcurrentArea)
+        #pragma omp critical(noConcurrentArea)
         {
             supportFaceTipV.emplace_back(supportFaceVVItr,oneAreaTip);
         }

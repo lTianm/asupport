@@ -28,8 +28,12 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
     for(int i=0;i<supportLowestFaceVV.size();i++)
     {
         LowestFaceAreaDescribe& des = supportLowestFaceDesV[i];
+        //这是鲍工改动我的代码
 //        if(!des.isImpendency &&des.isOffsetDisapear) //非悬空且偏置消失的最低面不用于过滤最低点，也就是这种区域的最低点要保留下来
 //            continue;
+        //这是我写的
+        if(!des.isImpendency &&des.isOffsetDisapear) //非悬空且偏置消失的最低面不用于过滤最低点，也就是这种区域的最低点要保留下来
+            continue;
         std::vector<OpenMesh::FaceHandle>& faceV = supportLowestFaceVV[i];
         for(auto& facetemp:faceV)
         {
@@ -3195,7 +3199,8 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
         TreeSupportLib_ClipperLib::Paths offsetPaths;
         //MeshCommonArg::offset_contours(contourVec, -(supportAreaBoundaryOffsetDis + TreeSupportConfigHelper::treeSupportConfig._areaRoudDensity),offsetPaths);
         TreeSupportLib_ClipperLib::Paths clip_pathsBOffset;
-        contoursADecreaseOpenB(contourVec,noImdepencyContourVec,m_supportAreaToNoDepencyBoundaryMap[t],supportAreaBoundaryOffsetDis,clip_pathsBOffset,offsetPaths);
+        //contoursADecreaseOpenB(contourVec,noImdepencyContourVec,m_supportAreaToNoDepencyBoundaryMap[t],supportAreaBoundaryOffsetDis,clip_pathsBOffset,offsetPaths);
+        contoursADecreaseOpenB(contourVec,oppositeNoImdepencyContourVec,m_supportAreaToNoDepencyBoundaryMap[t],supportAreaBoundaryOffsetDis,clip_pathsBOffset,offsetPaths);
         std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVec;
         MeshCommonArg::classifyContours(offsetPaths,classifyContoursPolygonVec);
 
@@ -3376,7 +3381,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
             MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
 
         }
-
+*/
 
         std::vector<SupportTip> faceSamplingPointOffetFilterV;
         faceSamplingPointOffetFilterV.reserve(faceSamplingPointV.size());
@@ -3402,7 +3407,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
                 }
             }
         });
-*/
+
 
         /*
          //supportAreaBoundaryOffsetDis 这是边缘采样的偏置，得到边缘轮廓线在 xy平面上的投影，从投影线向悬垂区域做射线，得到悬垂区域的内缩轮廓点

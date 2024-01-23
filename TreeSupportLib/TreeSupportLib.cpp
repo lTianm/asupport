@@ -1139,6 +1139,78 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
 
 }
 
+bool TreeSupportLib::reinforceSingleTree(MyMesh& mesh,std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap,std::vector<TreeMy*>& reinforceTreeV)
+{
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float reinforceSingleTreeHeight = curConfig.configNew._reinforceSingleTreeHeight;
+    std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVec;
+    std::vector<TreeMy*> needReinforceTreeV;
+    for(auto& tree:treeVec)
+    {
+        if(tree->connectTreeSet.size()==0)
+        {
+            if(tree->isGroundTree)
+            {
+                if(tree->stickNode->point[2] > reinforceSingleTreeHeight)
+                {
+                    needReinforceTreeV.push_back(tree);
+                }
+            }
+        }
+        else
+        {
+            if( (tree->lowestCrossBarH) > reinforceSingleTreeHeight || (tree->stickNode->point[2]-tree->heighestCrossBarH) >  reinforceSingleTreeHeight )
+            {
+                needReinforceTreeV.push_back(tree);
+            }
+        }
+    }
+    //std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVec;
+    for(auto& tree:needReinforceTreeV)
+    {
+        TreeMy* reinforceTree;
+        oneTreeHelper.reinforceSingleTree(mesh,tree,reinforceTree,crossBarDataVec);
+        reinforceTreeV.push_back(reinforceTree);
+    }
+    for(auto& ele:crossBarDataVec)
+    {
+        CrossBarMy* crossBar = new CrossBarMy();
+        crossBar->configId = TreeSupportConfigHelper::getCurConfigId();
+        crossBar->id = TreeSupportConfigHelper::getNodeAndTreeID();
+        crossBar->startTreeId = std::get<0>(ele);
+        crossBar->startPoint = {(float)std::get<1>(ele)[0],(float)std::get<1>(ele)[1],(float)std::get<1>(ele)[2]};
+        crossBar->endTreeId = std::get<2>(ele);
+        crossBar->endPoint = {(float)std::get<3>(ele)[0],(float)std::get<3>(ele)[1],(float)std::get<3>(ele)[2]};
+        crossBar->isValid = true;
+        idToCrossBarMap[crossBar->id] = crossBar;
+
+        {
+            TreeMy* treeStart = m_idToTreeMap[crossBar->startTreeId];
+            TreeMy* treeEnd = m_idToTreeMap[crossBar->endTreeId];
+            treeStart->connectTreeSet.insert(treeEnd->treeId);
+            treeEnd->connectTreeSet.insert(treeStart->treeId);
+            if(crossBar->startPoint[2] > treeStart->heighestCrossBarH) //第一根crossbar会使得heighestCrossBarH  lowestCrossBarH 值相等，这是合理的
+            {
+                treeStart->heighestCrossBarH = crossBar->startPoint[2];
+            }
+            if(crossBar->startPoint[2] < treeStart->lowestCrossBarH)
+            {
+                treeStart->lowestCrossBarH = crossBar->startPoint[2];
+            }
+            if(crossBar->endPoint[2] > treeEnd->heighestCrossBarH)
+            {
+                treeEnd->heighestCrossBarH = crossBar->endPoint[2];
+            }
+            if(crossBar->endPoint[2] < treeEnd->lowestCrossBarH)
+            {
+                treeEnd->lowestCrossBarH = crossBar->endPoint[2];
+            }
+        }
+    }
+
+
+    return true;
+}
 bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -1353,6 +1425,35 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
         idToCrossBarMap[crossBar->id] = crossBar;
     }
 
+    {
+        //记录tree中的connect信息,在支撑多脚本功能中也需要增加这个功能
+        for(auto& crossBar:idToCrossBarMap)
+        {
+            TreeMy* treeStart = m_idToTreeMap[crossBar.second->startTreeId];
+            TreeMy* treeEnd = m_idToTreeMap[crossBar.second->endTreeId];
+            treeStart->connectTreeSet.insert(treeEnd->treeId);
+            treeEnd->connectTreeSet.insert(treeStart->treeId);
+            if(crossBar.second->startPoint[2] > treeStart->heighestCrossBarH) //第一根crossbar会使得heighestCrossBarH  lowestCrossBarH 值相等，这是合理的
+            {
+                treeStart->heighestCrossBarH = crossBar.second->startPoint[2];
+            }
+            if(crossBar.second->startPoint[2] < treeStart->lowestCrossBarH)
+            {
+                treeStart->lowestCrossBarH = crossBar.second->startPoint[2];
+            }
+            if(crossBar.second->endPoint[2] > treeEnd->heighestCrossBarH)
+            {
+                treeEnd->heighestCrossBarH = crossBar.second->endPoint[2];
+            }
+            if(crossBar.second->endPoint[2] < treeEnd->lowestCrossBarH)
+            {
+                treeEnd->lowestCrossBarH = crossBar.second->endPoint[2];
+            }
+
+        }
+
+    }
+
     return true;
 }
 bool TreeSupportLib::getSupportPoint(std::vector<std::pair<QVector3D,int>>& lowestVertSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestLineSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestVertAroundSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestLineAroundSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestFaceImpendencySupportPointV,std::vector<std::pair<QVector3D,int>>& lowestFaceNoImpendencySupportPointV,std::vector<std::pair<QVector3D,int>>& supportAreaSupportPointV)
@@ -1383,6 +1484,8 @@ bool TreeSupportLib::executeAutoAddSupport(EntityList& entityList)
 bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList)
 {
     start_timer();
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    bool isReinforceSingleTreeEnable = curConfig.configNew._isReinforceSingleTreeEnable;
 
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
@@ -1544,6 +1647,13 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     }
     std::map<int,CrossBarMy*> idToCrossBarMap;
     connectTree(treeConnectVec,idToCrossBarMap);
+    if(isReinforceSingleTreeEnable)
+    {
+        std::vector<TreeMy*> reinforceTreeV;
+        reinforceSingleTree(mesh,m_treeConnectVec,m_idToCrossBarMap,reinforceTreeV);
+        //std::copy(reinforceTreeV.begin(),reinforceTreeV.end(), std::back_inserter(treeVec) );
+    }
+
     drawHelper.drawConnectBranch(idToCrossBarMap, crossBarEntityList);
     for(auto& ele:idToCrossBarMap)
     {
@@ -1555,7 +1665,6 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
 
 
     std::copy(treeConnectVec.begin(),treeConnectVec.end(), std::back_inserter(m_treeConnectVec) );
-    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     if(curConfig.configOld.supportParaBase.enabled){
         ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &collisionCheckHelpler);
         vector<QVector3D> bottomPoints;
@@ -1601,6 +1710,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
      //HoleRecogniseLib_BasicLogging::BasicLogging::instance();
 
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    bool isReinforceSingleTreeEnable = curConfig.configNew._isReinforceSingleTreeEnable;
     bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
 
     TreeEntityList& treeEntityList = entityList.treeEntityList;
@@ -1789,24 +1899,6 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
     tipSearchHelpler.calTipThickness(mesh,supportTipV);
 
-    for(auto& tree:treeVec)
-    {
-        TreeEntity supportTreeTri;
-        bool isAdaptivePara = false;
-        float scale = 1.f;
-        float upLinkScale = 1.f;
-        DrawTreePara para;
-
-        drawHelper.calDrawtreePara(tree,tree->isAdaptivePara,tree->wholeScale,false,para);
-        drawHelper.drawTree(tree,para,supportTreeTri);
-        drawHelper.drawTreeLine(tree, treeLinePoint);
-        treeEntityList.push_back(std::move(supportTreeTri));
-    }
-
-
-    drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
-    //MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
-    end_timer("write supportMesh.obj  ===");
 
 
     //std::vector<TreeMy*> treeConnectVec;
@@ -1843,12 +1935,41 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
         connectTree(m_treeConnectVec,m_idToCrossBarMap);
     }
     end_timer("connectTree  time ===");
+    if(isReinforceSingleTreeEnable)
+    {
+        std::vector<TreeMy*> reinforceTreeV;
+        reinforceSingleTree(mesh,m_treeConnectVec,m_idToCrossBarMap,reinforceTreeV);
+        std::copy(reinforceTreeV.begin(),reinforceTreeV.end(), std::back_inserter(treeVec) );
+    }
+
+    for(auto& tree:treeVec)
+    {
+        TreeEntity supportTreeTri;
+        bool isAdaptivePara = false;
+        float scale = 1.f;
+        float upLinkScale = 1.f;
+        DrawTreePara para;
+        //if(tree->isReinForceSingleTree)
+            drawHelper.calDrawtreePara(tree,tree->isAdaptivePara,tree->wholeScale,false,para);
+
+        drawHelper.drawTree(tree,para,supportTreeTri);
+        drawHelper.drawTreeLine(tree, treeLinePoint);
+        treeEntityList.push_back(std::move(supportTreeTri));
+
+    }
+
+
+    drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
+    //MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
+    end_timer("write supportMesh.obj  ===");
+
+
 
     processManeger.finishMergeTree();
 
     //CrossBarEntityList crossBarEntityList;
     drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList);
-//    drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
+    drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
 
 
 

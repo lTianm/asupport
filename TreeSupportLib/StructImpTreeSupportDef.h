@@ -183,6 +183,10 @@ enum TextureIndex{
         bool isMergeTo;
         int mergeToTreeId;
         bool isSmallPillar; //当前这个机制暂时还没纳入， 退化成小柱子,存在缝隙中的局部最低点，如果这个点生成的支撑太细小则不具备好的支撑能力，按照以往的逻辑进行等比例退化不合适，修改成退化为小柱子。
+        bool isReinForceSingleTree;
+        std::set<int> connectTreeSet; //与哪些树相连接，crossbar连接的树是中央支撑树，这些树都是落地的
+        float lowestCrossBarH; // 该树中crossbar的最低位置
+        float heighestCrossBarH; //该树中crossbar的最高位置
     public:
         TreeMy()
         {
@@ -193,6 +197,9 @@ enum TextureIndex{
             retrogradeScale = 1.f;
             upLinkScale = 1.f;
             isSmallPillar = false;
+            isReinForceSingleTree = false;
+            lowestCrossBarH = std::numeric_limits<float>::max();
+            heighestCrossBarH = -std::numeric_limits<float>::max();
         }
     };
 

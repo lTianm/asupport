@@ -62,7 +62,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
     float upEmbDistanceScaleInDepth = curConfig.configNew._upEmbDistanceScaleInDepth;
     float minUpEmbDistanceInDepth = curConfig.configNew._minUpEmbDistanceInDepth;
 
-    if(tree->isMergeFrom && !tree->isMergeTo) //合并的支撑只需要用到上述参数，不需要考虑自适应退化的问题。
+    if(tree->isMergeFrom && !tree->isMergeTo && !tree->isReinForceSingleTree) //合并的支撑只需要用到上述参数，不需要考虑自适应退化的问题。
     {//这会带来原先一个落模型的细小支撑在合并到周围树上去后变粗。而中央支撑又是自适应细小的支撑。此处这么做的原因是去共享中央树的trunck
         //此处需要增加插入深度的自适应？？？
         float thicknessCal = tipSearchHelpler->m_tipThicknessMap[tree->supportTip.tipId].second * upEmbDistanceScaleInDepth;
@@ -846,7 +846,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
     float sphereScale = 0.01;
 
 
-    bool reinforceLowestLineFlag = curConfig.configNew.reinforceLowestLine;
+    bool connectPlatformEnabledFlag = curConfig.configOld.supportParaBar.structure.connect.platform.enabled;
 
 
 
@@ -867,7 +867,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                 {
                   //  bottomBaseUpR = bottomBaseUpR;
                 }
-                if(reinforceLowestLineFlag)
+                if(connectPlatformEnabledFlag)
                 {
                     drawCone(  treeDowmBaseCircleR,botP->point, bottomBaseUpR,tree->jointPointVec[0]->point,port,coneEnt.triGeo);
                     coneEnt.nodeConnect.parentNodeId1 = botP->nodeId;

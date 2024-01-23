@@ -456,7 +456,139 @@ int TreeSupportOneTreeHelper::createOneTree_old(MyMesh& mesh,bool isDecreaseAnti
     return CREATETREE_SUC;
 }
 
+bool TreeSupportOneTreeHelper::connectReinforceTree(MyMesh& mesh,TreeMy* treeIn,TreeMy* reinforceTree,std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>>& crossBarDataVec)
+{
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float angle  = curConfig.configOld.supportParaBar.structure.cross.angle;
+    float startHeight  = curConfig.configOld.supportParaBar.structure.cross.startHeight;
+    float reinforceSingleTreeMaxDis = curConfig.configNew.reinforceSingleTreeMaxDis;
+    float interval  = curConfig.configOld.supportParaBar.structure.cross.interval;
+    float crossBarR  = curConfig.configOld.supportParaBar.structure.cross.width/2;
+    int checkCollPort = TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort;
+    float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
 
+    //std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVec;
+
+    OpenMesh::Vec3d centerTrunckUpP = treeIn->stickNode->point;
+    OpenMesh::Vec3d centerTrunckDowmP = treeIn->jointPointVec[0]->point;
+    OpenMesh::Vec3d searchTrunckUpP = reinforceTree->stickNode->point;
+    OpenMesh::Vec3d searchTrunckDowmP = reinforceTree->jointPointVec[0]->point;
+    int cnt=0;
+
+    float upPosZ = std::min(centerTrunckUpP[2],searchTrunckUpP[2]);
+    float downPosZ = std::max(centerTrunckDowmP[2],searchTrunckDowmP[2]);
+    float crossBarHeight = std::tan(Math3DHelper::angleToRadian(angle))*reinforceSingleTreeMaxDis;
+    if((upPosZ - downPosZ) < (crossBarHeight+startHeight) )
+    {//能进行连接的区间发现一层 crossbar都没法添加
+        cnt++;
+    }
+    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;
+    std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVecTemp;
+    float curZ = downPosZ + startHeight;
+    while(true)
+    {//生成交叉crossbar
+        OpenMesh::Vec3d crossStartP1 ={centerTrunckDowmP[0],centerTrunckDowmP[1],curZ};
+        OpenMesh::Vec3d crossEndP1 ={searchTrunckUpP[0],searchTrunckUpP[1],curZ+crossBarHeight};
+        crossLineVec.emplace_back(crossStartP1,crossEndP1);
+        OpenMesh::Vec3d crossStartP2 ={centerTrunckDowmP[0],centerTrunckDowmP[1],curZ+crossBarHeight};
+        OpenMesh::Vec3d crossEndP2 ={searchTrunckUpP[0],searchTrunckUpP[1],curZ};
+        crossLineVec.emplace_back(crossStartP2,crossEndP2);
+        curZ += crossBarHeight + interval;
+        if( (curZ+crossBarHeight) > upPosZ)
+            break;
+
+    }
+    for(auto& line:crossLineVec)
+    {//没有触碰模型的crossbar加入保存
+        bool isColl = collisionCheckHelpler->checkConeCollision(line.first, crossBarR,line.second,crossBarR,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
+        if(!isColl)
+        {
+            crossBarDataVecTemp.emplace_back(treeIn->treeId,line.first,reinforceTree->treeId,line.second);
+        }
+    }
+    if(crossBarDataVecTemp.size()>0)
+    {//准备连接下一个树的位置，不断扩散进行connnet
+        std::copy(crossBarDataVecTemp.begin(),crossBarDataVecTemp.end(), std::back_inserter(crossBarDataVec) );
+    }
+
+    /*
+    for(auto& ele:crossBarDataVec)
+    {
+        CrossBarMy* crossBar = new CrossBarMy();
+        crossBar->configId = TreeSupportConfigHelper::getCurConfigId();
+        crossBar->id = TreeSupportConfigHelper::getNodeAndTreeID();
+        crossBar->startTreeId = std::get<0>(ele);
+        crossBar->startPoint = {(float)std::get<1>(ele)[0],(float)std::get<1>(ele)[1],(float)std::get<1>(ele)[2]};
+        crossBar->endTreeId = std::get<2>(ele);
+        crossBar->endPoint = {(float)std::get<3>(ele)[0],(float)std::get<3>(ele)[1],(float)std::get<3>(ele)[2]};
+        crossBar->isValid = true;
+        idToCrossBarMap[crossBar->id] = crossBar;
+    }
+    */
+    return true;
+}
+
+bool TreeSupportOneTreeHelper::reinforceSingleTree(MyMesh& mesh,TreeMy* treeIn,TreeMy*& reinforceTree,std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>>& crossBarDataVec)
+{
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float reinforceSingleTreeMaxDis = curConfig.configNew.reinforceSingleTreeMaxDis;
+    float supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth/2;
+    float trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2;
+    float trunckDownCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2;
+
+    TreeSupportConfigMy::ConnectTipTypeMy connectType = TreeSupportConfigMy::VERTICAL;
+
+
+    OpenMesh::Vec3d treeInTrunckUpP = treeIn->stickNode->point;
+    OpenMesh::Vec3d treeInTrunckUpChildP = treeIn->stickNode->childNodeList[0]->point;
+    OpenMesh::Vec3d initLinkDir = treeInTrunckUpP - treeInTrunckUpChildP;
+    initLinkDir.normalized();
+    OpenMesh::Vec3d downDir(0,0,-1);
+    OpenMesh::Vec3d groundP(0,0,0);
+
+    OpenMesh::Vec3d trunckUpPDown = treeInTrunckUpP + downDir*reinforceSingleTreeMaxDis;
+    std::vector<OpenMesh::Vec3d> roundPointVec;
+    Math3DHelper::getRoundPointVec(trunckUpPDown,downDir,reinforceSingleTreeMaxDis,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort, roundPointVec);
+    OpenMesh::Vec3d reinforceTreeStickNodeP;
+
+    bool isFindSuc = false;
+    for(int i=0;i<roundPointVec.size();i++)
+    {
+        OpenMesh::Vec3d& reinforceTreeStickNodePTemp = roundPointVec[i];
+        bool isSomeSegInModel;
+        bool isReinforceTreeLinkHit = collisionCheckHelpler->checkConeCollision(treeInTrunckUpP, supportUpLinkUpCircleR,reinforceTreeStickNodePTemp,trunckUpCircleR,true,connectType,0.001,6,isSomeSegInModel);
+        if(isReinforceTreeLinkHit)
+            continue;
+        groundP = reinforceTreeStickNodePTemp;
+        groundP[2] = 0;
+        bool isReinforceTreeTrunckHit = collisionCheckHelpler->checkConeCollision(reinforceTreeStickNodePTemp, trunckUpCircleR,groundP,trunckDownCircleR,true,connectType,0.001,6,isSomeSegInModel);
+        if(isReinforceTreeTrunckHit)
+            continue;
+        else
+        {
+            reinforceTreeStickNodeP = reinforceTreeStickNodePTemp;
+            isFindSuc = true;
+            break;
+        }
+    }
+    if(!isFindSuc)
+        return false;
+    OriginalTreeDataMy treeData;
+    SupportTip supportTip;
+    OpenMesh::Vec3d trunckDownPointTemp(0,0,0);
+    //getOriginalTreeDataBeforeLinkCal(supportTip,treeInTrunckUpP,groundP,trunckDownPointTemp,true, false,treeData);
+
+    getOriginalTreeDataAfterLinkCal(supportTip,treeInTrunckUpP,reinforceTreeStickNodeP,groundP,trunckDownPointTemp, true,false,treeData);
+
+
+    allocationTreeMemory( treeData,reinforceTree,true);
+    reinforceTree->isReinForceSingleTree = true;
+    //此处如果需要增加 tree中的一些数据初始化，可以在此补充，比如 supportTip
+    connectReinforceTree(mesh,treeIn,reinforceTree,crossBarDataVec);
+
+
+    return true;
+}
 int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiCollision,SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -1784,7 +1916,8 @@ bool TreeSupportOneTreeHelper::getOriginalTreeDataAfterLinkCal(SupportTip& suppo
             treeData.isHasStick = false;
             treeData.bottomP = bottomPoint;
             treeData.trunckDowmP ={bottomPoint[0],bottomPoint[1],treeDownBaseHeight};
-            treeData.trunckUpP = {upLinkUpP[0],upLinkUpP[1],upLinkDownP[2]};
+            //treeData.trunckUpP = {upLinkUpP[0],upLinkUpP[1],upLinkDownP[2]}; //这是老的写法，代码上看着有错误，需要后期调试验证
+            treeData.trunckUpP = {upLinkDownP[0],upLinkDownP[1],upLinkDownP[2]};
             treeData.upLinkDownP = treeData.trunckUpP;
             treeData.upLinkUpP = upLinkUpP;
             if(Math3DHelper::distance(treeData.bottomP,treeData.trunckDowmP) < (supportDownLinkLength-0.01))

@@ -584,6 +584,11 @@ bool TreeSupportOneTreeHelper::reinforceSingleTree(MyMesh& mesh,TreeMy* treeIn,T
     allocationTreeMemory( treeData,reinforceTree,true);
     reinforceTree->isReinForceSingleTree = true;
     //此处如果需要增加 tree中的一些数据初始化，可以在此补充，比如 supportTip
+    reinforceTree->supportTip.attr = REINFORCE_SINGLE_TREE_SUPPORTTIP;
+    reinforceTree->supportTip.point = treeInTrunckUpP;
+    reinforceTree->supportTip.normnal = reinforceTreeStickNodeP - treeInTrunckUpP;
+    reinforceTree->supportTip.normnal.normalized();
+    reinforceTree->supportTip.tipId = TreeSupportConfigHelper::getTipID();
     connectReinforceTree(mesh,treeIn,reinforceTree,crossBarDataVec);
 
 

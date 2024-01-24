@@ -60,7 +60,8 @@ enum SupportTipAttr
     LOWEST_VERT_POINT = 5,
     LOWEST_VERT_AROUND_POINT = 6,
     LOWEST_FACE_POINT_Impendency = 7,
-    LOWEST_FACE_POINT_NoImpendency = 8
+    LOWEST_FACE_POINT_NoImpendency = 8,
+    REINFORCE_SINGLE_TREE_SUPPORTTIP = 9
 
 };
 enum TextureIndex{
@@ -184,9 +185,9 @@ enum TextureIndex{
         int mergeToTreeId;
         bool isSmallPillar; //当前这个机制暂时还没纳入， 退化成小柱子,存在缝隙中的局部最低点，如果这个点生成的支撑太细小则不具备好的支撑能力，按照以往的逻辑进行等比例退化不合适，修改成退化为小柱子。
         bool isReinForceSingleTree;
-        std::set<int> connectTreeSet; //与哪些树相连接，crossbar连接的树是中央支撑树，这些树都是落地的
-        float lowestCrossBarH; // 该树中crossbar的最低位置
-        float heighestCrossBarH; //该树中crossbar的最高位置
+        std::set<int> connectTreeSet; //与哪些树相连接，crossbar连接的树是中央支撑树，这些树都是落地的,connectTreeSet 不会记录和当前树的reinforceTree的 链接关系，以免牵扯不必要的逻辑。
+        float lowestCrossBarH; // 该树中crossbar的最低位置的高度值
+        float heighestCrossBarH; //该树中crossbar的最高位置的高度值
     public:
         TreeMy()
         {

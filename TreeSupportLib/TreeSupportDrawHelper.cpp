@@ -12,6 +12,15 @@ void TreeSupportDrawHelper::initTreeSupportDrawHelper(TreeSupportSearchTip* tipS
 //合并支撑会带来参数计算的紊乱，需要想清楚这块的逻辑
 bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,float scaleIn,bool isSaveRetrogradeScale,DrawTreePara& para)
 {
+     auto getThicknessValue = [&](SupportTip& supportTip)->float{
+        auto itr = tipSearchHelpler->m_tipThicknessMap.find(supportTip.tipId);
+        if(itr != tipSearchHelpler->m_tipThicknessMap.end())
+        {
+            return itr->second.second;
+        }
+        return 10.f; //单根支撑做加强时，会出现m_tipThicknessMap中不存在这个 supportTip，所以需要额外赋值
+    };
+
 
     if(!isAdaptivePara || scaleIn >1.0f)
         scaleIn = 1.0f;
@@ -65,7 +74,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
     if(tree->isMergeFrom && !tree->isMergeTo && !tree->isReinForceSingleTree) //合并的支撑只需要用到上述参数，不需要考虑自适应退化的问题。
     {//这会带来原先一个落模型的细小支撑在合并到周围树上去后变粗。而中央支撑又是自适应细小的支撑。此处这么做的原因是去共享中央树的trunck
         //此处需要增加插入深度的自适应？？？
-        float thicknessCal = tipSearchHelpler->m_tipThicknessMap[tree->supportTip.tipId].second * upEmbDistanceScaleInDepth;
+        float thicknessCal = getThicknessValue(tree->supportTip) * upEmbDistanceScaleInDepth;
         para.upEmbedDistanceInPart = std::min( para.upEmbedDistanceInPart,thicknessCal );
         para.upEmbedDistanceInPart = std::max(minUpEmbDistanceInDepth,para.upEmbedDistanceInPart);
 
@@ -138,7 +147,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
             //float upEmbedDistanceInPartReal = (upLinkLengthReal/para.upLinkLength)*para.upEmbedDistanceInPart; //等比例缩小
             float upEmbedDistanceInPartReal = para.upEmbedDistanceInPart; //等比例缩小,不要轻易改变插入深度
 //            para.upLinkLength = upLinkLengthReal;
-            float thicknessCal = tipSearchHelpler->m_tipThicknessMap[tree->supportTip.tipId].second * upEmbDistanceScaleInDepth;
+            float thicknessCal = getThicknessValue(tree->supportTip) * upEmbDistanceScaleInDepth;
             para.upEmbedDistanceInPart = std::min( upEmbedDistanceInPartReal,thicknessCal );
             para.upEmbedDistanceInPart = std::max(minUpEmbDistanceInDepth,para.upEmbedDistanceInPart);
 
@@ -197,7 +206,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
             float upEmbedDistanceInPartReal = para.upEmbedDistanceInPart; //等比例缩小, 插入深度不要轻易改变，除非遇到薄片
 
             para.upLinkLength = upLinkLengthReal;
-            float thicknessCal = tipSearchHelpler->m_tipThicknessMap[tree->supportTip.tipId].second * upEmbDistanceScaleInDepth;
+            float thicknessCal = getThicknessValue(tree->supportTip) * upEmbDistanceScaleInDepth;
             para.upEmbedDistanceInPart = std::min( upEmbedDistanceInPartReal,thicknessCal );
             para.upEmbedDistanceInPart = std::max(minUpEmbDistanceInDepth,para.upEmbedDistanceInPart);
 
@@ -222,7 +231,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
     }
     else
     {
-        float thicknessCal = tipSearchHelpler->m_tipThicknessMap[tree->supportTip.tipId].second * upEmbDistanceScaleInDepth;
+        float thicknessCal = getThicknessValue(tree->supportTip) * upEmbDistanceScaleInDepth;
         para.upEmbedDistanceInPart = std::min( para.upEmbedDistanceInPart,thicknessCal );
         para.upEmbedDistanceInPart = std::max(minUpEmbDistanceInDepth,para.upEmbedDistanceInPart);
 

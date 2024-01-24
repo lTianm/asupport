@@ -102,13 +102,13 @@ typedef struct _TreeSupportConfigNew
      float _upEmbDistanceScaleInDepth = 0.4; // 薄片位置上方衔接处插入薄片深度 占 薄片厚度的比例
 
 
-     float lowestFaceBorderOffset = 0.01f;// 1.5f;  //边缘偏置 0.5
+     float lowestFaceBorderOffset = 1.5f;// 1.5f;  //边缘偏置 0.5
      bool reinforceLowestLine = true; //最低线的加强
      float _treeShrinkScale = 0.5; //link或者trunck 穿模时会尝试按照该比例缩小一次。
      float _minUpEmbDistanceInDepth = 0.2; //最小的插入深度
      float reinforceSingleTreeMaxDis = 8.f; //过长单根支撑做侧边增加新支撑提供加强时，新支撑与该单根支撑的最大间距，最大间距优先。
      float _reinforceSingleTreeHeight = 5.f; //单根支撑过长则加强，或者支撑最上部分或者最下部分过长，过长的阈值reinforceSingleTreeHeight
-     bool _isReinforceSingleTreeEnable = true;
+     bool _isReinforceSingleTreeEnable = false;
 
 
 }TreeSupportConfigNew;

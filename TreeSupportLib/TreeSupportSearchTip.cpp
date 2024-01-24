@@ -1521,13 +1521,14 @@ bool TreeSupportSearchTip::isLowestFaceAreaImpendency(MyMesh& mesh,std::vector<s
 //但因为这个支撑面最终肯定是能被支撑住的，所以照常扩张这条找到的特殊的非悬空线，
 //扩张被减去的部分可能会损伤到支撑面下方的悬垂面的支撑添加，位置关系上分析是这样的，因为边缘线是向两侧扩张的，反向扩张的一侧有可能穿过下方的支撑面再渗入到支撑面的下方的悬垂面中。
 //如何朝一侧而不是两侧扩张得到被减去的区域？？
-bool TreeSupportSearchTip::getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec, std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyboundaryResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& oppositeNoImdepencyCloseLineResVecOut)
+bool TreeSupportSearchTip::getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec, int& outsideBoundaryIndex, std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyboundaryResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& oppositeNoImdepencyCloseLineResVecOut)
 {
     //std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyboundaryResVec;
     std::vector<OpenMesh::HalfedgeHandle> noImdepencyBoundaryLine;
 
     int outsideLineIndex = -1;
     int len = -1;
+    float outsideBoudaryLen = 0;
     for(int i=0; i< boundaryLineResVec.size();i++) //只对最外层边缘做扩张过滤
     {
         int hfNum = boundaryLineResVec[i].size();
@@ -1537,7 +1538,9 @@ bool TreeSupportSearchTip::getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& me
             outsideLineIndex = i;
         }
     }
+    outsideBoundaryIndex = outsideLineIndex;
     auto& line = boundaryLineResVec[outsideLineIndex]; //对悬垂区域的外围做这个缩进处理即可，内部可能会有一些小的碎洞，碎洞中的面片是非悬垂面片，无需做缩进
+
     //for(auto& line: boundaryLineResVec)
     {
         bool lineStart = false;
@@ -3112,7 +3115,8 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
 
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> oppositeNoImdepencyLineResVec;
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyboundaryResVec;
-        getSupportFaceAreaNoImpendencyPartBoundary(mesh,boundaryLineResVec,noImdepencyboundaryResVec,oppositeNoImdepencyLineResVec);
+        int outsideBoundaryIndex;
+        getSupportFaceAreaNoImpendencyPartBoundary(mesh,boundaryLineResVec,outsideBoundaryIndex,noImdepencyboundaryResVec,oppositeNoImdepencyLineResVec);
         std::vector<std::vector<QVector3D>> noImdepencyContourVec; //一个悬垂联通区域的边缘线坐标线
         if(true|| t!=2)
         {
@@ -3200,7 +3204,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
         //MeshCommonArg::offset_contours(contourVec, -(supportAreaBoundaryOffsetDis + TreeSupportConfigHelper::treeSupportConfig._areaRoudDensity),offsetPaths);
         TreeSupportLib_ClipperLib::Paths clip_pathsBOffset;
         //contoursADecreaseOpenB(contourVec,noImdepencyContourVec,m_supportAreaToNoDepencyBoundaryMap[t],supportAreaBoundaryOffsetDis,clip_pathsBOffset,offsetPaths);
-        contoursADecreaseOpenB(contourVec,oppositeNoImdepencyContourVec,m_supportAreaToNoDepencyBoundaryMap[t],supportAreaBoundaryOffsetDis,clip_pathsBOffset,offsetPaths);
+        contoursADecreaseOpenB(contourVec,oppositeNoImdepencyContourVec,outsideBoundaryIndex,noImdepencyContourVec,m_supportAreaToNoDepencyBoundaryMap[t],supportAreaBoundaryOffsetDis,clip_pathsBOffset,offsetPaths);
         std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVec;
         MeshCommonArg::classifyContours(offsetPaths,classifyContoursPolygonVec);
 
@@ -3806,7 +3810,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast_BHX(MyMesh& mesh, st
 }
 
 //input_pathsBOffset 膨胀的结果   ，output_paths 整体减去非悬垂区域的结果
-bool TreeSupportSearchTip::contoursADecreaseOpenB(std::vector<std::vector<QVector3D>> &contoursA,std::vector<std::vector<QVector3D>> &contoursB,const std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator>& nodepencyEdgeSet,float offsetDis,TreeSupportLib_ClipperLib::Paths& clip_pathsBOffset,TreeSupportLib_ClipperLib::Paths& output_paths)
+bool TreeSupportSearchTip::contoursADecreaseOpenB(std::vector<std::vector<QVector3D>> &contoursA,std::vector<std::vector<QVector3D>> &contoursBIn,int outsideBoundaryIndex,std::vector<std::vector<QVector3D>>& noImdepencyContourVec, const std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator>& nodepencyEdgeSet,float offsetDis,TreeSupportLib_ClipperLib::Paths& clip_pathsBOffset,TreeSupportLib_ClipperLib::Paths& output_paths)
 {
     constexpr float kScale = 1.0e6f;
     TreeSupportLib_ClipperLib::Paths input_pathsA;
@@ -3828,6 +3832,137 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(std::vector<std::vector<QVecto
         input_pathsB.push_back(std::move(input_path));
     });
     */
+    //计算长度，准备做过滤
+    std::vector<std::vector<QVector3D>> contoursB;
+    float outsideBoundaryLen = 0;
+    auto& outsideLine = contoursA[outsideBoundaryIndex];
+    for(int i=0;i<(outsideLine.size()-1);i++)
+    {
+        outsideBoundaryLen += Math3DHelper::distance(outsideLine[i],outsideLine[i+1]);
+    }
+    outsideBoundaryLen += Math3DHelper::distance(outsideLine[0],outsideLine[outsideLine.size()-1]); //封闭曲线
+    /*
+    for(int t=0;t<noImdepencyContourVec.size();t++)
+    {
+        auto& noImdepencyContour = noImdepencyContourVec[t];
+        float noImdepencyContourLen = 0;
+        for(int i=0;i<(noImdepencyContour.size()-1);i++)
+        {
+            noImdepencyContourLen += Math3DHelper::distance(noImdepencyContour[i],noImdepencyContour[i+1]);
+        }
+        if(outsideBoundaryLen> 5 && noImdepencyContourLen < 0.5)//过滤，在支撑区域外围周长足够长的情况下，如果外围边缘线上的能提供支撑力的线不够长的，则被过滤
+        {
+            //contoursB.push_back(contoursBIn[t]);
+
+        }
+        else
+        {
+            contoursB.push_back(contoursBIn[t]);
+        }
+    }
+    */
+    if(noImdepencyContourVec.size()>0)
+    {
+        std::vector<QVector3D> pointV;
+        auto noImdepencyCurContour = noImdepencyContourVec[0];
+        float noImdepencyCurContourLen = 0;
+        for(int i=0;i<(noImdepencyCurContour.size()-1);i++)
+        {
+            noImdepencyCurContourLen += Math3DHelper::distance(noImdepencyCurContour[i],noImdepencyCurContour[i+1]);
+        }
+        contoursB.push_back(contoursBIn[0]);
+        pointV.push_back(contoursBIn[0][0]);
+        pointV.push_back(contoursBIn[0][contoursBIn[0].size()-1]);
+
+        for(int t=1;t<noImdepencyContourVec.size();t++)
+        {
+
+            auto& noImdepencyNextContour = noImdepencyContourVec[t];
+            float noImdepencyNextContourLen = 0;
+            for(int i=0;i<(noImdepencyNextContour.size()-1);i++)
+            {
+                noImdepencyNextContourLen += Math3DHelper::distance(noImdepencyNextContour[i],noImdepencyNextContour[i+1]);
+            }
+            if(noImdepencyNextContourLen>4) //足够长度的支撑线，直接保留用于扩张, 加入后可以反向过滤之前的短支撑线
+            {
+                std::vector<std::vector<QVector3D>> contoursBTemp;
+                for(int contourIndex=0;contourIndex<contoursB.size();contourIndex++) //反向更新 contoursB
+                {
+                    float contoursBContourIndexContourLen = 0;
+                    for(int i=0;i<(contoursB[contourIndex].size()-1);i++)
+                    {
+                        contoursBContourIndexContourLen += Math3DHelper::distance(contoursB[contourIndex][i],contoursB[contourIndex][i+1]);
+                    }
+
+                    float dis1 = Math3DHelper::distance(contoursB[contourIndex][0],contoursBIn[t][0]);
+                    float dis2 = Math3DHelper::distance(contoursB[contourIndex][contoursB[contourIndex].size()-1],contoursBIn[t][contoursBIn[t].size()-1]);
+                    float dis3 = Math3DHelper::distance(contoursB[contourIndex][0],contoursBIn[t][0]);
+                    float dis4 = Math3DHelper::distance(contoursB[contourIndex][contoursB[contourIndex].size()-1],contoursBIn[t][contoursBIn[t].size()-1]);
+
+                    if( !(dis1 <2.f && dis2<2.f &&dis4 <2.f && dis4<2.f) && contoursBContourIndexContourLen < 4.f)
+                    {
+                        //过滤
+                    }
+                    else
+                    {
+                        contoursBTemp.push_back(contoursB[contourIndex]);
+                    }
+                }
+                contoursB = contoursBTemp;
+                pointV.clear();
+                for(int contourIndex=0;contourIndex<contoursB.size();contourIndex++) //反向更新 pointV
+                {
+                    pointV.push_back(contoursB[contourIndex][0]);
+                    pointV.push_back(contoursB[contourIndex][contoursBIn[contourIndex].size()-1]);
+
+                }
+
+
+
+
+                noImdepencyCurContour = noImdepencyNextContour;
+                noImdepencyCurContourLen = noImdepencyNextContourLen;
+                contoursB.push_back(contoursBIn[t]);
+                pointV.push_back(contoursBIn[t][0]);
+                pointV.push_back(contoursBIn[t][contoursBIn[t].size()-1]);
+
+            }
+            else //短的支撑线检测间距
+            {
+                //前后两条支撑线之间的空间距离
+                float dis = Math3DHelper::distance(noImdepencyCurContour[noImdepencyCurContour.size()-1], noImdepencyNextContour[0]);
+                if(dis > 2.f) //距离相隔比较大的才保留下一条支撑线，用于扩张过滤
+                {
+                    float disP2P = std::numeric_limits<float>::max();
+                    for(int pIndex=0;pIndex<pointV.size();pIndex++) //contoursBIn[t] 的两端与之前的支撑线端点距离不能靠太近，那样才允许用于扩张过滤
+                    {
+                        float dis1 = Math3DHelper::distance(contoursBIn[t][0],pointV[pIndex]);
+                        if(dis1<disP2P)
+                        {
+                            disP2P = dis1;
+                        }
+                        float dis2 = Math3DHelper::distance(contoursBIn[t][contoursBIn[t].size()-1],pointV[pIndex]);
+                        if(dis2<disP2P)
+                        {
+                            disP2P = dis2;
+                        }
+                    }
+                    if(disP2P > 2.f )
+                    {
+                        noImdepencyCurContour = noImdepencyNextContour;
+                        noImdepencyCurContourLen = noImdepencyNextContourLen;
+                        contoursB.push_back(contoursBIn[t]);
+                        pointV.push_back(contoursBIn[t][0]);
+                        pointV.push_back(contoursBIn[t][contoursBIn[t].size()-1]);
+                    }
+
+                }
+            }
+
+        }
+    }
+
+
     if(contoursB.size() >0)
     {
         TreeSupportLib_ClipperLib::Paths input_pathsBOffset;

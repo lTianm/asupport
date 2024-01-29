@@ -15,10 +15,8 @@
 #endif
 
 
-
-
-
 //这个后面要删除掉
+//这是配置文件中不开放给用户的设置
 typedef struct _TreeSupportConfigMy
 {
    // float  _antiCollision = 0.5f; //--->noSupportOffset //防止材料过分曝光导致的碰撞，防碰撞处理
@@ -26,34 +24,94 @@ typedef struct _TreeSupportConfigMy
 
     //悬垂面，最低点，线
   //  float _maxFaceDegree = 60.0f; //---->criticalAngle   //与垂直向下方向夹角小于 _maxFaceDegree的添加支撑
-    int _neighborSearchNum = 5;  //判断局部最低点时，最多根据周围 _neighborSearchNum 领域做判断
-    float _neighborSearchArea =2; //判断局部最低点时，最多根据周围面积 _neighborSearchArea 区域做判断
-    float _minLineLength = 1;   //寻找线时，低于这个值的线条会被过滤
-    float _areaInsideDensity = 0.2; // 悬垂面支撑区域内部的支撑点采样密度，保持点之间距离 areaInsideDensity  ，这个参数可能不用对外公布
+   int _neighborSearchNum = 5;//3;// 5;  //判断局部最低点时，最多根据周围 _neighborSearchNum 领域做判断
+   float _neighborSearchArea = 1;// 0.5; //1;  //判断局部最低点时，最多根据周围面积 _neighborSearchArea 区域做判断
+    //float _minLineLength = 1;   //OP 寻找线时，低于这个值的线条会被过滤
+    float _areaInsideDensity = 2;//0.2; // 悬垂面支撑区域内部的支撑点采样密度，保持点之间距离 areaInsideDensity  ，这个参数可能不用对外公布
      float _areaRoudDensity = 0.1;  // 悬垂面支撑区域边缘的支撑点采样密度，保持点之间距离 areaRoudDensity
      //float _supportAreaBoundaryOffsetDis = 1.f; //--->borderOffset  //悬垂面联通区域边缘向内偏置 _supportAreaBoundaryOffsetDis距离后开始加支撑
      float _supportLineSlantingAngle = 20.0f; // 局部最低线的倾斜角度阈值，超出这个值就不是局部最低线
-     float _supportFaceBesidelineSlantingAngle = 5.0f;//局部最低线的两侧面片相对于最低线所在相对水平面的夹角
-     float _supportFacesMinArea = 4.f; //一个悬垂面支撑区域的面积至少要达到 _supportFacesMinArea，否则被过滤
+     float _supportFaceBesidelineSlantingAngle = 10.f; // 5.0f;//局部最低线的两侧面片相对于最低线所在相对水平面的夹角
+     //float _supportFacesMinArea = 1.f; //OP  4.f //一个悬垂面支撑区域的面积至少要达到 _supportFacesMinArea，否则被过滤
 
      //float _supportUpLinkLenght = 1.f; //---> ConnectTop.length //上接触link的长度
      //float _supportUpLinkUpCircleR = 0.2f; //----> supportParaBar.structure.connect.top.topWidth // 上接触的上底面半径
      //float _supportUpLinkDownCircleR = 0.5f; //----> supportParaBar.structure.connect.top.topWidth // 上接触的下底面半径
 
-     int _stickSearchPort = 60; // 树枝绕着垂线旋转探测，一周的探测方向等分成 _stickSearchPort个方向
-     float _stickMaxHorizontalLength = 20.f; //树枝在水平方向的长度最大值
+     int _stickSearchPort =  10; //100; // 树枝绕着垂线旋转探测，一周的探测方向等分成 _stickSearchPort个方向
+     //float _stickMaxHorizontalLength = 50.f; //OP  40.f; // 5.f; //树枝在水平方向的长度最大值
      //float _stickMaxAngleToVertical = 45.f; //---> maxBranchAngle // 树枝与垂直向下的方向最大的夹角，默认情况下以这个角度进行探测树枝，合并树枝时可能导致树枝与垂直向下方向夹角小于这个角度
-     float _stickGrowStepLength = 0.5f; //树枝探测向树枝方向延伸的步长
+     float _stickGrowStepLength = 1.f; // 0.5f; //树枝探测向树枝方向延伸的步长 参数如何设置合适？？
      //float _supportStickUpCircleR = 0.3f; //---> supportParaBar.structure.bar.brunch.topWidth /2// 树枝stick 上底面半径
      //float _supportStickDownCircleR = 0.5f; //---> supportParaBar.structure.bar.brunch.botWidth /2 // 树枝stick 的下底面半径
+     float _linkSearchAngle = 45;  //link探测时的旋转角度
 
      //float _trunckUpCircleR = 0.7f; //---> supportParaBar.structure.bar.trunk.topWidth / 2   //树干的上底面的半径
      //float _trunckDowmCircleR = 0.9f; //----> supportParaBar.structure.bar.trunk.botWidth / 2//树干的下底面的半径
      //float _treeDowmBaseHeight = 0.5f; //----> supportParaBar.structure.connect.platform.height //底座高度
      //float _treeDowmBaseCircleR = 0.5f; //--->supportParaBar.structure.connect.platform.radius // 底座半径
 
+     //float supportUpLinkUpWidth = 0.4f; //OP   上方link 的顶部宽度
+     //float supportDownLinkDownWidth = 0.4f; //OP  下方link的底部宽度
+     //float downLinkToFaceMinAngle = 60; //OP   底部连接downlink与面片的夹角至少为 downLinkToFaceMinAngle度
+     float _createDownLinkToFaceMinAngle = 70; //??是否导出 60
+
+     //float _downLinkMaxDegrees = 45.f; //OP  底部link 相对垂线方向的最大倾斜角度
+     float _bottomLinkSearchUnit = 0.2f; // 探测底部link时的不断收缩的step步伐值
+
+     float lowestFaceAnchorDistance = 3.f; //最低面区域的锚点间距
+     float _lowestFaceAngle = 5; //最低面的倾斜角度
+
+     float _coneCollErrorScal = 1; //计算误差的设置
+     int _trimTrunckPort = 15; //到底多少次合适，能保证效果，又可以保证速度，少做射线求交次数 30;
+     int _createVerticalTrunckPort = 6;
+     //int _maxBranchNum = 6;  //OP 合并支撑时主干最多的分支数量
+     float _mergeTreeSearchAroundR = 10.f;
+
+     float _connectTreeSearchR = 16.f;
+     float _autoAdjustNum1 = 1; //自适应时缩小一半的次数
+     float _autoAdjustNum2 = 2; //自适应时缩小一半的次数
+     float _autoAdjustNum3 = 3; //自适应时缩小一半的次数
+     float _mergePosOffsetDis = 1.f;
+
+
+
+     enum ConnectTipTypeMy
+     {
+         VERTICAL = 0, //竖直向下
+         PERPENDICULAR = 1, //垂直面片
+         ROLATION_PERPENDICULAR_45 = 2  //绕着面片法向旋转 45度
+     };
 
 }TreeSupportConfigMy;
+
+//这是新增用户设置项
+typedef struct _TreeSupportConfigNew
+{
+     float _minLineLength = 1;   //OP 寻找线时，低于这个值的线条会被过滤
+     float _supportFacesMinArea = 1.f; //OP  4.f //一个悬垂面支撑区域的面积至少要达到 _supportFacesMinArea，否则被过滤
+     float _stickMaxHorizontalLength = 50.f; //OP  40.f; // 5.f; //树枝在水平方向的长度最大值
+     float supportUpLinkUpWidth = 0.4f; //OP   上方link 的顶部宽度
+     float supportDownLinkDownWidth = 0.4f; //OP  下方link的底部宽度
+     float downLinkToFaceMinAngle = 60; //OP   底部连接downlink与面片的夹角至少为 downLinkToFaceMinAngle度
+     float _downLinkMaxDegrees = 45.f; //OP  底部link 相对垂线方向的最大倾斜角度
+     int _maxBranchNum = 6;  //OP 合并支撑时主干最多的分支数量
+     float _smallPillarHeight = 3.f;// 3.f; //支撑高度小于 _smallPillarHeight的局部最低性质的支撑会退化成小柱子
+     float _smallPillarWidth = 0.4f; //小柱子的宽度
+     float _supportLowestFacesMinArea = 0.f; //一个局部最低面区域的最小面积,这个面积以下的区域可能会在其中确定局部最低点，如果没有最低点，也不是最低面，那么不会被添加支撑
+     float _upEmbDistanceScaleInDepth = 0.4; // 薄片位置上方衔接处插入薄片深度 占 薄片厚度的比例
+
+
+     float lowestFaceBorderOffset = 1.5f;// 1.5f;  //边缘偏置 0.5
+     bool reinforceLowestLine = true; //最低线的加强
+     float _treeShrinkScale = 0.5; //link或者trunck 穿模时会尝试按照该比例缩小一次。
+     float _minUpEmbDistanceInDepth = 0.2; //最小的插入深度
+     float reinforceSingleTreeMaxDis = 8.f; //过长单根支撑做侧边增加新支撑提供加强时，新支撑与该单根支撑的最大间距，最大间距优先。
+     float _reinforceSingleTreeHeight = 5.f; //单根支撑过长则加强，或者支撑最上部分或者最下部分过长，过长的阈值reinforceSingleTreeHeight
+     bool _isReinforceSingleTreeEnable = false;
+
+
+}TreeSupportConfigNew;
 
 
 
@@ -73,8 +131,8 @@ struct  TreeSupportConfig
 //---------------- VoxApiSupportParaBar ------------------------------------------------
     enum ConnectTipType
     {
-        VERTICAL = 0,
-        PERPENDICULAR = 1,
+        VERTICAL = 0, //竖直向下
+        PERPENDICULAR = 1, //垂直面片
         PERPENDICULARASNEEDED = 2
     };
 
@@ -102,7 +160,7 @@ struct  TreeSupportConfig
     {
         bool  enabled = false; //是否启用断点
         float height = 0.1f; //断点高度
-        float width = 0.28f;  //断点宽度
+        float width = 0.3f;  //断点宽度
         float startHeight = 0.1f; //起始高度
         float endHeight = 0.1f;  //终止高度
     } ;
@@ -111,10 +169,10 @@ struct  TreeSupportConfig
     {
         float distanceInPart = 0.1f; //插入模型距离
         float topWidth = 0.3f;  //顶部宽度
-        bool  ballContact = true; //球形接触
-        float ballDiameter = 0.5f;//球形直径
+        bool  ballContact = false; //球形接触
+        float ballDiameter = 0.15f;//球形直径
         float length = 2.0f;
-        ConnectTipType tipType = PERPENDICULAR; //顶点类型
+        ConnectTipType tipType = VERTICAL; // PERPENDICULAR; //顶点类型
         BreakPoint breakPoint;
     } ;
 
@@ -123,17 +181,17 @@ struct  TreeSupportConfig
         float distanceInPart = 0.1f;//同上
         float topWidth = 0.3f;
         bool  ballContact = false;
-        float ballDiameter = 0.5f;
-        float length = 2.0f;
+        float ballDiameter = 0.15f;
+        float length = 6.0f; //2.f 时，出现下部link 探测的碰撞检测范围小于杆子早期的碰撞检测，导致穿模。
         BreakPoint breakPoint;
     } ;
 
     struct ConnectPlatform
     {
-        bool  enabled = false;
+        bool  enabled = true; //没用上 ？？？？
         float	height = 0.5; //1.0;
-        float	radius = 0.5;//1.0; //半径
-        float	slotAngle = 90; //倾斜角
+        float	radius = 2.f;//1.0; //半径
+        float	slotAngle = 45; //90 倾斜角
     } ;
 
     struct Connection
@@ -145,7 +203,7 @@ struct  TreeSupportConfig
 
     struct Brunch
     {
-        int maxBrunchNum = 1; //最大分支数量
+        int maxBrunchNum = 1; //最大分支数量，没用到？？？？
         float topWidth = 1.2;//分支顶部宽度
         float botWidth = 1.2;//分支底部宽度
     } ;
@@ -155,7 +213,7 @@ struct  TreeSupportConfig
         float topWidth = 1.2;//主杆顶部宽度
         float botWidth = 1.2;//主杆底部宽度
         float maxHeight = 5;//主杆最大高度
-        int heightType = 0; //主杆高度类型，有自动高度，最大高度，最大分支角度
+        int heightType = 0; //主杆高度类型，有自动高度，最大高度，最大分支角度， 没用上？？？？
         float maxBranchAngle = 45; //最大分支角度
     } ;
 
@@ -168,19 +226,19 @@ struct  TreeSupportConfig
 
     struct CrossConnection
     {
-        bool  enabled = false; //是否启用交叉连接
+        bool  enabled = true; //是否启用交叉连接
         CrossType crossType = MST_METHOD; //交叉类型
         CrossConnectType connectType = CROSS_CONNECT;//交叉类型
         float startHeight = 3.0f; //起始高度
-        float width = 0.3f; //连接杆宽度
+        float width = 0.6f; //连接杆宽度
         float angle = 45.0f; //连接杆角度
         float interval = 5.0f;  //间隔高度
     } ;
 
     struct BarFilter
     {
-        bool filterShort = true; //是否过滤短小支撑
-        float shortSupportLength = 1.0;//短小支撑移除的长度阈值
+        bool filterShort = false; //是否过滤短小支撑
+        float shortSupportLength = 3.0;//短小支撑移除的长度阈值
         bool scaleSupportOnMesh = true; //是否改变支撑宽度，用于支撑太短的退化
         float scaleSupportOnMeshMaxLength = 3.0; //支撑小于这个值就会退化，改变宽度
         float scale = 0.3; //宽度变成原先的比例
@@ -198,12 +256,12 @@ struct  TreeSupportConfig
     struct SupportParaBar
     {
         float criticalAngle = 60.f;// 45.0f; // degree   支撑角度
-        float anchorDistance = 2.5f;   //锚点间距
+        float anchorDistance = 4.f;//2.5f;   //锚点间距
         float borderAnchorDistance = 2.5f; //边界锚点间距
-        float borderOffset = 0.5f;  //边缘偏置
-        float noSupportOffset = 0.5f; //2.0f; //无支撑偏置
+        float borderOffset = 2.f;// 1.5f;  //边缘偏置 0.5
+        float noSupportOffset = 0.5;// 0.001f;//0.5f; //2.0f; //无支撑偏置
 
-        bool  reinforceLowestPts = false; //加强最低点区域
+        bool  reinforceLowestPts = true; //加强最低点区域  没用上？？？？？？
         float lowestAnchorDistance = 1.5f; //最低点区域锚点间距
         float reinforceHeight = 2.0f;  //加强高度
 
@@ -220,12 +278,12 @@ struct  TreeSupportConfig
 
     struct SupportParaBase
     {
-        bool  enabled = false;//是否启用底板
+        bool  enabled = true;//是否启用底板
         float offset = 1.0f; //底板偏置
         float height = 0.5f; //底板高度
         float slotAngle = 90.0f; //底板槽角
         BasePlateType type = RECTANGLE; //底部类型
-        bool enableHoles = false; //是否打洞
+        bool enableHoles = true; //是否打洞
         float holeRadius = 1.0f;
         float holeInterval = 3.0f;//洞的间距
         int holeEdgeNum = 6; //洞的多边形边数
@@ -234,10 +292,15 @@ struct  TreeSupportConfig
 };
 
 
+typedef struct _TreeSupportConfigG
+{
+    AnycubicSupport::TreeSupportConfig configOld;
+    TreeSupportConfigNew configNew;
+}TreeSupportConfigG;
 //----------- 以下为节约内存， 通过 idToConfigMap 索引还原一份 TreeSupportConfig 整体配置;
 typedef struct SubConfigContainer_
 {
-    std::vector<TreeSupportConfig> configVec;
+    std::vector<TreeSupportConfigG> configVec;
 
 }SubConfigContainer;
 
@@ -307,8 +370,8 @@ enum NodeArttibute
     LEAF_NODE = 0,  // 支撑点（叶子），树枝点，主干关节点，落地点，落于模型表面的点
     LINK_NODE = 1,
     STICK_NODE = 2, //节点的属性判断标准从下往上判断，bottomNode（落地与落模型）-->jointDownNode（主干的下方点，该点连接bottom点）-->jointUpNode(主干的上方点，该点不定义为树枝点)-->stickNode（树枝多层分叉时会出现这个性质的node,两层则直接jointUpNode连接到LinkNode） --->LinkNode（link的下方点）--->leafNode（支撑点位置）
-    JOINT_UP_NODE = 3,
-    JOINT_DOWN_NODE = 4,
+    TRUNCK_UP_NODE = 3, //规定 TRUNCK_UP_NODE 可以连接 STICK_NODE（多层树枝），或者 LINK_NODE（一层树枝），或者 LEAF_NODE（没有树枝，直接link末端与TRUNCK_UP_NODE重合 ）
+    TRUNCK_DOWN_NODE = 4,
     BOTTOM_TO_GROUND_NODE = 5,
     BOTTOM_TO_MODEL_NODE = 6
 
@@ -377,7 +440,9 @@ struct GeomTriangles{
 enum GeomTrianglesType{
     MAIN_MESH = 0,
     HOLLOW_MESH,
-    TEXT_MESH
+    TEXT_MESH,
+    UNKNOW_MESH = 255
+
 };
 
 struct GeomTrianglesPtr{
@@ -395,16 +460,18 @@ typedef  std::vector<GeomTrianglesPtr>    SupportModelType;  //输入的模型�
 typedef  std::vector<GeomTriangles>       SupportMeshList;  //输出的模型列表;
 
 enum SphereAttribute{  //自下而上的位置关系定义sphere
-    BottEmbed = 1,  //下方插入到模型中的圆形嵌入控件  这个sphere 不分配nodeid
-    TrunckJoin = 2,    //底部衔接trunck位置处的关节
-    StickJoint = 3,   //trunck衔接stick位置处的关节
-    LinkJoint = 4, //stick 衔接link 处的关节
-    TopEmbed = 5 // 上方插入模型中的圆形嵌入控件   这个sphere 不分配nodeid
+    BottEmbedSphere = 1,  //下方插入到模型中的圆形嵌入控件  这个sphere 不分配nodeid
+    TrunckDownSphere = 2,    //底部衔接trunck位置处的关节
+    TrunckUpSphere = 3, //trunck衔接stick位置处的关节,此关节也允许直接连接到支撑点leaf
+    StickSphere = 4,   //StickJoint 出现两层以上树枝时会用上这种属性
+    StickToLinkSphere = 5, //stick 衔接link 处的关节
+    TrunckToLinkSphere = 6, // trunck 衔接link 处的关节
+    TopEmbedSphere = 7 // 上方插入模型中的圆形嵌入控件   这个sphere 不分配nodeid
 };
 
 struct SphereEntity{
     SphereAttribute     attribute;
-    int                 nodeId;
+    int                 nodeId; //占据位置处的nodeId ,值为 -1 时，
     GeomTriangles             triGeo;
 };
 
@@ -427,11 +494,60 @@ struct ConeEntity{
 
 struct TreeEntity{
     int treeId;
+    bool isMergeFrom;
+    bool isMergeTo;
+    int mergeToTreeId;
     std::vector<ConeEntity>     cones;
     std::vector<SphereEntity>   spheres;
 };
 
 typedef  std::vector<TreeEntity>          TreeEntityList;
+
+//目前规定 crosbar不允许调节，只有手动支撑中发生支撑调整时，自动增加或者删除操作
+struct CrossBarEntity{
+    int        id;
+    /*
+    int        startTreeId;
+    int        endTreeId;
+    QVector3D  startPoint;
+    QVector3D  endPoint;
+    int        configId;
+    bool       isValid;
+*/
+    int        startTreeId;
+    int        endTreeId;
+    GeomTriangles     triGeo;
+};
+typedef  std::vector<CrossBarEntity>          CrossBarEntityList;
+
+struct EntityList{
+    TreeEntityList treeEntityList;
+    CrossBarEntityList crossBarEntityList;
+    GeomTriangles    baseTriGeo;
+};
+//手动创建一根支撑，连带生成crossbar，底阀需要最终确定后再更新
+struct OneTreeCreateHandleEntity{
+    TreeEntity treeEntity;
+    CrossBarEntityList crossBarEntityList;
+};
+//移动一颗树，移动成功后，客户端将原先的树及关联的crossbar删除，使用返回值 OneTreeMoveHandleEntity进行更新
+//一颗树可能是多根树的合并，所以TreeEntityList
+//可移动 trunck的上下点，不可移动uplink的部分 ,这是输出结构体
+struct OneTreeMoveHandleEntity{
+    TreeEntityList treeEntityList;
+    CrossBarEntityList crossBarEntityList;
+};
+//鼠标选中一个node进行删除，合并树的情况下，删除trunck位置则删除所有归并树，删除树枝则删除对应树，单根树时删除任意node都会删除该单根树
+//底座不能做删除操作，衔接位置处的uplink,downlink不做操作，删除stick，或者trunck位置
+/*
+struct OneNodeDeleteHandle
+{
+    int coneNodeId;
+};*/
+
+typedef void(*ProgressCallback)(int, int,QString); //进度值，返回码，描述信息
+
+
 ///=================================================================================================================================
 class TreeSupport_EXPORT TreeSupportLibExport
 {
@@ -441,22 +557,41 @@ public:
     //自动支撑;
     virtual bool  setTreeGroups(const TreeGroup& treeDataIn,const SupportConfigGroup& config) = 0; //config id list
     virtual bool  getTreeGroups(TreeGroup& treeDataOut,SupportConfigGroup& config)const = 0;
-    virtual bool  executeAutoSupport(TreeEntityList& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
+    virtual bool  executeAutoSupport(EntityList& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
+    virtual bool executeAutoAddSupport(EntityList& entityList) = 0;
     virtual bool  setModel(const SupportModelType &model) = 0;
-    virtual bool  initConfig(const TreeSupportConfig &config) = 0;
-    virtual bool  updateConfig(const TreeSupportConfig &config) = 0; //发生配置变更时，调用这个接口，该接口不会做前后diff判断，直接当做变更后新的配置
+    virtual bool  initConfig(const TreeSupportConfigG &config) = 0;
+    virtual bool  updateConfig(const TreeSupportConfigG &config) = 0; //发生配置变更时，调用这个接口，该接口不会做前后diff判断，直接当做变更后新的配置
 
     //手动支撑;
     //point要求是在算法库内部的坐标系下，目前设定为点击朝上方的面片不会生成支撑，方向只要朝下的面片都会生成支撑，没做是否点击在悬垂面上的判断
-    virtual bool addTreeByHandle(QVector3D point, int faceIndex, GeomTrianglesType meshType, TreeEntity& supportTreeTriOut) = 0; //id - GeomTriangles 映射表;  因为同一个操作对象中有主体，内壳，刻字标签，三份数据在TreeSupportLib需要靠 meshType区分
-    virtual bool changeTreeByHandle() = 0;
-    virtual bool delTreeByHandle() = 0;
+    virtual bool addTreeByHandle(bool isPreview,QVector3D point, int faceIndex, GeomTrianglesType meshType, OneTreeCreateHandleEntity& supportTreeTriOut) = 0; //id - GeomTriangles 映射表;  因为同一个操作对象中有主体，内壳，刻字标签，三份数据在TreeSupportLib需要靠 meshType区分
+    //newPos 水平方向的位置，水平方向上移动,用cone的下端位置的nodeid当作cone的标识
+    virtual bool moveTreeConeNodeByHandle(GeomTrianglesType meshType,int treeId,int coneDownPosNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut) = 0;
+    //只能上下方向移动
+    virtual bool moveTreeSphereNodeByHandle(int treeId,int SphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut) = 0;
+    //合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树，  ,用cone的下端位置的nodeid当作cone的标识
+    virtual bool delTreeByHandle(int coneDownPosNodeId,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec) = 0;
 
     //从支撑场景切换到其他场景时，需要清理支撑场景，调用这个接口,这个接口会清理configID对应的计数器，支撑中的各个控件的ID计数器，如果不清空这些数据会一直保留在整个程序运行生命期，原理上不调用这个接口也可以
     static bool clearSupportScene();
 
+    //testInerface
+    virtual bool getSupportPoint(std::vector<std::pair<QVector3D,int>>& lowestVertSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestLineSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestVertAroundSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestLineAroundSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestFaceImpendencySupportPointV,std::vector<std::pair<QVector3D,int>>& lowestFaceNoImpendencySupportPointV,std::vector<std::pair<QVector3D,int>>& supportAreaSupportPointV)=0;
+
+    virtual bool setProcessCallBack(ProgressCallback callbackFun)=0;
+
+    virtual bool getTreeRelative(int coneNodeId,std::vector<int>& treeVec,std::vector<int>& crossbarVec)=0;
+
+    virtual bool getRelativeCross(int treeId, std::vector<int>& crossbarVec)=0;
+
+    virtual void clearTreeSupport() = 0;
 };
 
 
 }//namespace AnycubicSupport
+
+
+
+
 #endif //TREE_SUPPORT_INTERFACE_H_

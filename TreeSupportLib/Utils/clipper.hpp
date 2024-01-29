@@ -366,6 +366,10 @@ public:
   void AddPath(const Path& path, JoinType joinType, EndType endType);
   void AddPaths(const Paths& paths, JoinType joinType, EndType endType);
   void Execute(Paths& solution, double delta);
+  void MyExecute(Paths& solution, double delta,int& myStartIndex,int& myEndIndex);
+  void MyExecute2(Paths& solution, double delta,int& myStartIndex,int& myEndIndex);
+
+
   void Execute(PolyTree& solution, double delta);
   void Clear();
   double MiterLimit;
@@ -382,6 +386,9 @@ private:
 
   void FixOrientations();
   void DoOffset(double delta);
+  void MyDoOffset(double delta,int& myStartIndex,int& myEndIndex);
+  void MyDoOffset2(double delta,int& myStartIndex,int& myEndIndex);
+
   void OffsetPoint(int j, int& k, JoinType jointype);
   void DoSquare(int j, int k);
   void DoMiter(int j, int k, double r);

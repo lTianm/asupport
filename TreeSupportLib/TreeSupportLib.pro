@@ -1,10 +1,12 @@
 QT += gui core
 
-TEMPLATE = lib
+#TEMPLATE = lib
 DEFINES += _USE_MATH_DEFINES
 DEFINES += TreeSupport_LIBRARY
+#DEFINES += _OPENMPMY
 CONFIG -= app_bundle
 CONFIG += c++17
+
 
 
 win32{
@@ -40,6 +42,7 @@ INSTALLS+= target
 # depend on your compiler). Please consult the documentation of the
 # deprecated API in order to know how to port your code away from it.
 DEFINES += QT_DEPRECATED_WARNINGS
+#DEFINES += _OPENMPMY
 
 # You can also make your code fail to compile if it uses deprecated APIs.
 # In order to do so, uncomment the following line.
@@ -56,21 +59,42 @@ SOURCES += \
     Mesh/modelmeshmanager.cpp \
     Mesh/raycasterhelper.cpp \
     Mesh/trigdivmanager.cpp \
-    TreeSupportConfigIns.cpp \
+    SupportBase.cpp \
+    TreeSupportCollisionHelper.cpp \
+    TreeSupportConfigHelper.cpp \
+    TreeSupportDrawHelper.cpp \
     TreeSupportLibExport.cpp \
     TreeSupportLib.cpp \
+    TreeSupportOneTreeHelper.cpp \
+    TreeSupportSearchTip.cpp \
+    Utils/Bvh/BVHCompInterface.cpp \
     Utils/Bvh/BvhInterface.cpp \
+    Utils/Bvh/EmbreeInterface.cpp \
     Utils/CustomUtils.cpp \
     Utils/Graham/Graham.cpp \
     Utils/PointInPolygon.cpp \
     Utils/clipper.cpp \
+    Utils/concaveHull.cpp \
     Utils/kdTree/KdTree.cpp \
+    Utils/kdTree/Vector.cpp \
+    Utils/kdTree/matrix.cpp \
     Utils/log/basiclogging.cpp \
     main.cpp
 
 
 HEADERS += \
     AutoPlaceMain.h \
+    CDT/CDT.h \
+    CDT/CDT.hpp \
+    CDT/CDTUtils.h \
+    CDT/CDTUtils.hpp \
+    CDT/KDTree.h \
+    CDT/LocatorKDTree.h \
+    CDT/Triangulation.h \
+    CDT/Triangulation.hpp \
+    CDT/portable_nth_element.hpp \
+    CDT/predicates.h \
+    CDT/remove_at.hpp \
     Delaunay/delaunay_new.hpp \
     Delaunay/delaunaytriangulation.h \
     Delaunay/include/delaunay.h \
@@ -89,10 +113,17 @@ HEADERS += \
     Mesh/raycasterhelper.h \
     Mesh/trigdivmanager.h \
     StructImpTreeSupportDef.h \
-    TreeSupportConfigIns.h \
+    SupportBase.h \
+    TreeSupportCollisionHelper.h \
+    TreeSupportConfigHelper.h \
+    TreeSupportDrawHelper.h \
     TreeSupportLibExport.h \
     TreeSupportLib.h \
+    TreeSupportOneTreeHelper.h \
+    TreeSupportSearchTip.h \
+    Utils/Bvh/BVHCompInterface.h \
     Utils/Bvh/BvhInterface.h \
+    Utils/Bvh/EmbreeInterface.h \
     Utils/Bvh/bvh/binned_sah_builder.hpp \
     Utils/Bvh/bvh/bottom_up_algorithm.hpp \
     Utils/Bvh/bvh/bounding_box.hpp \
@@ -128,14 +159,19 @@ HEADERS += \
     Utils/PointInPolygon.h \
     Utils/ThreadIndices.h \
     Utils/clipper.hpp \
+    Utils/concaveHull.h \
     Utils/homeyraft.h \
     Utils/kdTree/KdTree.h \
     Utils/kdTree/Vector.h \
+    Utils/kdTree/matrix.h \
     Utils/kdTree/nanoflann.hpp \
     Utils/log/basiclogging.h \
     modelmeshmanager.h
 
 INCLUDEPATH += Utils/Bvh
+
+#关闭并发可以使得每次采集获取的支撑点都相同，方便调试
+#QMAKE_CXXFLAGS+=/openmp
 
 macx {
 
@@ -155,12 +191,24 @@ INCLUDEPATH +=lib/lib_macs/include
 win32{
 
 INCLUDEPATH +=lib/lib_windows/include
+INCLUDEPATH +=EmbreeLib/includeEmbree3
+
     CONFIG += debug_and_release
     CONFIG(debug, debug|release){  #//处理debug
     LIBS += -L$$PWD/../TreeSupportLib/lib/lib_windows/lib/ -lOpenMeshCored -lOpenMeshToolsd
+    #LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/debug/ -lembree3Copy -ltbb_debug
+    #debug模式使用 release模式下的第三方库
+    #embree库不支持改名字，只能使用这个名字
+    #LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/release/ -lembree3_v3.13.5 -ltbb
+    LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/release/ -lembree3 -ltbb
+    LIBS += -lDbgHelp
 
     }else{  #//处理release
     LIBS += -L$$PWD/../TreeSupportLib/lib/lib_windows/lib/ -lOpenMeshCore -lOpenMeshTools
+    #embree库不支持改名字，只能使用这个名字，客户端对接时，使用客户端自带的embree库即可，目前客户端对接支撑库用到的应该就是自带的embree
+    #LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/release/ -lembree3_v3.13.5 -ltbb
+    LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/release/ -lembree3 -ltbb
+    LIBS += -lDbgHelp
     }
 }
 
@@ -176,6 +224,11 @@ message(unix release)
     }
 }
 
+
+#release的崩溃调试方法
+#QMAKE_LFLAGS_RELEASE=/INCREMENTAL:NO/DEBUG
+
+#QMAKE_CFLAGS_RELEASE_WITH_DEBUGINFO += -Od -ZI -MD  #关闭编译器优化，从而release可以查看所有观察值
 #QMAKE_CXXFLAGS_RELEASE = $$QMAKE_CFLAGS_RELEASE_WITH_DEBUGINFO
 #QMAKE_LFLAGS_RELEASE = $$QMAKE_LFLAGS_RELEASE_WITH_DEBUGINFO
 

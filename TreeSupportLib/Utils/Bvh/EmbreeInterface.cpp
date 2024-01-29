@@ -1,0 +1,247 @@
+#include "EmbreeInterface.h"
+
+#include <bvh/single_ray_traverser.hpp>
+#include <bvh/primitive_intersectors.hpp>
+#include <QList>
+#include "Mesh/meshDef.h"
+#include "Mesh/math3dhelper.h"
+#include "omp.h"
+#include "Utils/CustomUtils.h"
+
+std::map<int,OpenMesh::FaceHandle> EmbreeInterface::_initTriIndexToFaceHandlerMap;
+ bool EmbreeInterface::_isHitFront = true;
+void EmbreeInterface::build(const QList<GeomTriangle> &triList)
+{
+    /*
+	// update triangles
+	_triangles.clear();
+    for(auto itr:triList)
+	{
+		std::vector<Vector3> vertices;
+        for(int i=0;i<3;i++)
+        {
+            vertices.emplace_back( itr.vertex[i][0], itr.vertex[i][1], itr.vertex[i][2]);
+        }
+		_triangles.emplace_back(vertices[0], vertices[1], vertices[2]);
+	}
+	// update builder
+	auto [bboxes, centers] = bvh::compute_bounding_boxes_and_centers(_triangles.data(), _triangles.size());
+	auto global_bbox = bvh::compute_bounding_boxes_union(bboxes.get(), _triangles.size());
+	_builder.build(global_bbox, bboxes.get(), centers.get(), _triangles.size());
+
+
+    */
+}
+
+
+void EmbreeInterface::build(const MyMesh &mesh)
+{
+    // update triangles
+    _triangles.clear();
+    _verticeVec.clear();
+    _triIndexToFaceHandlerMap.clear();
+    _triangles.resize(mesh.n_faces());
+    _verticeVec.resize(mesh.n_vertices());
+
+    RTCGeometry geom = rtcNewGeometry(device, RTC_GEOMETRY_TYPE_TRIANGLE);
+    int vertNum = mesh.n_vertices();
+    int faceNum =  mesh.n_faces();
+    Vertex* vertices = (Vertex*) rtcSetNewGeometryBuffer(geom, RTC_BUFFER_TYPE_VERTEX, 0, RTC_FORMAT_FLOAT3, sizeof(Vertex), vertNum);
+    Triangle* triangles = (Triangle*) rtcSetNewGeometryBuffer(geom, RTC_BUFFER_TYPE_INDEX, 0, RTC_FORMAT_UINT3, sizeof(Triangle), faceNum);
+
+    std::mutex mutex;
+    start_timer();
+    #pragma omp parallel for num_threads(2) schedule(dynamic,30000)
+    for ( int i = 0; i < vertNum; i++)
+    {
+        OpenMesh::VertexHandle vert = mesh.vertex_handle(i);
+        OpenMesh::Vec3d p = mesh.point(vert);
+        #pragma omp critical(noConcurrentArea)
+        {
+            _verticeVec[i] = p;
+            vertices[i].x = p[0];
+            vertices[i].y = p[1];
+            vertices[i].z = p[2];
+        }
+
+    }
+    end_timer("EmbreeInterface::vert set");
+#pragma omp parallel for num_threads(2) schedule(dynamic,30000)
+    for ( int i = 0; i < (int)mesh.n_faces(); i++)
+    {
+        auto f_h = mesh.face_handle(i);
+        //std::vector<int> faceVertV;
+        int cnt = 0;
+        for (auto v_h : mesh.fv_range(f_h))
+        {
+            int vertId = v_h.idx();
+            //faceVertV.emplace_back(vertId);
+            if(cnt==0)
+            {
+                triangles[i].v0 = vertId;
+                _triangles[i].v0 = vertId;
+            }
+            else if(cnt==1)
+            {
+                triangles[i].v1 = vertId;
+                 _triangles[i].v1 = vertId;
+            }
+            else if(cnt==2)
+            {
+                triangles[i].v2 = vertId;
+                  _triangles[i].v2 = vertId;
+            }
+            cnt++;
+        }
+        //triangles[i].v0 = faceVertV[0];
+        //triangles[i].v1 = faceVertV[1];
+        //triangles[i].v2 = faceVertV[2];
+        //std::lock_guard<std::mutex> locker(mutex);
+        //_triangles[i] = {faceVertV[0], faceVertV[1], faceVertV[2]};
+        #pragma omp critical(noConcurrentArea)
+        {
+            _triIndexToFaceHandlerMap[i] = f_h; //此处是否会需要锁机制？？
+        }
+    }
+    /*
+    //float* vertices = (float*)rtcSetNewGeometryBuffer(geom, RTC_BUFFER_TYPE_VERTEX, 0, RTC_FORMAT_FLOAT3, 3 * sizeof(float), 3);
+    //unsigned* indices = (unsigned*)rtcSetNewGeometryBuffer(geom, RTC_BUFFER_TYPE_INDEX, 0, RTC_FORMAT_UINT3, 3 * sizeof(unsigned), 1);
+            vertices[0] = 0.f -t ; vertices[1] = 0.f+t ; vertices[2] = 0.f+2*t ;
+            vertices[3] = 1.f+t ; vertices[4] = 0.f-t ; vertices[5] = 0.f+2*t ;
+            vertices[6] = 0.f+t ; vertices[7] = 1.f+t ; vertices[8] = 0.f-2*t ;
+    vertices[0] = 0.f ; vertices[1] = 0.f ; vertices[2] = 1.f ;
+    vertices[3] = 0.f; vertices[4] = 1.f; vertices[5] = 0.f;
+    vertices[6] = 1.f ; vertices[7] = 0.f ; vertices[8] = 0.f ;
+    indices[0] = 0; indices[1] = 1; indices[2] = 2;
+*/
+    //end_timer("EmbreeInterface::build set geodata  time=======");
+
+    rtcCommitGeometry(geom);
+    rtcAttachGeometry(scene, geom);
+    rtcReleaseGeometry(geom);
+    rtcCommitScene(scene);
+    end_timer("EmbreeInterface::build commit scene  time=======");
+}
+//射线是否射中模型上指定的面片区域
+bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,const std::vector<OpenMesh::FaceHandle>& faceArea,bool& isHitFront) const
+{
+    QVector3D ray_origin2 = ray_origin;
+    QVector3D ray_direction2 = ray_direction.normalized();
+    QVector3D intersect_pt2;
+    size_t intersect_id2;
+    while(true)
+    {
+        bool res = intersect(ray_origin2,ray_direction2,intersect_id2,intersect_pt2);
+        if(!res)
+        {
+            return false;
+        }
+        else
+        {
+            int triIndex = (int)intersect_id2;
+            if(_triIndexToFaceHandlerMap.size() ==0)
+            {
+                intersect_id = intersect_id2;
+                intersect_pt = intersect_pt2;
+               return true;
+            }
+            else
+            {
+                if(_triIndexToFaceHandlerMap.find(triIndex) != _triIndexToFaceHandlerMap.end())
+                {
+                    intersect_id = intersect_id2;
+                    intersect_pt = intersect_pt2;
+                    return  true;
+                }
+                else
+                {
+                    ray_origin2 = intersect_pt2 + 1e-4*ray_direction2; //1e-4 的偏差是否精度上足够，又是否有必要？？？
+                }
+            }
+        }
+    }
+    return false;
+}
+
+bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt) const
+{
+    struct  RTCIntersectContext context;
+    rtcInitIntersectContext(&context);
+    struct RTCRayHit rayhit;
+    rayhit.ray.org_x =  ray_origin[0];
+    rayhit.ray.org_y = ray_origin[1];
+    rayhit.ray.org_z = ray_origin[2];
+    rayhit.ray.dir_x = ray_direction[0];
+    rayhit.ray.dir_y = ray_direction[1];
+    rayhit.ray.dir_z = ray_direction[2];
+    rayhit.ray.tnear = 0;
+    rayhit.ray.tfar = std::numeric_limits<float>::infinity();
+    rayhit.ray.mask = 0;
+    rayhit.ray.flags = 0;
+    rayhit.hit.geomID = RTC_INVALID_GEOMETRY_ID;
+    rayhit.hit.instID[0] = RTC_INVALID_GEOMETRY_ID;
+    rtcIntersect1(scene, &context, &rayhit);
+    if (rayhit.hit.geomID != RTC_INVALID_GEOMETRY_ID)
+    {
+        intersect_id = rayhit.hit.primID;
+        intersect_pt = ray_origin + rayhit.ray.tfar * ray_direction;
+        return true;
+        //cout << "光线与几何体发生碰撞了，几何体ID是： " << rayhit.hit.geomID  << " 发射碰撞的距离=" << rayhit.ray.tfar << endl;
+    }
+    else
+    {
+
+    }
+    return false;
+}
+
+bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,bool& isHitFront) const
+{
+    bool res = intersect(ray_origin, ray_direction, intersect_id, intersect_pt);
+    if(res)
+    {
+        int v0 = _triangles[intersect_id].v0;
+        int v1 = _triangles[intersect_id].v1;
+        int v2 = _triangles[intersect_id].v2;
+        QVector3D qp0( _verticeVec[v0][0],_verticeVec[v0][1],_verticeVec[v0][2]);
+        QVector3D qp1( _verticeVec[v1][0],_verticeVec[v1][1],_verticeVec[v1][2]);
+        QVector3D qp2( _verticeVec[v2][0],_verticeVec[v2][1],_verticeVec[v2][2]);
+        QVector3D normal = Math3DHelper::getNormal(qp0,qp1,qp2);
+        if(Math3DHelper::dotProduct(normal,ray_direction) < 0)
+        {
+            isHitFront = true;
+        }
+        else
+        {
+            isHitFront = false;
+        }
+    }
+    return res;
+}
+
+bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, QVector3D &intersect_pt,bool& isHitFront) const
+{
+	size_t intersect_id;
+    bool res = intersect(ray_origin, ray_direction, intersect_id, intersect_pt);
+    if(res)
+    {
+        int v0 = _triangles[intersect_id].v0;
+        int v1 = _triangles[intersect_id].v1;
+        int v2 = _triangles[intersect_id].v2;
+        QVector3D qp0( _verticeVec[v0][0],_verticeVec[v0][1],_verticeVec[v0][2]);
+        QVector3D qp1( _verticeVec[v1][0],_verticeVec[v1][1],_verticeVec[v1][2]);
+        QVector3D qp2( _verticeVec[v2][0],_verticeVec[v2][1],_verticeVec[v2][2]);
+        QVector3D normal = Math3DHelper::getNormal(qp0,qp1,qp2);
+        if(Math3DHelper::dotProduct(normal,ray_direction) < 0)
+        {
+            isHitFront = true;
+        }
+        else
+        {
+            isHitFront = false;
+        }
+    }
+    return res;
+
+}
+

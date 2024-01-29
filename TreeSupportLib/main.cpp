@@ -1,5 +1,11 @@
 
+
 #include "Mesh/meshDef.h"
+
+#include <windows.h> //这个头文件的引入位置有讲究，放错的顺序会头文件内部出现冲突
+#include <DbgHelp.h>
+#include <processthreadsapi.h>
+
 #include "Mesh/meshCommonArg.h"
 #include <QList>
 #include "StructImpTreeSupportDef.h"
@@ -9,6 +15,11 @@
 #include "Utils/CustomUtils.h"
 #include "TreeSupportLib.h"
 #include <QMatrix4x4>
+#include <QtMessageHandler>
+#include "Utils/log/BasicLogging.h"
+
+
+#include <omp.h>
 
 #ifndef _USE_MATH_DEFINES
 #define _USE_MATH_DEFINES
@@ -28,59 +39,138 @@ void progressCall(int progress,int errcode, QString str)
         }
     }
 }
-int main(int argc, char* argv[])
+
+long __stdcall callBACk(_EXCEPTION_POINTERS* excp)
 {
 
-    std::string rootPath = "D:\\templatePlaceModel\\";
-    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\threeHeadDragon\\threeHeadDragon.stl";
-    //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
-     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian.stl";
-     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\jianShen.stl";
-      std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian_tangzhe.stl";
-    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\box_qingxie.stl";
+//创建Dump文件
+    //QTime::currentTime().toString("HH时mm分ss秒zzz.dmp").utf16()
+//QTime::currentTime().toString("HH时mm分ss秒zzz.dmp").utf16()
+    HANDLE hDumpFile = CreateFile(L"zyl.dmp", GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL, NULL);
+   // HANDLE hDumpFile=CreateFile(L"1.txt",GENERIC_WRITE,FILE_SHARE_READ,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
+    if( hDumpFile != INVALID_HANDLE_VALUE){
+        //Dump信息
+        qDebug()<<"write dump";
+
+        MINIDUMP_EXCEPTION_INFORMATION dumplnfo;
+        dumplnfo.ExceptionPointers = excp;
+        dumplnfo.ThreadId = GetCurrentThreadId();
+        dumplnfo.ClientPointers = TRUE;
+        //写入Dump文件内容
+        bool res = MiniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(), hDumpFile,MiniDumpNormal, &dumplnfo, NULL, NULL);
+        if(res)
+        {
+            qDebug()<<"write dump suc";
+
+        }
+    }
+
+    qDebug()<<"ong __stdcall callBACk(_EXCEPTION_POINTERS* ex";
+    //QMessageBox::c(0,"Error","error",MB_OK);
+    qDebug()<<"Error address "<<excp->ExceptionRecord->ExceptionAddress;
+   qDebug()<< "eax %x ebx %x ecx %x edx %x/n"<<excp->ContextRecord->Rax<<excp->ContextRecord->Rbx<<excp->ContextRecord->Rcx<<excp->ContextRecord->Rdx;
+
+
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
+int main(int argc, char* argv[])
+{
+   // HoleRecogniseLib_BasicLogging::BasicLogging::instance();
+
+
+    // SetUnhandledExceptionFilter(callBACk);
+
+    //TreeSupportLib* a = new TreeSupportLib;
+   //a = nullptr;
+   // a->cleanTreeSupport();
+
+
+     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian_tangzhe.stl";
+    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\XiaoChuan.stl";
+      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\LowestLineAroundFaceSet11.stl";
+
+   //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\jianShen.stl";
+     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ArmoredDragon_modify.stl";
+
+
+    //std:string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu.stl";
+
+    //以下提供给测试
+    //Phoenix ArmoredDragon 出现 if(maxSizeTemp <= 0 ) 异常
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\Phoenix.stl";  //躺龙
+    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ArmoredDragon.stl";
+    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\tanHuangTu.stl";
+    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\bitong.stl"; //偶发崩溃过，需要调查
+    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\Standalone_Gurun_Bow.stl"; //小恐龙
+
+     //--------------测试组给到的模型
+    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\threeHeadDragon.stl";
+    //丢掉了锁链位置的 局部最低点，并且出现怪异形态的支撑
+   // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ziYouNvSheng.stl"; //锁链位置 局部最低点丢失
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\wangZuo.stl"; //有时生成的支撑反向面片，存在问题
+    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\renTiGuGe.stl";
+
+    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\LiuYueMang.stl"; //这个模型很漫长，且生成的支撑太密集，异常
+     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chrismasTree.stl";
+
+     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\HONOR_GUARD_SHIELD.stl";
+
+    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\bishop5.stl";
+    //出现一根细小支撑
+    //   std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\01-kg-f-greatsword-3-helmed-repaired-1.stl"; //崩溃了,已经解决
+
+    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\YingXiongLianMengJinKeSiV1_toufa.stl";
+    std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\YingXiongLianMengJinKeSiV1.stl";
+    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\YingXiongLianMengJinKeSiV1_yaodai.stl";
+
+    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\ShaoGang_fushouTwo_first.stl";
+
+    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\ShaoGang_fushouTwo_second.stl";
+    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\XiaoChuan_caijian2.stl";
+    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\XiaoChuan_caijian3.stl";
+    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\XiaoChuan.stl";
+
+//////////////////调整后的模
+   //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\01-kg-f-greatsword-3-helmed-repaired-1.stl"; //崩溃了,已经解决
+   //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\bishop5.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\chiguotianwang.stl";
+
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\CiBeiLong.stl";
+
+      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\HaiZeiWang.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\HONOR_GUARD_SHIELD.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\JianShen.stl";
+    //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\LiuMangXing.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\LiWuShenDanShu.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\Luthumos.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\NiuMoWang.stl";
+    //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\Phoenix.stl";
+    //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\RenTiGuGe.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\SanTouLong.stl";
+   //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\ShaoGang.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\SunWuKong.stl";
+      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\The_Green_Knight_Pose_3.stl";
+
+
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\The_Little_Prince_and_the_Fox.stl";
+    //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\WangZuo.stl";
+   // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\ZiYouNvShen.stl";
+
+
+   // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\originalMesh.stl";
+
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\Link_Full.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\BaWangLong.stl";
+
+
+   // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\CiBeiLong_modify.stl";
 
 
 
 
 
-     std::string sourcePath0 = "D:\\templatePlaceModel\\ZERO_Z.stl";
-     std::string sourcePath1 = "D:\\templatePlaceModel\\test\\007.stl";
-     std::string sourcePath2 = "D:\\templatePlaceModel\\test\\0ed56ac3-ce34-4cf2-9158-22b02b3b759a.stl";
-     std::string sourcePath3 = "D:\\templatePlaceModel\\test\\0f233dc6-2b4e-4119-9c05-266c1e33f04f.stl";//??
-     std::string sourcePath4 = "D:\\templatePlaceModel\\test\\1c66ff4c-5793-420d-881b-285e38b988a4.stl";
-     std::string sourcePath5 = "D:\\templatePlaceModel\\test\\57ece04f-094c-42e9-bc7f-d365eb4805fc.stl";
-     std::string sourcePath6 = "D:\\templatePlaceModel\\test\\740d456d-2fe7-49a0-ae94-c2000475456b.stl";//??
-     std::string sourcePath7 = "D:\\templatePlaceModel\\test\\Bracket removal lower jaw.stl";
-     std::string sourcePath8 = "D:\\templatePlaceModel\\test\\Bracket removal upper jaw.stl";
-     std::string sourcePath9 = "D:\\templatePlaceModel\\test\\c6004ddc-2976-4b36-b4ee-ee3f8c9d4125.stl";
-     std::string sourcePath10 = "D:\\templatePlaceModel\\test\\db5eb4b9-10b1-451e-9229-d84df68cea09.stl";
-     std::string sourcePath11 = "D:\\templatePlaceModel\\test\\hollow.stl";
-     std::string sourcePath12 = "D:\\templatePlaceModel\\test\\implant surgical guide (1).stl";//??
-     std::string sourcePath13 = "D:\\templatePlaceModel\\test\\Nightguard.stl";
-     std::string sourcePath14 = "D:\\templatePlaceModel\\test\\OBJ1.stl";
-
-     std::vector<std::string> modelSourcePathVec;
-
-     modelSourcePathVec.push_back(sourcePath0);
-   /*  modelSourcePathVec.push_back(sourcePath1);
-     modelSourcePathVec.push_back(sourcePath2);
-
-     modelSourcePathVec.push_back(sourcePath3);
-
-     modelSourcePathVec.push_back(sourcePath4);
-     modelSourcePathVec.push_back(sourcePath5);
-     modelSourcePathVec.push_back(sourcePath6);
-     modelSourcePathVec.push_back(sourcePath7);
-     modelSourcePathVec.push_back(sourcePath8);
-     modelSourcePathVec.push_back(sourcePath9);
-     modelSourcePathVec.push_back(sourcePath10);
-     modelSourcePathVec.push_back(sourcePath11);
-     modelSourcePathVec.push_back(sourcePath12);
-     modelSourcePathVec.push_back(sourcePath13);
-     modelSourcePathVec.push_back(sourcePath14);
-*/
-
-     std::vector<std::vector<QVector3D>> templatePathVec;
      std::vector<QVector3D> contourQ;
      MyMesh partTemplate;
      QList<GeomTriangle> originModelTemplate;
@@ -89,7 +179,35 @@ int main(int argc, char* argv[])
       {
 
           MeshCommonArg::meshToTri(partTemplate,originModelTemplate);
+        float minZ = std::numeric_limits<float>::max();
+        for(auto& geo:originModelTemplate)
+        {
+            if(minZ > geo.vertex[0][2])
+            {
+                minZ = geo.vertex[0][2];
+            }
+            if(minZ > geo.vertex[1][2])
+            {
+                minZ = geo.vertex[1][2];
+            }
+            if(minZ > geo.vertex[2][2])
+            {
+                minZ = geo.vertex[2][2];
+            }
+        }
+        int dis = 50;
+        if(minZ <2)
+        {
+            dis = std::abs(minZ) + 20;
+        }
+        minZ = std::numeric_limits<float>::max();
 
+        for(auto& geo:originModelTemplate)
+        {
+            geo.vertex[0][2] += dis;
+            geo.vertex[1][2] += dis;
+            geo.vertex[2][2] += dis;
+        }
 
          templateModelVec.push_back(originModelTemplate);
       }
@@ -97,8 +215,9 @@ int main(int argc, char* argv[])
 
 
       std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
-      TreeSupportConfig config;
+      TreeSupportConfigG config;
       lib->initConfig(config);
+      lib->setProcessCallBack(progressCall);
 
       std::vector<float> vertVec;
       std::vector<int> faceVec;
@@ -109,14 +228,24 @@ int main(int argc, char* argv[])
       lib->setModel(modelVec);
 
      // lib.initTreeSupport(partTemplate);
-        AnycubicSupport::TreeEntityList supportTriOut;
+        AnycubicSupport::EntityList supportTriOut;
         lib->executeAutoSupport(supportTriOut);
+
+        /*
+        //config.configOld.supportParaBar.anchorDistance /= 2;
+        config.configOld.supportParaBar.lowestAnchorDistance *= 0.8 ;
+        config.configOld.supportParaBar.structure.bar.polygonEdgeNumber *= 2;
+        lib->initConfig(config);
+        AnycubicSupport::EntityList supportTriOut2;
+        lib->executeAutoAddSupport(supportTriOut2);
+        */
+
 
         AnycubicSupport::TreeGroup treeDataOut;
         AnycubicSupport::SupportConfigGroup configGroup;
-       lib->getTreeGroups(treeDataOut,configGroup);
+     //  lib->getTreeGroups(treeDataOut,configGroup);
 
-       lib->setTreeGroups(treeDataOut,configGroup);
+      // lib->setTreeGroups(treeDataOut,configGroup);
 
        config = config;
 
@@ -179,5 +308,8 @@ int main(int argc, char* argv[])
      }
 
 */
+
+
+
 
 }

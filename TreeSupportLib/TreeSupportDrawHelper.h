@@ -1,0 +1,47 @@
+#ifndef TREESUPPORTDRAWHELPER_H
+#define TREESUPPORTDRAWHELPER_H
+
+#include "Mesh/modelmeshmanager.h"
+#include "Mesh/meshCommonArg.h"
+#include "StructImpTreeSupportDef.h"
+#include "TreeSupportLibExport.h"
+#include "Utils/clipper.hpp"
+#include <QList>
+#include "Utils/Bvh/BvhInterface.h"
+#include <unordered_set>
+#include <QMatrix4x4>
+#include "Utils/kdTree/KdTree.h"
+#include "TreeSupportSearchTip.h"
+
+class TreeSupportDrawHelper
+{
+public:
+    void initTreeSupportDrawHelper(TreeSupportSearchTip* tipSearchHelpler);
+
+    bool calDrawtreePara(TreeMy* tree,bool isAdaptivePara,float scale,bool isSaveRetrogradeScale,DrawTreePara& para);
+    bool calDrawtreePara_old2(TreeMy* tree,bool isAdaptivePara,float scale,bool isSaveRetrogradeScale,DrawTreePara& para);
+
+    bool calDrawtreePara_old(TreeMy* tree,bool isAdaptivePara,float scale,DrawTreePara& para);
+    bool drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut);
+    bool drawTree_old(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut);
+    bool writeTreeEntityList(TreeEntityList& treeEntityList,std::string path);
+    bool writeCrossBarEntityList(CrossBarEntityList& crossBarEntityList,std::string path);
+    bool writeSupportBase(GeomTriangles& geoTriList,std::string path);
+    bool drawConnectBranch(std::map<int,CrossBarMy*>& idToCrossBarMap, CrossBarEntityList& crossBarEntityListOut);
+    bool drawCone( float downR,OpenMesh::Vec3d downCenter,float upR,OpenMesh::Vec3d upCenter,int port,GeomTriangles& cone);
+    bool drawTreeLine(TreeMy* tree,std::vector<QVector3D>& linePoint);
+    bool drawSphere(OpenMesh::Vec3d center, float radius,GeomTriangles& sphere);
+    bool drawPartSphere(OpenMesh::Vec3d fn1,OpenMesh::Vec3d fn2, float radius1,float radius2,OpenMesh::Vec3d center,int port,GeomTriangles& sphere);
+
+    bool drawAllTree(std::map<int,TreeMy*>& m_idToTreeMap,TreeEntityList& treeEntityList);
+
+    bool testDrawPartSphere();
+
+private:
+    bool drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d fn2,OpenMesh::Vec3d center, float radius, float angle,int port,GeomTriangles& sphere);
+
+private:
+    TreeSupportSearchTip* tipSearchHelpler;
+};
+
+#endif

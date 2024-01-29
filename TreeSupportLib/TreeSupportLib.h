@@ -7,94 +7,52 @@
 #include "TreeSupportLibExport.h"
 #include "Utils/clipper.hpp"
 #include <QList>
-#include "Utils/Bvh/BvhInterface.h"
+
 #include <unordered_set>
 #include <QMatrix4x4>
+#include "Utils/kdTree/KdTree.h"
+#include "TreeSupportSearchTip.h"
+#include "TreeSupportCollisionHelper.h"
+#include "TreeSupportDrawHelper.h"
+#include "TreeSupportOneTreeHelper.h"
+#include "Mesh/ProcessManager.h"
+
 
 using namespace  TreeSupportDef;
 using namespace  AnycubicSupport;
-enum TextureIndex{
-    SUPPORT_FACE_INDEX = 1,    //悬垂面
-    MAX_DEGREE_DOWN_INDEX = 2, //朝下，但是倾斜很大，不符合悬垂面角度范围的面片
-    UP_FACE_INDEX = 3,  //朝上的面片
-    GROUP_NUM_INIT = 6,
-    VISIT_FLAG = 7,
+
+class TreeMy;
 
 
+
+
+
+///////////////////////////////
+typedef TreeMy* TreeMyPtr;
+class TreeMergeSetHashCal
+{
+ public:
+     size_t operator()(const TreeMyPtr & v) const
+ {
+  return 1;
+}
 };
-
-class SupportTip
+class TreeMergeSetComp
 {
 public:
-    OpenMesh::Vec3d point;
-    OpenMesh::Vec3d normnal;
-};
 
-class SupportTipHashCal
-{
-public:
-    size_t operator()(const SupportTip& v) const
-    {
-        return 1;
-    }
-};
-class SupportTipComparator
-{
-public:
     static void updateDistance(float distance) {
-        _distance = distance;
+         _distance = distance;
     }
-    bool operator()(const SupportTip& ele1,const SupportTip& ele2) const
+    bool operator()(const TreeMyPtr & ele1,const TreeMyPtr& ele2) const
     {
-         return Math3DHelper::distance( ele1.point ,ele2.point) < _distance; //距离小于 _distance则认为是相等
+         float dis = Math3DHelper::distance(ele1->supportTip.point,ele2->supportTip.point);
+         return dis < _distance;
     }
 private:
-    static float _distance; //此处没有去设置静态初值，导致set没法编译时匹配到操作重载函数，报错信息与实际错误不符。
+    static float _distance;
 };
 
-///////////////////////////////////////采样 end
-
-class NodeMy{
-public:
-    NodeMy* pre;
-    QList<NodeMy*> childNodeList; //树枝的分叉节点
-    OpenMesh::Vec3d point;
-    OpenMesh::Vec3d normal; //不是每种node类型都存入normal，或者 childNodeList，pre数据 ,normal暂时设定给锚点使用
-    int nodeId; //通过id 与 当前node的地址建立map映射关系。 通过node*得到QList迭代器进行删除修改操作。  这种id值需要具备自增功能。外界传入数据时需要重新修改id值，并将这个id值告诉给客户端，这个id值不用存入文件中
-    int treeId; //node所属的tree
-    NodeArttibute attr;
-    bool isValid; //是否还有用，没用了的内存管理中会被删除
-};
-
-//主干的最上方关节点不加入 jointPointVec，而是作为 stickNode，从这个最上方关节点开始分叉树枝。这样调整是为了减少数据冗余
-class TreeMy{
-public:
-    NodeMy* stickNode; //此处进行树枝分叉
-    //关节点和底部点也需要nodeid，这样跟外界方便实现手动操控，需要补上这个数据。。。考虑关节和底部点也改成node指针形式，方便map统一管理
-   // std::vector<OpenMesh::Vec3d> jointPointVec;//主干的关节点，垂直方向从上到下顺序存放
-   // std::vector<OpenMesh::Vec3d> bottomPointVec; //底部接触点，可以是落地点，也可以是落在模型表面的点，甚至落地点可以支持多个
-
-    std::vector<NodeMy*> jointPointVec;  //主干的关节点，垂直方向从 下到上 顺序存放, 主干最上方的关节点是 stickNode
-    std::vector<NodeMy*> bottomPointVec; //底部接触点，可以是落地点，也可以是落在模型表面的点，甚至落地点可以支持多个
-    bool isGroundTree; //是否是落地支撑
-    TreeAttribute treeAttr; //短小需要退化的支撑,等等各种树的属性
-    bool isValid; //是否还有用，没用了的内存管理中会被删除
-    int treeId;
-    int configId;// 暂时定义一颗树中的节点全部采用相同配置，后期手动支撑发生配置变更，手动生成的支撑会吸附在原有的树中，那么这种情况的配置该如何应对？？？？
-
-};
-
-class CrossBarMy
-{
-public:
-    int        id;
-    int        startTreeId;
-    int        endTreeId;
-    QVector3D  startPoint;
-    QVector3D  endPoint;
-    int        configId;
-    bool       isValid;
-};
 
 
 class  TreeSupportLib :public AnycubicSupport::TreeSupportLibExport
@@ -106,60 +64,62 @@ public:
     void cleanTreeSupport(); //清除不需要再用的动态申请的内存
     static bool clearSupportScene();
 
-     bool initConfig(const TreeSupportConfig &config);
+     bool initConfig(const TreeSupportConfigG &config);
      bool initConfigGroup(const AnycubicSupport::SupportConfigGroup& configGroupIn,std::map<int,int>& oldToNewIDMap);
      TreeSupportConfigMy getTreeSupportConfig();
 
      //自动支撑;
     bool  setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config); //config id list
      bool  getTreeGroups(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config)const ;
-     bool  executeAutoSupport(AnycubicSupport::TreeEntityList& supportTriOut); //id - GeomTriangles 映射表，适应手动支撑;
+     bool  executeAutoSupport(AnycubicSupport::EntityList& supportTriOut); //id - GeomTriangles 映射表，适应手动支撑;
+     bool executeAutoAddSupport(EntityList& entityList);
+
      bool  setModel(const AnycubicSupport::SupportModelType &model);
-     bool  updateConfig(const TreeSupportConfig &config);
+     bool  updateConfig(const TreeSupportConfigG &config);
 
      //手动支撑;
-     bool addTreeByHandle(QVector3D point, int faceIndex, GeomTrianglesType meshType, TreeEntity& supportTreeTriOut); //id - GeomTriangles 映射表;
-     bool changeTreeByHandle()  {return true;}
-     bool delTreeByHandle() {return true;}
+     //point要求是在算法库内部的坐标系下，目前设定为点击朝上方的面片不会生成支撑，方向只要朝下的面片都会生成支撑，没做是否点击在悬垂面上的判断
+      bool addTreeByHandle(bool isPreview,QVector3D point, int faceIndex, GeomTrianglesType meshType, OneTreeCreateHandleEntity& supportTreeTriOut) ; //id - GeomTriangles 映射表;  因为同一个操作对象中有主体，内壳，刻字标签，三份数据在TreeSupportLib需要靠 meshType区分
+     //newPos 水平方向的位置，水平方向上移动
+      bool moveTreeConeNodeByHandle(GeomTrianglesType meshType,int treeId,int coneNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut) ;
+     //只能上下方向移动
+      bool moveTreeSphereNodeByHandle(int treeId,int SphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut);
+     //合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树
+      bool delTreeByHandle(int coneNodeId,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec);
+      bool deleteOneTree(TreeMy* tree);
+      bool deleteOnePreviewTempTree(TreeMy* tree);
+
+      bool getSupportPoint(std::vector<std::pair<QVector3D,int>>& lowestVertSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestLineSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestVertAroundSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestLineAroundSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestFaceImpendencySupportPointV,std::vector<std::pair<QVector3D,int>>& lowestFaceNoImpendencySupportPointV,std::vector<std::pair<QVector3D,int>>& supportAreaSupportPointV);
+
+      bool setProcessCallBack(ProgressCallback callbackFun);
+
+      bool getTreeRelative(int coneNodeId,std::vector<int>& treeVec,std::vector<int>& crossbarVec);
+
+      bool getRelativeCross(int treeId, std::vector<int>& crossbarVec);
+
+      void clearTreeSupport();
      ~TreeSupportLib();
-
-
+     TreeSupportLib();
 public:
-
-    bool searchSupportArea( MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV,std::vector<OpenMesh::VertexHandle>& supportVertV);
-    bool seperatorFaces(MyMesh& mesh,std::set<OpenMesh::FaceHandle> allFaceSet,std::set<std::vector<OpenMesh::FaceHandle>>& faceAreaSet);
-    bool findLowestVert(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut);
-    bool findSupportLine(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV);
-
-    bool samplingTips(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVV,std::vector<OpenMesh::VertexHandle>& supportVertV, std::vector<std::vector<SupportTip>>& supportFaceTipV);
-    bool samplingFaceTips(MyMesh& mesh, const std::vector<OpenMesh::FaceHandle>& supportArea, std::vector<SupportTip>& faceSamplingPointV);
-    bool samplingVertTips(MyMesh& mesh,OpenMesh::VertexHandle centerVert);
-
-    void boundary2DInterpolation(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<QVector2D>>& contoursOut);
-
-    bool drawTree(TreeMy* tree,TreeEntity& supportTreeTriOut);
-    bool drawTree_old(TreeMy* tree,TreeEntity& supportTreeTriOut);
-
-    bool drawCone( float downR,OpenMesh::Vec3d downCenter,float upR,OpenMesh::Vec3d upCenter,int port,GeomTriangles& cone);
-    bool drawTreeLine(TreeMy* tree,std::vector<QVector3D>& linePoint);
-    bool drawSphere(OpenMesh::Vec3d center, float radius,GeomTriangles& sphere);
-
-
-
 private:
-    bool executeAutoSupport2(MyMesh& mesh,TreeEntityList& treeEntityList);
+    bool executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList);
+    bool executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList);
+    bool executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList);
 
-    bool createOneTree(MyMesh& mesh,SupportTip& supportTip,TreeMy*& tree);
-    bool checkSegmentGroupCollision(std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec);
-    float getAntiCollisionR(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,float antiCollision);
-    bool checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir);
+       bool adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para);
     static int getID();
-    void clearTreeSupport();  //清除所有动态申请的内存
+//    void clearTreeSupport();  //清除所有动态申请的内存
+    bool mergeTree(std::vector<TreeMy*>& treeVec);
+    bool mergeTreeFast(std::vector<TreeMy*>& treeVec);
+    bool connectTree(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap);
+    bool oneTreeConnectByHandle(TreeMy* oneTree,std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>>& crossBarDataVecTemp);
+    bool reinforceSingleTree(MyMesh& mesh,std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap,std::vector<TreeMy*>& reinforceTreeV);
 
-
+    bool isShortFilter(TreeMy* tree);
 private:
-    BvhInterface m_meshBvh;
-
+    TreeSupportCollisionHelper collisionCheckHelpler;
+    TreeSupportOneTreeHelper oneTreeHelper;
+    TreeSupportDrawHelper drawHelper;
     ////////////////生成树 start
    //QList<Node*> m_nodelis;  //存放节点链表
    //QList<Tree*> m_trunckList; //  存放树干列表
@@ -167,22 +127,31 @@ private:
    std::map<int,TreeMy*> m_idToTreeMap;
    std::map<int,CrossBarMy*> m_idToCrossBarMap;
 
-
-   //因为客户端会在同一个场景下导入多个模型，需要对多个模型交替操作，做数据序列化时也可能一步操作序列化同一场景下的多个模型，所以ID 不能混淆，所以要用静态变量，但程序一直使用情况下，
-   //比如切换场景后需要把之前的支撑数据清空，以免静态数据影响到下一次场景做支撑，所以需要提供清空场景中的静态数据，堆资源的接口
-   static int ms_id;
-
-
    std::map<GeomTrianglesType,MyMesh> m_meshMap;
     std::map<GeomTrianglesType,QMatrix4x4> m_meshMatrixMap;
-
+    std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle>> m_upFaceSMap;
    std::map<GeomTrianglesType, std::map<int,int>> m_triIndexToFaceIDMapS;
    std::map<GeomTrianglesType, std::map<int,int>> m_faceIDToTriIndexMapS;
+   TreeSupportSearchTip tipSearchHelpler;
 
+   std::set<std::vector<OpenMesh::FaceHandle>> m_supportFaceVV;
+   std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> m_supportEdgeVV;
+   std::vector<OpenMesh::VertexHandle> m_supportVertV;
+   std::vector<std::vector<OpenMesh::FaceHandle>> m_supportLowestFaceVV;
+   std::vector<LowestFaceAreaDescribe> m_supportLowestFaceDesV;
+
+   std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescV;
+   VertLineFaceRelation m_spaceRelation;
+
+   std::vector<TreeMy*> m_treeConnectVec;
+
+
+
+
+   ProcessManager processManeger;
 
    int faceIdClick;  //测试手动支撑用的
    OpenMesh::Vec3d pointClick;
-
 
 };
 

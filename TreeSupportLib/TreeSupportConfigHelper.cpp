@@ -1,26 +1,53 @@
 #pragma once
-#include "TreeSupportConfigIns.h"
-TreeSupportConfigMy TreeSupportConfigIns::treeSupportConfig;
+#include "TreeSupportConfigHelper.h"
+TreeSupportConfigMy TreeSupportConfigHelper::treeSupportConfig;
 
-int TreeSupportConfigIns::ms_curConfigId = 0;
-int TreeSupportConfigIns::ms_configId = 0;
- AnycubicSupport::SupportConfigGroup TreeSupportConfigIns::m_configGroup;
+int TreeSupportConfigHelper::ms_curConfigId = 0;
+int TreeSupportConfigHelper::ms_configId = -1;
+int  TreeSupportConfigHelper::ms_id = 0;
+int TreeSupportConfigHelper::ms_tipId = -1;
+std::mutex TreeSupportConfigHelper::configMutex;
 
-int TreeSupportConfigIns::getID()
+ AnycubicSupport::SupportConfigGroup TreeSupportConfigHelper::m_configGroup;
+
+int TreeSupportConfigHelper::getID()
 {
+    std::lock_guard<std::mutex> locker(configMutex);
     ms_configId++;
     return ms_configId;
 }
-void TreeSupportConfigIns::clearConfig()
+
+int TreeSupportConfigHelper::getNodeAndTreeID()
 {
-    ms_curConfigId = 0;
-    ms_configId = 0;
+    std::lock_guard<std::mutex> locker(configMutex);
+    ms_tipId++;
+    return ms_tipId;
+}
+int TreeSupportConfigHelper::getTipID()
+{
+    std::lock_guard<std::mutex> locker(configMutex);
+    ms_tipId++;
+    return ms_tipId;
+}
+int TreeSupportConfigHelper::getNodeAndTreeTempID()
+{
+    return 1;
+}
+void TreeSupportConfigHelper::clearConfig()
+{
+    ms_id = 0;
+    ms_curConfigId = -1;
+    ms_configId = -1;
     m_configGroup.idToConfigMap.clear();
     m_configGroup.configsContainer.configVec.clear();
 }
 
+void TreeSupportConfigHelper::resetId(){
+    ms_tipId = -1;
+}
+
 //不论时恢复场景，或者空场景下进行支撑生成，都需要设置当前config
-bool  TreeSupportConfigIns::initConfig(const TreeSupportConfig &config)
+bool  TreeSupportConfigHelper::initConfig(const TreeSupportConfigG &config)
 {
 
     m_configGroup.configsContainer.configVec.push_back(config);
@@ -34,7 +61,7 @@ bool  TreeSupportConfigIns::initConfig(const TreeSupportConfig &config)
     return true;
 
 }
-bool TreeSupportConfigIns::updateConfig(const TreeSupportConfig &config)
+bool TreeSupportConfigHelper::updateConfig(const TreeSupportConfigG &config)
 {
     m_configGroup.configsContainer.configVec.push_back(config);
     ms_curConfigId = getID();
@@ -42,7 +69,7 @@ bool TreeSupportConfigIns::updateConfig(const TreeSupportConfig &config)
 
     return true;
 }
-const TreeSupportConfig& TreeSupportConfigIns::getChildConfig(int configId)
+const TreeSupportConfigG& TreeSupportConfigHelper::getChildConfig(int configId)
 {
     /*
     if(m_configGroup.idToConfigMap.find(configId) == m_configGroup.idToConfigMap.end())
@@ -61,8 +88,11 @@ const TreeSupportConfig& TreeSupportConfigIns::getChildConfig(int configId)
     return m_configGroup.configsContainer.configVec[publishIndex];
 
 }
-
-const TreeSupportConfig& TreeSupportConfigIns::getCurConfig()
+int TreeSupportConfigHelper::getCurConfigId()
+{
+    return ms_curConfigId;
+}
+const TreeSupportConfigG& TreeSupportConfigHelper::getCurConfig()
 {
     /*
     if(m_configGroup.idToConfigMap.find(configId) == m_configGroup.idToConfigMap.end())
@@ -82,7 +112,7 @@ const TreeSupportConfig& TreeSupportConfigIns::getCurConfig()
 
 }
 //用做场景恢复，恢复时暂时认为会先把原先的数据清空
-bool TreeSupportConfigIns::initConfigGroup(const AnycubicSupport::SupportConfigGroup& configGroupIn,std::map<int,int>& oldToNewConfigIDMap)
+bool TreeSupportConfigHelper::initConfigGroup(const AnycubicSupport::SupportConfigGroup& configGroupIn,std::map<int,int>& oldToNewConfigIDMap)
 {
 
     clearConfig();

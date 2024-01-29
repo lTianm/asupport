@@ -20,14 +20,18 @@ public:
     {
         suffixStr = "Annotating...";
     }
-    void init( ProgressCallback processCallbackInput);
+    void init( TreeSupportDef::ProgressCallback processCallbackInput);
 
     void enterAgr();
     void createMesh();
-    void findSeperateAreaOriginal();
 
-    void findSeperateAreaOriginalEnd();
-    void offsetFilterAreasEnd();
+    void finishSetMode();
+    void finishSamplingPoint();
+    void finishSupportGenerate();
+    void finishMergeTree();
+    void finishConnectTree();
+    void finishBaseGenerate();
+    void argSucessEnd();
     void generateSupport(int cnt,int size);
 
 
@@ -35,25 +39,28 @@ public:
     //void getCotrSupportEnd();
     //void getFillSupportEnd();
 
-    void getBaseSupportEnd();
     void extendEnd();
 
 
 
 
 
-    void finishGenerateSupportMesh();
-
-    void finishSupportArg();
+    void finishSearchSupportArea();
 
 
 
+public:
+    ProcessManager(){
+        suffixStr = "Annotating...";
+        processCallback = NULL;
+    }
+/*
 private:
     ProcessManager(){
         suffixStr = "Annotating...";
         processCallback = NULL;
     }
-
+*/
 
 public:
     ProgressCallback processCallback;

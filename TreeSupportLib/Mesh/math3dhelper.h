@@ -130,8 +130,10 @@ public:
     static double judgePolylineElipse( const std::vector<QVector3D>& polyline);
     static bool getRoundPointVec(OpenMesh::Vec3d centerP,OpenMesh::Vec3d dir,float circleR,int port,std::vector<OpenMesh::Vec3d>& roundPointVec);
     static bool getRoundLine(OpenMesh::Vec3d centerP1,float circleR1,OpenMesh::Vec3d centerP2,float circleR2,OpenMesh::Vec3d dir,int port,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& roundLineVec);
-    static void getLinePoint(OpenMesh::Vec3d pFrom,OpenMesh::Vec3d pTo,std::vector<QVector3D>& linePointVec);
+    static bool getRoundAndCrossLine(OpenMesh::Vec3d centerP1,float circleR1,OpenMesh::Vec3d centerP2,float circleR2,OpenMesh::Vec3d dir,int port,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& roundLineVec,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& crossLineVec);
 
+    static void getLinePoint(OpenMesh::Vec3d pFrom,OpenMesh::Vec3d pTo,std::vector<QVector3D>& linePointVec);
+    static bool getRangePointVec(std::vector<QVector3D> range,OpenMesh::Vec3d dir,float step,std::vector<OpenMesh::Vec3d>& rangePointVec);
 
 
 

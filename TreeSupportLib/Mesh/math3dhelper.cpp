@@ -548,6 +548,7 @@ bool Math3DHelper::getRoundPointVec(OpenMesh::Vec3d centerP,OpenMesh::Vec3d dir,
 
     return true;
 }
+//centerP1是后续射线求教的起点方位，从 roundPointVec1发出射线
 bool Math3DHelper::getRoundLine(OpenMesh::Vec3d centerP1,float circleR1,OpenMesh::Vec3d centerP2,float circleR2,OpenMesh::Vec3d dir,int port,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& roundLineVec)
 {
     std::vector<OpenMesh::Vec3d> roundPointVec1;
@@ -556,8 +557,38 @@ bool Math3DHelper::getRoundLine(OpenMesh::Vec3d centerP1,float circleR1,OpenMesh
     getRoundPointVec(centerP2,dir,circleR2,port, roundPointVec2);
     for(int i=0;i<roundPointVec1.size();i++)
     {
-        roundLineVec.emplace_back(roundPointVec1[0],roundPointVec2[0]);
+        roundLineVec.emplace_back(roundPointVec1[i],roundPointVec2[i]);
     }
+    return true;
+}
+bool Math3DHelper::getRoundAndCrossLine(OpenMesh::Vec3d centerP1,float circleR1,OpenMesh::Vec3d centerP2,float circleR2,OpenMesh::Vec3d dir,int port,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& roundLineVec,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& crossLineVec)
+{
+    std::vector<OpenMesh::Vec3d> roundPointVec1;
+    getRoundPointVec(centerP1,dir,circleR1,port, roundPointVec1);
+    std::vector<OpenMesh::Vec3d> roundPointVec2;
+    getRoundPointVec(centerP2,dir,circleR2,port, roundPointVec2);
+    for(int i=0;i<roundPointVec1.size();i++)
+    {
+        roundLineVec.emplace_back(roundPointVec1[i],roundPointVec2[i]);
+    }
+    int size =  roundPointVec1.size();
+    int midIndex = size/2;
+    //for(int i=0;i<roundPointVec1.size();i++) //老的速度优化前的写法
+    int step = std::ceil(roundPointVec1.size()/5);
+
+    for(int i=0;i<roundPointVec1.size();i=i+step)
+    {
+        //crossLineVec.emplace_back(roundPointVec1[i],roundPointVec2[(i+midIndex)%size]);
+        roundLineVec.emplace_back(roundPointVec1[i],roundPointVec2[(i+midIndex)%size]);
+    }
+    /*
+    int mid2Index = size/4;
+    for(int i=0;i<roundPointVec1.size();i++)
+    {
+        //crossLineVec.emplace_back(roundPointVec1[i],roundPointVec2[(i+mid2Index)%size]);
+        roundLineVec.emplace_back(roundPointVec1[i],roundPointVec2[(i+mid2Index)%size]);
+    }
+    */
     return true;
 }
 
@@ -707,7 +738,52 @@ void Math3DHelper::getLinePoint(OpenMesh::Vec3d pFrom,OpenMesh::Vec3d pTo,std::v
 }
 
 
+bool Math3DHelper::getRangePointVec(std::vector<QVector3D> range,OpenMesh::Vec3d dir,float step,std::vector<OpenMesh::Vec3d>& rangePointVec)
+{
+    double minx = range[0].x();
+    double maxx = range[0].x();
+    double miny = range[0].y();
+    double maxy = range[0].y();
 
+    for(int i = 1; i < range.size(); i++)
+    {
+        double x = range[i].x();
+        double y = range[i].y();
+        minx = std::min(minx,x);
+        maxx = std::max(maxx,x);
+        miny = std::min(miny, y);
+        maxy = std::max(maxy,y);
+    }
+
+    OpenMesh::Vec3d p;
+    double x = minx - step;
+    while (x<=maxx+step) {
+        double y = miny - step;
+        p[0] = x;
+        while(y<=maxy+step){
+            p[1] = y;
+            p[2] = 0.0;
+            rangePointVec.emplace_back(std::move(p));
+            y+=step;
+        }
+        x+=step;
+    }
+    QMatrix4x4 trans;
+    auto rotationQua = QQuaternion::rotationTo(QVector3D(0,0,1),QVector3D(dir[0],dir[1],dir[2]));
+    QMatrix4x4 transRotation;
+    transRotation.rotate(rotationQua);
+    trans = transRotation;
+    QVector3D tempQp;
+    for(auto& pTemp:rangePointVec)
+    {
+        tempQp = trans*QVector3D(pTemp[0],pTemp[1],pTemp[2]);
+        pTemp[0] = tempQp[0];
+        pTemp[1] = tempQp[1];
+        pTemp[2] = tempQp[2];
+    }
+
+    return true;
+}
 
 
 

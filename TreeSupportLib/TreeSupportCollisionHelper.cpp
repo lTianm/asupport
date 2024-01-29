@@ -1,0 +1,463 @@
+
+#include "TreeSupportCollisionHelper.h"
+#include "TreeSupportConfigHelper.h"
+
+
+void TreeSupportCollisionHelper::initCollisionCheck( MyMesh& mesh)
+{
+    m_meshBvh.build(mesh);
+}
+//上下底面半径不相等的圆柱体两侧防碰撞距离，根据这个距离计算出上下底面半径要扩大的数值
+float TreeSupportCollisionHelper::getAntiCollisionR(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,float antiCollision)
+{
+    float height = Math3DHelper::distance(centerp1,centerp2);
+    float angleRadius = std::atan(height/std::abs(r1-r2));
+    float increaseR = antiCollision/std::sin(angleRadius);
+    return increaseR;
+}
+bool TreeSupportCollisionHelper::checkConeCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel)
+{
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float criticalAngle = curConfig.configOld.supportParaBar.criticalAngle;
+    float linkSearchAngle = TreeSupportConfigHelper::treeSupportConfig._linkSearchAngle;
+    float increaseR = getAntiCollisionR(centerp1, r1, centerp2, r2, antiCollision);
+    if(std::isnan(increaseR))
+        return false;
+    float coneCollErrorScal = TreeSupportConfigHelper::treeSupportConfig._coneCollErrorScal;
+    float firstInsectError  = 1.f*coneCollErrorScal;
+
+    if(isUplink ) //这个误差值会导致link 与模型接触的挨紧程度。需要调试出一个好的参数值，挨太近可以缩小支撑进行探测。
+    {
+        if(connectType==TreeSupportConfigMy::VERTICAL)
+        {
+            firstInsectError = std::tan(Math3DHelper::angleToRadian(criticalAngle))*(r1+increaseR) *2*coneCollErrorScal;
+        }
+        else if(connectType==TreeSupportConfigMy::ROLATION_PERPENDICULAR_45)
+        {
+            firstInsectError = std::tan(Math3DHelper::angleToRadian(linkSearchAngle))*(r1+increaseR) *2*coneCollErrorScal; //从模型内部射出的射线距离第一个交点的距离容忍误差，在误差范围内则继续前进与模型碰撞检测
+        }
+    }
+    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
+    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;
+    OpenMesh::Vec3d coneDir = centerp2 - centerp1;
+    coneDir = coneDir.normalized();
+    Math3DHelper::getRoundAndCrossLine(centerp1,r1+increaseR,centerp2,r2+increaseR,coneDir, port,roundLineVec,crossLineVec);
+    /*
+    std::vector<QVector3D> pointVec;
+    for(auto& line:roundLineVec)
+    {
+       for(int i=0;i<5;i++)
+       {
+           OpenMesh::Vec3d p = line.first + (line.second - line.first)*float(i)/4;
+           pointVec.emplace_back(p[0],p[1],p[2]);
+       }
+    }
+    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\checkConeCollisionCross.obj");
+    pointVec.clear();
+    for(int j=0;j<roundLineVec.size()/3;j++)
+    {
+       auto& line = roundLineVec[j];
+       for(int i=0;i<5;i++)
+       {
+           OpenMesh::Vec3d p = line.first + (line.second - line.first)*float(i)/4;
+           pointVec.emplace_back(p[0],p[1],p[2]);
+       }
+    }
+    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\checkConeCollisionStrait.obj");
+*/
+
+    bool isConeCollision = checkSegmentGroupCollision(roundLineVec,firstInsectError,isSomeSegInModel);
+    return isConeCollision;
+}
+
+bool TreeSupportCollisionHelper::checkConeCollision(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel)
+{
+    float firstInsectError  = 0.f;
+    float increaseR = getAntiCollisionR(centerp1, r1, centerp2, r2, antiCollision);
+    if(std::isnan(increaseR))
+    {
+        return false;
+    }
+
+    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
+    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;
+    OpenMesh::Vec3d coneDir = centerp2 - centerp1;
+    coneDir = coneDir.normalized();
+    Math3DHelper::getRoundAndCrossLine(centerp1,r1+increaseR,centerp2,r2+increaseR,coneDir, port,roundLineVec,crossLineVec);
+
+    bool isConeCollision = checkSegmentGroupCollision(roundLineVec,firstInsectError,isSomeSegInModel);
+    return isConeCollision;
+}
+
+bool TreeSupportCollisionHelper::checkConeCollision(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port)
+{
+    bool isSomeSegInModel;
+    return checkConeCollision(centerp1,  r1,centerp2, r2, isUplink,connectType,antiCollision, port, isSomeSegInModel);
+}
+bool TreeSupportCollisionHelper::checkConeCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port)
+{
+    bool isSomeSegInModel;
+    return checkConeCollisionWithError(centerp1,  r1,centerp2, r2, isUplink,connectType,antiCollision, port, isSomeSegInModel);
+}
+//自由女神这个模型中存在边缘上下两层很薄的缝隙中躲藏者支撑点，生成支撑判断link碰撞检测时会出问题，需要同时满足去除防碰撞距离的检测。
+//这种情况需要优化更好的方案。
+bool TreeSupportCollisionHelper::checkConeDoubleCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port)
+{
+    bool isSomeSegInModel;
+    bool isColl1 = checkConeCollisionWithError(centerp1,  r1,centerp2, r2, isUplink,connectType,0, port, isSomeSegInModel);
+    if(isColl1)
+        return true;
+    else
+    {
+        bool isColl2 = checkConeCollisionWithError(centerp1,  r1,centerp2, r2, isUplink,connectType,antiCollision, port, isSomeSegInModel);
+        if(isColl2)
+            return true;
+
+    }
+    return false ;
+
+}
+bool TreeSupportCollisionHelper::checkSegmentCollision(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,OpenMesh::Vec3d& intersect_pt, bool& isSomeSegInModel)
+{
+    size_t intersect_id;
+    return checkSegmentCollision(seg,intersect_pt,intersect_id,  isSomeSegInModel);
+
+}
+
+bool TreeSupportCollisionHelper::checkSegmentCollisionWithError(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,float error,OpenMesh::Vec3d& intersect_pt, bool& isSomeSegInModel)
+{
+    size_t intersect_id;
+    return checkSegmentCollisionWithError(seg,error,intersect_pt,intersect_id,  isSomeSegInModel);
+
+}
+bool TreeSupportCollisionHelper::checkSegmentCollisionWithError(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,float error,OpenMesh::Vec3d& intersect_pt,size_t& intersect_id, bool& isSomeSegInModel)
+{
+    QVector3D original;
+    QVector3D target;
+    QVector3D dir;
+    //size_t intersect_id;
+    QVector3D intersect_ptQ;
+    bool isHit = false;
+    bool isHitFront = true;
+
+    original[0] = seg.first[0];
+    original[1] = seg.first[1];
+    original[2] = seg.first[2];
+    target[0] = seg.second[0];
+    target[1] = seg.second[1];
+    target[2] = seg.second[2];
+    dir = target - original;
+    isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_ptQ,isHitFront);
+    intersect_pt = {intersect_ptQ[0],intersect_ptQ[1],intersect_ptQ[2]};
+    isSomeSegInModel = false;
+
+    if(isHit)
+    {
+        if(!isHitFront)
+        {
+            isSomeSegInModel = true;
+            //return true;
+        }
+        if( Math3DHelper::distance(original,intersect_ptQ) < Math3DHelper::distance(original,target) ) //发生了碰撞
+        {
+            if(std::abs(intersect_ptQ[2]-target[2]) > error) //因为这个功能用于二次碰撞检测中的 trunck竖直部位的检测，所以只考虑垂直上的误差，针对模型 海贼王螺旋位置处的bug 修复
+            {
+                return true;
+            }
+        }
+
+    }
+    return false;
+}
+bool TreeSupportCollisionHelper::checkSegmentCollision(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,OpenMesh::Vec3d& intersect_pt,size_t& intersect_id, bool& isSomeSegInModel)
+{
+    QVector3D original;
+    QVector3D target;
+    QVector3D dir;
+    //size_t intersect_id;
+    QVector3D intersect_ptQ;
+    bool isHit = false;
+    bool isHitFront = true;
+
+    original[0] = seg.first[0];
+    original[1] = seg.first[1];
+    original[2] = seg.first[2];
+    target[0] = seg.second[0];
+    target[1] = seg.second[1];
+    target[2] = seg.second[2];
+    dir = target - original;
+    isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_ptQ,isHitFront);
+    intersect_pt = {intersect_ptQ[0],intersect_ptQ[1],intersect_ptQ[2]};
+    isSomeSegInModel = false;
+
+    if(isHit)
+    {
+        if(!isHitFront)
+        {
+            isSomeSegInModel = true;
+            //return true;
+        }
+        if( Math3DHelper::distance(original,intersect_ptQ) < Math3DHelper::distance(original,target) ) //发生了碰撞
+            return true;
+
+    }
+    return false;
+}
+
+bool TreeSupportCollisionHelper::checkSegmentCollision(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float r, bool& isSomeSegInModel)
+{
+
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float criticalAngle = curConfig.configOld.supportParaBar.criticalAngle;
+    float linkSearchAngle = TreeSupportConfigHelper::treeSupportConfig._linkSearchAngle;
+    float coneCollErrorScal = TreeSupportConfigHelper::treeSupportConfig._coneCollErrorScal;
+    float firstInsectError  = 1.f*coneCollErrorScal;
+    if(isUplink )
+    {
+        if(connectType==TreeSupportConfigMy::VERTICAL)
+        {
+            firstInsectError = std::tan(Math3DHelper::angleToRadian(criticalAngle))*(r) *2*coneCollErrorScal;
+        }
+        else if(connectType==TreeSupportConfigMy::ROLATION_PERPENDICULAR_45)
+        {
+            firstInsectError = std::tan(Math3DHelper::angleToRadian(linkSearchAngle))*(r) *2*coneCollErrorScal;
+        }
+    }
+
+    QVector3D original;
+    QVector3D target;
+    QVector3D dir;
+    size_t intersect_id;
+    QVector3D intersect_pt;
+    bool isHit = false;
+    bool isHitFront = true;
+    isSomeSegInModel = false;
+
+
+    original[0] = seg.first[0];
+    original[1] = seg.first[1];
+    original[2] = seg.first[2];
+    target[0] = seg.second[0];
+    target[1] = seg.second[1];
+    target[2] = seg.second[2];
+    dir = target - original;
+    dir = dir.normalized();
+    isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);
+    if(isHit)
+    {
+        if(!isHitFront) //面片背面相交
+        {
+            if(Math3DHelper::distance(original,intersect_pt) < firstInsectError) //此处的阈值有待研究，如何解决支撑点出的柱子发生偏转后，做线段碰撞检测的问题???
+            {
+                original = intersect_pt + 0.01*dir; //极小的距离认为此刻 original在模型外面
+                isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);
+                if(isHit)
+                {
+                    if(!isHitFront) //这种情况基本不会发生，连续穿透两个面片的反面情况
+                    {
+                        isSomeSegInModel = true;
+                        return true;
+                    }
+                    else if( Math3DHelper::distance(original,intersect_pt) < Math3DHelper::distance(original,target) ) //发生了碰撞
+                        return true;
+                }
+
+            }
+            else
+            {
+                isSomeSegInModel = true;
+                return true; //从模型里面发出的射线，相交到比较远的面片反面，也认为是线段与模型相交，因为整个线段有部分落在模型里面
+            }
+        }
+        else
+        {
+            if( Math3DHelper::distance(original,intersect_pt) < Math3DHelper::distance(original,target) ) //发生了碰撞
+                return true;
+        }
+
+    }
+    return false;
+}
+
+//线段碰撞的检测
+//线段的求交有方向性，std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>，第一个点作为射线起始方向。
+bool TreeSupportCollisionHelper::checkSegmentGroupCollision(std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec,float firstInsectError, bool& isSomeSegInModel)
+{
+
+    QVector3D original;
+    QVector3D target;
+    QVector3D dir;
+    size_t intersect_id;
+    QVector3D intersect_pt;
+    bool isHit = false;
+    bool isHitFront = true;
+    isSomeSegInModel = false;
+    for(auto& seg:segmentVec)
+    {
+        original[0] = seg.first[0];
+        original[1] = seg.first[1];
+        original[2] = seg.first[2];
+        target[0] = seg.second[0];
+        target[1] = seg.second[1];
+        target[2] = seg.second[2];
+        dir = target - original;
+        isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);
+        if(isHit)
+        {
+            if(!isHitFront) //面片背面相交
+            {
+                if(Math3DHelper::distance(original,intersect_pt) < firstInsectError) //此处的阈值有待研究，如何解决支撑点出的柱子发生偏转后，做线段碰撞检测的问题???
+                {
+                    original = intersect_pt + 0.01*dir; //极小的距离认为此刻 original在模型外面
+                    isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);
+                    if(isHit)
+                    {
+                        if(!isHitFront) //这种情况基本不会发生，连续穿透两个面片的反面情况
+                        {
+                            isSomeSegInModel = true;
+                            return true;
+                        }
+                        if( Math3DHelper::distance(original,intersect_pt) < Math3DHelper::distance(original,target) ) //发生了碰撞
+                            return true;
+                    }
+
+                }
+                else
+                {
+                    isSomeSegInModel = true;
+                    return true; //从模型里面发出的射线，相交到比较远的面片反面，也认为是线段与模型相交，因为整个线段有部分落在模型里面
+                }
+            }
+            else
+            {
+                if( Math3DHelper::distance(original,intersect_pt) < Math3DHelper::distance(original,target) ) //发生了碰撞
+                    return true;
+            }
+
+        }
+
+    }
+    return false;
+
+}
+bool TreeSupportCollisionHelper::checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir)
+{
+
+    OpenMesh::Vec3d intersect_pt;
+    bool isHit = false;
+    isHit = checkRayCollision(originalPoint,dir,intersect_pt);
+    return isHit;
+}
+bool TreeSupportCollisionHelper::checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir,OpenMesh::Vec3d& intersect_pt)
+{
+    size_t intersect_id;
+    bool isFront;
+    return checkRayCollision(originalPoint,dir,intersect_pt,intersect_id,isFront);
+
+}
+bool TreeSupportCollisionHelper::checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir,OpenMesh::Vec3d& intersect_pt,size_t& intersect_id,bool& isFront)
+{
+    QVector3D original;
+    QVector3D dirq;
+    //size_t intersect_id;
+    bool isHit = false;
+    QVector3D qIntersect_pt;
+    dir = dir.normalized();
+    original[0] = originalPoint[0];
+    original[1] = originalPoint[1];
+    original[2] = originalPoint[2];
+    dirq[0] = dir[0];
+    dirq[1] = dir[1];
+    dirq[2] = dir[2];
+    isHit = m_meshBvh.intersect(original, dirq, intersect_id, qIntersect_pt,isFront);
+    intersect_pt = {qIntersect_pt[0],qIntersect_pt[1],qIntersect_pt[2]};
+
+    return isHit;
+
+}
+
+
+bool TreeSupportCollisionHelper::checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float r,OpenMesh::Vec3d& intersect_pt)
+{
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float criticalAngle = curConfig.configOld.supportParaBar.criticalAngle;
+    float linkSearchAngle = TreeSupportConfigHelper::treeSupportConfig._linkSearchAngle;
+    float coneCollErrorScal = TreeSupportConfigHelper::treeSupportConfig._coneCollErrorScal;
+    float firstInsectError  = 1.f*coneCollErrorScal;
+
+    if(isUplink )
+    {
+        if(connectType==TreeSupportConfigMy::VERTICAL)
+        {
+            firstInsectError = std::tan(Math3DHelper::angleToRadian(criticalAngle))*(r) *2*coneCollErrorScal;
+        }
+        else if(connectType==TreeSupportConfigMy::ROLATION_PERPENDICULAR_45)
+        {
+            firstInsectError = std::tan(Math3DHelper::angleToRadian(linkSearchAngle))*(r) *2*coneCollErrorScal;
+        }
+    }
+
+
+    QVector3D original;
+    QVector3D dirq;
+    size_t intersect_id;
+    bool isHit = false;
+    QVector3D qIntersect_pt;
+    bool isHitFront = true;
+    dir = dir.normalized();
+
+    original[0] = originalPoint[0];
+    original[1] = originalPoint[1];
+    original[2] = originalPoint[2];
+    dirq[0] = dir[0];
+    dirq[1] = dir[1];
+    dirq[2] = dir[2];
+    isHit = m_meshBvh.intersect(original, dirq, intersect_id, qIntersect_pt,isHitFront);
+    if(isHit)
+    {
+        if(!isHitFront) //面片背面相交
+        {
+            if(Math3DHelper::distance(original,qIntersect_pt) < firstInsectError) //此处的阈值有待研究，如何解决支撑点出的柱子发生偏转后，做线段碰撞检测的问题???
+            {
+                original = qIntersect_pt + 0.01*dirq; //极小的距离认为此刻 original在模型外面
+                isHit = m_meshBvh.intersect(original, dirq, intersect_id, qIntersect_pt,isHitFront);
+
+            }
+
+        }
+    }
+    intersect_pt = {qIntersect_pt[0],qIntersect_pt[1],qIntersect_pt[2]};
+
+    return isHit;
+
+}
+
+bool TreeSupportCollisionHelper::checkRayGroupCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir,float r)
+{
+    if(checkRayCollision(originalPoint,dir))
+    {
+        return true;
+    }
+    std::vector<OpenMesh::Vec3d> pointAroundDirVec; //pointAroundVerticalVec 与
+    Math3DHelper::getRoundPointVec(originalPoint,dir, r , TreeSupportConfigHelper::treeSupportConfig._stickSearchPort ,pointAroundDirVec);
+    for(auto& pOrig:pointAroundDirVec)
+    {
+        if(checkRayCollision(pOrig,dir))
+        {
+            return true;
+        }
+
+    }
+    return false;
+}
+
+bool TreeSupportCollisionHelper::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,const std::vector<OpenMesh::FaceHandle>& faceArea,bool& isHitFront) const
+{
+    return m_meshBvh.intersect(ray_origin, ray_direction,intersect_id, intersect_pt, faceArea,isHitFront);
+
+}
+bool TreeSupportCollisionHelper::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,bool& isHitFront) const
+{
+    return m_meshBvh.intersect(ray_origin, ray_direction,intersect_id, intersect_pt,isHitFront);
+
+}

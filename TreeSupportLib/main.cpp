@@ -87,7 +87,7 @@ int main(int argc, char* argv[])
 
 
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian_tangzhe.stl";
-    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
+   //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\XiaoChuan.stl";
       //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\LowestLineAroundFaceSet11.stl";
 
@@ -122,10 +122,10 @@ int main(int argc, char* argv[])
     //   std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\01-kg-f-greatsword-3-helmed-repaired-1.stl"; //崩溃了,已经解决
 
     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\YingXiongLianMengJinKeSiV1_toufa.stl";
-    std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\YingXiongLianMengJinKeSiV1.stl";
-    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\YingXiongLianMengJinKeSiV1_yaodai.stl";
+    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\YingXiongLianMengJinKeSiV1.stl";
+   // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\YingXiongLianMengJinKeSiV1_yaodai.stl";
 
-    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\ShaoGang_fushouTwo_first.stl";
+   // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\ShaoGang_fushouTwo_first.stl";
 
     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\ShaoGang_fushouTwo_second.stl";
     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\XiaoChuan_caijian2.stl";
@@ -149,7 +149,7 @@ int main(int argc, char* argv[])
     //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\Phoenix.stl";
     //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\RenTiGuGe.stl";
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\SanTouLong.stl";
-   //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\ShaoGang.stl";
+     std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\ShaoGang.stl";
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\SunWuKong.stl";
       //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\The_Green_Knight_Pose_3.stl";
 

@@ -1768,7 +1768,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     for(int i=0;i<supportTipV.size();i++)
     {
         SupportTip& supportTip = supportTipV[i];
-        if(supportTip.tipId == 8265 || supportTip.tipId == 8266 || supportTip.tipId == 8267
+        if(supportTip.tipId == 27
             )
         {
             supportTip.tipId = supportTip.tipId ;

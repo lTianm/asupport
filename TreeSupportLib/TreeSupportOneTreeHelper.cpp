@@ -461,7 +461,7 @@ bool TreeSupportOneTreeHelper::connectReinforceTree(MyMesh& mesh,TreeMy* treeIn,
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float angle  = curConfig.configOld.supportParaBar.structure.cross.angle;
     float startHeight  = curConfig.configOld.supportParaBar.structure.cross.startHeight;
-    float reinforceSingleTreeMaxDis = curConfig.configNew.reinforceSingleTreeMaxDis;
+    float reinforceSingleTreeMaxHorizontalDis = curConfig.configNew.reinforceSingleTreeMaxHorizontalDis;
     float interval  = curConfig.configOld.supportParaBar.structure.cross.interval;
     float crossBarR  = curConfig.configOld.supportParaBar.structure.cross.width/2;
     int checkCollPort = TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort;
@@ -477,7 +477,7 @@ bool TreeSupportOneTreeHelper::connectReinforceTree(MyMesh& mesh,TreeMy* treeIn,
 
     float upPosZ = std::min(centerTrunckUpP[2],searchTrunckUpP[2]);
     float downPosZ = std::max(centerTrunckDowmP[2],searchTrunckDowmP[2]);
-    float crossBarHeight = std::tan(Math3DHelper::angleToRadian(angle))*reinforceSingleTreeMaxDis;
+    float crossBarHeight = std::tan(Math3DHelper::angleToRadian(angle))*reinforceSingleTreeMaxHorizontalDis;
     if((upPosZ - downPosZ) < (crossBarHeight+startHeight) )
     {//能进行连接的区间发现一层 crossbar都没法添加
         cnt++;
@@ -531,7 +531,7 @@ bool TreeSupportOneTreeHelper::connectReinforceTree(MyMesh& mesh,TreeMy* treeIn,
 bool TreeSupportOneTreeHelper::reinforceSingleTree(MyMesh& mesh,TreeMy* treeIn,TreeMy*& reinforceTree,std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>>& crossBarDataVec)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float reinforceSingleTreeMaxDis = curConfig.configNew.reinforceSingleTreeMaxDis;
+    float reinforceSingleTreeMaxHorizontalDis = curConfig.configNew.reinforceSingleTreeMaxHorizontalDis;
     float supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth/2;
     float trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2;
     float trunckDownCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2;
@@ -546,9 +546,9 @@ bool TreeSupportOneTreeHelper::reinforceSingleTree(MyMesh& mesh,TreeMy* treeIn,T
     OpenMesh::Vec3d downDir(0,0,-1);
     OpenMesh::Vec3d groundP(0,0,0);
 
-    OpenMesh::Vec3d trunckUpPDown = treeInTrunckUpP + downDir*reinforceSingleTreeMaxDis;
+    OpenMesh::Vec3d trunckUpPDown = treeInTrunckUpP + downDir*reinforceSingleTreeMaxHorizontalDis;
     std::vector<OpenMesh::Vec3d> roundPointVec;
-    Math3DHelper::getRoundPointVec(trunckUpPDown,downDir,reinforceSingleTreeMaxDis,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort, roundPointVec);
+    Math3DHelper::getRoundPointVec(trunckUpPDown,downDir,reinforceSingleTreeMaxHorizontalDis,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort, roundPointVec);
     OpenMesh::Vec3d reinforceTreeStickNodeP;
 
     bool isFindSuc = false;

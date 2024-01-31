@@ -74,6 +74,8 @@ typedef struct _TreeSupportConfigMy
      float _autoAdjustNum3 = 3; //自适应时缩小一半的次数
      float _mergePosOffsetDis = 1.f;
 
+     float filterNoImdepencyLineSpacing = 4.f;//支撑线的端点距离阈值，用于过滤靠太近的支撑线
+     float filterNoImdepencyLineLen = 4.f;//支撑线的长度阈值，大于这个长度的直接保留用于扩张过滤
 
 
      enum ConnectTipTypeMy
@@ -106,8 +108,8 @@ typedef struct _TreeSupportConfigNew
      bool reinforceLowestLine = true; //最低线的加强
      float _treeShrinkScale = 0.5; //link或者trunck 穿模时会尝试按照该比例缩小一次。
      float _minUpEmbDistanceInDepth = 0.2; //最小的插入深度
-     float reinforceSingleTreeMaxDis = 8.f; //过长单根支撑做侧边增加新支撑提供加强时，新支撑与该单根支撑的最大间距，最大间距优先。
-     float _reinforceSingleTreeHeight = 5.f; //单根支撑过长则加强，或者支撑最上部分或者最下部分过长，过长的阈值reinforceSingleTreeHeight
+     float reinforceSingleTreeMaxHorizontalDis = 8.f; //过长单根支撑做侧边增加新支撑提供加强时，新支撑与该单根支撑的最大间距，最大间距优先。
+     float _reinforceSingleTreeHeight = 20.f; //单根支撑过长则加强，或者支撑最上部分或者最下部分过长，过长的阈值reinforceSingleTreeHeight
      bool _isReinforceSingleTreeEnable = false;
 
 
@@ -258,7 +260,7 @@ struct  TreeSupportConfig
         float criticalAngle = 60.f;// 45.0f; // degree   支撑角度
         float anchorDistance = 4.f;//2.5f;   //锚点间距
         float borderAnchorDistance = 2.5f; //边界锚点间距
-        float borderOffset = 2.f;// 1.5f;  //边缘偏置 0.5
+        float borderOffset = 2.f;// 1.5f;  //边缘偏置 扩张过滤 0.5
         float noSupportOffset = 0.5;// 0.001f;//0.5f; //2.0f; //无支撑偏置
 
         bool  reinforceLowestPts = true; //加强最低点区域  没用上？？？？？？

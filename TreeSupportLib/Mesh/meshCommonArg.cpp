@@ -3015,6 +3015,49 @@ bool MeshCommonArg::checkPolyonPointInLineGroup(std::vector<std::vector<std::vec
     return isInsideRes;
 }
 
+bool MeshCommonArg::checkPolyonPointInOrOnLineGroup(std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,TreeSupportLib_ClipperLib::IntPoint polygonP)
+{
+    bool isInsideRes = false;;
+    for(auto& oneGroupLines: classifyContoursPolygonVec)
+    {
+        if(oneGroupLines.size()==1)//有一条封闭轮廓线包含该点
+        {
+            int isInsideTempFlag = TreeSupportLib_ClipperLib::PointInPolygon(polygonP,oneGroupLines[0]);
+            if(isInsideTempFlag != 0)
+            {
+                isInsideRes = true;
+                break;
+            }
+        }
+        else
+        {
+            std::vector<int> isInsideTempVec;
+            for(auto& oneLine:oneGroupLines)
+            {
+                int isInsideTempFlag = TreeSupportLib_ClipperLib::PointInPolygon(polygonP,oneLine);
+                isInsideTempVec.push_back(isInsideTempFlag);
+            }
+            if(isInsideTempVec[0]==0)//在该组的最外层轮廓线外，那么不可能在该组内部
+                continue;
+            bool isInsideThisOneGroup = false;
+            for(int i=1;i<isInsideTempVec.size();i++)
+            {
+                if(isInsideTempVec[i]==0)
+                {
+                    isInsideThisOneGroup = true;
+                    break;
+                }
+            }
+            if(isInsideThisOneGroup)
+            {
+                isInsideRes = true;
+                break;
+            }
+        }
+    }
+    return isInsideRes;
+}
+
 bool MeshCommonArg::checkPolyonPointInLineGroup(std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,TreeSupportLib_ClipperLib::IntPoint polygonP)
 {
     bool isInsideRes = false;;

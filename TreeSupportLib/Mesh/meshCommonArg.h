@@ -157,6 +157,8 @@ public:
     static bool getCrossPointInsideFaces(MyMesh& mesh,OpenMesh::VertexHandle centerVert,OpenMesh::Vec3d dir,std::set<OpenMesh::FaceHandle>& faceInBallSetTemp,OpenMesh::Vec3d& crossPoint,OpenMesh::FaceHandle& ouCrossface);
     static double calFacesArea( MyMesh& mesh, std::set<OpenMesh::FaceHandle>& faces);
     static double calLineLen( MyMesh& mesh, const std::vector<OpenMesh::HalfedgeHandle>& line);
+    static double calPolygenArea( std::vector<QVector3D>& poly);
+
 
     static bool seperatorFaces(MyMesh& mesh,std::set<OpenMesh::FaceHandle> allHoleFaceSet,std::vector<std::set<OpenMesh::FaceHandle>>& seperatorResVec);
 
@@ -174,6 +176,7 @@ public:
     static void offset_openContours2(std::vector<std::vector<QVector3D>> &contours, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths);
     static void offset_openContours3(std::vector<std::vector<QVector3D>> &contours, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths);
     static void offset_openContours4(std::vector<std::vector<QVector3D>> &contours, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths);
+    static void offset_openContours5(TreeSupportLib_ClipperLib::Paths input_paths, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths);
 
 
 

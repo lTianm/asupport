@@ -2057,6 +2057,21 @@ double MeshCommonArg::calFacesArea( MyMesh& mesh, std::set<OpenMesh::FaceHandle>
     }
     return area;
 }
+double MeshCommonArg::calPolygenArea( std::vector<QVector3D>& poly)
+{
+    int size = (int)poly.size();
+    if (size < 3) return 0;
+
+    double a = 0;
+    for (int i = 0, j = size -1; i < size; ++i)
+    {
+        a += ((double)poly[j][0] + poly[i][0]) * ((double)poly[j][1] - poly[i][1]);
+        j = i;
+    }
+    return std::abs(a * 0.5);
+}
+
+
 double MeshCommonArg::calLineLen( MyMesh& mesh, const std::vector<OpenMesh::HalfedgeHandle>& line)
 {
     double len = 0;
@@ -2917,6 +2932,32 @@ void MeshCommonArg::offset_openContours4(std::vector<std::vector<QVector3D>> &co
     Paths solution;
 
    // clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etOpenRound);
+    //clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon); //etOpenRound在需要做大量循环时会发现严重效率低下。
+    //clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etOpenButt); //etOpenButt 是线条端点不扩张的方式
+    clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon); //etClosedPolygon 封闭曲线的扩张
+    clipperOffset.Execute(solution, offsetDis * kScale);//负值内缩，正值外扩
+    TreeSupportLib_ClipperLib::SimplifyPolygons(solution, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+    output_paths = solution;
+    /*
+    // offset
+    //TreeSupportLib_ClipperLib::Paths output_paths;
+    TreeSupportLib_ClipperLib::Clipper clipper;
+    clipper.AddPaths(offset_paths, TreeSupportLib_ClipperLib::ptSubject, true);
+    clipper.Execute(TreeSupportLib_ClipperLib::ctUnion, output_paths,TreeSupportLib_ClipperLib::pftNonZero);
+    TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+      */
+
+}
+
+void MeshCommonArg::offset_openContours5(TreeSupportLib_ClipperLib::Paths input_paths, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths)
+{
+    constexpr float kScale = 1.0e6f;
+
+    TreeSupportLib_ClipperLib::Paths offset_paths;
+    TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
+    Paths solution;
+
+    // clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etOpenRound);
     //clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon); //etOpenRound在需要做大量循环时会发现严重效率低下。
     //clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etOpenButt); //etOpenButt 是线条端点不扩张的方式
     clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon); //etClosedPolygon 封闭曲线的扩张

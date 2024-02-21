@@ -3073,6 +3073,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
 
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float supportAreaBoundaryOffsetDis = curConfig.configOld.supportParaBar.borderOffset;
+    float areaInsideDensity = TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity;
     float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
     //最外层轮廓线内缩 距离 A,进行过滤，再将内缩后的线外扩 A/2 ,外扩后的轮廓线上进行插值，这样可以保证边缘轮廓点与内部轮廓点保持一定间距，不会偶尔有些点靠太近
     constexpr float kScale = 1.0e6f;
@@ -3249,11 +3250,56 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
 
         //contoursADecreaseOpenB(contourVec,oppositeNoImdepencyContourVec,outsideBoundaryIndex,noImdepencyContourVec,t,supportAreaBoundaryOffsetDis,clip_pathsBOffset,offsetPaths);
         contoursADecreaseOpenB(contourVec,validOppositeNoImdepencyContourVec,outsideBoundaryIndex,validNoImdepencyContourVec, m_supportAreaToNoDepencyBoundaryMap[t],supportAreaBoundaryOffsetDis,clip_pathsBOffset,offsetPaths);
-        std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVec;
-        MeshCommonArg::classifyContours(offsetPaths,classifyContoursPolygonVec);
+        std::vector<TreeSupportLib_ClipperLib::Paths> expandFilterclassifyContoursPolygonVec;
+        MeshCommonArg::classifyContours(offsetPaths,expandFilterclassifyContoursPolygonVec);
 
         //此处加入边缘缩进功能，缩进如果会导致区域最外层边缘线分裂成两个区域，或者缩进后虽然不会分裂但是外层边缘的投影面积太小，导致可能缩进后的区域中可能躲开了面片中的支撑插值点，以上两种情况则取消边缘缩进
+        std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVec;
 
+        for(auto& paths:expandFilterclassifyContoursPolygonVec)
+        {
+            TreeSupportLib_ClipperLib::Paths input_pathsBOffset;
+            MeshCommonArg::offset_openContours5(paths, (-1.f)*supportAreaBoundaryOffsetDis,input_pathsBOffset);
+            if(input_pathsBOffset.size()==0)
+            {
+                //区域缩进消失，取消缩进,使用原先的区域
+                classifyContoursPolygonVec.push_back(paths);
+            }
+            else
+            {
+                std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVecTemp;
+                MeshCommonArg::classifyContours(input_pathsBOffset,classifyContoursPolygonVecTemp);
+                if(classifyContoursPolygonVecTemp.size() > 1)
+                {
+                    //缩进成两个区域，舍弃缩进,使用原先的区域
+                    classifyContoursPolygonVec.push_back(paths);
+                }
+                else
+                {
+                    //计算缩进后的外层区域的投影面积，投影面积太小的取消缩进
+                    TreeSupportLib_ClipperLib::Path path = classifyContoursPolygonVecTemp[0][0];
+                    constexpr float kScale = 1.0e6f;
+                    TreeSupportLib_ClipperLib::Path input_path;
+                    std::vector<QVector3D> poly;
+                    std::for_each(path.cbegin(), path.cend(), [&](const TreeSupportLib_ClipperLib::IntPoint &vertex) {
+                        poly.push_back(QVector3D(vertex.X/kScale,vertex.Y/kScale,0));
+                    });
+                    float areaTemp = MeshCommonArg::calPolygenArea(poly);
+                    if(areaTemp < areaInsideDensity*areaInsideDensity) //采样密度的平方区域
+                    {
+                        classifyContoursPolygonVec.push_back(paths);
+                    }
+                    else
+                    {
+                        std::copy(classifyContoursPolygonVecTemp.begin(),classifyContoursPolygonVecTemp.end(),std::back_inserter(classifyContoursPolygonVec));
+                    }
+
+                }
+            }
+
+
+
+        }
 
         if(t==2)
         {

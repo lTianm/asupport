@@ -2212,6 +2212,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     bool isReinforceSingleTreeEnable = curConfig.configNew._isReinforceSingleTreeEnable;
     bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
+    bool isOnlyNeedGroundTree = curConfig.configNew._isOnlyNeedGroundTree;
 
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
@@ -2268,7 +2269,12 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     for(int i=0;i<supportTipV.size();i++)
     {
         SupportTip& supportTip = supportTipV[i];
-        if(supportTip.tipId == 27
+        if(supportTip.tipId == 127 || supportTip.tipId == 126 || supportTip.tipId == 129
+            || supportTip.tipId == 160
+            || supportTip.tipId == 159
+            || supportTip.tipId == 162
+            || supportTip.tipId == 167
+
             )
         {
             supportTip.tipId = supportTip.tipId ;
@@ -2320,7 +2326,10 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
                         tipNormal.normalize();
                         supportTip.normnal = tipNormal;
                         if(!isShortFilter(tree))
+                        {
                             treeVec.push_back(tree);
+
+                        }
                     }
                 }
                 else{
@@ -2390,6 +2399,19 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
     end_timer("ctreat tree time ===");
     start_timer();
+    if(isOnlyNeedGroundTree) //只生成落平台的支撑
+    {
+        std::vector<TreeMy*> treeVecTemp;
+        for(auto& tree:treeVec)
+        {
+            if(tree->isGroundTree)
+            {
+                treeVecTemp.push_back(tree);
+            }
+        }
+        treeVec = treeVecTemp;
+    }
+
     mergeTreeFast(treeVec);
     //mergeTree(treeVec);//
     end_timer("mergeTree  time  ===");

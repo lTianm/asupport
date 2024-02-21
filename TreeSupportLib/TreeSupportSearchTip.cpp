@@ -3252,6 +3252,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
         std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVec;
         MeshCommonArg::classifyContours(offsetPaths,classifyContoursPolygonVec);
 
+        //此处加入边缘缩进功能，缩进如果会导致区域最外层边缘线分裂成两个区域，或者缩进后虽然不会分裂但是外层边缘的投影面积太小，导致可能缩进后的区域中可能躲开了面片中的支撑插值点，以上两种情况则取消边缘缩进
+
+
         if(t==2)
         {
            // std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVecTemp;

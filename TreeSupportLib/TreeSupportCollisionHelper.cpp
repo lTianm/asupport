@@ -15,7 +15,7 @@ float TreeSupportCollisionHelper::getAntiCollisionR(OpenMesh::Vec3d centerp1, fl
     float increaseR = antiCollision/std::sin(angleRadius);
     return increaseR;
 }
-bool TreeSupportCollisionHelper::checkConeCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel)
+bool TreeSupportCollisionHelper::checkConeCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel,float heightError)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float criticalAngle = curConfig.configOld.supportParaBar.criticalAngle;
@@ -66,7 +66,7 @@ bool TreeSupportCollisionHelper::checkConeCollisionWithError(OpenMesh::Vec3d cen
     MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\checkConeCollisionStrait.obj");
 */
 
-    bool isConeCollision = checkSegmentGroupCollision(roundLineVec,firstInsectError,isSomeSegInModel);
+    bool isConeCollision = checkSegmentGroupCollision(roundLineVec,firstInsectError,isSomeSegInModel,heightError);
     return isConeCollision;
 }
 
@@ -101,15 +101,15 @@ bool TreeSupportCollisionHelper::checkConeCollisionWithError(OpenMesh::Vec3d cen
 }
 //自由女神这个模型中存在边缘上下两层很薄的缝隙中躲藏者支撑点，生成支撑判断link碰撞检测时会出问题，需要同时满足去除防碰撞距离的检测。
 //这种情况需要优化更好的方案。
-bool TreeSupportCollisionHelper::checkConeDoubleCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port)
+bool TreeSupportCollisionHelper::checkConeDoubleCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,float heightError)
 {
     bool isSomeSegInModel;
-    bool isColl1 = checkConeCollisionWithError(centerp1,  r1,centerp2, r2, isUplink,connectType,0, port, isSomeSegInModel);
+    bool isColl1 = checkConeCollisionWithError(centerp1,  r1,centerp2, r2, isUplink,connectType,0, port, isSomeSegInModel,heightError);
     if(isColl1)
         return true;
     else
     {
-        bool isColl2 = checkConeCollisionWithError(centerp1,  r1,centerp2, r2, isUplink,connectType,antiCollision, port, isSomeSegInModel);
+        bool isColl2 = checkConeCollisionWithError(centerp1,  r1,centerp2, r2, isUplink,connectType,antiCollision, port, isSomeSegInModel,heightError);
         if(isColl2)
             return true;
 
@@ -281,7 +281,7 @@ bool TreeSupportCollisionHelper::checkSegmentCollision(std::pair<OpenMesh::Vec3d
 
 //线段碰撞的检测
 //线段的求交有方向性，std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>，第一个点作为射线起始方向。
-bool TreeSupportCollisionHelper::checkSegmentGroupCollision(std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec,float firstInsectError, bool& isSomeSegInModel)
+bool TreeSupportCollisionHelper::checkSegmentGroupCollision(std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec,float firstInsectError, bool& isSomeSegInModel,float heightError)
 {
 
     QVector3D original;
@@ -330,7 +330,7 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(std::vector<std::pai
             }
             else
             {
-                if( Math3DHelper::distance(original,intersect_pt) < Math3DHelper::distance(original,target) ) //发生了碰撞
+                if( Math3DHelper::distance(original,intersect_pt) < (Math3DHelper::distance(original,target)+heightError) ) //发生了碰撞
                     return true;
             }
 

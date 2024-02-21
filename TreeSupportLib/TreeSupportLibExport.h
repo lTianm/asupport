@@ -76,6 +76,7 @@ typedef struct _TreeSupportConfigMy
 
      float filterNoImdepencyLineSpacing = 4.f;//支撑线的端点距离阈值，用于过滤靠太近的支撑线
      float filterNoImdepencyLineLen = 4.f;//支撑线的长度阈值，大于这个长度的直接保留用于扩张过滤
+     float searchLinkVerticalError = 0.5; //探测uplink 时，link的linkDown位置可能距离下方的模型表面太近，导致后期生成主干trunck时会太短，甚至linkdown 位置刚好就落在下方的模型表面上，所以需要给出linkdown位置距离下方模型表面距离的误差，误差范围内则也认为触碰到模型
 
 
      enum ConnectTipTypeMy
@@ -110,7 +111,8 @@ typedef struct _TreeSupportConfigNew
      float _minUpEmbDistanceInDepth = 0.2; //最小的插入深度
      float reinforceSingleTreeMaxHorizontalDis = 8.f; //过长单根支撑做侧边增加新支撑提供加强时，新支撑与该单根支撑的最大间距，最大间距优先。
      float _reinforceSingleTreeHeight = 20.f; //单根支撑过长则加强，或者支撑最上部分或者最下部分过长，过长的阈值reinforceSingleTreeHeight
-     bool _isReinforceSingleTreeEnable = false;
+     bool _isReinforceSingleTreeEnable = false; //单根支撑加强开关
+     bool _isOnlyNeedGroundTree = false; //是否只生成落在平台上的支撑，这方便用户手动添加支撑
 
 
 }TreeSupportConfigNew;

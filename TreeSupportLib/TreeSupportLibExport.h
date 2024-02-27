@@ -27,7 +27,7 @@ typedef struct _TreeSupportConfigMy
    int _neighborSearchNum = 5;//3;// 5;  //判断局部最低点时，最多根据周围 _neighborSearchNum 领域做判断
    float _neighborSearchArea = 1;// 0.5; //1;  //判断局部最低点时，最多根据周围面积 _neighborSearchArea 区域做判断
     //float _minLineLength = 1;   //OP 寻找线时，低于这个值的线条会被过滤
-    float _areaInsideDensity = 2;//0.2; // 悬垂面支撑区域内部的支撑点采样密度，保持点之间距离 areaInsideDensity  ，这个参数可能不用对外公布
+   float _areaInsideDensity = 2.f;//2;//0.2; // 悬垂面支撑区域内部的支撑点采样密度，保持点之间距离 areaInsideDensity  ，这个参数可能不用对外公布
      float _areaRoudDensity = 0.1;  // 悬垂面支撑区域边缘的支撑点采样密度，保持点之间距离 areaRoudDensity
      //float _supportAreaBoundaryOffsetDis = 1.f; //--->borderOffset  //悬垂面联通区域边缘向内偏置 _supportAreaBoundaryOffsetDis距离后开始加支撑
      float _supportLineSlantingAngle = 20.0f; // 局部最低线的倾斜角度阈值，超出这个值就不是局部最低线
@@ -74,7 +74,7 @@ typedef struct _TreeSupportConfigMy
      float _autoAdjustNum3 = 3; //自适应时缩小一半的次数
      float _mergePosOffsetDis = 1.f;
 
-     float filterNoImdepencyLineSpacing = 4.f;//支撑线的端点距离阈值，用于过滤靠太近的支撑线
+     float filterNoImdepencyLineSpacing = 1.f; // 4.f //支撑线的端点距离阈值，用于过滤靠太近的支撑线
      float filterNoImdepencyLineLen = 4.f;//支撑线的长度阈值，大于这个长度的直接保留用于扩张过滤
      float searchLinkVerticalError = 0.5; //探测uplink 时，link的linkDown位置可能距离下方的模型表面太近，导致后期生成主干trunck时会太短，甚至linkdown 位置刚好就落在下方的模型表面上，所以需要给出linkdown位置距离下方模型表面距离的误差，误差范围内则也认为触碰到模型
 
@@ -103,8 +103,6 @@ typedef struct _TreeSupportConfigNew
      float _smallPillarWidth = 0.4f; //小柱子的宽度
      float _supportLowestFacesMinArea = 0.f; //一个局部最低面区域的最小面积,这个面积以下的区域可能会在其中确定局部最低点，如果没有最低点，也不是最低面，那么不会被添加支撑
      float _upEmbDistanceScaleInDepth = 0.4; // 薄片位置上方衔接处插入薄片深度 占 薄片厚度的比例
-
-
      float lowestFaceBorderOffset = 1.5f;// 1.5f;  //边缘偏置 0.5
      bool reinforceLowestLine = true; //最低线的加强
      float _treeShrinkScale = 0.5; //link或者trunck 穿模时会尝试按照该比例缩小一次。
@@ -112,7 +110,12 @@ typedef struct _TreeSupportConfigNew
      float reinforceSingleTreeMaxHorizontalDis = 8.f; //过长单根支撑做侧边增加新支撑提供加强时，新支撑与该单根支撑的最大间距，最大间距优先。
      float _reinforceSingleTreeHeight = 20.f; //单根支撑过长则加强，或者支撑最上部分或者最下部分过长，过长的阈值reinforceSingleTreeHeight
      bool _isReinforceSingleTreeEnable = false; //单根支撑加强开关
+
+
      bool _isOnlyNeedGroundTree = false; //是否只生成落在平台上的支撑，这方便用户手动添加支撑
+     float lowestFaceExpandOffset = 1.5f;// 1.5f;  //局部最低面的支撑线扩张过滤偏置 0.5
+     float supportFaceExpandOffset = 1.5f;// 1.5f;  //悬垂面的支撑线扩张过滤偏置 0.5
+
 
 
 }TreeSupportConfigNew;

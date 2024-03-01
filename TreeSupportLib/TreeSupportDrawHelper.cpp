@@ -42,6 +42,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
 
     //float supportUpLinkUpCircleR = 0.5*(upLinkLength*upEmbedWidthInDepth + upEmbedDistanceInPart*supportStickUpCircleR)/(upLinkLength+upEmbedDistanceInPart)  ; //这个量需要计算得到,使得link 和 embed在衔接处可以保持光滑衔接
     para.supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth /2 *scale;
+
     para.supportUpLinkUpCircleRFromSet = para.supportUpLinkUpCircleR ;
     para.supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2 *scale; //此处数值衔接stick 的上方宽度，需要修改
     para.supportDownLinkUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth/2 *scale; // supportDownLinkUpCircleR 是实际空间位置中的 下方link的上方
@@ -214,6 +215,10 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
 
             //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
             para.supportUpLinkUpCircleR *= retrogradeScale;
+            if(para.supportUpLinkUpCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+            {
+                para.supportUpLinkUpCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+            }
             para.upEmbedWidthInDepth = 0.6*para.supportUpLinkUpCircleR;
             para.downEmbedWidthInDepth = para.upEmbedWidthInDepth;
 
@@ -221,6 +226,10 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
             para.supportDownLinkUpCircleR *= retrogradeScale;
             //para.supportDownLinkDownCircleR = para.supportUpLinkUpCircleR;
             para.supportDownLinkDownCircleR *= retrogradeScale;
+            if(para.supportDownLinkDownCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+            {
+                para.supportDownLinkDownCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+            }
 
             float upEmbedBallDiameterScale =  (para.supportUpLinkUpCircleR/para.supportUpLinkUpCircleRFromSet)* para.upEmbedBallDiameter;
 

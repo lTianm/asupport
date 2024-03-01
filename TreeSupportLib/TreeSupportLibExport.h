@@ -115,6 +115,8 @@ typedef struct _TreeSupportConfigNew
      float lowestFaceExpandOffset = 2.0f;// 1.5f;  //局部最低面的支撑线扩张过滤偏置 0.5
      float supportFaceExpandOffset = 2.0f;// 1.5f;  //悬垂面的支撑线扩张过滤偏置 0.5
 
+     float minSupportUpLinkUpWidth = 0.2f; //上方和下方link 的衔接模型位置处的最小宽度
+
 
 
 }TreeSupportConfigNew;

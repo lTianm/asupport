@@ -1969,6 +1969,8 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
     for(auto& area:supportLowestFaceVS)
     {
         t++;
+        if(t==2)
+            t=2;
         LowestFaceAreaDescribe areaDes;
 
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> boundaryLineResVec;

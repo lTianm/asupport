@@ -333,11 +333,15 @@ public:
     void searchNoSupportEdges(MyMesh& mesh, GeomTrianglesType type, std::vector<OpenMesh::FaceHandle> supportFaces, std::vector<vector<QVector3D>> &edgeLines, int t);
 private:
     bool isLowestFaceAreaImpendency(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec);
-    bool getLowestFaceAreaNoImpendencyPartBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyCloseLineResVecOut);
+    bool getLowestFaceAreaNoImpendencyPartBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyboundaryResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyCloseLineResVecOut,std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle> >>& noImdepencyCloseLinePairVecOut);
     bool getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec, int& outsideBoundaryIndex,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyboundaryResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& oppositeNoImdepencyCloseLineResVecOut);
+    bool getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec, int& outsideBoundaryIndex,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyboundaryResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& oppositeNoImdepencyCloseLineResVecOut,std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> >& noImdepencyCloseLinePairVecOut);
+
     bool contoursADecreaseOpenB(std::vector<std::vector<QVector3D>> &contoursA,std::vector<std::vector<QVector3D>> &contoursB,int outsideBoundaryIndex,std::vector<std::vector<QVector3D>>& noImdepencyContourVec,const std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator>& nodepencyEdgeSet,float offsetDis,TreeSupportLib_ClipperLib::Paths& clip_pathsBOffset,TreeSupportLib_ClipperLib::Paths& output_paths);
     //bool contoursADecreaseOpenB(std::vector<std::vector<QVector3D>> &contoursA,std::vector<std::vector<QVector3D>> &contoursB,int outsideBoundaryIndex,std::vector<std::vector<QVector3D>>& noImdepencyContourVec,int filterIndex,float offsetDis,TreeSupportLib_ClipperLib::Paths& clip_pathsBOffset,TreeSupportLib_ClipperLib::Paths& output_paths);
     bool filterNoImdepencyCurContour(std::vector<std::vector<QVector3D>> &contoursBIn,std::vector<std::vector<QVector3D>>& noImdepencyContourVec,std::vector<int>& validContoursBIndexV );
+    bool filterNoImdepencyCurContourOld(std::vector<std::vector<QVector3D>> &contoursBIn,std::vector<std::vector<QVector3D>>& noImdepencyContourVec,std::vector<int>& validContoursBIndexV );
+
 
 public:
     std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle> > m_supportFaceSMap;

@@ -2396,6 +2396,28 @@ bool MeshCommonArg::convertHfeBoundary2Contour(MyMesh& mesh,bool isClose,const s
 
     return true;
 }
+bool MeshCommonArg::convertHfeBoundary2ContourWithOffset(MyMesh& mesh,bool isClose,const std::vector<OpenMesh::HalfedgeHandle>& hfeBoundary,std::vector<QVector3D>& contour)
+{
+    OpenMesh::Vec3d vp;
+    OpenMesh::VertexHandle vert;
+    std::for_each(hfeBoundary.cbegin(), hfeBoundary.cend(), [&](const OpenMesh::HalfedgeHandle &hfHandle) {
+        OpenMesh::FaceHandle faceTemp = mesh.face_handle(hfHandle);
+        OpenMesh::Vec3d fn = mesh.calc_face_normal(faceTemp);
+        vert = mesh.from_vertex_handle(hfHandle);
+        vp = mesh.point(vert) - fn*0.1;
+        contour.emplace_back(vp[0],vp[1],vp[2]);
+    });
+    //if(!isClose)
+    {
+        OpenMesh::FaceHandle faceTemp = mesh.face_handle(hfeBoundary[hfeBoundary.size()-1]);
+        OpenMesh::Vec3d fn = mesh.calc_face_normal(faceTemp);
+        vert = mesh.to_vertex_handle(hfeBoundary[hfeBoundary.size()-1]);
+        vp = mesh.point(vert)- fn*0.1;;
+        contour.emplace_back(vp[0],vp[1],vp[2]);
+    }
+
+    return true;
+}
 
 //偏移轮廓线，先放大，偏移，再缩小
 void MeshCommonArg::offset_contours(std::vector<std::vector<QVector3D>> &contours, double offsetDis,std::vector<std::vector<QVector2D>> &offsetContours)

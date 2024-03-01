@@ -87,7 +87,7 @@ int main(int argc, char* argv[])
 
 
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian_tangzhe.stl";
-   //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
+     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\XiaoChuan.stl";
       //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\LowestLineAroundFaceSet11.stl";
 
@@ -95,7 +95,7 @@ int main(int argc, char* argv[])
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ArmoredDragon_modify.stl";
 
 
-    //std:string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu.stl";
+   // std:string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu.stl";
 
     //以下提供给测试
     //Phoenix ArmoredDragon 出现 if(maxSizeTemp <= 0 ) 异常
@@ -108,7 +108,7 @@ int main(int argc, char* argv[])
      //--------------测试组给到的模型
     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\threeHeadDragon.stl";
     //丢掉了锁链位置的 局部最低点，并且出现怪异形态的支撑
-   // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ziYouNvSheng.stl"; //锁链位置 局部最低点丢失
+    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ziYouNvSheng.stl"; //锁链位置 局部最低点丢失
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\wangZuo.stl"; //有时生成的支撑反向面片，存在问题
     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\renTiGuGe.stl";
 
@@ -139,7 +139,7 @@ int main(int argc, char* argv[])
 
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\CiBeiLong.stl";
 
-     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\HaiZeiWang.stl";
+      std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\HaiZeiWang.stl";
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\HONOR_GUARD_SHIELD.stl";
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\JianShen.stl";
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\LiuMangXing.stl";
@@ -149,7 +149,7 @@ int main(int argc, char* argv[])
     //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\Phoenix.stl";
     //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\RenTiGuGe.stl";
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\SanTouLong.stl";
-    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\ShaoGang.stl";
+     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\ShaoGang.stl";
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\SunWuKong.stl";
       //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\The_Green_Knight_Pose_3.stl";
 
@@ -167,7 +167,8 @@ int main(int argc, char* argv[])
 
    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\CiBeiLong_modify.stl";
 
-    std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\test1.stl";
+   // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\test1.stl";
+    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\test1_modify.stl";
 
 
 

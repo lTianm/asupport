@@ -1610,20 +1610,21 @@ bool TreeSupportSearchTip::getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& me
             {
                 OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
                 float dotValue = Math3DHelper::dotProduct(faceNormal,oppositeFaceNormal);
-                float valueTemp = std::cos(Math3DHelper::angleToRadian(60));
+                float valueTemp = std::cos(Math3DHelper::angleToRadian(80));
                 if(dotValue > 0)// && dotValue < valueTemp) // opppositeFace 对 face 起到了支撑作用，hf 是非悬空的边
+                //if(dotValue > valueTemp)
                 {
                     //不是悬空最低面
                     if(!lineStart)
                     {
                         lineStart = true;
                     }
-                    noImdepencyBoundaryLine.push_back(hf);
+                    noImdepencyBoundaryLine.push_back(hf); //hf是支撑边
 
                 }
                 else
                 {
-                    if(lineStart)
+                    if(lineStart)//遍历到的hf不属于支撑线
                     {
                         noImdepencyboundaryResVecOut.push_back(noImdepencyBoundaryLine);
                         noImdepencyBoundaryLine.clear();
@@ -1633,7 +1634,7 @@ bool TreeSupportSearchTip::getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& me
             }
             else
             {
-                if(lineStart)
+                if(lineStart)//遍历到的hf不属于支撑线
                 {
                     noImdepencyboundaryResVecOut.push_back(noImdepencyBoundaryLine);
                     noImdepencyBoundaryLine.clear();
@@ -1641,7 +1642,7 @@ bool TreeSupportSearchTip::getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& me
                 }
             }
         }
-        if(lineStart) //line的最后一段查找可能没有加入到 noImdepencyboundaryResVecOut
+        if(lineStart) //line的最后一段查找到的支撑线noImdepencyBoundaryLine 可能没有加入到 noImdepencyboundaryResVecOut
         {
             noImdepencyboundaryResVecOut.push_back(noImdepencyBoundaryLine);
             noImdepencyBoundaryLine.clear();
@@ -1687,9 +1688,169 @@ bool TreeSupportSearchTip::getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& me
     return true;
 }
 
-bool TreeSupportSearchTip::getLowestFaceAreaNoImpendencyPartBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyCloseLineResVecOut)
+bool TreeSupportSearchTip::getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec, int& outsideBoundaryIndexOut, std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyboundaryResVecOut,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& oppositeNoImdepencyCloseLineResVecOut,std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> >& noImdepencyCloseLinePairVecOut)
 {
-    std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyboundaryResVec;
+    //std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyboundaryResVec;
+    std::vector<OpenMesh::HalfedgeHandle> noImdepencyBoundaryLine;
+
+    int outsideLineIndex = -1;
+    int len = -1;
+    float outsideBoudaryLen = 0;
+    for(int i=0; i< boundaryLineResVec.size();i++) //只对最外层边缘做扩张过滤
+    {
+        int hfNum = boundaryLineResVec[i].size();
+        if( hfNum > len)
+        {
+            len = hfNum;
+            outsideLineIndex = i;
+        }
+    }
+    outsideBoundaryIndexOut = outsideLineIndex;
+    auto& line = boundaryLineResVec[outsideLineIndex]; //对悬垂区域的外围做这个缩进处理即可，内部可能会有一些小的碎洞，碎洞中的面片是非悬垂面片，无需做缩进
+
+    //for(auto& line: boundaryLineResVec)
+    {
+        bool lineStart = false;
+        for(auto& hf:line)
+        {
+            OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(hf);
+            OpenMesh::FaceHandle opppositeFace = mesh.face_handle(oppositeHf);
+            if(!opppositeFace.is_valid()) //此处逻辑没处理好？？？
+            {
+                if(lineStart) //延续这条之前就判定为非悬空的线
+                {
+                    noImdepencyBoundaryLine.push_back(hf);
+                }
+                continue;
+            }
+            OpenMesh::HalfedgeHandle nextHf = mesh.next_halfedge_handle(hf);
+            OpenMesh::VertexHandle thirdVert= mesh.to_vertex_handle(nextHf);
+            OpenMesh::VertexHandle firstVert = mesh.from_vertex_handle(hf);
+            OpenMesh::VertexHandle secondVert = mesh.to_vertex_handle(hf);
+
+            OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
+            OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
+            OpenMesh::Vec3d thirdVertP = mesh.point(thirdVert);
+            OpenMesh::FaceHandle supportFace = mesh.face_handle(hf);
+            OpenMesh::Vec3d faceNormal = mesh.calc_face_normal(supportFace);
+
+            OpenMesh::HalfedgeHandle oppositeNextHf = mesh.next_halfedge_handle(oppositeHf);
+            OpenMesh::VertexHandle oppositeThirdVert = mesh.to_vertex_handle(oppositeNextHf);
+
+            OpenMesh::Vec3d hfDir = secondVertP - firstVertP;
+            OpenMesh::Vec3d hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
+            hfH.normalize();
+
+            OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+            OpenMesh::Vec3d oppositeHfDir = -hfDir;
+            OpenMesh::Vec3d oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
+            oppositeHfH.normalize();
+            OpenMesh::Vec3d vericalDowm(0,0,-1);
+
+            float upDownFlag = Math3DHelper::dotProduct(hfH,vericalDowm);//upDownFlag<0 悬垂面片在上方
+            float oppositeUpDownFlag = Math3DHelper::dotProduct(oppositeHfH,vericalDowm); //oppositeUpDownFlag>0 支撑面片在下方
+
+
+
+
+            /*
+            OpenMesh::Vec3d dir = thirdVertP - firstVertP;
+
+            float upDownFlag = Math3DHelper::dotProduct(dir,faceNormal);
+            if(upDownFlag > 0) // 邻接面对当前面支撑关系 上满足的第一个要求
+            */
+            if(oppositeUpDownFlag>0 && upDownFlag<0)
+            {
+                OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+                float dotValue = Math3DHelper::dotProduct(faceNormal,oppositeFaceNormal);
+                float valueTemp = std::cos(Math3DHelper::angleToRadian(80));
+                if(dotValue > 0)// && dotValue < valueTemp) // opppositeFace 对 face 起到了支撑作用，hf 是非悬空的边
+                //if(dotValue > valueTemp)
+                {
+                    //不是悬空最低面
+                    if(!lineStart)
+                    {
+                        lineStart = true;
+                    }
+                    noImdepencyBoundaryLine.push_back(hf); //hf是支撑边
+
+                }
+                else
+                {
+                    if(lineStart)//遍历到的hf不属于支撑线
+                    {
+                        noImdepencyboundaryResVecOut.push_back(noImdepencyBoundaryLine);
+                        noImdepencyBoundaryLine.clear();
+                        lineStart = false;
+                    }
+                }
+            }
+            else
+            {
+                if(lineStart)//遍历到的hf不属于支撑线
+                {
+                    noImdepencyboundaryResVecOut.push_back(noImdepencyBoundaryLine);
+                    noImdepencyBoundaryLine.clear();
+                    lineStart = false;
+                }
+            }
+        }
+        if(lineStart) //line的最后一段查找到的支撑线noImdepencyBoundaryLine 可能没有加入到 noImdepencyboundaryResVecOut
+        {
+            noImdepencyboundaryResVecOut.push_back(noImdepencyBoundaryLine);
+            noImdepencyBoundaryLine.clear();
+            lineStart = false;
+        }
+
+    }
+
+    //std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyCloseLineResVec;
+    for(auto& line: noImdepencyboundaryResVecOut)
+    {
+        std::vector<OpenMesh::HalfedgeHandle> oppositeNoImdepencyLine;
+        std::vector<OpenMesh::HalfedgeHandle> noImdepencyCloseLinePairFirst;
+        std::vector<OpenMesh::HalfedgeHandle> noImdepencyCloseLinePairSecond;
+            //采用开放曲线，不适用闭合曲线，开放曲线单侧扩张
+
+        for(auto& hf:line)
+        {
+            if(!mesh.is_boundary(hf))
+            {
+                OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(hf);
+                OpenMesh::HalfedgeHandle oppositeNextHf = mesh.next_halfedge_handle(oppositeHf);
+                OpenMesh::HalfedgeHandle oppositeNNHf = mesh.next_halfedge_handle(oppositeNextHf);
+                oppositeNoImdepencyLine.push_back(oppositeNextHf);
+                oppositeNoImdepencyLine.push_back(oppositeNNHf);
+            }
+            else
+            {
+                oppositeNoImdepencyLine.push_back(hf);
+
+            }
+        }
+        noImdepencyCloseLinePairFirst = oppositeNoImdepencyLine;
+
+        for(int i=0; i<line.size();i++)
+        {
+            // oppositeNoImdepencyLine.push_back(line[i]);
+        }
+        for(int i=line.size()-1;i>=0;i--)
+        {
+            OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(line[i]);
+            oppositeNoImdepencyLine.push_back(oppositeHf);
+            noImdepencyCloseLinePairSecond.push_back(oppositeHf);
+
+        }
+        oppositeNoImdepencyCloseLineResVecOut.push_back(oppositeNoImdepencyLine);
+        noImdepencyCloseLinePairVecOut.emplace_back(noImdepencyCloseLinePairFirst,noImdepencyCloseLinePairSecond);
+
+    }
+    return true;
+}
+
+bool TreeSupportSearchTip::getLowestFaceAreaNoImpendencyPartBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyboundaryResVecOut,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyCloseLineResVecOut,std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> >& noImdepencyCloseLinePairVecOut )
+{
+    //std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyboundaryResVec;
     std::vector<OpenMesh::HalfedgeHandle> noImdepencyBoundaryLine;
     for(auto& line: boundaryLineResVec)
     {
@@ -1726,7 +1887,7 @@ bool TreeSupportSearchTip::getLowestFaceAreaNoImpendencyPartBoundary(MyMesh& mes
             {
                 if(lineStart)
                 {
-                    noImdepencyboundaryResVec.push_back(noImdepencyBoundaryLine);
+                    noImdepencyboundaryResVecOut.push_back(noImdepencyBoundaryLine);
                     noImdepencyBoundaryLine.clear();
                     lineStart = false;
                 }
@@ -1734,15 +1895,18 @@ bool TreeSupportSearchTip::getLowestFaceAreaNoImpendencyPartBoundary(MyMesh& mes
         }
         if(lineStart) //line的最后一段查找可能没有加入到 noImdepencyboundaryResVecOut
         {
-            noImdepencyboundaryResVec.push_back(noImdepencyBoundaryLine);
+            noImdepencyboundaryResVecOut.push_back(noImdepencyBoundaryLine);
             noImdepencyBoundaryLine.clear();
             lineStart = false;
         }
     }
     //std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyCloseLineResVec;
-    for(auto& line: noImdepencyboundaryResVec)
+    for(auto& line: noImdepencyboundaryResVecOut)
     {
         std::vector<OpenMesh::HalfedgeHandle> closeNoImdepencyLine;
+        std::vector<OpenMesh::HalfedgeHandle> noImdepencyCloseLinePairFirst;
+        std::vector<OpenMesh::HalfedgeHandle> noImdepencyCloseLinePairSecond;
+
         for(auto& hf:line)
         {
             if(!mesh.is_boundary(hf))
@@ -1759,12 +1923,15 @@ bool TreeSupportSearchTip::getLowestFaceAreaNoImpendencyPartBoundary(MyMesh& mes
 
             }
         }
+        noImdepencyCloseLinePairFirst = closeNoImdepencyLine;
         for(int i=line.size()-1;i>=0;i--)
         {
             OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(line[i]);
             closeNoImdepencyLine.push_back(oppositeHf);
+            noImdepencyCloseLinePairSecond.push_back(oppositeHf);
         }
         noImdepencyCloseLineResVecOut.push_back(closeNoImdepencyLine);
+        noImdepencyCloseLinePairVecOut.emplace_back(noImdepencyCloseLinePairFirst,noImdepencyCloseLinePairSecond);
     }
     return true;
 }
@@ -1817,11 +1984,14 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
         {
             // supportLowestFaceVV.push_back(area);
             std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyBoundaryCloseLineResVec;
-            //getLowestFaceAreaNoImpendencyPartBoundary(mesh, boundaryLineResVec,noImdepencyBoundaryCloseLineResVec);
+            std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyboundaryOpenResVec;
+            std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> > noImdepencyCloseLinePairVec;
+
+            getLowestFaceAreaNoImpendencyPartBoundary(mesh, boundaryLineResVec,noImdepencyboundaryOpenResVec,noImdepencyBoundaryCloseLineResVec,noImdepencyCloseLinePairVec);
             int outsideBoundaryIndex;
             std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyboundaryResVec;
-            //局部最低面的支撑线寻找使用悬垂面区域的支撑线寻找方式
-            getSupportFaceAreaNoImpendencyPartBoundary(mesh,boundaryLineResVec, outsideBoundaryIndex, noImdepencyboundaryResVec, noImdepencyBoundaryCloseLineResVec);
+            //局部最低面的支撑线寻找使用悬垂面区域的支撑线寻找方式,暂时不用这种方法，自由女生中很多边缘的水平最低面上加上了支撑，不合理，需要继续找原因
+            //getSupportFaceAreaNoImpendencyPartBoundary(mesh,boundaryLineResVec, outsideBoundaryIndex, noImdepencyboundaryResVec, noImdepencyBoundaryCloseLineResVec,noImdepencyCloseLinePairVec);
 
 
 
@@ -1833,36 +2003,55 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
                 MeshCommonArg::convertHfeBoundary2Contour(mesh,true,line,contourTemp);
                 contourVec.push_back(std::move(contourTemp));
             }
-            std::vector<std::vector<QVector3D>> noImdepencyPartContourVec; //非悬垂部分的局部轮廓线，
+            std::vector<std::vector<QVector3D>> noImdepencyPartOpenContourVec; //非悬垂部分的支撑线
+            for(auto& line:noImdepencyboundaryOpenResVec)
+            {
+                std::vector<QVector3D> contourTemp;
+                MeshCommonArg::convertHfeBoundary2Contour(mesh,true,line,contourTemp);
+                noImdepencyPartOpenContourVec.push_back(std::move(contourTemp));
+            }
+            std::vector<std::vector<QVector3D>> noImdepencyPartCloseContourVec; //非悬垂部分的支撑线的一领域封闭线
+            /*
             for(auto& line:noImdepencyBoundaryCloseLineResVec)
             {
                 std::vector<QVector3D> contourTemp;
                 MeshCommonArg::convertHfeBoundary2Contour(mesh,true,line,contourTemp);
-                noImdepencyPartContourVec.push_back(std::move(contourTemp));
+                noImdepencyPartCloseContourVec.push_back(std::move(contourTemp));
+            }*/
+            for(auto& line:noImdepencyCloseLinePairVec) //解决支撑线一领域 落在 竖直区域上导致无法偏置的问题
+            {
+                std::vector<QVector3D> contourTempSecond;
+                MeshCommonArg::convertHfeBoundary2Contour(mesh,true,line.second,contourTempSecond);
+                std::vector<QVector3D> contourTempFirst;
+                MeshCommonArg::convertHfeBoundary2ContourWithOffset(mesh,true,line.first,contourTempFirst);
+                std::copy(contourTempFirst.begin(),contourTempFirst.end(),std::back_inserter(contourTempSecond));
+                noImdepencyPartCloseContourVec.push_back(std::move(contourTempSecond));
             }
 
 
 
             std::vector<int> validContoursBIndexV;
             std::vector<std::vector<QVector3D>> contoursBInTemp;//无用参数
-            filterNoImdepencyCurContour(contoursBInTemp,noImdepencyPartContourVec,validContoursBIndexV );
-            std::vector<std::vector<QVector3D>> validOppositeNoImdepencyContourVec;
-            std::vector<std::vector<QVector3D>> validNoImdepencyContourVec;
+            filterNoImdepencyCurContour(contoursBInTemp,noImdepencyPartOpenContourVec,validContoursBIndexV );
+            std::vector<std::vector<QVector3D>> validOppositeNoImdepencyCloseContourVec;
+            std::vector<std::vector<QVector3D>> validNoImdepencyOpenContourVec;
             for(int k=0;k<validContoursBIndexV.size();k++)
             {
-                validNoImdepencyContourVec.push_back(noImdepencyPartContourVec[validContoursBIndexV[k]]);
+                validNoImdepencyOpenContourVec.push_back(noImdepencyPartOpenContourVec[validContoursBIndexV[k]]);
             }
             for(int k=0;k<validContoursBIndexV.size();k++)
             {
-               // validOppositeNoImdepencyContourVec.push_back(oppositeNoImdepencyContourVec[validContoursBIndexV[k]]);
+                validOppositeNoImdepencyCloseContourVec.push_back(noImdepencyPartCloseContourVec[validContoursBIndexV[k]]);
             }
+            //validNoImdepencyOpenContourVec = noImdepencyPartOpenContourVec;
+            //validOppositeNoImdepencyCloseContourVec = noImdepencyPartCloseContourVec;
             //这段数据在支持多脚本参数时可以避开重复计算，后期需要做调整,另外只需要计算入最外层边缘的区域数据，这个需要做调整
             if(m_LowestFaceAreaToNoDepencyBoundaryMap.find(t) == m_LowestFaceAreaToNoDepencyBoundaryMap.end())
             {
                 std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator> nodepencyEdgeSet; //点太多，考虑用kd 树替换
-                for(int lineIndex=0;lineIndex<validNoImdepencyContourVec.size();lineIndex++)
+                for(int lineIndex=0;lineIndex<validNoImdepencyOpenContourVec.size();lineIndex++)
                 {
-                    std::vector<QVector3D>& line = validNoImdepencyContourVec[lineIndex];
+                    std::vector<QVector3D>& line = validNoImdepencyOpenContourVec[lineIndex];
                     for(int pIndex=0;pIndex<(line.size()-1);pIndex++)
                     {
                         QVector3D& p1=line[pIndex];
@@ -1889,7 +2078,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
             //MeshCommonArg::offset_contours(contourVec, (lowestFaceExpandOffset),offsetPaths);
 
             TreeSupportLib_ClipperLib::Paths clip_pathsBOffset;
-            contoursADecreaseOpenB(contourVec,noImdepencyPartContourVec,0,validNoImdepencyContourVec, m_LowestFaceAreaToNoDepencyBoundaryMap[t],lowestFaceExpandOffset,clip_pathsBOffset,offsetPaths);
+            contoursADecreaseOpenB(contourVec,validOppositeNoImdepencyCloseContourVec,0,validNoImdepencyOpenContourVec, m_LowestFaceAreaToNoDepencyBoundaryMap[t],lowestFaceExpandOffset,clip_pathsBOffset,offsetPaths);
             //局部最低面的周围即便有支撑面，这支撑面多少能撑住这个局部最低面的边缘一些地方，但为了简化逻辑，不做这种考虑，悬垂面区域的处理已经搞得很复杂，但不做
             //这种逻辑考虑则类似于自由女神那种模型的水平边缘就会加上支撑，这会不合理。
             //MeshCommonArg::contoursADecreaseB(contourVec,noImdepencyPartContourVec,lowestFaceExpandOffset,offsetPaths);
@@ -1922,7 +2111,6 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
             cntTemp++;
 
 
-            // for(auto& contoursPolygen:classifyContoursPolygonVec)
             {
                 std::vector<QVector3D> pointVec;
                 std::vector<QVector3D> pointxyVec;
@@ -1960,7 +2148,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
                 }
                 pathTemp +=QString::number(t) +"_"+ QString::number(cntTemp);
                 pathTemp += ".obj";
-                //MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+                MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
 
                 QString pathTemp1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceArea_contourVecXY_";
                 if(isOffsetDisapear)
@@ -1973,10 +2161,62 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
                 }
                 pathTemp1 +=QString::number(t) +"_"+ QString::number(cntTemp);
                 pathTemp1 += ".obj";
-                //MeshCommonArg::writePoints( pointxyVec,pathTemp1.toStdString());
+                MeshCommonArg::writePoints( pointxyVec,pathTemp1.toStdString());
             }
 
 
+            {
+                std::vector<QVector3D> pointVec;
+                std::vector<QVector3D> pointxyVec;
+                for(auto& line:validOppositeNoImdepencyCloseContourVec)
+                {
+                    for(int index=0;index<line.size();index++)
+                    {
+                        QVector3D& p = line[index];
+                        pointVec.emplace_back(p[0],p[1],p[2]);
+                        OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                        QVector3D& pNext = line[(index+1)%line.size()];
+                        OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                        std::vector<QVector3D> linePointVec;
+                        Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
+                        pointVec.emplace_back(p[0],p[1],p[2]);
+                        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
+
+                        OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                        QVector3D& pNext2 = line[(index+1)%line.size()];
+                        OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                        std::vector<QVector3D> linePointVec2;
+                        Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
+                        pointxyVec.emplace_back(p[0],p[1],0);
+                        std::copy(linePointVec2.begin(),linePointVec2.end(), std::back_inserter(pointxyVec) );
+                    }
+                }
+                QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceArea_contourVec_";
+                if(isOffsetDisapear)
+                {
+                    pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceArea_disapear_validNoImdepencyContourVec_";
+                }
+                else
+                {
+                    pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceArea_validNoImdepencyContourVec_";
+                }
+                pathTemp +=QString::number(t) +"_"+ QString::number(cntTemp);
+                pathTemp += ".obj";
+                MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+
+                QString pathTemp1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceArea_validNoImdepencyContourVecXY_";
+                if(isOffsetDisapear)
+                {
+                    pathTemp1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceArea_disapear_validNoImdepencyContourVecXY_";
+                }
+                else
+                {
+                    pathTemp1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceArea_validNoImdepencyContourVecXY_";
+                }
+                pathTemp1 +=QString::number(t) +"_"+ QString::number(cntTemp);
+                pathTemp1 += ".obj";
+                MeshCommonArg::writePoints( pointxyVec,pathTemp1.toStdString());
+            }
 
 
             if(!isOffsetDisapear)
@@ -2062,7 +2302,10 @@ bool TreeSupportSearchTip::findLowestFaceOld2(MyMesh& mesh,std::set<OpenMesh::Fa
         {
             // supportLowestFaceVV.push_back(area);
             std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyBoundaryCloseLineResVec;
-            getLowestFaceAreaNoImpendencyPartBoundary(mesh, boundaryLineResVec,noImdepencyBoundaryCloseLineResVec);
+            std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyboundaryOpenResVec;
+            std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> > noImdepencyCloseLinePairVec;
+
+            getLowestFaceAreaNoImpendencyPartBoundary(mesh, boundaryLineResVec,noImdepencyboundaryOpenResVec,noImdepencyBoundaryCloseLineResVec,noImdepencyCloseLinePairVec);
 
 
             //  偏置，边缘加强采样功能暂时关闭。
@@ -3377,35 +3620,38 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
         }
 
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> oppositeNoImdepencyLineResVec;
-        std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyboundaryResVec;
+        std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyOpenboundaryResVec;
+        std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> > noImdepencyCloseLinePairVec;
+
         int outsideBoundaryIndex;
-        getSupportFaceAreaNoImpendencyPartBoundary(mesh,boundaryLineResVec,outsideBoundaryIndex,noImdepencyboundaryResVec,oppositeNoImdepencyLineResVec);
-        std::vector<std::vector<QVector3D>> noImdepencyContourVec; //一个悬垂联通区域的边缘线坐标线
+        getSupportFaceAreaNoImpendencyPartBoundary(mesh,boundaryLineResVec,outsideBoundaryIndex,noImdepencyOpenboundaryResVec,oppositeNoImdepencyLineResVec,noImdepencyCloseLinePairVec);
+        std::vector<std::vector<QVector3D>> noImdepencyOpenContourVec; //一个悬垂联通区域的边缘线坐标线
         if(true|| t!=2)
         {
-            for(auto& line:noImdepencyboundaryResVec)
+            for(auto& line:noImdepencyOpenboundaryResVec)
             {
                 std::vector<QVector3D> contourTemp;
                 MeshCommonArg::convertHfeBoundary2Contour(mesh,true,line,contourTemp);
-                noImdepencyContourVec.push_back(std::move(contourTemp));
+                noImdepencyOpenContourVec.push_back(std::move(contourTemp));
             }
         }
         else
         {
-            for(int m=0;m<noImdepencyboundaryResVec.size();m++) //支撑线的数据 测试用
+            for(int m=0;m<noImdepencyOpenboundaryResVec.size();m++) //支撑线的数据 测试用
             {
                 if(m<20 && m>0)
                 {
-                    auto& line = noImdepencyboundaryResVec[m];
+                    auto& line = noImdepencyOpenboundaryResVec[m];
                     std::vector<QVector3D> contourTemp;
                     MeshCommonArg::convertHfeBoundary2Contour(mesh,true,line,contourTemp);
-                    noImdepencyContourVec.push_back(std::move(contourTemp));
+                    noImdepencyOpenContourVec.push_back(std::move(contourTemp));
                 }
 
             }
         }
 
         std::vector<std::vector<QVector3D>> oppositeNoImdepencyContourVec; //一个悬垂联通区域的边缘线坐标线
+        /*
         if( true||t!=2)
         {
             for(auto& line:oppositeNoImdepencyLineResVec)
@@ -3428,8 +3674,36 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
                 }
 
             }
+        }*/
+        if( true||t!=2)
+        {
+            for(auto& line:noImdepencyCloseLinePairVec)
+            {
+                std::vector<QVector3D> contourTempSecond;
+                MeshCommonArg::convertHfeBoundary2Contour(mesh,true,line.second,contourTempSecond);
+                std::vector<QVector3D> contourTempFirst;
+                MeshCommonArg::convertHfeBoundary2ContourWithOffset(mesh,true,line.first,contourTempFirst);
+                std::copy(contourTempFirst.begin(),contourTempFirst.end(),std::back_inserter(contourTempSecond));
+                oppositeNoImdepencyContourVec.push_back(std::move(contourTempSecond));
+            }
         }
+        else
+        {
+            for(int m=0;m<noImdepencyCloseLinePairVec.size();m++) //支撑环的数据，需要和支撑线数据保持一致  测试用
+            {
+                if(m<20 && m>0)
+                {
+                    auto& line = noImdepencyCloseLinePairVec[m];
+                    std::vector<QVector3D> contourTempSecond;
+                    MeshCommonArg::convertHfeBoundary2Contour(mesh,true,line.second,contourTempSecond);
+                    std::vector<QVector3D> contourTempFirst;
+                    MeshCommonArg::convertHfeBoundary2ContourWithOffset(mesh,true,line.first,contourTempFirst);
+                    std::copy(contourTempFirst.begin(),contourTempFirst.end(),std::back_inserter(contourTempSecond));
+                    oppositeNoImdepencyContourVec.push_back(std::move(contourTempSecond));
+                }
 
+            }
+        }
 
 
         /*
@@ -3469,12 +3743,12 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
         TreeSupportLib_ClipperLib::Paths clip_pathsBOffset;
         //contoursADecreaseOpenB(contourVec,noImdepencyContourVec,m_supportAreaToNoDepencyBoundaryMap[t],supportFaceExpandOffset,clip_pathsBOffset,offsetPaths);
         std::vector<int> validContoursBIndexV;
-        filterNoImdepencyCurContour(oppositeNoImdepencyContourVec,noImdepencyContourVec,validContoursBIndexV );
+        filterNoImdepencyCurContour(oppositeNoImdepencyContourVec,noImdepencyOpenContourVec,validContoursBIndexV );
         std::vector<std::vector<QVector3D>> validOppositeNoImdepencyContourVec;
-        std::vector<std::vector<QVector3D>> validNoImdepencyContourVec;
+        std::vector<std::vector<QVector3D>> validNoImdepencyOpenContourVec;
         for(int k=0;k<validContoursBIndexV.size();k++)
         {
-            validNoImdepencyContourVec.push_back(noImdepencyContourVec[validContoursBIndexV[k]]);
+            validNoImdepencyOpenContourVec.push_back(noImdepencyOpenContourVec[validContoursBIndexV[k]]);
         }
         for(int k=0;k<validContoursBIndexV.size();k++)
         {
@@ -3486,9 +3760,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
         if(m_supportAreaToNoDepencyBoundaryMap.find(t) == m_supportAreaToNoDepencyBoundaryMap.end())
         {
             std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator> nodepencyEdgeSet; //点太多，考虑用kd 树替换
-            for(int lineIndex=0;lineIndex<validNoImdepencyContourVec.size();lineIndex++)
+            for(int lineIndex=0;lineIndex<validNoImdepencyOpenContourVec.size();lineIndex++)
             {
-                std::vector<QVector3D>& line = validNoImdepencyContourVec[lineIndex];
+                std::vector<QVector3D>& line = validNoImdepencyOpenContourVec[lineIndex];
                 for(int pIndex=0;pIndex<(line.size()-1);pIndex++)
                 {
                     QVector3D& p1=line[pIndex];
@@ -3509,7 +3783,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
         }
 
         //contoursADecreaseOpenB(contourVec,oppositeNoImdepencyContourVec,outsideBoundaryIndex,noImdepencyContourVec,t,supportFaceExpandOffset,clip_pathsBOffset,offsetPaths);
-        contoursADecreaseOpenB(contourVec,validOppositeNoImdepencyContourVec,outsideBoundaryIndex,validNoImdepencyContourVec, m_supportAreaToNoDepencyBoundaryMap[t],supportFaceExpandOffset,clip_pathsBOffset,offsetPaths);
+        contoursADecreaseOpenB(contourVec,validOppositeNoImdepencyContourVec,outsideBoundaryIndex,validNoImdepencyOpenContourVec, m_supportAreaToNoDepencyBoundaryMap[t],supportFaceExpandOffset,clip_pathsBOffset,offsetPaths);
 
         //老方法
         //std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVec;
@@ -4171,7 +4445,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast_BHX(MyMesh& mesh, st
     return true;
 }
 
-bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<QVector3D>> &contoursBIn,std::vector<std::vector<QVector3D>>& noImdepencyContourVec,std::vector<int>& validContoursBIndexV )
+bool TreeSupportSearchTip::filterNoImdepencyCurContourOld(std::vector<std::vector<QVector3D>> &contoursBIn,std::vector<std::vector<QVector3D>>& noImdepencyContourVec,std::vector<int>& validContoursBIndexV )
 {
     //std::vector<std::vector<QVector3D>> validContoursB;
     //std::vector<int> validContoursBIndexV;
@@ -4181,6 +4455,14 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<Q
     float filterNoImdepencyLineLen = TreeSupportConfigHelper::treeSupportConfig.filterNoImdepencyLineLen;
     if(noImdepencyContourVec.size()>0)
     {
+        if(noImdepencyContourVec.size() <= 3)
+        {
+            for(int t1=0;t1<noImdepencyContourVec.size();t1++)
+            {
+                validContoursBIndexV.push_back(t1);
+            }
+            return true;
+        }
         float maxNoImdepencyContourLen = -std::numeric_limits<float>::max();
         int maxNoImdepencyContourIndex = -1;
         std::vector<float> noImdepencyContourLenVec;
@@ -4232,7 +4514,7 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<Q
                     }
                     else
                     {
-                        contoursBInextVTemp.push_back(validContoursBIndexV[k]);
+                        contoursBInextVTemp.push_back(validContoursBIndexV[k]);//支撑线保留用于扩张过滤
                     }
                 }
                 validContoursBIndexV = contoursBInextVTemp;
@@ -4246,16 +4528,17 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<Q
                 }
                 noImdepencyCurContour = noImdepencyNextContour;
                 noImdepencyCurContourLen = noImdepencyNextContourLen;
-                validContoursBIndexV.push_back(t);
+                validContoursBIndexV.push_back(t); //t支撑线保留用于扩张过滤
                 pointV.push_back(noImdepencyContourVec[t][0]);
                 pointV.push_back(noImdepencyContourVec[t][noImdepencyContourVec[t].size()-1]);
 
             }
-            else //短的支撑线检测间距
+            else //短的支撑线检测间距,这个也需要像前述方法一样保持与以往支撑线的间距才能纳入扩张过滤的支撑线
             {
                 //前后两条支撑线之间的末尾，起始 的空间距离
+
                 float dis = Math3DHelper::distanceInXY(noImdepencyCurContour[noImdepencyCurContour.size()-1], noImdepencyNextContour[0]);
-                if(dis > filterNoImdepencyLineSpacing) //距离相隔比较大的进一步判断与之前的记录保留的支撑线的间距是否足够大
+                if(dis > filterNoImdepencyLineSpacing) //dis 小于阈值的被过滤不纳入扩张过滤， 距离相隔比较大的进一步判断与之前的记录保留的支撑线的间距是否足够大
                 {
                     float disP2P = std::numeric_limits<float>::max();
                     for(int pIndex=0;pIndex<pointV.size();pIndex++) //contoursBIn[t] 的两端与之前的支撑线端点距离不能靠太近，那样才允许用于扩张过滤
@@ -4282,8 +4565,180 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<Q
                     }
 
                 }
+
             }
 
+        }
+        if(validContoursBIndexV.size() < 5)
+        {
+            for(int i=2;i<10;i++)
+            {
+                bool endflag= false;
+                for(int t1=0;t1<noImdepencyContourVec.size();t1++)
+                {
+                    int t = (t1*i)%noImdepencyContourVec.size();
+                    if(std::find( validContoursBIndexV.begin(),validContoursBIndexV.end(),t) == validContoursBIndexV.end())
+                    {
+                        validContoursBIndexV.push_back(t1);
+                        if(validContoursBIndexV.size() >= 5)
+                        {
+                            endflag = true;
+                            break;
+                        }
+                    }
+                }
+                if(endflag)
+                    break;
+            }
+        }
+    }
+
+    return true;
+}
+
+
+bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<QVector3D>> &contoursBIn,std::vector<std::vector<QVector3D>>& noImdepencyContourVec,std::vector<int>& validContoursBIndexV )
+{
+    //std::vector<std::vector<QVector3D>> validContoursB;
+    //std::vector<int> validContoursBIndexV;
+    // filterNoImdepencyLineSpacing //支撑线的端点距离阈值，用于过滤靠太近的支撑线
+    // filterNoImdepencyLineLen //支撑线的长度阈值，大于这个长度的直接保留用于扩张过滤
+    float filterNoImdepencyLineSpacing = TreeSupportConfigHelper::treeSupportConfig.filterNoImdepencyLineSpacing;
+    float filterNoImdepencyLineLen = TreeSupportConfigHelper::treeSupportConfig.filterNoImdepencyLineLen;
+    if(noImdepencyContourVec.size()>0)
+    {
+        if(noImdepencyContourVec.size() <= 3)
+        {
+            for(int t1=0;t1<noImdepencyContourVec.size();t1++)
+            {
+                validContoursBIndexV.push_back(t1);
+            }
+            return true;
+        }
+        float maxNoImdepencyContourLen = -std::numeric_limits<float>::max();
+        int maxNoImdepencyContourIndex = -1;
+        std::vector<float> noImdepencyContourLenVec;
+        for(int i=0;i<noImdepencyContourVec.size();i++) //找出最长的 支撑线
+        {
+            auto noImdepencyCurContourTemp = noImdepencyContourVec[i]; //第一条支撑线的闭环线存入 validContoursB
+            float noImdepencyCurContourLenTemp = 0;
+            for(int i=0;i<(noImdepencyCurContourTemp.size()-1);i++)
+            {
+                noImdepencyCurContourLenTemp += Math3DHelper::distance(noImdepencyCurContourTemp[i],noImdepencyCurContourTemp[i+1]);
+            }
+            noImdepencyContourLenVec.push_back(noImdepencyCurContourLenTemp);
+            if(noImdepencyCurContourLenTemp>maxNoImdepencyContourLen)
+            {
+                maxNoImdepencyContourLen = noImdepencyCurContourLenTemp;
+                maxNoImdepencyContourIndex = i;
+            }
+        }
+        std::vector<QVector3D> pointV;
+        auto noImdepencyCurContour = noImdepencyContourVec[maxNoImdepencyContourIndex]; //第一条支撑线的闭环线存入 validContoursB
+        float noImdepencyCurContourLen = noImdepencyContourLenVec[maxNoImdepencyContourIndex];
+
+        //validContoursB.push_back(contoursBIn[0]);
+        validContoursBIndexV.push_back(maxNoImdepencyContourIndex);
+        pointV.push_back(noImdepencyContourVec[maxNoImdepencyContourIndex][0]); //支撑线的两端记录
+        pointV.push_back(noImdepencyContourVec[maxNoImdepencyContourIndex][noImdepencyContourVec[maxNoImdepencyContourIndex].size()-1]);
+
+        for(int t1=1;t1<noImdepencyContourVec.size();t1++)
+        {
+            int t = (maxNoImdepencyContourIndex+t1)%noImdepencyContourVec.size();
+            auto noImdepencyNextContour = noImdepencyContourVec[t];
+            float noImdepencyNextContourLen = noImdepencyContourLenVec[t];
+
+            if(noImdepencyNextContourLen>filterNoImdepencyLineLen) //足够长度的支撑线，直接保留用于扩张, 加入后可以反向过滤之前的短支撑线
+            {
+                std::vector<int> contoursBInextVTemp;
+                int indexTemp= validContoursBIndexV.size()-1;
+                for(int k=validContoursBIndexV.size()-1;k>=0;k--) //反向更新 validContoursBIndexV,过滤之前的紧挨着当前要加入的支撑线的 前方支撑线
+                {
+                    std::vector<QVector3D>& noImdepencyContourTemp = noImdepencyContourVec[validContoursBIndexV[k]];
+
+                    float dis1 = Math3DHelper::distanceInXY(noImdepencyContourTemp[0],noImdepencyNextContour[0]);
+                    float dis2 = Math3DHelper::distanceInXY(noImdepencyContourTemp[noImdepencyContourTemp.size()-1],noImdepencyNextContour[0] );
+                    float dis3 = Math3DHelper::distanceInXY(noImdepencyContourTemp[0],noImdepencyNextContour[noImdepencyNextContour.size()-1]);
+                    float dis4 = Math3DHelper::distanceInXY(noImdepencyContourTemp[noImdepencyContourTemp.size()-1],noImdepencyNextContour[noImdepencyNextContour.size()-1]);
+                    indexTemp = k;
+                    //noImdepencyNextContour 两端距离之前找到的支撑线太近的，且之前的支撑线不够长的则把之前的这类支撑线过滤
+                    if( (dis1 <filterNoImdepencyLineSpacing || dis2<filterNoImdepencyLineSpacing ||dis4 <filterNoImdepencyLineSpacing || dis4<filterNoImdepencyLineSpacing) && noImdepencyContourLenVec[validContoursBIndexV[k]] < filterNoImdepencyLineLen)
+                    {
+                        //过滤不加入contoursBInextVTemp
+                    }
+                    else
+                    {
+                        break;
+                        //contoursBInextVTemp.push_back(validContoursBIndexV[k]);//支撑线保留用于扩张过滤
+                    }
+                }
+                for(int i=0;i<=indexTemp;i++)
+                {
+                    contoursBInextVTemp.push_back(validContoursBIndexV[i]);//支撑线保留用于扩张过滤
+                }
+                validContoursBIndexV = contoursBInextVTemp;
+                pointV.clear();
+                for(int k=0;k<validContoursBIndexV.size();k++) //反向更新 pointV
+                {
+                    int index = validContoursBIndexV[k];
+                    pointV.push_back(noImdepencyContourVec[index][0]);
+                    pointV.push_back(noImdepencyContourVec[index][noImdepencyContourVec[index].size()-1]);
+
+                }
+                noImdepencyCurContour = noImdepencyNextContour;
+                noImdepencyCurContourLen = noImdepencyNextContourLen;
+                validContoursBIndexV.push_back(t); //t支撑线保留用于扩张过滤
+                pointV.push_back(noImdepencyContourVec[t][0]);
+                pointV.push_back(noImdepencyContourVec[t][noImdepencyContourVec[t].size()-1]);
+
+            }
+            else //短的支撑线检测间距,这个也需要像前述方法一样保持与以往支撑线的间距才能纳入扩张过滤的支撑线
+            {
+                //前后两条支撑线之间的末尾，起始 的空间距离
+
+                float dis = Math3DHelper::distanceInXY(noImdepencyCurContour[noImdepencyCurContour.size()-1], noImdepencyNextContour[0]);
+                float dis2 = Math3DHelper::distanceInXY(noImdepencyCurContour[0], noImdepencyNextContour[0]);
+                float dis3 = Math3DHelper::distanceInXY(noImdepencyCurContour[noImdepencyCurContour.size()-1], noImdepencyNextContour[noImdepencyNextContour.size()-1]);
+                float dis4 = Math3DHelper::distanceInXY(noImdepencyCurContour[0], noImdepencyNextContour[noImdepencyNextContour.size()-1]);
+
+                if(dis > filterNoImdepencyLineSpacing && dis2 > filterNoImdepencyLineSpacing && dis3 > filterNoImdepencyLineSpacing && dis4 > filterNoImdepencyLineSpacing) //dis 小于阈值的被过滤不纳入扩张过滤， 距离相隔比较大的进一步判断与之前的记录保留的支撑线的间距是否足够大
+                //if(dis > filterNoImdepencyLineSpacing)
+                {
+
+                    noImdepencyCurContour = noImdepencyNextContour;
+                    noImdepencyCurContourLen = noImdepencyNextContourLen;
+                    //validContoursB.push_back(contoursBIn[t]);
+                    validContoursBIndexV.push_back(t);
+                    pointV.push_back(noImdepencyNextContour[0]);
+                    pointV.push_back(noImdepencyNextContour[noImdepencyNextContour.size()-1]);
+
+
+                }
+
+            }
+
+        }
+        if(validContoursBIndexV.size() < 5)
+        {
+            for(int i=2;i<10;i++)
+            {
+                bool endflag= false;
+                for(int t1=0;t1<noImdepencyContourVec.size();t1++)
+                {
+                    int t = (t1*i)%noImdepencyContourVec.size();
+                    if(std::find( validContoursBIndexV.begin(),validContoursBIndexV.end(),t) == validContoursBIndexV.end())
+                    {
+                        validContoursBIndexV.push_back(t1);
+                        if(validContoursBIndexV.size() >= 5)
+                        {
+                            endflag = true;
+                            break;
+                        }
+                    }
+                }
+                if(endflag)
+                    break;
+            }
         }
     }
 

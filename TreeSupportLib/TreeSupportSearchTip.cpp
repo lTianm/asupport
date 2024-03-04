@@ -4670,13 +4670,13 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<Q
                     }
                     else
                     {
-                        break;
-                        //contoursBInextVTemp.push_back(validContoursBIndexV[k]);//支撑线保留用于扩张过滤
+                        //break;
+                        contoursBInextVTemp.push_back(validContoursBIndexV[k]);//支撑线保留用于扩张过滤
                     }
                 }
                 for(int i=0;i<=indexTemp;i++)
                 {
-                    contoursBInextVTemp.push_back(validContoursBIndexV[i]);//支撑线保留用于扩张过滤
+                    //contoursBInextVTemp.push_back(validContoursBIndexV[i]);//支撑线保留用于扩张过滤
                 }
                 validContoursBIndexV = contoursBInextVTemp;
                 pointV.clear();
@@ -4720,7 +4720,8 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<Q
             }
 
         }
-        if(validContoursBIndexV.size() < 5)
+
+        if(validContoursBIndexV.size() < 4)
         {
             for(int i=2;i<10;i++)
             {
@@ -4731,7 +4732,7 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<Q
                     if(std::find( validContoursBIndexV.begin(),validContoursBIndexV.end(),t) == validContoursBIndexV.end())
                     {
                         validContoursBIndexV.push_back(t1);
-                        if(validContoursBIndexV.size() >= 5)
+                        if(validContoursBIndexV.size() >= 4)
                         {
                             endflag = true;
                             break;
@@ -4742,6 +4743,7 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<Q
                     break;
             }
         }
+
     }
 
     return true;

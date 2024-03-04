@@ -76,7 +76,7 @@ typedef struct _TreeSupportConfigMy
 
      float filterNoImdepencyLineSpacing = 4.f; // 4.f //支撑线的端点距离阈值，用于过滤靠太近的支撑线,距离小于这个阈值时支撑线会产生排斥过滤，这个值越大被过滤掉的支撑线就越多，扩张过滤的效果就越差。
      float filterNoImdepencyLineLen = 4.f;//4.f 支撑线的长度阈值，大于这个长度的直接保留用于扩张过滤
-     float searchLinkVerticalError = 0.5; //探测uplink 时，link的linkDown位置可能距离下方的模型表面太近，导致后期生成主干trunck时会太短，甚至linkdown 位置刚好就落在下方的模型表面上，所以需要给出linkdown位置距离下方模型表面距离的误差，误差范围内则也认为触碰到模型
+     float searchLinkVerticalError = 0.5f; //探测uplink 时，link的linkDown位置可能距离下方的模型表面太近，导致后期生成主干trunck时会太短，甚至linkdown 位置刚好就落在下方的模型表面上，所以需要给出linkdown位置距离下方模型表面距离的误差，误差范围内则也认为触碰到模型
 
 
      enum ConnectTipTypeMy
@@ -104,7 +104,7 @@ typedef struct _TreeSupportConfigNew
      float _supportLowestFacesMinArea = 1.0f; //0.f; //一个局部最低面区域的最小面积,这个面积以下的区域可能会在其中确定局部最低点，如果没有最低点，也不是最低面，那么不会被添加支撑
      float _upEmbDistanceScaleInDepth = 0.4; // 薄片位置上方衔接处插入薄片深度 占 薄片厚度的比例
 
-     float lowestFaceBorderOffset = 2.0f;// 1.5f;  //边缘偏置 0.5
+     float lowestFaceBorderOffset = 0.1f;// 1.5f;  //边缘偏置 0.5
      bool reinforceLowestLine = true; //最低线的加强
      float _treeShrinkScale = 0.5; //link或者trunck 穿模时会尝试按照该比例缩小一次。
      float _minUpEmbDistanceInDepth = 0.2; //最小的插入深度
@@ -112,7 +112,7 @@ typedef struct _TreeSupportConfigNew
      float _reinforceSingleTreeHeight = 20.f; //单根支撑过长则加强，或者支撑最上部分或者最下部分过长，过长的阈值reinforceSingleTreeHeight
      bool _isReinforceSingleTreeEnable = false; //单根支撑加强开关
      bool _isOnlyNeedGroundTree = false; //是否只生成落在平台上的支撑，这方便用户手动添加支撑
-     float lowestFaceExpandOffset = 2.0f;// 1.5f;  //局部最低面的支撑线扩张过滤偏置 0.5
+     float lowestFaceExpandOffset = 0.1f;// 1.5f;  //局部最低面的支撑线扩张过滤偏置 0.5
      float supportFaceExpandOffset = 2.0f;// 1.5f;  //悬垂面的支撑线扩张过滤偏置 0.5
 
      float minSupportUpLinkUpWidth = 0.2f; //上方和下方link 的衔接模型位置处的最小宽度
@@ -266,7 +266,7 @@ struct  TreeSupportConfig
         float criticalAngle = 60.f;// 45.0f; // degree   支撑角度
         float anchorDistance = 2.0f;//2.5f;   //锚点间距
         float borderAnchorDistance = 2.5f; //边界锚点间距
-        float borderOffset = 2.0f;// 1.5f;  //悬垂面的边缘偏置 0.5
+        float borderOffset = 0.1f;// 1.5f;  //悬垂面的边缘偏置 0.5
         float noSupportOffset = 0.5;// 0.001f;//0.5f; //2.0f; //无支撑偏置
 
         bool  reinforceLowestPts = true; //加强最低点区域  没用上？？？？？？

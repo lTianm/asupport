@@ -155,6 +155,9 @@ private:
    int faceIdClick;  //测试手动支撑用的
    OpenMesh::Vec3d pointClick;
 
+   OpenMesh::Vec3d boundMinP;
+   OpenMesh::Vec3d boundMaxP;
+
 };
 
 #endif //

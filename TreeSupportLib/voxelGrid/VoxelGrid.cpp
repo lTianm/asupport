@@ -1,0 +1,359 @@
+#include "VoxelGrid.h"
+
+#include "Mesh/meshCommonArg.h"
+
+#include "Utils/CustomUtils.h"
+
+
+inline bool pointInTriangle(std::vector<OpenMesh::Vec3d>& polyPts, float y, float z) {
+    const int polySides = 3;
+    int   i, j = polySides - 1;
+    bool  oddNodes = false;
+
+    for (i = 0; i<polySides; i++) {
+        if ((polyPts[i][1]< y && polyPts[j][1] >= y
+             || polyPts[j][1]<y && polyPts[i][1] >= y)
+            && (polyPts[i][2] <= z || polyPts[j][2] <= z))
+        {
+            oddNodes ^= ( polyPts[i][2] + ((y - polyPts[i][1]) / (polyPts[j][1] - polyPts[i][1])) *(polyPts[j][2] - polyPts[i][2] )  <  z);
+        }
+        j = i;
+    }
+
+    return oddNodes;
+}
+
+inline bool pointInTriangle(std::vector<OpenMesh::Vec3d>&  polyPts, float pt[2]) {
+    const int polySides = 3;
+    int   i, j = polySides - 1;
+    bool  oddNodes = false;
+
+    for (i = 0; i<polySides; i++) {
+        if ((polyPts[i][1]< pt[1] && polyPts[j][1] >= pt[1]
+             || polyPts[j][1]<pt[1] && polyPts[i][1] >= pt[1])
+            && (polyPts[i][0] <= pt[0] || polyPts[j][0] <= pt[0]))
+        {
+            oddNodes ^= (polyPts[i][0] + (pt[1] - polyPts[i][1]) / (polyPts[j][1] - polyPts[i][1])*(polyPts[j][0] - polyPts[i][0])<pt[0]);
+        }
+        j = i;
+    }
+
+    return oddNodes;
+}
+inline bool pointInTriangleMyYz(std::vector<OpenMesh::Vec3d>& polyPts, float y, float z) {
+    OpenMesh::Vec3d p(0,y,z);
+    OpenMesh::Vec3d a = polyPts[0];
+    OpenMesh::Vec3d b = polyPts[1];
+    OpenMesh::Vec3d c = polyPts[2];
+    a[0] = 0;
+    b[0] = 0;
+    c[0] = 0;
+    return Math3DHelper::IsPointInTriangle(p,a,b,c);
+}
+inline bool pointInTriangleMyXz(std::vector<OpenMesh::Vec3d>& polyPts, float x, float z) {
+    OpenMesh::Vec3d p(x,0,z);
+    OpenMesh::Vec3d a = polyPts[0];
+    OpenMesh::Vec3d b = polyPts[1];
+    OpenMesh::Vec3d c = polyPts[2];
+    a[1] = 0;
+    b[1] = 0;
+    c[1] = 0;
+    return Math3DHelper::IsPointInTriangle(p,a,b,c);
+}
+inline bool pointInTriangleMyXy(std::vector<OpenMesh::Vec3d>& polyPts, float x, float y) {
+    OpenMesh::Vec3d p(x,y,0);
+    OpenMesh::Vec3d a = polyPts[0];
+    OpenMesh::Vec3d b = polyPts[1];
+    OpenMesh::Vec3d c = polyPts[2];
+    a[2] = 0;
+    b[2] = 0;
+    c[2] = 0;
+    return Math3DHelper::IsPointInTriangle(p,a,b,c);
+}
+
+
+GridVoxel::GridVoxel(MyMesh& meshTemp,   OpenMesh::Vec3d boundMinPTemp,OpenMesh::Vec3d boundMaxPTemp):mesh(meshTemp)
+{
+    gridH = 1.f;
+    float xLen = boundMaxPTemp[0] - boundMinPTemp[0] + gridH;
+    float yLen = boundMaxPTemp[1] - boundMinPTemp[1]+ gridH;
+    float zLen = boundMaxPTemp[2] - boundMinPTemp[2]+ gridH;
+    xSize = std::ceil(xLen/gridH);
+    ySize = std::ceil(yLen/gridH);
+    zSize = std::ceil(zLen/gridH);
+    boundMinP = boundMinPTemp;
+    boundMaxP[0] = boundMinP[0] + xSize*gridH;
+    boundMaxP[1] = boundMinP[1] + ySize*gridH;
+    boundMaxP[2] = boundMinP[2] + zSize*gridH;
+
+
+}
+
+bool GridVoxel::buildVoxels2()
+{
+    std::vector<unsigned char> voxels;
+    long long voxelCount = xSize * ySize * zSize;
+    voxels.reserve(voxelCount);
+    voxels.resize(voxelCount);
+
+    if(voxels.size() < voxelCount)
+        return false;        //内存分配不足
+
+    //if(fCount <= 0) return false;
+    for(auto f = 0; f < mesh.n_faces(); f++){
+        //if(mCancelFunc()) return false;
+        //mProgressFunc(29.0f*f/fCount);
+
+
+        OpenMesh::FaceHandle face = mesh.face_handle(f);
+        OpenMesh::Vec3d triBoundMinP(1e8,1e8,1e8);
+        OpenMesh::Vec3d triboundMaxP(-1e8,-1e8,-1e8);
+        std::vector<OpenMesh::Vec3d> triVertV;
+        for(const auto& vert:mesh.fv_range(face))
+        {
+            OpenMesh::Vec3d p =  mesh.point(vert);
+            if(p[0] < triBoundMinP[0])
+                triBoundMinP[0] = p[0];
+            if(p[1] < triBoundMinP[1])
+                triBoundMinP[1] = p[1];
+            if(p[2] < triBoundMinP[2])
+                triBoundMinP[2] = p[2];
+            if(p[0] > triboundMaxP[0])
+                triboundMaxP[0] = p[0];
+            if(p[1] > triboundMaxP[1])
+                triboundMaxP[1] = p[1];
+            if(p[2] > triboundMaxP[2])
+                triboundMaxP[2] = p[2];
+            triVertV.push_back(p);
+        }
+        OpenMesh::Vec3d fn = mesh.calc_face_normal(face);
+        float triD = -Math3DHelper::dotProduct(triVertV[0],fn) ;
+
+        int fromZi = std::floor(( triBoundMinP[2] - boundMinP[2])/gridH ); //此处注意索引问题
+        int toZi = std::floor(( triboundMaxP[2] - boundMinP[2])/gridH );
+        int fromYi = std::floor(( triBoundMinP[1] - boundMinP[1])/gridH ) ;
+        int toYi = std::floor(( triboundMaxP[1] - boundMinP[1])/gridH );
+
+        for(auto zi = fromZi; zi <= toZi; zi++){
+            float zv = boundMinP[2] + gridH * (zi + 0.5);
+            for(auto yi = fromYi; yi <= toYi; yi++){
+                float yv = boundMinP[1] + gridH * (yi + 0.5);
+                if(pointInTriangleMyYz(triVertV, yv, zv)){
+                    float crossX = -(fn[1] * yv + fn[2] * zv + triD) / fn[0];        //TODO: bug triangle.normal[0]==0的情况
+                    int xi = std::floor((crossX - boundMinP[0]) / gridH );
+                    const char upValue = (char)-1;
+                    const char downValue = (char)1;
+                    int index = zi* xSize*ySize + yi * xSize + xi;
+                    char tempValue = (fn[0] > 0 ? upValue : downValue);//穿入模型是1 ，穿出模型是 -1
+                    voxels[index] = (char)(voxels[index]) + tempValue;
+                }//if pointInTriangle
+            }//for yi
+        }//for zi
+    }//for f
+
+    for(auto zi = 0; zi < zSize; zi++){
+        //if(mCancelFunc()) return false;
+       // mProgressFunc(29.0f + 4.0f*zi/voxelSize[2]);
+
+        for(auto yi = 0; yi < ySize; yi++){
+            int openCount  = 0;
+            for(auto xi = 0; xi < xSize; xi++){
+                int index = zi* xSize*ySize + yi * xSize + xi;
+                unsigned char &voxel = voxels[index];
+                char svoxel = (char)voxel;
+                openCount += svoxel;
+                if (openCount > 0) //穿入模型
+                    voxel = (unsigned char)1;
+                else //穿入穿出中和抵消，或者起初没有穿入，穿出的那个体素设置为 0
+                    voxel = (unsigned char)0;
+            }//for xi
+        }//for yi
+    }//for zi
+
+
+    //test
+    std::vector<QVector3D> pointVec;
+    for(int i=0;i<voxels.size();i++)
+    {
+        if(voxels[i] == (unsigned char)1)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+
+    }
+    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
+
+    return true;
+}
+
+bool GridVoxel::buildVoxels()
+{
+    std::vector<unsigned char> voxelsYz; //yz
+    long long voxelCount = xSize * ySize * zSize;
+    voxelsYz.reserve(voxelCount);
+    voxelsYz.resize(voxelCount);
+    std::vector<unsigned char> voxelsXz = voxelsYz;
+    std::vector<unsigned char> voxelsXy = voxelsYz;
+
+
+    if(voxelsYz.size() < voxelCount)
+        return false;        //内存分配不足
+
+    //if(fCount <= 0) return false;
+    for(auto f = 0; f < mesh.n_faces(); f++){
+        //if(mCancelFunc()) return false;
+        //mProgressFunc(29.0f*f/fCount);
+
+
+        OpenMesh::FaceHandle face = mesh.face_handle(f);
+        OpenMesh::Vec3d triBoundMinP(1e8,1e8,1e8);
+        OpenMesh::Vec3d triboundMaxP(-1e8,-1e8,-1e8);
+        std::vector<OpenMesh::Vec3d> triVertV;
+        for(const auto& vert:mesh.fv_range(face))
+        {
+            OpenMesh::Vec3d p =  mesh.point(vert);
+            if(p[0] < triBoundMinP[0])
+                triBoundMinP[0] = p[0];
+            if(p[1] < triBoundMinP[1])
+                triBoundMinP[1] = p[1];
+            if(p[2] < triBoundMinP[2])
+                triBoundMinP[2] = p[2];
+            if(p[0] > triboundMaxP[0])
+                triboundMaxP[0] = p[0];
+            if(p[1] > triboundMaxP[1])
+                triboundMaxP[1] = p[1];
+            if(p[2] > triboundMaxP[2])
+                triboundMaxP[2] = p[2];
+            triVertV.push_back(p);
+        }
+        OpenMesh::Vec3d fn = mesh.calc_face_normal(face);
+        float triD = -Math3DHelper::dotProduct(triVertV[0],fn) ;
+
+        int fromZi = std::floor(( triBoundMinP[2] - boundMinP[2])/gridH ); //此处注意索引问题
+        int toZi = std::floor(( triboundMaxP[2] - boundMinP[2])/gridH );
+        int fromYi = std::floor(( triBoundMinP[1] - boundMinP[1])/gridH ) ;
+        int toYi = std::floor(( triboundMaxP[1] - boundMinP[1])/gridH );
+        int fromXi = std::floor(( triBoundMinP[0] - boundMinP[0])/gridH ) ;
+        int toXi = std::floor(( triboundMaxP[0] - boundMinP[0])/gridH );
+        if(std::abs(fn[0]) > 1e-2)
+        {
+            for(auto zi = fromZi; zi <= toZi; zi++){
+                float zv = boundMinP[2] + gridH * (zi + 0.5);
+                for(auto yi = fromYi; yi <= toYi; yi++){
+                    float yv = boundMinP[1] + gridH * (yi + 0.5);
+                    if(pointInTriangleMyYz(triVertV, yv, zv)){
+                        float crossX = -(fn[1] * yv + fn[2] * zv + triD) / fn[0];        //TODO: bug triangle.normal[0]==0的情况
+                        int xi = std::floor((crossX - boundMinP[0]) / gridH );
+                        const char upValue = (char)-1;
+                        const char downValue = (char)1;
+                        int index = zi* xSize*ySize + yi * xSize + xi;
+                        char tempValue = (fn[0] > 0 ? upValue : downValue);//穿入模型是1 ，穿出模型是 -1
+                        voxelsYz[index] = (char)(voxelsYz[index]) + tempValue;
+                    }//if pointInTriangle
+                }//for yi
+            }//for zi
+        }
+
+
+        if(std::abs(fn[1]) > 1e-2)
+        {
+            for(auto zi = fromZi; zi <= toZi; zi++){
+                float zv = boundMinP[2] + gridH * (zi + 0.5);
+                for(auto xi = fromXi; xi <= toXi; xi++){
+                    float xv = boundMinP[0] + gridH * (xi + 0.5);
+                    if(pointInTriangleMyXz(triVertV, xv, zv)){
+                        float crossY = -(fn[0] * xv + fn[2] * zv + triD) / fn[1];        //TODO: bug triangle.normal[0]==0的情况
+                        int yi = std::floor((crossY - boundMinP[1]) / gridH );
+                        const char upValue = (char)-1;
+                        const char downValue = (char)1;
+                        int index = zi* xSize*ySize + xi * ySize + yi;
+                        char tempValue = (fn[1] > 0 ? upValue : downValue);//穿入模型是1 ，穿出模型是 -1
+                        voxelsXz[index] = (char)(voxelsXz[index]) + tempValue;
+                    }//if pointInTriangle
+                }//for yi
+            }//for zi
+        }
+
+        if(std::abs(fn[2]) > 1e-2)//破坏了穿入穿出的前后关系，平行射线的面片如何处理？？
+        {
+            for(auto xi = fromXi; xi <= toXi; xi++){
+                float xv = boundMinP[0] + gridH * (xi + 0.5);
+                for(auto yi = fromYi; yi <= toYi; yi++){
+                    float yv = boundMinP[1] + gridH * (yi + 0.5);
+                    if(pointInTriangleMyXy(triVertV, xv, yv)){
+                        float crossZ = -(fn[1] * yv + fn[0] * xv + triD) / fn[2];        //TODO: bug triangle.normal[0]==0的情况
+                        int zi = std::floor((crossZ - boundMinP[2]) / gridH );
+                        const char upValue = (char)-1;
+                        const char downValue = (char)1;
+                        int index = xi* zSize*ySize + yi * xSize + zi;
+                        char tempValue = (fn[2] > 0 ? upValue : downValue);//穿入模型是1 ，穿出模型是 -1
+                        voxelsXy[index] = (char)(voxelsXy[index]) + tempValue;
+                    }//if pointInTriangle
+                }//for yi
+            }//for zi
+        }
+    }//for f
+
+    for(auto zi = 0; zi < zSize; zi++){
+        //if(mCancelFunc()) return false;
+        // mProgressFunc(29.0f + 4.0f*zi/voxelSize[2]);
+
+        for(auto yi = 0; yi < ySize; yi++){
+            int openCount  = 0;
+            int openCountXy  = 0;
+            int openCountXz  = 0;
+            for(auto xi = 0; xi < xSize; xi++){
+                int index = zi* xSize*ySize + yi * xSize + xi;
+                unsigned char &voxel = voxelsYz[index];
+                char svoxel = (char)voxel;
+                openCount += svoxel;
+                if (openCount > 0) //穿入模型
+                    voxel = (unsigned char)1;
+                else //穿入穿出中和抵消，或者起初没有穿入，穿出的那个体素设置为 0
+                    voxel = (unsigned char)0;
+
+                unsigned char &voxelXy = voxelsXy[index];
+                char svoxelXy = (char)voxelXy;
+                openCountXy += svoxelXy;
+                if (openCountXy > 0) //穿入模型
+                    voxelXy = (unsigned char)1;
+                else //穿入穿出中和抵消，或者起初没有穿入，穿出的那个体素设置为 0
+                    voxelXy = (unsigned char)0;
+
+                unsigned char &voxelXz = voxelsXz[index];
+                char svoxelXz = (char)voxelXz;
+                openCountXz += svoxelXz;
+                if (openCountXz > 0) //穿入模型
+                    voxelXz = (unsigned char)1;
+                else //穿入穿出中和抵消，或者起初没有穿入，穿出的那个体素设置为 0
+                    voxelXz = (unsigned char)0;
+
+                if( (voxelXz==(unsigned char)1 ) || (voxelXy==(unsigned char)1) || (voxel==(unsigned char)1))
+                {
+                    voxel = (unsigned char)1;
+                }
+            }//for xi
+        }//for yi
+    }//for zi
+
+
+    //test
+    std::vector<QVector3D> pointVec;
+    for(int i=0;i<voxelsYz.size();i++)
+    {
+        if(voxelsYz[i] == (unsigned char)1)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+
+    }
+    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
+
+    return true;
+}

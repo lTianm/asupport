@@ -20,8 +20,7 @@
 #include "Mesh/ProcessManager.h"
 #include "StructImpTreeSupportDef.h"
 
-
-
+#include "VoxelGrid/VoxelGrid.h"
 
 #include <random> // std::default_random_engine
 #include <chrono> // std::chrono::system_clock
@@ -123,6 +122,40 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
         //schedule(dynamic,30000) 一个线程一次执行取 循环次数索引值30000个，这30000个索引值执行时会在同一次线程中
         int n =         mesh.n_faces();
         cout <<"nnnn== "<<n<<std::endl;
+        /*
+        OpenMesh::Vec3d boundMinPTemp(1e8,1e8,1e8);
+        OpenMesh::Vec3d boundMaxPTemp(-1e8,-1e8,-1e8);
+#pragma omp parallel for num_threads(2) schedule(dynamic,30000)
+        //  #pragma omp parallel for schedule(dynamic,100)
+        for(int index=0; index< mesh.n_vertices();index++)
+        {
+            #pragma omp critical(noConcurrentArea)
+            {
+                OpenMesh::VertexHandle vert = mesh.vertex_handle(index);
+                OpenMesh::Vec3d p = mesh.point(vert);
+                if(p[0] < boundMinPTemp[0])
+                    boundMinPTemp[0] = p[0];
+                if(p[1] < boundMinPTemp[1])
+                    boundMinPTemp[1] = p[1];
+                if(p[2] < boundMinPTemp[2])
+                    boundMinPTemp[2] = p[2];
+                if(p[0] > boundMaxPTemp[0])
+                    boundMaxPTemp[0] = p[0];
+                if(p[1] > boundMaxPTemp[1])
+                    boundMaxPTemp[1] = p[1];
+                if(p[2] > boundMaxPTemp[2])
+                    boundMaxPTemp[2] = p[2];
+            }
+
+        }
+        boundMinP = boundMinPTemp;
+        boundMaxP = boundMaxPTemp;
+        start_timer();
+        GridVoxel gridVoxel( mesh, boundMinP,boundMaxP);
+        gridVoxel.buildVoxels();
+        end_timer("gridVoxel time");
+        */
+
 #pragma omp parallel for num_threads(2) schedule(dynamic,30000)
       //  #pragma omp parallel for schedule(dynamic,100)
          for(int index=0; index< mesh.n_faces();index++)

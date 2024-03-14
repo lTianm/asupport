@@ -79,7 +79,8 @@ SOURCES += \
     Utils/kdTree/Vector.cpp \
     Utils/kdTree/matrix.cpp \
     Utils/log/basiclogging.cpp \
-    main.cpp
+    main.cpp \
+    voxelGrid/VoxelGrid.cpp
 
 
 HEADERS += \
@@ -166,7 +167,8 @@ HEADERS += \
     Utils/kdTree/matrix.h \
     Utils/kdTree/nanoflann.hpp \
     Utils/log/basiclogging.h \
-    modelmeshmanager.h
+    modelmeshmanager.h \
+    voxelGrid/VoxelGrid.h
 
 INCLUDEPATH += Utils/Bvh
 
@@ -226,9 +228,9 @@ message(unix release)
 
 
 #release的崩溃调试方法
-QMAKE_LFLAGS_RELEASE=/INCREMENTAL:NO/DEBUG
+#QMAKE_LFLAGS_RELEASE=/INCREMENTAL:NO/DEBUG
 
-QMAKE_CFLAGS_RELEASE_WITH_DEBUGINFO += -Od -ZI -MD  #关闭编译器优化，从而release可以查看所有观察值
-QMAKE_CXXFLAGS_RELEASE = $$QMAKE_CFLAGS_RELEASE_WITH_DEBUGINFO
-QMAKE_LFLAGS_RELEASE = $$QMAKE_LFLAGS_RELEASE_WITH_DEBUGINFO
+#QMAKE_CFLAGS_RELEASE_WITH_DEBUGINFO += -Od -ZI -MD  #关闭编译器优化，从而release可以查看所有观察值
+#QMAKE_CXXFLAGS_RELEASE = $$QMAKE_CFLAGS_RELEASE_WITH_DEBUGINFO
+#QMAKE_LFLAGS_RELEASE = $$QMAKE_LFLAGS_RELEASE_WITH_DEBUGINFO
 

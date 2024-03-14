@@ -122,7 +122,7 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
         //schedule(dynamic,30000) 一个线程一次执行取 循环次数索引值30000个，这30000个索引值执行时会在同一次线程中
         int n =         mesh.n_faces();
         cout <<"nnnn== "<<n<<std::endl;
-        /*
+/*
         OpenMesh::Vec3d boundMinPTemp(1e8,1e8,1e8);
         OpenMesh::Vec3d boundMaxPTemp(-1e8,-1e8,-1e8);
 #pragma omp parallel for num_threads(2) schedule(dynamic,30000)
@@ -154,7 +154,7 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
         GridVoxel gridVoxel( mesh, boundMinP,boundMaxP);
         gridVoxel.buildVoxels();
         end_timer("gridVoxel time");
-        */
+*/
 
 #pragma omp parallel for num_threads(2) schedule(dynamic,30000)
       //  #pragma omp parallel for schedule(dynamic,100)

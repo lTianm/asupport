@@ -75,13 +75,15 @@ inline bool pointInTriangleMyXy(std::vector<OpenMesh::Vec3d>& polyPts, float x, 
 GridVoxel::GridVoxel(MyMesh& meshTemp,   OpenMesh::Vec3d boundMinPTemp,OpenMesh::Vec3d boundMaxPTemp):mesh(meshTemp)
 {
     gridH = 1.f;
-    float xLen = boundMaxPTemp[0] - boundMinPTemp[0] + gridH;
-    float yLen = boundMaxPTemp[1] - boundMinPTemp[1]+ gridH;
-    float zLen = boundMaxPTemp[2] - boundMinPTemp[2]+ gridH;
+    boundMinP[0] = boundMinPTemp[0] - gridH;
+    boundMinP[1] = boundMinPTemp[1] - gridH;
+    boundMinP[2] = boundMinPTemp[2] - gridH; //方便射线求交时的进入穿出不至于在边缘面片产生错误
+    float xLen = boundMaxPTemp[0] - boundMinP[0] + gridH;
+    float yLen = boundMaxPTemp[1] - boundMinP[1]+ gridH;
+    float zLen = boundMaxPTemp[2] - boundMinP[2]+ gridH;
     xSize = std::ceil(xLen/gridH);
     ySize = std::ceil(yLen/gridH);
     zSize = std::ceil(zLen/gridH);
-    boundMinP = boundMinPTemp;
     boundMaxP[0] = boundMinP[0] + xSize*gridH;
     boundMaxP[1] = boundMinP[1] + ySize*gridH;
     boundMaxP[2] = boundMinP[2] + zSize*gridH;
@@ -188,15 +190,15 @@ bool GridVoxel::buildVoxels2()
 
     return true;
 }
-
+//test1 模型在 xz 一侧面片投影存在问题
 bool GridVoxel::buildVoxels()
 {
     std::vector<unsigned char> voxelsYz; //yz
     long long voxelCount = xSize * ySize * zSize;
     voxelsYz.reserve(voxelCount);
-    voxelsYz.resize(voxelCount);
+    voxelsYz.resize(voxelCount,0);
     std::vector<unsigned char> voxelsXz = voxelsYz;
-    std::vector<unsigned char> voxelsXy = voxelsYz;
+    std::vector<unsigned char> voxelsXy = voxelsYz; //这三个容器中的体素按照相同的坐标对应关系存放
 
 
     if(voxelsYz.size() < voxelCount)
@@ -238,7 +240,9 @@ bool GridVoxel::buildVoxels()
         int toYi = std::floor(( triboundMaxP[1] - boundMinP[1])/gridH );
         int fromXi = std::floor(( triBoundMinP[0] - boundMinP[0])/gridH ) ;
         int toXi = std::floor(( triboundMaxP[0] - boundMinP[0])/gridH );
-        if(std::abs(fn[0]) > 1e-2)
+
+/*
+        if(std::abs(fn[0]) > 1e-6)
         {
             for(auto zi = fromZi; zi <= toZi; zi++){
                 float zv = boundMinP[2] + gridH * (zi + 0.5);
@@ -255,29 +259,29 @@ bool GridVoxel::buildVoxels()
                     }//if pointInTriangle
                 }//for yi
             }//for zi
-        }
+        } */
 
-
-        if(std::abs(fn[1]) > 1e-2)
+        if(std::abs(fn[1]) > 1e-3)
         {
             for(auto zi = fromZi; zi <= toZi; zi++){
                 float zv = boundMinP[2] + gridH * (zi + 0.5);
                 for(auto xi = fromXi; xi <= toXi; xi++){
                     float xv = boundMinP[0] + gridH * (xi + 0.5);
-                    if(pointInTriangleMyXz(triVertV, xv, zv)){
+                    if(pointInTriangleMyXz(triVertV, xv, zv)){ //面片占据的体素区域，取 XZ一侧，将面片投影到 XZ，判断体素中心点是否落在面片内，落内部则出现射线相交
                         float crossY = -(fn[0] * xv + fn[2] * zv + triD) / fn[1];        //TODO: bug triangle.normal[0]==0的情况
                         int yi = std::floor((crossY - boundMinP[1]) / gridH );
                         const char upValue = (char)-1;
                         const char downValue = (char)1;
-                        int index = zi* xSize*ySize + xi * ySize + yi;
-                        char tempValue = (fn[1] > 0 ? upValue : downValue);//穿入模型是1 ，穿出模型是 -1
+                        //int index = zi* xSize*ySize + xi * ySize + yi;
+                        int index = zi* xSize*ySize + yi * xSize + xi;
+                        char tempValue = (fn[1] > 0 ? upValue : downValue);//穿入模型是1 downValue ，穿出模型是 upValue -1
                         voxelsXz[index] = (char)(voxelsXz[index]) + tempValue;
                     }//if pointInTriangle
                 }//for yi
             }//for zi
         }
-
-        if(std::abs(fn[2]) > 1e-2)//破坏了穿入穿出的前后关系，平行射线的面片如何处理？？
+/*
+        if(std::abs(fn[2]) > 1e-6)//破坏了穿入穿出的前后关系，平行射线的面片如何处理？？
         {
             for(auto xi = fromXi; xi <= toXi; xi++){
                 float xv = boundMinP[0] + gridH * (xi + 0.5);
@@ -288,23 +292,26 @@ bool GridVoxel::buildVoxels()
                         int zi = std::floor((crossZ - boundMinP[2]) / gridH );
                         const char upValue = (char)-1;
                         const char downValue = (char)1;
-                        int index = xi* zSize*ySize + yi * xSize + zi;
+                        int index = zi* xSize*ySize + yi * xSize + xi;
                         char tempValue = (fn[2] > 0 ? upValue : downValue);//穿入模型是1 ，穿出模型是 -1
                         voxelsXy[index] = (char)(voxelsXy[index]) + tempValue;
                     }//if pointInTriangle
                 }//for yi
             }//for zi
         }
+*/
+
+
+
     }//for f
 
+    /*
     for(auto zi = 0; zi < zSize; zi++){
         //if(mCancelFunc()) return false;
         // mProgressFunc(29.0f + 4.0f*zi/voxelSize[2]);
-
         for(auto yi = 0; yi < ySize; yi++){
             int openCount  = 0;
-            int openCountXy  = 0;
-            int openCountXz  = 0;
+
             for(auto xi = 0; xi < xSize; xi++){
                 int index = zi* xSize*ySize + yi * xSize + xi;
                 unsigned char &voxel = voxelsYz[index];
@@ -315,14 +322,18 @@ bool GridVoxel::buildVoxels()
                 else //穿入穿出中和抵消，或者起初没有穿入，穿出的那个体素设置为 0
                     voxel = (unsigned char)0;
 
-                unsigned char &voxelXy = voxelsXy[index];
-                char svoxelXy = (char)voxelXy;
-                openCountXy += svoxelXy;
-                if (openCountXy > 0) //穿入模型
-                    voxelXy = (unsigned char)1;
-                else //穿入穿出中和抵消，或者起初没有穿入，穿出的那个体素设置为 0
-                    voxelXy = (unsigned char)0;
 
+            }//for xi
+        }//for yi
+    }//for zi
+*/
+    for(auto xi = 0; xi < xSize; xi++){
+        //if(mCancelFunc()) return false;
+        // mProgressFunc(29.0f + 4.0f*zi/voxelSize[2]);
+        for(auto zi = 0; zi < zSize; zi++){
+            int openCountXz  = 0;
+            for(auto yi = 0; yi < ySize; yi++){
+                int index = zi* xSize*ySize + yi * xSize + xi;
                 unsigned char &voxelXz = voxelsXz[index];
                 char svoxelXz = (char)voxelXz;
                 openCountXz += svoxelXz;
@@ -331,13 +342,51 @@ bool GridVoxel::buildVoxels()
                 else //穿入穿出中和抵消，或者起初没有穿入，穿出的那个体素设置为 0
                     voxelXz = (unsigned char)0;
 
-                if( (voxelXz==(unsigned char)1 ) || (voxelXy==(unsigned char)1) || (voxel==(unsigned char)1))
-                {
-                    voxel = (unsigned char)1;
-                }
             }//for xi
         }//for yi
     }//for zi
+    /*
+    for(auto xi = 0; xi < xSize; xi++){
+        //if(mCancelFunc()) return false;
+        // mProgressFunc(29.0f + 4.0f*zi/voxelSize[2]);
+        for(auto yi = 0; yi < ySize; yi++){
+            int openCountXy  = 0;
+            for(auto zi = 0; zi < zSize; zi++){
+                int index = zi* xSize*ySize + yi * xSize + xi;
+
+
+                unsigned char &voxelXy = voxelsXy[index];
+                char svoxelXy = (char)voxelXy;
+                openCountXy += svoxelXy;
+                if (openCountXy > 0) //穿入模型
+                    voxelXy = (unsigned char)1;
+                else //穿入穿出中和抵消，或者起初没有穿入，穿出的那个体素设置为 0
+                    voxelXy = (unsigned char)0;
+            }//for xi
+        }//for yi
+    }//for zi
+*/
+
+
+    for(auto zi = 0; zi < zSize; zi++){
+        //if(mCancelFunc()) return false;
+        // mProgressFunc(29.0f + 4.0f*zi/voxelSize[2]);
+        for(auto yi = 0; yi < ySize; yi++){
+            for(auto xi = 0; xi < xSize; xi++){
+                int index = zi* xSize*ySize + yi * xSize + xi;
+                unsigned char &voxelXz = voxelsXz[index];
+                unsigned char &voxelXy = voxelsXy[index];
+                unsigned char &voxel = voxelsYz[index];
+
+                if( (voxelXz==(unsigned char)1) || (voxelXy==(unsigned char)1) || (voxel==(unsigned char)1))
+                {
+                    voxel =  (unsigned char)1;
+                }
+
+            }
+        }
+    }
+
 
 
     //test

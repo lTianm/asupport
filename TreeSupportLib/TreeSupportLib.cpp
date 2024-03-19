@@ -341,7 +341,7 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
     float supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2;
     float supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2;
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
-    int maxBranchNum = curConfig.configNew._maxBranchNum;
+    int maxBranchNum = curConfig.configOld.supportParaBar.structure.bar.brunch.maxBrunchNum;
     float mergeTreeSearchAroundR = TreeSupportConfigHelper::treeSupportConfig._mergeTreeSearchAroundR;
     mergeTreeSearchAroundR *= 2;
     float mergePosOffsetDis = TreeSupportConfigHelper::treeSupportConfig._mergePosOffsetDis;
@@ -364,7 +364,7 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
     for(auto& tree:treeVec)
     {
         DrawTreePara para;
-        drawHelper.calDrawtreePara(tree,tree->isAdaptivePara,tree->wholeScale,true,para);
+        drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,true,para);
         drawTreeParaVec.push_back(std::move(para));
     }
 
@@ -711,7 +711,7 @@ bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
     float supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2;
     float supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2;
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
-    int maxBranchNum = curConfig.configNew._maxBranchNum;
+    int maxBranchNum = curConfig.configOld.supportParaBar.structure.bar.brunch.maxBrunchNum;
     float mergeTreeSearchAroundR = TreeSupportConfigHelper::treeSupportConfig._mergeTreeSearchAroundR;
     mergeTreeSearchAroundR *= 2;
 
@@ -735,7 +735,7 @@ bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
     for(auto& tree:treeVec)
     {
         DrawTreePara para;
-        drawHelper.calDrawtreePara(tree,tree->isAdaptivePara,tree->wholeScale,true,para);
+        drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,true,para);
         drawTreeParaVec.push_back(std::move(para));
     }
 
@@ -1179,7 +1179,7 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
     float supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2;
     float supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2;
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
-    int maxBranchNum = curConfig.configNew._maxBranchNum;
+    int maxBranchNum = curConfig.configOld.supportParaBar.structure.bar.brunch.maxBrunchNum;
     float mergeTreeSearchAroundR = TreeSupportConfigHelper::treeSupportConfig._mergeTreeSearchAroundR;
     mergeTreeSearchAroundR *= 2;
 
@@ -1203,7 +1203,7 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
     for(auto& tree:treeVec)
     {
         DrawTreePara para;
-        drawHelper.calDrawtreePara(tree,tree->isAdaptivePara,tree->wholeScale,true,para);
+        drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,true,para);
         drawTreeParaVec.push_back(std::move(para));
     }
 
@@ -2025,7 +2025,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     GeomTriangles& baseTriGeo= entityList.baseTriGeo;
 
 
-    std::vector<SupportTip> supportTipV;
+    std::vector<SupportTip> supportTipV; //把支撑点抽取到类中做成员变量，其他使用地方用id索引，这样设计会更合理，目前是 m_supportTipDescV 做成员变量
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
     VertLineFaceRelation spaceRelation;
     tipSearchHelpler.samplingTips(mesh,true, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,supportTipDescV,spaceRelation); //spaceRelation 与m_spaceRelatio 有着相同的数据
@@ -2080,7 +2080,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
                 //treeVec.push_back(tree);
 
                 DrawTreePara para;
-                drawHelper.calDrawtreePara(tree,isAdaptivePara,scale,true,para);
+                drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
 
                 int filterType = -1;
                 OpenMesh::Vec3d newBottomPt;
@@ -2161,7 +2161,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
         float upLinkScale = 1.f;
         DrawTreePara para;
 
-        drawHelper.calDrawtreePara(tree,tree->isAdaptivePara,tree->wholeScale,false,para);
+        drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,false,para);
         drawHelper.drawTree(tree,para,supportTreeTri);
         drawHelper.drawTreeLine(tree, treeLinePoint);
         treeEntityList.push_back(std::move(supportTreeTri));
@@ -2238,6 +2238,7 @@ bool TreeSupportLib::isShortFilter(TreeMy* tree)
     }
     return false;
 }
+
 bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList)
 {
      //HoleRecogniseLib_BasicLogging::BasicLogging::instance();
@@ -2337,7 +2338,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
             if(res == CREATETREE_SUC)
             {
                 tree->isValid = true;
-                tree->supportTip = supportTip;
+                tree->supportTip = supportTip; //成功了的支撑点存放入 tree中
                 tree->isAdaptivePara = isAdaptivePara;
                 tree->wholeScale = scale;
                 tree->upLinkScale = upLinkScale;
@@ -2345,7 +2346,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
                 cntsuc++;
                 DrawTreePara para;
-                drawHelper.calDrawtreePara(tree,isAdaptivePara,scale,true,para);
+                drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
 
                 int filterType = -1;
                 OpenMesh::Vec3d newBottomPt;
@@ -2505,7 +2506,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
         float upLinkScale = 1.f;
         DrawTreePara para;
         //if(tree->isReinForceSingleTree)
-            drawHelper.calDrawtreePara(tree,tree->isAdaptivePara,tree->wholeScale,false,para);
+            drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,false,para);
 
         drawHelper.drawTree(tree,para,supportTreeTri);
         drawHelper.drawTreeLine(tree, treeLinePoint);
@@ -2705,7 +2706,7 @@ bool TreeSupportLib::executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,Ent
 
                 cntsuc++;
                 DrawTreePara para;
-                drawHelper.calDrawtreePara(tree,isAdaptivePara,scale,true,para);
+                drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
 
                 int filterType = -1;
                 OpenMesh::Vec3d newBottomPt;
@@ -2769,7 +2770,7 @@ bool TreeSupportLib::executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,Ent
                     {
                         tree->bottomPointVec[0]->point = newBottomPt;
                         tree->treeAttr = RETROGRADE;
-                        drawHelper.calDrawtreePara(tree,isAdaptivePara,scale,true,para);
+                        drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
                         drawHelper.drawTree(tree,para,supportTreeTri);
                         drawHelper.drawTreeLine(tree, treeLinePoint);
                         treeEntityList.push_back(std::move(supportTreeTri));
@@ -2918,7 +2919,7 @@ bool TreeSupportLib::adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
             tree->stickNode->point = seg.first;
             tree->jointPointVec[0]->point = seg.second;
             tree->wholeScale = 1.f;
-            drawHelper.calDrawtreePara(tree,false,1.0,true,para);
+            drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),false,1.0,true,para);
             bool resCheck = oneTreeHelper.checkVerticalTrunckCollision(mesh,false,tree, para,type,newBottomPt);
             if(!resCheck)
             {
@@ -3069,6 +3070,45 @@ bool TreeSupportLib::oneTreeConnectByHandle(TreeMy* oneTree,std::vector<std::tup
 
     return true;
 }
+bool TreeSupportLib::addCrossBarByHandle(bool isPreview,int startTreeId,int endTreeId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList)
+{
+    CrossBarMy* crossBar = new CrossBarMy();
+    std::map<int,CrossBarMy*> idToCrossBarMapTemp;
+
+    crossBar->configId = TreeSupportConfigHelper::getCurConfigId();
+    if(isPreview)
+    {
+        crossBar->id = TreeSupportConfigHelper::getNodeAndTreeTempID();
+    }
+    else
+    {
+        crossBar->id = TreeSupportConfigHelper::getNodeAndTreeID();
+    }
+    crossBar->startTreeId =startTreeId;
+    crossBar->startPoint = startPoint;
+    crossBar->endTreeId = endTreeId;
+    crossBar->endPoint = endPoint;
+    crossBar->isValid = true;
+    if(isPreview)
+    {
+        idToCrossBarMapTemp[crossBar->id] = crossBar;
+    }
+    else
+    {
+        m_idToCrossBarMap[crossBar->id] = crossBar;
+    }
+    drawHelper.drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList);
+    //drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
+    if(isPreview)
+    {
+        //释放内存
+        for(auto& ele:idToCrossBarMapTemp)
+        {
+            delete ele.second;
+        }
+    }
+    return true;
+}
 bool TreeSupportLib::addTreeByHandle(bool isPreview, QVector3D point, int faceIndex, GeomTrianglesType meshType, AnycubicSupport::OneTreeCreateHandleEntity& oneTreeCreateHandleEntityOut)
 {
 
@@ -3120,7 +3160,7 @@ bool TreeSupportLib::addTreeByHandle(bool isPreview, QVector3D point, int faceIn
         tree->isValid = true;
 
         DrawTreePara para;
-        drawHelper.calDrawtreePara(tree,isAdaptivePara,scale,true,para);
+        drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
         int filterType = -1;
         OpenMesh::Vec3d newBottomPt;
         if(!oneTreeHelper.checkVerticalTrunckCollision(mesh,false,tree, para,filterType,newBottomPt))
@@ -3138,7 +3178,7 @@ bool TreeSupportLib::addTreeByHandle(bool isPreview, QVector3D point, int faceIn
             {
                 tree->bottomPointVec[0]->point = newBottomPt;
                 tree->treeAttr = RETROGRADE;
-                drawHelper.calDrawtreePara(tree,isAdaptivePara,scale,true,para);
+                drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
                 drawHelper.drawTree(tree,para,supportTreeTriOut);
                 TreeEntityList treeEntityList;
                 treeEntityList.push_back(supportTreeTriOut);
@@ -3345,7 +3385,7 @@ bool TreeSupportLib::moveTreeConeNodeByHandle(GeomTrianglesType meshType,int tre
     {
         TreeMy* treeTemp = m_idToTreeMap[treeId];
         DrawTreePara para;
-        drawHelper.calDrawtreePara(treeTemp,tree->isAdaptivePara,tree->wholeScale,true,para);
+        drawHelper.calDrawtreePara(treeTemp,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,true,para);
         TreeEntity supportTreeTri;
         drawHelper.drawTree(treeTemp,para,supportTreeTri);
         supportTreeTriOut.push_back(std::move(supportTreeTri));
@@ -3388,7 +3428,49 @@ bool TreeSupportLib::moveTreeConeNodeByHandle(GeomTrianglesType meshType,int tre
 
     return true;
 }
-//只能上下方向移动
+
+//需要检查移动没有超出 trunck 的高度范围
+bool TreeSupportLib::moveCrossBarByHandle(int crossBarId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList)
+{
+    auto itr = m_idToCrossBarMap.find(crossBarId);
+    if(itr == m_idToCrossBarMap.end())
+        return false;
+    CrossBarMy* crossBar = itr->second;
+    TreeMy* startTree = m_idToTreeMap[crossBar->startTreeId];
+    TreeMy* endTree = m_idToTreeMap[crossBar->endTreeId];
+    float treeStartTrunckDownHp = startTree->jointPointVec[0]->point[2];
+    float treeStartTrunckUpHp = startTree->stickNode->point[2];
+    float treeEndTrunckDownHp = endTree->jointPointVec[0]->point[2];
+    float treeEndTrunckUpHp = endTree->stickNode->point[2];
+    if( (startPoint[2] < treeStartTrunckDownHp || startPoint[2] > treeStartTrunckUpHp) ||
+        (endPoint[2] < treeEndTrunckDownHp || endPoint[2] > treeEndTrunckUpHp)
+        )
+        return false;
+    std::map<int,CrossBarMy*> idToCrossBarMapTemp;
+    crossBar->startPoint = {startPoint[0],startPoint[1],startPoint[2]};
+    crossBar->endPoint = {endPoint[0],endPoint[1],endPoint[2]};
+    idToCrossBarMapTemp[crossBar->configId] = crossBar;
+    drawHelper.drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList);
+
+    return true;
+}
+bool TreeSupportLib::deleteCrossBarByHandle(std::vector<int> crossBarId)
+{
+    for(auto& crossBarId:crossBarId)
+    {
+        auto itr = m_idToCrossBarMap.find(crossBarId);
+        if(itr == m_idToCrossBarMap.end())
+            continue;
+        m_idToCrossBarMap[crossBarId] = NULL;
+    }
+    return true;
+}
+//移动link顶端的 支撑点位置
+bool TreeSupportLib::moveSupportTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
+{
+    return true;
+}
+//只能上下方向移动,可以移动 trunck的up，dowm关节，stick与link的连接关节
 bool TreeSupportLib::moveTreeSphereNodeByHandle(int treeId,int sphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
     TreeEntityList& supportTreeTriOut = entityOut.treeEntityList;
@@ -3425,7 +3507,7 @@ bool TreeSupportLib::moveTreeSphereNodeByHandle(int treeId,int sphereNodeId, QVe
         OpenMesh::Vec3d botP = tree->bottomPointVec[0]->point;
         OpenMesh::Vec3d dir = trunckDownNode->point - botP;
         dir.normalize();
-        drawHelper.calDrawtreePara(tree,tree->isAdaptivePara,tree->wholeScale,true,para);
+        drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,true,para);
         roundLineVec.clear();
         Math3DHelper::getRoundLine(botP,para.supportDownLinkDownCircleR,trunckDownNode->point,para.supportDownLinkUpCircleR,dir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
 
@@ -3469,7 +3551,7 @@ bool TreeSupportLib::moveTreeSphereNodeByHandle(int treeId,int sphereNodeId, QVe
                 }
                 OpenMesh::Vec3d dir =  trunckUpNode->point - stickNodeP ;
                 dir.normalize();
-                drawHelper.calDrawtreePara(tree,tree->isAdaptivePara,tree->wholeScale,true,para);
+                drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,true,para);
                 roundLineVec.clear();
                 Math3DHelper::getRoundLine(stickNodeP ,para.supportStickDownCircleR,trunckUpNode->point,para.supportStickUpCircleR,dir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
 
@@ -3535,7 +3617,7 @@ bool TreeSupportLib::moveTreeSphereNodeByHandle(int treeId,int sphereNodeId, QVe
     {
         TreeMy* treeTemp = m_idToTreeMap[treeId];
         DrawTreePara para;
-        drawHelper.calDrawtreePara(treeTemp,tree->isAdaptivePara,tree->wholeScale,true,para);
+        drawHelper.calDrawtreePara(treeTemp,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,true,para);
         TreeEntity supportTreeTri;
         drawHelper.drawTree(treeTemp,para,supportTreeTri);
         supportTreeTriOut.push_back(std::move(supportTreeTri));
@@ -3660,6 +3742,30 @@ bool TreeSupportLib::deleteOnePreviewTempTree(TreeMy* tree)
     tree = NULL;
     return true;
 }
+bool TreeSupportLib::delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec)
+{
+    for(auto& coneNodeId:coneNodeIdVec)
+    {
+        std::vector<int> deleteTreeVecTemp;
+        std::vector<int> deleteCrossbarVecTemp;
+        delTreeByHandle(coneNodeId,deleteTreeVecTemp,deleteCrossbarVecTemp);
+        for(auto& treeIdTemp:deleteTreeVecTemp)
+        {
+            if(std::find(deleteTreeVec.begin(),deleteTreeVec.end(),treeIdTemp) == deleteTreeVec.end())
+            {
+                deleteTreeVec.push_back(treeIdTemp);
+            }
+        }
+        for(auto& crossbarIdTemp:deleteCrossbarVecTemp)
+        {
+            if(std::find(deleteCrossbarVecTemp.begin(),deleteCrossbarVecTemp.end(),crossbarIdTemp) == deleteCrossbarVecTemp.end())
+            {
+                deleteCrossbarVec.push_back(crossbarIdTemp);
+            }
+        }
+    }
+    return true;
+}
 //合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树
 bool TreeSupportLib::delTreeByHandle(int coneNodeId,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec)
 {
@@ -3679,11 +3785,11 @@ bool TreeSupportLib::delTreeByHandle(int coneNodeId,std::vector<int>& deleteTree
         }
         else if(node->attr == STICK_NODE || node->attr == LINK_NODE)
         {
-            return false; //删除的是中央树的 stick，这样会带来很复杂的数据结构的变更，此处暂略不处理
+            return false; //删除的是中央树的 stick，这样会带来很复杂的数据结构的变更，此处暂略不处理,这种删除可以简化逻辑，让中央支撑的stick link 不要绘制即可，数据结构继续保留。后期可按这思路优化。
         }
     }
     //删除crossbar
-    if(isDeleteMergeTree || (!tree->isMergeFrom&& !tree->isMergeTo))
+    if(isDeleteMergeTree || (!tree->isMergeFrom&& !tree->isMergeTo))// (!tree->isMergeFrom&& !tree->isMergeTo) 单根树，随便删除stick 或者 trunck
     {
         //std::vector<CrossBarMy*> needDeleCrossBarVec;
         for(auto& ele: m_idToCrossBarMap)
@@ -3724,8 +3830,11 @@ bool TreeSupportLib::delTreeByHandle(int coneNodeId,std::vector<int>& deleteTree
     return true;
 }
 
-bool  TreeSupportLib::getTreeGroups(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config)const
+bool  TreeSupportLib::getTreeGroups(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config)
 {
+    MyMesh& mesh = m_meshMap[MAIN_MESH];
+    std::map<int,SupportTipImp>   supportTipMapTemp; //id to supportTip
+
     config = TreeSupportConfigHelper::m_configGroup;
     for(auto& crossMyEle:m_idToCrossBarMap) //crossbar
     {
@@ -3738,12 +3847,40 @@ bool  TreeSupportLib::getTreeGroups(AnycubicSupport::TreeGroup& treeDataOut,Anyc
         crossTemp.configId = crossMyEle.second->configId;
         treeDataOut.crossBarMap[crossTemp.id] = std::move(crossTemp);
     }
+    TreeMy* temp;
     for(auto& treeMyEle:m_idToTreeMap)
-     {
+    {
         Tree treeTemp;
         treeTemp.id = treeMyEle.first;
         treeTemp.configId = treeMyEle.second->configId;
         treeTemp.treeAttribute = treeMyEle.second->treeAttr;
+        treeTemp.isGroundTree = treeMyEle.second->isGroundTree;
+        treeTemp.isValid = treeMyEle.second->isValid;
+        treeTemp.isAdaptivePara = treeMyEle.second->isAdaptivePara;
+        treeTemp.wholeScale = treeMyEle.second->wholeScale;
+        treeTemp.retrogradeScale = treeMyEle.second->retrogradeScale;
+        treeTemp.upLinkScale = treeMyEle.second->upLinkScale;
+        treeTemp.isHasStick = treeMyEle.second->isHasStick;
+        treeTemp.isMergeFrom = treeMyEle.second->isMergeFrom;
+        treeTemp.isMergeTo = treeMyEle.second->isMergeTo;
+        treeTemp.mergeToTreeId = treeMyEle.second->mergeToTreeId;
+        treeTemp.isSmallPillar = treeMyEle.second->isSmallPillar;
+        treeTemp.isReinForceSingleTree = treeMyEle.second->isReinForceSingleTree;
+        treeTemp.lowestCrossBarH = treeMyEle.second->lowestCrossBarH;
+        treeTemp.heighestCrossBarH = treeMyEle.second->heighestCrossBarH;
+        treeTemp.connectTreeSet = treeMyEle.second->connectTreeSet;
+
+        treeTemp.supportTipId = treeMyEle.second->supportTip.tipId;
+        SupportTipImp supportTipTemp;
+        supportTipTemp.attr = treeMyEle.second->supportTip.attr;
+        supportTipTemp.attrChild = treeMyEle.second->supportTip.attrChild;
+        supportTipTemp.tipId = treeMyEle.second->supportTip.tipId;
+        //supportTipTemp.faceId = treeMyEle.second->supportTip.faceId; //faceId转化为三个顶点的坐标导出
+        supportTipTemp.normnal = {(float)treeMyEle.second->supportTip.normnal[0],(float)treeMyEle.second->supportTip.normnal[1],(float)treeMyEle.second->supportTip.normnal[2]};
+        supportTipTemp.point = {(float)treeMyEle.second->supportTip.point[0],(float)treeMyEle.second->supportTip.point[1],(float)treeMyEle.second->supportTip.point[2]};
+        supportTipMapTemp[supportTipTemp.tipId] = std::move(supportTipTemp);
+        //此处需要补充支撑点所在的面片信息。
+
 
         TNodeConnect connEnt;
         TNode nodeTemp;
@@ -3786,9 +3923,9 @@ bool  TreeSupportLib::getTreeGroups(AnycubicSupport::TreeGroup& treeDataOut,Anyc
             {
                 for(auto& childNode : curNode->childNodeList)
                 {
-                    drawNodeSet.insert(childNode);
-                    connEnt.parentNodeId1 = curNode->nodeId;
-                    connEnt.childNodeId2 = childNode->nodeId;
+                   drawNodeSet.insert(childNode);
+                   connEnt.parentNodeId1 = curNode->nodeId;
+                   connEnt.childNodeId2 = childNode->nodeId;
                     treeTemp.connects.push_back(connEnt);
                 }
             }
@@ -3796,18 +3933,61 @@ bool  TreeSupportLib::getTreeGroups(AnycubicSupport::TreeGroup& treeDataOut,Anyc
         }
         treeDataOut.treeMap[treeTemp.id] = std::move(treeTemp);
      }
-
+    treeDataOut.supportTipMap = std::move(supportTipMapTemp);
     return true;
 }
 
+bool TreeSupportLib::recoverScene(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config,EntityList& entityList)
+{
+    TreeEntityList& treeEntityList = entityList.treeEntityList;
+    CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
+    GeomTriangles& baseTriGeo= entityList.baseTriGeo;
+
+    std::map<int,SupportTip> supportTipMapTemp;
+    setTreeGroups(treeDataIn,config,supportTipMapTemp);
+    std::vector<TreeMy*> treeVec;
+    for(auto& tree:m_idToTreeMap)
+    {
+        treeVec.push_back(tree.second);
+    }
+    for(auto& tree:treeVec)
+    {
+        TreeEntity supportTreeTri;
+        bool isAdaptivePara = false;
+        float scale = 1.f;
+        float upLinkScale = 1.f;
+        DrawTreePara para;
+        //if(tree->isReinForceSingleTree)
+        drawHelper.calDrawtreePara(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,false,para);
+
+        drawHelper.drawTree(tree,para,supportTreeTri);
+        treeEntityList.push_back(std::move(supportTreeTri));
+
+    }
+
+    //CrossBarEntityList crossBarEntityList;
+    drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList);
+
+
+    return true;
+}
 bool  TreeSupportLib::setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config)
 {
+    std::map<int,SupportTip> supportTipMapTemp;
+    return  setTreeGroups(treeDataIn,config,supportTipMapTemp);
+}
+bool  TreeSupportLib::setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config,std::map<int,SupportTip>& supportTipMapTemp)
+{
+    //std::map<int,SupportTip>   supportTipMapTemp;
+
     clearTreeSupport();
     std::map<int,int> oldToNewConfigIDMap;
     initConfigGroup(config,oldToNewConfigIDMap);
     std::map<int,int> oldToNewCrossBarIDMap;
     std::map<int,int> oldToNewNodeIDMap;
     std::map<int,int> oldToNewTreeIDMap;
+    std::map<int,int> oldToNewSupportTipIDMap;
+
     int newId = 0;
     for(const auto& treeIn:treeDataIn.treeMap)
     {
@@ -3815,6 +3995,18 @@ bool  TreeSupportLib::setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn
         newId = TreeSupportConfigHelper::getNodeAndTreeID();
         m_idToTreeMap[newId] = treeMy;
         oldToNewTreeIDMap[treeIn.first] = newId;
+    }
+    for(const auto& supportTipIn:treeDataIn.supportTipMap) //单根过长支撑加强没做特殊考虑
+    {
+        newId = TreeSupportConfigHelper::getTipID();
+        oldToNewSupportTipIDMap[supportTipIn.second.tipId] = newId;
+        SupportTip SupportTipTemp;
+        SupportTipTemp.attr = supportTipIn.second.attr;
+        SupportTipTemp.attrChild = supportTipIn.second.attrChild;
+        //SupportTipTemp.faceId = supportTipIn.second.attr; //??根据顶点去做射线求交找出面片id
+        SupportTipTemp.tipId = newId;
+        SupportTipTemp.point = {supportTipIn.second.point[0],supportTipIn.second.point[1],supportTipIn.second.point[2]};
+        SupportTipTemp.normnal = {supportTipIn.second.normnal[0],supportTipIn.second.normnal[1],supportTipIn.second.normnal[2]};
     }
     for(const auto& crossIn:treeDataIn.crossBarMap) //crossbar
     {
@@ -3838,6 +4030,27 @@ bool  TreeSupportLib::setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn
         treeMy->treeId = treeIdMy;
         treeMy->configId = oldToNewConfigIDMap[treeIn.second.configId];
         treeMy->treeAttr = treeIn.second.treeAttribute;
+
+        treeMy->isGroundTree = treeIn.second.isGroundTree;
+        treeMy->isValid = treeIn.second.isValid;
+        treeMy->isAdaptivePara = treeIn.second.isAdaptivePara;
+        treeMy->wholeScale = treeIn.second.wholeScale;
+        treeMy->retrogradeScale = treeIn.second.retrogradeScale;
+        treeMy->upLinkScale = treeIn.second.upLinkScale;
+        treeMy->isHasStick = treeIn.second.isHasStick;
+        treeMy->isMergeFrom = treeIn.second.isMergeFrom;
+        treeMy->isMergeTo = treeIn.second.isMergeTo;
+        treeMy->mergeToTreeId = oldToNewTreeIDMap[treeIn.second.mergeToTreeId];
+        treeMy->isSmallPillar = treeIn.second.isSmallPillar;
+        treeMy->isReinForceSingleTree = treeIn.second.isReinForceSingleTree;
+        treeMy->lowestCrossBarH = treeIn.second.lowestCrossBarH;
+        treeMy->heighestCrossBarH = treeIn.second.heighestCrossBarH;
+        for(auto& connectTreeIdOld:treeIn.second.connectTreeSet)
+        {
+            treeMy->connectTreeSet.insert(oldToNewTreeIDMap[connectTreeIdOld]);
+        }
+        treeMy->supportTip = supportTipMapTemp[oldToNewTreeIDMap[treeIn.second.supportTipId]];
+
         for(auto& nodeEle: treeIn.second.nodeMap)
         {
             NodeMy* nodeMy = new NodeMy();
@@ -3877,6 +4090,12 @@ bool  TreeSupportLib::setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn
                 treeMy->jointPointVec.push_back(nodeParent);
             }
         }
+        NodeMy* curNode = treeMy->stickNode;
+        while(curNode->childNodeList.size()>0)
+        {
+            curNode = curNode->childNodeList[0];
+        }
+        treeMy->leafNodeVec.push_back(curNode);
     }
 
 
@@ -3889,7 +4108,7 @@ bool  TreeSupportLib::setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn
     for(auto& treeEle:m_idToTreeMap)
     {
         DrawTreePara para;
-        drawHelper.calDrawtreePara(treeEle.second,false,1.f,false,para);
+        drawHelper.calDrawtreePara(treeEle.second,treeEle.second->configId,false,1.f,false,para);
 
             drawHelper.drawTree(treeEle.second,para,supportTreeTri);
             drawHelper.drawTreeLine(treeEle.second, treeLinePoint);

@@ -69,8 +69,11 @@ public:
      TreeSupportConfigMy getTreeSupportConfig();
 
      //自动支撑;
-    bool  setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config); //config id list
-     bool  getTreeGroups(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config)const ;
+     bool recoverScene(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config,EntityList& entityList);
+     bool  setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config); //config id list
+     bool  setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config,std::map<int,SupportTip>& supportTipMapTemp);
+
+     bool  getTreeGroups(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config) ;
      bool  executeAutoSupport(AnycubicSupport::EntityList& supportTriOut); //id - GeomTriangles 映射表，适应手动支撑;
      bool executeAutoAddSupport(EntityList& entityList);
 
@@ -78,14 +81,23 @@ public:
      bool  updateConfig(const TreeSupportConfigG &config);
 
      //手动支撑;
+     bool addCrossBarByHandle(bool isPreview,int startTreeId,int endTreeId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList);
+     bool moveCrossBarByHandle(int crossBarId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList);
+     bool deleteCrossBarByHandle(std::vector<int> crossBarId);
+
      //point要求是在算法库内部的坐标系下，目前设定为点击朝上方的面片不会生成支撑，方向只要朝下的面片都会生成支撑，没做是否点击在悬垂面上的判断
       bool addTreeByHandle(bool isPreview,QVector3D point, int faceIndex, GeomTrianglesType meshType, OneTreeCreateHandleEntity& supportTreeTriOut) ; //id - GeomTriangles 映射表;  因为同一个操作对象中有主体，内壳，刻字标签，三份数据在TreeSupportLib需要靠 meshType区分
+
      //newPos 水平方向的位置，水平方向上移动
       bool moveTreeConeNodeByHandle(GeomTrianglesType meshType,int treeId,int coneNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut) ;
-     //只能上下方向移动
+     //只能上下方向移动,可以移动 trunck的up，dowm关节，stick与link的连接关节
       bool moveTreeSphereNodeByHandle(int treeId,int SphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut);
+      bool moveSupportTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut);
+
      //合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树
       bool delTreeByHandle(int coneNodeId,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec);
+      bool delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec);
+
       bool deleteOneTree(TreeMy* tree);
       bool deleteOnePreviewTempTree(TreeMy* tree);
 

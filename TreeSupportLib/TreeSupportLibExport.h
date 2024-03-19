@@ -4,6 +4,7 @@
 #include <vector>
 //#include <function>
 #include <QVector3D>
+#include <set>
 #include <array>
 #include <memory>
 
@@ -98,12 +99,11 @@ typedef struct _TreeSupportConfigNew
      float supportDownLinkDownWidth = 0.4f; //OP  下方link的底部宽度
      float downLinkToFaceMinAngle = 60; //OP   底部连接downlink与面片的夹角至少为 downLinkToFaceMinAngle度
      float _downLinkMaxDegrees = 45.f; //OP  底部link 相对垂线方向的最大倾斜角度
-     int _maxBranchNum = 20;  //OP 合并支撑时主干最多的分支数量
+     int _maxBranchNum = 20;  //OP 合并支撑时主干最多的分支数量,参数作废，删除
      float _smallPillarHeight = 3.f;// 3.f; //支撑高度小于 _smallPillarHeight的局部最低性质的支撑会退化成小柱子
      float _smallPillarWidth = 0.4f; //小柱子的宽度
      float _supportLowestFacesMinArea = 1.0f; //0.f; //一个局部最低面区域的最小面积,这个面积以下的区域可能会在其中确定局部最低点，如果没有最低点，也不是最低面，那么不会被添加支撑
      float _upEmbDistanceScaleInDepth = 0.4; // 薄片位置上方衔接处插入薄片深度 占 薄片厚度的比例
-
      float lowestFaceBorderOffset = 0.1f;// 1.5f;  //边缘偏置 0.5
      bool reinforceLowestLine = true; //最低线的加强
      float _treeShrinkScale = 0.5; //link或者trunck 穿模时会尝试按照该比例缩小一次。
@@ -114,7 +114,6 @@ typedef struct _TreeSupportConfigNew
      bool _isOnlyNeedGroundTree = false; //是否只生成落在平台上的支撑，这方便用户手动添加支撑
      float lowestFaceExpandOffset = 0.1f;// 1.5f;  //局部最低面的支撑线扩张过滤偏置 0.5
      float supportFaceExpandOffset = 2.0f;// 1.5f;  //悬垂面的支撑线扩张过滤偏置 0.5
-
      float minSupportUpLinkUpWidth = 0.2f; //上方和下方link 的衔接模型位置处的最小宽度
 
 
@@ -164,7 +163,7 @@ struct  TreeSupportConfig
         AVOIDLOCATE
     };
 
-    struct BreakPoint
+    struct BreakPoint //作废不再使用
     {
         bool  enabled = false; //是否启用断点
         float height = 0.1f; //断点高度
@@ -181,7 +180,7 @@ struct  TreeSupportConfig
         float ballDiameter = 0.15f;//球形直径
         float length = 2.0f;
         ConnectTipType tipType = VERTICAL; // PERPENDICULAR; //顶点类型
-        BreakPoint breakPoint;
+        BreakPoint breakPoint; //作废不使用
     } ;
 
     struct ConnectBottom
@@ -191,12 +190,12 @@ struct  TreeSupportConfig
         bool  ballContact = false;
         float ballDiameter = 0.15f;
         float length = 6.0f; //2.f 时，出现下部link 探测的碰撞检测范围小于杆子早期的碰撞检测，导致穿模。
-        BreakPoint breakPoint;
+        BreakPoint breakPoint;  //作废不使用
     } ;
 
     struct ConnectPlatform
     {
-        bool  enabled = true; //没用上 ？？？？
+        bool  enabled = true;
         float	height = 0.5; //1.0;
         float	radius = 2.f;//1.0; //半径
         float	slotAngle = 45; //90 倾斜角
@@ -211,7 +210,7 @@ struct  TreeSupportConfig
 
     struct Brunch
     {
-        int maxBrunchNum = 1; //最大分支数量，没用到？？？？
+        int maxBrunchNum = 20; //最大分支数
         float topWidth = 1.2;//分支顶部宽度
         float botWidth = 1.2;//分支底部宽度
     } ;
@@ -220,8 +219,8 @@ struct  TreeSupportConfig
     {
         float topWidth = 1.2;//主杆顶部宽度
         float botWidth = 1.2;//主杆底部宽度
-        float maxHeight = 5;//主杆最大高度
-        int heightType = 0; //主杆高度类型，有自动高度，最大高度，最大分支角度， 没用上？？？？
+        float maxHeight = 5;//主杆最大高度 作废参数不再用
+        int heightType = 0; //主杆高度类型，有自动高度，最大高度，最大分支角度， 没用上？？？？作废参数不再用
         float maxBranchAngle = 45; //最大分支角度
     } ;
 
@@ -235,8 +234,8 @@ struct  TreeSupportConfig
     struct CrossConnection
     {
         bool  enabled = true; //是否启用交叉连接
-        CrossType crossType = MST_METHOD; //交叉类型
-        CrossConnectType connectType = CROSS_CONNECT;//交叉类型
+        CrossType crossType = MST_METHOD; //交叉类型 该参数作废不再使用
+        CrossConnectType connectType = CROSS_CONNECT;//交叉类型 该参数作废不再使用
         float startHeight = 3.0f; //起始高度
         float width = 0.6f; //连接杆宽度
         float angle = 45.0f; //连接杆角度
@@ -247,9 +246,10 @@ struct  TreeSupportConfig
     {
         bool filterShort = false; //是否过滤短小支撑
         float shortSupportLength = 3.0;//短小支撑移除的长度阈值
-        bool scaleSupportOnMesh = true; //是否改变支撑宽度，用于支撑太短的退化
-        float scaleSupportOnMeshMaxLength = 3.0; //支撑小于这个值就会退化，改变宽度
-        float scale = 0.3; //宽度变成原先的比例
+        bool scaleSupportOnMesh = true; //是否改变支撑宽度，用于支撑太短的退化 该参数作废没有使用
+        float scaleSupportOnMeshMaxLength = 3.0; //支撑小于这个值就会退化，改变宽度  该参数作废没有使用
+
+        float scale = 0.3; //宽度变成原先的比例  该参数作废没有使用
     } ;
 
     struct StructureBar
@@ -269,7 +269,7 @@ struct  TreeSupportConfig
         float borderOffset = 0.1f;// 1.5f;  //悬垂面的边缘偏置 0.5
         float noSupportOffset = 0.5;// 0.001f;//0.5f; //2.0f; //无支撑偏置
 
-        bool  reinforceLowestPts = true; //加强最低点区域  没用上？？？？？？
+        bool  reinforceLowestPts = true; //是否加强最低点区域
         float lowestAnchorDistance = 1.2f;//1.5f //最低点区域锚点间距
         float reinforceHeight = 1.5f;//2.0f;  //加强高度
 
@@ -295,7 +295,7 @@ struct  TreeSupportConfig
         float holeRadius = 1.0f;
         float holeInterval = 3.0f;//洞的间距
         int holeEdgeNum = 6; //洞的多边形边数
-        float projectHeight = 1; //投影高度，投影类型底座中，从模型的投影高度位置夹取以下部分进行投影
+        float projectHeight = 1; //投影高度，投影类型底座中，从模型的投影高度位置夹取以下部分进行投影 这个参数据说作废了
     } supportParaBase;
 };
 
@@ -409,10 +409,30 @@ enum TreeAttribute
 typedef struct Tree_
 {
     int                         id;
-    std::map<int,TNode>         nodeMap;
+    std::map<int,TNode>         nodeMap;// nodeid 映射 node
     std::vector<TNodeConnect>   connects;
     TreeAttribute               treeAttribute;
     int                         configId;  //默认一个树上的所有绘制来自同一个config版本
+
+    bool isGroundTree; //是否是落地支撑
+    bool isValid; //是否还有用，没用了的内存管理中会被删除
+    bool isAdaptivePara;
+    float wholeScale;  //每个部位在做tree生成过程中自适应产生的各个比例值累乘得到的结果
+    float retrogradeScale; // 在 wholeScale 基础上因为支撑退化原因发生的第二次自适应的比例值
+    float upLinkScale; //uplink在做生成时产生的收缩比例，这个比例值会用于tree的合并后的绘制中。
+    bool isHasStick;
+    bool isMergeFrom;
+    bool isMergeTo;
+    int mergeToTreeId;
+    bool isSmallPillar; //当前这个机制暂时还没纳入， 退化成小柱子,存在缝隙中的局部最低点，如果这个点生成的支撑太细小则不具备好的支撑能力，按照以往的逻辑进行等比例退化不合适，修改成退化为小柱子。
+    bool isReinForceSingleTree;
+    float lowestCrossBarH; // 该树中crossbar的最低位置的高度值
+    float heighestCrossBarH; //该树中crossbar的最高位置的高度值
+
+    int supportTipId;
+    std::set<int> connectTreeSet; //与哪些树相连接，crossbar连接的树是中央支撑树，这些树都是落地的,connectTreeSet 不会记录和当前树的reinforceTree的 链接关系，以免牵扯不必要的逻辑。
+
+
 }Tree;
 
 typedef struct CrossBar
@@ -425,13 +445,39 @@ typedef struct CrossBar
     int        configId;
 } CrossBar;
 
+//支撑点相关
+enum SupportTipAttr
+{
+    INIT_SUPPORT_TIP_ARR = 0,
+    SUPPORT_FACE_POINT = 1,
+    LOWEST_FACE_POINT = 2,
+    LOWEST_LINE_POINT = 3,
+    LOWEST_LINE_AROUND_POINT = 4,
+    LOWEST_VERT_POINT = 5,
+    LOWEST_VERT_AROUND_POINT = 6,
+    LOWEST_FACE_POINT_Impendency = 7,
+    LOWEST_FACE_POINT_NoImpendency = 8,
+    REINFORCE_SINGLE_TREE_SUPPORTTIP = 9
 
+};
+typedef struct SupportTipImp
+{
+public:
+    QVector3D point;
+    QVector3D normnal;
+    std::vector<QVector3D> face3VertV; //需要兼顾最低点，线，面上的支撑点，比如最低点就不是用面片去判断与支撑区域的连接关系，这个需要进一步考虑???
+    SupportTipAttr attr;
+    SupportTipAttr attrChild; //子属性
+    int tipId;
+
+} SupportTipImp;
 //每个crossbar 和 tree都有自己的configID
 typedef struct TreeGroup_
 {
     //std::vector<AnchorPoint>      anchorPoints; //不传，就遍历 treeMap.nodeMap->LEAF_NODE;
     std::map<int,Tree>            treeMap;
     std::map<int,CrossBar>        crossBarMap;
+    std::map<int,SupportTipImp>   supportTipMap; //id to supportTip
 } TreeGroup;
 
 
@@ -514,14 +560,11 @@ typedef  std::vector<TreeEntity>          TreeEntityList;
 //目前规定 crosbar不允许调节，只有手动支撑中发生支撑调整时，自动增加或者删除操作
 struct CrossBarEntity{
     int        id;
-    /*
-    int        startTreeId;
-    int        endTreeId;
+
     QVector3D  startPoint;
     QVector3D  endPoint;
     int        configId;
-    bool       isValid;
-*/
+    //bool       isValid;
     int        startTreeId;
     int        endTreeId;
     GeomTriangles     triGeo;
@@ -563,8 +606,11 @@ public:
     static std::shared_ptr<TreeSupportLibExport> Instance(); //一个支撑对象智能指针结束生命期时，会自动回收该支撑对象内部申请的堆资源
     virtual ~TreeSupportLibExport() = 0;
     //自动支撑;
+    //场景恢复  模型的旋转矩阵如何做到算法库和客户端同步？？
+    virtual bool recoverScene(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config,EntityList& entityList)=0;
+
     virtual bool  setTreeGroups(const TreeGroup& treeDataIn,const SupportConfigGroup& config) = 0; //config id list
-    virtual bool  getTreeGroups(TreeGroup& treeDataOut,SupportConfigGroup& config)const = 0;
+    virtual bool  getTreeGroups(TreeGroup& treeDataOut,SupportConfigGroup& config) = 0;
     virtual bool  executeAutoSupport(EntityList& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
     virtual bool executeAutoAddSupport(EntityList& entityList) = 0;
     virtual bool  setModel(const SupportModelType &model) = 0;
@@ -576,13 +622,24 @@ public:
     virtual bool addTreeByHandle(bool isPreview,QVector3D point, int faceIndex, GeomTrianglesType meshType, OneTreeCreateHandleEntity& supportTreeTriOut) = 0; //id - GeomTriangles 映射表;  因为同一个操作对象中有主体，内壳，刻字标签，三份数据在TreeSupportLib需要靠 meshType区分
     //newPos 水平方向的位置，水平方向上移动,用cone的下端位置的nodeid当作cone的标识
     virtual bool moveTreeConeNodeByHandle(GeomTrianglesType meshType,int treeId,int coneDownPosNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut) = 0;
-    //只能上下方向移动
+    //只能上下方向移动,可以移动 trunck的up，dowm关节，stick与link的连接关节
     virtual bool moveTreeSphereNodeByHandle(int treeId,int SphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut) = 0;
     //合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树，  ,用cone的下端位置的nodeid当作cone的标识
+    virtual bool moveSupportTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)=0;
+
     virtual bool delTreeByHandle(int coneDownPosNodeId,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec) = 0;
+    virtual bool delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec)=0;
 
     //从支撑场景切换到其他场景时，需要清理支撑场景，调用这个接口,这个接口会清理configID对应的计数器，支撑中的各个控件的ID计数器，如果不清空这些数据会一直保留在整个程序运行生命期，原理上不调用这个接口也可以
     static bool clearSupportScene();
+
+    virtual bool moveCrossBarByHandle(int crossBarId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList)=0;
+    virtual bool addCrossBarByHandle(bool isPreview,int startTreeId,int endTreeId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList)=0;
+    virtual bool deleteCrossBarByHandle(std::vector<int> crossBarId)=0;
+
+
+
+
 
     //testInerface
     virtual bool getSupportPoint(std::vector<std::pair<QVector3D,int>>& lowestVertSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestLineSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestVertAroundSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestLineAroundSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestFaceImpendencySupportPointV,std::vector<std::pair<QVector3D,int>>& lowestFaceNoImpendencySupportPointV,std::vector<std::pair<QVector3D,int>>& supportAreaSupportPointV)=0;

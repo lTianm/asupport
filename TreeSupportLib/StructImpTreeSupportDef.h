@@ -49,21 +49,7 @@ namespace TreeSupportDef{
 
 
 
-//支撑点相关
-enum SupportTipAttr
-{
-    INIT_SUPPORT_TIP_ARR = 0,
-    SUPPORT_FACE_POINT = 1,
-    LOWEST_FACE_POINT = 2,
-    LOWEST_LINE_POINT = 3,
-    LOWEST_LINE_AROUND_POINT = 4,
-    LOWEST_VERT_POINT = 5,
-    LOWEST_VERT_AROUND_POINT = 6,
-    LOWEST_FACE_POINT_Impendency = 7,
-    LOWEST_FACE_POINT_NoImpendency = 8,
-    REINFORCE_SINGLE_TREE_SUPPORTTIP = 9
 
-};
 enum TextureIndex{
     SUPPORT_FACE_INDEX = 1,    //悬垂面
     MAX_DEGREE_DOWN_INDEX = 2, //朝下，但是倾斜很大，不符合悬垂面角度范围的面片
@@ -81,9 +67,17 @@ enum TextureIndex{
     public:
         OpenMesh::Vec3d point;
         OpenMesh::Vec3d normnal;
+        int faceId; //为了解决场景恢复时支撑点与支撑区域的关联关系，定义的变量，后面需要再多考虑下？？？方法不是那么好
         SupportTipAttr attr;
         SupportTipAttr attrChild; //子属性
         int tipId;
+        SupportTip(OpenMesh::Vec3d pointT,OpenMesh::Vec3d normnalT,int faceIdT,SupportTipAttr attrT)
+        {
+            point = pointT;
+            normnal = normnalT;
+            faceId = faceIdT;
+            attr = attrT;
+        }
         SupportTip(OpenMesh::Vec3d pointT,OpenMesh::Vec3d normnalT,SupportTipAttr attrT)
         {
             point = pointT;
@@ -168,8 +162,8 @@ enum TextureIndex{
 
         std::vector<NodeMy*> jointPointVec;  //主干的关节点，垂直方向从 下到上 顺序存放, 主干最上方的关节点是 stickNode
         std::vector<NodeMy*> bottomPointVec; //底部接触点，可以是落地点，也可以是落在模型表面的点，甚至落地点可以支持多个
-        bool isGroundTree; //是否是落地支撑
         TreeAttribute treeAttr; //短小需要退化的支撑,等等各种树的属性
+        bool isGroundTree; //是否是落地支撑
         bool isValid; //是否还有用，没用了的内存管理中会被删除
         int treeId;
         int configId;// 暂时定义一颗树中的节点全部采用相同配置，后期手动支撑发生配置变更，手动生成的支撑会吸附在原有的树中，那么这种情况的配置该如何应对？？？？

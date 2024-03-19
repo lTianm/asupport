@@ -10,7 +10,7 @@ void TreeSupportDrawHelper::initTreeSupportDrawHelper(TreeSupportSearchTip* tipS
 }
 
 //合并支撑会带来参数计算的紊乱，需要想清楚这块的逻辑
-bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,float scaleIn,bool isSaveRetrogradeScale,DrawTreePara& para)
+bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAdaptivePara,float scaleIn,bool isSaveRetrogradeScale,DrawTreePara& para)
 {
      auto getThicknessValue = [&](SupportTip& supportTip)->float{
         auto itr = tipSearchHelpler->m_tipThicknessMap.find(supportTip.tipId);
@@ -30,7 +30,8 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,bool isAdaptivePara,flo
         scale = tree->wholeScale*tree->retrogradeScale;
         //scale = tree->upLinkScale;
     }
-    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    //const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    const TreeSupportConfigG& curConfig  = TreeSupportConfigHelper::getChildConfig(configId);
     para.port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
     para.supportStickUpCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth /2 *scale;
     para.supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth /2 *scale;
@@ -540,6 +541,9 @@ bool TreeSupportDrawHelper::drawConnectBranch(std::map<int,CrossBarMy*>& idToCro
         crossBarEntity.id = crossBar->id;
         crossBarEntity.startTreeId = crossBar->startTreeId;
         crossBarEntity.endTreeId = crossBar->endTreeId;
+        crossBarEntity.startPoint = crossBar->startPoint;
+        crossBarEntity.endPoint = crossBar->endPoint;
+        crossBarEntity.configId = crossBar->configId;
         const TreeSupportConfigG& configTemp = TreeSupportConfigHelper::getChildConfig(crossBar->configId);
         float crossBarR  = configTemp.configOld.supportParaBar.structure.cross.width/2;
         int port = configTemp.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
@@ -1595,7 +1599,7 @@ bool TreeSupportDrawHelper::drawAllTree(std::map<int,TreeMy*>& idToTreeMap,TreeE
         float upLinkScale = 1.f;
         DrawTreePara para;
 
-        calDrawtreePara(tree,tree->isAdaptivePara,tree->wholeScale,true,para);
+        calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,true,para);
         drawTree(tree,para,supportTreeTri);
         treeEntityList.push_back(std::move(supportTreeTri));
     }

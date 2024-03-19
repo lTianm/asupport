@@ -2842,6 +2842,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
         SupportTip supportTipTemp;
         supportTipTemp.point = mesh.point(vertTemp);
         supportTipTemp.normnal = MeshCommonArg::calVertNormal(mesh,vertTemp);
+        supportTipTemp.faceId = mesh.vf_begin(vertTemp)->idx();
         SupportTipWithRelation tipRelaTemp;
         tipRelaTemp.point = mesh.point(vertTemp);
         tipRelaTemp.atrr = LOWEST_VERT_POINT;
@@ -2852,8 +2853,6 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
         {
             supportTipTemp.attr = LOWEST_VERT_POINT;
             supportTipTemp.tipId = TreeSupportConfigHelper::getTipID();
-            if(supportTipTemp.tipId==483 || supportTipTemp.tipId==486)
-                supportTipTemp.tipId = supportTipTemp.tipId;
             supportTipV.push_back(supportTipTemp);
             supportTipDescV.emplace_back(tipRelaTemp,supportTipTemp);
             if(!isNewTipsAddSampling)
@@ -3335,7 +3334,7 @@ bool TreeSupportSearchTip::samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle
     {
         pTemp = mesh.point(vertTemp);
         //tipv.push_back({pTemp,normalTemp});
-        tipv.emplace_back(pTemp,normalTemp,INIT_SUPPORT_TIP_ARR);
+        tipv.emplace_back(pTemp,normalTemp,face.idx(),INIT_SUPPORT_TIP_ARR);
         faceSamplingPointV.push_back(tipv[tipv.size()-1]);
     }
     double edgeLen = Math3DHelper::distance(tipv[0].point,tipv[1].point);
@@ -3349,7 +3348,7 @@ bool TreeSupportSearchTip::samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle
         {
             seg2P = (seg1P-tipv[2].point)*(float(j+1)/(seg2+1)) + tipv[2].point;
             //faceSamplingPointV.push_back({seg2P,normalTemp});
-            faceSamplingPointV.emplace_back(seg2P,normalTemp,INIT_SUPPORT_TIP_ARR);
+            faceSamplingPointV.emplace_back(seg2P,normalTemp,face.idx(),INIT_SUPPORT_TIP_ARR);
 
         }
     }

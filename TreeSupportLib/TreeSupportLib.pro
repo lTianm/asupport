@@ -63,6 +63,7 @@ SOURCES += \
     TreeSupportCollisionHelper.cpp \
     TreeSupportConfigHelper.cpp \
     TreeSupportDrawHelper.cpp \
+    TreeSupportHandlerHelper.cpp \
     TreeSupportLibExport.cpp \
     TreeSupportLib.cpp \
     TreeSupportOneTreeHelper.cpp \
@@ -118,6 +119,7 @@ HEADERS += \
     TreeSupportCollisionHelper.h \
     TreeSupportConfigHelper.h \
     TreeSupportDrawHelper.h \
+    TreeSupportHandlerHelper.h \
     TreeSupportLibExport.h \
     TreeSupportLib.h \
     TreeSupportOneTreeHelper.h \

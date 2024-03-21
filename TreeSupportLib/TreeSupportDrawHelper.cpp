@@ -544,6 +544,7 @@ bool TreeSupportDrawHelper::drawConnectBranch(std::map<int,CrossBarMy*>& idToCro
         crossBarEntity.startPoint = crossBar->startPoint;
         crossBarEntity.endPoint = crossBar->endPoint;
         crossBarEntity.configId = crossBar->configId;
+        //crossBarEntity.isValid = crossBar->isValid;
         const TreeSupportConfigG& configTemp = TreeSupportConfigHelper::getChildConfig(crossBar->configId);
         float crossBarR  = configTemp.configOld.supportParaBar.structure.cross.width/2;
         int port = configTemp.configOld.supportParaBar.structure.bar.polygonEdgeNumber;

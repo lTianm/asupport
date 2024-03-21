@@ -16,6 +16,7 @@
 #include "TreeSupportDrawHelper.h"
 #include "TreeSupportOneTreeHelper.h"
 #include "Mesh/ProcessManager.h"
+#include "TreeSupportHandlerHelper.h"
 
 
 using namespace  TreeSupportDef;
@@ -87,7 +88,6 @@ public:
 
      //point要求是在算法库内部的坐标系下，目前设定为点击朝上方的面片不会生成支撑，方向只要朝下的面片都会生成支撑，没做是否点击在悬垂面上的判断
       bool addTreeByHandle(bool isPreview,QVector3D point, int faceIndex, GeomTrianglesType meshType, OneTreeCreateHandleEntity& supportTreeTriOut) ; //id - GeomTriangles 映射表;  因为同一个操作对象中有主体，内壳，刻字标签，三份数据在TreeSupportLib需要靠 meshType区分
-
      //newPos 水平方向的位置，水平方向上移动
       bool moveTreeConeNodeByHandle(GeomTrianglesType meshType,int treeId,int coneNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut) ;
      //只能上下方向移动,可以移动 trunck的up，dowm关节，stick与link的连接关节
@@ -107,7 +107,6 @@ public:
 
       bool getTreeRelative(int coneNodeId,std::vector<int>& treeVec,std::vector<int>& crossbarVec);
       bool getTreeRelative(std::vector<int> coneNodeIdVec,std::vector<int>& treeVec,std::vector<int>& crossbarVec);
-
       bool getRelativeCross(int treeId, std::vector<int>& crossbarVec);
 
       void clearTreeSupport();
@@ -127,16 +126,15 @@ private:
     bool mergeTreeFast2(std::vector<TreeMy*>& treeVec);
 
     bool connectTree(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap);
-    bool oneTreeConnectByHandle(TreeMy* oneTree,std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>>& crossBarDataVecTemp);
     bool reinforceSingleTree(MyMesh& mesh,std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap,std::vector<TreeMy*>& reinforceTreeV);
 
-    bool oneTreeMergeByHandle(TreeMy* oneTree, bool isPreview);
 
     bool isShortFilter(TreeMy* tree);
 private:
     TreeSupportCollisionHelper collisionCheckHelpler;
     TreeSupportOneTreeHelper oneTreeHelper;
     TreeSupportDrawHelper drawHelper;
+    TreeSupportHandlerHelper handlerSupportHelper;
     ////////////////生成树 start
    //QList<Node*> m_nodelis;  //存放节点链表
    //QList<Tree*> m_trunckList; //  存放树干列表

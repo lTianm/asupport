@@ -129,6 +129,8 @@ private:
     bool oneTreeConnectByHandle(TreeMy* oneTree,std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>>& crossBarDataVecTemp);
     bool reinforceSingleTree(MyMesh& mesh,std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap,std::vector<TreeMy*>& reinforceTreeV);
 
+    bool oneTreeMergeByHandle(TreeMy* oneTree, bool isPreview);
+
     bool isShortFilter(TreeMy* tree);
 private:
     TreeSupportCollisionHelper collisionCheckHelpler;
@@ -155,6 +157,9 @@ private:
    std::vector<LowestFaceAreaDescribe> m_supportLowestFaceDesV;
 
    std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescV;
+   std::map<int,SupportTip> m_idToSupportTipMap;
+   std::vector<std::pair<SupportTipWithRelation,int>> m_supportTipDesc2V; //int 是 supportTipId
+
    VertLineFaceRelation m_spaceRelation;
 
    std::vector<TreeMy*> m_treeConnectVec;

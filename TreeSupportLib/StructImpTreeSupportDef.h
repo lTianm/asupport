@@ -168,6 +168,7 @@ enum TextureIndex{
         int treeId;
         int configId;// 暂时定义一颗树中的节点全部采用相同配置，后期手动支撑发生配置变更，手动生成的支撑会吸附在原有的树中，那么这种情况的配置该如何应对？？？？
         SupportTip supportTip;
+        int supportId;
         bool isAdaptivePara;
         float wholeScale;  //每个部位在做tree生成过程中自适应产生的各个比例值累乘得到的结果
         float retrogradeScale; // 在 wholeScale 基础上因为支撑退化原因发生的第二次自适应的比例值

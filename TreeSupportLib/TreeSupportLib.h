@@ -106,6 +106,7 @@ public:
       bool setProcessCallBack(ProgressCallback callbackFun);
 
       bool getTreeRelative(int coneNodeId,std::vector<int>& treeVec,std::vector<int>& crossbarVec);
+      bool getTreeRelative(std::vector<int> coneNodeIdVec,std::vector<int>& treeVec,std::vector<int>& crossbarVec);
 
       bool getRelativeCross(int treeId, std::vector<int>& crossbarVec);
 

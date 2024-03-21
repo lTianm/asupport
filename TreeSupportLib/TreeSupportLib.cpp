@@ -4488,6 +4488,30 @@ bool TreeSupportLib::getTreeRelative(int coneNodeId,std::vector<int>& treeVec,st
     return true;
 }
 
+bool TreeSupportLib::getTreeRelative(std::vector<int> coneNodeIdVec,std::vector<int>& treeVec,std::vector<int>& crossbarVec){
+    for(auto& coneNodeId:coneNodeIdVec)
+    {
+        std::vector<int> deleteTreeVecTemp;
+        std::vector<int> deleteCrossbarVecTemp;
+        getTreeRelative(coneNodeId,deleteTreeVecTemp,deleteCrossbarVecTemp);
+        for(auto& treeIdTemp:deleteTreeVecTemp)
+        {
+            if(std::find(treeVec.begin(),treeVec.end(),treeIdTemp) == treeVec.end())
+            {
+                treeVec.push_back(treeIdTemp);
+            }
+        }
+        for(auto& crossbarIdTemp:deleteCrossbarVecTemp)
+        {
+            if(std::find(crossbarVec.begin(),crossbarVec.end(),crossbarIdTemp) == crossbarVec.end())
+            {
+                crossbarVec.push_back(crossbarIdTemp);
+            }
+        }
+    }
+    return true;
+}
+
 bool TreeSupportLib::getRelativeCross(int treeId, std::vector<int>& crossbarVec){
     TreeMy* tree = m_idToTreeMap[treeId];
     if(tree == NULL)

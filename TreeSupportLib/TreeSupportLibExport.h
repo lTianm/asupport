@@ -610,10 +610,10 @@ public:
     virtual ~TreeSupportLibExport() = 0;
     //自动支撑;
     //场景恢复  模型的旋转矩阵如何做到算法库和客户端同步？？
+    //做场景恢复时，需要先调用 setModel，传入模型数据，之后再调用场景恢复接口，需要注意场景中的支撑面片数据和传入的模型旋转矩阵或者镜像矩阵需要保持一致。
     virtual bool setSupportScene(const AnycubicSupport::TreeGroup& treeDataIn)=0;
-
-    virtual bool  setTreeGroups(const TreeGroup& treeDataIn,const SupportConfigGroup& config) = 0; //config id list
     virtual bool  getSupportScene(AnycubicSupport::TreeGroup& treeDataOut,EntityList& supportTriOut) = 0;
+
     virtual bool  executeAutoSupport(EntityList& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
     virtual bool executeAutoAddSupport(EntityList& entityList) = 0;
     virtual bool  setModel(const SupportModelType &model) = 0;

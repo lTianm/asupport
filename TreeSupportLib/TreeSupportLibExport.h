@@ -412,8 +412,10 @@ typedef struct Tree_
     std::map<int,TNode>         nodeMap;// nodeid 映射 node
     std::vector<TNodeConnect>   connects;
     TreeAttribute               treeAttribute;
+    //这个参数需要考虑作废
     int                         configId;  //默认一个树上的所有绘制来自同一个config版本
 
+    //树的特征会有很多，有些可以代码中计算得到的则不导出到场景文件，目前先尽量多的特征参数导出，后面可以简化参数。
     bool isGroundTree; //是否是落地支撑
     bool isValid; //是否还有用，没用了的内存管理中会被删除
     bool isAdaptivePara;
@@ -465,7 +467,8 @@ typedef struct SupportTipImp
 public:
     QVector3D point;
     QVector3D normnal;
-    std::vector<QVector3D> face3VertV; //需要兼顾最低点，线，面上的支撑点，比如最低点就不是用面片去判断与支撑区域的连接关系，这个需要进一步考虑???
+    //std::vector<QVector3D> face3VertV; //需要兼顾最低点，线，面上的支撑点，比如最低点就不是用面片去判断与支撑区域的连接关系，这个需要进一步考虑???
+    int faceIndex; //faceIndex 是客户端传入的模型数据中的面片的id，如果支撑点是最低点最低线，则落在面片顶点或者边上，需要计算确定支撑点与支撑区域的链接关系。
     SupportTipAttr attr;
     SupportTipAttr attrChild; //子属性
     int tipId;
@@ -607,10 +610,10 @@ public:
     virtual ~TreeSupportLibExport() = 0;
     //自动支撑;
     //场景恢复  模型的旋转矩阵如何做到算法库和客户端同步？？
-    virtual bool recoverScene(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config,EntityList& entityList)=0;
+    virtual bool setSupportScene(const AnycubicSupport::TreeGroup& treeDataIn)=0;
 
     virtual bool  setTreeGroups(const TreeGroup& treeDataIn,const SupportConfigGroup& config) = 0; //config id list
-    virtual bool  getTreeGroups(TreeGroup& treeDataOut,SupportConfigGroup& config) = 0;
+    virtual bool  getSupportScene(AnycubicSupport::TreeGroup& treeDataOut,EntityList& supportTriOut) = 0;
     virtual bool  executeAutoSupport(EntityList& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
     virtual bool executeAutoAddSupport(EntityList& entityList) = 0;
     virtual bool  setModel(const SupportModelType &model) = 0;

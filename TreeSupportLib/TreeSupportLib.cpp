@@ -3028,7 +3028,15 @@ bool TreeSupportLib::delTreeByHandle(int coneNodeId,std::vector<int>& deleteTree
 
 
 
-bool  TreeSupportLib::getTreeGroups(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config)
+bool  TreeSupportLib::getSupportScene(AnycubicSupport::TreeGroup& treeDataOut,EntityList& supportTriOut)
+{
+    return true;
+}
+bool TreeSupportLib::setSupportScene(const AnycubicSupport::TreeGroup& treeDataIn)
+{
+    return true;
+}
+bool  TreeSupportLib::getTreeGroupsOld(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config)
 {
     MyMesh& mesh = m_meshMap[MAIN_MESH];
     std::map<int,SupportTipImp>   supportTipMapTemp; //id to supportTip

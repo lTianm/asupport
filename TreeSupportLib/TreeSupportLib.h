@@ -74,7 +74,10 @@ public:
      bool  setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config); //config id list
      bool  setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config,std::map<int,SupportTip>& supportTipMapTemp);
 
-     bool  getTreeGroups(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config) ;
+     bool  getTreeGroupsOld(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config) ;
+     bool  getSupportScene(AnycubicSupport::TreeGroup& treeDataOut,EntityList& supportTriOut) ;
+     bool  setSupportScene(const AnycubicSupport::TreeGroup& treeDataIn);
+
      bool  executeAutoSupport(AnycubicSupport::EntityList& supportTriOut); //id - GeomTriangles 映射表，适应手动支撑;
      bool executeAutoAddSupport(EntityList& entityList);
 

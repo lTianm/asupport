@@ -3030,10 +3030,211 @@ bool TreeSupportLib::delTreeByHandle(int coneNodeId,std::vector<int>& deleteTree
 
 bool  TreeSupportLib::getSupportScene(AnycubicSupport::TreeGroup& treeDataOut,EntityList& supportTriOut)
 {
+    AnycubicSupport::SupportConfigGroup config;
+    getTreeGroupsOld(treeDataOut,config);
+    TreeEntityList& treeEntityList = supportTriOut.treeEntityList;
+    CrossBarEntityList& crossBarEntityList = supportTriOut.crossBarEntityList;
+    GeomTriangles& baseTriGeo= supportTriOut.baseTriGeo;
+    std::vector<TreeMy*> treeVec;
+    for(auto& tree:m_idToTreeMap)
+    {
+        treeVec.push_back(tree.second);
+    }
+    for(auto& tree:treeVec)
+    {
+        TreeEntity supportTreeTri;
+        bool isAdaptivePara = false;
+        float scale = 1.f;
+        float upLinkScale = 1.f;
+        DrawTreePara para;
+        //if(tree->isReinForceSingleTree)
+        drawHelper.calDrawtreePara(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,false,para);
+
+        drawHelper.drawTree(tree,para,supportTreeTri);
+        treeEntityList.push_back(std::move(supportTreeTri));
+
+    }
+
+    //CrossBarEntityList crossBarEntityList;
+    drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList);
+
     return true;
 }
 bool TreeSupportLib::setSupportScene(const AnycubicSupport::TreeGroup& treeDataIn)
 {
+    std::map<int,SupportTip>   supportTipMapTemp; //需要导入数据到其中？？？ std::map<int,SupportTipImp>   supportTipMap; 从此种转换
+
+    clearTreeSupport();
+    std::map<int,int> oldToNewConfigIDMap;
+    std::map<int,int> oldToNewCrossBarIDMap;
+    std::map<int,int> oldToNewNodeIDMap;
+    std::map<int,int> oldToNewTreeIDMap;
+    std::map<int,int> oldToNewSupportTipIDMap;
+
+    int newId = 0;
+    for(const auto& treeIn:treeDataIn.treeMap)
+    {
+        TreeMy* treeMy = new TreeMy();
+        newId = TreeSupportConfigHelper::getNodeAndTreeID();
+        m_idToTreeMap[newId] = treeMy;
+        oldToNewTreeIDMap[treeIn.first] = newId;
+    }
+    for(const auto& supportTipIn:treeDataIn.supportTipMap) //单根过长支撑加强没做特殊考虑
+    {
+        newId = TreeSupportConfigHelper::getTipID();
+        oldToNewSupportTipIDMap[supportTipIn.second.tipId] = newId;
+        SupportTip SupportTipTemp;
+        SupportTipTemp.attr = supportTipIn.second.attr;
+        SupportTipTemp.attrChild = supportTipIn.second.attrChild;
+        //SupportTipTemp.faceId = supportTipIn.second.attr; //??根据顶点去做射线求交找出面片id
+        SupportTipTemp.tipId = newId;
+        SupportTipTemp.point = {supportTipIn.second.point[0],supportTipIn.second.point[1],supportTipIn.second.point[2]};
+        SupportTipTemp.normnal = {supportTipIn.second.normnal[0],supportTipIn.second.normnal[1],supportTipIn.second.normnal[2]};
+    }
+    for(const auto& crossIn:treeDataIn.crossBarMap) //crossbar
+    {
+        CrossBarMy* crossBarMy = new CrossBarMy();
+        newId = TreeSupportConfigHelper::getNodeAndTreeID();
+        m_idToCrossBarMap[newId] = crossBarMy;
+        oldToNewTreeIDMap[crossIn.first] = newId;
+        crossBarMy->id = newId;
+        crossBarMy->configId = TreeSupportConfigHelper::getCurConfigId();
+        crossBarMy->endPoint = crossIn.second.endPoint;
+        crossBarMy->endTreeId = oldToNewTreeIDMap[crossIn.second.endTreeId];
+        crossBarMy->startPoint = crossIn.second.startPoint;
+        crossBarMy->startTreeId = oldToNewTreeIDMap[crossIn.second.startTreeId];
+
+    }
+
+    for(const auto& treeIn:treeDataIn.treeMap)
+    {
+        int treeIdMy = oldToNewTreeIDMap[treeIn.first];
+        TreeMy* treeMy = m_idToTreeMap[treeIdMy];
+        treeMy->treeId = treeIdMy;
+        treeMy->configId = TreeSupportConfigHelper::getCurConfigId(); //使用当前用户的配置，所以一定要执行这个函数前库中已经传入了配置
+        treeMy->treeAttr = treeIn.second.treeAttribute;
+
+        treeMy->isGroundTree = treeIn.second.isGroundTree;
+        treeMy->isValid = treeIn.second.isValid;
+        treeMy->isAdaptivePara = treeIn.second.isAdaptivePara;
+        treeMy->wholeScale = treeIn.second.wholeScale;
+        treeMy->retrogradeScale = treeIn.second.retrogradeScale;
+        treeMy->upLinkScale = treeIn.second.upLinkScale;
+        treeMy->isHasStick = treeIn.second.isHasStick;
+        treeMy->isMergeFrom = treeIn.second.isMergeFrom;
+        treeMy->isMergeTo = treeIn.second.isMergeTo;
+        treeMy->mergeToTreeId = oldToNewTreeIDMap[treeIn.second.mergeToTreeId];
+        treeMy->isSmallPillar = treeIn.second.isSmallPillar;
+        treeMy->isReinForceSingleTree = treeIn.second.isReinForceSingleTree;
+        treeMy->lowestCrossBarH = treeIn.second.lowestCrossBarH;
+        treeMy->heighestCrossBarH = treeIn.second.heighestCrossBarH;
+        for(auto& connectTreeIdOld:treeIn.second.connectTreeSet)
+        {
+            treeMy->connectTreeSet.insert(oldToNewTreeIDMap[connectTreeIdOld]);
+        }
+        treeMy->supportTip = supportTipMapTemp[oldToNewTreeIDMap[treeIn.second.supportTipId]];
+
+        for(auto& nodeEle: treeIn.second.nodeMap)
+        {
+            NodeMy* nodeMy = new NodeMy();
+            newId = TreeSupportConfigHelper::getNodeAndTreeID();
+            m_idToNodeMap[newId] = nodeMy;
+            oldToNewNodeIDMap[nodeEle.first] = newId;
+            const QVector3D& nodePointIn = nodeEle.second.point;
+            nodeMy->point = {nodePointIn[0],nodePointIn[1],nodePointIn[2]};
+            nodeMy->attr = nodeEle.second.attribute;
+            nodeMy->nodeId = newId;
+            nodeMy->treeId = treeIdMy;
+            nodeMy->isValid = true;
+
+        }
+        for(auto& connEle: treeIn.second.connects)
+        {
+            int parentNodeId = oldToNewNodeIDMap[connEle.parentNodeId1];
+            int childNodeId = oldToNewNodeIDMap[connEle.childNodeId2];
+            NodeMy* nodeParent = m_idToNodeMap[parentNodeId];
+            NodeMy* nodeChild = m_idToNodeMap[childNodeId];
+            nodeChild->pre = nodeParent;
+            //以下只考虑parent，因为childnode也会在之后的循环中成为 parent
+            if(nodeParent->attr== TRUNCK_UP_NODE || nodeParent->attr== STICK_NODE || nodeParent->attr== LINK_NODE)
+            {
+               nodeParent->childNodeList.push_back(nodeChild);
+            }
+            if(nodeParent->attr== TRUNCK_UP_NODE )
+            {
+               treeMy->stickNode = nodeParent;
+            }
+            else if(nodeParent->attr == BOTTOM_TO_GROUND_NODE || nodeParent->attr == BOTTOM_TO_MODEL_NODE)
+            {
+               treeMy->bottomPointVec.push_back(nodeParent);
+            }
+            else if( nodeParent->attr == TRUNCK_DOWN_NODE  )
+            {
+               treeMy->jointPointVec.push_back(nodeParent);
+            }
+        }
+        NodeMy* curNode = treeMy->stickNode;
+        while(curNode->childNodeList.size()>0)
+        {
+            curNode = curNode->childNodeList[0];
+        }
+        treeMy->leafNodeVec.push_back(curNode);
+    }
+
+
+    ////////test
+
+    std::vector<QVector3D> treeLinePoint;
+    TreeEntity supportTreeTri;
+    TreeEntityList treeEntityList;
+    int cnt =0;
+    for(auto& treeEle:m_idToTreeMap)
+    {
+        DrawTreePara para;
+        drawHelper.calDrawtreePara(treeEle.second,treeEle.second->configId,false,1.f,false,para);
+
+        drawHelper.drawTree(treeEle.second,para,supportTreeTri);
+        drawHelper.drawTreeLine(treeEle.second, treeLinePoint);
+        treeEntityList.push_back(supportTreeTri);
+
+
+    }
+    MyMesh meshSupport;
+    QList<GeomTriangle> originModel;
+    GeomTriangle geoTri;
+    int cntCone = 0;
+    for(auto& treeTemp:treeEntityList)
+    {
+        for(auto& coneEle :treeTemp.cones)
+        {
+            QList<GeomTriangle> originConeModel;
+            MyMesh meshConeSupport;
+            cntCone ++;
+            for(auto& faceTemp: coneEle.triGeo.faces)
+            {
+               auto& vert0 = coneEle.triGeo.vertices[faceTemp[0]];
+
+               auto& vert1 = coneEle.triGeo.vertices[faceTemp[1]];
+
+               auto& vert2 =  coneEle.triGeo.vertices[faceTemp[2]];
+               geoTri.vertex[0] = {vert0[0],vert0[1],vert0[2]};
+               geoTri.vertex[1] = {vert1[0],vert1[1],vert1[2]};
+               geoTri.vertex[2] = {vert2[0],vert2[1],vert2[2]};
+               //if(cntCone !=1 && cntCone !=2 )
+               originModel.push_back(geoTri);
+
+               originConeModel.push_back(geoTri);
+            }
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\";
+            pathTemp += QString::number(cntCone);
+            pathTemp += "_SceneRecover.stl";
+            //util::saveToBinaryStl(originConeModel,pathTemp.toStdString().c_str());
+        }
+
+    }
+    util::saveToBinaryStl(originModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_SceneRecover.stl");
+    MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint_SceneRecover.obj");
+    return true;
     return true;
 }
 bool  TreeSupportLib::getTreeGroupsOld(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config)

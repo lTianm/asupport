@@ -410,7 +410,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     CrossBarEntityList& crossBarEntityList = oneTreeCreateHandleEntityOut.crossBarEntityList;
 
 
-    if(m_triIndexToFaceIDMapSPtr->find(meshType) == m_triIndexToFaceIDMapSPtr->end())
+    if((*m_triIndexToFaceIDMapSPtr).find(meshType) == (*m_triIndexToFaceIDMapSPtr).end())
     {
         return false;
     }

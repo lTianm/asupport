@@ -109,6 +109,10 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
         collisionCheckHelpler.initCollisionCheck(m_meshMap[model.meshType]);
         oneTreeHelper.initTreeSupportOneTreeHelper(&collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
         //tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
+        handlerSupportHelper.initTreeSupportHandlerHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
+                                                          &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
+                                                          &drawHelper,&collisionCheckHelpler,&oneTreeHelper);
+
         MeshCommonArg::requestStatus(m_meshMap[model.meshType]);
 
         MyMesh& mesh = m_meshMap[model.meshType];

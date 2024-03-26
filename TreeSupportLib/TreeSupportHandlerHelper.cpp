@@ -27,6 +27,8 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree, bool isPrev
     std::vector<TreeMy*> treeVec;
     for(auto& treeTemp:(*m_idToTreeMapPtr))
     {
+        if(treeTemp.second == NULL)
+            continue;
         if(treeTemp.second->isValid && !treeTemp.second->isReinForceSingleTree)
         {
             treeVec.push_back(treeTemp.second);
@@ -389,6 +391,7 @@ bool TreeSupportHandlerHelper::addCrossBarByHandle(bool isPreview,int startTreeI
     }
     else
     {
+        idToCrossBarMapTemp[crossBar->id] = crossBar;
         (*m_idToCrossBarMapPtr)[crossBar->id] = crossBar;
     }
     drawHelperPtr->drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList);

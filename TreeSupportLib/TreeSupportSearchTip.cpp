@@ -106,6 +106,41 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
     return true;
 }
 
+bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType type,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMap,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMap)
+{
+    searchSupportArea( mesh,  type, supportFaceVV, supportEdgeVV, supportVertV, supportLowestFaceVV, supportLowestFaceDesV);
+
+    for(int t=0;t<supportVertV.size();t++)
+    //for(auto& vertTemp:lowestVertV)
+    {
+        OpenMesh::VertexHandle& vertTemp = supportVertV[t];
+        std::vector<SupportTip> vertAroundTip;
+        std::set<OpenMesh::FaceHandle> faceInBallVec;
+        searchLowestVertAroundFaces(mesh, vertTemp,faceInBallVec);
+#pragma omp critical(noConcurrentArea)
+        {
+            lowestVertToRangeFaceMap[vertTemp] = std::move(faceInBallVec);
+        }
+
+    }
+
+#pragma omp parallel for
+    for(int i=0;i<supportEdgeVV.size();i++)
+    {
+        auto& lineSetTemp = supportEdgeVV[i];
+        std::vector<SupportTip> lowestLinesAroundTip;
+        std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> lineRangeFaceV;
+        searchLowestLineAroundFaces(mesh,lineSetTemp,lineRangeFaceV);
+#pragma omp critical(noConcurrentArea)
+        {
+            lowestLinesToRangeFaceMap[i] = std::move(lineRangeFaceV);
+        }
+
+
+    }
+    return true;
+}
+
 bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType type,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV)
 {
 
@@ -3355,6 +3390,21 @@ bool TreeSupportSearchTip::samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle
     return true;
 
 }
+bool TreeSupportSearchTip::searchLowestVertAroundFaces(MyMesh& mesh,OpenMesh::VertexHandle centerVert,std::set<OpenMesh::FaceHandle>& faceInBallVecOut)
+{
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
+    float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
+    bool reinforceLowestPtsFlag = curConfig.configOld.supportParaBar.reinforceLowestPts;
+    //std::set<OpenMesh::FaceHandle> faceInBallVecOut;
+    OpenMesh::Vec3d centerVertP = mesh.point(centerVert);
+    if(reinforceLowestPtsFlag)
+    {
+        MeshCommonArg::getBallRegionFacesByVertHandle(mesh,centerVert,reinforceBallR, faceInBallVecOut); //有一种情况，球体半径范围内内环朝下，中环朝上，外环再朝下，这样外环也会被搜索出来加支撑，这种情况认为是合理的。
+    }
+
+    return true;
+}
 
 bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexHandle centerVert,std::set<OpenMesh::FaceHandle>& faceInBallVecOut,std::vector<SupportTip>& vertAroundTip)
 {
@@ -5556,6 +5606,30 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTips(MyMesh& mesh, std::set<s
     end_timer("samplingSupportFaceAreasTips time");
     //});
     return true;
+}
+bool TreeSupportSearchTip::searchLowestLineAroundFaces(MyMesh& mesh,std::set<std::vector<OpenMesh::HalfedgeHandle>>& supportEdgeVV,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>& lineRangeFaceVOut)
+{
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
+    float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
+    bool reinforceLowestLine = curConfig.configNew.reinforceLowestLine;
+    //std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> lineRangeFaceVOut;
+    if(reinforceLowestLine)
+    {
+        for(auto& line:supportEdgeVV)
+        {
+            for(auto& hfe:line)
+            {
+                std::set<OpenMesh::FaceHandle> faceInCylinderVec;
+                //MeshCommonArg::getCylinderRegionFacesByHalfedgFilterUpFace(mesh, hfe,reinforceBallR,faceInCylinderVec);
+                MeshCommonArg::getCylinderRegionFacesByHalfedg(mesh, hfe,reinforceBallR,faceInCylinderVec); //这个函数不过滤边周围的朝上的面片，这样方便检查最低线是否查找正确，不正确的区域导入程序运行即可跟踪调试。
+                lineRangeFaceVOut.emplace_back(hfe,faceInCylinderVec);
+            }
+        }
+    }
+
+    return true;
+
 }
 //一簇最低线的周围采样，多簇需要多次循环调用
 bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,std::set<std::vector<OpenMesh::HalfedgeHandle>>& supportEdgeVV,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>& lineRangeFaceVOut,std::vector<SupportTip>& lowestLinesAroundTip)

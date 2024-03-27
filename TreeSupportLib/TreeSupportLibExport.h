@@ -122,6 +122,8 @@ typedef struct _TreeSupportConfigNew
 
 
 
+
+
 // 1. SupportConfigJson结构体;
 // 2. 单纯的锚点;
 // 3. 树枝骨架, 针对每棵树的不同; 并且考虑退化;
@@ -385,20 +387,19 @@ enum NodeArttibute
 
 };
 
-
 typedef struct TNode_
 {
     NodeArttibute attribute;
     int           id;
-    QVector3D     point;
+    std::array<float, 3>         point;
     //int           configId;   //同一颗树上的节点可能因为之前合并走到一起，它们的配置可能不一样,但这种情况可以先不考虑，不同配置的树默认为不能合并，这样更符合需求，绘制过程也免去大量的搜索config对象耽误的时间
 } TNode;
 
-typedef struct TNodeConnect_
+ struct TNodeConnect
 {
     int parentNodeId1; //需要按照父子节点关系
     int childNodeId2;
-} TNodeConnect;
+} ;
 
 enum TreeAttribute
 {
@@ -406,18 +407,19 @@ enum TreeAttribute
     RETROGRADE = 1 //退化型的
 };
 
-typedef struct Tree_
+
+struct Tree
 {
     int                         id;
     std::map<int,TNode>         nodeMap;// nodeid 映射 node
-    std::vector<TNodeConnect>   connects;
+     std::vector<TNodeConnect>   connects;
     TreeAttribute               treeAttribute;
     //这个参数需要考虑作废
-    int                         configId;  //默认一个树上的所有绘制来自同一个config版本
+   int                         configId;  //默认一个树上的所有绘制来自同一个config版本
 
     //树的特征会有很多，有些可以代码中计算得到的则不导出到场景文件，目前先尽量多的特征参数导出，后面可以简化参数。
     bool isGroundTree; //是否是落地支撑
-    bool isValid; //是否还有用，没用了的内存管理中会被删除
+   bool isValid; //是否还有用，没用了的内存管理中会被删除
     bool isAdaptivePara;
     float wholeScale;  //每个部位在做tree生成过程中自适应产生的各个比例值累乘得到的结果
     float retrogradeScale; // 在 wholeScale 基础上因为支撑退化原因发生的第二次自适应的比例值
@@ -430,20 +432,20 @@ typedef struct Tree_
     bool isReinForceSingleTree;
     float lowestCrossBarH; // 该树中crossbar的最低位置的高度值
     float heighestCrossBarH; //该树中crossbar的最高位置的高度值
-
     int supportTipId;
     std::set<int> connectTreeSet; //与哪些树相连接，crossbar连接的树是中央支撑树，这些树都是落地的,connectTreeSet 不会记录和当前树的reinforceTree的 链接关系，以免牵扯不必要的逻辑。
 
 
-}Tree;
+};
+
 
 typedef struct CrossBar
 {
     int        id;
     int        startTreeId;
     int        endTreeId;
-    QVector3D  startPoint;
-    QVector3D  endPoint;
+    std::array<float, 3>      startPoint;
+    std::array<float, 3>      endPoint;
     int        configId;
 } CrossBar;
 
@@ -465,8 +467,8 @@ enum SupportTipAttr
 typedef struct SupportTipImp
 {
 public:
-    QVector3D point;
-    QVector3D normnal;
+    std::array<float, 3> point;
+    std::array<float, 3> normnal;
     //std::vector<QVector3D> face3VertV; //需要兼顾最低点，线，面上的支撑点，比如最低点就不是用面片去判断与支撑区域的连接关系，这个需要进一步考虑???
     int faceIndex; //faceIndex 是客户端传入的模型数据中的面片的id，如果支撑点是最低点最低线，则落在面片顶点或者边上，需要计算确定支撑点与支撑区域的链接关系。
     SupportTipAttr attr;
@@ -611,8 +613,8 @@ public:
     //自动支撑;
     //场景恢复  模型的旋转矩阵如何做到算法库和客户端同步？？
     //做场景恢复时，需要先调用 setModel，传入模型数据，之后再调用场景恢复接口，需要注意场景中的支撑面片数据和传入的模型旋转矩阵或者镜像矩阵需要保持一致。
-    virtual bool setSupportScene(const AnycubicSupport::TreeGroup& treeDataIn)=0;
-    virtual bool  getSupportScene(AnycubicSupport::TreeGroup& treeDataOut,EntityList& supportTriOut) = 0;
+    virtual bool setSupportScene(std::string&  treeDataIn)=0;
+    virtual bool  getSupportScene(std::string& treeDataOut,EntityList& supportTriOut) = 0;
 
     virtual bool  executeAutoSupport(EntityList& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
     virtual bool executeAutoAddSupport(EntityList& entityList) = 0;

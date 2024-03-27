@@ -246,6 +246,10 @@ int main(int argc, char* argv[])
      //  lib->getTreeGroups(treeDataOut,configGroup);
 
       // lib->setTreeGroups(treeDataOut,configGroup);
+        EntityList supportTriOut2;
+        std::string treeDataJson;
+        lib->getSupportScene( treeDataJson, supportTriOut2);
+        lib->setSupportScene(treeDataJson);
 
        config = config;
 

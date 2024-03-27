@@ -1,6 +1,6 @@
 QT += gui core
 
-TEMPLATE = lib
+#TEMPLATE = lib
 DEFINES += _USE_MATH_DEFINES
 DEFINES += TreeSupport_LIBRARY
 #DEFINES += _OPENMPMY
@@ -173,6 +173,7 @@ HEADERS += \
     voxelGrid/VoxelGrid.h
 
 INCLUDEPATH += Utils/Bvh
+INCLUDEPATH +=  nlohmann
 
 #关闭并发可以使得每次采集获取的支撑点都相同，方便调试
 #QMAKE_CXXFLAGS+=/openmp

@@ -75,8 +75,8 @@ public:
      bool  setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config,std::map<int,SupportTip>& supportTipMapTemp);
 
      bool  getTreeGroupsOld(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config) ;
-     bool  getSupportScene(AnycubicSupport::TreeGroup& treeDataOut,EntityList& supportTriOut) ;
-     bool  setSupportScene(const AnycubicSupport::TreeGroup& treeDataIn);
+     bool  getSupportScene(std::string& treeDataOut,EntityList& supportTriOut) ;
+     bool  setSupportScene(std::string& treeDataIn);
 
      bool  executeAutoSupport(AnycubicSupport::EntityList& supportTriOut); //id - GeomTriangles 映射表，适应手动支撑;
      bool executeAutoAddSupport(EntityList& entityList);
@@ -156,6 +156,8 @@ private:
    std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> m_supportEdgeVV;
    std::vector<OpenMesh::VertexHandle> m_supportVertV;
    std::vector<std::vector<OpenMesh::FaceHandle>> m_supportLowestFaceVV;
+   std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> m_lowestVertToRangeFaceMap;
+   std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> m_lowestLinesToRangeFaceMap;
    std::vector<LowestFaceAreaDescribe> m_supportLowestFaceDesV;
 
    std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescV;

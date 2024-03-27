@@ -25,6 +25,7 @@
 #include <random> // std::default_random_engine
 #include <chrono> // std::chrono::system_clock
 
+#include "nlohmann/json.hpp"
 using namespace HoleRecogniseLib_BasicLogging;
 
 
@@ -3031,9 +3032,280 @@ bool TreeSupportLib::delTreeByHandle(int coneNodeId,std::vector<int>& deleteTree
 }
 
 
+using namespace nlohmann;
+    struct TypeTest1
+    {
+    int t=5;
+        int i=9;
+    int m = 6;
 
-bool  TreeSupportLib::getSupportScene(AnycubicSupport::TreeGroup& treeDataOut,EntityList& supportTriOut)
+    };
+    enum EnumTest{
+        atr1 = 10,
+        atr2 = 1
+
+    };
+    struct TypeTest2
+    {
+        EnumTest enumTest1 = atr2;
+        std::map<int,TypeTest1> test1V;
+    };
+
+    using namespace AnycubicSupport;
+    namespace AnycubicSupport{
+
+    NLOHMANN_JSON_SERIALIZE_ENUM( AnycubicSupport::TreeAttribute, {
+                                                                  {NORMALTREE, 0},
+                                                                  {RETROGRADE, 1},
+                                                                  });
+
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(AnycubicSupport::TNode,
+                                                    attribute,
+                                                    id,
+                                                    point
+                                                    );
+
+
+    NLOHMANN_JSON_SERIALIZE_ENUM( NodeArttibute, {
+                                                 {LEAF_NODE, 0},
+                                                 {LINK_NODE, 1},
+                                                 {STICK_NODE, 2},
+                                                 {TRUNCK_UP_NODE, 3},
+                                                 {TRUNCK_DOWN_NODE, 4},
+                                                 {BOTTOM_TO_GROUND_NODE, 5},
+                                                 {BOTTOM_TO_MODEL_NODE, 6},
+                                                 });
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(AnycubicSupport::TNodeConnect,
+                                                    parentNodeId1,
+                                                    childNodeId2
+                                                    );
+
+
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(Tree,
+                                                    id,
+                                                    nodeMap,
+                                                    connects,
+                                                    treeAttribute,
+                                                    configId,
+                                                    isGroundTree,
+                                                    isValid,
+                                                    isAdaptivePara,
+                                                    wholeScale,
+                                                    retrogradeScale,
+                                                    upLinkScale,
+                                                    isHasStick,
+                                                    isMergeFrom,
+                                                    isMergeTo,
+                                                    mergeToTreeId,
+                                                    isSmallPillar,
+                                                    isReinForceSingleTree,
+                                                    lowestCrossBarH,
+                                                    heighestCrossBarH,
+                                                    supportTipId,
+                                                    connectTreeSet);
+
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(CrossBar,
+                                                    id,
+                                                    startTreeId,
+                                                    endTreeId,
+                                                    startPoint,
+                                                    endPoint,
+                                                    configId
+                                                   );
+
+    NLOHMANN_JSON_SERIALIZE_ENUM( SupportTipAttr, {
+                                                 {INIT_SUPPORT_TIP_ARR, 0},
+                                                 {SUPPORT_FACE_POINT, 1},
+                                                 {LOWEST_FACE_POINT, 2},
+                                                 {LOWEST_LINE_POINT, 3},
+                                                 {LOWEST_LINE_AROUND_POINT, 4},
+                                                 {LOWEST_VERT_POINT, 5},
+                                                 {LOWEST_VERT_AROUND_POINT, 6},
+                                                 {LOWEST_FACE_POINT_Impendency, 7},
+                                                 {LOWEST_FACE_POINT_NoImpendency, 8},
+                                                 {REINFORCE_SINGLE_TREE_SUPPORTTIP, 9},
+                                                 });
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(SupportTipImp,
+                                                    point,
+                                                    normnal,
+                                                    faceIndex,
+                                                    attr,
+                                                    attrChild,
+                                                    tipId
+                                                    );
+
+
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeGroup,
+                                                    treeMap,
+                                                    crossBarMap,
+                                                    supportTipMap
+
+                                                    );
+
+    }
+
+
+    //NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(AnycubicSupport::TreeGroup,treeMap,crossBarMap,supportTipMap);
+
+    NLOHMANN_JSON_SERIALIZE_ENUM( EnumTest, {
+                                             {atr1, 10},
+                                             {atr2, 1},
+
+                                             });
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TypeTest1,t,i,m);
+
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TypeTest2,enumTest1,test1V);
+
+    std::string generateJson(AnycubicSupport::TreeGroup& treeDataOut)
+    {
+
+        json taskJson;
+            //Tree test1 = treeDataOut.treeMap.begin()->second;
+
+        taskJson["TreeGroup"] = treeDataOut;
+        std::string jsonStr = taskJson.dump();
+        int sizejson = jsonStr.length();
+        std::cout << " generate json size ==" <<sizejson;
+        return jsonStr;
+
+
+    }
+    void parseJson(std::string jsonStr, AnycubicSupport::TreeGroup& treeDataOut)
+    {
+        json taskJson;
+        std::istringstream iss(jsonStr);
+        iss >> taskJson;
+        treeDataOut = taskJson["TreeGroup"];
+
+    }
+
+void generateJson4(AnycubicSupport::TreeGroup& treeDataOut)
 {
+
+    json taskJson;
+        //Tree test1 = treeDataOut.treeMap.begin()->second;
+
+    taskJson["TypeTest1"] = treeDataOut;
+        std::string jsonStr = taskJson.dump();
+
+    int sizejson = jsonStr.length();
+
+        std::cout << " generate json size ==" <<sizejson;
+     //std::string jsonStr = taskJson.template get<std::string>(); //这是要求json中的字段全是字符
+
+        json taskJson2;
+        /*
+        std::istringstream iss(jsonStr);
+        iss >> taskJson2;
+        std::ofstream resultFiles("test.json",std::ios::trunc);
+        resultFiles << std::setw(4) <<taskJson2 <<std::endl;
+        */
+       // std::istream istr();
+        //istr << jsonStr;
+
+        std::istringstream iss(jsonStr);
+        iss >> taskJson2;
+        //taskJson2.parse(jsonStr); //不能使用这个方法解析
+        //taskJson2 = jsonStr; //不能使用这个方法解析
+        //taskJson2.parse(jsonStr.begin(),jsonStr.end());
+        std::ofstream resultFiles("test.json",std::ios::trunc);
+        //resultFiles << std::setw(4) <<jsonStr <<std::endl;
+        //resultFiles << std::setw(4) <<iss <<std::endl;
+      resultFiles << std::setw(4) <<taskJson2 <<std::endl;
+
+        AnycubicSupport::TreeGroup test22 = taskJson2["TypeTest1"];
+
+        json taskJsonRead;
+        std::ifstream readFile;
+        readFile.open("test.json", ios::binary | ios::in);
+        if (readFile.is_open())
+        {
+            readFile >> taskJsonRead;
+             AnycubicSupport::TreeGroup test2 = taskJsonRead["TypeTest1"];
+            test2 = test2;
+        }
+        readFile.close();
+
+}
+
+void generateJson3(AnycubicSupport::TreeGroup& treeDataOut)
+{
+
+        json taskJson;
+        TypeTest2 test2;
+        TypeTest1 test1;
+        test2.test1V[2] = (test1);
+        test2.test1V[4] = (test1);
+        test2.test1V[1] = (test1);
+        taskJson["TypeTest2"] = test2;
+        std::string jsonStr = taskJson.dump();
+
+        //std::string jsonStr = taskJson.template get<std::string>(); //这是要求json中的字段全是字符
+
+        json taskJson2;
+        /*
+        std::istringstream iss(jsonStr);
+        iss >> taskJson2;
+        std::ofstream resultFiles("test.json",std::ios::trunc);
+        resultFiles << std::setw(4) <<taskJson2 <<std::endl;
+        */
+        // std::istream istr();
+        //istr << jsonStr;
+
+        std::istringstream iss(jsonStr);
+        iss >> taskJson2;
+        //taskJson2.parse(jsonStr); //不能使用这个方法解析
+        //taskJson2 = jsonStr; //不能使用这个方法解析
+        //taskJson2.parse(jsonStr.begin(),jsonStr.end());
+        std::ofstream resultFiles("test.json",std::ios::trunc);
+        //resultFiles << std::setw(4) <<jsonStr <<std::endl;
+        //resultFiles << std::setw(4) <<iss <<std::endl;
+        resultFiles << std::setw(4) <<taskJson2 <<std::endl;
+
+        TypeTest2 test22 = taskJson2["TypeTest2"];
+
+        json taskJsonRead;
+        std::ifstream readFile;
+        readFile.open("test.json", ios::binary | ios::in);
+        if (readFile.is_open())
+        {
+            readFile >> taskJsonRead;
+            TypeTest2 test2 = taskJsonRead["TypeTest2"];
+            test2 = test2;
+        }
+        readFile.close();
+
+}
+void generateJson2(AnycubicSupport::TreeGroup& treeDataOut)
+{
+        json taskJson;
+        TypeTest2 test2;
+        TypeTest1 test1;
+        test2.test1V[2] = (test1);
+        test2.test1V[4] = (test1);
+        test2.test1V[1] = (test1);
+        taskJson["TypeTest2"] = test2;
+
+        std::ofstream resultFiles("test.json",std::ios::trunc);
+        resultFiles << std::setw(4) <<taskJson <<std::endl;
+
+        json taskJsonRead;
+        std::ifstream readFile;
+        readFile.open("test.json", ios::binary | ios::in);
+        if (readFile.is_open())
+        {
+            readFile >> taskJsonRead;
+            TypeTest2 test2 = taskJsonRead["TypeTest2"];
+            test2 = test2;
+        }
+        readFile.close();
+
+}
+
+
+bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut)
+{
+    AnycubicSupport::TreeGroup treeDataOut;
     AnycubicSupport::SupportConfigGroup config;
     getTreeGroupsOld(treeDataOut,config);
     TreeEntityList& treeEntityList = supportTriOut.treeEntityList;
@@ -3062,10 +3334,16 @@ bool  TreeSupportLib::getSupportScene(AnycubicSupport::TreeGroup& treeDataOut,En
     //CrossBarEntityList crossBarEntityList;
     drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList);
 
+    treeDataJsonOut = generateJson(treeDataOut);
+
     return true;
 }
-bool TreeSupportLib::setSupportScene(const AnycubicSupport::TreeGroup& treeDataIn)
+bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
 {
+
+    AnycubicSupport::TreeGroup treeDataIn;
+    parseJson(treeDataJsonIn,treeDataIn);
+
     std::map<int,SupportTip>   supportTipMapTemp; //需要导入数据到其中？？？ std::map<int,SupportTipImp>   supportTipMap; 从此种转换
 
     clearTreeSupport();
@@ -3103,9 +3381,9 @@ bool TreeSupportLib::setSupportScene(const AnycubicSupport::TreeGroup& treeDataI
         oldToNewTreeIDMap[crossIn.first] = newId;
         crossBarMy->id = newId;
         crossBarMy->configId = TreeSupportConfigHelper::getCurConfigId();
-        crossBarMy->endPoint = crossIn.second.endPoint;
+        crossBarMy->endPoint = {crossIn.second.endPoint[0],crossIn.second.endPoint[1],crossIn.second.endPoint[2]};
         crossBarMy->endTreeId = oldToNewTreeIDMap[crossIn.second.endTreeId];
-        crossBarMy->startPoint = crossIn.second.startPoint;
+        crossBarMy->startPoint = {crossIn.second.startPoint[0],crossIn.second.startPoint[1],crossIn.second.startPoint[2]};
         crossBarMy->startTreeId = oldToNewTreeIDMap[crossIn.second.startTreeId];
 
     }
@@ -3144,8 +3422,7 @@ bool TreeSupportLib::setSupportScene(const AnycubicSupport::TreeGroup& treeDataI
             newId = TreeSupportConfigHelper::getNodeAndTreeID();
             m_idToNodeMap[newId] = nodeMy;
             oldToNewNodeIDMap[nodeEle.first] = newId;
-            const QVector3D& nodePointIn = nodeEle.second.point;
-            nodeMy->point = {nodePointIn[0],nodePointIn[1],nodePointIn[2]};
+            nodeMy->point = {nodeEle.second.point[0],nodeEle.second.point[1],nodeEle.second.point[2]};
             nodeMy->attr = nodeEle.second.attribute;
             nodeMy->nodeId = newId;
             nodeMy->treeId = treeIdMy;
@@ -3238,7 +3515,16 @@ bool TreeSupportLib::setSupportScene(const AnycubicSupport::TreeGroup& treeDataI
     }
     util::saveToBinaryStl(originModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_SceneRecover.stl");
     MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint_SceneRecover.obj");
-    return true;
+
+
+    ///////////////////建立空间关系
+    if(m_meshMap.find(MAIN_MESH) == m_meshMap.end())
+        return false;
+    MyMesh& mesh = m_meshMap[MAIN_MESH];
+    GeomTrianglesType type =  MAIN_MESH;
+    tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
+    tipSearchHelpler.calSpaceRelation(mesh,m_supportFaceVV,m_supportEdgeVV, m_lowestLinesToRangeFaceMap, m_supportVertV, m_lowestVertToRangeFaceMap, m_supportLowestFaceVV,m_spaceRelation);
+
     return true;
 }
 bool  TreeSupportLib::getTreeGroupsOld(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config)
@@ -3253,8 +3539,12 @@ bool  TreeSupportLib::getTreeGroupsOld(AnycubicSupport::TreeGroup& treeDataOut,A
         crossTemp.id = crossMyEle.second->id;
         crossTemp.startTreeId = crossMyEle.second->startTreeId;
         crossTemp.endTreeId = crossMyEle.second->endTreeId;
-        crossTemp.startPoint = crossMyEle.second->startPoint;
-        crossTemp.endPoint = crossMyEle.second->endPoint;
+        crossTemp.startPoint[0] = crossMyEle.second->startPoint[0];
+        crossTemp.startPoint[1] = crossMyEle.second->startPoint[1];
+        crossTemp.startPoint[2] = crossMyEle.second->startPoint[2];
+        crossTemp.endPoint[0] = crossMyEle.second->endPoint[0];
+        crossTemp.endPoint[1] = crossMyEle.second->endPoint[1];
+        crossTemp.endPoint[2] = crossMyEle.second->endPoint[2];
         crossTemp.configId = crossMyEle.second->configId;
         treeDataOut.crossBarMap[crossTemp.id] = std::move(crossTemp);
     }
@@ -3301,7 +3591,9 @@ bool  TreeSupportLib::getTreeGroupsOld(AnycubicSupport::TreeGroup& treeDataOut,A
             connEnt.childNodeId2 = treeMyEle.second->jointPointVec[0]->nodeId;
             treeTemp.connects.push_back(connEnt);
             nodeTemp.id = botP->nodeId;
-            nodeTemp.point = QVector3D(botP->point[0],botP->point[1],botP->point[2]);
+            nodeTemp.point[0] = (float)botP->point[0];
+            nodeTemp.point[1] = (float)botP->point[1];
+            nodeTemp.point[2] = (float)botP->point[2];
             nodeTemp.attribute = botP->attr;
             treeTemp.nodeMap[nodeTemp.id] = nodeTemp;
 
@@ -3314,7 +3606,10 @@ bool  TreeSupportLib::getTreeGroupsOld(AnycubicSupport::TreeGroup& treeDataOut,A
         connEnt.childNodeId2 = upJoint->nodeId;
         treeTemp.connects.push_back(connEnt);
         nodeTemp.id = downJoint->nodeId;
-        nodeTemp.point = QVector3D(downJoint->point[0],downJoint->point[1],downJoint->point[2]);
+        nodeTemp.point[0] = (float)downJoint->point[0];
+        nodeTemp.point[1] = (float)downJoint->point[1];
+        nodeTemp.point[2] = (float)downJoint->point[2];
+
         nodeTemp.attribute = downJoint->attr;
         treeTemp.nodeMap[nodeTemp.id] = nodeTemp;
 
@@ -3326,7 +3621,9 @@ bool  TreeSupportLib::getTreeGroupsOld(AnycubicSupport::TreeGroup& treeDataOut,A
             NodeMy* curNode = *itr;
             drawNodeSet.erase(itr);
             nodeTemp.id = curNode->nodeId;
-            nodeTemp.point = QVector3D(curNode->point[0],curNode->point[1],curNode->point[2]);
+            nodeTemp.point[0] = (float)curNode->point[0];
+            nodeTemp.point[1] = (float)curNode->point[1];
+            nodeTemp.point[2] = (float)curNode->point[2];
             nodeTemp.attribute = curNode->attr; //叶子节点也会加入其中
             treeTemp.nodeMap[nodeTemp.id] = nodeTemp;
 
@@ -3427,9 +3724,9 @@ bool  TreeSupportLib::setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn
         oldToNewTreeIDMap[crossIn.first] = newId;
         crossBarMy->id = newId;
         crossBarMy->configId = oldToNewConfigIDMap[crossIn.second.configId];
-        crossBarMy->endPoint = crossIn.second.endPoint;
+        crossBarMy->endPoint = {crossIn.second.endPoint[0],crossIn.second.endPoint[1],crossIn.second.endPoint[2]};
         crossBarMy->endTreeId = oldToNewTreeIDMap[crossIn.second.endTreeId];
-        crossBarMy->startPoint = crossIn.second.startPoint;
+        crossBarMy->startPoint = {crossIn.second.startPoint[0],crossIn.second.startPoint[1],crossIn.second.startPoint[2]};
         crossBarMy->startTreeId = oldToNewTreeIDMap[crossIn.second.startTreeId];
 
     }
@@ -3468,8 +3765,7 @@ bool  TreeSupportLib::setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn
             newId = TreeSupportConfigHelper::getNodeAndTreeID();
             m_idToNodeMap[newId] = nodeMy;
             oldToNewNodeIDMap[nodeEle.first] = newId;
-            const QVector3D& nodePointIn = nodeEle.second.point;
-            nodeMy->point = {nodePointIn[0],nodePointIn[1],nodePointIn[2]};
+            nodeMy->point = {nodeEle.second.point[0],nodeEle.second.point[1],nodeEle.second.point[2]};
             nodeMy->attr = nodeEle.second.attribute;
             nodeMy->nodeId = newId;
             nodeMy->treeId = treeIdMy;

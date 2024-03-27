@@ -781,8 +781,9 @@ bool TreeSupportHandlerHelper::moveSupportTipNodeByHandle(int treeId, QVector3D 
     TreeMy* tree = (*m_idToTreeMapPtr)[treeId];
     if(tree == nullptr)
         return false;
-    SupportTip supportTip = (*m_idToSupportTipMapPtr)[tree->supportId];
+    SupportTip& supportTip = (*m_idToSupportTipMapPtr)[tree->supportId];
     supportTip.point = {newPos[0],newPos[1],newPos[2]};
+    tree->leafNodeVec[0]->point = supportTip.point;
     //faceid 求交获取
     DrawTreePara para;
     drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,true,para);

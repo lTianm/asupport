@@ -71,7 +71,15 @@ enum TextureIndex{
         SupportTipAttr attr;
         SupportTipAttr attrChild; //子属性
         int tipId;
+
         SupportTip(OpenMesh::Vec3d pointT,OpenMesh::Vec3d normnalT,int faceIdT,SupportTipAttr attrT)
+        {
+            point = pointT;
+            normnal = normnalT;
+            faceId = faceIdT;
+            attr = attrT;
+        }
+        SupportTip(OpenMesh::Vec3d pointT,OpenMesh::Vec3d normnalT,SupportTipAttr attrT,int faceIdT)
         {
             point = pointT;
             normnal = normnalT;

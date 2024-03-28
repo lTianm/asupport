@@ -2903,6 +2903,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
             for(int k=0;k<lineTemp.size();k++) //局部最低线要么避开线的端点，这个端点如果是局部最低点则会在最低点搜索中出现，避开最低线的端点则一定程度上避开了复杂的顶点周边面片地形。
             {
                 auto& hfTemp = lineTemp[k];
+                OpenMesh::FaceHandle faceTemp = mesh.face_handle(hfTemp); //最低线是否存在边界边的可能性，假定最低线一定不会是边界边 ？？？？
                 OpenMesh::VertexHandle vertToTemp = mesh.to_vertex_handle(hfTemp);
                 OpenMesh::VertexHandle vertFromTemp = mesh.from_vertex_handle(hfTemp);
                 OpenMesh::Vec3d pFrom = mesh.point(vertFromTemp);
@@ -2920,6 +2921,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
                     supportTipTemp.point = pCenter;
                     //supportTipTemp.normnal = mesh.calc_vertex_normal(vertTemp);
                     supportTipTemp.normnal = pDir; //方向有待修正？？？
+                    supportTipTemp.faceId = faceTemp.idx();
 
 
                     SupportTipWithRelation tipRelaTemp;
@@ -2958,6 +2960,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
                         supportTipTemp.point = p;
                         //supportTipTemp.normnal = mesh.calc_vertex_normal(vertTemp);
                         supportTipTemp.normnal = pDir; //方向有待修正？？？
+                        supportTipTemp.faceId = faceTemp.idx();
 
 
                         SupportTipWithRelation tipRelaTemp;
@@ -3121,12 +3124,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
     {
         for(auto& tipTemp:lowestFaceAreaTipTemp.second)
         {
-            OpenMesh::Vec3d p5(0.7299,-0.301782,5.97915);
-            OpenMesh::Vec3d p6(1.32204,-0.264290,6.26033);
-            float dis5 =  Math3DHelper::distance(p5,tipTemp.point);
-            float dis6 =  Math3DHelper::distance(p6,tipTemp.point);
-            if(dis5<0.1 || dis6<0.1)
-                dis5=dis5+1;
+
             SupportTipWithRelation tipRelaTemp;
             tipRelaTemp.point = tipTemp.point;
             tipRelaTemp.atrr = LOWEST_FACE_POINT;
@@ -3164,10 +3162,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
     {
         for(auto& tipTemp:supportFaceTipTemp.second)
         {
-            if(std::abs(tipTemp.point[0]-1.62432)<0.1 && std::abs(tipTemp.point[1]-(-34.688854))<0.1 && std::abs(tipTemp.point[2]-152.12681)<0.1)
-            {
-                tipTemp = tipTemp;
-            }
+
             SupportTipWithRelation tipRelaTemp;
             tipRelaTemp.point = tipTemp.point;
             tipRelaTemp.atrr = SUPPORT_FACE_POINT;
@@ -3321,13 +3316,15 @@ bool TreeSupportSearchTip::samplingFaceTips(MyMesh& mesh, const std::vector<Open
 */
     for(auto& faceTemp:supportArea)
     {
+        int faceId  = faceTemp.idx();
         tipv.clear();
         normalTemp = mesh.calc_face_normal(faceTemp);
         for(const auto& vertTemp : mesh.fv_range(faceTemp))
         {
             pTemp = mesh.point(vertTemp);
             //tipv.push_back({pTemp,normalTemp,INIT_SUPPORT_TIP_ARR});
-            tipv.emplace_back(pTemp,normalTemp,INIT_SUPPORT_TIP_ARR);
+            //tipv.emplace_back(pTemp,normalTemp,INIT_SUPPORT_TIP_ARR,faceId);
+            tipv.emplace_back(pTemp,normalTemp,INIT_SUPPORT_TIP_ARR,faceId);
             faceSamplingPointV.push_back(tipv[tipv.size()-1]);
         }
         double edgeLen = Math3DHelper::distance(tipv[0].point,tipv[1].point);
@@ -3349,7 +3346,7 @@ bool TreeSupportSearchTip::samplingFaceTips(MyMesh& mesh, const std::vector<Open
                 seg2P = (seg1P-tipv[2].point)*(float(j+1)/(seg2+1)) + tipv[2].point;
                 //seg2P = val11 + val01*j;
                 //faceSamplingPointV.push_back({seg2P,normalTemp,INIT_SUPPORT_TIP_ARR});
-                faceSamplingPointV.emplace_back(seg2P,normalTemp,INIT_SUPPORT_TIP_ARR);
+                faceSamplingPointV.emplace_back(seg2P,normalTemp,INIT_SUPPORT_TIP_ARR,faceId);
             }
         }
     }
@@ -3365,11 +3362,12 @@ bool TreeSupportSearchTip::samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle
     OpenMesh::Vec3d seg1P;
     OpenMesh::Vec3d seg2P;
     normalTemp = mesh.calc_face_normal(face);
+    int faceId = face.idx();
     for(const auto& vertTemp : mesh.fv_range(face))
     {
         pTemp = mesh.point(vertTemp);
         //tipv.push_back({pTemp,normalTemp});
-        tipv.emplace_back(pTemp,normalTemp,face.idx(),INIT_SUPPORT_TIP_ARR);
+        tipv.emplace_back(pTemp,normalTemp,INIT_SUPPORT_TIP_ARR,faceId);
         faceSamplingPointV.push_back(tipv[tipv.size()-1]);
     }
     double edgeLen = Math3DHelper::distance(tipv[0].point,tipv[1].point);
@@ -3383,7 +3381,7 @@ bool TreeSupportSearchTip::samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle
         {
             seg2P = (seg1P-tipv[2].point)*(float(j+1)/(seg2+1)) + tipv[2].point;
             //faceSamplingPointV.push_back({seg2P,normalTemp});
-            faceSamplingPointV.emplace_back(seg2P,normalTemp,face.idx(),INIT_SUPPORT_TIP_ARR);
+            faceSamplingPointV.emplace_back(seg2P,normalTemp,INIT_SUPPORT_TIP_ARR,faceId);
 
         }
     }

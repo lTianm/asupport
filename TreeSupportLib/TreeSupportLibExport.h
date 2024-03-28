@@ -551,7 +551,7 @@ struct ConeEntity{
     GeomTriangles          triGeo;
 };
 
-struct TreeEntity{
+struct TreeEntity{ //这个结构体数据会用于二进制序列化，里面的内容不能再改变，其中的字段可以考虑缩减，另外新增一个接口，通过treeid拿到树的特征信息。特征信息不再通过
     int treeId;
     bool isMergeFrom;
     bool isMergeTo;

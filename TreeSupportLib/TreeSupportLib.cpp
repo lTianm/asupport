@@ -3368,10 +3368,11 @@ bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
         SupportTip SupportTipTemp;
         SupportTipTemp.attr = supportTipIn.second.attr;
         SupportTipTemp.attrChild = supportTipIn.second.attrChild;
-        //SupportTipTemp.faceId = supportTipIn.second.attr; //??根据顶点去做射线求交找出面片id
+        SupportTipTemp.faceId = m_triIndexToFaceIDMapS[MAIN_MESH][supportTipIn.second.faceIndex]; //??根据顶点去做射线求交找出面片id
         SupportTipTemp.tipId = newId;
         SupportTipTemp.point = {supportTipIn.second.point[0],supportTipIn.second.point[1],supportTipIn.second.point[2]};
         SupportTipTemp.normnal = {supportTipIn.second.normnal[0],supportTipIn.second.normnal[1],supportTipIn.second.normnal[2]};
+        m_idToSupportTipMap[SupportTipTemp.tipId] = std::move(SupportTipTemp);
     }
     for(const auto& crossIn:treeDataIn.crossBarMap) //crossbar
     {
@@ -3517,13 +3518,251 @@ bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
     MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint_SceneRecover.obj");
 
 
-    ///////////////////建立空间关系
+    ///////////////////搜索支撑区域，建立空间关系
     if(m_meshMap.find(MAIN_MESH) == m_meshMap.end())
         return false;
     MyMesh& mesh = m_meshMap[MAIN_MESH];
     GeomTrianglesType type =  MAIN_MESH;
     tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
     tipSearchHelpler.calSpaceRelation(mesh,m_supportFaceVV,m_supportEdgeVV, m_lowestLinesToRangeFaceMap, m_supportVertV, m_lowestVertToRangeFaceMap, m_supportLowestFaceVV,m_spaceRelation);
+    /////将支撑点关联到 支撑区域 上
+
+    for(auto& ele:m_idToSupportTipMap)
+    {
+        SupportTip& tipTemp = ele.second;
+        SupportTipWithRelation relationTemp;
+        if(tipTemp.attr == SUPPORT_FACE_POINT)
+        {
+            for(auto itr=m_supportFaceVV.begin();itr!=m_supportFaceVV.end();itr++)
+            {
+               if(std::find(itr->begin(),itr->end(),OpenMesh::FaceHandle(tipTemp.faceId) ) != itr->end())
+               {
+                   relationTemp.supportAreaItr = itr;
+                   relationTemp.atrr = tipTemp.attr;
+                   relationTemp.atrrChild = tipTemp.attrChild;
+                   relationTemp.point = tipTemp.point;
+                   m_supportTipDescV.emplace_back(relationTemp,tipTemp);
+                   m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
+               }
+               else
+               {
+                   //没找到的情况需要处理，不在悬垂面上。需要考虑落在倾斜角很大的朝下的面片上，或者统一归为一类支撑点
+               }
+            }
+        }
+        else if(tipTemp.attr == LOWEST_FACE_POINT)
+        {
+            OpenMesh::VertexHandle vertFind;
+            bool isFind = false;
+            for(auto itr=m_supportVertV.begin();itr!=m_supportVertV.end();itr++)
+            {
+               OpenMesh::VertexHandle vertTemp = *itr;
+               OpenMesh::Vec3d p = mesh.point(vertTemp);
+               float dis = Math3DHelper::distance(p,tipTemp.point);
+               if(dis < 1e-6)
+               {
+                   vertFind = vertTemp;
+                   isFind = true;
+
+               }
+            }
+            if(isFind)
+            {
+               relationTemp.lowestVertH = vertFind;
+               relationTemp.atrr = tipTemp.attr;
+               relationTemp.atrrChild = tipTemp.attrChild;
+               relationTemp.point = tipTemp.point;
+               m_supportTipDescV.emplace_back(relationTemp,tipTemp);
+               m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
+            }
+            else
+            {
+
+            }
+        }
+        else if(tipTemp.attr == LOWEST_VERT_POINT)
+        {
+           for(auto itr=m_supportLowestFaceVV.begin();itr!=m_supportLowestFaceVV.end();itr++)
+           {
+               if(std::find(itr->begin(),itr->end(),OpenMesh::FaceHandle(tipTemp.faceId)) != itr->end())
+               {
+                    relationTemp.lowestFaceAreaItr = itr;
+                    relationTemp.atrr = tipTemp.attr;
+                    relationTemp.atrrChild = tipTemp.attrChild;
+                    relationTemp.point = tipTemp.point;
+                    m_supportTipDescV.emplace_back(relationTemp,tipTemp);
+                    m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
+               }
+               else
+               {
+               }
+           }
+        }
+        else if(tipTemp.attr == LOWEST_VERT_AROUND_POINT)
+        {
+           OpenMesh::VertexHandle vertFind;
+           bool isFind = false;
+           for(auto itr=m_lowestVertToRangeFaceMap.begin();itr!=m_lowestVertToRangeFaceMap.end();itr++)
+           {
+               OpenMesh::VertexHandle vertTemp = itr->first;
+               OpenMesh::Vec3d p = mesh.point(vertTemp);
+               float dis = Math3DHelper::distance(p,tipTemp.point);
+               if(dis <3)
+               {
+                    std::set<OpenMesh::FaceHandle>& faceArea = itr->second;
+                    if(faceArea.find(OpenMesh::FaceHandle(tipTemp.faceId)) != faceArea.end())
+                    {
+                        vertFind = itr->first;
+                        isFind = true;
+                    }
+               }
+
+           }
+           if(isFind)
+           {
+               relationTemp.lowestVertH = vertFind;
+               relationTemp.atrr = tipTemp.attr;
+               relationTemp.atrrChild = tipTemp.attrChild;
+               relationTemp.point = tipTemp.point;
+               m_supportTipDescV.emplace_back(relationTemp,tipTemp);
+               m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
+           }
+           else
+           {
+           }
+        }
+        else if(tipTemp.attr == LOWEST_LINE_POINT)
+        {
+           OpenMesh::FaceHandle face = mesh.face_handle(tipTemp.faceId);
+           OpenMesh::HalfedgeHandle hfFind;
+           bool isFindEdg = false;
+           for(const auto& hfe:mesh.fh_range(face))
+           {
+               OpenMesh::VertexHandle vertFrom = mesh.from_vertex_handle(hfe);
+               OpenMesh::VertexHandle vertTo = mesh.to_vertex_handle(hfe);
+               OpenMesh::Vec3d fromP = mesh.point(vertFrom);
+               OpenMesh::Vec3d toP = mesh.point(vertTo);
+               OpenMesh::Vec3d dir1 = fromP - tipTemp.point;
+               OpenMesh::Vec3d dir2 = toP - tipTemp.point;
+               dir1.normalize();
+               dir2.normalize();
+               float dotValue = Math3DHelper::dotProduct(dir1,dir2);
+               if(std::abs(dotValue-(-1)) < 1e-6)
+               {
+                    hfFind = hfe;
+                    isFindEdg = true;
+               }
+           }
+           if(isFindEdg)
+           {
+               OpenMesh::VertexHandle vertFind;
+               bool isFind = false;
+               int lowestLineGroupIndexFind = -1;
+               int lowestLineGroupIndex = -1;
+               for( auto itr=m_supportEdgeVV.begin();itr!=m_supportEdgeVV.end();itr++)
+               {
+                    lowestLineGroupIndex++;
+                    bool isBreak2 = false;
+                    const std::set<std::vector<OpenMesh::HalfedgeHandle>>& hfVS = *itr;
+                    for( auto& hfVEle: hfVS)
+                    {
+                        bool isBreak1 = false;
+                        for(auto& hf:hfVEle)
+                        {
+                            if(hf==hfFind)
+                            {
+                                lowestLineGroupIndexFind = lowestLineGroupIndex;
+                                isBreak1 = true;
+                                isFind = true;
+                            }
+                        }
+                        if(isBreak1)
+                        {
+                            isBreak2 = true;
+                            break;
+                        }
+                    }
+                    if(isBreak2)
+                    {
+                        break;
+                    }
+               }
+               if(isFind)
+               {
+                    relationTemp.lowestLineGroupIndex = lowestLineGroupIndexFind;
+                    relationTemp.atrr = tipTemp.attr;
+                    relationTemp.atrrChild = tipTemp.attrChild;
+                    relationTemp.point = tipTemp.point;
+                    m_supportTipDescV.emplace_back(relationTemp,tipTemp);
+                    m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
+               }
+               else
+               {
+               }
+           }
+
+        }
+        else if(tipTemp.attr == LOWEST_LINE_POINT)
+        {
+           bool isFind = false;
+           int lowestLineGroupIndex = -1;
+           for( auto& ele:m_lowestLinesToRangeFaceMap)
+           {
+               std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>& faceVV = ele.second;
+               bool isBreak1 = false;
+               for(auto& faceVVEle:faceVV)
+               {
+                    const std::set<OpenMesh::FaceHandle>& faceS = faceVVEle.second;
+                    if(faceS.find(OpenMesh::FaceHandle(tipTemp.faceId)) != faceS.end() )
+                    {
+                        OpenMesh::HalfedgeHandle hf = faceVVEle.first;
+                        OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(hf);
+                        OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(hf);
+
+                        OpenMesh::Vec3d fromP = mesh.point(vFrom);
+                        OpenMesh::Vec3d toP = mesh.point(vTo);
+                        OpenMesh::Vec3d hfDir = toP - fromP;
+                        hfDir.normalize();
+                        OpenMesh::Vec3d pCross;
+                        OpenMesh::Vec3d fnTemp;
+                        float reinforceBallR = 10.f;
+                        {
+                            Math3DHelper::getVerticalPoint(fromP,toP, tipTemp.point, pCross);
+                            if(Math3DHelper::distance(tipTemp.point,pCross) < reinforceBallR)
+                            {
+                                if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //落在圆柱内
+                                {
+                                    lowestLineGroupIndex = ele.first;
+                                    isBreak1 = true;
+                                    isFind = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+               }
+               if(isBreak1)
+               {
+                    break;
+               }
+           }
+           if(isFind)
+           {
+               relationTemp.lowestLineGroupIndex = lowestLineGroupIndex;
+               relationTemp.atrr = tipTemp.attr;
+               relationTemp.atrrChild = tipTemp.attrChild;
+               relationTemp.point = tipTemp.point;
+               m_supportTipDescV.emplace_back(relationTemp,tipTemp);
+               m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
+           }
+           else
+           {
+
+           }
+
+        }
+
+    }
 
     return true;
 }
@@ -3572,14 +3811,18 @@ bool  TreeSupportLib::getTreeGroupsOld(AnycubicSupport::TreeGroup& treeDataOut,A
         treeTemp.connectTreeSet = treeMyEle.second->connectTreeSet;
 
         treeTemp.supportTipId = treeMyEle.second->supportTip.tipId;
-        SupportTipImp supportTipTemp;
-        supportTipTemp.attr = treeMyEle.second->supportTip.attr;
-        supportTipTemp.attrChild = treeMyEle.second->supportTip.attrChild;
-        supportTipTemp.tipId = treeMyEle.second->supportTip.tipId;
-        //supportTipTemp.faceId = treeMyEle.second->supportTip.faceId; //faceId转化为三个顶点的坐标导出
-        supportTipTemp.normnal = {(float)treeMyEle.second->supportTip.normnal[0],(float)treeMyEle.second->supportTip.normnal[1],(float)treeMyEle.second->supportTip.normnal[2]};
-        supportTipTemp.point = {(float)treeMyEle.second->supportTip.point[0],(float)treeMyEle.second->supportTip.point[1],(float)treeMyEle.second->supportTip.point[2]};
-        supportTipMapTemp[supportTipTemp.tipId] = std::move(supportTipTemp);
+        if(!treeMyEle.second->isReinForceSingleTree) //单根过长支撑的锚点不是真的锚点
+        {
+           SupportTipImp supportTipTemp;
+           supportTipTemp.attr = treeMyEle.second->supportTip.attr;
+           supportTipTemp.attrChild = treeMyEle.second->supportTip.attrChild;
+           supportTipTemp.tipId = treeMyEle.second->supportTip.tipId;
+           supportTipTemp.faceIndex = m_faceIDToTriIndexMapS[MAIN_MESH][treeMyEle.second->supportTip.faceId]; //faceId转化为三个顶点的坐标导出
+           supportTipTemp.normnal = {(float)treeMyEle.second->supportTip.normnal[0],(float)treeMyEle.second->supportTip.normnal[1],(float)treeMyEle.second->supportTip.normnal[2]};
+           supportTipTemp.point = {(float)treeMyEle.second->supportTip.point[0],(float)treeMyEle.second->supportTip.point[1],(float)treeMyEle.second->supportTip.point[2]};
+           supportTipMapTemp[supportTipTemp.tipId] = std::move(supportTipTemp);
+        }
+
         //此处需要补充支撑点所在的面片信息。
 
 

@@ -1166,4 +1166,30 @@ bool TreeSupportHandlerHelper::delTreeByHandle(int coneNodeId,std::vector<int>& 
     return true;
 }
 
+bool TreeSupportHandlerHelper::getTreeFeature(int treeId,TreeFeature& treeFeature)
+{
+    TreeMy* tree = (*m_idToTreeMapPtr)[treeId];
+    if(tree == nullptr)
+        return false;
+    treeFeature.treeAttr = tree->treeAttr;
+    treeFeature.isGroundTree = tree->isGroundTree;
+    treeFeature.isValid = tree->isValid;
+    treeFeature.treeId = tree->treeId;
+    treeFeature.supportId = tree->supportId;
+    treeFeature.isAdaptivePara = tree->isAdaptivePara;
+    treeFeature.wholeScale = tree->wholeScale;
+    treeFeature.retrogradeScale = tree->retrogradeScale;
+    treeFeature.upLinkScale = tree->upLinkScale;
+    treeFeature.isHasStick = tree->isHasStick;
+    treeFeature.isMergeFrom = tree->isMergeFrom;
+    treeFeature.isMergeTo = tree->isMergeTo;
+    treeFeature.mergeToTreeId = tree->mergeToTreeId;
+    treeFeature.isSmallPillar = tree->isSmallPillar;
+    treeFeature.isReinForceSingleTree = tree->isReinForceSingleTree;
+    treeFeature.connectTreeSet = tree->connectTreeSet;
+    treeFeature.lowestCrossBarH = tree->lowestCrossBarH;
+    treeFeature.heighestCrossBarH = tree->heighestCrossBarH;
+
+    return true;
+}
 

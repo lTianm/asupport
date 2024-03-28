@@ -3030,7 +3030,10 @@ bool TreeSupportLib::delTreeByHandle(int coneNodeId,std::vector<int>& deleteTree
     return handlerSupportHelper.delTreeByHandle( coneNodeId, deleteTreeVec,deleteCrossbarVec);
 
 }
-
+bool TreeSupportLib::getTreeFeature(int treeId,TreeFeature& treeFeature)
+{
+    return handlerSupportHelper.getTreeFeature( treeId,treeFeature);
+}
 
 using namespace nlohmann;
     struct TypeTest1
@@ -3527,6 +3530,8 @@ bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
     tipSearchHelpler.calSpaceRelation(mesh,m_supportFaceVV,m_supportEdgeVV, m_lowestLinesToRangeFaceMap, m_supportVertV, m_lowestVertToRangeFaceMap, m_supportLowestFaceVV,m_spaceRelation);
     /////将支撑点关联到 支撑区域 上
 
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
     for(auto& ele:m_idToSupportTipMap)
     {
         SupportTip& tipTemp = ele.second;
@@ -3544,7 +3549,7 @@ bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
                    m_supportTipDescV.emplace_back(relationTemp,tipTemp);
                    m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
                }
-               else
+               else//没能绑定到支撑区域的支撑点则记录映射信息，后续该支撑点不纳入排斥作用。
                {
                    //没找到的情况需要处理，不在悬垂面上。需要考虑落在倾斜角很大的朝下的面片上，或者统一归为一类支撑点
                }
@@ -3607,7 +3612,7 @@ bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
                OpenMesh::VertexHandle vertTemp = itr->first;
                OpenMesh::Vec3d p = mesh.point(vertTemp);
                float dis = Math3DHelper::distance(p,tipTemp.point);
-               if(dis <3)
+               if(dis < reinforceBallR)
                {
                     std::set<OpenMesh::FaceHandle>& faceArea = itr->second;
                     if(faceArea.find(OpenMesh::FaceHandle(tipTemp.faceId)) != faceArea.end())
@@ -3702,7 +3707,7 @@ bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
            }
 
         }
-        else if(tipTemp.attr == LOWEST_LINE_POINT)
+        else if(tipTemp.attr == LOWEST_LINE_AROUND_POINT)
         {
            bool isFind = false;
            int lowestLineGroupIndex = -1;
@@ -3725,20 +3730,18 @@ bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
                         hfDir.normalize();
                         OpenMesh::Vec3d pCross;
                         OpenMesh::Vec3d fnTemp;
-                        float reinforceBallR = 10.f;
+                        Math3DHelper::getVerticalPoint(fromP,toP, tipTemp.point, pCross);
+                        if(Math3DHelper::distance(tipTemp.point,pCross) < reinforceBallR)
                         {
-                            Math3DHelper::getVerticalPoint(fromP,toP, tipTemp.point, pCross);
-                            if(Math3DHelper::distance(tipTemp.point,pCross) < reinforceBallR)
+                            if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //落在圆柱内
                             {
-                                if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //落在圆柱内
-                                {
-                                    lowestLineGroupIndex = ele.first;
-                                    isBreak1 = true;
-                                    isFind = true;
-                                    break;
-                                }
+                                lowestLineGroupIndex = ele.first;
+                                isBreak1 = true;
+                                isFind = true;
+                                break;
                             }
                         }
+
                     }
                }
                if(isBreak1)

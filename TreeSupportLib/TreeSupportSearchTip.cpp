@@ -3210,7 +3210,7 @@ bool TreeSupportSearchTip::addNewTips(MyMesh& mesh,VertLineFaceRelation& spaceRe
     SupportTipComparatorWithRelation::updateSpaceRelation(spaceRelation);
     SupportTipComparatorWithRelation::updateDistance(0.001);
     std::unordered_set<SupportTipWithRelation,SupportRelationTipHashCal,SupportTipComparatorWithRelation> tempSet;
-    for(auto& tip:preSupportTipDescV)
+    for(auto& tip:preSupportTipDescV)//之前的支撑点绑定信息可以来自于场景导入，可以来自手动支撑的更新，手动支撑中如果只是移动支撑点则暂时不更新绑定信息，手动添加也不更新绑定信息，使用的全是自动支撑时添加的绑定信息。暂时逻辑做成这个样子，后面可以优化。
     {
         tempSet.insert(tip.first);
     }

@@ -62,6 +62,7 @@ public:
 
     bool deleteOneTree(TreeMy* tree);
     bool deleteOnePreviewTempTree(TreeMy* tree);
+    bool getTreeFeature(int treeId,TreeFeature& treeFeature);
 
 private:
     bool oneTreeConnectByHandle(TreeMy* oneTree,std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>>& crossBarDataVecTemp);

@@ -438,6 +438,28 @@ struct Tree
 
 };
 
+struct TreeFeature
+{
+    TreeAttribute treeAttr; //短小需要退化的支撑,等等各种树的属性
+    bool isGroundTree; //是否是落地支撑
+    bool isValid; //是否还有用，没用了的内存管理中会被删除
+    int treeId;
+    int supportId;
+    bool isAdaptivePara;
+    float wholeScale;  //每个部位在做tree生成过程中自适应产生的各个比例值累乘得到的结果
+    float retrogradeScale; // 在 wholeScale 基础上因为支撑退化原因发生的第二次自适应的比例值
+    float upLinkScale; //uplink在做生成时产生的收缩比例，这个比例值会用于tree的合并后的绘制中。
+    bool isHasStick;
+    bool isMergeFrom;
+    bool isMergeTo;
+    int mergeToTreeId;
+    bool isSmallPillar; //当前这个机制暂时还没纳入， 退化成小柱子,存在缝隙中的局部最低点，如果这个点生成的支撑太细小则不具备好的支撑能力，按照以往的逻辑进行等比例退化不合适，修改成退化为小柱子。
+    bool isReinForceSingleTree;
+    std::set<int> connectTreeSet; //与哪些树相连接，crossbar连接的树是中央支撑树，这些树都是落地的,connectTreeSet 不会记录和当前树的reinforceTree的 链接关系，以免牵扯不必要的逻辑。
+    float lowestCrossBarH; // 该树中crossbar的最低位置的高度值
+    float heighestCrossBarH; //该树中crossbar的最高位置的高度值
+};
+
 
 typedef struct CrossBar
 {
@@ -641,7 +663,7 @@ public:
     virtual bool moveCrossBarByHandle(int crossBarId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList)=0;
     virtual bool addCrossBarByHandle(bool isPreview,int startTreeId,int endTreeId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList)=0;
     virtual bool deleteCrossBarByHandle(std::vector<int> crossBarId)=0;
-
+    virtual bool getTreeFeature(int treeId,TreeFeature& treeFeature)=0;
 
 
 

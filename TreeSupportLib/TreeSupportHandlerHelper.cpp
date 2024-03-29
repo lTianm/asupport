@@ -823,7 +823,7 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(int treeId,int sphereN
     {
         operatorType = 1;
     }
-    else if(trunckUpNode->childNodeList[0]->attr == STICK_NODE && trunckUpNode->childNodeList[0]->nodeId == sphereNodeId)//移动 stick link之间的关节
+    else if(trunckUpNode->childNodeList[0]->attr == LINK_NODE && trunckUpNode->childNodeList[0]->nodeId == sphereNodeId)//移动 stick link之间的关节
     {
         operatorType = 2;
     }

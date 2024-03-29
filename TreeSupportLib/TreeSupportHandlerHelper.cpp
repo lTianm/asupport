@@ -819,7 +819,7 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(int treeId,int sphereN
             return false;
         operatorType = 0;
     }
-    else if(trunckUpNode->nodeId == sphereNodeId && trunckUpNode->childNodeList[0]->attr == LINK_NODE)//移动的没有stick的树的trunckUp关节
+    else if(trunckUpNode->nodeId == sphereNodeId && trunckUpNode->childNodeList[0]->attr == LEAF_NODE)//移动的没有stick的树的trunckUp关节
     {
         operatorType = 1;
     }

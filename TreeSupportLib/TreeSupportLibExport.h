@@ -379,7 +379,7 @@ enum NodeArttibute
 {
     LEAF_NODE = 0,  // 支撑点（叶子），树枝点，主干关节点，落地点，落于模型表面的点
     LINK_NODE = 1,
-    STICK_NODE = 2, //节点的属性判断标准从下往上判断，bottomNode（落地与落模型）-->jointDownNode（主干的下方点，该点连接bottom点）-->jointUpNode(主干的上方点，该点不定义为树枝点)-->stickNode（树枝多层分叉时会出现这个性质的node,两层则直接jointUpNode连接到LinkNode） --->LinkNode（link的下方点）--->leafNode（支撑点位置）
+    STICK_NODE = 2, //两层是 trunkUp连接LInknode，一层是trunckup连接leafNode,出现三层以上才会出现该性质的节点，当前版本中没有这个性质的节点，节点的属性判断标准从下往上判断，bottomNode（落地与落模型）-->jointDownNode（主干的下方点，该点连接bottom点）-->jointUpNode(主干的上方点，该点不定义为树枝点)-->stickNode（树枝多层分叉时会出现这个性质的node,两层则直接jointUpNode连接到LinkNode） --->LinkNode（link的下方点）--->leafNode（支撑点位置）
     TRUNCK_UP_NODE = 3, //规定 TRUNCK_UP_NODE 可以连接 STICK_NODE（多层树枝），或者 LINK_NODE（一层树枝），或者 LEAF_NODE（没有树枝，直接link末端与TRUNCK_UP_NODE重合 ）
     TRUNCK_DOWN_NODE = 4,
     BOTTOM_TO_GROUND_NODE = 5,

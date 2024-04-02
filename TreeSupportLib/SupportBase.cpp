@@ -868,7 +868,7 @@ int SupportBase::boundingRectangle(vector<QVector3D> points, Polygon& polygon){
 
 int SupportBase::generateHoleCenters(Polygon polygon, vector<QVector3D> bottomPoints, vector<QVector3D>& centers){
     float radius = m_baseHoleConfig.holeRadius;
-    float interval = m_baseHoleConfig.holeInterval;
+    float interval = m_baseHoleConfig.holeInterval + 2*radius;
     vector<QVector3D> boundingRect;
     boundingRectangle(polygon, boundingRect);
     vector<QVector3D> sets = bottomPoints;

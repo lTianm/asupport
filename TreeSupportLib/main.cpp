@@ -1,9 +1,14 @@
 
 #include "Mesh/meshDef.h"
 
+
+
 #include <windows.h> //这个头文件的引入位置有讲究，放错的顺序会头文件内部出现冲突
-#include <DbgHelp.h>
 #include <processthreadsapi.h>
+#include <DbgHelp.h>
+
+
+#include "Utils/CustomUtils.h"
 
 #include "Mesh/meshCommonArg.h"
 #include <QList>
@@ -11,7 +16,6 @@
 #include "Mesh/modelmeshmanager.h"
 #include <math.h>
 #include "TreeSupportLibExport.h"
-#include "Utils/CustomUtils.h"
 #include "TreeSupportLib.h"
 #include <QMatrix4x4>
 #include <QtMessageHandler>
@@ -78,9 +82,9 @@ int main(int argc, char* argv[])
    // HoleRecogniseLib_BasicLogging::BasicLogging::instance();
 
 
-    // SetUnhandledExceptionFilter(callBACk);
+     SetUnhandledExceptionFilter(callBACk);
 
-    //TreeSupportLib* a = new TreeSupportLib;
+   // TreeSupportLib* a = new TreeSupportLib;
    //a = nullptr;
    // a->cleanTreeSupport();
 

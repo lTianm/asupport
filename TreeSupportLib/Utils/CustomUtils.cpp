@@ -1,6 +1,11 @@
 
 
 #include "Utils/CustomUtils.h"
+
+//#include <windows.h> //这个头文件的引入位置有讲究，放错的顺序会头文件内部出现冲突
+//#include <DbgHelp.h>
+//#include <processthreadsapi.h>
+
 #include <chrono>
 #include <iostream>
 #include <QDebug>
@@ -48,8 +53,9 @@ void printRunPath(const char *msg)
     std::cout <<msg <<std::endl;
 }
 /*
-long __stdcall callBACk(_EXCEPTION_POINTERS* excp)
+long  callBACk(_EXCEPTION_POINTERS* excp)
 {
+
 
     //创建Dump文件
     //QTime::currentTime().toString("HH时mm分ss秒zzz.dmp").utf16()
@@ -87,4 +93,5 @@ void initDmp()
 
 }
 */
+
 

@@ -78,6 +78,8 @@ void TreeSupportLib::initTreeSupport( MyMesh& mesh) //这个接口要导出，�
 //这个函数成了 init的功能
 bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec)
 {
+
+
     processManeger.enterAgr();
     clearTreeSupport();
 //    TreeSupportConfigG config;

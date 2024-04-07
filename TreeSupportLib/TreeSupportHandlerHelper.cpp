@@ -519,8 +519,10 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
         //生成连接 crossbar
         std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVec;
         oneTreeConnectByHandle(tree, crossBarDataVec);
+        int crossBarCnt = 0;
         for(auto& ele:crossBarDataVec)
         {
+            crossBarCnt++;
             CrossBarMy* crossBar = new CrossBarMy();
             crossBar->configId = TreeSupportConfigHelper::getCurConfigId();
             if(isPreview)
@@ -538,7 +540,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
             crossBar->isValid = true;
             if(isPreview)
             {
-                idToCrossBarMapTemp[crossBar->id] = crossBar;
+                idToCrossBarMapTemp[crossBar->id + crossBarCnt] = crossBar;
             }
             else
             {

@@ -832,7 +832,8 @@ bool TreeSupportDrawHelper::drawTree_old(TreeMy* tree,DrawTreePara& para,TreeEnt
 bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut)
 {
 
-    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    //const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    const TreeSupportConfigG& curConfig  = TreeSupportConfigHelper::getChildConfig(tree->configId);
 
     int &port = para.port;
     float& supportStickUpCircleR = para.supportStickUpCircleR;

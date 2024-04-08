@@ -76,7 +76,7 @@ void TreeSupportLib::initTreeSupport( MyMesh& mesh) //这个接口要导出，�
     MeshCommonArg::requestStatus(mesh);
 }
 //这个函数成了 init的功能
-bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec)
+bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec,bool isRecoverScene)
 {
 
 
@@ -213,6 +213,11 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
         MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh.obj");
 
         processManeger.finishSetMode();
+
+        if(isRecoverScene)
+        {
+            buildSpaceRelation(model.meshType);
+        }
 
     }
 
@@ -3057,6 +3062,32 @@ using namespace nlohmann;
     };
 
     using namespace AnycubicSupport;
+
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfigNew,
+                                                    _minLineLength,
+                                                    _supportFacesMinArea,
+                                                    _stickMaxHorizontalLength,
+                                                    supportUpLinkUpWidth,
+                                                    supportDownLinkDownWidth,
+                                                    downLinkToFaceMinAngle,
+                                                    _downLinkMaxDegrees,
+                                                    _maxBranchNum,
+                                                    _smallPillarHeight,
+                                                    _smallPillarWidth,
+                                                    _supportLowestFacesMinArea,
+                                                    _upEmbDistanceScaleInDepth,
+                                                    lowestFaceBorderOffset,
+                                                    reinforceLowestLine,
+                                                    _treeShrinkScale,
+                                                    _minUpEmbDistanceInDepth,
+                                                    reinforceSingleTreeMaxHorizontalDis,
+                                                    _reinforceSingleTreeHeight,
+                                                    _isReinforceSingleTreeEnable,
+                                                    _isOnlyNeedGroundTree,
+                                                    lowestFaceExpandOffset,
+                                                    supportFaceExpandOffset,
+                                                    minSupportUpLinkUpWidth
+                                                    );
     namespace AnycubicSupport{
 
     NLOHMANN_JSON_SERIALIZE_ENUM( AnycubicSupport::TreeAttribute, {
@@ -3140,11 +3171,177 @@ using namespace nlohmann;
                                                     );
 
 
+
+
+
+    NLOHMANN_JSON_SERIALIZE_ENUM( TreeSupportConfig::ConnectTipType, {
+                                                                    {TreeSupportConfig::VERTICAL, 0},
+                                                                    {TreeSupportConfig::PERPENDICULAR, 1},
+                                                                    {TreeSupportConfig::PERPENDICULARASNEEDED, 2},
+                                                                    });
+    NLOHMANN_JSON_SERIALIZE_ENUM( TreeSupportConfig::CrossType, {
+                                                                    {TreeSupportConfig::CROSSNONE, 0},
+                                                                    {TreeSupportConfig::MST_METHOD, 1},
+                                                                    {TreeSupportConfig::MIN2_METHOD, 2},
+                                                                    {TreeSupportConfig::BORDER_METHOD, 3},
+                                                                    });
+    NLOHMANN_JSON_SERIALIZE_ENUM( TreeSupportConfig::CrossConnectType, {
+                                                                    {TreeSupportConfig::CROSS_CONNECT, 0},
+                                                                    {TreeSupportConfig::ALTERNATE_CONNECT, 1},
+                                                                    });
+    NLOHMANN_JSON_SERIALIZE_ENUM( TreeSupportConfig::LocateOnUpperSurfaceType, {
+                                                                    {TreeSupportConfig::ALLOWLOCATE, 0},
+                                                                    {TreeSupportConfig::AVOIDLOCATE, 1},
+                                                                    });
+
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfig::BreakPoint,
+                                                    enabled,
+                                                    height,
+                                                    width,
+                                                    startHeight,
+                                                    endHeight
+                                                    );
+
+
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfig::ConnectTop,
+                                                    distanceInPart,
+                                                    topWidth,
+                                                    ballContact,
+                                                    ballDiameter,
+                                                    length,
+                                                    tipType,
+                                                    breakPoint
+                                                    );
+
+
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfig::ConnectBottom,
+                                                    distanceInPart,
+                                                    topWidth,
+                                                    ballContact,
+                                                    ballDiameter,
+                                                    length,
+                                                    breakPoint
+                                                    );
+
+
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfig::ConnectPlatform,
+                                                    enabled,
+                                                    height,
+                                                    radius,
+                                                    slotAngle
+                                                    );
+
+
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfig::Connection,
+                                                    top,
+                                                    bottom,
+                                                    platform
+                                                    );
+
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfig::Brunch,
+                                                    maxBrunchNum,
+                                                    topWidth,
+                                                    botWidth
+                                                    );
+
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfig::Trunk,
+                                                    topWidth,
+                                                    botWidth,
+                                                    maxHeight,
+                                                    heightType,
+                                                    maxBranchAngle
+                                                    );
+
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfig::Bar,
+                                                    polygonEdgeNumber,
+                                                    brunch,
+                                                    trunk
+                                                    );
+
+
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfig::CrossConnection,
+                                                    enabled,
+                                                    crossType,
+                                                    connectType,
+                                                    startHeight,
+                                                    width,
+                                                    angle,
+                                                    interval
+                                                    );
+
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfig::BarFilter,
+                                                    filterShort,
+                                                    shortSupportLength,
+                                                    scaleSupportOnMesh,
+                                                    scaleSupportOnMeshMaxLength,
+                                                    scale
+                                                    );
+
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfig::StructureBar,
+                                                    connect,
+                                                    bar,
+                                                    cross,
+                                                    locateSurfaceType,
+                                                    filter
+                                                    );
+
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfig::SupportParaBar,
+                                                    criticalAngle,
+                                                    anchorDistance,
+                                                    borderAnchorDistance,
+                                                    borderOffset,
+                                                    noSupportOffset,
+                                                    reinforceLowestPts,
+                                                    lowestAnchorDistance,
+                                                    reinforceHeight,
+                                                    structure
+                                                    );
+    NLOHMANN_JSON_SERIALIZE_ENUM( TreeSupportConfig::BasePlateType, {
+                                                                       {TreeSupportConfig::RECTANGLE, 0},
+                                                                       {TreeSupportConfig::CONVEX_HULL, 1},
+                                                                       {TreeSupportConfig::MINIMUM_AREA, 2},
+                                                                       {TreeSupportConfig::PROJECT_AREA, 3},
+                                                      });
+
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfig::SupportParaBase,
+                                                    enabled,
+                                                    offset,
+                                                    height,
+                                                    slotAngle,
+                                                    type,
+                                                    enableHoles,
+                                                    holeRadius,
+                                                    holeInterval,
+                                                    holeEdgeNum,
+                                                    projectHeight
+                                                    );
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfig,
+                                                    supportParaBar,
+                                                    supportParaBar
+                                                    );
+
+
+
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfigG,
+                                                    configOld,
+                                                    configNew
+                                                        );
+
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(SubConfigContainer,
+                                                            configVec
+                                                            );
+
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(SupportConfigGroup,
+                                                        idToConfigMap,
+                                                        configsContainer
+                                                        );
+
+
     NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeGroup,
                                                     treeMap,
                                                     crossBarMap,
-                                                    supportTipMap
-
+                                                    supportTipMap,
+                                                    config
                                                     );
 
     }
@@ -3313,6 +3510,7 @@ bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& s
     AnycubicSupport::TreeGroup treeDataOut;
     AnycubicSupport::SupportConfigGroup config;
     getTreeGroupsOld(treeDataOut,config);
+    treeDataOut.config = config;
     TreeEntityList& treeEntityList = supportTriOut.treeEntityList;
     CrossBarEntityList& crossBarEntityList = supportTriOut.crossBarEntityList;
     GeomTriangles& baseTriGeo= supportTriOut.baseTriGeo;
@@ -3343,6 +3541,254 @@ bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& s
 
     return true;
 }
+bool TreeSupportLib::buildSpaceRelation(GeomTrianglesType type)
+{
+
+    ///////////////////搜索支撑区域，建立空间关系
+    if(m_meshMap.find(type) == m_meshMap.end())
+        return false;
+    MyMesh& mesh = m_meshMap[type];
+    tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
+    tipSearchHelpler.calSpaceRelation(mesh,m_supportFaceVV,m_supportEdgeVV, m_lowestLinesToRangeFaceMap, m_supportVertV, m_lowestVertToRangeFaceMap, m_supportLowestFaceVV,m_spaceRelation);
+    /////将支撑点关联到 支撑区域 上
+
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
+    for(auto& ele:m_idToSupportTipMap)
+    {
+        SupportTip& tipTemp = ele.second;
+        SupportTipWithRelation relationTemp;
+        if(tipTemp.attr == SUPPORT_FACE_POINT)
+        {
+            for(auto itr=m_supportFaceVV.begin();itr!=m_supportFaceVV.end();itr++)
+            {
+               if(std::find(itr->begin(),itr->end(),OpenMesh::FaceHandle(tipTemp.faceId) ) != itr->end())
+               {
+                   relationTemp.supportAreaItr = itr;
+                   relationTemp.atrr = tipTemp.attr;
+                   relationTemp.atrrChild = tipTemp.attrChild;
+                   relationTemp.point = tipTemp.point;
+                   m_supportTipDescV.emplace_back(relationTemp,tipTemp);
+                   m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
+               }
+               else//没能绑定到支撑区域的支撑点则记录映射信息，后续该支撑点不纳入排斥作用。
+               {
+                   //没找到的情况需要处理，不在悬垂面上。需要考虑落在倾斜角很大的朝下的面片上，或者统一归为一类支撑点
+               }
+            }
+        }
+        else if(tipTemp.attr == LOWEST_FACE_POINT)
+        {
+            OpenMesh::VertexHandle vertFind;
+            bool isFind = false;
+            for(auto itr=m_supportVertV.begin();itr!=m_supportVertV.end();itr++)
+            {
+               OpenMesh::VertexHandle vertTemp = *itr;
+               OpenMesh::Vec3d p = mesh.point(vertTemp);
+               float dis = Math3DHelper::distance(p,tipTemp.point);
+               if(dis < 1e-6)
+               {
+                   vertFind = vertTemp;
+                   isFind = true;
+
+               }
+            }
+            if(isFind)
+            {
+               relationTemp.lowestVertH = vertFind;
+               relationTemp.atrr = tipTemp.attr;
+               relationTemp.atrrChild = tipTemp.attrChild;
+               relationTemp.point = tipTemp.point;
+               m_supportTipDescV.emplace_back(relationTemp,tipTemp);
+               m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
+            }
+            else
+            {
+
+            }
+        }
+        else if(tipTemp.attr == LOWEST_VERT_POINT)
+        {
+            for(auto itr=m_supportLowestFaceVV.begin();itr!=m_supportLowestFaceVV.end();itr++)
+            {
+               if(std::find(itr->begin(),itr->end(),OpenMesh::FaceHandle(tipTemp.faceId)) != itr->end())
+               {
+                   relationTemp.lowestFaceAreaItr = itr;
+                   relationTemp.atrr = tipTemp.attr;
+                   relationTemp.atrrChild = tipTemp.attrChild;
+                   relationTemp.point = tipTemp.point;
+                   m_supportTipDescV.emplace_back(relationTemp,tipTemp);
+                   m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
+               }
+               else
+               {
+               }
+            }
+        }
+        else if(tipTemp.attr == LOWEST_VERT_AROUND_POINT)
+        {
+            OpenMesh::VertexHandle vertFind;
+            bool isFind = false;
+            for(auto itr=m_lowestVertToRangeFaceMap.begin();itr!=m_lowestVertToRangeFaceMap.end();itr++)
+            {
+               OpenMesh::VertexHandle vertTemp = itr->first;
+               OpenMesh::Vec3d p = mesh.point(vertTemp);
+               float dis = Math3DHelper::distance(p,tipTemp.point);
+               if(dis < reinforceBallR)
+               {
+                   std::set<OpenMesh::FaceHandle>& faceArea = itr->second;
+                   if(faceArea.find(OpenMesh::FaceHandle(tipTemp.faceId)) != faceArea.end())
+                   {
+                        vertFind = itr->first;
+                        isFind = true;
+                   }
+               }
+
+            }
+            if(isFind)
+            {
+               relationTemp.lowestVertH = vertFind;
+               relationTemp.atrr = tipTemp.attr;
+               relationTemp.atrrChild = tipTemp.attrChild;
+               relationTemp.point = tipTemp.point;
+               m_supportTipDescV.emplace_back(relationTemp,tipTemp);
+               m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
+            }
+            else
+            {
+            }
+        }
+        else if(tipTemp.attr == LOWEST_LINE_POINT)
+        {
+            OpenMesh::FaceHandle face = mesh.face_handle(tipTemp.faceId);
+            OpenMesh::HalfedgeHandle hfFind;
+            bool isFindEdg = false;
+            for(const auto& hfe:mesh.fh_range(face))
+            {
+               OpenMesh::VertexHandle vertFrom = mesh.from_vertex_handle(hfe);
+               OpenMesh::VertexHandle vertTo = mesh.to_vertex_handle(hfe);
+               OpenMesh::Vec3d fromP = mesh.point(vertFrom);
+               OpenMesh::Vec3d toP = mesh.point(vertTo);
+               OpenMesh::Vec3d dir1 = fromP - tipTemp.point;
+               OpenMesh::Vec3d dir2 = toP - tipTemp.point;
+               dir1.normalize();
+               dir2.normalize();
+               float dotValue = Math3DHelper::dotProduct(dir1,dir2);
+               if(std::abs(dotValue-(-1)) < 1e-6)
+               {
+                   hfFind = hfe;
+                   isFindEdg = true;
+               }
+            }
+            if(isFindEdg)
+            {
+               OpenMesh::VertexHandle vertFind;
+               bool isFind = false;
+               int lowestLineGroupIndexFind = -1;
+               int lowestLineGroupIndex = -1;
+               for( auto itr=m_supportEdgeVV.begin();itr!=m_supportEdgeVV.end();itr++)
+               {
+                   lowestLineGroupIndex++;
+                   bool isBreak2 = false;
+                   const std::set<std::vector<OpenMesh::HalfedgeHandle>>& hfVS = *itr;
+                   for( auto& hfVEle: hfVS)
+                   {
+                        bool isBreak1 = false;
+                        for(auto& hf:hfVEle)
+                        {
+                            if(hf==hfFind)
+                            {
+                                lowestLineGroupIndexFind = lowestLineGroupIndex;
+                                isBreak1 = true;
+                                isFind = true;
+                            }
+                        }
+                        if(isBreak1)
+                        {
+                            isBreak2 = true;
+                            break;
+                        }
+                   }
+                   if(isBreak2)
+                   {
+                        break;
+                   }
+               }
+               if(isFind)
+               {
+                   relationTemp.lowestLineGroupIndex = lowestLineGroupIndexFind;
+                   relationTemp.atrr = tipTemp.attr;
+                   relationTemp.atrrChild = tipTemp.attrChild;
+                   relationTemp.point = tipTemp.point;
+                   m_supportTipDescV.emplace_back(relationTemp,tipTemp);
+                   m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
+               }
+               else
+               {
+               }
+            }
+
+        }
+        else if(tipTemp.attr == LOWEST_LINE_AROUND_POINT)
+        {
+            bool isFind = false;
+            int lowestLineGroupIndex = -1;
+            for( auto& ele:m_lowestLinesToRangeFaceMap)
+            {
+               std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>& faceVV = ele.second;
+               bool isBreak1 = false;
+               for(auto& faceVVEle:faceVV)
+               {
+                   const std::set<OpenMesh::FaceHandle>& faceS = faceVVEle.second;
+                   if(faceS.find(OpenMesh::FaceHandle(tipTemp.faceId)) != faceS.end() )
+                   {
+                        OpenMesh::HalfedgeHandle hf = faceVVEle.first;
+                        OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(hf);
+                        OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(hf);
+
+                        OpenMesh::Vec3d fromP = mesh.point(vFrom);
+                        OpenMesh::Vec3d toP = mesh.point(vTo);
+                        OpenMesh::Vec3d hfDir = toP - fromP;
+                        hfDir.normalize();
+                        OpenMesh::Vec3d pCross;
+                        OpenMesh::Vec3d fnTemp;
+                        Math3DHelper::getVerticalPoint(fromP,toP, tipTemp.point, pCross);
+                        if(Math3DHelper::distance(tipTemp.point,pCross) < reinforceBallR)
+                        {
+                            if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //落在圆柱内
+                            {
+                                lowestLineGroupIndex = ele.first;
+                                isBreak1 = true;
+                                isFind = true;
+                                break;
+                            }
+                        }
+
+                   }
+               }
+               if(isBreak1)
+               {
+                   break;
+               }
+            }
+            if(isFind)
+            {
+               relationTemp.lowestLineGroupIndex = lowestLineGroupIndex;
+               relationTemp.atrr = tipTemp.attr;
+               relationTemp.atrrChild = tipTemp.attrChild;
+               relationTemp.point = tipTemp.point;
+               m_supportTipDescV.emplace_back(relationTemp,tipTemp);
+               m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
+            }
+            else
+            {
+
+            }
+
+        }
+    }
+    return true;
+}
 bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
 {
 
@@ -3353,6 +3799,7 @@ bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
 
     clearTreeSupport();
     std::map<int,int> oldToNewConfigIDMap;
+    initConfigGroup(treeDataIn.config,oldToNewConfigIDMap);//改成使用场景文件中的配置，而不是客户端当前的配置，所以配置也需要序列化
     std::map<int,int> oldToNewCrossBarIDMap;
     std::map<int,int> oldToNewNodeIDMap;
     std::map<int,int> oldToNewTreeIDMap;
@@ -3386,7 +3833,8 @@ bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
         m_idToCrossBarMap[newId] = crossBarMy;
         oldToNewTreeIDMap[crossIn.first] = newId;
         crossBarMy->id = newId;
-        crossBarMy->configId = TreeSupportConfigHelper::getCurConfigId();
+        //crossBarMy->configId = TreeSupportConfigHelper::getCurConfigId();
+        crossBarMy->configId = oldToNewConfigIDMap[crossIn.second.configId];
         crossBarMy->endPoint = {crossIn.second.endPoint[0],crossIn.second.endPoint[1],crossIn.second.endPoint[2]};
         crossBarMy->endTreeId = oldToNewTreeIDMap[crossIn.second.endTreeId];
         crossBarMy->startPoint = {crossIn.second.startPoint[0],crossIn.second.startPoint[1],crossIn.second.startPoint[2]};
@@ -3399,7 +3847,9 @@ bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
         int treeIdMy = oldToNewTreeIDMap[treeIn.first];
         TreeMy* treeMy = m_idToTreeMap[treeIdMy];
         treeMy->treeId = treeIdMy;
-        treeMy->configId = TreeSupportConfigHelper::getCurConfigId(); //使用当前用户的配置，所以一定要执行这个函数前库中已经传入了配置
+        //treeMy->configId = TreeSupportConfigHelper::getCurConfigId(); //使用当前用户的配置，所以一定要执行这个函数前库中已经传入了配置
+        treeMy->configId = oldToNewConfigIDMap[treeIn.second.configId];
+
         treeMy->treeAttr = treeIn.second.treeAttribute;
 
         treeMy->isGroundTree = treeIn.second.isGroundTree;
@@ -3470,7 +3920,7 @@ bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
 
 
     ////////test
-
+/*
     std::vector<QVector3D> treeLinePoint;
     TreeEntity supportTreeTri;
     TreeEntityList treeEntityList;
@@ -3483,7 +3933,7 @@ bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
         drawHelper.drawTree(treeEle.second,para,supportTreeTri);
         drawHelper.drawTreeLine(treeEle.second, treeLinePoint);
         treeEntityList.push_back(supportTreeTri);
-
+        cnt++;
 
     }
     MyMesh meshSupport;
@@ -3522,252 +3972,8 @@ bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
     util::saveToBinaryStl(originModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_SceneRecover.stl");
     MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint_SceneRecover.obj");
 
+*/
 
-    ///////////////////搜索支撑区域，建立空间关系
-    if(m_meshMap.find(MAIN_MESH) == m_meshMap.end())
-        return false;
-    MyMesh& mesh = m_meshMap[MAIN_MESH];
-    GeomTrianglesType type =  MAIN_MESH;
-    tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
-    tipSearchHelpler.calSpaceRelation(mesh,m_supportFaceVV,m_supportEdgeVV, m_lowestLinesToRangeFaceMap, m_supportVertV, m_lowestVertToRangeFaceMap, m_supportLowestFaceVV,m_spaceRelation);
-    /////将支撑点关联到 支撑区域 上
-
-    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
-    for(auto& ele:m_idToSupportTipMap)
-    {
-        SupportTip& tipTemp = ele.second;
-        SupportTipWithRelation relationTemp;
-        if(tipTemp.attr == SUPPORT_FACE_POINT)
-        {
-            for(auto itr=m_supportFaceVV.begin();itr!=m_supportFaceVV.end();itr++)
-            {
-               if(std::find(itr->begin(),itr->end(),OpenMesh::FaceHandle(tipTemp.faceId) ) != itr->end())
-               {
-                   relationTemp.supportAreaItr = itr;
-                   relationTemp.atrr = tipTemp.attr;
-                   relationTemp.atrrChild = tipTemp.attrChild;
-                   relationTemp.point = tipTemp.point;
-                   m_supportTipDescV.emplace_back(relationTemp,tipTemp);
-                   m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
-               }
-               else//没能绑定到支撑区域的支撑点则记录映射信息，后续该支撑点不纳入排斥作用。
-               {
-                   //没找到的情况需要处理，不在悬垂面上。需要考虑落在倾斜角很大的朝下的面片上，或者统一归为一类支撑点
-               }
-            }
-        }
-        else if(tipTemp.attr == LOWEST_FACE_POINT)
-        {
-            OpenMesh::VertexHandle vertFind;
-            bool isFind = false;
-            for(auto itr=m_supportVertV.begin();itr!=m_supportVertV.end();itr++)
-            {
-               OpenMesh::VertexHandle vertTemp = *itr;
-               OpenMesh::Vec3d p = mesh.point(vertTemp);
-               float dis = Math3DHelper::distance(p,tipTemp.point);
-               if(dis < 1e-6)
-               {
-                   vertFind = vertTemp;
-                   isFind = true;
-
-               }
-            }
-            if(isFind)
-            {
-               relationTemp.lowestVertH = vertFind;
-               relationTemp.atrr = tipTemp.attr;
-               relationTemp.atrrChild = tipTemp.attrChild;
-               relationTemp.point = tipTemp.point;
-               m_supportTipDescV.emplace_back(relationTemp,tipTemp);
-               m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
-            }
-            else
-            {
-
-            }
-        }
-        else if(tipTemp.attr == LOWEST_VERT_POINT)
-        {
-           for(auto itr=m_supportLowestFaceVV.begin();itr!=m_supportLowestFaceVV.end();itr++)
-           {
-               if(std::find(itr->begin(),itr->end(),OpenMesh::FaceHandle(tipTemp.faceId)) != itr->end())
-               {
-                    relationTemp.lowestFaceAreaItr = itr;
-                    relationTemp.atrr = tipTemp.attr;
-                    relationTemp.atrrChild = tipTemp.attrChild;
-                    relationTemp.point = tipTemp.point;
-                    m_supportTipDescV.emplace_back(relationTemp,tipTemp);
-                    m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
-               }
-               else
-               {
-               }
-           }
-        }
-        else if(tipTemp.attr == LOWEST_VERT_AROUND_POINT)
-        {
-           OpenMesh::VertexHandle vertFind;
-           bool isFind = false;
-           for(auto itr=m_lowestVertToRangeFaceMap.begin();itr!=m_lowestVertToRangeFaceMap.end();itr++)
-           {
-               OpenMesh::VertexHandle vertTemp = itr->first;
-               OpenMesh::Vec3d p = mesh.point(vertTemp);
-               float dis = Math3DHelper::distance(p,tipTemp.point);
-               if(dis < reinforceBallR)
-               {
-                    std::set<OpenMesh::FaceHandle>& faceArea = itr->second;
-                    if(faceArea.find(OpenMesh::FaceHandle(tipTemp.faceId)) != faceArea.end())
-                    {
-                        vertFind = itr->first;
-                        isFind = true;
-                    }
-               }
-
-           }
-           if(isFind)
-           {
-               relationTemp.lowestVertH = vertFind;
-               relationTemp.atrr = tipTemp.attr;
-               relationTemp.atrrChild = tipTemp.attrChild;
-               relationTemp.point = tipTemp.point;
-               m_supportTipDescV.emplace_back(relationTemp,tipTemp);
-               m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
-           }
-           else
-           {
-           }
-        }
-        else if(tipTemp.attr == LOWEST_LINE_POINT)
-        {
-           OpenMesh::FaceHandle face = mesh.face_handle(tipTemp.faceId);
-           OpenMesh::HalfedgeHandle hfFind;
-           bool isFindEdg = false;
-           for(const auto& hfe:mesh.fh_range(face))
-           {
-               OpenMesh::VertexHandle vertFrom = mesh.from_vertex_handle(hfe);
-               OpenMesh::VertexHandle vertTo = mesh.to_vertex_handle(hfe);
-               OpenMesh::Vec3d fromP = mesh.point(vertFrom);
-               OpenMesh::Vec3d toP = mesh.point(vertTo);
-               OpenMesh::Vec3d dir1 = fromP - tipTemp.point;
-               OpenMesh::Vec3d dir2 = toP - tipTemp.point;
-               dir1.normalize();
-               dir2.normalize();
-               float dotValue = Math3DHelper::dotProduct(dir1,dir2);
-               if(std::abs(dotValue-(-1)) < 1e-6)
-               {
-                    hfFind = hfe;
-                    isFindEdg = true;
-               }
-           }
-           if(isFindEdg)
-           {
-               OpenMesh::VertexHandle vertFind;
-               bool isFind = false;
-               int lowestLineGroupIndexFind = -1;
-               int lowestLineGroupIndex = -1;
-               for( auto itr=m_supportEdgeVV.begin();itr!=m_supportEdgeVV.end();itr++)
-               {
-                    lowestLineGroupIndex++;
-                    bool isBreak2 = false;
-                    const std::set<std::vector<OpenMesh::HalfedgeHandle>>& hfVS = *itr;
-                    for( auto& hfVEle: hfVS)
-                    {
-                        bool isBreak1 = false;
-                        for(auto& hf:hfVEle)
-                        {
-                            if(hf==hfFind)
-                            {
-                                lowestLineGroupIndexFind = lowestLineGroupIndex;
-                                isBreak1 = true;
-                                isFind = true;
-                            }
-                        }
-                        if(isBreak1)
-                        {
-                            isBreak2 = true;
-                            break;
-                        }
-                    }
-                    if(isBreak2)
-                    {
-                        break;
-                    }
-               }
-               if(isFind)
-               {
-                    relationTemp.lowestLineGroupIndex = lowestLineGroupIndexFind;
-                    relationTemp.atrr = tipTemp.attr;
-                    relationTemp.atrrChild = tipTemp.attrChild;
-                    relationTemp.point = tipTemp.point;
-                    m_supportTipDescV.emplace_back(relationTemp,tipTemp);
-                    m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
-               }
-               else
-               {
-               }
-           }
-
-        }
-        else if(tipTemp.attr == LOWEST_LINE_AROUND_POINT)
-        {
-           bool isFind = false;
-           int lowestLineGroupIndex = -1;
-           for( auto& ele:m_lowestLinesToRangeFaceMap)
-           {
-               std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>& faceVV = ele.second;
-               bool isBreak1 = false;
-               for(auto& faceVVEle:faceVV)
-               {
-                    const std::set<OpenMesh::FaceHandle>& faceS = faceVVEle.second;
-                    if(faceS.find(OpenMesh::FaceHandle(tipTemp.faceId)) != faceS.end() )
-                    {
-                        OpenMesh::HalfedgeHandle hf = faceVVEle.first;
-                        OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(hf);
-                        OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(hf);
-
-                        OpenMesh::Vec3d fromP = mesh.point(vFrom);
-                        OpenMesh::Vec3d toP = mesh.point(vTo);
-                        OpenMesh::Vec3d hfDir = toP - fromP;
-                        hfDir.normalize();
-                        OpenMesh::Vec3d pCross;
-                        OpenMesh::Vec3d fnTemp;
-                        Math3DHelper::getVerticalPoint(fromP,toP, tipTemp.point, pCross);
-                        if(Math3DHelper::distance(tipTemp.point,pCross) < reinforceBallR)
-                        {
-                            if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //落在圆柱内
-                            {
-                                lowestLineGroupIndex = ele.first;
-                                isBreak1 = true;
-                                isFind = true;
-                                break;
-                            }
-                        }
-
-                    }
-               }
-               if(isBreak1)
-               {
-                    break;
-               }
-           }
-           if(isFind)
-           {
-               relationTemp.lowestLineGroupIndex = lowestLineGroupIndex;
-               relationTemp.atrr = tipTemp.attr;
-               relationTemp.atrrChild = tipTemp.attrChild;
-               relationTemp.point = tipTemp.point;
-               m_supportTipDescV.emplace_back(relationTemp,tipTemp);
-               m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
-           }
-           else
-           {
-
-           }
-
-        }
-
-    }
 
     return true;
 }

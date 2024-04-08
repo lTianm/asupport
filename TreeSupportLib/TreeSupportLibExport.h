@@ -304,7 +304,7 @@ struct  TreeSupportConfig
 
 typedef struct _TreeSupportConfigG
 {
-    AnycubicSupport::TreeSupportConfig configOld;
+    TreeSupportConfig configOld;
     TreeSupportConfigNew configNew;
 }TreeSupportConfigG;
 //----------- 以下为节约内存， 通过 idToConfigMap 索引还原一份 TreeSupportConfig 整体配置;
@@ -505,6 +505,7 @@ typedef struct TreeGroup_
     std::map<int,Tree>            treeMap;
     std::map<int,CrossBar>        crossBarMap;
     std::map<int,SupportTipImp>   supportTipMap; //id to supportTip
+    SupportConfigGroup config;
 } TreeGroup;
 
 
@@ -640,7 +641,7 @@ public:
 
     virtual bool  executeAutoSupport(EntityList& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
     virtual bool executeAutoAddSupport(EntityList& entityList) = 0;
-    virtual bool  setModel(const SupportModelType &model) = 0;
+    virtual bool  setModel(const SupportModelType &model,bool isRecoverScene = false) = 0;
     virtual bool  initConfig(const TreeSupportConfigG &config) = 0;
     virtual bool  updateConfig(const TreeSupportConfigG &config) = 0; //发生配置变更时，调用这个接口，该接口不会做前后diff判断，直接当做变更后新的配置
 

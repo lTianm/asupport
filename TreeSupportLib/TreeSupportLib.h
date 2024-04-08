@@ -77,11 +77,12 @@ public:
      bool  getTreeGroupsOld(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config) ;
      bool  getSupportScene(std::string& treeDataOut,EntityList& supportTriOut) ;
      bool  setSupportScene(std::string& treeDataIn);
+     bool  buildSpaceRelation(GeomTrianglesType type);
 
      bool  executeAutoSupport(AnycubicSupport::EntityList& supportTriOut); //id - GeomTriangles 映射表，适应手动支撑;
      bool executeAutoAddSupport(EntityList& entityList);
 
-     bool  setModel(const AnycubicSupport::SupportModelType &model);
+     bool  setModel(const AnycubicSupport::SupportModelType &model,bool isRecoverScene = false);
      bool  updateConfig(const TreeSupportConfigG &config);
 
      //手动支撑;

@@ -2020,6 +2020,7 @@ bool TreeSupportOneTreeHelper::allocationTreeMemory(OriginalTreeDataMy& treeData
         NodeMy* bottom = new NodeMy();
         //TreeMy* tree = new TreeMy();
         tree = new TreeMy();
+        tree->configId = TreeSupportConfigHelper::getCurConfigId();
         leaf->pre = link;
         link->pre = jointStart;
         jointStart->childNodeList.push_back(link);
@@ -2091,6 +2092,7 @@ bool TreeSupportOneTreeHelper::allocationTreeMemory(OriginalTreeDataMy& treeData
         NodeMy* bottom = new NodeMy();
         //TreeMy* tree = new TreeMy();
         tree = new TreeMy();
+        tree->configId = TreeSupportConfigHelper::getCurConfigId();
         leaf->pre = jointStart;
         jointStart->childNodeList.push_back(leaf);
         leaf->point = treeDataOut.upLinkUpP;

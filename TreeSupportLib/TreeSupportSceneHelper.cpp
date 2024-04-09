@@ -7,24 +7,6 @@
 
 
 using namespace nlohmann;
-struct TypeTest1
-{
-    int t=5;
-    int i=9;
-    int m = 6;
-
-};
-enum EnumTest{
-    atr1 = 10,
-    atr2 = 1
-
-};
-struct TypeTest2
-{
-    EnumTest enumTest1 = atr2;
-    std::map<int,TypeTest1> test1V;
-};
-
 using namespace AnycubicSupport;
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfigNew,
@@ -314,16 +296,10 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeGroup,
 
 //NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(AnycubicSupport::TreeGroup,treeMap,crossBarMap,supportTipMap);
 
-NLOHMANN_JSON_SERIALIZE_ENUM( EnumTest, {
-                                        {atr1, 10},
-                                        {atr2, 1},
 
-                                        });
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TypeTest1,t,i,m);
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TypeTest2,enumTest1,test1V);
 
-std::string generateJson(AnycubicSupport::TreeGroup& treeDataOut)
+std::string TreeSupportSceneHelper::generateJson(AnycubicSupport::TreeGroup& treeDataOut)
 {
 
     json taskJson;
@@ -337,7 +313,7 @@ std::string generateJson(AnycubicSupport::TreeGroup& treeDataOut)
 
 
 }
-void parseJson(std::string jsonStr, AnycubicSupport::TreeGroup& treeDataOut)
+void TreeSupportSceneHelper::parseJson(std::string jsonStr, AnycubicSupport::TreeGroup& treeDataOut)
 {
     json taskJson;
     std::istringstream iss(jsonStr);
@@ -346,7 +322,7 @@ void parseJson(std::string jsonStr, AnycubicSupport::TreeGroup& treeDataOut)
 
 }
 
-void generateJson4(AnycubicSupport::TreeGroup& treeDataOut)
+void TreeSupportSceneHelper::generateJson4(AnycubicSupport::TreeGroup& treeDataOut)
 {
 
     json taskJson;
@@ -394,81 +370,6 @@ void generateJson4(AnycubicSupport::TreeGroup& treeDataOut)
     readFile.close();
 
 }
-
-void generateJson3(AnycubicSupport::TreeGroup& treeDataOut)
-{
-
-    json taskJson;
-    TypeTest2 test2;
-    TypeTest1 test1;
-    test2.test1V[2] = (test1);
-    test2.test1V[4] = (test1);
-    test2.test1V[1] = (test1);
-    taskJson["TypeTest2"] = test2;
-    std::string jsonStr = taskJson.dump();
-
-    //std::string jsonStr = taskJson.template get<std::string>(); //这是要求json中的字段全是字符
-
-    json taskJson2;
-    /*
-        std::istringstream iss(jsonStr);
-        iss >> taskJson2;
-        std::ofstream resultFiles("test.json",std::ios::trunc);
-        resultFiles << std::setw(4) <<taskJson2 <<std::endl;
-        */
-    // std::istream istr();
-    //istr << jsonStr;
-
-    std::istringstream iss(jsonStr);
-    iss >> taskJson2;
-    //taskJson2.parse(jsonStr); //不能使用这个方法解析
-    //taskJson2 = jsonStr; //不能使用这个方法解析
-    //taskJson2.parse(jsonStr.begin(),jsonStr.end());
-    std::ofstream resultFiles("test.json",std::ios::trunc);
-    //resultFiles << std::setw(4) <<jsonStr <<std::endl;
-    //resultFiles << std::setw(4) <<iss <<std::endl;
-    resultFiles << std::setw(4) <<taskJson2 <<std::endl;
-
-    TypeTest2 test22 = taskJson2["TypeTest2"];
-
-    json taskJsonRead;
-    std::ifstream readFile;
-    readFile.open("test.json", ios::binary | ios::in);
-    if (readFile.is_open())
-    {
-        readFile >> taskJsonRead;
-        TypeTest2 test2 = taskJsonRead["TypeTest2"];
-        test2 = test2;
-    }
-    readFile.close();
-
-}
-void generateJson2(AnycubicSupport::TreeGroup& treeDataOut)
-{
-    json taskJson;
-    TypeTest2 test2;
-    TypeTest1 test1;
-    test2.test1V[2] = (test1);
-    test2.test1V[4] = (test1);
-    test2.test1V[1] = (test1);
-    taskJson["TypeTest2"] = test2;
-
-    std::ofstream resultFiles("test.json",std::ios::trunc);
-    resultFiles << std::setw(4) <<taskJson <<std::endl;
-
-    json taskJsonRead;
-    std::ifstream readFile;
-    readFile.open("test.json", ios::binary | ios::in);
-    if (readFile.is_open())
-    {
-        readFile >> taskJsonRead;
-        TypeTest2 test2 = taskJsonRead["TypeTest2"];
-        test2 = test2;
-    }
-    readFile.close();
-
-}
-
 
 bool  TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut)
 {

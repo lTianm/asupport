@@ -49,6 +49,10 @@ private:
     bool  getTreeGroupsOld(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config) ;
 
 
+    std::string generateJson(AnycubicSupport::TreeGroup& treeDataOut);
+    void parseJson(std::string jsonStr, AnycubicSupport::TreeGroup& treeDataOut);
+    void generateJson4(AnycubicSupport::TreeGroup& treeDataOut);
+
 private:
     std::map<int,TreeMy*>* m_idToTreeMapPtr;
     TreeSupportDrawHelper* drawHelperPtr;

@@ -13,12 +13,16 @@ void TreeSupportDrawHelper::initTreeSupportDrawHelper(TreeSupportSearchTip* tipS
 bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAdaptivePara,float scaleIn,bool isSaveRetrogradeScale,DrawTreePara& para)
 {
      auto getThicknessValue = [&](SupportTip& supportTip)->float{
-        auto itr = tipSearchHelpler->m_tipThicknessMap.find(supportTip.tipId);
-        if(itr != tipSearchHelpler->m_tipThicknessMap.end())
+        if(tipSearchHelpler != nullptr)
         {
-            return itr->second.second;
+            auto itr = tipSearchHelpler->m_tipThicknessMap.find(supportTip.tipId);
+            if(itr != tipSearchHelpler->m_tipThicknessMap.end())
+            {
+                return itr->second.second;
+            }
         }
-        return 10.f; //单根支撑做加强时，会出现m_tipThicknessMap中不存在这个 supportTip，所以需要额外赋值
+
+        return tree->upEmbedDistanceInPart; //单根支撑做加强时，会出现m_tipThicknessMap中不存在这个 supportTip，所以需要额外赋值
     };
 
 
@@ -79,7 +83,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
         float thicknessCal = getThicknessValue(tree->supportTip) * upEmbDistanceScaleInDepth;
         para.upEmbedDistanceInPart = std::min( para.upEmbedDistanceInPart,thicknessCal );
         para.upEmbedDistanceInPart = std::max(minUpEmbDistanceInDepth,para.upEmbedDistanceInPart);
-
+        tree->upEmbedDistanceInPart = para.upEmbedDistanceInPart;
         return true;
     }
 
@@ -152,6 +156,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
             float thicknessCal = getThicknessValue(tree->supportTip) * upEmbDistanceScaleInDepth;
             para.upEmbedDistanceInPart = std::min( upEmbedDistanceInPartReal,thicknessCal );
             para.upEmbedDistanceInPart = std::max(minUpEmbDistanceInDepth,para.upEmbedDistanceInPart);
+            tree->upEmbedDistanceInPart = para.upEmbedDistanceInPart;
 
             //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
             para.supportUpLinkUpCircleR = para.trunckDowmCircleR;
@@ -211,6 +216,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
             float thicknessCal = getThicknessValue(tree->supportTip) * upEmbDistanceScaleInDepth;
             para.upEmbedDistanceInPart = std::min( upEmbedDistanceInPartReal,thicknessCal );
             para.upEmbedDistanceInPart = std::max(minUpEmbDistanceInDepth,para.upEmbedDistanceInPart);
+            tree->upEmbedDistanceInPart = para.upEmbedDistanceInPart;
 
             //para.upEmbedDistanceInPart = upEmbedDistanceInPartReal;
 
@@ -244,6 +250,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
         float thicknessCal = getThicknessValue(tree->supportTip) * upEmbDistanceScaleInDepth;
         para.upEmbedDistanceInPart = std::min( para.upEmbedDistanceInPart,thicknessCal );
         para.upEmbedDistanceInPart = std::max(minUpEmbDistanceInDepth,para.upEmbedDistanceInPart);
+        tree->upEmbedDistanceInPart = para.upEmbedDistanceInPart;
 
     }
     if(isSaveRetrogradeScale)
@@ -1121,8 +1128,6 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                 //OpenMesh::Vec3d embedEndPoint =  curNode->point - curNode->normal*upEmbedDistanceInPart;
                 OpenMesh::Vec3d embedEndPoint =  curNode->point - embedNormal*upEmbedDistanceInPart;
 
-                if(upEmbedDistanceInPart > 0.301)
-                    upEmbedDistanceInPart = upEmbedDistanceInPart;
                 drawCone(  supportUpLinkUpCircleR,curNode->point,upEmbedWidthInDepth/2,embedEndPoint, port,coneEnt.triGeo);
                 coneEnt.nodeConnect.parentNodeId1 = curNode->nodeId;
                 coneEnt.nodeConnect.childNodeId2 = -1; //没有为 embed 控件分配nodeid ，

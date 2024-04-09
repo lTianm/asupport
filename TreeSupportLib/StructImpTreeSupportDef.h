@@ -191,6 +191,7 @@ enum TextureIndex{
         std::set<int> connectTreeSet; //与哪些树相连接，crossbar连接的树是中央支撑树，这些树都是落地的,connectTreeSet 不会记录和当前树的reinforceTree的 链接关系，以免牵扯不必要的逻辑。
         float lowestCrossBarH; // 该树中crossbar的最低位置的高度值
         float heighestCrossBarH; //该树中crossbar的最高位置的高度值
+        float upEmbedDistanceInPart; //与模型做支撑衔接模型的插入深度因为涉及到与模型表面的求交计算薄片厚度，所以这个值需要保存，这样场景恢复时不需要依赖模型重新计算。
     public:
         TreeMy()
         {
@@ -204,6 +205,7 @@ enum TextureIndex{
             isReinForceSingleTree = false;
             lowestCrossBarH = std::numeric_limits<float>::max();
             heighestCrossBarH = -std::numeric_limits<float>::max();
+            upEmbedDistanceInPart = 0.5;
         }
     };
 

@@ -434,7 +434,7 @@ struct Tree
     float heighestCrossBarH; //该树中crossbar的最高位置的高度值
     int supportTipId;
     std::set<int> connectTreeSet; //与哪些树相连接，crossbar连接的树是中央支撑树，这些树都是落地的,connectTreeSet 不会记录和当前树的reinforceTree的 链接关系，以免牵扯不必要的逻辑。
-
+    float upEmbedDistanceInPart;
 
 };
 

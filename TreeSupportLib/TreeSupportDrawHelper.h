@@ -16,6 +16,10 @@
 class TreeSupportDrawHelper
 {
 public:
+    TreeSupportDrawHelper()
+    {
+        tipSearchHelpler = nullptr;
+    }
     void initTreeSupportDrawHelper(TreeSupportSearchTip* tipSearchHelpler);
 
     bool calDrawtreePara(TreeMy* tree,int configId,bool isAdaptivePara,float scale,bool isSaveRetrogradeScale,DrawTreePara& para);

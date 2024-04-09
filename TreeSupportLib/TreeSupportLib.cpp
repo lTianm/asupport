@@ -3138,7 +3138,8 @@ using namespace nlohmann;
                                                     lowestCrossBarH,
                                                     heighestCrossBarH,
                                                     supportTipId,
-                                                    connectTreeSet);
+                                                    connectTreeSet,
+                                                    upEmbedDistanceInPart);
 
     NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(CrossBar,
                                                     id,
@@ -4020,6 +4021,7 @@ bool  TreeSupportLib::getTreeGroupsOld(AnycubicSupport::TreeGroup& treeDataOut,A
         treeTemp.lowestCrossBarH = treeMyEle.second->lowestCrossBarH;
         treeTemp.heighestCrossBarH = treeMyEle.second->heighestCrossBarH;
         treeTemp.connectTreeSet = treeMyEle.second->connectTreeSet;
+        treeTemp.upEmbedDistanceInPart = treeMyEle.second->upEmbedDistanceInPart;
 
         treeTemp.supportTipId = treeMyEle.second->supportTip.tipId;
         if(!treeMyEle.second->isReinForceSingleTree) //单根过长支撑的锚点不是真的锚点

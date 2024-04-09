@@ -17,6 +17,7 @@
 #include "TreeSupportOneTreeHelper.h"
 #include "Mesh/ProcessManager.h"
 #include "TreeSupportHandlerHelper.h"
+#include "TreeSupportSceneHelper.h"
 
 
 using namespace  TreeSupportDef;
@@ -70,11 +71,7 @@ public:
      TreeSupportConfigMy getTreeSupportConfig();
 
      //自动支撑;
-     bool recoverScene(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config,EntityList& entityList);
-     bool  setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config); //config id list
-     bool  setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config,std::map<int,SupportTip>& supportTipMapTemp);
 
-     bool  getTreeGroupsOld(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config) ;
      bool  getSupportScene(std::string& treeDataOut,EntityList& supportTriOut) ;
      bool  setSupportScene(std::string& treeDataIn);
      bool  buildSpaceRelation(GeomTrianglesType type);
@@ -139,6 +136,7 @@ private:
     TreeSupportOneTreeHelper oneTreeHelper;
     TreeSupportDrawHelper drawHelper;
     TreeSupportHandlerHelper handlerSupportHelper;
+    TreeSupportSceneHelper supportSceneHelper;
     ////////////////生成树 start
    //QList<Node*> m_nodelis;  //存放节点链表
    //QList<Tree*> m_trunckList; //  存放树干列表

@@ -1,6 +1,6 @@
 QT += gui core
 
-TEMPLATE = lib
+#TEMPLATE = lib
 DEFINES += _USE_MATH_DEFINES
 DEFINES += TreeSupport_LIBRARY
 #DEFINES += _OPENMPMY
@@ -67,6 +67,7 @@ SOURCES += \
     TreeSupportLibExport.cpp \
     TreeSupportLib.cpp \
     TreeSupportOneTreeHelper.cpp \
+    TreeSupportSceneHelper.cpp \
     TreeSupportSearchTip.cpp \
     Utils/Bvh/BVHCompInterface.cpp \
     Utils/Bvh/BvhInterface.cpp \
@@ -123,6 +124,7 @@ HEADERS += \
     TreeSupportLibExport.h \
     TreeSupportLib.h \
     TreeSupportOneTreeHelper.h \
+    TreeSupportSceneHelper.h \
     TreeSupportSearchTip.h \
     Utils/Bvh/BVHCompInterface.h \
     Utils/Bvh/BvhInterface.h \

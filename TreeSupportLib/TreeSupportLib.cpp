@@ -3032,17 +3032,18 @@ bool TreeSupportLib::deleteOnePreviewTempTree(TreeMy* tree)
     return handlerSupportHelper.deleteOnePreviewTempTree( tree);
 
 }
+bool TreeSupportLib::delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVecOut, std::vector<int>& deleteUpHalfCenterTreeVecOut)
+{
+    return handlerSupportHelper.delTreeByHandle( coneNodeIdVec, deleteTreeVec,deleteCrossbarVecOut,deleteUpHalfCenterTreeVecOut);
+
+}
 bool TreeSupportLib::delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec)
 {
-    return handlerSupportHelper.delTreeByHandle( coneNodeIdVec, deleteTreeVec,deleteCrossbarVec);
+    std::vector<int> deleteCrossbarVecOut;
+    return handlerSupportHelper.delTreeByHandle( coneNodeIdVec, deleteTreeVec,deleteCrossbarVec,deleteCrossbarVecOut);
 
 }
-//合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树
-bool TreeSupportLib::delTreeByHandle(int coneNodeId,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec)
-{
-    return handlerSupportHelper.delTreeByHandle( coneNodeId, deleteTreeVec,deleteCrossbarVec);
 
-}
 bool TreeSupportLib::getTreeFeature(int treeId,TreeFeature& treeFeature)
 {
     return handlerSupportHelper.getTreeFeature( treeId,treeFeature);

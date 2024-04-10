@@ -1033,10 +1033,42 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(int treeId,int sphereN
     //    drawHelperPtr->writeCrossBarEntityList(crossBarEntityList,"D:\\models\\crossBarEntityList_move.obj");
     return true;
 }
-bool TreeSupportHandlerHelper::deleteOneTree(TreeMy* tree)
+int TreeSupportHandlerHelper::deleteOneTree(TreeMy* tree)
 {
-    std::vector<NodeMy*> nodeVec;
+    int needDelHalfTreeId = -1;
+    //整理与其他树之间的关联数据
+    for(auto& connectTreeId:tree->connectTreeSet)
+    {
+        TreeMy* connectTree = (*m_idToTreeMapPtr)[connectTreeId];
+        connectTree->connectTreeSet.erase(tree->treeId);
+    }
+    if(tree->isMergeFrom && !tree->isMergeTo)
+    {
+        int cnt = 0;
+        for(auto& ele:(*m_idToTreeMapPtr))
+        {
+            if(ele.second != nullptr)
+            {
+                TreeMy* treeTemp = ele.second;
+                if((tree->isMergeFrom && !tree->isMergeTo) && (treeTemp->mergeToTreeId == tree->mergeToTreeId) )
+                {
+                    cnt++;
+                }
+            }
+        }
+        if(cnt < 2) //删除完当前的分叉后，中央支撑变为单根支撑
+        {
+            TreeMy* mergeToTree = (*m_idToTreeMapPtr)[tree->mergeToTreeId];
+            mergeToTree->isMergeFrom = false;
+            mergeToTree->isMergeTo = false;
+            if(mergeToTree->isHalfTree) //删除归并树的分支时，如果删除完后剩余的树是残缺半树，也就是只有 trunck 显示，那么返回需要继续删除的半树id
+            {
+                needDelHalfTreeId = mergeToTree->treeId;
+            }
 
+        }
+    }
+    std::vector<NodeMy*> nodeVec;
     std::set<NodeMy*> drawNodeSet;
     drawNodeSet.insert(tree->stickNode);
     nodeVec.push_back(tree->stickNode);
@@ -1072,7 +1104,7 @@ bool TreeSupportHandlerHelper::deleteOneTree(TreeMy* tree)
     }
     (*m_idToTreeMapPtr)[tree->treeId] = NULL;
     delete tree;
-    return true;
+    return needDelHalfTreeId;
 }
 bool TreeSupportHandlerHelper::deleteOnePreviewTempTree(TreeMy* tree)
 {
@@ -1111,18 +1143,36 @@ bool TreeSupportHandlerHelper::deleteOnePreviewTempTree(TreeMy* tree)
     tree = NULL;
     return true;
 }
-bool TreeSupportHandlerHelper::delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec)
+bool TreeSupportHandlerHelper::delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec,std::vector<int>& deleteUpHalfCenterTreeVecOut)
 {
+    std::vector<int> deleteUpHalfCenterTreeVec;
+
     for(auto& coneNodeId:coneNodeIdVec)
     {
         std::vector<int> deleteTreeVecTemp;
         std::vector<int> deleteCrossbarVecTemp;
-        delTreeByHandle(coneNodeId,deleteTreeVecTemp,deleteCrossbarVecTemp);
+        std::vector<int> deleteUpHalfCenterTreeVecTemp;
+        std::vector<int> deleteDownHalfCenterTreeVecTemp;
+        delTreeByHandle(coneNodeId,deleteTreeVecTemp,deleteCrossbarVecTemp,deleteUpHalfCenterTreeVecTemp,deleteDownHalfCenterTreeVecTemp);
         for(auto& treeIdTemp:deleteTreeVecTemp)
         {
             if(std::find(deleteTreeVec.begin(),deleteTreeVec.end(),treeIdTemp) == deleteTreeVec.end())
             {
                 deleteTreeVec.push_back(treeIdTemp);
+            }
+        }
+        for(auto& treeIdTemp:deleteDownHalfCenterTreeVecTemp)
+        {
+            if(std::find(deleteTreeVec.begin(),deleteTreeVec.end(),treeIdTemp) == deleteTreeVec.end())
+            {
+                deleteTreeVec.push_back(treeIdTemp);
+            }
+        }
+        for(auto& treeIdTemp:deleteUpHalfCenterTreeVecTemp)
+        {
+            if(std::find(deleteUpHalfCenterTreeVec.begin(),deleteUpHalfCenterTreeVec.end(),treeIdTemp) == deleteUpHalfCenterTreeVec.end())
+            {
+                deleteUpHalfCenterTreeVec.push_back(treeIdTemp);
             }
         }
         for(auto& crossbarIdTemp:deleteCrossbarVecTemp)
@@ -1133,31 +1183,58 @@ bool TreeSupportHandlerHelper::delTreeByHandle(std::vector<int> coneNodeIdVec,st
             }
         }
     }
+    for(auto& treeIdTemp:deleteUpHalfCenterTreeVec) //保证最后deleteUpHalfCenterTreeVecOut中的tree一定不是被其他情况完全删除的，一定需要留下下半部分的trunck
+    {
+        if(std::find(deleteTreeVec.begin(),deleteTreeVec.end(),treeIdTemp) == deleteTreeVec.end())
+        {
+            deleteUpHalfCenterTreeVecOut.push_back(treeIdTemp);
+        }
+    }
     return true;
 }
 //合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树
-bool TreeSupportHandlerHelper::delTreeByHandle(int coneNodeId,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec)
+//deleteUpHalfCenterTreeVecOut 中央支撑的上半部分
+//deleteDownHalfCenterTreeVecOut 中央支撑的下半部分
+bool TreeSupportHandlerHelper::delTreeByHandle(int coneDownNodeId,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteCrossbarVecOut,std::vector<int>& deleteUpHalfCenterTreeVecOut,std::vector<int>& deleteDownHalfCenterTreeVecOut)
 {
-    NodeMy* node =  (*m_idToNodeMapPtr)[coneNodeId];
+    NodeMy* node =  (*m_idToNodeMapPtr)[coneDownNodeId];
     if(node == NULL)
         return false;
     int treeId = node->treeId;
     TreeMy* tree = (*m_idToTreeMapPtr)[treeId];
     if(tree == NULL)
         return false;
-    bool isDeleteMergeTree = false;
-    if(!tree->isMergeFrom&& tree->isMergeTo )//归并树，，如果是树的分叉则传入的
+    if(tree->isMergeFrom&& !tree->isMergeTo)
     {
-        if(node->attr == TRUNCK_UP_NODE || node->attr == TRUNCK_DOWN_NODE ) //node是 trunck 部分
+        if( node->attr == TRUNCK_DOWN_NODE ) //如果传入的是归并树中的周围树的trunckID，则进行转换为中央支撑
         {
-            isDeleteMergeTree = true;
-        }
-        else if(node->attr == STICK_NODE || node->attr == LINK_NODE)
-        {
-            return false; //删除的是中央树的 stick，这样会带来很复杂的数据结构的变更，此处暂略不处理,这种删除可以简化逻辑，让中央支撑的stick link 不要绘制即可，数据结构继续保留。后期可按这思路优化。
+            treeId = tree->mergeToTreeId;
+            tree = (*m_idToTreeMapPtr)[treeId];
+            if(tree == NULL)
+                return false;
         }
     }
-    //删除crossbar
+    bool isDeleteMergeTree = false;
+    bool isDeleteMainTreeBranch = false;
+    if(!tree->isMergeFrom&& tree->isMergeTo )//归并树，，如果是树的分叉则传入的
+    {
+        if( node->attr == TRUNCK_DOWN_NODE ) //node是 trunck 部分
+        {
+            isDeleteMergeTree = true; //需要删除整颗归并树
+        }
+        else if(node->attr == TRUNCK_UP_NODE || node->attr == LINK_NODE)
+        {
+            isDeleteMainTreeBranch = true;
+           // return false; //删除的是中央树的 stick，这样会带来很复杂的数据结构的变更，此处暂略不处理,这种删除可以简化逻辑，让中央支撑的stick link 不要绘制即可，数据结构继续保留。后期可按这思路优化。
+        }
+    }
+    if(isDeleteMainTreeBranch)
+    {
+        deleteUpHalfCenterTreeVecOut.push_back(treeId);
+        tree->isHalfTree = true;
+        return true;
+    }
+    //删除crossbar  删除归并树或者单根树，则关联的 crossbar需要删除
     if(isDeleteMergeTree || (!tree->isMergeFrom&& !tree->isMergeTo))// (!tree->isMergeFrom&& !tree->isMergeTo) 单根树，随便删除stick 或者 trunck
     {
         //std::vector<CrossBarMy*> needDeleCrossBarVec;
@@ -1167,7 +1244,7 @@ bool TreeSupportHandlerHelper::delTreeByHandle(int coneNodeId,std::vector<int>& 
                 continue;
             if(ele.second->startTreeId==tree->treeId || ele.second->endTreeId==tree->treeId)
             {
-                deleteCrossbarVec.push_back(ele.second->id);
+                deleteCrossbarVecOut.push_back(ele.second->id);
                 //needDeleCrossBarVec.push_back(ele.second);
                 delete ele.second;
                 ele.second = NULL;
@@ -1178,23 +1255,29 @@ bool TreeSupportHandlerHelper::delTreeByHandle(int coneNodeId,std::vector<int>& 
 
     if(isDeleteMergeTree)
     {
-        for(auto& treeEle:(*m_idToTreeMapPtr))//删除周围归并树
+        for(auto& treeEle:(*m_idToTreeMapPtr))//删除中央树的周围归并树
         {
             if(treeEle.second == NULL)
                 continue;
             if(treeEle.second->mergeToTreeId == treeId )
             {
-                deleteTreeVec.push_back(treeEle.second->treeId);
+                deleteTreeVecOut.push_back(treeEle.second->treeId);
                 deleteOneTree(treeEle.second);
             }
         }
-        deleteTreeVec.push_back(tree->treeId);
+        deleteTreeVecOut.push_back(tree->treeId);
         deleteOneTree(tree); //中央树删除
     }
-    else
+    else // 不是删除整颗归并树，则要么是归并树的分叉树枝，要么是单根支撑树,删除归并树的分支时，主干如果是半树则可能在删除最后一个分支时需要删除中央半树
     {
-        deleteTreeVec.push_back(tree->treeId);
-        deleteOneTree(tree);
+        deleteTreeVecOut.push_back(tree->treeId);
+        int needDelHalfTreeId = deleteOneTree(tree);
+        if(needDelHalfTreeId > 0)
+        {
+            TreeMy* needDelHalfTree = (*m_idToTreeMapPtr)[needDelHalfTreeId];
+            deleteOneTree(needDelHalfTree);
+            deleteDownHalfCenterTreeVecOut.push_back(needDelHalfTreeId);
+        }
     }
     return true;
 }

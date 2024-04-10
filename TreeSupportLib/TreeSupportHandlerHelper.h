@@ -57,10 +57,10 @@ public:
     bool moveSupportTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut);
 
     //合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树
-    bool delTreeByHandle(int coneNodeId,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec);
-    bool delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec);
+    bool delTreeByHandle(int coneDownNodeId,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec,std::vector<int>& deleteUpHalfCenterTreeVecOut,std::vector<int>& deleteDownHalfCenterTreeVecOut);
+    bool delTreeByHandle(std::vector<int> coneDownNodeIdVec,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec,std::vector<int>& deleteUpHalfCenterTreeVecOut);
 
-    bool deleteOneTree(TreeMy* tree);
+    int deleteOneTree(TreeMy* tree);
     bool deleteOnePreviewTempTree(TreeMy* tree);
     bool getTreeFeature(int treeId,TreeFeature& treeFeature);
 

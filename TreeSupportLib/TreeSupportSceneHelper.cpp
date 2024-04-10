@@ -85,7 +85,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(Tree,
                                                 heighestCrossBarH,
                                                 supportTipId,
                                                 connectTreeSet,
-                                                upEmbedDistanceInPart);
+                                                upEmbedDistanceInPart,
+                                                isHalfTree);
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(CrossBar,
                                                 id,

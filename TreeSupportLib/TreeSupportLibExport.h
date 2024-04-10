@@ -436,6 +436,8 @@ struct Tree
     std::set<int> connectTreeSet; //与哪些树相连接，crossbar连接的树是中央支撑树，这些树都是落地的,connectTreeSet 不会记录和当前树的reinforceTree的 链接关系，以免牵扯不必要的逻辑。
     float upEmbedDistanceInPart;
 
+    bool isHalfTree; //在手动编辑中可能删除主干上的分支，此时中央树并没有删除，只是显示tree的下半部分，这个在绘制时也需要注意，只能绘制下半部分，stick，link 不能绘制。
+
 };
 
 struct TreeFeature
@@ -655,8 +657,8 @@ public:
     //合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树，  ,用cone的下端位置的nodeid当作cone的标识
     virtual bool moveSupportTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)=0;
 
-    virtual bool delTreeByHandle(int coneDownPosNodeId,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec) = 0;
-    virtual bool delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec)=0;
+    virtual bool delTreeByHandle(std::vector<int> coneDownNodeIdVec,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteCrossbarVecOut)=0;
+    virtual bool delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec,std::vector<int>&  deleteCrossbarVecOut)=0;
 
     //从支撑场景切换到其他场景时，需要清理支撑场景，调用这个接口,这个接口会清理configID对应的计数器，支撑中的各个控件的ID计数器，如果不清空这些数据会一直保留在整个程序运行生命期，原理上不调用这个接口也可以
     static bool clearSupportScene();

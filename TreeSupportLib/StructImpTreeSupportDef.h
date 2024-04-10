@@ -192,6 +192,8 @@ enum TextureIndex{
         float lowestCrossBarH; // 该树中crossbar的最低位置的高度值
         float heighestCrossBarH; //该树中crossbar的最高位置的高度值
         float upEmbedDistanceInPart; //与模型做支撑衔接模型的插入深度因为涉及到与模型表面的求交计算薄片厚度，所以这个值需要保存，这样场景恢复时不需要依赖模型重新计算。
+
+        bool isHalfTree; //在手动编辑中可能删除主干上的分支，此时中央树并没有删除，只是显示tree的下半部分，这个在绘制时也需要注意，只能绘制下半部分，stick，link 不能绘制。
     public:
         TreeMy()
         {
@@ -206,6 +208,7 @@ enum TextureIndex{
             lowestCrossBarH = std::numeric_limits<float>::max();
             heighestCrossBarH = -std::numeric_limits<float>::max();
             upEmbedDistanceInPart = 0.5;
+            isHalfTree = false;
         }
     };
 

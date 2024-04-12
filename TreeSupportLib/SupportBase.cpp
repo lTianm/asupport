@@ -460,7 +460,7 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
     ConcaveHull concaveHull(shadow);
     concaveHull.generateConcaveHull(shadow, convex, convexIdx, 0.00, concavehull);
 
-    Polygon expand, upHull, upConcave;
+    Polygon expand, upConcave;
     vector<vector<QVector3D>> baseHoles, upHoles;
     GeomTriangles tempGeo;
 
@@ -486,7 +486,7 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
     float slotAngle = m_baseConfig.slotAngle;
     float rad = slotAngle / 180.0 *PI;
     float upoffset = abs(rad)< 1e-6?0:(height*(1/tan(rad)));
-    result = concaveHull.expandConcaveHull(concavehull, convex, upoffset+0.5, upConcave);
+    result = concaveHull.expandConcaveHull(concavehull, convex, upoffset+offset+0.5, upConcave);
     for (int i = 0; i < upConcave.size(); ++i) {
         upConcave[i].setZ(height);
     }

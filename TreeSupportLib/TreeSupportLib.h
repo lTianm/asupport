@@ -178,6 +178,8 @@ private:
    OpenMesh::Vec3d boundMinP;
    OpenMesh::Vec3d boundMaxP;
 
+   std::vector<QVector3D> m_modelProjectPts;
+   int m_baseConfigId;
 };
 
 #endif //

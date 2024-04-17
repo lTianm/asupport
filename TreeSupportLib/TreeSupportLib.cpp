@@ -74,7 +74,7 @@ void TreeSupportLib::initTreeSupport( MyMesh& mesh) //这个接口要导出，�
                                                       &drawHelper,&collisionCheckHelpler,&oneTreeHelper);
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                       &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
-                                                      &drawHelper,&m_faceIDToTriIndexMapS);
+                                                      &drawHelper,&m_faceIDToTriIndexMapS, &m_modelProjectPts);
     //tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
     MeshCommonArg::requestStatus(mesh);
 }
@@ -120,7 +120,7 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
                                                           &drawHelper,&collisionCheckHelpler,&oneTreeHelper);
         supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                       &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
-                                                      &drawHelper,&m_faceIDToTriIndexMapS);
+                                                      &drawHelper,&m_faceIDToTriIndexMapS, &m_modelProjectPts);
 
         MeshCommonArg::requestStatus(m_meshMap[model.meshType]);
 
@@ -2615,19 +2615,32 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
         for(auto& tree:m_treeConnectVec)
         {
             OpenMesh::Vec3d bot;
-            if(tree->isGroundTree)
+            bool isMainTree = false;
+            if(tree->isMergeTo || (!tree->isMergeFrom && !tree->isMergeTo))
+            {
+                isMainTree = true;
+            }
+            if(tree->isGroundTree && isMainTree)
             {
                 bot = tree->bottomPointVec[0]->point;
                 bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
             }
         }
+        m_baseConfigId = TreeSupportConfigHelper::getCurConfigId();
 
         supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
+        if(curConfig.configOld.supportParaBase.type == TreeSupportConfig::PROJECT_AREA){
+            m_modelProjectPts = supportBase.getModelProjectPoints();
+        }
+
+    }else{
+        m_baseConfigId = -1;
     }
+    // supportSceneHelper.setBaseConfigId(m_baseConfigId);
     processManeger.finishBaseGenerate();
 
 
-    drawHelper.writeSupportBase(baseTriGeo,"E:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity.obj");
+    drawHelper.writeSupportBase(baseTriGeo,"D:\\testModels\\Log\\baseTrianglesEntity.obj");
 
 
 
@@ -3304,16 +3317,18 @@ bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
 
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                   &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
-                                                  &drawHelper,&m_faceIDToTriIndexMapS);
+                                                  &drawHelper,&m_faceIDToTriIndexMapS, &m_modelProjectPts);
     clearTreeSupport();
-    return supportSceneHelper.setSupportScene(treeDataJsonIn);
+    supportSceneHelper.setSupportScene(treeDataJsonIn);
+    m_baseConfigId = supportSceneHelper.getBaseConfigId();
     return true;
 }
 bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut)
 {
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                   &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
-                                                  &drawHelper,&m_faceIDToTriIndexMapS);
+                                                  &drawHelper,&m_faceIDToTriIndexMapS, &m_modelProjectPts);
+    supportSceneHelper.setBaseConfigId(m_baseConfigId);
     return supportSceneHelper.getSupportScene(treeDataJsonOut,supportTriOut);
 }
 

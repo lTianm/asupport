@@ -4,6 +4,7 @@
 #include "nlohmann/json.hpp"
 #include "Mesh/IO/IO.h"
 #include "TreeSupportConfigHelper.h"
+#include "SupportBase.h"
 
 
 using namespace nlohmann;
@@ -265,7 +266,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfig::SupportParaBa
                                                 );
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfig,
                                                 supportParaBar,
-                                                supportParaBar
+                                                supportParaBase
                                                 );
 
 
@@ -289,7 +290,9 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeGroup,
                                                 treeMap,
                                                 crossBarMap,
                                                 supportTipMap,
-                                                config
+                                                config,
+                                                baseConfig,
+                                                projectPoints
                                                 );
 
 }
@@ -310,6 +313,8 @@ std::string TreeSupportSceneHelper::generateJson(AnycubicSupport::TreeGroup& tre
     std::string jsonStr = taskJson.dump();
     int sizejson = jsonStr.length();
     std::cout << " generate json size ==" <<sizejson;
+    std::ofstream file("D:\\testModels\\Log\\pretty.json");
+    file << taskJson << std::endl;
     return jsonStr;
 
 
@@ -372,7 +377,7 @@ void TreeSupportSceneHelper::generateJson4(AnycubicSupport::TreeGroup& treeDataO
 
 }
 
-bool  TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut)
+bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut)
 {
     AnycubicSupport::TreeGroup treeDataOut;
     AnycubicSupport::SupportConfigGroup config;
@@ -404,6 +409,37 @@ bool  TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entit
     //CrossBarEntityList crossBarEntityList;
     drawHelperPtr->drawConnectBranch((*m_idToCrossBarMapPtr), crossBarEntityList);
 
+    // base by bhx
+    if(treeDataOut.baseConfig != -1){
+        auto baseConfig = treeDataOut.config.configsContainer.configVec[treeDataOut.baseConfig];
+        if(baseConfig.configOld.supportParaBase.enabled){
+            ACSlicer::SupportBase supportBase(baseConfig.configOld.supportParaBase);
+            vector<QVector3D> bottomPoints;
+            for(auto& tree:treeVec)
+            {
+                OpenMesh::Vec3d bot;
+                bool isMainTree = false;
+                if(tree->isMergeTo || (!tree->isMergeFrom && !tree->isMergeTo))
+                {
+                    isMainTree = true;
+                }
+                if(tree->isGroundTree && isMainTree)
+                {
+                    bot = tree->bottomPointVec[0]->point;
+                    bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
+                }
+            }
+
+            if(baseConfig.configOld.supportParaBase.type == TreeSupportConfig::PROJECT_AREA){
+                if(m_modelPrjPts == nullptr || (*m_modelPrjPts).empty())
+                    return false;
+            }
+            supportBase.setModelProjectPoint(*m_modelPrjPts);
+            supportBase.generateSupportBase(bottomPoints,baseTriGeo);
+            drawHelperPtr->writeSupportBase(baseTriGeo,"D:\\testModels\\Log\\baseTrianglesEntity1.obj");
+        }
+    }
+    // end
     treeDataJsonOut = generateJson(treeDataOut);
 
     return true;
@@ -535,6 +571,10 @@ bool TreeSupportSceneHelper::setSupportScene(std::string& treeDataJsonIn)
         treeMy->leafNodeVec.push_back(curNode);
     }
 
+    m_baseConfig = treeDataIn.baseConfig;
+    for(auto pt:treeDataIn.projectPoints){
+        m_modelPrjPts->push_back(QVector3D(pt[0], pt[1], pt[2]));
+    }
 
     ////////test
 /*
@@ -714,6 +754,12 @@ bool  TreeSupportSceneHelper::getTreeGroupsOld(AnycubicSupport::TreeGroup& treeD
         treeDataOut.treeMap[treeTemp.id] = std::move(treeTemp);
     }
     treeDataOut.supportTipMap = std::move(supportTipMapTemp);
+    // base by bhx
+    for (auto pt : *m_modelPrjPts) {
+        treeDataOut.projectPoints.push_back({pt.x(), pt.y(), pt.z()});
+    }
+    treeDataOut.baseConfig = m_baseConfig;
+    // end
     return true;
 }
 

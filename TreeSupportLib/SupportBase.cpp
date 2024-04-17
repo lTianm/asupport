@@ -135,6 +135,25 @@ int SupportBase::generateSupportBase(MyMesh& mesh, vector<QVector3D> bottomPoint
     return result;
 }
 
+int SupportBase::generateSupportBase(vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles){
+    int result = 0;
+    TreeSupportConfig::BasePlateType baseType = m_baseConfig.type;
+    Polygon basePolygon;
+    vector<vector<QVector3D>> baseHoles;
+    baseTriangles.facecount = 0;
+    baseTriangles.vertcount = 0;
+    if(baseType == TreeSupportConfig::RECTANGLE){
+        result = rectangleBase(bottomPoints, baseTriangles);
+    }else if(baseType == TreeSupportConfig::CONVEX_HULL){
+        result = convexHullBase(bottomPoints, baseTriangles);
+    }else if(baseType == TreeSupportConfig::MINIMUM_AREA){
+        result = minAreaBase(bottomPoints, baseTriangles);
+    }else if(baseType == TreeSupportConfig::PROJECT_AREA){
+        result = projectBase(bottomPoints, baseTriangles);
+    }
+    return result;
+}
+
 int SupportBase::convexHullBase(vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles){
     if(bottomPoints.size()<3){
         return -1;
@@ -450,15 +469,16 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
         OpenMesh::Vec3d p = mesh.point(vert);
         projPoints.push_back(QVector3D(p[0],p[1],0.0));
     }
-//    projPoints.insert(projPoints.end(),bottomPoints.begin(),bottomPoints.end());
 
     boundingRectangle(projPoints, rangeBox);
-    generateShadowPoints(rangeBox, shadow);
-    convexHull(shadow, convex, convexIdx);
+    int res = generateShadowPoints(rangeBox, m_modelPrjPts);
+    if(!res)
+        return 0;
+    convexHull(m_modelPrjPts, convex, convexIdx);
 
     vector<pair<int,QVector3D>> concavehull;
-    ConcaveHull concaveHull(shadow);
-    concaveHull.generateConcaveHull(shadow, convex, convexIdx, 0.00, concavehull);
+    ConcaveHull concaveHull(m_modelPrjPts);
+    concaveHull.generateConcaveHull(m_modelPrjPts, convex, convexIdx, 0.00, concavehull);
 
     Polygon expand, upConcave;
     vector<vector<QVector3D>> baseHoles, upHoles;
@@ -536,6 +556,98 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
 
     return result;
 }
+
+int SupportBase::projectBase(vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles){
+    float offset = m_baseConfig.offset;
+    float height = m_baseConfig.height;
+    float enableHoles = m_baseConfig.enableHoles;
+
+    vector<QVector3D> convex, concave;
+    vector<int> convexIdx;
+
+    convexHull(m_modelPrjPts, convex, convexIdx);
+
+    vector<pair<int,QVector3D>> concavehull;
+    ConcaveHull concaveHull(m_modelPrjPts);
+    concaveHull.generateConcaveHull(m_modelPrjPts, convex, convexIdx, 0.00, concavehull);
+
+    Polygon expand, upConcave;
+    vector<vector<QVector3D>> baseHoles, upHoles;
+    GeomTriangles tempGeo;
+
+    //下底面凹包外扩
+    int result = concaveHull.expandConcaveHull(concavehull, convex, offset+0.5, expand);
+    concave = expand;
+    if(enableHoles){
+        generateBaseHoles(expand, bottomPoints, baseHoles);
+    }
+    //下底面三角面片
+    result = makeBaseTriangles(concave, baseHoles, tempGeo);
+
+    int idxOffset = 0;
+    int bottomoffset = tempGeo.vertcount;
+    baseTriangles.vertcount += tempGeo.vertcount;
+    baseTriangles.vertices.insert(baseTriangles.vertices.end(), tempGeo.vertices.begin(), tempGeo.vertices.end());
+    for (int i = 0; i < tempGeo.facecount; ++i) {
+        array<int,3> face = array<int,3>{tempGeo.faces[i][2]+idxOffset,tempGeo.faces[i][1]+idxOffset,tempGeo.faces[i][0]+idxOffset};
+        baseTriangles.facecount++;
+        baseTriangles.faces.push_back(face);
+    }
+
+    float slotAngle = m_baseConfig.slotAngle;
+    float rad = slotAngle / 180.0 *PI;
+    float upoffset = abs(rad)< 1e-6?0:(height*(1/tan(rad)));
+    result = concaveHull.expandConcaveHull(concavehull, convex, upoffset+offset+0.5, upConcave);
+    for (int i = 0; i < upConcave.size(); ++i) {
+        upConcave[i].setZ(height);
+    }
+
+    idxOffset = baseTriangles.vertcount;
+    baseTriangles.vertcount += tempGeo.vertcount;
+
+    for (auto&ver:upConcave) {
+        baseTriangles.vertices.push_back(array<float,3>{ver.x(), ver.y(), ver.z()});
+    }
+    for (int i = 0; i < baseHoles.size(); ++i) {
+        for (int j = 0; j < baseHoles[i].size(); ++j) {
+            baseTriangles.vertices.push_back(array<float,3>{baseHoles[i][j].x(), baseHoles[i][j].y(), height});
+        }
+    }
+    for (int i = 0; i < tempGeo.facecount; ++i) {
+        array<int,3> face = array<int,3>{tempGeo.faces[i][0]+idxOffset,tempGeo.faces[i][1]+idxOffset,tempGeo.faces[i][2]+idxOffset};
+        baseTriangles.facecount++;
+        baseTriangles.faces.push_back(face);
+    }
+
+    // 上下边缘
+    for(int i = 0; i < concave.size(); i++) {
+        int index = (i+1) % (concave.size());
+        baseTriangles.faces.push_back(array<int,3>{i, index + bottomoffset,i + bottomoffset});//下上上
+        baseTriangles.facecount++;
+        baseTriangles.faces.push_back(array<int,3>{i, index, index + bottomoffset}); // 下下上
+        baseTriangles.facecount++;
+    }
+
+    // 上下孔洞
+    int baseHoleOffset = concave.size();
+    int upHoleOffset = bottomoffset + upConcave.size();
+    for (int j = 0; j < baseHoles.size(); ++j) {
+        for(int i = 0; i < baseHoles[j].size(); i++) {
+            int bottom = i+baseHoleOffset;
+            int up = i+upHoleOffset;
+            int index = (i+1) % (baseHoles[j].size());
+            baseTriangles.faces.push_back(array<int,3>{bottom,  index + upHoleOffset, up});//下上上
+            baseTriangles.facecount++;
+            baseTriangles.faces.push_back(array<int,3>{bottom, index + baseHoleOffset, index + upHoleOffset}); // 下下上
+            baseTriangles.facecount++;
+        }
+        baseHoleOffset += baseHoles[j].size();
+        upHoleOffset += baseHoles[j].size();
+    }
+
+    return result;
+}
+
 
 int SupportBase::makeBaseTriangles(Polygon polygon, vector<vector<QVector3D>> baseHoles, GeomTriangles& baseTriangles){
     int result = 0;
@@ -964,6 +1076,9 @@ int SupportBase::expandPolygon(Polygon polygon, float offset, Polygon& expandPol
 }
 
 int SupportBase::generateShadowPoints(vector<QVector3D> rangeBox, vector<QVector3D>& points){
+    if(m_collisionCheckHelpler == nullptr){
+        return 0;
+    }
     OpenMesh::Vec3d dir(0,0,1);
     float step = 0.50;
     vector<OpenMesh::Vec3d> rangePointVec;

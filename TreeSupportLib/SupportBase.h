@@ -22,7 +22,7 @@ struct BaseHoleConfig{
 
 class SupportBase{
 public:
-    SupportBase(const TreeSupportConfig::SupportParaBase& baseConfig, TreeSupportCollisionHelper* collisionCheckHelpler);
+    SupportBase(const TreeSupportConfig::SupportParaBase& baseConfig, TreeSupportCollisionHelper* collisionCheckHelpler = nullptr);
     ~SupportBase();
     /**
      * @brief setBaseConfig     设置/更新底筏配置参数
@@ -43,6 +43,10 @@ public:
      */
     int generateSupportBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles);
 
+    int generateSupportBase(vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles);
+
+    vector<QVector3D> getModelProjectPoints(){ return m_modelPrjPts;}
+    void setModelProjectPoint(vector<QVector3D> modelPrjPts){m_modelPrjPts = modelPrjPts;};
 private:
     /**
      * @brief convexHullBase    生成凸包底筏
@@ -73,6 +77,7 @@ private:
      * @return
      */
     int projectBase(MyMesh& mesh, vector<QVector3D> points, GeomTriangles& baseTriangles);
+    int projectBase(vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles);
     /**
      * @brief convexHull    生成给定点集凸包
      * @param points        点集
@@ -164,6 +169,7 @@ private:
     TreeSupportConfig::SupportParaBase m_baseConfig;
     BaseHoleConfig m_baseHoleConfig;
     TreeSupportCollisionHelper* m_collisionCheckHelpler;
+    vector<QVector3D> m_modelPrjPts;
 };
 
 } // namespace ACSlicer

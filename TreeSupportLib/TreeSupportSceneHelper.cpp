@@ -311,10 +311,10 @@ std::string TreeSupportSceneHelper::generateJson(AnycubicSupport::TreeGroup& tre
 
     taskJson["TreeGroup"] = treeDataOut;
     std::string jsonStr = taskJson.dump();
-    int sizejson = jsonStr.length();
-    std::cout << " generate json size ==" <<sizejson;
-    std::ofstream file("D:\\testModels\\Log\\pretty.json");
-    file << taskJson << std::endl;
+    // int sizejson = jsonStr.length();
+    // std::cout << " generate json size ==" <<sizejson;
+    // std::ofstream file("D:\\testModels\\Log\\pretty.json");
+    // file << taskJson << std::endl;
     return jsonStr;
 
 

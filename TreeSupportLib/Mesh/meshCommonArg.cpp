@@ -2306,7 +2306,7 @@ bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh:
     std::vector<OpenMesh::HalfedgeHandle> hfeInsideSet;
     for(auto& face:faceArea)
     {
-        for(const auto& hfeTemp:mesh.fh_range(face))
+        for(const auto& hfeTemp:mesh.fh_range(face))//区域面片包含的所有半边
         {
             hfeSet.push_back(hfeTemp);
             mesh.status(hfeTemp).set_selected(true);
@@ -2327,7 +2327,7 @@ bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh:
             hfeBoundarySet.push_back(hfe);
         }
     }
-    for(auto& hfe:hfeInsideSet)
+    for(auto& hfe:hfeInsideSet)//区域内部的半边设置为 false
     {
         mesh.status(hfe).set_selected(false);
     }
@@ -2366,7 +2366,7 @@ bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh:
              }
 
          }
-         boundaryLineResVec.push_back(std::move(line));
+         boundaryLineResVec.push_back(std::move(line));  //boundaryLineResVec 中的边保证是 逆时针方向的。
          itr++;
     }
     for(auto& hfe:hfeSet) //以防万一，还是全部恢复场景
@@ -2996,6 +2996,44 @@ void MeshCommonArg::offset_openContours5(TreeSupportLib_ClipperLib::Paths input_
       */
 
 }
+void MeshCommonArg::offset_openContours6(std::vector<std::vector<QVector3D>> &contours, std::vector<bool>& validIsLeftDirVec,double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths)
+{
+    constexpr float kScale = 1.0e6f;
+    // contours -> input_paths
+    TreeSupportLib_ClipperLib::Paths input_paths;
+    std::for_each(contours.cbegin(), contours.cend(), [&](const std::vector<QVector3D> &contour) {
+        TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        input_paths.push_back(std::move(input_path));
+    });
+    TreeSupportLib_ClipperLib::Paths offset_paths;
+    TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
+    Paths solution;
+
+    // clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etOpenRound);
+    //clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon); //etOpenRound在需要做大量循环时会发现严重效率低下。
+    //clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etOpenButt); //etOpenButt 是线条端点不扩张的方式
+    clipperOffset.MyAddPaths(input_paths, validIsLeftDirVec,TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon); //etClosedPolygon 封闭曲线的扩张
+    int myStartIndex;
+    int myEndIndex;
+    clipperOffset.MyExecute3(solution, offsetDis * kScale, myStartIndex,myEndIndex);
+
+    //clipperOffset.Execute(solution, offsetDis * kScale);//负值内缩，正值外扩
+    TreeSupportLib_ClipperLib::SimplifyPolygons(solution, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+    output_paths = solution;
+    /*
+    // offset
+    //TreeSupportLib_ClipperLib::Paths output_paths;
+    TreeSupportLib_ClipperLib::Clipper clipper;
+    clipper.AddPaths(offset_paths, TreeSupportLib_ClipperLib::ptSubject, true);
+    clipper.Execute(TreeSupportLib_ClipperLib::ctUnion, output_paths,TreeSupportLib_ClipperLib::pftNonZero);
+    TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+      */
+
+}
+
 
 // edited by bhx
 void MeshCommonArg::offset_contours_BHX(std::vector<std::vector<QVector3D>> &contours, double offsetDis,PathLists& outputs)

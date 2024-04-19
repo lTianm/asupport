@@ -112,7 +112,7 @@ typedef struct _TreeSupportConfigNew
      float _reinforceSingleTreeHeight = 20.f; //单根支撑过长则加强，或者支撑最上部分或者最下部分过长，过长的阈值reinforceSingleTreeHeight
      bool _isReinforceSingleTreeEnable = false; //单根支撑加强开关
      bool _isOnlyNeedGroundTree = false; //是否只生成落在平台上的支撑，这方便用户手动添加支撑
-     float lowestFaceExpandOffset = 0.1f;// 1.5f;  //局部最低面的支撑线扩张过滤偏置 0.5
+     float lowestFaceExpandOffset = 2.0f;// 1.5f;  //局部最低面的支撑线扩张过滤偏置 0.5
      float supportFaceExpandOffset = 2.0f;// 1.5f;  //悬垂面的支撑线扩张过滤偏置 0.5
      float minSupportUpLinkUpWidth = 0.2f; //上方和下方link 的衔接模型位置处的最小宽度
 
@@ -265,7 +265,7 @@ struct  TreeSupportConfig
 
     struct SupportParaBar
     {
-        float criticalAngle = 60.f;// 45.0f; // degree   支撑角度
+        float criticalAngle = 50.f; //60.f;// 45.0f; // degree   支撑角度
         float anchorDistance = 2.0f;//2.5f;   //锚点间距
         float borderAnchorDistance = 2.5f; //边界锚点间距
         float borderOffset = 0.1f;// 1.5f;  //悬垂面的边缘偏置 0.5

@@ -1723,8 +1723,9 @@ bool TreeSupportLib::reinforceSingleTree(MyMesh& mesh,std::vector<TreeMy*>& tree
     for(auto& tree:needReinforceTreeV)
     {
         TreeMy* reinforceTree;
-        oneTreeHelper.reinforceSingleTree(mesh,tree,reinforceTree,crossBarDataVec);
-        reinforceTreeV.push_back(reinforceTree);
+        bool reinforceSuc = oneTreeHelper.reinforceSingleTree(mesh,tree,reinforceTree,crossBarDataVec);
+        if(reinforceSuc)
+            reinforceTreeV.push_back(reinforceTree);
     }
     for(auto& ele:crossBarDataVec)
     {
@@ -2541,6 +2542,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
     for(auto& tree:treeVec)
     {
+
         TreeEntity supportTreeTri;
         bool isAdaptivePara = false;
         float scale = 1.f;

@@ -166,6 +166,8 @@ private:
    VertLineFaceRelation m_spaceRelation;
 
    std::vector<TreeMy*> m_treeConnectVec;
+   std::vector<TreeMy*> m_reinforceTreeV;
+
 
 
 

@@ -276,6 +276,7 @@ void TreeSupportLib::clearTreeSupport()
     m_supportTipDescV.clear();
     m_spaceRelation.clear();
     m_treeConnectVec.clear();
+    m_reinforceTreeV.clear();
 
 }
 bool TreeSupportLib::clearSupportScene()
@@ -2202,21 +2203,25 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
 
 
 
-    std::vector<TreeMy*> treeConnectVec;
+    std::vector<TreeMy*> treeNeedConnectVec;
     for(auto& tree:treeVec)
     {
         if( (!tree->isMergeFrom && tree->isMergeTo) || (!tree->isMergeFrom && !tree->isMergeTo))//归并的支撑或者未做归并的独立支撑
         {
-            treeConnectVec.push_back(tree);
+            treeNeedConnectVec.push_back(tree);
         }
     }
     std::map<int,CrossBarMy*> idToCrossBarMap;
-    connectTree(treeConnectVec,idToCrossBarMap);
+    connectTree(treeNeedConnectVec,idToCrossBarMap);
+    std::vector<TreeMy*> reinforceTreeV;
     if(isReinforceSingleTreeEnable)
     {
-        std::vector<TreeMy*> reinforceTreeV;
-        reinforceSingleTree(mesh,m_treeConnectVec,m_idToCrossBarMap,reinforceTreeV);
-        //std::copy(reinforceTreeV.begin(),reinforceTreeV.end(), std::back_inserter(treeVec) );
+        bool reinforceSuc = reinforceSingleTree(mesh,treeNeedConnectVec,m_idToCrossBarMap,reinforceTreeV);
+        if(reinforceSuc)
+        {
+            std::copy(reinforceTreeV.begin(),reinforceTreeV.end(), std::back_inserter(treeVec) );
+            std::copy(reinforceTreeV.begin(),reinforceTreeV.end(), std::back_inserter(m_reinforceTreeV) );
+        }
     }
 
     drawHelper.drawConnectBranch(idToCrossBarMap, crossBarEntityList);
@@ -2229,18 +2234,29 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList_add.obj");
 
 
-    std::copy(treeConnectVec.begin(),treeConnectVec.end(), std::back_inserter(m_treeConnectVec) );
+    std::copy(treeNeedConnectVec.begin(),treeNeedConnectVec.end(), std::back_inserter(m_treeConnectVec) );
     if(curConfig.configOld.supportParaBase.enabled){
         ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &collisionCheckHelpler);
         vector<QVector3D> bottomPoints;
         for(auto& tree:m_treeConnectVec)
         {
             OpenMesh::Vec3d bot;
-            if(tree->isGroundTree)
+
+            bool isMainTree = false;
+            if(tree->isMergeTo || (!tree->isMergeFrom && !tree->isMergeTo))
+            {
+                isMainTree = true;
+            }
+            if(tree->isGroundTree && isMainTree)
             {
                 bot = tree->bottomPointVec[0]->point;
                 bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
             }
+        }
+        for(auto& tree:m_reinforceTreeV)
+        {
+             OpenMesh::Vec3d  bot = tree->bottomPointVec[0]->point;
+             bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
         }
 
         supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
@@ -2533,11 +2549,14 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
         connectTree(m_treeConnectVec,m_idToCrossBarMap);
     }
     end_timer("connectTree  time ===");
+    std::vector<TreeMy*> reinforceTreeV;
     if(isReinforceSingleTreeEnable)
     {
-        std::vector<TreeMy*> reinforceTreeV;
+
         reinforceSingleTree(mesh,m_treeConnectVec,m_idToCrossBarMap,reinforceTreeV);
         std::copy(reinforceTreeV.begin(),reinforceTreeV.end(), std::back_inserter(treeVec) );
+        std::copy(reinforceTreeV.begin(),reinforceTreeV.end(), std::back_inserter(m_reinforceTreeV) );
+
     }
 
     for(auto& tree:treeVec)
@@ -2628,6 +2647,12 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
                 bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
             }
         }
+        for(auto& tree:m_reinforceTreeV) //单根支撑加强需要融入底座
+        {
+            OpenMesh::Vec3d bot = tree->bottomPointVec[0]->point;
+            bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
+        }
+
         m_baseConfigId = TreeSupportConfigHelper::getCurConfigId();
 
         supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);

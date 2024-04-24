@@ -507,7 +507,7 @@ typedef struct TreeGroup_
     std::map<int,Tree>            treeMap;
     std::map<int,CrossBar>        crossBarMap;
     std::map<int,SupportTipImp>   supportTipMap; //id to supportTip
-    int baseConfig;
+    int baseConfig = -1;
     std::vector<std::array<float, 3>>        projectPoints;
     SupportConfigGroup config;
 } TreeGroup;

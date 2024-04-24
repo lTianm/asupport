@@ -410,7 +410,7 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
     drawHelperPtr->drawConnectBranch((*m_idToCrossBarMapPtr), crossBarEntityList);
 
     // base by bhx
-    if(treeDataOut.baseConfig != -1){
+    if(treeDataOut.baseConfig != -1 && treeDataOut.config.configsContainer.configVec.size()!=0){
         auto baseConfig = treeDataOut.config.configsContainer.configVec[treeDataOut.baseConfig];
         if(baseConfig.configOld.supportParaBase.enabled){
             ACSlicer::SupportBase supportBase(baseConfig.configOld.supportParaBase);

@@ -18,7 +18,7 @@ win32{
     }
 }else{
     CONFIG(debug, debug|release){
-        TARGET = TreeSupportLib_d
+        TARGET = TreeSupportLib_d#
     }
     else{
         TARGET = TreeSupportLib_r

@@ -1537,6 +1537,78 @@ bool TreeSupportDrawHelper::writeTreeEntityList(TreeEntityList& treeEntityList,s
 
     return true;
 }
+bool TreeSupportDrawHelper::writeTreeEntityListToModel(TreeEntityList& treeEntityList,QList<GeomTriangle>& originModel)
+{
+    MyMesh meshSupport;
+    GeomTriangle geoTri;
+    int cntCone = 0;
+    int drawConeCntTest = 0;
+    for(auto& treeTemp:treeEntityList)
+    {
+        for(auto& coneEle :treeTemp.cones)
+        {
+            QList<GeomTriangle> originConeModel;
+            MyMesh meshConeSupport;
+            cntCone ++;
+            for(auto& faceTemp: coneEle.triGeo.faces)
+            {
+                auto& vert0 = coneEle.triGeo.vertices[faceTemp[0]];
+
+                auto& vert1 = coneEle.triGeo.vertices[faceTemp[1]];
+
+                auto& vert2 =  coneEle.triGeo.vertices[faceTemp[2]];
+                geoTri.vertex[0] = {vert0[0],vert0[1],vert0[2]};
+                geoTri.vertex[1] = {vert1[0],vert1[1],vert1[2]};
+                geoTri.vertex[2] = {vert2[0],vert2[1],vert2[2]};
+                //if(cntCone !=1 && cntCone !=2 )
+                originModel.push_back(geoTri);
+
+                originConeModel.push_back(geoTri);
+            }
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\";
+            pathTemp += QString::number(cntCone);
+            pathTemp += "_cone.stl";
+            if(drawConeCntTest==0)
+            {
+                // util::saveToBinaryStl(originConeModel,pathTemp.toStdString().c_str());
+
+            }
+
+        }
+
+        for(auto& sphere :treeTemp.spheres)
+        {
+            QList<GeomTriangle> originConeModel;
+            MyMesh meshConeSupport;
+            cntCone ++;
+            for(auto& faceTemp: sphere.triGeo.faces)
+            {
+                auto& vert0 = sphere.triGeo.vertices[faceTemp[0]];
+
+                auto& vert1 = sphere.triGeo.vertices[faceTemp[1]];
+
+                auto& vert2 =  sphere.triGeo.vertices[faceTemp[2]];
+                geoTri.vertex[0] = {vert0[0],vert0[1],vert0[2]};
+                geoTri.vertex[1] = {vert1[0],vert1[1],vert1[2]};
+                geoTri.vertex[2] = {vert2[0],vert2[1],vert2[2]};
+                //if(cntCone !=1 && cntCone !=2 )
+                originModel.push_back(geoTri);
+
+                originConeModel.push_back(geoTri);
+            }
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\";
+            pathTemp += QString::number(cntCone);
+            pathTemp += "_sphere.stl";
+            if(drawConeCntTest==0)
+            {
+                //util::saveToBinaryStl(originConeModel,pathTemp.toStdString().c_str());
+            }
+        }
+        drawConeCntTest++;
+    }
+
+    return true;
+}
 bool TreeSupportDrawHelper::writeCrossBarEntityList(CrossBarEntityList& crossBarEntityList,std::string path)
 {
     MyMesh meshSupport;
@@ -1564,7 +1636,31 @@ bool TreeSupportDrawHelper::writeCrossBarEntityList(CrossBarEntityList& crossBar
     util::saveToObj(originModel,path.c_str());
     return true;
 }
+bool TreeSupportDrawHelper::writeCrossBarEntityListToModel(CrossBarEntityList& crossBarEntityList,QList<GeomTriangle>& originModel)
+{
+    MyMesh meshSupport;
+    GeomTriangle geoTri;
+    int cntCone = 0;
+    int drawConeCntTest = 0;
+    for(auto& crossBarEntity:crossBarEntityList)
+    {
+        for(auto& faceTemp: crossBarEntity.triGeo.faces)
+        {
+            auto& vert0 = crossBarEntity.triGeo.vertices[faceTemp[0]];
 
+            auto& vert1 = crossBarEntity.triGeo.vertices[faceTemp[1]];
+
+            auto& vert2 =  crossBarEntity.triGeo.vertices[faceTemp[2]];
+            geoTri.vertex[0] = {vert0[0],vert0[1],vert0[2]};
+            geoTri.vertex[1] = {vert1[0],vert1[1],vert1[2]};
+            geoTri.vertex[2] = {vert2[0],vert2[1],vert2[2]};
+            //if(cntCone !=1 && cntCone !=2 )
+            originModel.push_back(geoTri);
+        }
+        drawConeCntTest++;
+    }
+    return true;
+}
 bool TreeSupportDrawHelper::writeSupportBase(GeomTriangles& geoTriList,std::string path)
 {
     MyMesh meshSupport;
@@ -1590,6 +1686,32 @@ bool TreeSupportDrawHelper::writeSupportBase(GeomTriangles& geoTriList,std::stri
         drawConeCntTest++;
     }
     util::saveToObj(originModel,path.c_str());
+    return true;
+}
+bool TreeSupportDrawHelper::writeSupportBaseToModel(GeomTriangles& geoTriList, QList<GeomTriangle>& originModel)
+{
+    MyMesh meshSupport;
+    //QList<GeomTriangle> originModel;
+    GeomTriangle geoTri;
+    int cntCone = 0;
+    int drawConeCntTest = 0;
+    //for(auto& crossBarEntity:crossBarEntityList)
+    {
+        for(auto& faceTemp: geoTriList.faces)
+        {
+            auto& vert0 = geoTriList.vertices[faceTemp[0]];
+
+            auto& vert1 = geoTriList.vertices[faceTemp[1]];
+
+            auto& vert2 =  geoTriList.vertices[faceTemp[2]];
+            geoTri.vertex[0] = {vert0[0],vert0[1],vert0[2]};
+            geoTri.vertex[1] = {vert1[0],vert1[1],vert1[2]};
+            geoTri.vertex[2] = {vert2[0],vert2[1],vert2[2]};
+            //if(cntCone !=1 && cntCone !=2 )
+            originModel.push_back(geoTri);
+        }
+        drawConeCntTest++;
+    }
     return true;
 }
 

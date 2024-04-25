@@ -104,7 +104,7 @@ typedef struct _TreeSupportConfigNew
      float _smallPillarWidth = 0.4f; //小柱子的宽度
      float _supportLowestFacesMinArea = 1.0f; //0.f; //一个局部最低面区域的最小面积,这个面积以下的区域可能会在其中确定局部最低点，如果没有最低点，也不是最低面，那么不会被添加支撑
      float _upEmbDistanceScaleInDepth = 0.4; // 薄片位置上方衔接处插入薄片深度 占 薄片厚度的比例
-     float lowestFaceBorderOffset = 0.1f;// 1.5f;  //边缘偏置 0.5
+     float lowestFaceBorderOffset = 2.0f;// 1.5f;  //边缘偏置 0.5
      bool reinforceLowestLine = true; //最低线的加强
      float _treeShrinkScale = 0.5; //link或者trunck 穿模时会尝试按照该比例缩小一次。
      float _minUpEmbDistanceInDepth = 0.2; //最小的插入深度
@@ -114,7 +114,7 @@ typedef struct _TreeSupportConfigNew
      bool _isOnlyNeedGroundTree = false; //是否只生成落在平台上的支撑，这方便用户手动添加支撑
      float lowestFaceExpandOffset = 2.0f;// 1.5f;  //局部最低面的支撑线扩张过滤偏置 0.5
      float supportFaceExpandOffset = 2.0f;// 1.5f;  //悬垂面的支撑线扩张过滤偏置 0.5
-     float minSupportUpLinkUpWidth = 0.2f; //上方和下方link 的衔接模型位置处的最小宽度
+     float minSupportUpLinkUpWidth = 0.3f; //上方和下方link 的衔接模型位置处的最小宽度
 
 
 
@@ -266,9 +266,9 @@ struct  TreeSupportConfig
     struct SupportParaBar
     {
         float criticalAngle = 50.f; //60.f;// 45.0f; // degree   支撑角度
-        float anchorDistance = 2.0f;//2.5f;   //锚点间距
+        float anchorDistance = 2.3f;//2.5f;   //锚点间距
         float borderAnchorDistance = 2.5f; //边界锚点间距
-        float borderOffset = 0.1f;// 1.5f;  //悬垂面的边缘偏置 0.5
+        float borderOffset = 2.0f;// 1.5f;  //悬垂面的边缘偏置 0.5
         float noSupportOffset = 0.5;// 0.001f;//0.5f; //2.0f; //无支撑偏置
 
         bool  reinforceLowestPts = true; //是否加强最低点区域
@@ -292,8 +292,8 @@ struct  TreeSupportConfig
         float offset = 1.0f; //底板偏置
         float height = 0.5f; //底板高度
         float slotAngle = 90.0f; //底板槽角
-        BasePlateType type = RECTANGLE; //底部类型
-        bool enableHoles = true; //是否打洞
+        BasePlateType type = MINIMUM_AREA; //底部类型
+        bool enableHoles = false; //是否打洞
         float holeRadius = 1.0f;
         float holeInterval = 3.0f;//洞的间距
         int holeEdgeNum = 6; //洞的多边形边数

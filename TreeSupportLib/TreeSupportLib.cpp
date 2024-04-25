@@ -2291,6 +2291,10 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 {
      //HoleRecogniseLib_BasicLogging::BasicLogging::instance();
 
+    QList<GeomTriangle> origin_supportModel;
+    MeshCommonArg::meshToTri(mesh,origin_supportModel);
+
+
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     bool isReinforceSingleTreeEnable = curConfig.configNew._isReinforceSingleTreeEnable;
     bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
@@ -2370,6 +2374,11 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
         {
             supportTip.tipId = supportTip.tipId ;
         }
+        if(supportTip.tipId == 25||supportTip.tipId == 33||supportTip.tipId == 76||supportTip.tipId == 174||supportTip.tipId == 346 )
+        {
+            i = i;
+        }
+
         TreeMy* tree;
         //if(i==1) continue;
         cnt++;
@@ -2503,7 +2512,23 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
         }
         treeVec = treeVecTemp;
     }
-
+    /* //link 的法向检测
+    for(auto& tree:treeVec)
+    {
+        OpenMesh::Vec3d linkDownP = tree->leafNodeVec[0]->pre->point;
+        OpenMesh::Vec3d linkUpP = tree->leafNodeVec[0]->point;
+        OpenMesh::Vec3d dir = linkDownP - linkUpP;
+        dir.normalize();
+        OpenMesh::Vec3d vertical(0,0,-1);
+        float dotValue = Math3DHelper::dotProduct(dir,vertical);
+        if(dir[2] >0)
+        {
+            int supportId = tree->supportId;
+            int treeId = tree->treeId;
+            dir = dir;
+        }
+    }
+*/
     mergeTreeFast(treeVec);
     //mergeTree(treeVec);//
     end_timer("mergeTree  time  ===");
@@ -2578,6 +2603,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
 
     drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
+    drawHelper.writeTreeEntityListToModel(treeEntityList,origin_supportModel);
     //MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
     end_timer("write supportMesh.obj  ===");
 
@@ -2588,7 +2614,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     //CrossBarEntityList crossBarEntityList;
     drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList);
     drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
-
+    drawHelper.writeCrossBarEntityListToModel(crossBarEntityList,origin_supportModel);
 
 
 /*
@@ -2668,7 +2694,8 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
 
     drawHelper.writeSupportBase(baseTriGeo,"D:\\testModels\\Log\\baseTrianglesEntity.obj");
-
+    drawHelper.writeSupportBaseToModel(baseTriGeo,origin_supportModel);
+    util::saveToObj(origin_supportModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\origin_supportModel.obj");
 
 
 

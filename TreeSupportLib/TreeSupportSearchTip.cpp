@@ -3,6 +3,7 @@
 #include "TreeSupportConfigHelper.h"
 #include "omp.h"
 #include "Utils/CustomUtils.h"
+#include <QQuaternion>
 
 float SupportTipComparator::_distance = 0.f;
 VertLineFaceRelation SupportTipComparatorWithRelation::relation;
@@ -2896,6 +2897,8 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
     SupportTipComparatorWithRelation::updateSpaceRelation(spaceRelation);
     SupportTipComparatorWithRelation::updateDistance(lowestAnchorDistance);
     std::unordered_set<SupportTipWithRelation,SupportRelationTipHashCal,SupportTipComparatorWithRelation> tempSet;
+    //支撑点的法向规则： 最低点采用顶点法向，最低点的周围点使用面法向，最低线使用两侧法向的均值法向，最低线周围使用两侧面的均值法向，最低面和悬垂面使用面法向，
+    //以上法向若出现斜向上方向则纠正为斜向下。
     for(auto& vertTemp:lowestVertV) //最低点
     {
         SupportTip supportTipTemp;
@@ -3102,6 +3105,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
             {
                 tipTemp.attr = LOWEST_VERT_AROUND_POINT;
                 tipTemp.tipId = TreeSupportConfigHelper::getTipID();
+                tipTemp.normnal = mesh.calc_face_normal(OpenMesh::FaceHandle(tipTemp.faceId));
                 if(tipTemp.tipId==483 || tipTemp.tipId==486)
                     tipTemp.tipId = tipTemp.tipId;
                 supportTipV.push_back(tipTemp);
@@ -3131,6 +3135,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
             {
                 tipTemp.attr = LOWEST_LINE_AROUND_POINT;
                 tipTemp.tipId = TreeSupportConfigHelper::getTipID();
+                tipTemp.normnal = mesh.calc_face_normal(OpenMesh::FaceHandle(tipTemp.faceId));
                 supportTipV.push_back(tipTemp);
                 supportTipDescV.emplace_back(tipRelaTemp,tipTemp);
                 if(!isNewTipsAddSampling)
@@ -3160,6 +3165,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
             {
                 tipTemp.attr = LOWEST_FACE_POINT;
                 tipTemp.tipId = TreeSupportConfigHelper::getTipID();
+                tipTemp.normnal = mesh.calc_face_normal(OpenMesh::FaceHandle(tipTemp.faceId));
                 supportTipV.push_back(tipTemp);
                 outTip.push_back(QVector3D(tipTemp.point[0],tipTemp.point[1],tipTemp.point[2]));
                 supportTipDescV.emplace_back(tipRelaTemp,tipTemp);
@@ -3197,6 +3203,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
             {
                 tipTemp.attr = SUPPORT_FACE_POINT;
                 tipTemp.tipId = TreeSupportConfigHelper::getTipID();
+                tipTemp.normnal = mesh.calc_face_normal(OpenMesh::FaceHandle(tipTemp.faceId));
                 supportTipV.push_back(tipTemp);
                 supportTipDescV.emplace_back(tipRelaTemp,tipTemp);
                 if(!isNewTipsAddSampling)
@@ -3204,6 +3211,30 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
 
             }
 
+        }
+    }
+
+    for(auto& supportTip:supportTipV)
+    {
+
+        if(supportTip.attr ==LOWEST_VERT_POINT || supportTip.attr ==LOWEST_LINE_POINT  )
+        {
+            OpenMesh::Vec3d vertical(0,0,-1);
+            QVector3D verticalQ(0,0,-1);
+            float dotValue = Math3DHelper::dotProduct(supportTip.normnal,vertical);
+            if(dotValue < std::cos(Math3DHelper::angleToRadian(85)))
+            {
+                OpenMesh::Vec3d crossDir =  Math3DHelper::crossProduct(supportTip.normnal,vertical);
+                crossDir.normalize();
+                QVector3D dir(crossDir[0],crossDir[1],crossDir[2]);
+                //float angle = (80.f/180.f)*3.1415926;
+                float angle = 80.0;
+                QQuaternion qua = QQuaternion::fromAxisAndAngle(dir,angle);
+                QVector3D normalNew =  qua*verticalQ;
+                supportTip.normnal = {normalNew[0],normalNew[1],normalNew[2]};
+                supportTip.normnal.normalize();
+                angle = angle;
+            }
         }
     }
 //std::cout<<"supportTipV supportFaceTipTemp Num:"<<supportTipV.size()<<std::endl;

@@ -395,7 +395,6 @@ private:
   void DoOffset(double delta);
   void MyDoOffset(double delta,int& myStartIndex,int& myEndIndex);
   void MyDoOffset2(double delta,int& myStartIndex,int& myEndIndex);
-  void MyDoOffset3(double delta,int& myStartIndex,int& myEndIndex);
   void MyDoOffset4(double delta,int& myStartIndex,int& myEndIndex);
 
   void OffsetPoint(int j, int& k, JoinType jointype);

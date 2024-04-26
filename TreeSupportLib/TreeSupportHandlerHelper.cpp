@@ -553,7 +553,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
         //drawHelperPtr->writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
     }
     if(isPreview)
-    {   qDebug()<<"create tree:"<< res;
+    {
         //释放内存
         for(auto& ele:idToCrossBarMapTemp)
         {

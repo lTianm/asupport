@@ -220,13 +220,13 @@ enum TextureIndex{
         int port ;
         float supportStickUpCircleR ;
         float supportStickDownCircleR ;
-        float upEmbedWidthInDepth ; //上方嵌入体的顶部的宽度
+        float upEmbedWidthInPart ; //上方嵌入体的顶部的宽度
         float upEmbedDistanceInPart ; //上方嵌入体的顶部的插入深度
         float upLinkLength ; //绘制中使用支撑点到uplink的底部点的距离即可
-        float downEmbedWidthInDepth ;
+        float downEmbedWidthInPart ;
         float downEmbedDistanceInPart ;
 
-        //float supportUpLinkUpCircleR = 0.5*(upLinkLength*upEmbedWidthInDepth + upEmbedDistanceInPart*supportStickUpCircleR)/(upLinkLength+upEmbedDistanceInPart)  ; //这个量需要计算得到,使得link 和 embed在衔接处可以保持光滑衔接
+        //float supportUpLinkUpCircleR = 0.5*(upLinkLength*upEmbedWidthInPart + upEmbedDistanceInPart*supportStickUpCircleR)/(upLinkLength+upEmbedDistanceInPart)  ; //这个量需要计算得到,使得link 和 embed在衔接处可以保持光滑衔接
         float supportUpLinkUpCircleR ;
         float supportUpLinkUpCircleRFromSet ;
         float supportUpLinkDownCircleR  ; //此处数值衔接stick 的上方宽度，需要修改

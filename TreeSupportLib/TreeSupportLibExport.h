@@ -114,7 +114,7 @@ typedef struct _TreeSupportConfigNew
      bool _isOnlyNeedGroundTree = false; //是否只生成落在平台上的支撑，这方便用户手动添加支撑
      float lowestFaceExpandOffset = 2.0f;// 1.5f;  //局部最低面的支撑线扩张过滤偏置 0.5
      float supportFaceExpandOffset = 2.0f;// 1.5f;  //悬垂面的支撑线扩张过滤偏置 0.5
-     float minSupportUpLinkUpWidth = 0.3f; //上方和下方link 的衔接模型位置处的最小宽度
+     float minSupportUpLinkUpWidth = 0.3f; //上方和下方link 的衔接模型位置处的最小宽度,因为存在自适应缩小，所以最小也不能比这个值小。
 
 
 
@@ -176,7 +176,7 @@ struct  TreeSupportConfig
 
     struct ConnectTop
     {
-        float distanceInPart = 0.1f; //插入模型距离
+        float distanceInPart =0.2f;//0.1f //插入模型距离
         float topWidth = 0.3f;  //顶部宽度
         bool  ballContact = false; //球形接触
         float ballDiameter = 0.15f;//球形直径
@@ -187,11 +187,11 @@ struct  TreeSupportConfig
 
     struct ConnectBottom
     {
-        float distanceInPart = 0.1f;//同上
+        float distanceInPart = 0.2f;//0.1f;//同上
         float topWidth = 0.3f;
         bool  ballContact = false;
         float ballDiameter = 0.15f;
-        float length = 6.0f; //2.f 时，出现下部link 探测的碰撞检测范围小于杆子早期的碰撞检测，导致穿模。
+        float length = 3.0f; //6.0f; //2.f 时，出现下部link 探测的碰撞检测范围小于杆子早期的碰撞检测，导致穿模。
         BreakPoint breakPoint;  //作废不使用
     } ;
 

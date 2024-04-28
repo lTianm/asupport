@@ -4810,7 +4810,7 @@ void ClipperOffset::MyDoOffset4(double delta,int& myStartIndex,int& myEndIndex)
       Path pathTemp2;
 
       {
-        DoublePoint dir1 = {double(m_srcPoly[m_srcPoly.size()-1].X - m_srcPoly[m_srcPoly.size()-2].X) , double(m_srcPoly[0].Y - m_srcPoly[1].Y)};
+        DoublePoint dir1 = {double(m_srcPoly[m_srcPoly.size()-1].X - m_srcPoly[m_srcPoly.size()-2].X) , double(m_srcPoly[m_srcPoly.size()-1].Y - m_srcPoly[m_srcPoly.size()-2].Y)};
         double f = 1 *1.0/ std::sqrt( dir1.X*dir1.X + dir1.Y*dir1.Y );
         dir1.X = dir1.X*f *std::abs(m_delta) ;
         dir1.Y = dir1.Y*f*std::abs(m_delta);

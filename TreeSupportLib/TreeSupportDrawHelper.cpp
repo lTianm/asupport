@@ -39,13 +39,13 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
     para.port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
     para.supportStickUpCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth /2 *scale;
     para.supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth /2 *scale;
-    para.upEmbedWidthInDepth = curConfig.configOld.supportParaBar.structure.connect.top.topWidth *scale; //上方嵌入体的顶部的宽度
+    para.upEmbedWidthInPart = curConfig.configOld.supportParaBar.structure.connect.top.topWidth *scale; //上方嵌入体的顶部的宽度
     para.upEmbedDistanceInPart = curConfig.configOld.supportParaBar.structure.connect.top.distanceInPart; //上方嵌入体的顶部的插入深度
     para.upLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length; //绘制中使用支撑点到uplink的底部点的距离即可
-    para.downEmbedWidthInDepth = curConfig.configOld.supportParaBar.structure.connect.bottom.topWidth *scale;
+    para.downEmbedWidthInPart = curConfig.configOld.supportParaBar.structure.connect.bottom.topWidth *scale;
     para.downEmbedDistanceInPart = curConfig.configOld.supportParaBar.structure.connect.bottom.distanceInPart;
 
-    //float supportUpLinkUpCircleR = 0.5*(upLinkLength*upEmbedWidthInDepth + upEmbedDistanceInPart*supportStickUpCircleR)/(upLinkLength+upEmbedDistanceInPart)  ; //这个量需要计算得到,使得link 和 embed在衔接处可以保持光滑衔接
+    //float supportUpLinkUpCircleR = 0.5*(upLinkLength*upEmbedWidthInPart + upEmbedDistanceInPart*supportStickUpCircleR)/(upLinkLength+upEmbedDistanceInPart)  ; //这个量需要计算得到,使得link 和 embed在衔接处可以保持光滑衔接
     para.supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth /2 *scale;
 
     para.supportUpLinkUpCircleRFromSet = para.supportUpLinkUpCircleR ;
@@ -56,7 +56,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
     {
         para.supportDownLinkLen = Math3DHelper::distance(tree->bottomPointVec[0]->point,tree->jointPointVec[0]->point);
     }
-    //float supportDownLinkDownCircleR  = 0.5*(supportDownLinkLen*downEmbedWidthInDepth + downEmbedDistanceInPart*supportDownLinkUpCircleR)/(supportDownLinkLen+downEmbedDistanceInPart)  ;
+    //float supportDownLinkDownCircleR  = 0.5*(supportDownLinkLen*downEmbedWidthInPart + downEmbedDistanceInPart*supportDownLinkUpCircleR)/(supportDownLinkLen+downEmbedDistanceInPart)  ;
     para.supportDownLinkDownCircleR  = curConfig.configNew.supportDownLinkDownWidth /2 *scale;
     para.supportDownLinkDownCircleRFromSet = para.supportDownLinkDownCircleR;
     para.trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2 *scale;
@@ -160,8 +160,8 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
 
             //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
             para.supportUpLinkUpCircleR = para.trunckDowmCircleR;
-            para.upEmbedWidthInDepth = 0.2*para.supportUpLinkUpCircleR;
-            para.downEmbedWidthInDepth = para.upEmbedWidthInDepth;
+            para.upEmbedWidthInPart = 0.2*para.supportUpLinkUpCircleR;
+            para.downEmbedWidthInPart = para.upEmbedWidthInPart;
 
             //para.supportDownLinkUpCircleR = para.supportUpLinkDownCircleR;  //暂时沿用上方link的宽度，后期需要自适应计算
             para.supportDownLinkUpCircleR = para.trunckDowmCircleR;
@@ -226,8 +226,8 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
             {
                 para.supportUpLinkUpCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
             }
-            para.upEmbedWidthInDepth = 0.6*para.supportUpLinkUpCircleR;
-            para.downEmbedWidthInDepth = para.upEmbedWidthInDepth;
+            para.upEmbedWidthInPart = 0.6*para.supportUpLinkUpCircleR;
+            para.downEmbedWidthInPart = para.upEmbedWidthInPart;
 
             //para.supportDownLinkUpCircleR = para.supportUpLinkDownCircleR;  //暂时沿用上方link的宽度，后期需要自适应计算
             para.supportDownLinkUpCircleR *= retrogradeScale;
@@ -281,13 +281,13 @@ bool TreeSupportDrawHelper::calDrawtreePara_old2(TreeMy* tree,bool isAdaptivePar
     para.port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
     para.supportStickUpCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth /2 *scale;
     para.supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth /2 *scale;
-    para.upEmbedWidthInDepth = curConfig.configOld.supportParaBar.structure.connect.top.topWidth *scale; //上方嵌入体的顶部的宽度
+    para.upEmbedWidthInPart = curConfig.configOld.supportParaBar.structure.connect.top.topWidth *scale; //上方嵌入体的顶部的宽度
     para.upEmbedDistanceInPart = curConfig.configOld.supportParaBar.structure.connect.top.distanceInPart; //上方嵌入体的顶部的插入深度
     para.upLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length; //绘制中使用支撑点到uplink的底部点的距离即可
-    para.downEmbedWidthInDepth = curConfig.configOld.supportParaBar.structure.connect.bottom.topWidth *scale;
+    para.downEmbedWidthInPart = curConfig.configOld.supportParaBar.structure.connect.bottom.topWidth *scale;
     para.downEmbedDistanceInPart = curConfig.configOld.supportParaBar.structure.connect.bottom.distanceInPart;
 
-    //float supportUpLinkUpCircleR = 0.5*(upLinkLength*upEmbedWidthInDepth + upEmbedDistanceInPart*supportStickUpCircleR)/(upLinkLength+upEmbedDistanceInPart)  ; //这个量需要计算得到,使得link 和 embed在衔接处可以保持光滑衔接
+    //float supportUpLinkUpCircleR = 0.5*(upLinkLength*upEmbedWidthInPart + upEmbedDistanceInPart*supportStickUpCircleR)/(upLinkLength+upEmbedDistanceInPart)  ; //这个量需要计算得到,使得link 和 embed在衔接处可以保持光滑衔接
     para.supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth /2 *scale;
     para.supportUpLinkUpCircleRFromSet = para.supportUpLinkUpCircleR ;
     para.supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2 *scale; //此处数值衔接stick 的上方宽度，需要修改
@@ -297,7 +297,7 @@ bool TreeSupportDrawHelper::calDrawtreePara_old2(TreeMy* tree,bool isAdaptivePar
     {
         para.supportDownLinkLen = Math3DHelper::distance(tree->bottomPointVec[0]->point,tree->jointPointVec[0]->point);
     }
-    //float supportDownLinkDownCircleR  = 0.5*(supportDownLinkLen*downEmbedWidthInDepth + downEmbedDistanceInPart*supportDownLinkUpCircleR)/(supportDownLinkLen+downEmbedDistanceInPart)  ;
+    //float supportDownLinkDownCircleR  = 0.5*(supportDownLinkLen*downEmbedWidthInPart + downEmbedDistanceInPart*supportDownLinkUpCircleR)/(supportDownLinkLen+downEmbedDistanceInPart)  ;
     para.supportDownLinkDownCircleR  = curConfig.configNew.supportDownLinkDownWidth /2 *scale;
     para.supportDownLinkDownCircleRFromSet = para.supportDownLinkDownCircleR;
     para.trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2 *scale;
@@ -379,8 +379,8 @@ bool TreeSupportDrawHelper::calDrawtreePara_old2(TreeMy* tree,bool isAdaptivePar
 
         //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
         para.supportUpLinkUpCircleR *= retrogradeScale;
-        para.upEmbedWidthInDepth = 0.6*para.supportUpLinkUpCircleR;
-        para.downEmbedWidthInDepth = para.upEmbedWidthInDepth;
+        para.upEmbedWidthInPart = 0.6*para.supportUpLinkUpCircleR;
+        para.downEmbedWidthInPart = para.upEmbedWidthInPart;
 
         //para.supportDownLinkUpCircleR = para.supportUpLinkDownCircleR;  //暂时沿用上方link的宽度，后期需要自适应计算
         para.supportDownLinkUpCircleR *= retrogradeScale;
@@ -423,13 +423,13 @@ bool TreeSupportDrawHelper::calDrawtreePara_old(TreeMy* tree,bool isAdaptivePara
     para.port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
     para.supportStickUpCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth /2 *scale;
     para.supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth /2 *scale;
-    para.upEmbedWidthInDepth = curConfig.configOld.supportParaBar.structure.connect.top.topWidth *scale; //上方嵌入体的顶部的宽度
+    para.upEmbedWidthInPart = curConfig.configOld.supportParaBar.structure.connect.top.topWidth *scale; //上方嵌入体的顶部的宽度
     para.upEmbedDistanceInPart = curConfig.configOld.supportParaBar.structure.connect.top.distanceInPart; //上方嵌入体的顶部的插入深度
     para.upLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length; //绘制中使用支撑点到uplink的底部点的距离即可
-    para.downEmbedWidthInDepth = curConfig.configOld.supportParaBar.structure.connect.bottom.topWidth *scale;
+    para.downEmbedWidthInPart = curConfig.configOld.supportParaBar.structure.connect.bottom.topWidth *scale;
     para.downEmbedDistanceInPart = curConfig.configOld.supportParaBar.structure.connect.bottom.distanceInPart;
 
-    //float supportUpLinkUpCircleR = 0.5*(upLinkLength*upEmbedWidthInDepth + upEmbedDistanceInPart*supportStickUpCircleR)/(upLinkLength+upEmbedDistanceInPart)  ; //这个量需要计算得到,使得link 和 embed在衔接处可以保持光滑衔接
+    //float supportUpLinkUpCircleR = 0.5*(upLinkLength*upEmbedWidthInPart + upEmbedDistanceInPart*supportStickUpCircleR)/(upLinkLength+upEmbedDistanceInPart)  ; //这个量需要计算得到,使得link 和 embed在衔接处可以保持光滑衔接
     para.supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth /2 *scale;
     para.supportUpLinkUpCircleRFromSet = para.supportUpLinkUpCircleR ;
     para.supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2 *scale; //此处数值衔接stick 的上方宽度，需要修改
@@ -439,7 +439,7 @@ bool TreeSupportDrawHelper::calDrawtreePara_old(TreeMy* tree,bool isAdaptivePara
     {
         para.supportDownLinkLen = Math3DHelper::distance(tree->bottomPointVec[0]->point,tree->jointPointVec[0]->point);
     }
-    //float supportDownLinkDownCircleR  = 0.5*(supportDownLinkLen*downEmbedWidthInDepth + downEmbedDistanceInPart*supportDownLinkUpCircleR)/(supportDownLinkLen+downEmbedDistanceInPart)  ;
+    //float supportDownLinkDownCircleR  = 0.5*(supportDownLinkLen*downEmbedWidthInPart + downEmbedDistanceInPart*supportDownLinkUpCircleR)/(supportDownLinkLen+downEmbedDistanceInPart)  ;
     para.supportDownLinkDownCircleR  = curConfig.configNew.supportDownLinkDownWidth /2 *scale;
     para.supportDownLinkDownCircleRFromSet = para.supportDownLinkDownCircleR;
     para.trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2 *scale;
@@ -514,8 +514,8 @@ bool TreeSupportDrawHelper::calDrawtreePara_old(TreeMy* tree,bool isAdaptivePara
         para.upEmbedDistanceInPart = upEmbedDistanceInPartReal;
 
         para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
-        para.upEmbedWidthInDepth = 0.6*para.supportUpLinkUpCircleR;
-        para.downEmbedWidthInDepth = para.upEmbedWidthInDepth;
+        para.upEmbedWidthInPart = 0.6*para.supportUpLinkUpCircleR;
+        para.downEmbedWidthInPart = para.upEmbedWidthInPart;
 
         para.supportDownLinkUpCircleR = para.supportUpLinkDownCircleR;  //暂时沿用上方link的宽度，后期需要自适应计算
         para.supportDownLinkDownCircleR = para.supportUpLinkUpCircleR;
@@ -616,20 +616,20 @@ bool TreeSupportDrawHelper::drawTree_old(TreeMy* tree,DrawTreePara& para,TreeEnt
     int &port = para.port;
     float& supportStickUpCircleR = para.supportStickUpCircleR;
     float &supportStickDownCircleR = para.supportStickDownCircleR;
-    float &upEmbedWidthInDepth = para.upEmbedWidthInDepth; //上方嵌入体的顶部的宽度
+    float &upEmbedWidthInPart = para.upEmbedWidthInPart; //上方嵌入体的顶部的宽度
     float &upEmbedDistanceInPart = para.upEmbedDistanceInPart; //上方嵌入体的顶部的插入深度
     float &upLinkLength = para.upLinkLength ; //绘制中使用支撑点到uplink的底部点的距离即可
-    float &downEmbedWidthInDepth = para.downEmbedWidthInDepth;
+    float &downEmbedWidthInPart = para.downEmbedWidthInPart;
     float &downEmbedDistanceInPart = para.downEmbedDistanceInPart ;
 
-    //float supportUpLinkUpCircleR = 0.5*(upLinkLength*upEmbedWidthInDepth + upEmbedDistanceInPart*supportStickUpCircleR)/(upLinkLength+upEmbedDistanceInPart)  ; //这个量需要计算得到,使得link 和 embed在衔接处可以保持光滑衔接
+    //float supportUpLinkUpCircleR = 0.5*(upLinkLength*upEmbedWidthInPart + upEmbedDistanceInPart*supportStickUpCircleR)/(upLinkLength+upEmbedDistanceInPart)  ; //这个量需要计算得到,使得link 和 embed在衔接处可以保持光滑衔接
     float &supportUpLinkUpCircleR = para.supportUpLinkUpCircleR ;
     float &supportUpLinkUpCircleRFromSet = para.supportUpLinkUpCircleRFromSet ;
     float &supportUpLinkDownCircleR  = para.supportUpLinkDownCircleR ; //此处数值衔接stick 的上方宽度，需要修改
     float &supportDownLinkUpCircleR = para.supportDownLinkUpCircleR ; // supportDownLinkUpCircleR 是实际空间位置中的 下方link的上方
     float &supportDownLinkLen = para.supportDownLinkLen ;
 
-    //float supportDownLinkDownCircleR  = 0.5*(supportDownLinkLen*downEmbedWidthInDepth + downEmbedDistanceInPart*supportDownLinkUpCircleR)/(supportDownLinkLen+downEmbedDistanceInPart)  ;
+    //float supportDownLinkDownCircleR  = 0.5*(supportDownLinkLen*downEmbedWidthInPart + downEmbedDistanceInPart*supportDownLinkUpCircleR)/(supportDownLinkLen+downEmbedDistanceInPart)  ;
     float &supportDownLinkDownCircleR  =para.supportDownLinkDownCircleR ;
     float &supportDownLinkDownCircleRFromSet = para.supportDownLinkDownCircleRFromSet ;
     float &trunckUpCircleR = para.trunckUpCircleR ;
@@ -689,7 +689,7 @@ bool TreeSupportDrawHelper::drawTree_old(TreeMy* tree,DrawTreePara& para,TreeEnt
                 OpenMesh::Vec3d normal = tree->jointPointVec[0]->point - tree->bottomPointVec[0]->point;
                 normal = normal.normalize();
                 OpenMesh::Vec3d downEmbedEndPoint =  tree->bottomPointVec[0]->point - normal*downEmbedDistanceInPart;
-                drawCone(  downEmbedWidthInDepth/2,downEmbedEndPoint,supportDownLinkDownCircleR,tree->bottomPointVec[0]->point, port,coneEnt.triGeo);
+                drawCone(  downEmbedWidthInPart/2,downEmbedEndPoint,supportDownLinkDownCircleR,tree->bottomPointVec[0]->point, port,coneEnt.triGeo);
                 coneEnt.nodeConnect.parentNodeId1 = -1;//没有为 embed 控件分配nodeid ，
                 coneEnt.nodeConnect.childNodeId2 = tree->bottomPointVec[0]->nodeId;
                 coneEnt.attibute = coneType;  // embed 就是嵌入模型的尖端控件
@@ -823,7 +823,7 @@ bool TreeSupportDrawHelper::drawTree_old(TreeMy* tree,DrawTreePara& para,TreeEnt
             {
                 coneType = UpEmbed;
                 OpenMesh::Vec3d embedEndPoint =  curNode->point - curNode->normal*upEmbedDistanceInPart;
-                drawCone(  supportUpLinkUpCircleR,curNode->point,upEmbedWidthInDepth/2,embedEndPoint, port,coneEnt.triGeo);
+                drawCone(  supportUpLinkUpCircleR,curNode->point,upEmbedWidthInPart/2,embedEndPoint, port,coneEnt.triGeo);
                 coneEnt.nodeConnect.parentNodeId1 = curNode->nodeId;
                 coneEnt.nodeConnect.childNodeId2 = -1; //没有为 embed 控件分配nodeid ，
                 coneEnt.attibute = coneType;  // embed 就是嵌入模型的尖端控件
@@ -845,20 +845,20 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
     int &port = para.port;
     float& supportStickUpCircleR = para.supportStickUpCircleR;
     float &supportStickDownCircleR = para.supportStickDownCircleR;
-    float &upEmbedWidthInDepth = para.upEmbedWidthInDepth; //上方嵌入体的顶部的宽度
+    float &upEmbedWidthInPart = para.upEmbedWidthInPart; //上方嵌入体的顶部的宽度
     float &upEmbedDistanceInPart = para.upEmbedDistanceInPart; //上方嵌入体的顶部的插入深度
     float &upLinkLength = para.upLinkLength ; //绘制中使用支撑点到uplink的底部点的距离即可
-    float &downEmbedWidthInDepth = para.downEmbedWidthInDepth;
+    float &downEmbedWidthInPart = para.downEmbedWidthInPart;
     float &downEmbedDistanceInPart = para.downEmbedDistanceInPart ;
 
-    //float supportUpLinkUpCircleR = 0.5*(upLinkLength*upEmbedWidthInDepth + upEmbedDistanceInPart*supportStickUpCircleR)/(upLinkLength+upEmbedDistanceInPart)  ; //这个量需要计算得到,使得link 和 embed在衔接处可以保持光滑衔接
+    //float supportUpLinkUpCircleR = 0.5*(upLinkLength*upEmbedWidthInPart + upEmbedDistanceInPart*supportStickUpCircleR)/(upLinkLength+upEmbedDistanceInPart)  ; //这个量需要计算得到,使得link 和 embed在衔接处可以保持光滑衔接
     float &supportUpLinkUpCircleR = para.supportUpLinkUpCircleR ;
     float &supportUpLinkUpCircleRFromSet = para.supportUpLinkUpCircleRFromSet ;
     float &supportUpLinkDownCircleR  = para.supportUpLinkDownCircleR ; //此处数值衔接stick 的上方宽度，需要修改
     float &supportDownLinkUpCircleR = para.supportDownLinkUpCircleR ; // supportDownLinkUpCircleR 是实际空间位置中的 下方link的上方
     float &supportDownLinkLen = para.supportDownLinkLen ;
 
-    //float supportDownLinkDownCircleR  = 0.5*(supportDownLinkLen*downEmbedWidthInDepth + downEmbedDistanceInPart*supportDownLinkUpCircleR)/(supportDownLinkLen+downEmbedDistanceInPart)  ;
+    //float supportDownLinkDownCircleR  = 0.5*(supportDownLinkLen*downEmbedWidthInPart + downEmbedDistanceInPart*supportDownLinkUpCircleR)/(supportDownLinkLen+downEmbedDistanceInPart)  ;
     float &supportDownLinkDownCircleR  =para.supportDownLinkDownCircleR ;
     float &supportDownLinkDownCircleRFromSet = para.supportDownLinkDownCircleRFromSet ;
     float &trunckUpCircleR = para.trunckUpCircleR ;
@@ -939,7 +939,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                 OpenMesh::Vec3d normal = tree->jointPointVec[0]->point - tree->bottomPointVec[0]->point;
                 normal = normal.normalize();
                 OpenMesh::Vec3d downEmbedEndPoint =  tree->bottomPointVec[0]->point - normal*downEmbedDistanceInPart;
-                drawCone(  downEmbedWidthInDepth/2,downEmbedEndPoint,supportDownLinkDownCircleR,tree->bottomPointVec[0]->point, port,coneEnt.triGeo);
+                drawCone(  downEmbedWidthInPart/2,downEmbedEndPoint,supportDownLinkDownCircleR,tree->bottomPointVec[0]->point, port,coneEnt.triGeo);
                 coneEnt.nodeConnect.parentNodeId1 = -1;//没有为 embed 控件分配nodeid ，
                 coneEnt.nodeConnect.childNodeId2 = tree->bottomPointVec[0]->nodeId;
                 coneEnt.attibute = coneType;  // embed 就是嵌入模型的尖端控件
@@ -1129,7 +1129,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                     //OpenMesh::Vec3d embedEndPoint =  curNode->point - curNode->normal*upEmbedDistanceInPart;
                     OpenMesh::Vec3d embedEndPoint =  curNode->point - embedNormal*upEmbedDistanceInPart;
 
-                    drawCone(  supportUpLinkUpCircleR,curNode->point,upEmbedWidthInDepth/2,embedEndPoint, port,coneEnt.triGeo);
+                    drawCone(  supportUpLinkUpCircleR,curNode->point,upEmbedWidthInPart/2,embedEndPoint, port,coneEnt.triGeo);
                     coneEnt.nodeConnect.parentNodeId1 = curNode->nodeId;
                     coneEnt.nodeConnect.childNodeId2 = -1; //没有为 embed 控件分配nodeid ，
                     coneEnt.attibute = coneType;  // embed 就是嵌入模型的尖端控件

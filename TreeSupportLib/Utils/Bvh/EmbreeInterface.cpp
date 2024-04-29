@@ -36,6 +36,19 @@ void EmbreeInterface::build(const QList<GeomTriangle> &triList)
 
 void EmbreeInterface::build(const MyMesh &mesh)
 {
+
+
+    if(device==nullptr)
+    {
+        device = rtcNewDevice(NULL);
+
+    }
+    if(scene == nullptr)
+    {
+        scene = rtcNewScene(device);
+
+    }
+
     // update triangles
     _triangles.clear();
     _verticeVec.clear();

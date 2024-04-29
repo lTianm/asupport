@@ -7,6 +7,10 @@ void TreeSupportCollisionHelper::initCollisionCheck( MyMesh& mesh)
 {
     m_meshBvh.build(mesh);
 }
+void TreeSupportCollisionHelper::clearCollisionCheck()
+{
+    m_meshBvh.clearEmbreeInterface();
+}
 //上下底面半径不相等的圆柱体两侧防碰撞距离，根据这个距离计算出上下底面半径要扩大的数值
 float TreeSupportCollisionHelper::getAntiCollisionR(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,float antiCollision)
 {

@@ -113,6 +113,9 @@ public:
       void clearTreeSupport();
      ~TreeSupportLib();
      TreeSupportLib();
+
+     void releaseTreeSupportObj();
+
 public:
 private:
     bool executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList);

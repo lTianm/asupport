@@ -24,13 +24,39 @@ public:
 public:
     EmbreeInterface(std::map<int,OpenMesh::FaceHandle>& triIndexToFaceHandlerMap = _initTriIndexToFaceHandlerMap) : _triIndexToFaceHandlerMap(triIndexToFaceHandlerMap)
     {
-         device = rtcNewDevice(NULL);
-         scene = rtcNewScene(device);
+        // device = rtcNewDevice(NULL);
+         //scene = rtcNewScene(device);
+        device = nullptr;
+        scene = nullptr;
     }
     ~EmbreeInterface()
     {
-         rtcReleaseScene(scene);
-         rtcReleaseDevice(device);
+        // rtcReleaseScene(scene);
+       //  rtcReleaseDevice(device);
+
+         if(scene != nullptr)
+             rtcReleaseScene(scene);
+         if(device != nullptr)
+             rtcReleaseDevice(device);
+
+    }
+    void clearEmbreeInterface()
+    {
+         if(scene != nullptr)
+         {
+            rtcReleaseScene(scene);
+            scene = nullptr;
+         }
+         if(device != nullptr)
+         {
+            rtcReleaseDevice(device);
+            device = nullptr;
+         }
+         _triangles.clear();
+         _verticeVec.clear();
+         _triIndexToFaceHandlerMap.clear();
+         _initTriIndexToFaceHandlerMap.clear();
+
     }
 
     void build(const QList<GeomTriangle> &triList);

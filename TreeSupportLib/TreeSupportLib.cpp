@@ -241,6 +241,10 @@ TreeSupportLib::~TreeSupportLib()
 {
     clearTreeSupport();
 }
+void TreeSupportLib::releaseTreeSupportObj()
+{
+    delete this;
+}
 void TreeSupportLib::clearTreeSupport()
 {
     for(auto& ele:m_idToNodeMap)
@@ -274,10 +278,13 @@ void TreeSupportLib::clearTreeSupport()
     m_supportLowestFaceVV.clear();
     m_supportLowestFaceDesV.clear();
     m_supportTipDescV.clear();
+    m_idToSupportTipMap.clear();
+    m_supportTipDesc2V.clear();
     m_spaceRelation.clear();
     m_treeConnectVec.clear();
     m_reinforceTreeV.clear();
 
+    collisionCheckHelpler.clearCollisionCheck();
 }
 bool TreeSupportLib::clearSupportScene()
 {

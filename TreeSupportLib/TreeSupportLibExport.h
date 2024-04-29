@@ -636,6 +636,8 @@ class TreeSupport_EXPORT TreeSupportLibExport
 {
 public:
     static std::shared_ptr<TreeSupportLibExport> Instance(); //一个支撑对象智能指针结束生命期时，会自动回收该支撑对象内部申请的堆资源
+    virtual void releaseTreeSupportObj()=0;
+
     virtual ~TreeSupportLibExport() = 0;
     //自动支撑;
     //场景恢复  模型的旋转矩阵如何做到算法库和客户端同步？？
@@ -669,6 +671,7 @@ public:
     virtual bool addCrossBarByHandle(bool isPreview,int startTreeId,int endTreeId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList)=0;
     virtual bool deleteCrossBarByHandle(std::vector<int> crossBarId)=0;
     virtual bool getTreeFeature(int treeId,TreeFeature& treeFeature)=0;
+
 
 
 

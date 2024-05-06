@@ -2,7 +2,7 @@
 #include "CDT/CDT.h"
 #include "Mesh/math3dhelper.h"
 #include "Utils/concaveHull.h"
-
+#include "TreeSupportDrawHelper.h""
 using namespace std;
 namespace ACSlicer {
 
@@ -162,18 +162,24 @@ int SupportBase::convexHullBase(vector<QVector3D> bottomPoints, GeomTriangles& b
     float height = m_baseConfig.height;
     float enableHoles = m_baseConfig.enableHoles;
 
-    Polygon convex, expand, upConvex;
+    Polygon convex, expand, upConvex, temp;
     vector<vector<QVector3D>> baseHoles, upHoles;
     GeomTriangles tempGeo;
 
+    TreeSupportDrawHelper drawHelper;
+
     int result = convexHull(bottomPoints, convex);
-    result = expandPolygon(convex, offset + 0.1, expand);
-    convex = expand;
+    MeshCommonArg::writePoints(convex,"D:\\testModels\\Log\\convex.obj");
+    // removeAcutePoints(convex);
+    // result = expandPolygon(convex, offset + 0.1, expand);
+    offset_contours(convex, offset + 0.1, expand);
+    MeshCommonArg::writePoints(expand,"D:\\testModels\\Log\\expand.obj");
+    // convex = expand;
     if(enableHoles){
         result = generateBaseHoles(expand, bottomPoints, baseHoles);
     }
     //下底面三角面片
-    result = makeBaseTriangles(convex, baseHoles, tempGeo);
+    result = makeBaseTriangles(expand, baseHoles, tempGeo);
 
     int idxOffset = 0;
     int bottomoffset = tempGeo.vertcount;
@@ -186,7 +192,7 @@ int SupportBase::convexHullBase(vector<QVector3D> bottomPoints, GeomTriangles& b
     }
 
     result = generateUpBottomBoundary(convex, upConvex);
-
+    MeshCommonArg::writePoints(upConvex,"D:\\testModels\\Log\\upConvex.obj");
     idxOffset = baseTriangles.vertcount;
     baseTriangles.vertcount += tempGeo.vertcount;
 
@@ -206,8 +212,8 @@ int SupportBase::convexHullBase(vector<QVector3D> bottomPoints, GeomTriangles& b
     }
 
     // 上下边缘
-    for(int i = 0; i < convex.size(); i++) {
-        int index = (i+1) % (convex.size());
+    for(int i = 0; i < expand.size(); i++) {
+        int index = (i+1) % (expand.size());
         baseTriangles.faces.push_back(array<int,3>{i, index + bottomoffset,i + bottomoffset});//下上上
         baseTriangles.facecount++;
         baseTriangles.faces.push_back(array<int,3>{i, index, index + bottomoffset}); // 下下上
@@ -215,7 +221,7 @@ int SupportBase::convexHullBase(vector<QVector3D> bottomPoints, GeomTriangles& b
     }
 
     // 上下孔洞
-    int baseHoleOffset = convex.size();
+    int baseHoleOffset = expand.size();
     int upHoleOffset = bottomoffset + upConvex.size();
     for (int j = 0; j < baseHoles.size(); ++j) {
         for(int i = 0; i < baseHoles[j].size(); i++) {
@@ -1018,7 +1024,8 @@ int SupportBase::generateUpBottomBoundary(Polygon polygon, Polygon& upBoundary){
     float rad = slotAngle / 180.0 *PI;
 
     float offset = abs(rad)< 1e-6?0:(height*(1/tan(rad)));
-    int result = expandPolygon(polygon, offset, upBoundary);
+    // int result = expandPolygon(polygon, offset+0.1, upBoundary);
+    int result = offset_contours(polygon, offset + m_baseConfig.offset + 0.1, upBoundary);
     for (int i = 0; i < upBoundary.size(); ++i) {
         upBoundary[i].setZ(height);
     }
@@ -1090,6 +1097,65 @@ int SupportBase::generateShadowPoints(vector<QVector3D> rangeBox, vector<QVector
     }
     return 1;
 }
+
+int SupportBase::removeAcutePoints(Polygon &polygon){
+    int num = polygon.size();
+    QVector3D vec1,vec2;
+    int i = 0;
+    while(i < num) {
+        if (i == 0) {
+            vec1 = polygon[num - 1] - polygon[i];
+            vec2 = polygon[i + 1] - polygon[i];
+        }
+        else if (i == num - 1) {
+            vec1 = polygon[i - 1] - polygon[i];
+            vec2 = polygon[0] - polygon[i];
+        }
+        else
+        {
+            vec1 = polygon[i - 1] - polygon[i];
+            vec2 = polygon[i + 1] - polygon[i];
+        }
+        float dot = QVector3D::dotProduct(vec1, vec2);
+        if(dot > 0){
+            QVector3D dir1, dir2;
+            dir1 = QVector3D(vec1.y(),-vec1.x(),vec1.z());
+            dir2 = QVector3D(vec2.y(),-vec2.x(),vec2.z());
+            QVector3D newpt1 = polygon[i] + vec1.normalized()*1;
+            QVector3D newpt2 = polygon[i] + vec2.normalized()*1;
+            polygon.insert(polygon.begin() + i, newpt1);
+            polygon[i+1] = newpt2;
+            num++;
+            i++;
+        }
+        i++;
+    }
+    return 1;
 }
 
 
+int SupportBase::offset_contours(Polygon &polygon, double offsetDis, Polygon& output)
+{
+    constexpr float kScale = 1.0e6f;
+    TreeSupportLib_ClipperLib::Path input_path;
+    std::for_each(polygon.cbegin(), polygon.cend(), [&](const QVector3D &vertex) {
+        input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale),
+                                                                 static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+    });
+
+    TreeSupportLib_ClipperLib::Paths paths;
+    TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
+    clipperOffset.AddPath(input_path, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon);
+    clipperOffset.Execute(paths, offsetDis * kScale);
+    for(auto path:paths)
+    {
+        for (auto p : path) {
+          output.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
+        }
+
+    }
+    return 1;
+}
+
+
+}

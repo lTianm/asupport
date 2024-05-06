@@ -7,7 +7,7 @@
 #include "Mesh/meshDef.h"
 #include "TreeSupportLibExport.h"
 #include "TreeSupportCollisionHelper.h"
-
+#include "Utils/clipper.hpp"
 using namespace std;
 using namespace AnycubicSupport;
 namespace ACSlicer {
@@ -165,6 +165,9 @@ private:
      */
     int generateShadowPoints(vector<QVector3D> rangeBox, vector<QVector3D>& points);
 
+    int removeAcutePoints(Polygon &polygon);
+
+    int offset_contours(Polygon &polygon, double offsetDis, Polygon&outputs);
 private:
     TreeSupportConfig::SupportParaBase m_baseConfig;
     BaseHoleConfig m_baseHoleConfig;

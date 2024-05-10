@@ -1,0 +1,546 @@
+
+#include "TreeSupportRedoUndoHelper.h"
+#include "TreeSupportConfigHelper.h"
+#include "Mesh/IO/IO.h"
+
+void TreeSupportRedoUndoHelper::initTreeSupportRedoUndoHelper(TreeSupportDrawHelper* drawHelperTemp,std::map<int,TreeMy*>* idToTreeMapPtr,std::map<int,NodeMy*>* idToNodeMapPtr,std::map<int,CrossBarMy*>* idToCrossBarMapPtr)
+{
+    drawHelper = drawHelperTemp;
+    m_idToNodeMapPtr = idToNodeMapPtr;
+    m_idToTreeMapPtr = idToTreeMapPtr;
+    m_idToCrossBarMapPtr = idToCrossBarMapPtr;
+}
+
+bool TreeSupportRedoUndoHelper::copyNodeMyToNodeRecord(NodeMy* nodeMy,std::map<int,int>& nodeMyIdToRecordIdMap,NodeRecord* nodeRecord)
+{
+    nodeRecord->pre = m_idToRecordNodeMap[nodeMyIdToRecordIdMap[nodeMy->pre->nodeId]];
+    nodeRecord->point = nodeMy->point;
+    nodeRecord->normal = nodeMy->normal;
+    nodeRecord->nodeId = nodeMy->nodeId;
+    nodeRecord->treeId = nodeMy->treeId;
+    nodeRecord->attr = nodeMy->attr;
+    nodeRecord->isValid = nodeMy->isValid;
+    for(auto& nodeChild:nodeMy->childNodeList)
+    {
+        nodeRecord->childNodeList.push_back(m_idToRecordNodeMap[nodeMyIdToRecordIdMap[nodeChild->pre->nodeId]]);
+    }
+    return true;
+}
+bool TreeSupportRedoUndoHelper::copyNodeRecordToNodeMy(NodeRecord* nodeRecord,std::map<int,int>& recordIdToNodeMyIdMap,NodeMy* nodeMy)
+{
+    nodeMy->pre = (*m_idToNodeMapPtr)[recordIdToNodeMyIdMap[nodeRecord->pre->nodeIdRecord]];
+    nodeMy->point = nodeRecord->point;
+    nodeMy->normal = nodeRecord->normal;
+    nodeMy->nodeId = nodeRecord->nodeId;
+    nodeMy->treeId = nodeRecord->treeId;
+    nodeMy->attr = nodeRecord->attr;
+    nodeMy->isValid = nodeRecord->isValid;
+    for(auto& nodeRecordChild:nodeRecord->childNodeList)
+    {
+        nodeMy->childNodeList.push_back((*m_idToNodeMapPtr)[recordIdToNodeMyIdMap[nodeRecordChild->pre->nodeIdRecord]]);
+    }
+    return true;
+}
+
+bool TreeSupportRedoUndoHelper::createNodeRecord(NodeMy* nodeMy,std::map<int,int>& nodeMyIdToRecordIdMap,NodeRecord*& nodeRecord)
+{
+    int nodeMyId = nodeMy->nodeId;
+    auto itr =  nodeMyIdToRecordIdMap.find(nodeMyId);
+    if(itr != nodeMyIdToRecordIdMap.end())
+        return false;
+    nodeRecord = new NodeRecord();
+    nodeRecord->nodeIdRecord = TreeSupportConfigHelper::getRecordID();
+    nodeMyIdToRecordIdMap[nodeMyId] = nodeRecord->nodeIdRecord;
+    m_idToRecordNodeMap[nodeRecord->nodeIdRecord] =  nodeRecord;
+    return true;
+}
+bool TreeSupportRedoUndoHelper::createNodeMy(NodeRecord*& nodeRecord,std::map<int,int>& recordIdToNodeMyIdMap,NodeMy* nodeMy)
+{
+    int nodeIdRecord = nodeRecord->nodeIdRecord;
+    auto itr =  recordIdToNodeMyIdMap.find(nodeIdRecord);
+    if(itr != recordIdToNodeMyIdMap.end())
+        return false;
+    nodeMy = new NodeMy();
+    nodeMy->nodeId = nodeRecord->nodeId;
+    recordIdToNodeMyIdMap[nodeRecord->nodeIdRecord] = nodeMy->nodeId;
+    (*m_idToNodeMapPtr)[nodeMy->nodeId] =  nodeMy;
+    return true;
+}
+
+//一定要保持自下而上的关系进行建立node,否则链接关系会出错
+bool TreeSupportRedoUndoHelper::createNodeRecordWithLinkRelation(NodeMy* nodeMy,std::map<int,int>& nodeMyIdToRecordIdMap,NodeRecord*& nodeRecord)
+{
+    int nodeMyId = nodeMy->nodeId;
+    auto itr =  nodeMyIdToRecordIdMap.find(nodeMyId);
+    if(itr != nodeMyIdToRecordIdMap.end())
+        return false;
+    createNodeRecord(nodeMy,nodeMyIdToRecordIdMap,nodeRecord);
+    if(nodeMy->pre == nullptr)
+        nodeRecord->pre = nullptr;
+    else
+        nodeRecord->pre = m_idToRecordNodeMap[nodeMyIdToRecordIdMap[nodeMy->nodeId]];
+    if(nodeMy->childNodeList.size()>0)
+    {
+        for(auto& childNodeMy:nodeMy->childNodeList)
+        {
+            NodeRecord* nodeRecordChild = nullptr;
+            createNodeRecordWithLinkRelation(childNodeMy, nodeMyIdToRecordIdMap,nodeRecord);
+        }
+    }
+    return true;
+}
+bool TreeSupportRedoUndoHelper::createNodeMyWithLinkRelation(NodeRecord*  nodeRecord,std::map<int,int>& recordIdToNodeMyIdMap,NodeMy*& nodeMy)
+{
+    int nodeRecordId = nodeRecord->nodeIdRecord;
+    auto itr =  recordIdToNodeMyIdMap.find(nodeRecordId);
+    if(itr != recordIdToNodeMyIdMap.end())
+        return false;
+    createNodeMy( nodeRecord,recordIdToNodeMyIdMap,nodeMy);
+    if(nodeRecord->pre == nullptr)
+        nodeMy->pre = nullptr;
+    else
+        nodeMy->pre = (*m_idToNodeMapPtr)[recordIdToNodeMyIdMap[nodeRecordId]];
+    if(nodeRecord->childNodeList.size()>0)
+    {
+        for(auto& childNodeRecord:nodeRecord->childNodeList)
+        {
+            NodeMy* nodeMyChild = nullptr;
+            createNodeMyWithLinkRelation(childNodeRecord, recordIdToNodeMyIdMap,nodeMyChild);
+        }
+    }
+    return true;
+}
+TreeMy* TreeSupportRedoUndoHelper::exchangeToTreeMyData(TreeRecord* treeRecord)
+{
+    TreeMy* treeMy = new TreeMy();
+    treeMy->treeId = treeRecord->treeId;
+    (*m_idToTreeMapPtr)[treeMy->treeId] = treeMy;
+    treeMy->treeAttr =treeRecord->treeAttr;
+    treeMy->isGroundTree =treeRecord->isGroundTree;
+    treeMy->isValid =treeRecord->isValid;
+    treeMy->configId =treeRecord->configId;
+    treeMy->supportTip =treeRecord->supportTip;
+    treeMy->supportId =treeRecord->supportId;
+    treeMy->isAdaptivePara =treeRecord->isAdaptivePara;
+    treeMy->wholeScale =treeRecord->wholeScale;
+    treeMy->retrogradeScale =treeRecord->retrogradeScale;
+    treeMy->upLinkScale =treeRecord->upLinkScale;
+    treeMy->isHasStick =treeRecord->isHasStick;
+    treeMy->isMergeFrom =treeRecord->isMergeFrom;
+    treeMy->isMergeTo =treeRecord->isMergeTo;
+    treeMy->mergeToTreeId =treeRecord->mergeToTreeId;
+    treeMy->isSmallPillar =treeRecord->isSmallPillar;
+    treeMy->isReinForceSingleTree =treeRecord->isReinForceSingleTree;
+    treeMy->connectTreeSet =treeRecord->connectTreeSet;
+    treeMy->lowestCrossBarH =treeRecord->lowestCrossBarH;
+    treeMy->heighestCrossBarH =treeRecord->heighestCrossBarH;
+    treeMy->upEmbedDistanceInPart =treeRecord->upEmbedDistanceInPart;
+    treeMy->isHalfTree =treeRecord->isHalfTree;
+    //完成  nodeRecord 到 nodeMy  的创建与映射
+    std::map<int,int> recordIdToNodeMyIdMap;
+    for(auto& bottomEle:treeRecord->bottomPointVec)
+    {
+        NodeMy* nodeMy;
+        createNodeMyWithLinkRelation(bottomEle,recordIdToNodeMyIdMap, nodeMy);
+    }
+    for(auto& jointPointEle:treeRecord->jointPointVec)
+    {
+        NodeMy* nodeMy;
+        createNodeMyWithLinkRelation(jointPointEle,recordIdToNodeMyIdMap, nodeMy);
+    }
+    NodeMy* nodeMy;
+    createNodeMyWithLinkRelation(treeRecord->stickNode,recordIdToNodeMyIdMap, nodeMy);
+    for(auto& nodeEle:recordIdToNodeMyIdMap)
+    {
+        copyNodeRecordToNodeMy(m_idToRecordNodeMap[nodeEle.first] ,recordIdToNodeMyIdMap,(*m_idToNodeMapPtr)[nodeEle.second]);
+    }
+    //指针关系维护
+    treeMy->stickNode = (*m_idToNodeMapPtr)[recordIdToNodeMyIdMap[treeRecord->treeIdRecord]];
+    for(auto& bottomEle:treeRecord->bottomPointVec)
+    {
+        treeMy->bottomPointVec.push_back((*m_idToNodeMapPtr)[recordIdToNodeMyIdMap[bottomEle->nodeIdRecord]]);
+    }
+    for(auto& jointPointEle:treeRecord->jointPointVec)
+    {
+        treeMy->bottomPointVec.push_back((*m_idToNodeMapPtr)[recordIdToNodeMyIdMap[jointPointEle->nodeIdRecord]]);
+    }
+    for(auto& leafNodeEle:treeRecord->leafNodeVec)
+    {
+        treeMy->leafNodeVec.push_back((*m_idToNodeMapPtr)[recordIdToNodeMyIdMap[leafNodeEle->nodeIdRecord]]);
+    }
+    return treeMy;
+}
+//深拷贝，及node的链接关系，指针关系的维护
+TreeRecord* TreeSupportRedoUndoHelper::exchangeToTreeRecordData(TreeMy* treeMy)
+{
+    TreeRecord* treeRecord = new TreeRecord();
+    treeRecord->treeIdRecord = TreeSupportConfigHelper::getRecordID();
+    m_idToRecordTreeMap[treeRecord->treeIdRecord] = treeRecord;
+    treeRecord->treeAttr =treeMy->treeAttr;
+    treeRecord->isGroundTree =treeMy->isGroundTree;
+    treeRecord->isValid =treeMy->isValid;
+    treeRecord->treeId =treeMy->treeId;
+    treeRecord->configId =treeMy->configId;
+    treeRecord->supportTip =treeMy->supportTip;
+    treeRecord->supportId =treeMy->supportId;
+    treeRecord->isAdaptivePara =treeMy->isAdaptivePara;
+    treeRecord->wholeScale =treeMy->wholeScale;
+    treeRecord->retrogradeScale =treeMy->retrogradeScale;
+    treeRecord->upLinkScale =treeMy->upLinkScale;
+    treeRecord->isHasStick =treeMy->isHasStick;
+    treeRecord->isMergeFrom =treeMy->isMergeFrom;
+    treeRecord->isMergeTo =treeMy->isMergeTo;
+    treeRecord->mergeToTreeId =treeMy->mergeToTreeId;
+    treeRecord->isSmallPillar =treeMy->isSmallPillar;
+    treeRecord->isReinForceSingleTree =treeMy->isReinForceSingleTree;
+    treeRecord->connectTreeSet =treeMy->connectTreeSet;
+    treeRecord->lowestCrossBarH =treeMy->lowestCrossBarH;
+    treeRecord->heighestCrossBarH =treeMy->heighestCrossBarH;
+    treeRecord->upEmbedDistanceInPart =treeMy->upEmbedDistanceInPart;
+    treeRecord->isHalfTree =treeMy->isHalfTree;
+
+    //完成 nodeMy 到 nodeRecord  的创建与映射
+    std::map<int,int> nodeMyIdToRecordIdMap;
+    for(auto& bottomEle:treeMy->bottomPointVec)
+    {
+        NodeRecord* nodeRecord;
+        createNodeRecordWithLinkRelation(bottomEle,nodeMyIdToRecordIdMap, nodeRecord);
+    }
+    for(auto& jointPointEle:treeMy->jointPointVec)
+    {
+        NodeRecord* nodeRecord;
+        createNodeRecordWithLinkRelation(jointPointEle,nodeMyIdToRecordIdMap, nodeRecord);
+    }
+    NodeRecord* nodeRecord;
+    createNodeRecordWithLinkRelation(treeMy->stickNode,nodeMyIdToRecordIdMap, nodeRecord);
+    for(auto& nodeEle:nodeMyIdToRecordIdMap)
+    {
+        copyNodeMyToNodeRecord((*m_idToNodeMapPtr)[nodeEle.first],nodeMyIdToRecordIdMap,m_idToRecordNodeMap[nodeEle.second]);
+    }
+    //指针关系维护
+    treeRecord->stickNode = m_idToRecordNodeMap[nodeMyIdToRecordIdMap[treeMy->treeId]];
+    for(auto& bottomEle:treeMy->bottomPointVec)
+    {
+        treeRecord->bottomPointVec.push_back(m_idToRecordNodeMap[nodeMyIdToRecordIdMap[bottomEle->treeId]]);
+    }
+    for(auto& jointPointEle:treeMy->jointPointVec)
+    {
+        treeRecord->bottomPointVec.push_back(m_idToRecordNodeMap[nodeMyIdToRecordIdMap[jointPointEle->treeId]]);
+    }
+    for(auto& leafNodeEle:treeMy->leafNodeVec)
+    {
+        treeRecord->leafNodeVec.push_back(m_idToRecordNodeMap[nodeMyIdToRecordIdMap[leafNodeEle->treeId]]);
+    }
+
+    return treeRecord;
+}
+
+CrossBarRecord* TreeSupportRedoUndoHelper::exchangeToCrossBarRecordData(CrossBarMy* crossBarMy)
+{
+    CrossBarRecord* crossBarRecord = new CrossBarRecord();
+    crossBarRecord->idRecord = TreeSupportConfigHelper::getRecordID();
+    m_idToRecordCrossBarMap[crossBarRecord->idRecord] = crossBarRecord;
+    crossBarRecord->id = crossBarMy->id;
+    crossBarRecord->startTreeId = crossBarMy->startTreeId;
+    crossBarRecord->endTreeId = crossBarMy->endTreeId;
+    crossBarRecord->startPoint = crossBarMy->startPoint;
+    crossBarRecord->endPoint = crossBarMy->endPoint;
+    crossBarRecord->configId = crossBarMy->configId;
+    crossBarRecord->isValid = crossBarMy->isValid;
+    return crossBarRecord;
+}
+CrossBarMy* TreeSupportRedoUndoHelper::exchangeToCrossBarMyData(CrossBarRecord* crossBarRecord)
+{
+    CrossBarMy* crossBarMy = new CrossBarMy();
+    crossBarMy->id = crossBarRecord->id;
+    (*m_idToCrossBarMapPtr)[crossBarMy->id] = crossBarMy;
+
+    crossBarMy->startTreeId = crossBarRecord->startTreeId;
+    crossBarMy->endTreeId = crossBarRecord->endTreeId;
+    crossBarMy->startPoint = crossBarRecord->startPoint;
+    crossBarMy->endPoint = crossBarRecord->endPoint;
+    crossBarMy->configId = crossBarRecord->configId;
+    crossBarMy->isValid = crossBarRecord->isValid;
+    return crossBarMy;
+}
+
+bool TreeSupportRedoUndoHelper::pushBackOneStep(OneStepRecord& oneStep)
+{
+    operatorRecord.push_back(std::move(oneStep));
+    return true;
+}
+bool TreeSupportRedoUndoHelper::deleteTreeRecord(TreeRecord* treeRecord)
+{
+    return true;
+}
+bool TreeSupportRedoUndoHelper::deleteCrossBarRecord(CrossBarRecord* treeRecord)
+{
+    return true;
+}
+bool TreeSupportRedoUndoHelper::filterOneStepRecord(OneStepRecord& oneStepRecord)
+{
+    for(auto& preAfterDataRecord:oneStepRecord.PreAfterDataVecRecord )//代码调整后，这个数组中就一个元素
+    {
+        filterPreAfterDataRecord(preAfterDataRecord);
+    }
+
+    return true;
+}
+//这种过滤后会存在数据变化类型的归并，比如 pre 是modify,
+bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& preAfterDataRecord)
+{
+    int curIndex = 0;
+    while(true)
+    {
+        TreeRecord*& treeRecordCur = preAfterDataRecord.preData.treeRecordVec[curIndex].first;
+        for(int i=curIndex+1;i<preAfterDataRecord.preData.treeRecordVec.size();i++)
+        {
+            TreeRecord*& treeRecordI = preAfterDataRecord.preData.treeRecordVec[i].first;
+            if(treeRecordI->treeId == treeRecordCur->treeId)
+            {
+                deleteTreeRecord(treeRecordI);
+                preAfterDataRecord.preData.treeRecordVec.erase(preAfterDataRecord.preData.treeRecordVec.begin()+i);
+                i--;
+            }
+        }
+        curIndex++;
+        if(curIndex >= preAfterDataRecord.preData.treeRecordVec.size())
+            break;
+    }
+    curIndex = 0;
+    while(true)
+    {
+        CrossBarRecord*& crossBarRecordCur = preAfterDataRecord.preData.crossBarRecordVec[curIndex].first;
+        for(int i=curIndex+1;i<preAfterDataRecord.preData.crossBarRecordVec.size();i++)
+        {
+            CrossBarRecord*& crossBarRecordI = preAfterDataRecord.preData.crossBarRecordVec[i].first;
+            if(crossBarRecordCur->id == crossBarRecordCur->id)
+            {
+                deleteCrossBarRecord(crossBarRecordI);
+                preAfterDataRecord.preData.crossBarRecordVec.erase(preAfterDataRecord.preData.crossBarRecordVec.begin()+i);
+                i--;
+            }
+        }
+        curIndex++;
+        if(curIndex >= preAfterDataRecord.preData.crossBarRecordVec.size())
+            break;
+    }
+    curIndex = preAfterDataRecord.afterData.treeRecordVec.size()-1;
+    while(true)
+    {
+        TreeRecord*& treeRecordCur = preAfterDataRecord.afterData.treeRecordVec[curIndex].first;
+        for(int i=curIndex-1;i>=0;i--)
+        {
+            TreeRecord*& treeRecordI = preAfterDataRecord.preData.treeRecordVec[i].first;
+            if(treeRecordI->treeId == treeRecordCur->treeId)
+            {
+                deleteTreeRecord(treeRecordI);
+                preAfterDataRecord.preData.treeRecordVec.erase(preAfterDataRecord.preData.treeRecordVec.begin()+i);
+                i++;
+            }
+        }
+        curIndex--;
+        if(curIndex < 0)
+            break;
+    }
+    curIndex = preAfterDataRecord.afterData.crossBarRecordVec.size()-1;
+    while(true)
+    {
+        CrossBarRecord*& crossBarRecordCur = preAfterDataRecord.afterData.crossBarRecordVec[curIndex].first;
+        for(int i=curIndex-1;i>=0;i--)
+        {
+            CrossBarRecord*& crossBarRecordI = preAfterDataRecord.preData.crossBarRecordVec[i].first;
+            if(crossBarRecordCur->id == crossBarRecordI->id)
+            {
+                deleteCrossBarRecord(crossBarRecordI);
+                preAfterDataRecord.preData.crossBarRecordVec.erase(preAfterDataRecord.preData.crossBarRecordVec.begin()+i);
+                i++;
+            }
+        }
+        curIndex--;
+        if(curIndex < 0)
+            break;
+    }
+
+    return true;
+}
+
+void TreeSupportRedoUndoHelper::deleteOneTree(TreeMy* tree)
+{
+    std::vector<NodeMy*> nodeVec;
+    std::set<NodeMy*> drawNodeSet;
+    drawNodeSet.insert(tree->stickNode);
+    nodeVec.push_back(tree->stickNode);
+    while(drawNodeSet.size()>0) //树的 trunck的up顶点以上的绘制，所有树都会绘制这个区域，但 这个顶点以下区域只会对单根支撑或者 合并后的中央支撑绘制
+    {
+        const auto& itr = drawNodeSet.begin();
+        NodeMy* curNode = *itr;
+        drawNodeSet.erase(itr);
+        if(curNode->attr != LEAF_NODE )
+        {
+            for(auto& childNode : curNode->childNodeList)
+            {
+                drawNodeSet.insert(childNode);
+                nodeVec.push_back(childNode);
+
+            }
+        }
+    }
+    for(auto& nodePtr:tree->jointPointVec)
+    {
+        (*m_idToNodeMapPtr)[nodePtr->nodeId] = NULL;
+        delete nodePtr;
+    }
+    for(auto& nodePtr:tree->bottomPointVec)
+    {
+        (*m_idToNodeMapPtr)[nodePtr->nodeId] = NULL;
+        delete nodePtr;
+    }
+    for(auto& nodePtr:nodeVec)
+    {
+        (*m_idToNodeMapPtr)[nodePtr->nodeId] = NULL;
+        delete nodePtr;
+    }
+    (*m_idToTreeMapPtr)[tree->treeId] = NULL;
+    delete tree;
+}
+void TreeSupportRedoUndoHelper::deleteCrossBar(CrossBarMy* crossBarMy)
+{
+    (*m_idToCrossBarMapPtr)[crossBarMy->id] = NULL;
+    delete crossBarMy;
+}
+void TreeSupportRedoUndoHelper::clear()
+{
+    while(operatorRecord.size()>0)
+    {
+        OneStepRecord& oneStepRecord = operatorRecord.back();
+        DataRecord& preData = oneStepRecord.PreAfterDataVecRecord[0].preData;
+        DataRecord& afterData = oneStepRecord.PreAfterDataVecRecord[0].afterData;
+        for(auto& oneChangePre :preData.treeRecordVec)
+        {
+            TreeRecord*& treeRecord = oneChangePre.first;
+            deleteTreeRecord(treeRecord);
+        }
+        for(auto& oneChangePre :preData.crossBarRecordVec)
+        {
+            CrossBarRecord*& crossBarRecord = oneChangePre.first;
+            deleteCrossBarRecord(crossBarRecord);
+        }
+        for(auto& oneChangePre :afterData.treeRecordVec)
+        {
+            TreeRecord*& treeRecord = oneChangePre.first;
+            deleteTreeRecord(treeRecord);
+        }
+        for(auto& oneChangePre :afterData.crossBarRecordVec)
+        {
+            CrossBarRecord*& crossBarRecord = oneChangePre.first;
+            deleteCrossBarRecord(crossBarRecord);
+        }
+        operatorRecord.pop_back();
+    }
+}
+bool TreeSupportRedoUndoHelper::rollBack(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
+{
+    TreeEntityList& treeEntityList = entityList.treeEntityList;
+    CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
+    GeomTriangles& baseTriGeo= entityList.baseTriGeo;
+    OneStepRecord& oneStepRecord = operatorRecord.back();
+    filterOneStepRecord(oneStepRecord);
+    DataRecord& preData = oneStepRecord.PreAfterDataVecRecord[0].preData;
+    DataRecord& afterData = oneStepRecord.PreAfterDataVecRecord[0].afterData;
+
+    for(auto& oneChangePre :preData.treeRecordVec)
+    {
+        TreeRecord*& treeRecord = oneChangePre.first;
+        if(oneChangePre.second == DATA_ADD)
+        {
+            //回退则删除原先中的 对应的tree 这是单纯数据上的删除
+            deleteOneTree( (*m_idToTreeMapPtr)[treeRecord->treeId]);
+            treeIdDeleteVec.push_back(treeRecord->treeId);
+        }
+        else if(oneChangePre.second == DATA_DELETE)
+        {
+            //回退则向原先中添加 对应的tree
+            TreeMy* treeMy = exchangeToTreeMyData(treeRecord);
+            TreeEntity supportTreeTri;
+            DrawTreePara para;
+            drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
+            drawHelper->drawTree(treeMy,para,supportTreeTri);
+            treeEntityList.push_back(std::move(supportTreeTri));
+
+
+        }
+        else if(oneChangePre.second == DATA_MODIFY)
+        {
+            //先删除原先中的tree，再添加 pre中的备份的数据到原先的体系数据中
+
+            for(auto& oneChangeAfter :afterData.treeRecordVec)
+            {
+                if(oneChangeAfter.first->treeId == oneChangePre.first->treeId)
+                {
+                    deleteOneTree( (*m_idToTreeMapPtr)[oneChangeAfter.first->treeId]);
+                    treeIdDeleteVec.push_back(oneChangeAfter.first->treeId);
+
+                    TreeMy* treeMy = exchangeToTreeMyData(treeRecord);
+                    TreeEntity supportTreeTri;
+                    DrawTreePara para;
+                    drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
+                    drawHelper->drawTree(treeMy,para,supportTreeTri);
+                    treeEntityList.push_back(std::move(supportTreeTri));
+
+                    break;
+                }
+            }
+        }
+        deleteTreeRecord(treeRecord);
+    }
+    for(auto& oneChangePre :preData.crossBarRecordVec)
+    {
+        CrossBarRecord*& crossBarRecord = oneChangePre.first;
+        if(oneChangePre.second == DATA_ADD)
+        {
+            //回退则删除原先中的 对应的 crossbar
+            deleteCrossBar((*m_idToCrossBarMapPtr)[crossBarRecord->id]);
+            crossBarIdDeleteVec.push_back(crossBarRecord->id);
+        }
+        else if(oneChangePre.second == DATA_DELETE)
+        {
+            //回退则向原先中添加 对应的 crossbar
+            CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecord);
+            drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList);
+
+        }
+        else if(oneChangePre.second == DATA_MODIFY)
+        {
+            //先删除原先中的 crossbar，则添加 pre中的备份的数据到原先的体系数据中
+            for(auto& oneChangeAfter :afterData.crossBarRecordVec)
+            {
+                if(oneChangeAfter.first->id == oneChangePre.first->id)
+                {
+                    deleteCrossBar( (*m_idToCrossBarMapPtr)[oneChangeAfter.first->id]);
+                    crossBarIdDeleteVec.push_back(oneChangeAfter.first->id);
+
+                    CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecord);
+                    drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList);
+
+                    break;
+                }
+            }
+        }
+        deleteCrossBarRecord(crossBarRecord);
+
+    }
+    for(auto& oneChangeAfter :afterData.crossBarRecordVec)
+    {
+        CrossBarRecord*& crossBarRecord = oneChangeAfter.first;
+        deleteCrossBarRecord(crossBarRecord);
+    }
+    for(auto& oneChangeAfter :afterData.treeRecordVec)
+    {
+        TreeRecord*& treeRecord = oneChangeAfter.first;
+        deleteTreeRecord(treeRecord);
+    }
+
+    operatorRecord.pop_back();
+    return true;
+}

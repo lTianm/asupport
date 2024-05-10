@@ -560,6 +560,25 @@ bool TreeSupportDrawHelper::drawConnectBranch(std::map<int,CrossBarMy*>& idToCro
     }
     return true;
 }
+bool TreeSupportDrawHelper::drawConnectBranch(CrossBarMy* crossBar, CrossBarEntityList& crossBarEntityListOut)
+{
+    {
+        CrossBarEntity crossBarEntity;
+        crossBarEntity.id = crossBar->id;
+        crossBarEntity.startTreeId = crossBar->startTreeId;
+        crossBarEntity.endTreeId = crossBar->endTreeId;
+        crossBarEntity.startPoint = crossBar->startPoint;
+        crossBarEntity.endPoint = crossBar->endPoint;
+        crossBarEntity.configId = crossBar->configId;
+        //crossBarEntity.isValid = crossBar->isValid;
+        const TreeSupportConfigG& configTemp = TreeSupportConfigHelper::getChildConfig(crossBar->configId);
+        float crossBarR  = configTemp.configOld.supportParaBar.structure.cross.width/2;
+        int port = configTemp.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
+        drawCone(crossBarR,{crossBar->startPoint[0],crossBar->startPoint[1],crossBar->startPoint[2]}, crossBarR, {crossBar->endPoint[0],crossBar->endPoint[1],crossBar->endPoint[2]},port,crossBarEntity.triGeo);
+        crossBarEntityListOut.push_back(std::move(crossBarEntity));
+    }
+    return true;
+}
 
 bool TreeSupportDrawHelper::drawTreeLine(TreeMy* tree,std::vector<QVector3D>& linePoint)
 {

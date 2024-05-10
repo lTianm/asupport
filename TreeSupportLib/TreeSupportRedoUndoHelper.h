@@ -1,0 +1,68 @@
+#ifndef TREESUPPORTREDOUNDOHELPER_H
+#define TREESUPPORTREDOUNDOHELPER_H
+
+#include "Mesh/modelmeshmanager.h"
+#include "Mesh/meshCommonArg.h"
+#include "StructImpTreeSupportDef.h"
+#include "TreeSupportLibExport.h"
+#include "Utils/clipper.hpp"
+#include <QList>
+#include "Utils/Bvh/BvhInterface.h"
+#include <unordered_set>
+#include <QMatrix4x4>
+#include "Utils/kdTree/KdTree.h"
+#include "TreeSupportSearchTip.h"
+#include "TreeSupportDrawHelper.h"
+
+
+
+
+class TreeSupportRedoUndoHelper
+{
+public:
+    TreeSupportRedoUndoHelper()
+    {
+    }
+    void initTreeSupportRedoUndoHelper(TreeSupportDrawHelper* drawHelperTemp,std::map<int,TreeMy*>* idToTreeMapPtr,std::map<int,NodeMy*>* idToNodeMapPtr,std::map<int,CrossBarMy*>* idToCrossBarMapPtr);
+    TreeRecord* exchangeToTreeRecordData(TreeMy* treeMy);
+    CrossBarRecord* exchangeToCrossBarRecordData(CrossBarMy* crossBarMy);
+    bool createNodeRecordWithLinkRelation(NodeMy* nodeMy,std::map<int,int>& nodeMyIdToRecordIdMap,NodeRecord*& nodeRecord);
+    bool createNodeRecord(NodeMy* nodeMy,std::map<int,int>& nodeMyIdToRecordIdMap,NodeRecord*& nodeRecord);
+    bool pushBackOneStep(OneStepRecord& oneStep);
+    bool rollBack(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
+    void clear();
+
+private:
+    bool copyNodeMyToNodeRecord(NodeMy* nodeMy,std::map<int,int>& nodeMyIdToRecordIdMap,NodeRecord* nodeRecord);
+    bool filterOneStepRecord(OneStepRecord& oneStepRecord);
+    bool filterPreAfterDataRecord(PreAfterDataRecord& preAfterDataRecord);
+    bool deleteTreeRecord(TreeRecord* treeRecord);
+    bool deleteCrossBarRecord(CrossBarRecord* treeRecord);
+    void deleteOneTree(TreeMy* tree);
+    void deleteCrossBar(CrossBarMy* crossBarMy);
+    TreeMy* exchangeToTreeMyData(TreeRecord* treeMy);
+    bool createNodeMyWithLinkRelation(NodeRecord*  nodeRecord,std::map<int,int>& RecordIdToNodeMyIdMap,NodeMy*& nodeMy);
+    bool createNodeMy(NodeRecord*& nodeRecord,std::map<int,int>& recordIdToNodeMyIdMap,NodeMy* nodeMy);
+    bool copyNodeRecordToNodeMy(NodeRecord* nodeRecord,std::map<int,int>& recordIdToNodeMyIdMap,NodeMy* nodeMy);
+    CrossBarMy* exchangeToCrossBarMyData(CrossBarRecord* crossBarRecord);
+
+
+private:
+    TreeSupportDrawHelper* drawHelper;
+
+
+    //使用者备份的数据可能并没有关联起来使用，导致存在一直没有释放的内存，需要做检查，对于没用到的node,tree进行释放。简化使用redoun的规则。需要做内存管理
+    std::map<int,NodeRecord*> m_idToRecordNodeMap; //通过id 快速找到对应node地址
+    std::map<int,TreeRecord*> m_idToRecordTreeMap;
+    std::map<int,CrossBarRecord*> m_idToRecordCrossBarMap;
+
+    std::map<int,NodeMy*>* m_idToNodeMapPtr;
+    std::map<int,TreeMy*>* m_idToTreeMapPtr;
+    std::map<int,CrossBarMy*>* m_idToCrossBarMapPtr;
+
+    std::vector<OneStepRecord> operatorRecord;
+
+
+};
+
+#endif

@@ -121,6 +121,7 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
         supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                       &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
                                                       &drawHelper,&m_faceIDToTriIndexMapS, &m_modelProjectPts);
+        redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
 
         MeshCommonArg::requestStatus(m_meshMap[model.meshType]);
 
@@ -284,13 +285,13 @@ void TreeSupportLib::clearTreeSupport()
     m_treeConnectVec.clear();
     m_reinforceTreeV.clear();
 
-    collisionCheckHelpler.clearCollisionCheck();
+    collisionCheckHelpler.clearCollisionCheck(); //内部的bvh 构建的数据考虑不要清空，留着下次使用？？？？？
+    redoUndoHelper.clear();
 }
 bool TreeSupportLib::clearSupportScene()
 {
 
     TreeSupportConfigHelper::clearConfig();
-    TreeSupportConfigHelper::resetId();
     return true;
 }
 void TreeSupportLib::cleanTreeSupport()
@@ -361,6 +362,11 @@ void TreeSupportLib::cleanTreeSupport()
             itrCrossDyn++;
         }
     }
+}
+bool TreeSupportLib::rollBack(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
+{
+    redoUndoHelper.rollBack(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
+    return true;
 }
 
 bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
@@ -3096,11 +3102,7 @@ bool TreeSupportLib::moveTreeSphereNodeByHandle(int treeId,int sphereNodeId, QVe
     return handlerSupportHelper.moveTreeSphereNodeByHandle( treeId, sphereNodeId,  newPos,  entityOut);
 
 }
-bool TreeSupportLib::deleteOneTree(TreeMy* tree)
-{
-    return handlerSupportHelper.deleteOneTree( tree);
 
-}
 bool TreeSupportLib::deleteOnePreviewTempTree(TreeMy* tree)
 {
     return handlerSupportHelper.deleteOnePreviewTempTree( tree);

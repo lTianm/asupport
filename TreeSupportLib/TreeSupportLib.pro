@@ -67,6 +67,7 @@ SOURCES += \
     TreeSupportLibExport.cpp \
     TreeSupportLib.cpp \
     TreeSupportOneTreeHelper.cpp \
+    TreeSupportRedoUndoHelper.cpp \
     TreeSupportSceneHelper.cpp \
     TreeSupportSearchTip.cpp \
     Utils/Bvh/BVHCompInterface.cpp \
@@ -124,6 +125,7 @@ HEADERS += \
     TreeSupportLibExport.h \
     TreeSupportLib.h \
     TreeSupportOneTreeHelper.h \
+    TreeSupportRedoUndoHelper.h \
     TreeSupportSceneHelper.h \
     TreeSupportSearchTip.h \
     Utils/Bvh/BVHCompInterface.h \

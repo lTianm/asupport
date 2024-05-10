@@ -18,6 +18,7 @@
 #include "Mesh/ProcessManager.h"
 #include "TreeSupportHandlerHelper.h"
 #include "TreeSupportSceneHelper.h"
+#include "TreeSupportRedoUndoHelper.h"
 
 
 using namespace  TreeSupportDef;
@@ -96,10 +97,9 @@ public:
       bool moveSupportTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut);
 
      //合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树
-      bool delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec,std::vector<int>&  deleteCrossbarVecOut);
-      bool delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec);
+      bool delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteCrossbarVecOut,std::vector<int>&  deleteUpHalfCenterTreeVecOut);
+      bool delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteCrossbarVecOut);
 
-      bool deleteOneTree(TreeMy* tree);
       bool deleteOnePreviewTempTree(TreeMy* tree);
       bool getTreeFeature(int treeId,TreeFeature& treeFeature);
       bool getSupportPoint(std::vector<std::pair<QVector3D,int>>& lowestVertSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestLineSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestVertAroundSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestLineAroundSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestFaceImpendencySupportPointV,std::vector<std::pair<QVector3D,int>>& lowestFaceNoImpendencySupportPointV,std::vector<std::pair<QVector3D,int>>& supportAreaSupportPointV);
@@ -111,6 +111,8 @@ public:
       bool getRelativeCross(int treeId, std::vector<int>& crossbarVec);
 
       void clearTreeSupport();
+      bool rollBack(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
+
      ~TreeSupportLib();
      TreeSupportLib();
 
@@ -140,6 +142,7 @@ private:
     TreeSupportDrawHelper drawHelper;
     TreeSupportHandlerHelper handlerSupportHelper;
     TreeSupportSceneHelper supportSceneHelper;
+    TreeSupportRedoUndoHelper redoUndoHelper;
     ////////////////生成树 start
    //QList<Node*> m_nodelis;  //存放节点链表
    //QList<Tree*> m_trunckList; //  存放树干列表

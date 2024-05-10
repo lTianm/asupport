@@ -6,7 +6,7 @@
 #include "StructImpTreeSupportDef.h"
 #include "TreeSupportDrawHelper.h"
 #include "TreeSupportOneTreeHelper.h"
-
+#include "TreeSupportRedoUndoHelper.h"
 
 
 
@@ -57,19 +57,20 @@ public:
     bool moveSupportTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut);
 
     //合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树
-    bool delTreeByHandle(int coneDownNodeId,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec,std::vector<int>& deleteUpHalfCenterTreeVecOut,std::vector<int>& deleteDownHalfCenterTreeVecOut);
+    bool delTreeByHandle(int coneDownNodeId,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec,std::vector<int>& deleteUpHalfCenterTreeVecOut,std::vector<int>& deleteDownHalfCenterTreeVecOut,PreAfterDataRecord& preAfterDataRecord);
     bool delTreeByHandle(std::vector<int> coneDownNodeIdVec,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec,std::vector<int>& deleteUpHalfCenterTreeVecOut);
 
-    int deleteOneTree(TreeMy* tree);
+    int deleteOneTree(TreeMy* tree,PreAfterDataRecord& preAfterDataRecord);
     bool deleteOnePreviewTempTree(TreeMy* tree);
     bool getTreeFeature(int treeId,TreeFeature& treeFeature);
 
 private:
     bool oneTreeConnectByHandle(TreeMy* oneTree,std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>>& crossBarDataVecTemp);
-    bool oneTreeMergeByHandle(TreeMy* oneTree, bool isPreview);
+    bool oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecord& oneStepRecord,TreeMy*& mergeToTreeSearch, bool isPreview);
 
 private:
-    std::map<int,TreeMy*>* m_idToTreeMapPtr;
+    std::map<int,TreeMy*>* m_idToTreeMapPtr; //存在一些拷贝备份的node数据，实际中有没有利用到，比如手动编辑一个步骤最终发现失败了，不用去备份，但实际中已经备份了。
+                                             //解决这种问题的方法是提供析构没用到的备份数据的函数方法，在手动编辑流程中的适当位置进行数据备份的析构。
     std::map<int,NodeMy*>* m_idToNodeMapPtr; //通过id 快速找到对应node地址
     std::map<int,CrossBarMy*>* m_idToCrossBarMapPtr;
     std::map<GeomTrianglesType, std::map<int,int>>* m_triIndexToFaceIDMapSPtr;
@@ -79,6 +80,7 @@ private:
     TreeSupportDrawHelper* drawHelperPtr;
     TreeSupportCollisionHelper* collisionCheckHelplerPtr;
     TreeSupportOneTreeHelper* oneTreeHelperPtr;
+    TreeSupportRedoUndoHelper* redoUndoHelperPtr;
 
 
 

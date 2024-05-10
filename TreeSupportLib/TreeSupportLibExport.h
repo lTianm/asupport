@@ -673,6 +673,7 @@ public:
     virtual bool getTreeFeature(int treeId,TreeFeature& treeFeature)=0;
 
     virtual bool rollBack(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
+    virtual bool redo(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
 
 
 

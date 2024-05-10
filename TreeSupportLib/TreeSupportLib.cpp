@@ -368,6 +368,11 @@ bool TreeSupportLib::rollBack(EntityList& entityList,std::vector<int>& treeIdDel
     redoUndoHelper.rollBack(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
     return true;
 }
+bool TreeSupportLib::redo(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
+{
+    redoUndoHelper.redo(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
+    return true;
+}
 
 bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
 {

@@ -31,6 +31,8 @@ public:
     bool pushBackOneStep(OneStepRecord& oneStep);
     bool rollBack(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
     void clear();
+    bool redo(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
+
 
 private:
     bool copyNodeMyToNodeRecord(NodeMy* nodeMy,std::map<int,int>& nodeMyIdToRecordIdMap,NodeRecord* nodeRecord);
@@ -45,6 +47,16 @@ private:
     bool createNodeMy(NodeRecord*& nodeRecord,std::map<int,int>& recordIdToNodeMyIdMap,NodeMy* nodeMy);
     bool copyNodeRecordToNodeMy(NodeRecord* nodeRecord,std::map<int,int>& recordIdToNodeMyIdMap,NodeMy* nodeMy);
     CrossBarMy* exchangeToCrossBarMyData(CrossBarRecord* crossBarRecord);
+    bool copyToRedo(OneStepRecord& oneStepRecord);
+    bool copyToUndo(OneStepRecord& oneStepRecord);
+    bool copyOneStepRecord(OneStepRecord& oneStepRecord,OneStepRecord& oneStepRecordOut);
+    TreeRecord* copyTreeRecord(TreeRecord* treeRecord);
+    CrossBarRecord* copyCrossBarRecord(CrossBarRecord* crossBarRecord);
+    bool createNodeRecordWithLinkRelation(NodeRecord* nodeRecordIn,std::map<int,int>& nodeRecordIdToRecordIdMap,NodeRecord*& nodeRecord);
+    bool createNodeRecord(NodeRecord* nodeRecordIn,std::map<int,int>& nodeRecordInIdToRecordIdMap,NodeRecord*& nodeRecord);
+    bool copyNodeRecordToNodeRecord(NodeRecord* nodeRecordIn,std::map<int,int>& nodeRecordInIdToRecordIdMap,NodeRecord* nodeRecord);
+    void clearRedoRecord();
+
 
 
 private:
@@ -61,6 +73,8 @@ private:
     std::map<int,CrossBarMy*>* m_idToCrossBarMapPtr;
 
     std::vector<OneStepRecord> operatorRecord;
+    std::vector<OneStepRecord> redoRecord;
+
 
 
 };

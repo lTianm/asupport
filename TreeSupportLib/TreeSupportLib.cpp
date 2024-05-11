@@ -68,10 +68,12 @@ TreeSupportConfigMy TreeSupportLib::getTreeSupportConfig()
 void TreeSupportLib::initTreeSupport( MyMesh& mesh) //这个接口要导出，因为模型设置和配置设置完成后会做一些初始化计算工作,setModel ，initConfig 不能有接口的先后执行顺序
 {
     collisionCheckHelpler.initCollisionCheck(mesh);
+    redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
+
     oneTreeHelper.initTreeSupportOneTreeHelper(&collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
     handlerSupportHelper.initTreeSupportHandlerHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                       &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
-                                                      &drawHelper,&collisionCheckHelpler,&oneTreeHelper);
+                                                      &drawHelper,&collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                       &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
                                                       &drawHelper,&m_faceIDToTriIndexMapS, &m_modelProjectPts);
@@ -115,13 +117,14 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
         collisionCheckHelpler.initCollisionCheck(m_meshMap[model.meshType]);
         oneTreeHelper.initTreeSupportOneTreeHelper(&collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
         //tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
+        redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
         handlerSupportHelper.initTreeSupportHandlerHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                           &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
-                                                          &drawHelper,&collisionCheckHelpler,&oneTreeHelper);
+                                                          &drawHelper,&collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
         supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                       &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
                                                       &drawHelper,&m_faceIDToTriIndexMapS, &m_modelProjectPts);
-        redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
+
 
         MeshCommonArg::requestStatus(m_meshMap[model.meshType]);
 
@@ -3113,15 +3116,15 @@ bool TreeSupportLib::deleteOnePreviewTempTree(TreeMy* tree)
     return handlerSupportHelper.deleteOnePreviewTempTree( tree);
 
 }
-bool TreeSupportLib::delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVecOut, std::vector<int>& deleteUpHalfCenterTreeVecOut)
+bool TreeSupportLib::delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteCrossbarVecOut, std::vector<int>& deleteUpHalfCenterTreeVecOut)
 {
-    return handlerSupportHelper.delTreeByHandle( coneNodeIdVec, deleteTreeVec,deleteCrossbarVecOut,deleteUpHalfCenterTreeVecOut);
+    return handlerSupportHelper.delTreeByHandle( coneNodeIdVec, deleteTreeVecOut,deleteCrossbarVecOut,deleteUpHalfCenterTreeVecOut);
 
 }
-bool TreeSupportLib::delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec)
+bool TreeSupportLib::delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteCrossbarVec)
 {
     std::vector<int> deleteCrossbarVecOut;
-    return handlerSupportHelper.delTreeByHandle( coneNodeIdVec, deleteTreeVec,deleteCrossbarVec,deleteCrossbarVecOut);
+    return handlerSupportHelper.delTreeByHandle( coneNodeIdVec, deleteTreeVecOut,deleteCrossbarVec,deleteCrossbarVecOut);
 
 }
 

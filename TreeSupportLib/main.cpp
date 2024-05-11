@@ -91,7 +91,7 @@ int main(int argc, char* argv[])
 
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian_tangzhe.stl";
      //关注 （2.1）
-    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
+     std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\XiaoChuan.stl";
       //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\LowestLineAroundFaceSet11.stl";
 
@@ -173,7 +173,7 @@ int main(int argc, char* argv[])
 
    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\test1.stl";
     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\test1_modify.stl";
-    std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\shell_08_of_sunny.stl";
+   // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\shell_08_of_sunny.stl";
 
 
      std::vector<QVector3D> contourQ;
@@ -244,6 +244,19 @@ int main(int argc, char* argv[])
         AnycubicSupport::EntityList supportTriOut2;
         lib->executeAutoAddSupport(supportTriOut2);
         */
+        std::vector<int> coneNodeIdVec;
+        coneNodeIdVec.push_back(685);
+        coneNodeIdVec.push_back(691);
+        coneNodeIdVec.push_back(697);
+        coneNodeIdVec.push_back(703);
+        coneNodeIdVec.push_back(709);
+        coneNodeIdVec.push_back(714);
+        coneNodeIdVec.push_back(719);
+        std::vector<int> deleteTreeVecOut;
+        std::vector<int> deleteCrossbarVecOut;
+        std::vector<int> deleteUpHalfCenterTreeVecOut;
+        lib->delTreeByHandle(coneNodeIdVec,deleteTreeVecOut,deleteCrossbarVecOut,deleteUpHalfCenterTreeVecOut);
+
 
 
         AnycubicSupport::TreeGroup treeDataOut;
@@ -253,8 +266,8 @@ int main(int argc, char* argv[])
       // lib->setTreeGroups(treeDataOut,configGroup);
         EntityList supportTriOut2;
         std::string treeDataJson;
-        lib->getSupportScene( treeDataJson, supportTriOut2);
-        lib->setSupportScene(treeDataJson);
+        //lib->getSupportScene( treeDataJson, supportTriOut2);
+        //lib->setSupportScene(treeDataJson);
 
        config = config;
 

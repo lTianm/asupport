@@ -30,7 +30,7 @@ public:
                                       std::map<int,SupportTip>* idToSupportTipMapIn,
                                       TreeSupportDrawHelper* drawHelperIn,
                                       TreeSupportCollisionHelper* collisionCheckHelplerIn,
-                                      TreeSupportOneTreeHelper* oneTreeHelperIn
+                                      TreeSupportOneTreeHelper* oneTreeHelperIn,TreeSupportRedoUndoHelper* redoUndoHelperPtrTemp
                              )
     {
          m_idToTreeMapPtr = (idToTreeMapIn);
@@ -42,6 +42,7 @@ public:
          drawHelperPtr = (drawHelperIn);
         collisionCheckHelplerPtr = (collisionCheckHelplerIn);
          oneTreeHelperPtr = (oneTreeHelperIn);
+        redoUndoHelperPtr = redoUndoHelperPtrTemp;
      }
     //手动支撑;
     bool addCrossBarByHandle(bool isPreview,int startTreeId,int endTreeId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList);

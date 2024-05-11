@@ -13,7 +13,10 @@ void TreeSupportRedoUndoHelper::initTreeSupportRedoUndoHelper(TreeSupportDrawHel
 
 bool TreeSupportRedoUndoHelper::copyNodeMyToNodeRecord(NodeMy* nodeMy,std::map<int,int>& nodeMyIdToRecordIdMap,NodeRecord* nodeRecord)
 {
-    nodeRecord->pre = m_idToRecordNodeMap[nodeMyIdToRecordIdMap[nodeMy->pre->nodeId]];
+    if(nodeMy->pre != nullptr)
+        nodeRecord->pre = m_idToRecordNodeMap[nodeMyIdToRecordIdMap[nodeMy->pre->nodeId]];
+    else
+        nodeRecord->pre = nullptr;
     nodeRecord->point = nodeMy->point;
     nodeRecord->normal = nodeMy->normal;
     nodeRecord->nodeId = nodeMy->nodeId;
@@ -28,7 +31,10 @@ bool TreeSupportRedoUndoHelper::copyNodeMyToNodeRecord(NodeMy* nodeMy,std::map<i
 }
 bool TreeSupportRedoUndoHelper::copyNodeRecordToNodeRecord(NodeRecord* nodeRecordIn,std::map<int,int>& nodeRecordInIdToRecordIdMap,NodeRecord* nodeRecord)
 {
-    nodeRecord->pre = m_idToRecordNodeMap[nodeRecordInIdToRecordIdMap[nodeRecordIn->pre->nodeId]];
+    if(nodeRecordIn->pre != nullptr)
+        nodeRecord->pre = m_idToRecordNodeMap[nodeRecordInIdToRecordIdMap[nodeRecordIn->pre->nodeId]];
+    else
+        nodeRecord->pre = nullptr;
     nodeRecord->point = nodeRecordIn->point;
     nodeRecord->normal = nodeRecordIn->normal;
     nodeRecord->nodeId = nodeRecordIn->nodeId;
@@ -43,7 +49,10 @@ bool TreeSupportRedoUndoHelper::copyNodeRecordToNodeRecord(NodeRecord* nodeRecor
 }
 bool TreeSupportRedoUndoHelper::copyNodeRecordToNodeMy(NodeRecord* nodeRecord,std::map<int,int>& recordIdToNodeMyIdMap,NodeMy* nodeMy)
 {
-    nodeMy->pre = (*m_idToNodeMapPtr)[recordIdToNodeMyIdMap[nodeRecord->pre->nodeIdRecord]];
+    if(nodeRecord->pre != nullptr)
+        nodeMy->pre = (*m_idToNodeMapPtr)[recordIdToNodeMyIdMap[nodeRecord->pre->nodeIdRecord]];
+    else
+        nodeMy->pre = nullptr;
     nodeMy->point = nodeRecord->point;
     nodeMy->normal = nodeRecord->normal;
     nodeMy->nodeId = nodeRecord->nodeId;
@@ -107,12 +116,12 @@ bool TreeSupportRedoUndoHelper::createNodeRecordWithLinkRelation(NodeMy* nodeMy,
         nodeRecord->pre = nullptr;
     else
         nodeRecord->pre = m_idToRecordNodeMap[nodeMyIdToRecordIdMap[nodeMy->pre->nodeId]];
-    if(nodeMy->childNodeList.size()>0)
+    if(nodeMy->childNodeList.size())
     {
         for(auto& childNodeMy:nodeMy->childNodeList)
         {
             NodeRecord* nodeRecordChild = nullptr;
-            createNodeRecordWithLinkRelation(childNodeMy, nodeMyIdToRecordIdMap,nodeRecord);
+            createNodeRecordWithLinkRelation(childNodeMy, nodeMyIdToRecordIdMap,nodeRecordChild);
         }
     }
     return true;
@@ -128,12 +137,12 @@ bool TreeSupportRedoUndoHelper::createNodeRecordWithLinkRelation(NodeRecord* nod
         nodeRecord->pre = nullptr;
     else
         nodeRecord->pre = m_idToRecordNodeMap[nodeRecordIdToRecordIdMap[nodeRecordIn->pre->nodeIdRecord]];
-    if(nodeRecordIn->childNodeList.size()>0)
+    if(nodeRecordIn->childNodeList.size())
     {
         for(auto& childNodeMy:nodeRecordIn->childNodeList)
         {
             NodeRecord* nodeRecordChild = nullptr;
-            createNodeRecordWithLinkRelation(childNodeMy, nodeRecordIdToRecordIdMap,nodeRecord);
+            createNodeRecordWithLinkRelation(childNodeMy, nodeRecordIdToRecordIdMap,nodeRecordChild);
         }
     }
     return true;
@@ -149,7 +158,7 @@ bool TreeSupportRedoUndoHelper::createNodeMyWithLinkRelation(NodeRecord*  nodeRe
         nodeMy->pre = nullptr;
     else
         nodeMy->pre = (*m_idToNodeMapPtr)[recordIdToNodeMyIdMap[nodeRecord->pre->nodeIdRecord]];
-    if(nodeRecord->childNodeList.size()>0)
+    if(nodeRecord->childNodeList.size())
     {
         for(auto& childNodeRecord:nodeRecord->childNodeList)
         {
@@ -204,7 +213,7 @@ TreeMy* TreeSupportRedoUndoHelper::exchangeToTreeMyData(TreeRecord* treeRecord)
         copyNodeRecordToNodeMy(m_idToRecordNodeMap[nodeEle.first] ,recordIdToNodeMyIdMap,(*m_idToNodeMapPtr)[nodeEle.second]);
     }
     //指针关系维护
-    treeMy->stickNode = (*m_idToNodeMapPtr)[recordIdToNodeMyIdMap[treeRecord->treeIdRecord]];
+    treeMy->stickNode = (*m_idToNodeMapPtr)[recordIdToNodeMyIdMap[treeRecord->stickNode->nodeIdRecord]];
     for(auto& bottomEle:treeRecord->bottomPointVec)
     {
         treeMy->bottomPointVec.push_back((*m_idToNodeMapPtr)[recordIdToNodeMyIdMap[bottomEle->nodeIdRecord]]);
@@ -262,23 +271,24 @@ TreeRecord* TreeSupportRedoUndoHelper::exchangeToTreeRecordData(TreeMy* treeMy)
     }
     NodeRecord* nodeRecord;
     createNodeRecordWithLinkRelation(treeMy->stickNode,nodeMyIdToRecordIdMap, nodeRecord);
+
     for(auto& nodeEle:nodeMyIdToRecordIdMap)
     {
         copyNodeMyToNodeRecord((*m_idToNodeMapPtr)[nodeEle.first],nodeMyIdToRecordIdMap,m_idToRecordNodeMap[nodeEle.second]);
     }
     //指针关系维护
-    treeRecord->stickNode = m_idToRecordNodeMap[nodeMyIdToRecordIdMap[treeMy->treeId]];
+    treeRecord->stickNode = m_idToRecordNodeMap[nodeMyIdToRecordIdMap[treeMy->stickNode->nodeId]];
     for(auto& bottomEle:treeMy->bottomPointVec)
     {
-        treeRecord->bottomPointVec.push_back(m_idToRecordNodeMap[nodeMyIdToRecordIdMap[bottomEle->treeId]]);
+        treeRecord->bottomPointVec.push_back(m_idToRecordNodeMap[nodeMyIdToRecordIdMap[bottomEle->nodeId]]);
     }
     for(auto& jointPointEle:treeMy->jointPointVec)
     {
-        treeRecord->bottomPointVec.push_back(m_idToRecordNodeMap[nodeMyIdToRecordIdMap[jointPointEle->treeId]]);
+        treeRecord->bottomPointVec.push_back(m_idToRecordNodeMap[nodeMyIdToRecordIdMap[jointPointEle->nodeId]]);
     }
     for(auto& leafNodeEle:treeMy->leafNodeVec)
     {
-        treeRecord->leafNodeVec.push_back(m_idToRecordNodeMap[nodeMyIdToRecordIdMap[leafNodeEle->treeId]]);
+        treeRecord->leafNodeVec.push_back(m_idToRecordNodeMap[nodeMyIdToRecordIdMap[leafNodeEle->nodeId]]);
     }
 
     return treeRecord;
@@ -326,7 +336,7 @@ bool TreeSupportRedoUndoHelper::deleteTreeRecord(TreeRecord* treeRecord)
     std::set<NodeRecord*> drawNodeSet;
     drawNodeSet.insert(treeRecord->stickNode);
     nodeVec.push_back(treeRecord->stickNode);
-    while(drawNodeSet.size()>0)
+    while(drawNodeSet.size())
     {
         const auto& itr = drawNodeSet.begin();
         NodeRecord* curNode = *itr;
@@ -343,20 +353,20 @@ bool TreeSupportRedoUndoHelper::deleteTreeRecord(TreeRecord* treeRecord)
     }
     for(auto& nodePtr:treeRecord->jointPointVec)
     {
-        m_idToRecordNodeMap[nodePtr->nodeId] = NULL;
+        m_idToRecordNodeMap[nodePtr->nodeIdRecord] = NULL;
         delete nodePtr;
     }
     for(auto& nodePtr:treeRecord->bottomPointVec)
     {
-        m_idToRecordNodeMap[nodePtr->nodeId] = NULL;
+        m_idToRecordNodeMap[nodePtr->nodeIdRecord] = NULL;
         delete nodePtr;
     }
     for(auto& nodePtr:nodeVec)
     {
-        m_idToRecordNodeMap[nodePtr->nodeId] = NULL;
+        m_idToRecordNodeMap[nodePtr->nodeIdRecord] = NULL;
         delete nodePtr;
     }
-    m_idToRecordTreeMap[treeRecord->treeId] = NULL;
+    m_idToRecordTreeMap[treeRecord->treeIdRecord] = NULL;
     delete treeRecord;
     return true;
 }
@@ -381,9 +391,14 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
     int curIndex = 0;
     while(true)
     {
+        if(curIndex==3)
+            curIndex = curIndex;
         TreeRecord*& treeRecordCur = preAfterDataRecord.preData.treeRecordVec[curIndex].first;
         for(int i=curIndex+1;i<preAfterDataRecord.preData.treeRecordVec.size();i++)
         {
+            int size = preAfterDataRecord.preData.treeRecordVec.size();
+            if(i==6)
+                size =size;
             TreeRecord*& treeRecordI = preAfterDataRecord.preData.treeRecordVec[i].first;
             if(treeRecordI->treeId == treeRecordCur->treeId)
             {
@@ -420,11 +435,11 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
         TreeRecord*& treeRecordCur = preAfterDataRecord.afterData.treeRecordVec[curIndex].first;
         for(int i=curIndex-1;i>=0;i--)
         {
-            TreeRecord*& treeRecordI = preAfterDataRecord.preData.treeRecordVec[i].first;
+            TreeRecord*& treeRecordI = preAfterDataRecord.afterData.treeRecordVec[i].first;
             if(treeRecordI->treeId == treeRecordCur->treeId)
             {
                 deleteTreeRecord(treeRecordI);
-                preAfterDataRecord.preData.treeRecordVec.erase(preAfterDataRecord.preData.treeRecordVec.begin()+i);
+                preAfterDataRecord.afterData.treeRecordVec.erase(preAfterDataRecord.afterData.treeRecordVec.begin()+i);
                 i++;
             }
         }
@@ -438,11 +453,11 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
         CrossBarRecord*& crossBarRecordCur = preAfterDataRecord.afterData.crossBarRecordVec[curIndex].first;
         for(int i=curIndex-1;i>=0;i--)
         {
-            CrossBarRecord*& crossBarRecordI = preAfterDataRecord.preData.crossBarRecordVec[i].first;
+            CrossBarRecord*& crossBarRecordI = preAfterDataRecord.afterData.crossBarRecordVec[i].first;
             if(crossBarRecordCur->id == crossBarRecordI->id)
             {
                 deleteCrossBarRecord(crossBarRecordI);
-                preAfterDataRecord.preData.crossBarRecordVec.erase(preAfterDataRecord.preData.crossBarRecordVec.begin()+i);
+                preAfterDataRecord.afterData.crossBarRecordVec.erase(preAfterDataRecord.afterData.crossBarRecordVec.begin()+i);
                 i++;
             }
         }
@@ -460,7 +475,7 @@ void TreeSupportRedoUndoHelper::deleteOneTree(TreeMy* tree)
     std::set<NodeMy*> drawNodeSet;
     drawNodeSet.insert(tree->stickNode);
     nodeVec.push_back(tree->stickNode);
-    while(drawNodeSet.size()>0) //树的 trunck的up顶点以上的绘制，所有树都会绘制这个区域，但 这个顶点以下区域只会对单根支撑或者 合并后的中央支撑绘制
+    while(drawNodeSet.size()) //树的 trunck的up顶点以上的绘制，所有树都会绘制这个区域，但 这个顶点以下区域只会对单根支撑或者 合并后的中央支撑绘制
     {
         const auto& itr = drawNodeSet.begin();
         NodeMy* curNode = *itr;
@@ -500,7 +515,7 @@ void TreeSupportRedoUndoHelper::deleteCrossBar(CrossBarMy* crossBarMy)
 }
 void TreeSupportRedoUndoHelper::clear()
 {
-    while(operatorRecord.size()>0)
+    while(operatorRecord.size())
     {
         OneStepRecord& oneStepRecord = operatorRecord.back();
         DataRecord& preData = oneStepRecord.PreAfterDataVecRecord[0].preData;
@@ -533,6 +548,7 @@ void TreeSupportRedoUndoHelper::clear()
         if(ele.second != NULL)
         {
             delete ele.second;
+
         }
     }
     for(auto& ele:m_idToRecordTreeMap)
@@ -549,10 +565,13 @@ void TreeSupportRedoUndoHelper::clear()
             delete ele.second;
         }
     }
+    m_idToRecordNodeMap.clear();
+    m_idToRecordTreeMap.clear();
+    m_idToRecordCrossBarMap.clear();
 }
 void TreeSupportRedoUndoHelper::clearRedoRecord()
 {
-    while(redoRecord.size()>0)
+    while(redoRecord.size())
     {
         OneStepRecord& oneStepRecord = redoRecord.back();
         DataRecord& preData = oneStepRecord.PreAfterDataVecRecord[0].preData;
@@ -641,18 +660,18 @@ TreeRecord* TreeSupportRedoUndoHelper::copyTreeRecord(TreeRecord* treeRecord)
         copyNodeRecordToNodeRecord(m_idToRecordNodeMap[nodeEle.first],nodeRecordIdToRecordIdMap,m_idToRecordNodeMap[nodeEle.second]);
     }
     //指针关系维护
-    treeRecord->stickNode = m_idToRecordNodeMap[nodeRecordIdToRecordIdMap[treeRecord->treeId]];
+    treeRecord->stickNode = m_idToRecordNodeMap[nodeRecordIdToRecordIdMap[treeRecord->stickNode->nodeIdRecord]];
     for(auto& bottomEle:treeRecord->bottomPointVec)
     {
-        treeRecord->bottomPointVec.push_back(m_idToRecordNodeMap[nodeRecordIdToRecordIdMap[bottomEle->treeId]]);
+        treeRecord->bottomPointVec.push_back(m_idToRecordNodeMap[nodeRecordIdToRecordIdMap[bottomEle->nodeIdRecord]]);
     }
     for(auto& jointPointEle:treeRecord->jointPointVec)
     {
-        treeRecord->bottomPointVec.push_back(m_idToRecordNodeMap[nodeRecordIdToRecordIdMap[jointPointEle->treeId]]);
+        treeRecord->bottomPointVec.push_back(m_idToRecordNodeMap[nodeRecordIdToRecordIdMap[jointPointEle->nodeIdRecord]]);
     }
     for(auto& leafNodeEle:treeRecord->leafNodeVec)
     {
-        treeRecord->leafNodeVec.push_back(m_idToRecordNodeMap[nodeRecordIdToRecordIdMap[leafNodeEle->treeId]]);
+        treeRecord->leafNodeVec.push_back(m_idToRecordNodeMap[nodeRecordIdToRecordIdMap[leafNodeEle->nodeIdRecord]]);
     }
 
     return treeRecordOut;

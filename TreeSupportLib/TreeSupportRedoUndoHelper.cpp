@@ -315,16 +315,55 @@ CrossBarMy* TreeSupportRedoUndoHelper::exchangeToCrossBarMyData(CrossBarRecord* 
 
 bool TreeSupportRedoUndoHelper::pushBackOneStep(OneStepRecord& oneStep)
 {
+    filterOneStepRecord(oneStep);
     operatorRecord.push_back(std::move(oneStep));
     clearRedoRecord();
     return true;
 }
 bool TreeSupportRedoUndoHelper::deleteTreeRecord(TreeRecord* treeRecord)
 {
+    std::vector<NodeRecord*> nodeVec;
+    std::set<NodeRecord*> drawNodeSet;
+    drawNodeSet.insert(treeRecord->stickNode);
+    nodeVec.push_back(treeRecord->stickNode);
+    while(drawNodeSet.size()>0)
+    {
+        const auto& itr = drawNodeSet.begin();
+        NodeRecord* curNode = *itr;
+        drawNodeSet.erase(itr);
+        if(curNode->attr != LEAF_NODE )
+        {
+            for(auto& childNode : curNode->childNodeList)
+            {
+                drawNodeSet.insert(childNode);
+                nodeVec.push_back(childNode);
+
+            }
+        }
+    }
+    for(auto& nodePtr:treeRecord->jointPointVec)
+    {
+        m_idToRecordNodeMap[nodePtr->nodeId] = NULL;
+        delete nodePtr;
+    }
+    for(auto& nodePtr:treeRecord->bottomPointVec)
+    {
+        m_idToRecordNodeMap[nodePtr->nodeId] = NULL;
+        delete nodePtr;
+    }
+    for(auto& nodePtr:nodeVec)
+    {
+        m_idToRecordNodeMap[nodePtr->nodeId] = NULL;
+        delete nodePtr;
+    }
+    m_idToRecordTreeMap[treeRecord->treeId] = NULL;
+    delete treeRecord;
     return true;
 }
 bool TreeSupportRedoUndoHelper::deleteCrossBarRecord(CrossBarRecord* treeRecord)
 {
+    m_idToRecordCrossBarMap[treeRecord->idRecord] = NULL;
+    delete treeRecord;
     return true;
 }
 bool TreeSupportRedoUndoHelper::filterOneStepRecord(OneStepRecord& oneStepRecord)
@@ -489,6 +528,27 @@ void TreeSupportRedoUndoHelper::clear()
         operatorRecord.pop_back();
     }
     clearRedoRecord();
+    for(auto& ele:m_idToRecordNodeMap)
+    {
+        if(ele.second != NULL)
+        {
+            delete ele.second;
+        }
+    }
+    for(auto& ele:m_idToRecordTreeMap)
+    {
+        if(ele.second != NULL)
+        {
+            delete ele.second;
+        }
+    }
+    for(auto& ele:m_idToRecordCrossBarMap)
+    {
+        if(ele.second != NULL)
+        {
+            delete ele.second;
+        }
+    }
 }
 void TreeSupportRedoUndoHelper::clearRedoRecord()
 {
@@ -650,7 +710,7 @@ bool TreeSupportRedoUndoHelper::redo(EntityList& entityList,std::vector<int>& tr
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
     GeomTriangles& baseTriGeo= entityList.baseTriGeo;
     OneStepRecord& oneStepRecord = redoRecord.back();
-    filterOneStepRecord(oneStepRecord);
+    //filterOneStepRecord(oneStepRecord);
     //拷贝一份到重做栈中
     copyToUndo( oneStepRecord);
     DataRecord& preData = oneStepRecord.PreAfterDataVecRecord[0].preData;
@@ -683,7 +743,7 @@ bool TreeSupportRedoUndoHelper::redo(EntityList& entityList,std::vector<int>& tr
 
             for(auto& oneChangeAfter :afterData.treeRecordVec)
             {
-                if(oneChangeAfter.first->treeId == oneChangePre.first->treeId)
+                if(oneChangeAfter.first->treeId == oneChangePre.first->treeId) //有可能pre中的modify类型的数据在 after中没有对应，因为在发生modify之前手动编辑函数提前终止了
                 {
                     TreeRecord*& treeRecordAfter = oneChangeAfter.first;
                     deleteOneTree( (*m_idToTreeMapPtr)[oneChangePre.first->treeId]);
@@ -760,7 +820,7 @@ bool TreeSupportRedoUndoHelper::rollBack(EntityList& entityList,std::vector<int>
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
     GeomTriangles& baseTriGeo= entityList.baseTriGeo;
     OneStepRecord& oneStepRecord = operatorRecord.back();
-    filterOneStepRecord(oneStepRecord);
+    //filterOneStepRecord(oneStepRecord);
     //拷贝一份到重做栈中
     copyToRedo( oneStepRecord);
     DataRecord& preData = oneStepRecord.PreAfterDataVecRecord[0].preData;

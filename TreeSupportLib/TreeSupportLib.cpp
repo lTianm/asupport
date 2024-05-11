@@ -85,6 +85,8 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
 
     processManeger.enterAgr();
     clearTreeSupport();
+    collisionCheckHelpler.clearCollisionCheck();
+
 //    TreeSupportConfigG config;
 //    initConfig(config);
     for(auto& model:modelVec )
@@ -284,7 +286,6 @@ void TreeSupportLib::clearTreeSupport()
     m_treeConnectVec.clear();
     m_reinforceTreeV.clear();
 
-    collisionCheckHelpler.clearCollisionCheck();
 }
 bool TreeSupportLib::clearSupportScene()
 {

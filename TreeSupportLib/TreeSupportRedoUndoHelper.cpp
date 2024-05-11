@@ -116,14 +116,13 @@ bool TreeSupportRedoUndoHelper::createNodeRecordWithLinkRelation(NodeMy* nodeMy,
         nodeRecord->pre = nullptr;
     else
         nodeRecord->pre = m_idToRecordNodeMap[nodeMyIdToRecordIdMap[nodeMy->pre->nodeId]];
-    if(nodeMy->childNodeList.size())
+
+    for(auto& childNodeMy:nodeMy->childNodeList)
     {
-        for(auto& childNodeMy:nodeMy->childNodeList)
-        {
-            NodeRecord* nodeRecordChild = nullptr;
-            createNodeRecordWithLinkRelation(childNodeMy, nodeMyIdToRecordIdMap,nodeRecordChild);
-        }
+        NodeRecord* nodeRecordChild = nullptr;
+        createNodeRecordWithLinkRelation(childNodeMy, nodeMyIdToRecordIdMap,nodeRecordChild);
     }
+
     return true;
 }
 bool TreeSupportRedoUndoHelper::createNodeRecordWithLinkRelation(NodeRecord* nodeRecordIn,std::map<int,int>& nodeRecordIdToRecordIdMap,NodeRecord*& nodeRecord)
@@ -137,14 +136,13 @@ bool TreeSupportRedoUndoHelper::createNodeRecordWithLinkRelation(NodeRecord* nod
         nodeRecord->pre = nullptr;
     else
         nodeRecord->pre = m_idToRecordNodeMap[nodeRecordIdToRecordIdMap[nodeRecordIn->pre->nodeIdRecord]];
-    if(nodeRecordIn->childNodeList.size())
+
+    for(auto& childNodeMy:nodeRecordIn->childNodeList)
     {
-        for(auto& childNodeMy:nodeRecordIn->childNodeList)
-        {
-            NodeRecord* nodeRecordChild = nullptr;
-            createNodeRecordWithLinkRelation(childNodeMy, nodeRecordIdToRecordIdMap,nodeRecordChild);
-        }
+        NodeRecord* nodeRecordChild = nullptr;
+        createNodeRecordWithLinkRelation(childNodeMy, nodeRecordIdToRecordIdMap,nodeRecordChild);
     }
+
     return true;
 }
 bool TreeSupportRedoUndoHelper::createNodeMyWithLinkRelation(NodeRecord*  nodeRecord,std::map<int,int>& recordIdToNodeMyIdMap,NodeMy*& nodeMy)
@@ -158,14 +156,13 @@ bool TreeSupportRedoUndoHelper::createNodeMyWithLinkRelation(NodeRecord*  nodeRe
         nodeMy->pre = nullptr;
     else
         nodeMy->pre = (*m_idToNodeMapPtr)[recordIdToNodeMyIdMap[nodeRecord->pre->nodeIdRecord]];
-    if(nodeRecord->childNodeList.size())
+
+    for(auto& childNodeRecord:nodeRecord->childNodeList)
     {
-        for(auto& childNodeRecord:nodeRecord->childNodeList)
-        {
-            NodeMy* nodeMyChild = nullptr;
-            createNodeMyWithLinkRelation(childNodeRecord, recordIdToNodeMyIdMap,nodeMyChild);
-        }
+        NodeMy* nodeMyChild = nullptr;
+        createNodeMyWithLinkRelation(childNodeRecord, recordIdToNodeMyIdMap,nodeMyChild);
     }
+
     return true;
 }
 TreeMy* TreeSupportRedoUndoHelper::exchangeToTreeMyData(TreeRecord* treeRecord)
@@ -601,7 +598,7 @@ void TreeSupportRedoUndoHelper::clearRedoRecord()
 }
 CrossBarRecord* TreeSupportRedoUndoHelper::copyCrossBarRecord(CrossBarRecord* crossBarRecord)
 {
-    CrossBarRecord* crossBarRecordOut = nullptr;
+    CrossBarRecord* crossBarRecordOut = new CrossBarRecord();
     crossBarRecordOut->idRecord = TreeSupportConfigHelper::getRecordID();
     m_idToRecordCrossBarMap[crossBarRecordOut->idRecord] = crossBarRecordOut;
     crossBarRecordOut->id = crossBarRecord->id;
@@ -615,7 +612,7 @@ CrossBarRecord* TreeSupportRedoUndoHelper::copyCrossBarRecord(CrossBarRecord* cr
 }
 TreeRecord* TreeSupportRedoUndoHelper::copyTreeRecord(TreeRecord* treeRecord)
 {
-    TreeRecord* treeRecordOut = nullptr;
+    TreeRecord* treeRecordOut = new TreeRecord();
     treeRecordOut->treeIdRecord = TreeSupportConfigHelper::getRecordID();
     m_idToRecordTreeMap[treeRecordOut->treeIdRecord] = treeRecordOut;
     treeRecordOut->treeAttr =treeRecord->treeAttr;

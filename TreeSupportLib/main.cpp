@@ -246,18 +246,33 @@ int main(int argc, char* argv[])
         */
         std::vector<int> coneNodeIdVec;
         coneNodeIdVec.push_back(685);
-        coneNodeIdVec.push_back(691);
-        coneNodeIdVec.push_back(697);
+        //coneNodeIdVec.push_back(691);
+        //coneNodeIdVec.push_back(697);
         coneNodeIdVec.push_back(703);
-        coneNodeIdVec.push_back(709);
-        coneNodeIdVec.push_back(714);
-        coneNodeIdVec.push_back(719);
+        //coneNodeIdVec.push_back(709);
+        //coneNodeIdVec.push_back(714);
         std::vector<int> deleteTreeVecOut;
         std::vector<int> deleteCrossbarVecOut;
         std::vector<int> deleteUpHalfCenterTreeVecOut;
         lib->delTreeByHandle(coneNodeIdVec,deleteTreeVecOut,deleteCrossbarVecOut,deleteUpHalfCenterTreeVecOut);
+        coneNodeIdVec.clear();
+        coneNodeIdVec.push_back(703);
+        deleteTreeVecOut.clear();
+        deleteCrossbarVecOut.clear();
+        deleteUpHalfCenterTreeVecOut.clear();
+        lib->delTreeByHandle(coneNodeIdVec,deleteTreeVecOut,deleteCrossbarVecOut,deleteUpHalfCenterTreeVecOut);
 
+        coneNodeIdVec.clear();
+        coneNodeIdVec.push_back(719);
+        deleteTreeVecOut.clear();
+        deleteCrossbarVecOut.clear();
+        deleteUpHalfCenterTreeVecOut.clear();
+        lib->delTreeByHandle(coneNodeIdVec,deleteTreeVecOut,deleteCrossbarVecOut,deleteUpHalfCenterTreeVecOut);
 
+        EntityList entityList;
+        std::vector<int> treeIdDeleteVec;
+        std::vector<int> crossBarIdDeleteVec;
+        lib->rollBack(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
 
         AnycubicSupport::TreeGroup treeDataOut;
         AnycubicSupport::SupportConfigGroup configGroup;

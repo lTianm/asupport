@@ -1,5 +1,6 @@
 #pragma once
 #include "TreeSupportConfigHelper.h"
+#include <iostream>
 TreeSupportConfigMy TreeSupportConfigHelper::treeSupportConfig;
 
 int TreeSupportConfigHelper::ms_curConfigId = 0;
@@ -38,6 +39,9 @@ int TreeSupportConfigHelper::getRecordID()
 {
     std::lock_guard<std::mutex> locker(configMutex);
     ms_recordId++;
+    std::cout<<"ms_record== "<<ms_recordId<<std::endl;
+    if(ms_recordId==0)
+        ms_recordId = ms_recordId;
     return ms_recordId;
 }
 void TreeSupportConfigHelper::clearConfig()

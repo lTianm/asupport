@@ -273,6 +273,7 @@ int main(int argc, char* argv[])
         std::vector<int> treeIdDeleteVec;
         std::vector<int> crossBarIdDeleteVec;
         lib->rollBack(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
+        lib->redo(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
 
         AnycubicSupport::TreeGroup treeDataOut;
         AnycubicSupport::SupportConfigGroup configGroup;

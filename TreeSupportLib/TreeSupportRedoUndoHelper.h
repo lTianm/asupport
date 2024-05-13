@@ -43,8 +43,8 @@ private:
     void deleteOneTree(TreeMy* tree);
     void deleteCrossBar(CrossBarMy* crossBarMy);
     TreeMy* exchangeToTreeMyData(TreeRecord* treeRecord);
-    bool createNodeMyWithLinkRelation(NodeRecord*  nodeRecord,std::map<int,int>& RecordIdToNodeMyIdMap,NodeMy*& nodeMy);
-    bool createNodeMy(NodeRecord*& nodeRecord,std::map<int,int>& recordIdToNodeMyIdMap,NodeMy* nodeMy);
+    bool createNodeMyWithLinkRelation(NodeRecord*  nodeRecord,std::map<int,int>& RecordIdToNodeMyIdMap,NodeMy* nodeMy);
+    bool createNodeMy(NodeRecord*& nodeRecord,std::map<int,int>& recordIdToNodeMyIdMap,NodeMy*& nodeMy);
     bool copyNodeRecordToNodeMy(NodeRecord* nodeRecord,std::map<int,int>& recordIdToNodeMyIdMap,NodeMy* nodeMy);
     CrossBarMy* exchangeToCrossBarMyData(CrossBarRecord* crossBarRecord);
     bool copyToRedo(OneStepRecord& oneStepRecord);

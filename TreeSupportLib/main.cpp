@@ -89,6 +89,8 @@ int main(int argc, char* argv[])
    // a->cleanTreeSupport();
 
 
+    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\TEA_ZHICHENG.stl";
+
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian_tangzhe.stl";
      //关注 （2.1）
      std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
@@ -248,32 +250,50 @@ int main(int argc, char* argv[])
         coneNodeIdVec.push_back(685);
         //coneNodeIdVec.push_back(691);
         //coneNodeIdVec.push_back(697);
-        coneNodeIdVec.push_back(703);
+        //coneNodeIdVec.push_back(703);
         //coneNodeIdVec.push_back(709);
         //coneNodeIdVec.push_back(714);
         std::vector<int> deleteTreeVecOut;
         std::vector<int> deleteCrossbarVecOut;
         std::vector<int> deleteUpHalfCenterTreeVecOut;
         lib->delTreeByHandle(coneNodeIdVec,deleteTreeVecOut,deleteCrossbarVecOut,deleteUpHalfCenterTreeVecOut);
+        lib->drawSupport(0);
+
         coneNodeIdVec.clear();
         coneNodeIdVec.push_back(703);
         deleteTreeVecOut.clear();
         deleteCrossbarVecOut.clear();
         deleteUpHalfCenterTreeVecOut.clear();
         lib->delTreeByHandle(coneNodeIdVec,deleteTreeVecOut,deleteCrossbarVecOut,deleteUpHalfCenterTreeVecOut);
-
+lib->drawSupport(1);
         coneNodeIdVec.clear();
         coneNodeIdVec.push_back(719);
         deleteTreeVecOut.clear();
         deleteCrossbarVecOut.clear();
         deleteUpHalfCenterTreeVecOut.clear();
-        lib->delTreeByHandle(coneNodeIdVec,deleteTreeVecOut,deleteCrossbarVecOut,deleteUpHalfCenterTreeVecOut);
-
+        //lib->delTreeByHandle(coneNodeIdVec,deleteTreeVecOut,deleteCrossbarVecOut,deleteUpHalfCenterTreeVecOut);
+//lib->drawSupport(2);
         EntityList entityList;
         std::vector<int> treeIdDeleteVec;
         std::vector<int> crossBarIdDeleteVec;
+
         lib->rollBack(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
+        lib->drawSupport(3);
+
+        lib->rollBack(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
+         lib->drawSupport(4);
+       // lib->rollBack(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
+          //lib->drawSupport(5);
         lib->redo(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
+           lib->drawSupport(6);
+        lib->redo(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
+            lib->drawSupport(7);
+       // lib->redo(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
+         //    lib->drawSupport(8);
+        lib->rollBack(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
+              lib->drawSupport(9);
+        lib->rollBack(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
+         lib->drawSupport(10);
 
         AnycubicSupport::TreeGroup treeDataOut;
         AnycubicSupport::SupportConfigGroup configGroup;

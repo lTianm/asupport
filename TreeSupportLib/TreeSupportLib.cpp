@@ -3003,7 +3003,35 @@ bool TreeSupportLib::executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,Ent
 }
 
 
+bool TreeSupportLib::drawSupport(int index)
+{
+    TreeEntityList treeEntityList;
+    for(auto& ele:m_idToTreeMap)
+    {
+        if(ele.second !=NULL)
+        {
+            TreeMy* tree = ele.second;
+                TreeEntity supportTreeTri;
+            bool isAdaptivePara = false;
+            float scale = 1.f;
+            float upLinkScale = 1.f;
+            DrawTreePara para;
+            //if(tree->isReinForceSingleTree)
+            drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,false,para);
 
+            drawHelper.drawTree(tree,para,supportTreeTri);
+            treeEntityList.push_back(std::move(supportTreeTri));
+
+        }
+
+    }
+    QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_";
+    path += QString::number(index)+".obj";
+
+    drawHelper.writeTreeEntityList(treeEntityList,path.toStdString());
+
+    return true;
+}
 //寻找的线中可能包含最低点，需要后续做过滤
 
 

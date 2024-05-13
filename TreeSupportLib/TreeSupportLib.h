@@ -118,6 +118,7 @@ public:
      TreeSupportLib();
 
      void releaseTreeSupportObj();
+     bool drawSupport(int index);
 
 public:
 private:

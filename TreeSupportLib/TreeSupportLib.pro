@@ -1,6 +1,6 @@
 QT += gui core
 
-#TEMPLATE = lib
+TEMPLATE = lib
 DEFINES += _USE_MATH_DEFINES
 DEFINES += TreeSupport_LIBRARY
 #DEFINES += _OPENMPMY

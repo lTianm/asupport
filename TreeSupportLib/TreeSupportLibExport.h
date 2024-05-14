@@ -674,7 +674,6 @@ public:
 
     virtual bool rollBack(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
     virtual bool redo(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
-    virtual bool drawSupport(int index)=0;
 
 
 

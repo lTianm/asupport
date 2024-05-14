@@ -257,7 +257,7 @@ int main(int argc, char* argv[])
         std::vector<int> deleteCrossbarVecOut;
         std::vector<int> deleteUpHalfCenterTreeVecOut;
         lib->delTreeByHandle(coneNodeIdVec,deleteTreeVecOut,deleteCrossbarVecOut,deleteUpHalfCenterTreeVecOut);
-        lib->drawSupport(0);
+        //lib->drawSupport(0);
 
         coneNodeIdVec.clear();
         coneNodeIdVec.push_back(703);
@@ -265,7 +265,7 @@ int main(int argc, char* argv[])
         deleteCrossbarVecOut.clear();
         deleteUpHalfCenterTreeVecOut.clear();
         lib->delTreeByHandle(coneNodeIdVec,deleteTreeVecOut,deleteCrossbarVecOut,deleteUpHalfCenterTreeVecOut);
-lib->drawSupport(1);
+//lib->drawSupport(1);
         coneNodeIdVec.clear();
         coneNodeIdVec.push_back(719);
         deleteTreeVecOut.clear();
@@ -278,22 +278,22 @@ lib->drawSupport(1);
         std::vector<int> crossBarIdDeleteVec;
 
         lib->rollBack(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
-        lib->drawSupport(3);
+        //lib->drawSupport(3);
 
         lib->rollBack(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
-         lib->drawSupport(4);
+        // lib->drawSupport(4);
        // lib->rollBack(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
           //lib->drawSupport(5);
         lib->redo(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
-           lib->drawSupport(6);
+         //  lib->drawSupport(6);
         lib->redo(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
-            lib->drawSupport(7);
+          //  lib->drawSupport(7);
        // lib->redo(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
          //    lib->drawSupport(8);
         lib->rollBack(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
-              lib->drawSupport(9);
+            //  lib->drawSupport(9);
         lib->rollBack(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
-         lib->drawSupport(10);
+         //lib->drawSupport(10);
 
         AnycubicSupport::TreeGroup treeDataOut;
         AnycubicSupport::SupportConfigGroup configGroup;

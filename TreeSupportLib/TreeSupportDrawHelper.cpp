@@ -66,8 +66,8 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
     para.bottomBaseHeight = curConfig.configOld.supportParaBar.structure.connect.platform.height;
     para.bottomBaseUpR = para.treeDowmBaseCircleR - std::tan(Math3DHelper::angleToRadian(para.bottomBaseSlotAngle))*para.bottomBaseHeight;
 
-    para.isUpLinkBallContact = curConfig.configOld.supportParaBar.structure.connect.top.ballContact *scale;
-    para.isDownLinkBallContact = curConfig.configOld.supportParaBar.structure.connect.bottom.ballContact *scale;
+    para.isUpLinkBallContact = curConfig.configOld.supportParaBar.structure.connect.top.ballContact;
+    para.isDownLinkBallContact = curConfig.configOld.supportParaBar.structure.connect.bottom.ballContact;
 
     para.upEmbedBallDiameter = curConfig.configOld.supportParaBar.structure.connect.top.ballDiameter *scale;
     para.downEmbedBallDiameter = curConfig.configOld.supportParaBar.structure.connect.bottom.ballDiameter *scale;

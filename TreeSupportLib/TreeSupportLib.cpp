@@ -2372,20 +2372,13 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     for(int i=0;i<supportTipV.size();i++)
     {
         SupportTip& supportTip = supportTipV[i];
-        if(supportTip.tipId == 127 || supportTip.tipId == 126 || supportTip.tipId == 129
-            || supportTip.tipId == 160
-            || supportTip.tipId == 159
-            || supportTip.tipId == 162
-            || supportTip.tipId == 167
-
+        if(supportTip.tipId == 1 || supportTip.tipId == 3 || supportTip.tipId == 7
+            || supportTip.tipId == 9
             )
         {
             supportTip.tipId = supportTip.tipId ;
         }
-        if(supportTip.tipId == 25||supportTip.tipId == 33||supportTip.tipId == 76||supportTip.tipId == 174||supportTip.tipId == 346 )
-        {
-            i = i;
-        }
+
 
         TreeMy* tree;
         //if(i==1) continue;
@@ -2508,6 +2501,9 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
     end_timer("ctreat tree time ===");
     start_timer();
+
+
+
     if(isOnlyNeedGroundTree) //只生成落平台的支撑
     {
         std::vector<TreeMy*> treeVecTemp;
@@ -2537,6 +2533,8 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
         }
     }
 */
+
+
     mergeTreeFast(treeVec);
     //mergeTree(treeVec);//
     end_timer("mergeTree  time  ===");

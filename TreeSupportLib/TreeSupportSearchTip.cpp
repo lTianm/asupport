@@ -3424,6 +3424,10 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
 
         if(supportTip.attr ==LOWEST_VERT_POINT || supportTip.attr ==LOWEST_LINE_POINT  )
         {
+            if(isnan(supportTip.normnal[2]) ||isnan(supportTip.normnal[1])|| isnan(supportTip.normnal[0]))
+            {
+                supportTip.normnal = {0,0,-1};
+            }
             OpenMesh::Vec3d vertical(0,0,-1);
             QVector3D verticalQ(0,0,-1);
             float dotValue = Math3DHelper::dotProduct(supportTip.normnal,vertical);

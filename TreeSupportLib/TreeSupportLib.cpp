@@ -1210,6 +1210,7 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
     float supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2;
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
     int maxBranchNum = curConfig.configOld.supportParaBar.structure.bar.brunch.maxBrunchNum;
+    float mergePosDropDis = curConfig.configNew.mergePosDropDis;
     float mergeTreeSearchAroundR = TreeSupportConfigHelper::treeSupportConfig._mergeTreeSearchAroundR;
     mergeTreeSearchAroundR *= 2;
 
@@ -1437,6 +1438,7 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
 
             //mergeImfV排序过，按照归并点从上到下的顺序排序
             //mergeImfV 支持上下顺序中出现同一个位置重复的归并点
+            OpenMesh::Vec3d mergePosUp;
             for(int t=0;t<mergeImfV.size();t++) //找出每个关节点位置假定上方支撑都下移合并到同一个关节点，这个关节点上成功合并的支撑索引Vector
             {
                 //std::vector<int> sucTreeIndexV;
@@ -1485,7 +1487,17 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
                     int mergeTrunckNum = sucTreeIndexV.size();
                     //t位置可以归并的各根树为 sucTreeIndexV，t位置与周围被归并的树序号产生一对一映射，所以上下t1,t2可能在同一个实际位置
                     if(mergeTrunckNum > 0)
-                        mergePosMap[t] = std::move(sucTreeIndexV); //记录归并位置为t 时的归并结果,sucTreeIndexV中的值对应到 mergeImfV的索引
+                    {
+                        if(mergePosMap.size()==0)
+                        {
+                            mergePosUp = std::get<2>(mergeImfV[t]);
+                        }
+                        OpenMesh::Vec3d mergePosTemp = std::get<2>(mergeImfV[t]);
+                        float verticalDis = mergePosUp[2] - mergePosTemp[2];
+                        if(verticalDis < mergePosDropDis) //5,10,50
+                            mergePosMap[t] = std::move(sucTreeIndexV); //记录归并位置为t 时的归并结果,sucTreeIndexV中的值对应到 mergeImfV的索引
+
+                    }
                     //  if(mergeTrunckNum > 3) //3根支撑合并 即可,可以尽量多的支撑，从中挑选距离最近的支撑做合并
                     //    break;
                 }

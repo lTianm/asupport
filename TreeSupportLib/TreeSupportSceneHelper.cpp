@@ -33,7 +33,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfigNew,
                                                 _isOnlyNeedGroundTree,
                                                 lowestFaceExpandOffset,
                                                 supportFaceExpandOffset,
-                                                minSupportUpLinkUpWidth
+                                                minSupportUpLinkUpWidth,
+                                                mergePosDropDis
                                                 );
 namespace AnycubicSupport{
 

@@ -383,6 +383,14 @@ bool TreeSupportHandlerHelper::addCrossBarByHandle(bool isPreview,int startTreeI
     {
         isPreview = isPreview;
     }
+    TreeMy* startTree = (*m_idToTreeMapPtr)[startTreeId];
+    TreeMy* endTree = (*m_idToTreeMapPtr)[endTreeId];
+    if(startTree==NULL)
+        return false;
+    if(endTree==NULL)
+        return false;
+    OpenMesh::Vec3d startTreeTrunckDownP = startTree->jointPointVec[0]->point;
+    OpenMesh::Vec3d endTreeTrunckDownP = endTree->jointPointVec[0]->point;
     CrossBarMy* crossBar = new CrossBarMy();
     std::map<int,CrossBarMy*> idToCrossBarMapTemp;
     OneStepRecord oneStepRecord;
@@ -398,9 +406,9 @@ bool TreeSupportHandlerHelper::addCrossBarByHandle(bool isPreview,int startTreeI
         crossBar->id = TreeSupportConfigHelper::getNodeAndTreeID();
     }
     crossBar->startTreeId =startTreeId;
-    crossBar->startPoint = startPoint;
+    crossBar->startPoint = {(float)startTreeTrunckDownP[0],(float)startTreeTrunckDownP[1],startPoint[2]};
     crossBar->endTreeId = endTreeId;
-    crossBar->endPoint = endPoint;
+    crossBar->endPoint ={(float)endTreeTrunckDownP[0],(float)endTreeTrunckDownP[1],endPoint[2]};
     crossBar->isValid = true;
     if(isPreview)
     {
@@ -823,8 +831,10 @@ bool TreeSupportHandlerHelper::moveCrossBarByHandle(int crossBarId,QVector3D sta
     preAfterDataRecord.preData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(crossBar),DATA_MODIFY);
 
     std::map<int,CrossBarMy*> idToCrossBarMapTemp;
-    crossBar->startPoint = {startPoint[0],startPoint[1],startPoint[2]};
-    crossBar->endPoint = {endPoint[0],endPoint[1],endPoint[2]};
+    //crossBar->startPoint = {startPoint[0],startPoint[1],startPoint[2]};
+    //crossBar->endPoint = {endPoint[0],endPoint[1],endPoint[2]};
+    crossBar->startPoint = {crossBar->startPoint[0],crossBar->startPoint[1],startPoint[2]};
+    crossBar->endPoint = {crossBar->endPoint[0],crossBar->endPoint[1],endPoint[2]};
     idToCrossBarMapTemp[crossBar->configId] = crossBar;
     drawHelperPtr->drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList);
     preAfterDataRecord.afterData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(crossBar),DATA_MODIFY);

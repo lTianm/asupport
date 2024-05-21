@@ -867,6 +867,7 @@ bool TreeSupportHandlerHelper::moveSupportTipNodeByHandle(int treeId, QVector3D 
         return false;
     preAfterDataRecord.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
 
+    //单纯的改变m_idToSupportTipMapPtr中支撑点的坐标，并没有同步修改支撑点所在的面片信息，同时撤销重做中也没有去做这块的数据备份与同步，支撑点的移动涉及一个大面积的修改？？？？？？？？？
     SupportTip& supportTip = (*m_idToSupportTipMapPtr)[tree->supportId];
     supportTip.point = {newPos[0],newPos[1],newPos[2]};
     tree->leafNodeVec[0]->point = supportTip.point;
@@ -885,21 +886,27 @@ bool TreeSupportHandlerHelper::moveSupportTipNodeByHandle(int treeId, QVector3D 
 bool TreeSupportHandlerHelper::moveDownLinkTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
     qDebug()<<"moveDownLinkTipNodeByHandle: "<<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId;
-
+    OneStepRecord oneStepRecord;
+    PreAfterDataRecord preAfterDataRecord;
     TreeEntityList& supportTreeTriOut = entityOut.treeEntityList;
     TreeMy* tree = (*m_idToTreeMapPtr)[treeId];
     if(tree == nullptr)
         return false;
     if(tree->isGroundTree)
         return false;
+    preAfterDataRecord.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
+
     tree->bottomPointVec[0]->point = {newPos[0],newPos[1],newPos[2]};
+    preAfterDataRecord.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
+
     //faceid 求交获取
     DrawTreePara para;
     drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,true,para);
     TreeEntity supportTreeTri;
     drawHelperPtr->drawTree(tree,para,supportTreeTri);
     supportTreeTriOut.push_back(std::move(supportTreeTri));
-
+    oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
+    redoUndoHelperPtr->pushBackOneStep(oneStepRecord);
     return true;
 }
 //只能上下方向移动,可以移动 trunck的up，dowm关节，stick与link的连接关节

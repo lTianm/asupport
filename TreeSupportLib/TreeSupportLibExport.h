@@ -67,7 +67,7 @@ typedef struct _TreeSupportConfigMy
      int _trimTrunckPort = 15; //到底多少次合适，能保证效果，又可以保证速度，少做射线求交次数 30;
      int _createVerticalTrunckPort = 6;
      //int _maxBranchNum = 6;  //OP 合并支撑时主干最多的分支数量
-     float _mergeTreeSearchAroundR = 10.f;
+     float _mergeTreeSearchAroundR = 4.f; //10.f;
 
      float _connectTreeSearchR = 16.f;
      float _autoAdjustNum1 = 1; //自适应时缩小一半的次数
@@ -94,7 +94,7 @@ typedef struct _TreeSupportConfigNew
 {
      float _minLineLength = 1;   //OP 寻找线时，低于这个值的线条会被过滤
      float _supportFacesMinArea = 1.f; //OP  4.f //一个悬垂面支撑区域的面积至少要达到 _supportFacesMinArea，否则被过滤
-     float _stickMaxHorizontalLength = 50.f; //OP  40.f; // 5.f; //树枝在水平方向的长度最大值
+     float _stickMaxHorizontalLength = 15.f;//50.f; //OP  40.f; // 5.f; //树枝在水平方向的长度最大值
      float supportUpLinkUpWidth = 0.4f; //OP   上方link 的顶部宽度
      float supportDownLinkDownWidth = 0.4f; //OP  下方link的底部宽度
      float downLinkToFaceMinAngle = 60; //OP   底部连接downlink与面片的夹角至少为 downLinkToFaceMinAngle度
@@ -115,7 +115,7 @@ typedef struct _TreeSupportConfigNew
      float lowestFaceExpandOffset = 2.0f;// 1.5f;  //局部最低面的支撑线扩张过滤偏置 0.5
      float supportFaceExpandOffset = 2.0f;// 1.5f;  //悬垂面的支撑线扩张过滤偏置 0.5
      float minSupportUpLinkUpWidth = 0.3f; //上方和下方link 的衔接模型位置处的最小宽度,因为存在自适应缩小，所以最小也不能比这个值小。
-
+     float mergePosDropDis = 5.f;//归并点下落的最大间距，超出这个距离探测到的归并点会无效，这样支撑的归并位置会更靠近上端。
 
 
 }TreeSupportConfigNew;
@@ -178,7 +178,7 @@ struct  TreeSupportConfig
     {
         float distanceInPart =0.2f;//0.1f //插入模型距离
         float topWidth = 0.3f;  //顶部宽度
-        bool  ballContact = false; //球形接触
+        bool  ballContact = true; //球形接触
         float ballDiameter = 0.15f;//球形直径
         float length = 2.0f;
         ConnectTipType tipType = VERTICAL; // PERPENDICULAR; //顶点类型
@@ -189,7 +189,7 @@ struct  TreeSupportConfig
     {
         float distanceInPart = 0.2f;//0.1f;//同上
         float topWidth = 0.3f;
-        bool  ballContact = false;
+        bool  ballContact = true;
         float ballDiameter = 0.15f;
         float length = 3.0f; //6.0f; //2.f 时，出现下部link 探测的碰撞检测范围小于杆子早期的碰撞检测，导致穿模。
         BreakPoint breakPoint;  //作废不使用
@@ -660,7 +660,7 @@ public:
     virtual bool moveTreeSphereNodeByHandle(int treeId,int SphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut) = 0;
     //合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树，  ,用cone的下端位置的nodeid当作cone的标识
     virtual bool moveSupportTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)=0;
-
+    virtual bool moveDownLinkTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)=0;
     virtual bool delTreeByHandle(std::vector<int> coneDownNodeIdVec,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteCrossbarVecOut)=0;
     virtual bool delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec,std::vector<int>&  deleteUpHalfCenterTreeVecOut)=0;
 

@@ -205,7 +205,7 @@ bool GridVoxel::buildVoxels()
         return false;        //内存分配不足
 
     //if(fCount <= 0) return false;
-    for(auto f = 0; f < mesh.n_faces(); f++){
+    for(auto f = 0; f < mesh.n_faces(); f++){//得到模型的边框大小，每个格子的宽度gridH，从而得到包围模型的矩体被分割的等分数，从 fromZi 到 toZi 是模型所占据的部分
         //if(mCancelFunc()) return false;
         //mProgressFunc(29.0f*f/fCount);
 
@@ -232,7 +232,7 @@ bool GridVoxel::buildVoxels()
             triVertV.push_back(p);
         }
         OpenMesh::Vec3d fn = mesh.calc_face_normal(face);
-        float triD = -Math3DHelper::dotProduct(triVertV[0],fn) ;
+        float triD = -Math3DHelper::dotProduct(triVertV[0],fn) ;//点到面片的距离
 
         int fromZi = std::floor(( triBoundMinP[2] - boundMinP[2])/gridH ); //此处注意索引问题
         int toZi = std::floor(( triboundMaxP[2] - boundMinP[2])/gridH );
@@ -268,14 +268,14 @@ bool GridVoxel::buildVoxels()
                 for(auto xi = fromXi; xi <= toXi; xi++){
                     float xv = boundMinP[0] + gridH * (xi + 0.5);
                     if(pointInTriangleMyXz(triVertV, xv, zv)){ //面片占据的体素区域，取 XZ一侧，将面片投影到 XZ，判断体素中心点是否落在面片内，落内部则出现射线相交
-                        float crossY = -(fn[0] * xv + fn[2] * zv + triD) / fn[1];        //TODO: bug triangle.normal[0]==0的情况
+                        float crossY = -(fn[0] * xv + fn[2] * zv + triD) / fn[1];   //点到面片距离 triD = fn[0] * xv + fn[2] * zv+ crossY*fn[1]    //TODO: bug triangle.normal[0]==0的情况
                         int yi = std::floor((crossY - boundMinP[1]) / gridH );
                         const char upValue = (char)-1;
                         const char downValue = (char)1;
                         //int index = zi* xSize*ySize + xi * ySize + yi;
-                        int index = zi* xSize*ySize + yi * xSize + xi;
+                        int index = zi* xSize*ySize + yi * xSize + xi; //voxelsXz数组中线性存放三维信息 ，一个面有xSize*ySize元素 ，一条线有 xSize个元素
                         char tempValue = (fn[1] > 0 ? upValue : downValue);//穿入模型是1 downValue ，穿出模型是 upValue -1
-                        voxelsXz[index] = (char)(voxelsXz[index]) + tempValue;
+                        voxelsXz[index] = (char)(voxelsXz[index]) + tempValue; //穿入穿出 1和-1 会发生抵消
                     }//if pointInTriangle
                 }//for yi
             }//for zi
@@ -368,7 +368,7 @@ bool GridVoxel::buildVoxels()
 */
 
 
-    for(auto zi = 0; zi < zSize; zi++){
+    for(auto zi = 0; zi < zSize; zi++){ //综合三个方向做体素化得到的结果
         //if(mCancelFunc()) return false;
         // mProgressFunc(29.0f + 4.0f*zi/voxelSize[2]);
         for(auto yi = 0; yi < ySize; yi++){

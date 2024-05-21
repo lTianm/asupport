@@ -100,7 +100,7 @@ int main(int argc, char* argv[])
    //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\jianShen.stl";
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ArmoredDragon_modify.stl";
 
-
+     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\my_model_baseLarge.stl";
 
     //以下提供给测试
     //Phoenix ArmoredDragon 出现 if(maxSizeTemp <= 0 ) 异常

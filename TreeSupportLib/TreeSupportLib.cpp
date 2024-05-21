@@ -87,6 +87,8 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
 
     processManeger.enterAgr();
     clearTreeSupport();
+    collisionCheckHelpler.clearCollisionCheck();
+
 //    TreeSupportConfigG config;
 //    initConfig(config);
     for(auto& model:modelVec )
@@ -288,13 +290,14 @@ void TreeSupportLib::clearTreeSupport()
     m_treeConnectVec.clear();
     m_reinforceTreeV.clear();
 
-    collisionCheckHelpler.clearCollisionCheck(); //内部的bvh 构建的数据考虑不要清空，留着下次使用？？？？？
+    //collisionCheckHelpler.clearCollisionCheck(); //内部的bvh 构建的数据考虑不要清空，留着下次使用？？？？？
     redoUndoHelper.clear();
 }
 bool TreeSupportLib::clearSupportScene()
 {
 
     TreeSupportConfigHelper::clearConfig();
+    TreeSupportConfigHelper::resetId();
     return true;
 }
 void TreeSupportLib::cleanTreeSupport()
@@ -1223,6 +1226,7 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
     float supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2;
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
     int maxBranchNum = curConfig.configOld.supportParaBar.structure.bar.brunch.maxBrunchNum;
+    float mergePosDropDis = curConfig.configNew.mergePosDropDis;
     float mergeTreeSearchAroundR = TreeSupportConfigHelper::treeSupportConfig._mergeTreeSearchAroundR;
     mergeTreeSearchAroundR *= 2;
 
@@ -1450,6 +1454,7 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
 
             //mergeImfV排序过，按照归并点从上到下的顺序排序
             //mergeImfV 支持上下顺序中出现同一个位置重复的归并点
+            OpenMesh::Vec3d mergePosUp;
             for(int t=0;t<mergeImfV.size();t++) //找出每个关节点位置假定上方支撑都下移合并到同一个关节点，这个关节点上成功合并的支撑索引Vector
             {
                 //std::vector<int> sucTreeIndexV;
@@ -1498,7 +1503,17 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
                     int mergeTrunckNum = sucTreeIndexV.size();
                     //t位置可以归并的各根树为 sucTreeIndexV，t位置与周围被归并的树序号产生一对一映射，所以上下t1,t2可能在同一个实际位置
                     if(mergeTrunckNum > 0)
-                        mergePosMap[t] = std::move(sucTreeIndexV); //记录归并位置为t 时的归并结果,sucTreeIndexV中的值对应到 mergeImfV的索引
+                    {
+                        if(mergePosMap.size()==0)
+                        {
+                            mergePosUp = std::get<2>(mergeImfV[t]);
+                        }
+                        OpenMesh::Vec3d mergePosTemp = std::get<2>(mergeImfV[t]);
+                        float verticalDis = mergePosUp[2] - mergePosTemp[2];
+                        if(verticalDis < mergePosDropDis) //5,10,50
+                            mergePosMap[t] = std::move(sucTreeIndexV); //记录归并位置为t 时的归并结果,sucTreeIndexV中的值对应到 mergeImfV的索引
+
+                    }
                     //  if(mergeTrunckNum > 3) //3根支撑合并 即可,可以尽量多的支撑，从中挑选距离最近的支撑做合并
                     //    break;
                 }
@@ -2385,20 +2400,13 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     for(int i=0;i<supportTipV.size();i++)
     {
         SupportTip& supportTip = supportTipV[i];
-        if(supportTip.tipId == 127 || supportTip.tipId == 126 || supportTip.tipId == 129
-            || supportTip.tipId == 160
-            || supportTip.tipId == 159
-            || supportTip.tipId == 162
-            || supportTip.tipId == 167
-
+        if(supportTip.tipId == 1 || supportTip.tipId == 3 || supportTip.tipId == 7
+            || supportTip.tipId == 9
             )
         {
             supportTip.tipId = supportTip.tipId ;
         }
-        if(supportTip.tipId == 25||supportTip.tipId == 33||supportTip.tipId == 76||supportTip.tipId == 174||supportTip.tipId == 346 )
-        {
-            i = i;
-        }
+
 
         TreeMy* tree;
         //if(i==1) continue;
@@ -2521,6 +2529,9 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
     end_timer("ctreat tree time ===");
     start_timer();
+
+
+
     if(isOnlyNeedGroundTree) //只生成落平台的支撑
     {
         std::vector<TreeMy*> treeVecTemp;
@@ -2550,6 +2561,8 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
         }
     }
 */
+
+
     mergeTreeFast(treeVec);
     //mergeTree(treeVec);//
     end_timer("mergeTree  time  ===");
@@ -2763,7 +2776,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
         //qDebug()<<"zyl failTip tipId=="<<oneTreeHelper.m_errcodeTipIdVec[i].first <<" errorCode=="<< oneTreeHelper.m_errcodeTipIdVec[i].second;
     }
 
-    drawHelper.testDrawPartSphere();
+    //drawHelper.testDrawPartSphere();
 
     return true;
 }
@@ -3131,6 +3144,10 @@ bool TreeSupportLib::deleteCrossBarByHandle(std::vector<int> crossBarId)
 bool TreeSupportLib::moveSupportTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
     return handlerSupportHelper.moveSupportTipNodeByHandle( treeId,  newPos,  entityOut);
+}
+bool TreeSupportLib::moveDownLinkTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
+{
+    return handlerSupportHelper.moveDownLinkTipNodeByHandle( treeId,  newPos,  entityOut);
 }
 //只能上下方向移动,可以移动 trunck的up，dowm关节，stick与link的连接关节
 bool TreeSupportLib::moveTreeSphereNodeByHandle(int treeId,int sphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)

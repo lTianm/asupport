@@ -2,7 +2,7 @@
 #include <QDebug>
 #include <QDir>
 using namespace HoleRecogniseLib_BasicLogging;
-QString BasicLogging::logFilePath =  "LogFile_Support";
+QString BasicLogging::logFilePath =  "LogFile_Support.txt";
 
 BasicLogging::BasicLogging()
 {
@@ -15,7 +15,7 @@ void BasicLogging::startLogging(){
     if(!logFileFolder.exists())
         logFileFolder.mkpath(logFileFolder.absolutePath());
 
-    logFilePath = logFileFolder.absolutePath() + "/" + logFilePath;
+    logFilePath = logFileFolder.absolutePath() + "/zylLog/" + logFilePath;
     qDebug( )<< "BasicLogging::BasicLogging. LogfilePath: " << logFilePath;
     qInstallMessageHandler(messageHandlerPointer);
     clearLogFileIfTooBig();

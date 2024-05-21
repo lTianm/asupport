@@ -660,7 +660,7 @@ public:
     virtual bool moveTreeSphereNodeByHandle(int treeId,int SphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut) = 0;
     //合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树，  ,用cone的下端位置的nodeid当作cone的标识
     virtual bool moveSupportTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)=0;
-
+    virtual bool moveDownLinkTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)=0;
     virtual bool delTreeByHandle(std::vector<int> coneDownNodeIdVec,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteCrossbarVecOut)=0;
     virtual bool delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec,std::vector<int>&  deleteCrossbarVecOut)=0;
 

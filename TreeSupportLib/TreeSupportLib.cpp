@@ -2760,7 +2760,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
         //qDebug()<<"zyl failTip tipId=="<<oneTreeHelper.m_errcodeTipIdVec[i].first <<" errorCode=="<< oneTreeHelper.m_errcodeTipIdVec[i].second;
     }
 
-    drawHelper.testDrawPartSphere();
+    //drawHelper.testDrawPartSphere();
 
     return true;
 }
@@ -3100,6 +3100,10 @@ bool TreeSupportLib::deleteCrossBarByHandle(std::vector<int> crossBarId)
 bool TreeSupportLib::moveSupportTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
     return handlerSupportHelper.moveSupportTipNodeByHandle( treeId,  newPos,  entityOut);
+}
+bool TreeSupportLib::moveDownLinkTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
+{
+    return handlerSupportHelper.moveDownLinkTipNodeByHandle( treeId,  newPos,  entityOut);
 }
 //只能上下方向移动,可以移动 trunck的up，dowm关节，stick与link的连接关节
 bool TreeSupportLib::moveTreeSphereNodeByHandle(int treeId,int sphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)

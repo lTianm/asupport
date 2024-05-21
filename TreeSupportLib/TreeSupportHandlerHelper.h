@@ -55,6 +55,7 @@ public:
     //只能上下方向移动,可以移动 trunck的up，dowm关节，stick与link的连接关节
     bool moveTreeSphereNodeByHandle(int treeId,int SphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut);
     bool moveSupportTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut);
+    bool moveDownLinkTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut);
 
     //合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树
     bool delTreeByHandle(int coneDownNodeId,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec,std::vector<int>& deleteUpHalfCenterTreeVecOut,std::vector<int>& deleteDownHalfCenterTreeVecOut);

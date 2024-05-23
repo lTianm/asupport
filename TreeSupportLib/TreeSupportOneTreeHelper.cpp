@@ -156,7 +156,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
     float supportUpLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length;
     float supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth/2;
     float supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2;
-    float stickMaxAngleToVertical = curConfig.configOld.supportParaBar.structure.bar.trunk.maxBranchAngle;
+    float stickMaxAngleToVertical = 90- curConfig.configOld.supportParaBar.structure.bar.trunk.maxBranchAngle; //maxBranchAngle 是与水平方向的最小角
     float trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2;
     float trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2;
     float treeDownBaseHeight = curConfig.configOld.supportParaBar.structure.connect.platform.height ;
@@ -166,10 +166,10 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
         antiCollision = 0.1;
     float biggerStickWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth,curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth);
     float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
-    float bottomBaseDownR = curConfig.configOld.supportParaBar.structure.connect.platform.radius;
+    float bottomBaseDownR = curConfig.configOld.supportParaBar.structure.connect.platform.radius/2;
     float bottomBaseSlotAngle = curConfig.configOld.supportParaBar.structure.connect.platform.slotAngle;
     float bottomBaseHeight = curConfig.configOld.supportParaBar.structure.connect.platform.height;
-    float bottomBaseUpR = bottomBaseDownR - std::tan(Math3DHelper::angleToRadian(bottomBaseSlotAngle))*bottomBaseHeight;
+    float bottomBaseUpR = bottomBaseDownR + bottomBaseHeight/std::tan(Math3DHelper::angleToRadian(bottomBaseSlotAngle));
     TreeSupportConfigMy::ConnectTipTypeMy connectType = (tipType==AnycubicSupport::TreeSupportConfig::VERTICAL) ?TreeSupportConfigMy::VERTICAL:TreeSupportConfigMy::PERPENDICULAR;
 
     isAdaptivePara = false;

@@ -597,8 +597,11 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     }
     else
     {
-        TreeRecord* mergeToTreeSearchAfterRecord = redoUndoHelperPtr->exchangeToTreeRecordData(mergeToTreeSearch);
-        oneStepRecord.PreAfterDataVecRecord[0].afterData.treeRecordVec.emplace_back(mergeToTreeSearchAfterRecord,DATA_MODIFY);
+        if(mergeToTreeSearch !=NULL)
+        {
+            TreeRecord* mergeToTreeSearchAfterRecord = redoUndoHelperPtr->exchangeToTreeRecordData(mergeToTreeSearch);
+            oneStepRecord.PreAfterDataVecRecord[0].afterData.treeRecordVec.emplace_back(mergeToTreeSearchAfterRecord,DATA_MODIFY);
+        }
         oneStepRecord.PreAfterDataVecRecord[0].preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_ADD);
         oneStepRecord.PreAfterDataVecRecord[0].afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_ADD);
         redoUndoHelperPtr->pushBackOneStep(oneStepRecord);
@@ -608,7 +611,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
 //批量删除支撑，底阀的接口
 //newPos 水平方向的位置，水平方向上移动
 //treeId 必须是中央支撑树
-bool TreeSupportHandlerHelper::moveTreeConeNodeByHandle(GeomTrianglesType meshType,int treeId,int coneNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
+bool TreeSupportHandlerHelper::moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTrianglesType meshType,int treeId,int coneNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
     qDebug()<<"moveTreeConeNodeByHandle: "<<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId<<" coneNodeId=="<<coneNodeId;
 
@@ -617,7 +620,11 @@ bool TreeSupportHandlerHelper::moveTreeConeNodeByHandle(GeomTrianglesType meshTy
     CrossBarEntityList& crossBarEntityList = entityOut.crossBarEntityList;
     MyMesh& mesh = (*m_meshMapPtr)[meshType];
 
-    OneStepRecord oneStepRecord;
+    //OneStepRecord oneStepRecord;
+    if(moveFlag==MOVE_FLAG_START)
+    {
+        oneStepRecordMove.clear();
+    }
     PreAfterDataRecord preAfterDataRecord;
     //移动trunck上下点
     TreeMy* tree = (*m_idToTreeMapPtr)[treeId];
@@ -804,18 +811,27 @@ bool TreeSupportHandlerHelper::moveTreeConeNodeByHandle(GeomTrianglesType meshTy
 
     }
     drawHelperPtr->drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList);
-    oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
-    redoUndoHelperPtr->pushBackOneStep(oneStepRecord);
+    oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
+    if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
+    {
+        redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+    }
     return true;
 }
 
 //需要检查移动没有超出 trunck 的高度范围
-bool TreeSupportHandlerHelper::moveCrossBarByHandle(int crossBarId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList)
+bool TreeSupportHandlerHelper::moveCrossBarByHandle(MoveFlag moveFlag,int crossBarId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList)
 {
-    OneStepRecord oneStepRecord;
+    //OneStepRecord oneStepRecord;
+    if(moveFlag==MOVE_FLAG_START)
+    {
+        oneStepRecordMove.clear();
+    }
     PreAfterDataRecord preAfterDataRecord;
     auto itr = (*m_idToCrossBarMapPtr).find(crossBarId);
     if(itr == (*m_idToCrossBarMapPtr).end())
+        return false;
+    if((*m_idToCrossBarMapPtr)[crossBarId]==NULL)
         return false;
     CrossBarMy* crossBar = itr->second;
     TreeMy* startTree = (*m_idToTreeMapPtr)[crossBar->startTreeId];
@@ -838,8 +854,11 @@ bool TreeSupportHandlerHelper::moveCrossBarByHandle(int crossBarId,QVector3D sta
     idToCrossBarMapTemp[crossBar->configId] = crossBar;
     drawHelperPtr->drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList);
     preAfterDataRecord.afterData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(crossBar),DATA_MODIFY);
-    oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
-    redoUndoHelperPtr->pushBackOneStep(oneStepRecord);
+    oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
+    if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
+    {
+        redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+    }
     return true;
 }
 bool TreeSupportHandlerHelper::deleteCrossBarByHandle(std::vector<int> crossBarId)
@@ -850,6 +869,8 @@ bool TreeSupportHandlerHelper::deleteCrossBarByHandle(std::vector<int> crossBarI
     {
         auto itr = (*m_idToCrossBarMapPtr).find(crossBarId);
         if(itr == (*m_idToCrossBarMapPtr).end())
+            continue;
+        if((*m_idToCrossBarMapPtr)[crossBarId]==NULL)
             continue;
         preAfterDataRecord.preData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData((*m_idToCrossBarMapPtr)[crossBarId]),DATA_DELETE);
         preAfterDataRecord.afterData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData((*m_idToCrossBarMapPtr)[crossBarId]),DATA_DELETE);
@@ -866,10 +887,14 @@ bool TreeSupportHandlerHelper::deleteCrossBarByHandle(std::vector<int> crossBarI
 }
 //移动link顶端的 支撑点位置，移动link 会影响到整颗树的粗细形态，从而间接导致crossbar 与树支撑的trunck 不协调，这个问题以后看情况优化，
 //目前简单处理，只重新生成树，crossbar 保留以前一样的，所以不做更新，支撑锚点与支撑区域的空间关系也不做考虑，否则逻辑会非常复杂。
-bool TreeSupportHandlerHelper::moveSupportTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
+bool TreeSupportHandlerHelper::moveSupportTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
     qDebug()<<"moveSupportTipNodeByHandle: "<<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId;
-    OneStepRecord oneStepRecord;
+    //OneStepRecord oneStepRecord;
+    if(moveFlag==MOVE_FLAG_START)
+    {
+        oneStepRecordMove.clear();
+    }
     PreAfterDataRecord preAfterDataRecord;
     TreeEntityList& supportTreeTriOut = entityOut.treeEntityList;
     TreeMy* tree = (*m_idToTreeMapPtr)[treeId];
@@ -889,14 +914,20 @@ bool TreeSupportHandlerHelper::moveSupportTipNodeByHandle(int treeId, QVector3D 
     TreeEntity supportTreeTri;
     drawHelperPtr->drawTree(tree,para,supportTreeTri);
     supportTreeTriOut.push_back(std::move(supportTreeTri));
-    oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
-    redoUndoHelperPtr->pushBackOneStep(oneStepRecord);
+    oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
+    if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
+    {
+        redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+    }
     return true;
 }
-bool TreeSupportHandlerHelper::moveDownLinkTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
+bool TreeSupportHandlerHelper::moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
     qDebug()<<"moveDownLinkTipNodeByHandle: "<<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId;
-    OneStepRecord oneStepRecord;
+    if(moveFlag==MOVE_FLAG_START)
+    {
+        oneStepRecordMove.clear();
+    }
     PreAfterDataRecord preAfterDataRecord;
     TreeEntityList& supportTreeTriOut = entityOut.treeEntityList;
     TreeMy* tree = (*m_idToTreeMapPtr)[treeId];
@@ -915,15 +946,21 @@ bool TreeSupportHandlerHelper::moveDownLinkTipNodeByHandle(int treeId, QVector3D
     TreeEntity supportTreeTri;
     drawHelperPtr->drawTree(tree,para,supportTreeTri);
     supportTreeTriOut.push_back(std::move(supportTreeTri));
-    oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
-    redoUndoHelperPtr->pushBackOneStep(oneStepRecord);
+    oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
+    if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
+    {
+        redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+    }
     return true;
 }
 //只能上下方向移动,可以移动 trunck的up，dowm关节，stick与link的连接关节
-bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(int treeId,int sphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
+bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int treeId,int sphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
     qDebug()<<"moveTreeSphereNodeByHandle: "<<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId<<" sphereNodeId=="<<sphereNodeId;
-    OneStepRecord oneStepRecord;
+    if(moveFlag==MOVE_FLAG_START)
+    {
+        oneStepRecordMove.clear();
+    }
  	PreAfterDataRecord preAfterDataRecord;
     TreeEntityList& supportTreeTriOut = entityOut.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityOut.crossBarEntityList;
@@ -970,8 +1007,11 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(int treeId,int sphereN
         drawHelperPtr->drawTree(tree,para,supportTreeTri);
         supportTreeTriOut.push_back(std::move(supportTreeTri));
         preAfterDataRecord.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
-        oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
-        redoUndoHelperPtr->pushBackOneStep(oneStepRecord);
+        oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
+        if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
+        {
+            redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        }
         return true;
     }
     else if(operatorType==0) //移动trunckDown 位置后，做 downLink 的碰撞检测
@@ -1146,8 +1186,11 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(int treeId,int sphereN
     }
     drawHelperPtr->drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList);
     //    drawHelperPtr->writeCrossBarEntityList(crossBarEntityList,"D:\\models\\crossBarEntityList_move.obj");
-    oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
-    redoUndoHelperPtr->pushBackOneStep(oneStepRecord);
+    oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
+    if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
+    {
+        redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+    }
     return true;
 }
 int TreeSupportHandlerHelper::deleteOneTree(TreeMy* tree,PreAfterDataRecord& preAfterDataRecord)

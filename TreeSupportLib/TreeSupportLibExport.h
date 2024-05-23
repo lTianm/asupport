@@ -199,7 +199,7 @@ struct  TreeSupportConfig
     {
         bool  enabled = true;
         float	height = 0.5; //1.0;
-        float	radius = 2.f;//1.0; //半径
+        float	radius = 2.f;//1.0; //半径,  修改成直径的意义，这个是和产品经理沟通过的。
         float	slotAngle = 45; //90 倾斜角
     } ;
 
@@ -223,7 +223,7 @@ struct  TreeSupportConfig
         float botWidth = 1.2;//主杆底部宽度
         float maxHeight = 5;//主杆最大高度 作废参数不再用
         int heightType = 0; //主杆高度类型，有自动高度，最大高度，最大分支角度， 没用上？？？？作废参数不再用
-        float maxBranchAngle = 45; //最大分支角度
+        float maxBranchAngle = 45; //最大分支角度  ， 是与水平方向的最小角，不要被max这个名字糊弄，后面需要修改成min
     } ;
 
     struct Bar
@@ -488,6 +488,13 @@ enum SupportTipAttr
     REINFORCE_SINGLE_TREE_SUPPORTTIP = 9
 
 };
+enum MoveFlag
+{
+    MOVE_FLAG_START = 0,
+    MOVE_FLAG_DRAGING = 1,
+    MOVE_FLAG_END = 2
+
+};
 typedef struct SupportTipImp
 {
 public:
@@ -655,25 +662,27 @@ public:
     //point要求是在算法库内部的坐标系下，目前设定为点击朝上方的面片不会生成支撑，方向只要朝下的面片都会生成支撑，没做是否点击在悬垂面上的判断
     virtual bool addTreeByHandle(bool isPreview,QVector3D point, int faceIndex, GeomTrianglesType meshType, OneTreeCreateHandleEntity& supportTreeTriOut) = 0; //id - GeomTriangles 映射表;  因为同一个操作对象中有主体，内壳，刻字标签，三份数据在TreeSupportLib需要靠 meshType区分
     //newPos 水平方向的位置，水平方向上移动,用cone的下端位置的nodeid当作cone的标识
-    virtual bool moveTreeConeNodeByHandle(GeomTrianglesType meshType,int treeId,int coneDownPosNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut) = 0;
+    virtual bool moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTrianglesType meshType,int treeId,int coneDownPosNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut) = 0;
     //只能上下方向移动,可以移动 trunck的up，dowm关节，stick与link的连接关节
-    virtual bool moveTreeSphereNodeByHandle(int treeId,int SphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut) = 0;
+    virtual bool moveTreeSphereNodeByHandle(MoveFlag moveFlag,int treeId,int SphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut) = 0;
     //合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树，  ,用cone的下端位置的nodeid当作cone的标识
-    virtual bool moveSupportTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)=0;
-    virtual bool moveDownLinkTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)=0;
+    virtual bool moveSupportTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)=0;
+    virtual bool moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)=0;
     virtual bool delTreeByHandle(std::vector<int> coneDownNodeIdVec,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteCrossbarVecOut)=0;
     virtual bool delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec,std::vector<int>&  deleteUpHalfCenterTreeVecOut)=0;
 
     //从支撑场景切换到其他场景时，需要清理支撑场景，调用这个接口,这个接口会清理configID对应的计数器，支撑中的各个控件的ID计数器，如果不清空这些数据会一直保留在整个程序运行生命期，原理上不调用这个接口也可以
     static bool clearSupportScene();
 
-    virtual bool moveCrossBarByHandle(int crossBarId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList)=0;
+    virtual bool moveCrossBarByHandle(MoveFlag moveFlag,int crossBarId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList)=0;
     virtual bool addCrossBarByHandle(bool isPreview,int startTreeId,int endTreeId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList)=0;
     virtual bool deleteCrossBarByHandle(std::vector<int> crossBarId)=0;
     virtual bool getTreeFeature(int treeId,TreeFeature& treeFeature)=0;
 
     virtual bool rollBack(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
     virtual bool redo(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
+    //virtual bool rollBackAll(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
+    virtual void  setStop(bool isNeedStopTemp)=0;
 
 
 

@@ -241,7 +241,7 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
 }
 TreeSupportLib::TreeSupportLib()
 {
-
+    isNeedStop = false;
 }
 TreeSupportLib::~TreeSupportLib()
 {
@@ -292,6 +292,8 @@ void TreeSupportLib::clearTreeSupport()
 
     //collisionCheckHelpler.clearCollisionCheck(); //内部的bvh 构建的数据考虑不要清空，留着下次使用？？？？？
     redoUndoHelper.clear();
+    isNeedStop = false;
+
 }
 bool TreeSupportLib::clearSupportScene()
 {
@@ -369,6 +371,13 @@ void TreeSupportLib::cleanTreeSupport()
         }
     }
 }
+
+bool TreeSupportLib::rollBackAll(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
+{
+    redoUndoHelper.rollBackAll(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
+    return true;
+}
+
 bool TreeSupportLib::rollBack(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
 {
     redoUndoHelper.rollBack(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
@@ -392,20 +401,6 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
     mergeTreeSearchAroundR *= 2;
     float mergePosOffsetDis = TreeSupportConfigHelper::treeSupportConfig._mergePosOffsetDis;
 
-    /*
-    float stickMaxAngleToVertical = curConfig.supportParaBar.structure.bar.trunk.maxBranchAngle;
-    float trunckUpCircleR = curConfig.supportParaBar.structure.bar.trunk.topWidth / 2;
-    float trunckDowmCircleR = curConfig.supportParaBar.structure.bar.trunk.botWidth / 2;
-    float treeDownBaseHeight = curConfig.supportParaBar.structure.connect.platform.height ;
-    AnycubicSupport::TreeSupportConfig::ConnectTipType tipType = curConfig.supportParaBar.structure.connect.top.tipType;
-    float biggerStickWidth = std::max(curConfig.supportParaBar.structure.bar.brunch.topWidth,curConfig.supportParaBar.structure.bar.brunch.botWidth);
-    float biggerTrunckWidth = std::max(curConfig.supportParaBar.structure.bar.trunk.topWidth,curConfig.supportParaBar.structure.bar.trunk.botWidth);
-    float bottomBaseDownR = curConfig.supportParaBar.structure.connect.platform.radius;
-    float bottomBaseSlotAngle = curConfig.supportParaBar.structure.connect.platform.slotAngle;
-    float bottomBaseHeight = curConfig.supportParaBar.structure.connect.platform.height;
-    float bottomBaseUpR = bottomBaseDownR - std::tan(Math3DHelper::angleToRadian(bottomBaseSlotAngle))*bottomBaseHeight;
-    TreeSupportConfigMy::ConnectTipTypeMy connectType = (tipType==AnycubicSupport::TreeSupportConfig::VERTICAL) ?TreeSupportConfigMy::VERTICAL:TreeSupportConfigMy::PERPENDICULAR;
-*/
     std::vector<DrawTreePara> drawTreeParaVec;
     for(auto& tree:treeVec)
     {
@@ -762,20 +757,7 @@ bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
     mergeTreeSearchAroundR *= 2;
 
     float mergePosOffsetDis = TreeSupportConfigHelper::treeSupportConfig._mergePosOffsetDis;
-    /*
-    float stickMaxAngleToVertical = curConfig.supportParaBar.structure.bar.trunk.maxBranchAngle;
-    float trunckUpCircleR = curConfig.supportParaBar.structure.bar.trunk.topWidth / 2;
-    float trunckDowmCircleR = curConfig.supportParaBar.structure.bar.trunk.botWidth / 2;
-    float treeDownBaseHeight = curConfig.supportParaBar.structure.connect.platform.height ;
-    AnycubicSupport::TreeSupportConfig::ConnectTipType tipType = curConfig.supportParaBar.structure.connect.top.tipType;
-    float biggerStickWidth = std::max(curConfig.supportParaBar.structure.bar.brunch.topWidth,curConfig.supportParaBar.structure.bar.brunch.botWidth);
-    float biggerTrunckWidth = std::max(curConfig.supportParaBar.structure.bar.trunk.topWidth,curConfig.supportParaBar.structure.bar.trunk.botWidth);
-    float bottomBaseDownR = curConfig.supportParaBar.structure.connect.platform.radius;
-    float bottomBaseSlotAngle = curConfig.supportParaBar.structure.connect.platform.slotAngle;
-    float bottomBaseHeight = curConfig.supportParaBar.structure.connect.platform.height;
-    float bottomBaseUpR = bottomBaseDownR - std::tan(Math3DHelper::angleToRadian(bottomBaseSlotAngle))*bottomBaseHeight;
-    TreeSupportConfigMy::ConnectTipTypeMy connectType = (tipType==AnycubicSupport::TreeSupportConfig::VERTICAL) ?TreeSupportConfigMy::VERTICAL:TreeSupportConfigMy::PERPENDICULAR;
-*/
+
 
     std::vector<DrawTreePara> drawTreeParaVec;
     for(auto& tree:treeVec)
@@ -1231,20 +1213,7 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
     mergeTreeSearchAroundR *= 2;
 
     float mergePosOffsetDis = TreeSupportConfigHelper::treeSupportConfig._mergePosOffsetDis;
-    /*
-    float stickMaxAngleToVertical = curConfig.supportParaBar.structure.bar.trunk.maxBranchAngle;
-    float trunckUpCircleR = curConfig.supportParaBar.structure.bar.trunk.topWidth / 2;
-    float trunckDowmCircleR = curConfig.supportParaBar.structure.bar.trunk.botWidth / 2;
-    float treeDownBaseHeight = curConfig.supportParaBar.structure.connect.platform.height ;
-    AnycubicSupport::TreeSupportConfig::ConnectTipType tipType = curConfig.supportParaBar.structure.connect.top.tipType;
-    float biggerStickWidth = std::max(curConfig.supportParaBar.structure.bar.brunch.topWidth,curConfig.supportParaBar.structure.bar.brunch.botWidth);
-    float biggerTrunckWidth = std::max(curConfig.supportParaBar.structure.bar.trunk.topWidth,curConfig.supportParaBar.structure.bar.trunk.botWidth);
-    float bottomBaseDownR = curConfig.supportParaBar.structure.connect.platform.radius;
-    float bottomBaseSlotAngle = curConfig.supportParaBar.structure.connect.platform.slotAngle;
-    float bottomBaseHeight = curConfig.supportParaBar.structure.connect.platform.height;
-    float bottomBaseUpR = bottomBaseDownR - std::tan(Math3DHelper::angleToRadian(bottomBaseSlotAngle))*bottomBaseHeight;
-    TreeSupportConfigMy::ConnectTipTypeMy connectType = (tipType==AnycubicSupport::TreeSupportConfig::VERTICAL) ?TreeSupportConfigMy::VERTICAL:TreeSupportConfigMy::PERPENDICULAR;
-*/
+
 
     std::vector<DrawTreePara> drawTreeParaVec;
     for(auto& tree:treeVec)
@@ -2064,7 +2033,13 @@ bool TreeSupportLib::executeAutoSupport(AnycubicSupport::EntityList& supportTriO
     if(m_meshMap.find(MAIN_MESH) == m_meshMap.end())
         return false;
     MyMesh& mesh = m_meshMap[MAIN_MESH];
-    return executeAutoSupport2(mesh, MAIN_MESH,supportTriOut);
+    try {
+        bool res = executeAutoSupport2(mesh, MAIN_MESH,supportTriOut);
+        return res;
+    } catch (exception err) {
+        return false;
+    }
+    return true;
 }
 bool TreeSupportLib::executeAutoAddSupport(EntityList& entityList)
 {
@@ -2322,14 +2297,26 @@ bool TreeSupportLib::isShortFilter(TreeMy* tree)
     }
     return false;
 }
-
+void TreeSupportLib::setStop(bool isNeedStopTemp)
+{
+    isNeedStop = isNeedStopTemp;
+}
+ void TreeSupportLib::isNeedInterupWithSave()
+{
+    if(isNeedStop)
+    {
+        isNeedStop = false;
+        clearTreeSupport();
+        processManeger.throwErrorWithSave("interup");
+    }
+}
 bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList)
 {
      //HoleRecogniseLib_BasicLogging::BasicLogging::instance();
 
     QList<GeomTriangle> origin_supportModel;
     MeshCommonArg::meshToTri(mesh,origin_supportModel);
-
+    isNeedInterupWithSave();
 
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     bool isReinforceSingleTreeEnable = curConfig.configNew._isReinforceSingleTreeEnable;
@@ -2354,10 +2341,12 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     processManeger.finishSearchSupportArea();
     std::vector<SupportTip> supportTipV;
     std::cout<<"start sampling == " <<std::endl;
-
+    isNeedInterupWithSave();
+    isNeedStop = true;
     //std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
     //VertLineFaceRelation spaceRelation;
     tipSearchHelpler.samplingTips(mesh,false, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,m_supportTipDescV,m_spaceRelation);
+    isNeedInterupWithSave();
 
     for(auto& supportTipTemp:supportTipV) //调整数据结构测是尝试性代码
     {
@@ -2399,6 +2388,9 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     #pragma omp parallel for num_threads(5) schedule(dynamic,100)
     for(int i=0;i<supportTipV.size();i++)
     {
+        if(i%100 >50 && i%100 >50 < 80)
+             isNeedInterupWithSave();
+
         SupportTip& supportTip = supportTipV[i];
         if(supportTip.tipId == 1 || supportTip.tipId == 3 || supportTip.tipId == 7
             || supportTip.tipId == 9
@@ -2562,8 +2554,11 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     }
 */
 
+    isNeedInterupWithSave();
 
     mergeTreeFast(treeVec);
+    isNeedInterupWithSave();
+
     //mergeTree(treeVec);//
     end_timer("mergeTree  time  ===");
 
@@ -3123,15 +3118,15 @@ bool TreeSupportLib::addCrossBarByHandle(bool isPreview,int startTreeId,int endT
 //批量删除支撑，底阀的接口
 //newPos 水平方向的位置，水平方向上移动
 //treeId 必须是中央支撑树
-bool TreeSupportLib::moveTreeConeNodeByHandle(GeomTrianglesType meshType,int treeId,int coneNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
+bool TreeSupportLib::moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTrianglesType meshType,int treeId,int coneNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
-    return handlerSupportHelper.moveTreeConeNodeByHandle( meshType, treeId, coneNodeId, newPos,  entityOut);
+    return handlerSupportHelper.moveTreeConeNodeByHandle(moveFlag, meshType, treeId, coneNodeId, newPos,  entityOut);
 }
 
 //需要检查移动没有超出 trunck 的高度范围
-bool TreeSupportLib::moveCrossBarByHandle(int crossBarId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList)
+bool TreeSupportLib::moveCrossBarByHandle(MoveFlag moveFlag,int crossBarId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList)
 {
-    return handlerSupportHelper.moveCrossBarByHandle( crossBarId, startPoint, endPoint, crossBarEntityList);
+    return handlerSupportHelper.moveCrossBarByHandle(moveFlag, crossBarId, startPoint, endPoint, crossBarEntityList);
 
 }
 bool TreeSupportLib::deleteCrossBarByHandle(std::vector<int> crossBarId)
@@ -3141,18 +3136,18 @@ bool TreeSupportLib::deleteCrossBarByHandle(std::vector<int> crossBarId)
 }
 //移动link顶端的 支撑点位置，移动link 会影响到整颗树的粗细形态，从而间接导致crossbar 与树支撑的trunck 不协调，这个问题以后看情况优化，
 //目前简单处理，只重新生成树，crossbar 保留以前一样的，所以不做更新，支撑锚点与支撑区域的空间关系也不做考虑，否则逻辑会非常复杂。
-bool TreeSupportLib::moveSupportTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
+bool TreeSupportLib::moveSupportTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
-    return handlerSupportHelper.moveSupportTipNodeByHandle( treeId,  newPos,  entityOut);
+    return handlerSupportHelper.moveSupportTipNodeByHandle( moveFlag,treeId,  newPos,  entityOut);
 }
-bool TreeSupportLib::moveDownLinkTipNodeByHandle(int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
+bool TreeSupportLib::moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
-    return handlerSupportHelper.moveDownLinkTipNodeByHandle( treeId,  newPos,  entityOut);
+    return handlerSupportHelper.moveDownLinkTipNodeByHandle(moveFlag, treeId,  newPos,  entityOut);
 }
 //只能上下方向移动,可以移动 trunck的up，dowm关节，stick与link的连接关节
-bool TreeSupportLib::moveTreeSphereNodeByHandle(int treeId,int sphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
+bool TreeSupportLib::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int treeId,int sphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
-    return handlerSupportHelper.moveTreeSphereNodeByHandle( treeId, sphereNodeId,  newPos,  entityOut);
+    return handlerSupportHelper.moveTreeSphereNodeByHandle( moveFlag,treeId, sphereNodeId,  newPos,  entityOut);
 
 }
 

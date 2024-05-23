@@ -23,9 +23,7 @@ public:
     void initTreeSupportDrawHelper(TreeSupportSearchTip* tipSearchHelpler);
 
     bool calDrawtreePara(TreeMy* tree,int configId,bool isAdaptivePara,float scale,bool isSaveRetrogradeScale,DrawTreePara& para);
-    bool calDrawtreePara_old2(TreeMy* tree,bool isAdaptivePara,float scale,bool isSaveRetrogradeScale,DrawTreePara& para);
 
-    bool calDrawtreePara_old(TreeMy* tree,bool isAdaptivePara,float scale,DrawTreePara& para);
     bool drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut);
     bool drawTree_old(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut);
     bool writeTreeEntityList(TreeEntityList& treeEntityList,std::string path);

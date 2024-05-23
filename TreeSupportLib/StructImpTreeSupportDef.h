@@ -362,6 +362,7 @@ enum TextureIndex{
         OPERATOR_ADD=0,
         OPERATOR_DELETE=1,
         OPERATOR_MOVE=2,
+        OPERATOR_ALL_KIND=3
     };
     enum DataChangeType
     {
@@ -390,4 +391,8 @@ enum TextureIndex{
         //也存在一些一开始被modify的树在后续操作中被删除，所以需要做modify和 delete 的叠加效果处理
         std::vector<PreAfterDataRecord> PreAfterDataVecRecord;//PreAfterDataVecRecord 在这个数组中的前后元素会出现同一个tree多次发生修改的情况，修改需要做变化叠加的归并效果
         OperatorType operatorType;//同一颗树变化前取 PreAfterDataVecRecord中最前面的，变化后取 PreAfterDataVecRecord中最后面的为准。
+        void clear()
+        {
+            PreAfterDataVecRecord.clear();
+        }
     };

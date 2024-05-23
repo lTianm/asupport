@@ -611,7 +611,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
 //批量删除支撑，底阀的接口
 //newPos 水平方向的位置，水平方向上移动
 //treeId 必须是中央支撑树
-bool TreeSupportHandlerHelper::moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTrianglesType meshType,int treeId,int coneNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
+ bool TreeSupportHandlerHelper::moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTrianglesType meshType,int treeId,int coneNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
     qDebug()<<"moveTreeConeNodeByHandle: "<<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId<<" coneNodeId=="<<coneNodeId;
 
@@ -624,6 +624,11 @@ bool TreeSupportHandlerHelper::moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTr
     if(moveFlag==MOVE_FLAG_START)
     {
         oneStepRecordMove.clear();
+    }
+    if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
+    {
+        redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        return true;
     }
     PreAfterDataRecord preAfterDataRecord;
     //移动trunck上下点
@@ -814,7 +819,7 @@ bool TreeSupportHandlerHelper::moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTr
     oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
     if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
     {
-        redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        //redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
     }
     return true;
 }
@@ -826,6 +831,11 @@ bool TreeSupportHandlerHelper::moveCrossBarByHandle(MoveFlag moveFlag,int crossB
     if(moveFlag==MOVE_FLAG_START)
     {
         oneStepRecordMove.clear();
+    }
+    if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
+    {
+        redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        return true;
     }
     PreAfterDataRecord preAfterDataRecord;
     auto itr = (*m_idToCrossBarMapPtr).find(crossBarId);
@@ -857,7 +867,7 @@ bool TreeSupportHandlerHelper::moveCrossBarByHandle(MoveFlag moveFlag,int crossB
     oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
     if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
     {
-        redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        //redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
     }
     return true;
 }
@@ -895,6 +905,11 @@ bool TreeSupportHandlerHelper::moveSupportTipNodeByHandle(MoveFlag moveFlag,int 
     {
         oneStepRecordMove.clear();
     }
+    if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
+    {
+        redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        return true;
+    }
     PreAfterDataRecord preAfterDataRecord;
     TreeEntityList& supportTreeTriOut = entityOut.treeEntityList;
     TreeMy* tree = (*m_idToTreeMapPtr)[treeId];
@@ -917,7 +932,7 @@ bool TreeSupportHandlerHelper::moveSupportTipNodeByHandle(MoveFlag moveFlag,int 
     oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
     if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
     {
-        redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+       // redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
     }
     return true;
 }
@@ -927,6 +942,11 @@ bool TreeSupportHandlerHelper::moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int
     if(moveFlag==MOVE_FLAG_START)
     {
         oneStepRecordMove.clear();
+    }
+    if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
+    {
+        redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        return true;
     }
     PreAfterDataRecord preAfterDataRecord;
     TreeEntityList& supportTreeTriOut = entityOut.treeEntityList;
@@ -949,7 +969,7 @@ bool TreeSupportHandlerHelper::moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int
     oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
     if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
     {
-        redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        //redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
     }
     return true;
 }
@@ -960,6 +980,11 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
     if(moveFlag==MOVE_FLAG_START)
     {
         oneStepRecordMove.clear();
+    }
+    if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
+    {
+        redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        return true;
     }
  	PreAfterDataRecord preAfterDataRecord;
     TreeEntityList& supportTreeTriOut = entityOut.treeEntityList;
@@ -1010,7 +1035,7 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
         oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
         if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
         {
-            redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+            //redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
         }
         return true;
     }
@@ -1189,7 +1214,7 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
     oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
     if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
     {
-        redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        //redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
     }
     return true;
 }

@@ -2036,7 +2036,9 @@ bool TreeSupportLib::executeAutoSupport(AnycubicSupport::EntityList& supportTriO
     try {
         bool res = executeAutoSupport2(mesh, MAIN_MESH,supportTriOut);
         return res;
-    } catch (exception err) {
+    } catch (...) {
+        std::cout<<" exception isNeedInterupWithSave"<<std::endl;
+        clearTreeSupport();
         return false;
     }
     return true;
@@ -2306,7 +2308,6 @@ void TreeSupportLib::setStop(bool isNeedStopTemp)
     if(isNeedStop)
     {
         isNeedStop = false;
-        clearTreeSupport();
         processManeger.throwErrorWithSave("interup");
     }
 }
@@ -2317,7 +2318,6 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     QList<GeomTriangle> origin_supportModel;
     MeshCommonArg::meshToTri(mesh,origin_supportModel);
     isNeedInterupWithSave();
-
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     bool isReinforceSingleTreeEnable = curConfig.configNew._isReinforceSingleTreeEnable;
     bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
@@ -2342,7 +2342,6 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     std::vector<SupportTip> supportTipV;
     std::cout<<"start sampling == " <<std::endl;
     isNeedInterupWithSave();
-    isNeedStop = true;
     //std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
     //VertLineFaceRelation spaceRelation;
     tipSearchHelpler.samplingTips(mesh,false, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,m_supportTipDescV,m_spaceRelation);

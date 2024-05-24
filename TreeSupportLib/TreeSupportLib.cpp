@@ -80,8 +80,20 @@ void TreeSupportLib::initTreeSupport( MyMesh& mesh) //这个接口要导出，�
     //tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
     MeshCommonArg::requestStatus(mesh);
 }
-//这个函数成了 init的功能
 bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec,bool isRecoverScene)
+{
+    try {
+        bool res = setModelWithException(modelVec,isRecoverScene);
+        return res;
+    } catch (...) {
+        clearTreeSupport();
+        return false;
+    }
+
+}
+
+//这个函数成了 init的功能
+bool  TreeSupportLib::setModelWithException(const AnycubicSupport::SupportModelType &modelVec,bool isRecoverScene)
 {
 
 
@@ -112,6 +124,7 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
 */
 
         MeshCommonArg::triToMesh(model,mat,meshMain,triIndexToFaceIDMap,faceIDToTriIndexMap);
+        isNeedInterupWithSave();
         m_meshMatrixMap[model.meshType] = std::move(mat);
         m_triIndexToFaceIDMapS[model.meshType] = std::move(triIndexToFaceIDMap);
         m_faceIDToTriIndexMapS[model.meshType] = std::move(faceIDToTriIndexMap);
@@ -177,11 +190,13 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
         gridVoxel.buildVoxels();
         end_timer("gridVoxel time");
 */
-
+    isNeedInterupWithSave();
 #pragma omp parallel for num_threads(2) schedule(dynamic,30000)
       //  #pragma omp parallel for schedule(dynamic,100)
          for(int index=0; index< mesh.n_faces();index++)
         {
+            if(index%2000 >800 && index%2000 < 1000 )
+                isNeedInterupWithSave();
            // cout<<" setModel index == " <<index<<"omp_get_thread_num == "<<omp_get_thread_num() <<std::endl;
 
             OpenMesh::FaceHandle face = mesh.face_handle(index);
@@ -221,9 +236,9 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
         tipSearchHelpler.m_supportFaceSMap[model.meshType] = std::move(supportFaceS);
         tipSearchHelpler.m_bigDegreeDownFaceSMap[model.meshType] = std::move(bigDegreeDownFaceS);
         m_upFaceSMap[model.meshType] = std::move(upFaceS);
-
+#ifdef NEED_LOG
         MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh.obj");
-
+#endif
         processManeger.finishSetMode();
 
         if(isRecoverScene)
@@ -1703,6 +1718,8 @@ bool TreeSupportLib::reinforceSingleTree(MyMesh& mesh,std::vector<TreeMy*>& tree
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float reinforceSingleTreeHeight = curConfig.configNew._reinforceSingleTreeHeight;
+    bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
+
     std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVec;
     std::vector<TreeMy*> needReinforceTreeV;
     for(auto& tree:treeVec)
@@ -1733,41 +1750,45 @@ bool TreeSupportLib::reinforceSingleTree(MyMesh& mesh,std::vector<TreeMy*>& tree
         if(reinforceSuc)
             reinforceTreeV.push_back(reinforceTree);
     }
-    for(auto& ele:crossBarDataVec)
+    if(crossBarEnable)
     {
-        CrossBarMy* crossBar = new CrossBarMy();
-        crossBar->configId = TreeSupportConfigHelper::getCurConfigId();
-        crossBar->id = TreeSupportConfigHelper::getNodeAndTreeID();
-        crossBar->startTreeId = std::get<0>(ele);
-        crossBar->startPoint = {(float)std::get<1>(ele)[0],(float)std::get<1>(ele)[1],(float)std::get<1>(ele)[2]};
-        crossBar->endTreeId = std::get<2>(ele);
-        crossBar->endPoint = {(float)std::get<3>(ele)[0],(float)std::get<3>(ele)[1],(float)std::get<3>(ele)[2]};
-        crossBar->isValid = true;
-        idToCrossBarMap[crossBar->id] = crossBar;
-
+        for(auto& ele:crossBarDataVec)
         {
-            TreeMy* treeStart = m_idToTreeMap[crossBar->startTreeId];
-            TreeMy* treeEnd = m_idToTreeMap[crossBar->endTreeId];
-            treeStart->connectTreeSet.insert(treeEnd->treeId);
-            treeEnd->connectTreeSet.insert(treeStart->treeId);
-            if(crossBar->startPoint[2] > treeStart->heighestCrossBarH) //第一根crossbar会使得heighestCrossBarH  lowestCrossBarH 值相等，这是合理的
+            CrossBarMy* crossBar = new CrossBarMy();
+            crossBar->configId = TreeSupportConfigHelper::getCurConfigId();
+            crossBar->id = TreeSupportConfigHelper::getNodeAndTreeID();
+            crossBar->startTreeId = std::get<0>(ele);
+            crossBar->startPoint = {(float)std::get<1>(ele)[0],(float)std::get<1>(ele)[1],(float)std::get<1>(ele)[2]};
+            crossBar->endTreeId = std::get<2>(ele);
+            crossBar->endPoint = {(float)std::get<3>(ele)[0],(float)std::get<3>(ele)[1],(float)std::get<3>(ele)[2]};
+            crossBar->isValid = true;
+            idToCrossBarMap[crossBar->id] = crossBar;
+
             {
-                treeStart->heighestCrossBarH = crossBar->startPoint[2];
-            }
-            if(crossBar->startPoint[2] < treeStart->lowestCrossBarH)
-            {
-                treeStart->lowestCrossBarH = crossBar->startPoint[2];
-            }
-            if(crossBar->endPoint[2] > treeEnd->heighestCrossBarH)
-            {
-                treeEnd->heighestCrossBarH = crossBar->endPoint[2];
-            }
-            if(crossBar->endPoint[2] < treeEnd->lowestCrossBarH)
-            {
-                treeEnd->lowestCrossBarH = crossBar->endPoint[2];
+                TreeMy* treeStart = m_idToTreeMap[crossBar->startTreeId];
+                TreeMy* treeEnd = m_idToTreeMap[crossBar->endTreeId];
+                treeStart->connectTreeSet.insert(treeEnd->treeId);
+                treeEnd->connectTreeSet.insert(treeStart->treeId);
+                if(crossBar->startPoint[2] > treeStart->heighestCrossBarH) //第一根crossbar会使得heighestCrossBarH  lowestCrossBarH 值相等，这是合理的
+                {
+                    treeStart->heighestCrossBarH = crossBar->startPoint[2];
+                }
+                if(crossBar->startPoint[2] < treeStart->lowestCrossBarH)
+                {
+                    treeStart->lowestCrossBarH = crossBar->startPoint[2];
+                }
+                if(crossBar->endPoint[2] > treeEnd->heighestCrossBarH)
+                {
+                    treeEnd->heighestCrossBarH = crossBar->endPoint[2];
+                }
+                if(crossBar->endPoint[2] < treeEnd->lowestCrossBarH)
+                {
+                    treeEnd->lowestCrossBarH = crossBar->endPoint[2];
+                }
             }
         }
     }
+
 
 
     return true;
@@ -2387,9 +2408,8 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     #pragma omp parallel for num_threads(5) schedule(dynamic,100)
     for(int i=0;i<supportTipV.size();i++)
     {
-        if(i%100 >50 && i%100 >50 < 80)
+        if(i%100 >50 && i%100 < 80)
              isNeedInterupWithSave();
-
         SupportTip& supportTip = supportTipV[i];
         if(supportTip.tipId == 1 || supportTip.tipId == 3 || supportTip.tipId == 7
             || supportTip.tipId == 9
@@ -2491,7 +2511,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
                                 tree->isValid = false;
 
                                 drawHelper.drawTree(tree,para,supportTreeTri);
-                                drawHelper.drawTreeLine(tree, treeLinePoint);
+                                //drawHelper.drawTreeLine(tree, treeLinePoint);
                                 treeEntityListFilter.push_back(std::move(supportTreeTri));
                             }
                         }
@@ -2500,7 +2520,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
                             tree->isValid = false;
 
                             drawHelper.drawTree(tree,para,supportTreeTri);
-                            drawHelper.drawTreeLine(tree, treeLinePoint);
+                            //drawHelper.drawTreeLine(tree, treeLinePoint);
                             treeEntityListFilter.push_back(std::move(supportTreeTri));
                         }
                     }
@@ -2624,15 +2644,16 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
             drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,false,para);
 
         drawHelper.drawTree(tree,para,supportTreeTri);
-        drawHelper.drawTreeLine(tree, treeLinePoint);
+        //drawHelper.drawTreeLine(tree, treeLinePoint);
         treeEntityList.push_back(std::move(supportTreeTri));
 
     }
 
-
+#ifdef NEED_LOG
     drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
     drawHelper.writeTreeEntityListToModel(treeEntityList,origin_supportModel);
     //MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
+#endif
     end_timer("write supportMesh.obj  ===");
 
 
@@ -2641,8 +2662,10 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
     //CrossBarEntityList crossBarEntityList;
     drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList);
+#ifdef NEED_LOG
     drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
     drawHelper.writeCrossBarEntityListToModel(crossBarEntityList,origin_supportModel);
+#endif
 
 
 /*
@@ -2720,10 +2743,12 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     // supportSceneHelper.setBaseConfigId(m_baseConfigId);
     processManeger.finishBaseGenerate();
 
+#ifdef NEED_LOG
+        drawHelper.writeSupportBase(baseTriGeo,"D:\\testModels\\Log\\baseTrianglesEntity.obj");
+        drawHelper.writeSupportBaseToModel(baseTriGeo,origin_supportModel);
+        util::saveToObj(origin_supportModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\origin_supportModel.obj");
+#endif
 
-    drawHelper.writeSupportBase(baseTriGeo,"D:\\testModels\\Log\\baseTrianglesEntity.obj");
-    drawHelper.writeSupportBaseToModel(baseTriGeo,origin_supportModel);
-    util::saveToObj(origin_supportModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\origin_supportModel.obj");
 
 
 

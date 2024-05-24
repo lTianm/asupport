@@ -139,6 +139,7 @@ private:
     bool connectTree(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap);
     bool reinforceSingleTree(MyMesh& mesh,std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap,std::vector<TreeMy*>& reinforceTreeV);
     void isNeedInterupWithSave();
+    bool  setModelWithException(const AnycubicSupport::SupportModelType &model,bool isRecoverScene = false);
 
 
     bool isShortFilter(TreeMy* tree);

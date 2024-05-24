@@ -85,6 +85,7 @@ private:
     TreeSupportRedoUndoHelper* redoUndoHelperPtr;
 
     OneStepRecord oneStepRecordMove;
+    PreAfterDataRecord preAfterDataRecordMove;
 
 
 

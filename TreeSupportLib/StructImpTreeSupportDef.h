@@ -314,6 +314,9 @@ enum TextureIndex{
 
         int        nodeIdRecord;
 
+    public:
+        ~NodeRecord(){}
+
     };
 
     //主干的最上方关节点不加入 jointPointVec，而是作为 stickNode，从这个最上方关节点开始分叉树枝。这样调整是为了减少数据冗余
@@ -356,6 +359,8 @@ enum TextureIndex{
         TreeRecord()
         {
         }
+
+        ~TreeRecord(){}
     };
     enum OperatorType
     {
@@ -384,6 +389,13 @@ enum TextureIndex{
         //存在modify 数据，有pre时的数据，但没有after 的数据，因为最终并没有发生修改，注意这种数据的处理，如果after中没有对应的数据，那么pre中的这种数据就作废处理。
         DataRecord preData; //在一次操作中同一颗树可以多次被影响发生变更，需要做这种变化的叠加效果。preData中可以多次出现同一颗树，同理 afterData 中也可以多次出现
         DataRecord afterData;//preData中同一颗树的变化的最初状态取最前面的，变化后的最终状态取 afterData中最后面的，同理 crossbar,所以可以根据这个原理做初步过滤数据
+        void clear()
+        {
+            preData.crossBarRecordVec.clear();
+            preData.treeRecordVec.clear();
+            afterData.crossBarRecordVec.clear();
+            afterData.treeRecordVec.clear();
+        }
     };
 
     struct OneStepRecord

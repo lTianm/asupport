@@ -55,6 +55,7 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
             faceTextrueMap[facetemp] = mesh.texture_index(facetemp);
             mesh.set_texture_index(facetemp,groupNumInit);
         }
+#ifdef NEED_LOG
         //test
         //test
         std::set<OpenMesh::FaceHandle> supportLowestFaceSet;
@@ -67,7 +68,7 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
         QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestFaceSet_area_";
         path+=QString::number(i) + ".stl";
         //MeshCommonArg::writeOutFaceSet(mesh,supportLowestFaceSet,path.toStdString());
-
+#endif
 
     }
     std::vector<OpenMesh::VertexHandle> supportVertVTemp;
@@ -94,6 +95,7 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
         mesh.set_texture_index(facetemp.first,facetemp.second);
     }
 
+#ifdef NEED_LOG
 
     std::vector<QVector3D> lowestPointVec;
     for(auto& vertTemp:supportVertVFilter)
@@ -102,7 +104,7 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
         lowestPointVec.emplace_back(point[0],point[1],point[2]);
     }
     MeshCommonArg::writePoints( lowestPointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_filterTest.obj");
-
+#endif
 
     return true;
 }
@@ -172,7 +174,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
     // supportEdgeVVV.clear();
     // supportLowestFaceVV.clear();
 
-
+#ifdef NEED_LOG
     //test
     std::set<OpenMesh::FaceHandle> supportLowestFaceSet;
     for(auto& area:supportLowestFaceVV)
@@ -245,7 +247,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
         }
     }
 //    MeshCommonArg::writePoints( lineVec2,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestLine2.obj");
-
+#endif
     //过滤线
     std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>::iterator oneClusterItr = supportEdgeVVV.begin();
     while(oneClusterItr != supportEdgeVVV.end())
@@ -273,7 +275,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
             oneClusterItr++;
         }
     }
-
+#ifdef NEED_LOG
     std::vector<QVector3D> lineVecFilter;
     for(auto& oneClusterEle: supportEdgeVVV)
     {
@@ -297,7 +299,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
         }
     }
     //MeshCommonArg::writePoints( lineVecFilter,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestLineFilter.obj");
-
+#endif
 
     /*
     std::set<OpenMesh::VertexHandle> lineVertSet; //所有线的点
@@ -1012,7 +1014,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
             }
         }
     }
-
+#ifdef NEED_LOG
     std::vector<QVector3D> lowestPointVec;
     for(auto& vertTemp:supportVertTest)
     {
@@ -1027,7 +1029,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
         lowestPointVec2.emplace_back(point[0],point[1],point[2]);
     }
     MeshCommonArg::writePoints( lowestPointVec2,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_findOut.obj");
-
+#endif
     return true;
 }
 
@@ -3907,10 +3909,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
 #pragma omp parallel for   //num_threads(5) schedule(dynamic,100)
     for(int faceAreaIndex=0;faceAreaIndex<supportFaceVVItrV.size();faceAreaIndex++)
     {
-        if(faceAreaIndex==2)
-        {
-            faceAreaIndex=faceAreaIndex;
-        }
+
         std::vector<SupportTip> oneAreaTip;
 
         std::set<std::vector<OpenMesh::FaceHandle>>::iterator supportFaceVVItr = supportFaceVVItrV[faceAreaIndex];

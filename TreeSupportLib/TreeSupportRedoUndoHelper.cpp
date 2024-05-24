@@ -423,6 +423,7 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
             break;
     }
     curIndex = preAfterDataRecord.afterData.treeRecordVec.size()-1;
+    int loopCnt = 0;
     while(true)
     {
         TreeRecord*& treeRecordCur = preAfterDataRecord.afterData.treeRecordVec[curIndex].first;
@@ -433,14 +434,17 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
             {
                 deleteTreeRecord(treeRecordI);
                 preAfterDataRecord.afterData.treeRecordVec.erase(preAfterDataRecord.afterData.treeRecordVec.begin()+i);
-                i++;
+                //i++; 此处不用++， 照常在for循环中 -- 到前一个序号即可，删除不会影响到前面的序号
             }
         }
-        curIndex--;
+        loopCnt++;
+        curIndex = preAfterDataRecord.afterData.treeRecordVec.size()-1;
+        curIndex -= loopCnt;
         if(curIndex < 0)
             break;
     }
     curIndex = preAfterDataRecord.afterData.crossBarRecordVec.size()-1;
+    loopCnt = 0;
     while(true)
     {
         CrossBarRecord*& crossBarRecordCur = preAfterDataRecord.afterData.crossBarRecordVec[curIndex].first;
@@ -451,12 +455,51 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
             {
                 deleteCrossBarRecord(crossBarRecordI);
                 preAfterDataRecord.afterData.crossBarRecordVec.erase(preAfterDataRecord.afterData.crossBarRecordVec.begin()+i);
-                i++;
+                //i++;
             }
         }
+        loopCnt++;
         curIndex--;
+        curIndex = preAfterDataRecord.afterData.crossBarRecordVec.size()-1;
+        curIndex -= loopCnt;
         if(curIndex < 0)
             break;
+    }
+
+    //crossbar 在拖动编辑中会不断的添加删除，这种中和效果的半途crossbar可以过滤掉
+    for(auto itrPre =preAfterDataRecord.preData.crossBarRecordVec.begin();itrPre != preAfterDataRecord.preData.crossBarRecordVec.end(); )
+    {
+        if(itrPre->second == OPERATOR_ADD )
+        {
+            bool isDelete = false;
+            for(auto itrAfter =preAfterDataRecord.afterData.crossBarRecordVec.begin();itrAfter != preAfterDataRecord.afterData.crossBarRecordVec.end(); )
+            {
+                if(itrPre->first->id==itrAfter->first->id && itrAfter->second == OPERATOR_DELETE )
+                {
+                    CrossBarRecord*& crossBarRecordAfter = itrAfter->first;
+                    deleteCrossBarRecord(crossBarRecordAfter);
+                    preAfterDataRecord.afterData.crossBarRecordVec.erase(itrAfter);
+                    isDelete = true;
+                    break;
+                }
+                itrAfter++;
+            }
+            if(isDelete)
+            {
+                CrossBarRecord*& crossBarRecordPre = itrPre->first;
+                deleteCrossBarRecord(crossBarRecordPre);
+                itrPre = preAfterDataRecord.preData.crossBarRecordVec.erase(itrPre);
+
+            }
+            else
+            {
+                itrPre++;
+            }
+        }
+        else
+        {
+            itrPre++;
+        }
     }
 
     return true;
@@ -911,8 +954,12 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
          if(oneChangePre.second == DATA_ADD)
          {
             //回退则删除原先中的 对应的 crossbar
-            deleteCrossBar((*m_idToCrossBarMapPtr)[crossBarRecord->id]);
-            crossBarIdDeleteVec.push_back(crossBarRecord->id);
+            if((*m_idToCrossBarMapPtr)[crossBarRecord->id] !=NULL)
+            {
+                deleteCrossBar((*m_idToCrossBarMapPtr)[crossBarRecord->id]);
+                crossBarIdDeleteVec.push_back(crossBarRecord->id);
+            }
+
          }
          else if(oneChangePre.second == DATA_DELETE)
          {
@@ -928,9 +975,11 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
             {
                 if(oneChangeAfter.first->id == oneChangePre.first->id)
                 {
-                    deleteCrossBar( (*m_idToCrossBarMapPtr)[oneChangeAfter.first->id]);
-                    crossBarIdDeleteVec.push_back(oneChangeAfter.first->id);
-
+                    if((*m_idToCrossBarMapPtr)[oneChangeAfter.first->id] !=NULL)
+                    {
+                        deleteCrossBar( (*m_idToCrossBarMapPtr)[oneChangeAfter.first->id]);
+                        crossBarIdDeleteVec.push_back(oneChangeAfter.first->id);
+                    }
                     CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecord);
                     drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList);
 

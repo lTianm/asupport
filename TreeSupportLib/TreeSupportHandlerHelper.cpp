@@ -1095,6 +1095,8 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
                 bool isUpLink = false;
                 //                trunckUpNode->point = {newPos[0],newPos[1],newPos[2]};
                 trunckUpNode->point[2] = newPos[2];
+                preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
+
                 OpenMesh::Vec3d trunckUChildNodeP = trunckUpNode->childNodeList[0]->point;
                 if(trunckUpNode->childNodeList[0]->attr == LEAF_NODE)
                 {

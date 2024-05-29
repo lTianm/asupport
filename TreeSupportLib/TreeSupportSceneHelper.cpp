@@ -299,6 +299,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeGroup,
 }
 
 
+
 //NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(AnycubicSupport::TreeGroup,treeMap,crossBarMap,supportTipMap);
 
 
@@ -314,8 +315,10 @@ std::string TreeSupportSceneHelper::generateJson(AnycubicSupport::TreeGroup& tre
     std::string jsonStr = taskJson.dump();
     // int sizejson = jsonStr.length();
     // std::cout << " generate json size ==" <<sizejson;
-    // std::ofstream file("D:\\testModels\\Log\\pretty.json");
-    // file << taskJson << std::endl;
+#ifdef NEED_LOG
+    std::ofstream file("E:\\zyl\\modelData\\supportModelData\\outputData\\generateJson.json");
+    file << taskJson << std::endl;
+#endif
     return jsonStr;
 
 
@@ -406,9 +409,8 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
         treeEntityList.push_back(std::move(supportTreeTri));
 
     }
-
-    //CrossBarEntityList crossBarEntityList;
     drawHelperPtr->drawConnectBranch((*m_idToCrossBarMapPtr), crossBarEntityList);
+
 
     // base by bhx
     if(treeDataOut.baseConfig >= 0 && treeDataOut.config.configsContainer.configVec.size()>treeDataOut.baseConfig){
@@ -440,6 +442,7 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
             drawHelperPtr->writeSupportBase(baseTriGeo,"D:\\testModels\\Log\\baseTrianglesEntity1.obj");
         }
     }
+
     // end
     treeDataJsonOut = generateJson(treeDataOut);
 
@@ -572,10 +575,12 @@ bool TreeSupportSceneHelper::setSupportScene(std::string& treeDataJsonIn)
         treeMy->leafNodeVec.push_back(curNode);
     }
 
+
     m_baseConfig = treeDataIn.baseConfig;
     for(auto pt:treeDataIn.projectPoints){
         m_modelPrjPts->push_back(QVector3D(pt[0], pt[1], pt[2]));
     }
+
 
     ////////test
 /*

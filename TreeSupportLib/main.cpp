@@ -93,7 +93,7 @@ int main(int argc, char* argv[])
 
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian_tangzhe.stl";
      //关注 （2.1）
-     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
+     std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\XiaoChuan.stl";
       //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\LowestLineAroundFaceSet11.stl";
 
@@ -148,7 +148,7 @@ int main(int argc, char* argv[])
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\HaiZeiWang.stl";
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\HONOR_GUARD_SHIELD.stl";
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\JianShen.stl";
-      std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\LiuMangXing.stl";
+     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\LiuMangXing.stl";
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\LiWuShenDanShu.stl";
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\Luthumos.stl";
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\NiuMoWang.stl";
@@ -246,64 +246,20 @@ int main(int argc, char* argv[])
         AnycubicSupport::EntityList supportTriOut2;
         lib->executeAutoAddSupport(supportTriOut2);
         */
-        std::vector<int> coneNodeIdVec;
-        coneNodeIdVec.push_back(685);
-        //coneNodeIdVec.push_back(691);
-        //coneNodeIdVec.push_back(697);
-        //coneNodeIdVec.push_back(703);
-        //coneNodeIdVec.push_back(709);
-        //coneNodeIdVec.push_back(714);
-        std::vector<int> deleteTreeVecOut;
-        std::vector<int> deleteCrossbarVecOut;
-        std::vector<int> deleteUpHalfCenterTreeVecOut;
-        lib->delTreeByHandle(coneNodeIdVec,deleteTreeVecOut,deleteCrossbarVecOut,deleteUpHalfCenterTreeVecOut);
-        //lib->drawSupport(0);
-
-        coneNodeIdVec.clear();
-        coneNodeIdVec.push_back(703);
-        deleteTreeVecOut.clear();
-        deleteCrossbarVecOut.clear();
-        deleteUpHalfCenterTreeVecOut.clear();
-        //lib->delTreeByHandle(coneNodeIdVec,deleteTreeVecOut,deleteCrossbarVecOut,deleteUpHalfCenterTreeVecOut);
-//lib->drawSupport(1);
-        coneNodeIdVec.clear();
-        coneNodeIdVec.push_back(719);
-        deleteTreeVecOut.clear();
-        deleteCrossbarVecOut.clear();
-        deleteUpHalfCenterTreeVecOut.clear();
-        //lib->delTreeByHandle(coneNodeIdVec,deleteTreeVecOut,deleteCrossbarVecOut,deleteUpHalfCenterTreeVecOut);
-//lib->drawSupport(2);
-        EntityList entityList;
-        std::vector<int> treeIdDeleteVec;
-        std::vector<int> crossBarIdDeleteVec;
-
-        //lib->rollBack(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
-        //lib->drawSupport(3);
-
-        //lib->rollBack(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
-        // lib->drawSupport(4);
-       // lib->rollBack(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
-          //lib->drawSupport(5);
-       // lib->redo(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
-         //  lib->drawSupport(6);
-        //lib->redo(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
-          //  lib->drawSupport(7);
-       // lib->redo(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
-         //    lib->drawSupport(8);
-       // lib->rollBack(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
-            //  lib->drawSupport(9);
-        //lib->rollBack(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
-         //lib->drawSupport(10);
 
         AnycubicSupport::TreeGroup treeDataOut;
         AnycubicSupport::SupportConfigGroup configGroup;
      //  lib->getTreeGroups(treeDataOut,configGroup);
 
       // lib->setTreeGroups(treeDataOut,configGroup);
+        EntityList supportTriOut1;
+        std::string treeDataJson1;
+        lib->getSupportScene( treeDataJson1, supportTriOut1);
+        lib->clearTreeSupport();
+        lib->setSupportScene(treeDataJson1);
         EntityList supportTriOut2;
-        std::string treeDataJson;
-        //lib->getSupportScene( treeDataJson, supportTriOut2);
-        //lib->setSupportScene(treeDataJson);
+        std::string treeDataJson2;
+        lib->getSupportScene( treeDataJson2, supportTriOut2);
 
        config = config;
 

@@ -309,6 +309,9 @@ void TreeSupportLib::clearTreeSupport()
     redoUndoHelper.clear();
     isNeedStop = false;
 
+    m_modelProjectPts.clear();
+    m_baseConfigId = -1;
+
 }
 bool TreeSupportLib::clearSupportScene()
 {
@@ -3464,11 +3467,24 @@ bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
 }
 bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut)
 {
+    static int loopcnt = 0;
+    loopcnt++;
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                   &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
                                                   &drawHelper,&m_faceIDToTriIndexMapS, &m_modelProjectPts);
     supportSceneHelper.setBaseConfigId(m_baseConfigId);
-    return supportSceneHelper.getSupportScene(treeDataJsonOut,supportTriOut);
+    bool res =  supportSceneHelper.getSupportScene(treeDataJsonOut,supportTriOut);
+#ifdef NEED_LOG
+    QString path1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\getSupportScene_treeEntityList_"+ QString::number(loopcnt)+".obj";
+    QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\getSupportScene_crossBarEntityList_"+ QString::number(loopcnt)+".obj";
+    QString path3 = "E:\\zyl\\modelData\\supportModelData\\outputData\\getSupportScene_baseTriGeo_"+ QString::number(loopcnt)+".obj";
+
+    drawHelper.writeTreeEntityList(supportTriOut.treeEntityList,path1.toStdString());
+    drawHelper.writeCrossBarEntityList(supportTriOut.crossBarEntityList,path2.toStdString());
+    drawHelper.writeSupportBase(supportTriOut.baseTriGeo,path3.toStdString());
+
+#endif
+    return res;
 }
 
 

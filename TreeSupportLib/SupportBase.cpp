@@ -169,11 +169,11 @@ int SupportBase::convexHullBase(vector<QVector3D> bottomPoints, GeomTriangles& b
     TreeSupportDrawHelper drawHelper;
 
     int result = convexHull(bottomPoints, convex);
-    MeshCommonArg::writePoints(convex,"D:\\testModels\\Log\\convex.obj");
+    // MeshCommonArg::writePoints(convex,"D:\\testModels\\Log\\convex.obj");
     // removeAcutePoints(convex);
     // result = expandPolygon(convex, offset + 0.1, expand);
     offset_contours(convex, offset + 0.1, expand);
-    MeshCommonArg::writePoints(expand,"D:\\testModels\\Log\\expand.obj");
+    // MeshCommonArg::writePoints(expand,"D:\\testModels\\Log\\expand.obj");
     // convex = expand;
     if(enableHoles){
         result = generateBaseHoles(expand, bottomPoints, baseHoles);
@@ -192,7 +192,7 @@ int SupportBase::convexHullBase(vector<QVector3D> bottomPoints, GeomTriangles& b
     }
 
     result = generateUpBottomBoundary(convex, upConvex);
-    MeshCommonArg::writePoints(upConvex,"D:\\testModels\\Log\\upConvex.obj");
+    // MeshCommonArg::writePoints(upConvex,"D:\\testModels\\Log\\upConvex.obj");
     idxOffset = baseTriangles.vertcount;
     baseTriangles.vertcount += tempGeo.vertcount;
 
@@ -255,13 +255,14 @@ int SupportBase::rectangleBase(vector<QVector3D> bottomPoints, GeomTriangles& ba
 
 //    int result = minAreaBoundingRectangle(bottomPoints, rect);
     int result = boundingRectangle(bottomPoints, rect);
-    result = expandPolygon(rect, offset, expand);
-    rect = expand;
+    // result = expandPolygon(rect, offset, expand);
+    offset_contours(rect, offset + 0.1, expand);
+    // rect = expand;
     if(enableHoles){
         result = generateBaseHoles(expand, bottomPoints, baseHoles);
     }
     //下底面三角面片
-    result = makeBaseTriangles(rect, baseHoles, tempGeo);
+    result = makeBaseTriangles(expand, baseHoles, tempGeo);
 
     int idxOffset = 0;
     int bottomoffset = tempGeo.vertcount;
@@ -294,8 +295,8 @@ int SupportBase::rectangleBase(vector<QVector3D> bottomPoints, GeomTriangles& ba
     }
 
     // 上下边缘
-    for(int i = 0; i < rect.size(); i++) {
-        int index = (i+1) % (rect.size());
+    for(int i = 0; i < expand.size(); i++) {
+        int index = (i+1) % (expand.size());
         baseTriangles.faces.push_back(array<int,3>{i, index + bottomoffset,i + bottomoffset});//下上上
         baseTriangles.facecount++;
         baseTriangles.faces.push_back(array<int,3>{i, index, index + bottomoffset}); // 下下上
@@ -303,8 +304,8 @@ int SupportBase::rectangleBase(vector<QVector3D> bottomPoints, GeomTriangles& ba
     }
 
     // 上下孔洞
-    int baseHoleOffset = rect.size();
-    int upHoleOffset = bottomoffset + rect.size();
+    int baseHoleOffset = expand.size();
+    int upHoleOffset = bottomoffset + upRect.size();
     for (int j = 0; j < baseHoles.size(); ++j) {
         for(int i = 0; i < baseHoles[j].size(); i++) {
             int bottom = i+baseHoleOffset;

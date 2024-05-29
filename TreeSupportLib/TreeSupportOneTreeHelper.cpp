@@ -38,7 +38,7 @@ bool TreeSupportOneTreeHelper::connectReinforceTree(MyMesh& mesh,TreeMy* treeIn,
     std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;
     std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVecTemp;
     float curZ = downPosZ + startHeight;
-    while(true)
+    while((curZ+crossBarHeight) < upPosZ)
     {//生成交叉crossbar
         OpenMesh::Vec3d crossStartP1 ={centerTrunckDowmP[0],centerTrunckDowmP[1],curZ};
         OpenMesh::Vec3d crossEndP1 ={searchTrunckUpP[0],searchTrunckUpP[1],curZ+crossBarHeight};
@@ -47,8 +47,8 @@ bool TreeSupportOneTreeHelper::connectReinforceTree(MyMesh& mesh,TreeMy* treeIn,
         OpenMesh::Vec3d crossEndP2 ={searchTrunckUpP[0],searchTrunckUpP[1],curZ};
         crossLineVec.emplace_back(crossStartP2,crossEndP2);
         curZ += crossBarHeight + interval;
-        if( (curZ+crossBarHeight) > upPosZ)
-            break;
+        //if( (curZ+crossBarHeight) > upPosZ)
+          //  break;
 
     }
     for(auto& line:crossLineVec)

@@ -867,7 +867,7 @@ bool TreeSupportHandlerHelper::moveCrossBarByHandle(MoveFlag moveFlag,int crossB
     //crossBar->endPoint = {endPoint[0],endPoint[1],endPoint[2]};
     crossBar->startPoint = {crossBar->startPoint[0],crossBar->startPoint[1],startPoint[2]};
     crossBar->endPoint = {crossBar->endPoint[0],crossBar->endPoint[1],endPoint[2]};
-    idToCrossBarMapTemp[crossBar->configId] = crossBar;
+    idToCrossBarMapTemp[crossBar->id] = crossBar;
     drawHelperPtr->drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList);
     preAfterDataRecordMove.afterData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(crossBar),DATA_MODIFY);
     //oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));

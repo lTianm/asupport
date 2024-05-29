@@ -1486,4 +1486,24 @@ bool TreeSupportDrawHelper::drawAllTree(std::map<int,TreeMy*>& idToTreeMap,TreeE
 
     return true;
 }
+bool TreeSupportDrawHelper::drawTreeVec(std::vector<TreeMy*>& treeVec,TreeEntityList& treeEntityList)
+{
+    for(auto& tree:treeVec)
+    {
+
+        TreeEntity supportTreeTri;
+        bool isAdaptivePara = false;
+        float scale = 1.f;
+        float upLinkScale = 1.f;
+        DrawTreePara para;
+        //if(tree->isReinForceSingleTree)
+        calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,false,para);
+
+        drawTree(tree,para,supportTreeTri);
+        //drawHelper.drawTreeLine(tree, treeLinePoint);
+        treeEntityList.push_back(std::move(supportTreeTri));
+
+    }
+    return true;
+}
 

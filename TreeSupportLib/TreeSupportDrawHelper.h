@@ -44,6 +44,7 @@ public:
     bool drawPartSphere(OpenMesh::Vec3d fn1,OpenMesh::Vec3d fn2, float radius1,float radius2,OpenMesh::Vec3d center,int port,GeomTriangles& sphere);
 
     bool drawAllTree(std::map<int,TreeMy*>& m_idToTreeMap,TreeEntityList& treeEntityList);
+    bool drawTreeVec(std::vector<TreeMy*>& treeVec,TreeEntityList& treeEntityList);
 
     bool testDrawPartSphere();
 

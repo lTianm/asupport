@@ -1752,8 +1752,10 @@ bool TreeSupportLib::reinforceSingleTree(MyMesh& mesh,std::vector<TreeMy*>& tree
     }
     if(crossBarEnable)
     {
+        int cntTest = 0;
         for(auto& ele:crossBarDataVec)
         {
+            cntTest++;
             CrossBarMy* crossBar = new CrossBarMy();
             crossBar->configId = TreeSupportConfigHelper::getCurConfigId();
             crossBar->id = TreeSupportConfigHelper::getNodeAndTreeID();
@@ -1843,8 +1845,10 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
             OpenMesh::Vec3d centerTrunckDowmP = treeVec[centerTreeIndex]->jointPointVec[0]->point;
             int cnt = 0;
 
+
             for(int k=0;k<indexDistances.size();k++)
             {
+
 
                 int searchIndex = (int)indexDistances[k].first;
                 if((searchIndex == centerTreeIndex) || (searchIndex == startIndex)) //(searchIndex == startIndex) 不允许首尾连接
@@ -1917,6 +1921,7 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
                 isLoopGoOn = false;
         }
     }
+
     for(int i=0;i<connectNumVec.size();i++)
     {
         if( connectNumVec[i]==0) //被独立出来的单根支撑需要再次去补充连接
@@ -2541,13 +2546,12 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     end_timer("ctreat tree time ===");
     start_timer();
 
-
-
-    if(isOnlyNeedGroundTree) //只生成落平台的支撑
+    if(isOnlyNeedGroundTree) //只生成落平台的支撑,这个字段没有传入值进来？？？
     {
         std::vector<TreeMy*> treeVecTemp;
         for(auto& tree:treeVec)
         {
+
             if(tree->isGroundTree)
             {
                 treeVecTemp.push_back(tree);

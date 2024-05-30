@@ -583,7 +583,7 @@ bool TreeSupportSceneHelper::setSupportScene(std::string& treeDataJsonIn)
 
 
     ////////test
-/*
+#ifdef NEED_LOG
     std::vector<QVector3D> treeLinePoint;
     TreeEntity supportTreeTri;
     TreeEntityList treeEntityList;
@@ -632,10 +632,9 @@ bool TreeSupportSceneHelper::setSupportScene(std::string& treeDataJsonIn)
         }
 
     }
-    util::saveToBinaryStl(originModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_SceneRecover.stl");
-    MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint_SceneRecover.obj");
-*/
-
+    util::saveToBinaryStl(originModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_setSupportScene.stl");
+    MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint_setSupportScene.obj");
+#endif
 
 
     return true;

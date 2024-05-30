@@ -1724,6 +1724,8 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
         bool isHitTemp;
         std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
         std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;
+        std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVecWithNoErr;
+        std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVecWithNoErr;
         OpenMesh::Vec3d trunckUpPoint = tree->stickNode->point;
         OpenMesh::Vec3d bottomPoint = tree->bottomPointVec[0]->point;//1e-1 这个数值导致了不合理的支撑过滤，需要检查？？？？
         //存在斜坡，1e-3抬升这些微小距离后仍然会有碰撞。
@@ -1736,8 +1738,12 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
         //对生成的trunck 和底部的 downLink 做碰撞检测，对于退化型的碰撞检测的参数需要动态计算。
         roundLineVec.clear();
         crossLineVec.clear();
+        roundLineVecWithNoErr.clear();
+        crossLineVecWithNoErr.clear();
         float collR = std::max(para.trunckDowmCircleR,para.trunckUpCircleR) + antiCollision;
         Math3DHelper::getRoundAndCrossLine(tree->stickNode->point,collR,trunckDowmCenter,collR,verticalDir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec,crossLineVec);
+        float collRWithNoErr = std::max(para.trunckDowmCircleR,para.trunckUpCircleR);
+        Math3DHelper::getRoundAndCrossLine(tree->stickNode->point,collRWithNoErr,trunckDowmCenter,collRWithNoErr,verticalDir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVecWithNoErr,crossLineVecWithNoErr);
 
         //test
         /*
@@ -1760,8 +1766,16 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
         //MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\checkVerticalTrunckCollision_checkCone.obj");
         */
 
+        for (auto& seg : roundLineVecWithNoErr) {
+            isHitTemp = collisionCheckHelpler->checkSegmentCollisionWithError(seg,1e-4, intersect_pt,isSomeSegInModelTemp);
+            if(isHitTemp)//因为模型有退化的情况，所以不能用默认的参数设置去做碰撞检测
+            {
+               // type = 0;
+                //return true;
+            }
+        }
         for (auto& seg : roundLineVec) {
-            isHitTemp = collisionCheckHelpler->checkSegmentCollisionWithError(seg,antiCollision, intersect_pt,isSomeSegInModelTemp);
+             isHitTemp = collisionCheckHelpler->checkSegmentCollisionWithError(seg,antiCollision, intersect_pt,isSomeSegInModelTemp);
             if(isHitTemp)//因为模型有退化的情况，所以不能用默认的参数设置去做碰撞检测
             {
                 type = 0;
@@ -1770,6 +1784,8 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
         }
         roundLineVec.clear();
         crossLineVec.clear();
+        roundLineVecWithNoErr.clear();
+        crossLineVecWithNoErr.clear();
         OpenMesh::Vec3d downLinkDir = tree->bottomPointVec[0]->point - tree->jointPointVec[0]->point;
         downLinkDir = downLinkDir.normalize();
         OpenMesh::Vec3d bottomPointTemp = tree->bottomPointVec[0]->point - 1e-3*downLinkDir;

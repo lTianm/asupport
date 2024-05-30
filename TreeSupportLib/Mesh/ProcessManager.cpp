@@ -31,6 +31,11 @@ void ProcessManager::enterAgr()
     if(processCallback)
         processCallback(2,0 ,suffixStr);
 }
+void ProcessManager::setModel(int progressValue) //3 到 15的值
+{
+    if(processCallback)
+        processCallback(progressValue,0 ,suffixStr);
+}
 void ProcessManager::createMesh()
 {
     if(processCallback)

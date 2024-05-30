@@ -1361,21 +1361,23 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::set<OpenMesh::F
 
 
         OpenMesh::Vec3d planeDir = Math3DHelper::crossProduct(Math3DHelper::crossProduct(hfeDir,OpenMesh::Vec3d(0,0,-1)) , hfeDir);
-        planeDir = planeDir.normalize();
+        planeDir = planeDir.normalize(); //_supportFaceBesidelineSlantingAngle 原先的值是 10 度。
         if( std::abs(Math3DHelper::dotProduct(planeDir,hfeSeedFaceNormal) ) > std::cos( Math3DHelper::angleToRadian( TreeSupportConfigHelper::treeSupportConfig._supportFaceBesidelineSlantingAngle)) || std::abs(Math3DHelper::dotProduct(planeDir,oppositFaceNormal) ) > std::cos( Math3DHelper::angleToRadian(TreeSupportConfigHelper::treeSupportConfig._supportFaceBesidelineSlantingAngle))  ) //局部最低线两侧面片必须与顺着中间边的平面有一定的张角，否则认为不构成最低线
         {
             return false;
         }
 
-        //有一个面片是接近水平的
+        //有一个面片是接近水平的,这个接近水平的那个面片可能会是局部最低面，但最地面上的支撑点分布不一定沿着这条 正在判断的半边上，如果这条半边确实又是
+        //最低线，那么这条半边就必须添加支撑点，否则会打印失败 ,这个需要自测，这会导致比较接近水平的平整的底座上会出现很多最低线。
+        float angleHorizontalTemp = 3.f; //原先的值  10.f,改成 3 度，是因为出现过 test1_qinxie.stl 这个模型有接近水平的悬垂面，也可以认为是最低面，一侧是最低线，面的水平倾斜大概5度。
         if(
-            Math3DHelper::dotProduct(oppositFaceNormal,OpenMesh::Vec3d(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(10))
+            Math3DHelper::dotProduct(oppositFaceNormal,OpenMesh::Vec3d(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(angleHorizontalTemp))
             )
         {
             return false;
         }
         if(
-            ( Math3DHelper::dotProduct(hfeSeedFaceNormal,OpenMesh::Vec3d(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(10)) ))
+            ( Math3DHelper::dotProduct(hfeSeedFaceNormal,OpenMesh::Vec3d(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(angleHorizontalTemp)) ))
         {
             return false;
         }

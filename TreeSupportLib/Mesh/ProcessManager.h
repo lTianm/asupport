@@ -24,6 +24,7 @@ public:
 
     void enterAgr();
     void createMesh();
+    void setModel(int progressValue);
 
     void finishSetMode();
     void finishSamplingPoint();

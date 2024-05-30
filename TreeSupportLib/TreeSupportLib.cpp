@@ -103,8 +103,11 @@ bool  TreeSupportLib::setModelWithException(const AnycubicSupport::SupportModelT
 
 //    TreeSupportConfigG config;
 //    initConfig(config);
+    int loopCnt = -1;
+    int stepProgress = (12 - 3)/modelVec.size();
     for(auto& model:modelVec )
     {
+        loopCnt++;
         if(model.meshType != MAIN_MESH)//暂时只处理主体模型
             continue;
 
@@ -124,6 +127,7 @@ bool  TreeSupportLib::setModelWithException(const AnycubicSupport::SupportModelT
 */
 
         MeshCommonArg::triToMesh(model,mat,meshMain,triIndexToFaceIDMap,faceIDToTriIndexMap);
+        processManeger.setModel(3+loopCnt*stepProgress + stepProgress/2);
         isNeedInterupWithSave();
         m_meshMatrixMap[model.meshType] = std::move(mat);
         m_triIndexToFaceIDMapS[model.meshType] = std::move(triIndexToFaceIDMap);
@@ -230,6 +234,8 @@ bool  TreeSupportLib::setModelWithException(const AnycubicSupport::SupportModelT
                 }
             }
         }
+         processManeger.setModel(3+loopCnt*stepProgress + stepProgress);
+
         end_timer("setModel time=======");
 
         tipSearchHelpler.m_lowestFaceSMap[model.meshType] = std::move(lowestFaceS);
@@ -239,7 +245,6 @@ bool  TreeSupportLib::setModelWithException(const AnycubicSupport::SupportModelT
 #ifdef NEED_LOG
         MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh.obj");
 #endif
-        processManeger.finishSetMode();
 
         if(isRecoverScene)
         {
@@ -249,6 +254,7 @@ bool  TreeSupportLib::setModelWithException(const AnycubicSupport::SupportModelT
     }
 
 
+    processManeger.finishSetMode();
 
 
 
@@ -2118,7 +2124,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     for(int i=0;i<supportTipVFilter.size();i++)
     {
         SupportTip& supportTip = supportTipVFilter[i];
-        if(supportTip.tipId == 24
+        if(supportTip.tipId == 7 || supportTip.tipId == 9 ||supportTip.tipId == 11||supportTip.tipId == 13
             )
         {
             supportTip.tipId = supportTip.tipId ;
@@ -2419,11 +2425,10 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
         if(i%100 >50 && i%100 < 80)
              isNeedInterupWithSave();
         SupportTip& supportTip = supportTipV[i];
-        if(supportTip.tipId == 1 || supportTip.tipId == 3 || supportTip.tipId == 7
-            || supportTip.tipId == 9
+        if(supportTip.tipId == 7 || supportTip.tipId == 9 ||supportTip.tipId == 11||supportTip.tipId == 13
             )
         {
-            supportTip.tipId = supportTip.tipId ;
+             supportTip.tipId = supportTip.tipId ;
         }
 
 

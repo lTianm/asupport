@@ -681,7 +681,8 @@ public:
 
     virtual bool rollBack(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
     virtual bool redo(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
-    //virtual bool rollBackAll(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
+    virtual bool rollBackAll(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
+    virtual bool redoAll(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
     virtual void  setStop(bool isNeedStopTemp)=0;
 
 

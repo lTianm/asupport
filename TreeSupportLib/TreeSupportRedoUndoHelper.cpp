@@ -889,11 +889,21 @@ bool TreeSupportRedoUndoHelper::rollBackAll(EntityList& entityList,std::vector<i
 
     filterOneStepRecord(allStep);
     rollBackOneStepRecord( allStep,entityList,treeIdDeleteVec,crossBarIdDeleteVec);
-    clear();
+    operatorRecord.clear();
+    clearRedoRecord();
+    redoRecord.clear();
+    redoRecord.push_back(std::move(allStep));
+    //clear();
 
     return true;
 }
 
+bool TreeSupportRedoUndoHelper::redoAll(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
+{
+
+    redo(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
+    return true;
+}
 bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepRecord,EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
 {
     TreeEntityList& treeEntityList = entityList.treeEntityList;

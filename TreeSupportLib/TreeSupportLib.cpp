@@ -401,6 +401,11 @@ bool TreeSupportLib::rollBackAll(EntityList& entityList,std::vector<int>& treeId
     redoUndoHelper.rollBackAll(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
     return true;
 }
+bool TreeSupportLib::redoAll(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
+{
+    redoUndoHelper.redoAll(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
+    return true;
+}
 
 bool TreeSupportLib::rollBack(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
 {

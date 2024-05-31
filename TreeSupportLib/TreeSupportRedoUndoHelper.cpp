@@ -803,13 +803,16 @@ bool TreeSupportRedoUndoHelper::redo(EntityList& entityList,std::vector<int>& tr
                     TreeRecord*& treeRecordAfter = oneChangeAfter.first;
                     deleteOneTree( (*m_idToTreeMapPtr)[oneChangePre.first->treeId]);
                     treeIdDeleteVec.push_back(oneChangePre.first->treeId);
+                    if(oneChangeAfter.second != DATA_DELETE)
+                    {
+                        TreeMy* treeMy = exchangeToTreeMyData(treeRecordAfter);
+                        TreeEntity supportTreeTri;
+                        DrawTreePara para;
+                        drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
+                        drawHelper->drawTree(treeMy,para,supportTreeTri);
+                        treeEntityList.push_back(std::move(supportTreeTri));
 
-                    TreeMy* treeMy = exchangeToTreeMyData(treeRecordAfter);
-                    TreeEntity supportTreeTri;
-                    DrawTreePara para;
-                    drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
-                    drawHelper->drawTree(treeMy,para,supportTreeTri);
-                    treeEntityList.push_back(std::move(supportTreeTri));
+                    }
 
                     break;
                 }
@@ -942,9 +945,11 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
             {
                 if(oneChangeAfter.first->treeId == oneChangePre.first->treeId)
                 {
-                    deleteOneTree( (*m_idToTreeMapPtr)[oneChangeAfter.first->treeId]);
-                    treeIdDeleteVec.push_back(oneChangeAfter.first->treeId);
-
+                    if(oneChangeAfter.second != DATA_DELETE)//存在 pre： modify， after：DELETE 的情况，比如 删除归并支撑中内藏中央支撑，则先中央支撑modifu，再DELETE
+                    {
+                        deleteOneTree( (*m_idToTreeMapPtr)[oneChangeAfter.first->treeId]);
+                        treeIdDeleteVec.push_back(oneChangeAfter.first->treeId);
+                    }
                     TreeMy* treeMy = exchangeToTreeMyData(treeRecord);
                     TreeEntity supportTreeTri;
                     DrawTreePara para;

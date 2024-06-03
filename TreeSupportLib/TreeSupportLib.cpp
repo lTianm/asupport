@@ -2387,6 +2387,18 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     tipSearchHelpler.samplingTips(mesh,false, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,m_supportTipDescV,m_spaceRelation);
     isNeedInterupWithSave();
 
+    for(auto supportTipItr= supportTipV.begin();supportTipItr != supportTipV.end();) //配合贴底打印的需要
+    {
+        if(supportTipItr->point[2] < 1e-2)
+        {
+             supportTipItr = supportTipV.erase(supportTipItr);
+        }
+        else
+        {
+             supportTipItr++;
+        }
+    }
+
     for(auto& supportTipTemp:supportTipV) //调整数据结构测是尝试性代码
     {
         m_idToSupportTipMap[supportTipTemp.tipId] = supportTipTemp;
@@ -2430,11 +2442,13 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
         if(i%100 >50 && i%100 < 80)
              isNeedInterupWithSave();
         SupportTip& supportTip = supportTipV[i];
-        if(supportTip.tipId == 7 || supportTip.tipId == 9 ||supportTip.tipId == 11||supportTip.tipId == 13
+        if(supportTip.tipId == 22 || supportTip.tipId == 23 ||supportTip.tipId == 25||supportTip.tipId == 26
+            ||supportTip.tipId == 27||supportTip.tipId == 28 ||supportTip.tipId == 29
             )
         {
              supportTip.tipId = supportTip.tipId ;
         }
+
 
 
         TreeMy* tree;
@@ -2509,7 +2523,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
                     }
                     else
                     {
-                        if(supportTip.attr == LOWEST_VERT_POINT ||supportTip.attr == LOWEST_LINE_POINT )
+                        if(supportTip.attr == LOWEST_VERT_POINT ||supportTip.attr == LOWEST_LINE_POINT||supportTip.attr == LOWEST_FACE_POINT )
                         {
                             bool adjustRes = adjustTrunck(mesh,tree,para);
                             if(adjustRes)

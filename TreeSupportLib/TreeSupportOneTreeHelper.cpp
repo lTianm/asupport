@@ -1247,7 +1247,10 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
     {
         bottomPointOut = highestBottom;
         isVertical = true;
-        isGroud = false;
+        if(highestBottom[2] < 1e-4)
+            isGroud = true;
+        else
+            isGroud = false;
         return CREATEVT_SUC;
     }
     else

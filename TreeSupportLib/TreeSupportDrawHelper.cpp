@@ -134,6 +134,11 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
         if(tree->isSmallPillar || ( treeHeight<smallPillarHeight && !tree->isGroundTree ) || ( treeHeight<smallPillarHeight  &&  (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) )
         // if(tree->isSmallPillar || ( treeHeight<smallPillarHeight  &&  (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) )
         {
+            if(tree->bottomPointVec[0]->point[2] < 1)
+            {
+                int treeIdTemp = tree->treeId;
+                treeIdTemp = tree->treeId;
+            }
             minLen = smallPillarWidth;
             tree->isSmallPillar = true;
             retrogradeScale = minLen*0.5/para.trunckDowmCircleR;

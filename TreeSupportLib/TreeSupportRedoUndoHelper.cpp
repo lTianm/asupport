@@ -385,14 +385,15 @@ bool TreeSupportRedoUndoHelper::filterOneStepRecord(OneStepRecord& oneStepRecord
 //这种过滤后会存在数据变化类型的归并，比如 pre 是modify,
 bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& preAfterDataRecord)
 {
+    qDebug()<<"filterPreAfterDataRecord 00 ";
     int curIndex = 0;
-    while(true)
+    while(preAfterDataRecord.preData.treeRecordVec.size())
     {
-        TreeRecord*& treeRecordCur = preAfterDataRecord.preData.treeRecordVec[curIndex].first;
+        TreeRecord* treeRecordCur = preAfterDataRecord.preData.treeRecordVec[curIndex].first;
         for(int i=curIndex+1;i<preAfterDataRecord.preData.treeRecordVec.size();i++)
         {
             int size = preAfterDataRecord.preData.treeRecordVec.size();
-            TreeRecord*& treeRecordI = preAfterDataRecord.preData.treeRecordVec[i].first;
+            TreeRecord* treeRecordI = preAfterDataRecord.preData.treeRecordVec[i].first;
             if(treeRecordI->treeId == treeRecordCur->treeId)
             {
                 deleteTreeRecord(treeRecordI);
@@ -404,13 +405,14 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
         if(curIndex >= preAfterDataRecord.preData.treeRecordVec.size())
             break;
     }
+    qDebug()<<"filterPreAfterDataRecord 01 ";
     curIndex = 0;
-    while(true)
+    while(preAfterDataRecord.preData.crossBarRecordVec.size())
     {
-        CrossBarRecord*& crossBarRecordCur = preAfterDataRecord.preData.crossBarRecordVec[curIndex].first;
+        CrossBarRecord* crossBarRecordCur = preAfterDataRecord.preData.crossBarRecordVec[curIndex].first;
         for(int i=curIndex+1;i<preAfterDataRecord.preData.crossBarRecordVec.size();i++)
         {
-            CrossBarRecord*& crossBarRecordI = preAfterDataRecord.preData.crossBarRecordVec[i].first;
+            CrossBarRecord* crossBarRecordI = preAfterDataRecord.preData.crossBarRecordVec[i].first;
             if(crossBarRecordI->id == crossBarRecordCur->id)
             {
                 deleteCrossBarRecord(crossBarRecordI);
@@ -422,14 +424,15 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
         if(curIndex >= preAfterDataRecord.preData.crossBarRecordVec.size())
             break;
     }
+    qDebug()<<"filterPreAfterDataRecord 02 ";
     curIndex = preAfterDataRecord.afterData.treeRecordVec.size()-1;
     int loopCnt = 0;
-    while(true)
+    while(preAfterDataRecord.afterData.treeRecordVec.size())
     {
-        TreeRecord*& treeRecordCur = preAfterDataRecord.afterData.treeRecordVec[curIndex].first;
+        TreeRecord* treeRecordCur = preAfterDataRecord.afterData.treeRecordVec[curIndex].first; //随着删除
         for(int i=curIndex-1;i>=0;i--)
         {
-            TreeRecord*& treeRecordI = preAfterDataRecord.afterData.treeRecordVec[i].first;
+            TreeRecord* treeRecordI = preAfterDataRecord.afterData.treeRecordVec[i].first;
             if(treeRecordI->treeId == treeRecordCur->treeId)
             {
                 deleteTreeRecord(treeRecordI);
@@ -443,14 +446,15 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
         if(curIndex < 0)
             break;
     }
+    qDebug()<<"filterPreAfterDataRecord 03 ";
     curIndex = preAfterDataRecord.afterData.crossBarRecordVec.size()-1;
     loopCnt = 0;
-    while(true)
+    while(preAfterDataRecord.afterData.crossBarRecordVec.size())
     {
-        CrossBarRecord*& crossBarRecordCur = preAfterDataRecord.afterData.crossBarRecordVec[curIndex].first;
+        CrossBarRecord* crossBarRecordCur = preAfterDataRecord.afterData.crossBarRecordVec[curIndex].first;
         for(int i=curIndex-1;i>=0;i--)
         {
-            CrossBarRecord*& crossBarRecordI = preAfterDataRecord.afterData.crossBarRecordVec[i].first;
+            CrossBarRecord* crossBarRecordI = preAfterDataRecord.afterData.crossBarRecordVec[i].first;
             if(crossBarRecordCur->id == crossBarRecordI->id)
             {
                 deleteCrossBarRecord(crossBarRecordI);
@@ -465,7 +469,7 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
         if(curIndex < 0)
             break;
     }
-
+qDebug()<<"filterPreAfterDataRecord 04 ";
     //crossbar 在拖动编辑中会不断的添加删除，这种中和效果的半途crossbar可以过滤掉
     for(auto itrPre =preAfterDataRecord.preData.crossBarRecordVec.begin();itrPre != preAfterDataRecord.preData.crossBarRecordVec.end(); )
     {
@@ -476,7 +480,7 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
             {
                 if(itrPre->first->id==itrAfter->first->id && itrAfter->second == OPERATOR_DELETE )
                 {
-                    CrossBarRecord*& crossBarRecordAfter = itrAfter->first;
+                    CrossBarRecord* crossBarRecordAfter = itrAfter->first;
                     deleteCrossBarRecord(crossBarRecordAfter);
                     preAfterDataRecord.afterData.crossBarRecordVec.erase(itrAfter);
                     isDelete = true;
@@ -486,7 +490,7 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
             }
             if(isDelete)
             {
-                CrossBarRecord*& crossBarRecordPre = itrPre->first;
+                CrossBarRecord* crossBarRecordPre = itrPre->first;
                 deleteCrossBarRecord(crossBarRecordPre);
                 itrPre = preAfterDataRecord.preData.crossBarRecordVec.erase(itrPre);
 
@@ -501,7 +505,7 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
             itrPre++;
         }
     }
-
+qDebug()<<"filterPreAfterDataRecord return true ";
     return true;
 }
 
@@ -771,6 +775,7 @@ bool TreeSupportRedoUndoHelper::redo(EntityList& entityList,std::vector<int>& tr
     DataRecord& preData = oneStepRecord.PreAfterDataVecRecord[0].preData;
     DataRecord& afterData = oneStepRecord.PreAfterDataVecRecord[0].afterData;
 
+    std::vector<TreeMy*> treeMyVec;
     for(auto& oneChangePre :preData.treeRecordVec)
     {
          TreeRecord*& treeRecord = oneChangePre.first;
@@ -789,6 +794,7 @@ bool TreeSupportRedoUndoHelper::redo(EntityList& entityList,std::vector<int>& tr
             drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
             drawHelper->drawTree(treeMy,para,supportTreeTri);
             treeEntityList.push_back(std::move(supportTreeTri));
+            treeMyVec.push_back(treeMy);
 
 
          }
@@ -811,7 +817,7 @@ bool TreeSupportRedoUndoHelper::redo(EntityList& entityList,std::vector<int>& tr
                         drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
                         drawHelper->drawTree(treeMy,para,supportTreeTri);
                         treeEntityList.push_back(std::move(supportTreeTri));
-
+                        treeMyVec.push_back(treeMy);
                     }
 
                     break;

@@ -619,6 +619,18 @@ float Math3DHelper::projectedZArea(std::vector<QVector3D>& contour)
     area *= 0.5f;
     return fabs(area);
 }
+bool Math3DHelper::orientPath(std::vector<QVector3D>& contour)
+{
+    float area = 0.0f;
+    for (int i = 0; i < contour.size(); ++i) {
+        auto j = (i + 1) % contour.size();
+        QVector3D a = contour[i];
+        QVector3D b = contour[j];
+        area += ( a.x() * b.y() - b.x() * a.y() ); // a与b 构成 ×积，围成的四边形面积，这个面积是带方向正负号的，沿着边缘线走一圈，抵消得到的最终面积就是轮廓线在 oxy 平面上的投影面积
+    }
+    area *= 0.5f;
+    return area >=0; //大于 0 则逆时针顺序
+}
 
 Math3DHelper::BoundingBox Math3DHelper::getBoundingBox(const std::vector<QVector3D>& contour)
 {

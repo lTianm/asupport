@@ -288,7 +288,7 @@ struct  TreeSupportConfig
 
     struct SupportParaBase
     {
-        bool  enabled = true;//是否启用底板
+        bool  enabled = false;//是否启用底板
         float offset = 1.0f; //底板偏置
         float height = 0.5f; //底板高度
         float slotAngle = 90.0f; //底板槽角
@@ -592,6 +592,8 @@ struct TreeEntity{ //这个结构体数据会用于二进制序列化，里面�
     int mergeToTreeId;
     std::vector<ConeEntity>     cones;
     std::vector<SphereEntity>   spheres;
+   // QVector3D supportTipPos;
+
 };
 
 typedef  std::vector<TreeEntity>          TreeEntityList;

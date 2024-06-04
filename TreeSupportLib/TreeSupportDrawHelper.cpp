@@ -134,11 +134,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
         if(tree->isSmallPillar || ( treeHeight<smallPillarHeight && !tree->isGroundTree ) || ( treeHeight<smallPillarHeight  &&  (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) )
         // if(tree->isSmallPillar || ( treeHeight<smallPillarHeight  &&  (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) )
         {
-            if(tree->bottomPointVec[0]->point[2] < 1)
-            {
-                int treeIdTemp = tree->treeId;
-                treeIdTemp = tree->treeId;
-            }
+
             minLen = smallPillarWidth;
             tree->isSmallPillar = true;
             retrogradeScale = minLen*0.5/para.trunckDowmCircleR;
@@ -635,6 +631,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
     supportTreeTriOut.isMergeFrom = tree->isMergeFrom;
     supportTreeTriOut.isMergeTo = tree->isMergeTo;
     supportTreeTriOut.mergeToTreeId = tree->mergeToTreeId;
+    //supportTreeTriOut.supportTipPos = {(float)tree->supportTip.point[0],(float)tree->supportTip.point[1],(float)tree->supportTip.point[2]};
     ConeEntity coneEnt;
     SphereEntity sphereEnt;
     if( !(tree->isMergeFrom && !tree->isMergeTo)) //单根支撑，或者主干中央支撑

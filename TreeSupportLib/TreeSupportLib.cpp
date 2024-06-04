@@ -2442,8 +2442,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
         if(i%100 >50 && i%100 < 80)
              isNeedInterupWithSave();
         SupportTip& supportTip = supportTipV[i];
-        if(supportTip.tipId == 22 || supportTip.tipId == 23 ||supportTip.tipId == 25||supportTip.tipId == 26
-            ||supportTip.tipId == 27||supportTip.tipId == 28 ||supportTip.tipId == 29
+        if(supportTip.tipId == 35
             )
         {
              supportTip.tipId = supportTip.tipId ;
@@ -2523,7 +2522,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
                     }
                     else
                     {
-                        if(supportTip.attr == LOWEST_VERT_POINT ||supportTip.attr == LOWEST_LINE_POINT||supportTip.attr == LOWEST_FACE_POINT )
+                        if(supportTip.attr == LOWEST_VERT_POINT ||supportTip.attr == LOWEST_LINE_POINT||supportTip.attr == LOWEST_FACE_POINT||supportTip.attr == LOWEST_VERT_AROUND_POINT||supportTip.attr == LOWEST_LINE_AROUND_POINT )
                         {
                             bool adjustRes = adjustTrunck(mesh,tree,para);
                             if(adjustRes)

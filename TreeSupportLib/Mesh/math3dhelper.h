@@ -127,6 +127,8 @@ public:
 
     static bool IsPointInTriangle(OpenMesh::Vec3d& p, OpenMesh::Vec3d& a,OpenMesh::Vec3d& b,OpenMesh::Vec3d& c);
     static float projectedZArea(std::vector<QVector3D>& contour);
+    static bool orientPath(std::vector<QVector3D>& contour);
+
     static BoundingBox getBoundingBox(const std::vector<QVector3D>& contour);
     static double judgePolylineElipse( const std::vector<QVector3D>& polyline);
     static bool getRoundPointVec(OpenMesh::Vec3d centerP,OpenMesh::Vec3d dir,float circleR,int port,std::vector<OpenMesh::Vec3d>& roundPointVec);

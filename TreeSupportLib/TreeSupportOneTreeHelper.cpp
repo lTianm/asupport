@@ -1773,8 +1773,8 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
             isHitTemp = collisionCheckHelpler->checkSegmentCollisionWithError(seg,1e-4, intersect_pt,isSomeSegInModelTemp);
             if(isHitTemp)//因为模型有退化的情况，所以不能用默认的参数设置去做碰撞检测
             {
-               // type = 0;
-                //return true;
+                type = 0;
+                return true;
             }
         }
         for (auto& seg : roundLineVec) {

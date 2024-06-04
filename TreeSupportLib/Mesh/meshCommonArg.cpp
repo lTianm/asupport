@@ -3208,6 +3208,12 @@ void MeshCommonArg::classifyContours(const TreeSupportLib_ClipperLib::Paths& con
     std::vector<bool> selectFlagVec;
     selectFlagVec.resize(contoursInput.size(),false);
 
+    std::vector<bool> contoursOrientV;
+    for(auto& pathTemp:contoursInput)
+    {
+        bool pathDir = TreeSupportLib_ClipperLib::Orientation(pathTemp);
+        contoursOrientV.push_back(pathDir);
+    }
     for(int i=0;i<contoursInput.size();i++)
     {
         TreeSupportLib_ClipperLib::Paths polylineGroup;
@@ -3220,6 +3226,8 @@ void MeshCommonArg::classifyContours(const TreeSupportLib_ClipperLib::Paths& con
             if(i==j)
                 continue;
             if(selectFlagVec[j])
+                continue;
+            if(contoursOrientV[j])//逆时针方向的path是悬垂区域的外边缘，contoursInput中可以有多处悬垂区域的外边缘
                 continue;
             bool res =TreeSupportLib_ClipperLib::PointInPolygon(contoursInput[j][0],contoursInput[i]);
             if(res)
@@ -3238,6 +3246,13 @@ void MeshCommonArg::classifyContours(const TreeSupportLib_ClipperLib::Paths& con
         }
         if(polylineGroup.size() >0)
             classifyContoursVec.push_back(std::move(polylineGroup));
+        else if(polylineGroup.size()==0 && contoursOrientV[i])
+        {
+            selectFlagVec[i] = true;
+            polylineGroup.push_back(contoursInput[i]);
+            classifyContoursVec.push_back(std::move(polylineGroup));
+
+        }
     }
     for(int k=0;k<selectFlagVec .size();k++)
     {

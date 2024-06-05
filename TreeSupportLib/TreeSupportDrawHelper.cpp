@@ -631,7 +631,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
     supportTreeTriOut.isMergeFrom = tree->isMergeFrom;
     supportTreeTriOut.isMergeTo = tree->isMergeTo;
     supportTreeTriOut.mergeToTreeId = tree->mergeToTreeId;
-    //supportTreeTriOut.supportTipPos = {(float)tree->supportTip.point[0],(float)tree->supportTip.point[1],(float)tree->supportTip.point[2]};
+    supportTreeTriOut.supportTipPos = {(float)tree->supportTip.point[0],(float)tree->supportTip.point[1],(float)tree->supportTip.point[2]};
     ConeEntity coneEnt;
     SphereEntity sphereEnt;
     if( !(tree->isMergeFrom && !tree->isMergeTo)) //单根支撑，或者主干中央支撑

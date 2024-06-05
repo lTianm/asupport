@@ -592,7 +592,7 @@ struct TreeEntity{ //这个结构体数据会用于二进制序列化，里面�
     int mergeToTreeId;
     std::vector<ConeEntity>     cones;
     std::vector<SphereEntity>   spheres;
-   // QVector3D supportTipPos;
+    QVector3D supportTipPos;
 
 };
 

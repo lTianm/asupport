@@ -675,7 +675,12 @@ TreeRecord* TreeSupportRedoUndoHelper::copyTreeRecord(TreeRecord* treeRecord)
     treeRecordOut->mergeToTreeId =treeRecord->mergeToTreeId;
     treeRecordOut->isSmallPillar =treeRecord->isSmallPillar;
     treeRecordOut->isReinForceSingleTree =treeRecord->isReinForceSingleTree;
-    treeRecordOut->connectTreeSet =treeRecord->connectTreeSet;
+    //treeRecordOut->connectTreeSet =treeRecord->connectTreeSet;
+    for(auto& ele:treeRecord->connectTreeSet)
+    {
+        treeRecordOut->connectTreeSet.insert(ele);
+    }
+
     treeRecordOut->lowestCrossBarH =treeRecord->lowestCrossBarH;
     treeRecordOut->heighestCrossBarH =treeRecord->heighestCrossBarH;
     treeRecordOut->upEmbedDistanceInPart =treeRecord->upEmbedDistanceInPart;
@@ -768,6 +773,8 @@ bool TreeSupportRedoUndoHelper::redo(EntityList& entityList,std::vector<int>& tr
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
     GeomTriangles& baseTriGeo= entityList.baseTriGeo;
+    if(redoRecord.size()==0)
+         return false;
     OneStepRecord& oneStepRecord = redoRecord.back();
     //filterOneStepRecord(oneStepRecord);
     //拷贝一份到重做栈中
@@ -890,8 +897,10 @@ bool TreeSupportRedoUndoHelper::rollBackAll(EntityList& entityList,std::vector<i
     {
          for(auto& preAfterDataTemp:oneStep.PreAfterDataVecRecord)
          {
-            std::copy( preAfterDataTemp.preData.treeRecordVec.begin(),preAfterDataTemp.preData.treeRecordVec.end(),std::back_inserter(preAfterData.preData.treeRecordVec) );
-            std::copy( preAfterDataTemp.preData.crossBarRecordVec.begin(),preAfterDataTemp.preData.crossBarRecordVec.end(),std::back_inserter(preAfterData.preData.crossBarRecordVec) );
+            if(preAfterDataTemp.preData.treeRecordVec.size())
+                std::copy( preAfterDataTemp.preData.treeRecordVec.begin(),preAfterDataTemp.preData.treeRecordVec.end(),std::back_inserter(preAfterData.preData.treeRecordVec) );
+            if(preAfterDataTemp.preData.crossBarRecordVec.size())
+                std::copy( preAfterDataTemp.preData.crossBarRecordVec.begin(),preAfterDataTemp.preData.crossBarRecordVec.end(),std::back_inserter(preAfterData.preData.crossBarRecordVec) );
          }
     }
     allStep.PreAfterDataVecRecord.push_back(std::move(preAfterData));
@@ -1029,6 +1038,8 @@ bool TreeSupportRedoUndoHelper::rollBack(EntityList& entityList,std::vector<int>
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
     GeomTriangles& baseTriGeo= entityList.baseTriGeo;
+    if(operatorRecord.size()==0)
+         return false;
     OneStepRecord& oneStepRecord = operatorRecord.back();
     //filterOneStepRecord(oneStepRecord);
     //拷贝一份到重做栈中

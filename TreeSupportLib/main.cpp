@@ -82,6 +82,8 @@ int main(int argc, char* argv[])
    // HoleRecogniseLib_BasicLogging::BasicLogging::instance();
 
 
+
+
      SetUnhandledExceptionFilter(callBACk);
 
    // TreeSupportLib* a = new TreeSupportLib;

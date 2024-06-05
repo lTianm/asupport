@@ -4141,7 +4141,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
         std::vector<TreeSupportLib_ClipperLib::Paths> expandFilterclassifyContoursPolygonVec;
         MeshCommonArg::classifyContours(remainAreaPaths,expandFilterclassifyContoursPolygonVec);
 
-
+/*
         std::vector<std::vector<bool>> pathOrientVV;
         for(auto& pathV:expandFilterclassifyContoursPolygonVec)
         {
@@ -4153,7 +4153,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
             }
             pathOrientVV.push_back(pathOrientV);
         }
-
+*/
 
         //此处加入边缘缩进功能，缩进如果会导致区域最外层边缘线分裂成两个区域，或者缩进后虽然不会分裂但是外层边缘的投影面积太小，导致可能缩进后的区域中可能躲开了面片中的支撑插值点，以上两种情况则取消边缘缩进
         std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVec;
@@ -4199,7 +4199,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
             }
         }
 
-
+/*
         std::vector<std::vector<bool>> pathOrientVV2;
         for(auto& pathV:classifyContoursPolygonVec)
         {
@@ -4211,7 +4211,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
             }
             pathOrientVV2.push_back(pathOrientV);
         }
-
+*/
         if(faceAreaIndex==2)
         {
            // std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVecTemp;
@@ -4226,7 +4226,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
         constexpr float kScale = 1.0e6f;
         cntTemp++;
 
-///*
+/*
         // for(auto& contoursPolygen:classifyContoursPolygonVec) // 悬垂区域边缘线
         {
             std::vector<QVector3D> pointVec;
@@ -4519,6 +4519,11 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
                     }
                 }
             }
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\decreaseRemainAreaPath_";
+            pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp);
+            pathTemp += ".obj";
+            MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+
             {
                 if(faceAreaIndex==10)
                 {
@@ -4700,7 +4705,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
                 }
              }
         }
-//*/
+*/
 
 
         std::vector<SupportTip> faceSamplingPointOffetFilterV;

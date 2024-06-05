@@ -1720,7 +1720,8 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
     }
     if(tree->isSmallPillar && (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) //局部最低性质的小柱子直接不做二次检测，悬垂区域的小柱子会做二次检测
         return false;
-    if(!tree->isGroundTree) //防止竖直杆周围有垂直墙壁，在之前的寻找最高点时无法与垂直墙壁相交，存在无法避障风险，此处补充碰撞检测
+    //if(!tree->isGroundTree) //防止竖直杆周围有垂直墙壁，在之前的寻找最高点时无法与垂直墙壁相交，存在无法避障风险，此处补充碰撞检测
+    if(true) //修改为  落地支撑和非落地支撑都做这个校验
     {
 
 
@@ -1773,8 +1774,14 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
             isHitTemp = collisionCheckHelpler->checkSegmentCollisionWithError(seg,1e-4, intersect_pt,isSomeSegInModelTemp);
             if(isHitTemp)//因为模型有退化的情况，所以不能用默认的参数设置去做碰撞检测
             {
+                /*
                 type = 0;
+                if(tree->isGroundTree)
+                {
+                    type = 10;
+                }
                 return true;
+                */
             }
         }
         for (auto& seg : roundLineVec) {
@@ -1782,6 +1789,10 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
             if(isHitTemp)//因为模型有退化的情况，所以不能用默认的参数设置去做碰撞检测
             {
                 type = 0;
+                if(tree->isGroundTree)
+                {
+                    type = 10;
+                }
                 return true;
             }
         }
@@ -1798,6 +1809,10 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
         if(isHitTemp)
         {
             type = 1;
+            if(tree->isGroundTree)
+            {
+                type = 11;
+            }
             newBottomPt = intersect_pt;
             return true;
         }

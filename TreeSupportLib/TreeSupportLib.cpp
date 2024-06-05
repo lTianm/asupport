@@ -2520,7 +2520,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
                                 treeVec.push_back(tree);
                         }
                     }
-                    else
+                    else if(filterType == 0)
                     {
                         if(supportTip.attr == LOWEST_VERT_POINT ||supportTip.attr == LOWEST_LINE_POINT||supportTip.attr == LOWEST_FACE_POINT||supportTip.attr == LOWEST_VERT_AROUND_POINT||supportTip.attr == LOWEST_LINE_AROUND_POINT )
                         {
@@ -2554,6 +2554,13 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
                             //drawHelper.drawTreeLine(tree, treeLinePoint);
                             treeEntityListFilter.push_back(std::move(supportTreeTri));
                         }
+                    }
+                    else
+                    {
+                        tree->isValid = false;
+                        drawHelper.drawTree(tree,para,supportTreeTri);
+                        //drawHelper.drawTreeLine(tree, treeLinePoint);
+                        treeEntityListFilter.push_back(std::move(supportTreeTri));
                     }
                 }
             }

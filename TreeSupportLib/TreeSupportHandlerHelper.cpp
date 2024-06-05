@@ -79,6 +79,8 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
     std::vector<TreeMy*> modelTreeVec;
     for(int k=0;k<indexDistances.size();k++)
     {
+        if(treeVec[indexDistances[k].first]->treeId == oneTree->treeId)
+            continue;
         if(treeVec[indexDistances[k].first]->isGroundTree)
             groundTreeVec.push_back(treeVec[indexDistances[k].first]);
         else
@@ -87,8 +89,18 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
     bool isFindMergeTree = false;
     //TreeMy* mergeToTreeSearch = nullptr; //寻找要归并的树
     mergeToTreeSearch = nullptr; //寻找要归并的树
+    OpenMesh::Vec3d oneTreeStickNodeP = oneTree->stickNode->point;
+    OpenMesh::Vec3d verticlUpDir(0,0,1);
     for(auto& groundTreeTemp:groundTreeVec) //优先归并到周围的落平台的树上，归并到落模型树上的情况可以不考虑
     {
+        OpenMesh::Vec3d searchTreeStickNodeP = groundTreeTemp->stickNode->point;
+        OpenMesh::Vec3d dir = oneTreeStickNodeP - searchTreeStickNodeP;
+        dir.normalize();
+        float cosTemp = Math3DHelper::dotProduct(dir,verticlUpDir);
+        if(cosTemp < std::cos(Math3DHelper::angleToRadian(45))) //不能归并到这个树上，角度不允许
+        {
+            continue;
+        }
         if(!groundTreeTemp->isMergeFrom && !groundTreeTemp->isMergeTo)//独立支撑
         {
             mergeToTreeSearch = groundTreeTemp;
@@ -142,6 +154,14 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
     {
         for(auto& modelTreeTemp:modelTreeVec) //从落模型上的支撑中查找
         {
+            OpenMesh::Vec3d searchTreeStickNodeP = modelTreeTemp->stickNode->point;
+            OpenMesh::Vec3d dir = oneTreeStickNodeP - searchTreeStickNodeP;
+            dir.normalize();
+            float cosTemp = Math3DHelper::dotProduct(dir,verticlUpDir);
+            if(cosTemp < std::cos(Math3DHelper::angleToRadian(45))) //不能归并到这个树上，角度不允许
+            {
+                continue;
+            }
             if(!modelTreeTemp->isMergeFrom && !modelTreeTemp->isMergeTo)//独立支撑
             {
                 mergeToTreeSearch = modelTreeTemp;
@@ -491,6 +511,12 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     if(res == CREATETREE_SUC)
     {
         tree->isValid = true;
+        tree->supportTip = tip; //成功了的支撑点存放入 tree中
+        tree->supportId = tip.tipId;
+        tree->isAdaptivePara = isAdaptivePara;
+        tree->wholeScale = scale;
+        tree->upLinkScale = upLinkScale;
+
 
         DrawTreePara para;
         drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
@@ -929,6 +955,7 @@ bool TreeSupportHandlerHelper::moveSupportTipNodeByHandle(MoveFlag moveFlag,int 
     SupportTip& supportTip = (*m_idToSupportTipMapPtr)[tree->supportId];
     supportTip.point = {newPos[0],newPos[1],newPos[2]};
     tree->leafNodeVec[0]->point = supportTip.point;
+    tree->supportTip.point = supportTip.point;
     preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
 
     //faceid 求交获取

@@ -1770,18 +1770,15 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
         //MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\checkVerticalTrunckCollision_checkCone.obj");
         */
 
-        for (auto& seg : roundLineVecWithNoErr) {
-            isHitTemp = collisionCheckHelpler->checkSegmentCollisionWithError(seg,1e-4, intersect_pt,isSomeSegInModelTemp);
-            if(isHitTemp)//因为模型有退化的情况，所以不能用默认的参数设置去做碰撞检测
-            {
-                /*
-                type = 0;
-                if(tree->isGroundTree)
+        if(tree->isGroundTree) //落地支撑不做误差范围内的碰撞检测，检测到trunck碰撞立即退出，落地支撑的这类穿模也不用对支撑调整位置，直接过滤掉
+        {
+            for (auto& seg : roundLineVecWithNoErr) {
+                isHitTemp = collisionCheckHelpler->checkSegmentCollisionWithError(seg,1e-4, intersect_pt,isSomeSegInModelTemp);
+                if(isHitTemp)//因为模型有退化的情况，所以不能用默认的参数设置去做碰撞检测
                 {
-                    type = 10;
+                    type = 12;
+                    return true;
                 }
-                return true;
-                */
             }
         }
         for (auto& seg : roundLineVec) {

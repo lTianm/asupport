@@ -2490,7 +2490,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
                 OpenMesh::Vec3d newBottomPt;
                 bool checkRes = false;
                 checkRes = oneTreeHelper.checkVerticalTrunckCollision(mesh,isDecreaseAntiCollision,tree, para,filterType,newBottomPt) ;
-                if( !checkRes)
+                if( !checkRes)//没有穿模，包括落模型支撑在误差范围内的穿模也时允许的，被认为是没有穿模
                 {
                     #pragma omp critical(noConcurrentArea)
                     {
@@ -2520,11 +2520,11 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
                                 treeVec.push_back(tree);
                         }
                     }
-                    else if(filterType == 0)
+                    else if(filterType == 0) //落模型支撑误差范围内出现穿模，需要调整位置
                     {
                         if(supportTip.attr == LOWEST_VERT_POINT ||supportTip.attr == LOWEST_LINE_POINT||supportTip.attr == LOWEST_FACE_POINT||supportTip.attr == LOWEST_VERT_AROUND_POINT||supportTip.attr == LOWEST_LINE_AROUND_POINT )
                         {
-                            bool adjustRes = adjustTrunck(mesh,tree,para);
+                            bool adjustRes = adjustTrunck(mesh,tree,para); //只对落模型支撑的穿模做位置调整
                             if(adjustRes)
                             {
                                 #pragma omp critical(noConcurrentArea)

@@ -186,7 +186,11 @@ TreeMy* TreeSupportRedoUndoHelper::exchangeToTreeMyData(TreeRecord* treeRecord)
     treeMy->mergeToTreeId =treeRecord->mergeToTreeId;
     treeMy->isSmallPillar =treeRecord->isSmallPillar;
     treeMy->isReinForceSingleTree =treeRecord->isReinForceSingleTree;
-    treeMy->connectTreeSet =treeRecord->connectTreeSet;
+    //treeMy->connectTreeSet =treeRecord->connectTreeSet;
+    for(auto& ele:treeRecord->connectTreeSet)
+    {
+        treeMy->connectTreeSet.insert(ele);
+    }
     treeMy->lowestCrossBarH =treeRecord->lowestCrossBarH;
     treeMy->heighestCrossBarH =treeRecord->heighestCrossBarH;
     treeMy->upEmbedDistanceInPart =treeRecord->upEmbedDistanceInPart;
@@ -248,7 +252,11 @@ TreeRecord* TreeSupportRedoUndoHelper::exchangeToTreeRecordData(TreeMy* treeMy)
     treeRecord->mergeToTreeId =treeMy->mergeToTreeId;
     treeRecord->isSmallPillar =treeMy->isSmallPillar;
     treeRecord->isReinForceSingleTree =treeMy->isReinForceSingleTree;
-    treeRecord->connectTreeSet =treeMy->connectTreeSet;
+    //treeRecord->connectTreeSet =treeMy->connectTreeSet;
+    for(auto& ele:treeMy->connectTreeSet)
+    {
+        treeRecord->connectTreeSet.insert(ele);
+    }
     treeRecord->lowestCrossBarH =treeMy->lowestCrossBarH;
     treeRecord->heighestCrossBarH =treeMy->heighestCrossBarH;
     treeRecord->upEmbedDistanceInPart =treeMy->upEmbedDistanceInPart;
@@ -676,10 +684,11 @@ TreeRecord* TreeSupportRedoUndoHelper::copyTreeRecord(TreeRecord* treeRecord)
     treeRecordOut->isSmallPillar =treeRecord->isSmallPillar;
     treeRecordOut->isReinForceSingleTree =treeRecord->isReinForceSingleTree;
     //treeRecordOut->connectTreeSet =treeRecord->connectTreeSet;
-    for(auto& ele:treeRecord->connectTreeSet)
-    {
-        treeRecordOut->connectTreeSet.insert(ele);
-    }
+    if(treeRecord->connectTreeSet.size())
+        for(auto& ele:treeRecord->connectTreeSet)
+        {
+            treeRecordOut->connectTreeSet.insert(ele);
+        }
 
     treeRecordOut->lowestCrossBarH =treeRecord->lowestCrossBarH;
     treeRecordOut->heighestCrossBarH =treeRecord->heighestCrossBarH;
@@ -901,16 +910,22 @@ bool TreeSupportRedoUndoHelper::rollBackAll(EntityList& entityList,std::vector<i
                 std::copy( preAfterDataTemp.preData.treeRecordVec.begin(),preAfterDataTemp.preData.treeRecordVec.end(),std::back_inserter(preAfterData.preData.treeRecordVec) );
             if(preAfterDataTemp.preData.crossBarRecordVec.size())
                 std::copy( preAfterDataTemp.preData.crossBarRecordVec.begin(),preAfterDataTemp.preData.crossBarRecordVec.end(),std::back_inserter(preAfterData.preData.crossBarRecordVec) );
+            if(preAfterDataTemp.afterData.treeRecordVec.size())
+                std::copy( preAfterDataTemp.afterData.treeRecordVec.begin(),preAfterDataTemp.afterData.treeRecordVec.end(),std::back_inserter(preAfterData.afterData.treeRecordVec) );
+            if(preAfterDataTemp.afterData.crossBarRecordVec.size())
+                std::copy( preAfterDataTemp.afterData.crossBarRecordVec.begin(),preAfterDataTemp.afterData.crossBarRecordVec.end(),std::back_inserter(preAfterData.afterData.crossBarRecordVec) );
+
          }
     }
     allStep.PreAfterDataVecRecord.push_back(std::move(preAfterData));
 
     filterOneStepRecord(allStep);
-    rollBackOneStepRecord( allStep,entityList,treeIdDeleteVec,crossBarIdDeleteVec);
-    operatorRecord.clear();
     clearRedoRecord();
     redoRecord.clear();
-    redoRecord.push_back(std::move(allStep));
+    copyToRedo(allStep);
+    rollBackOneStepRecord( allStep,entityList,treeIdDeleteVec,crossBarIdDeleteVec);
+    operatorRecord.clear();
+
     //clear();
 
     return true;

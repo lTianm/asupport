@@ -4714,8 +4714,8 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
         SupportTipComparator::updateDistance(anchorDistance);
         std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet; //点太多，考虑用kd 树替换
 
-        std::vector<QVector3D> pointVecInsideArea;
-        std::vector<QVector3D> pointVecOutsideArea;
+       // std::vector<QVector3D> pointVecInsideArea;
+        //std::vector<QVector3D> pointVecOutsideArea;
 
         for_each(faceSamplingPointV.begin(),faceSamplingPointV.end(),[&](const SupportTip& p){
             const auto& res = tempSet.insert(p);
@@ -4727,18 +4727,19 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
                 {
                     //faceSamplingPointOffetFilterV.push_back(p); //偏置过滤剩下的悬垂面支撑点
                     oneAreaTip.push_back(p);
-                    pointVecInsideArea.push_back({(float)p.point[0],(float)p.point[1],0});
+                   // pointVecInsideArea.push_back({(float)p.point[0],(float)p.point[1],0});
 
                 }
                 else
                 {
-                    pointVecOutsideArea.push_back({(float)p.point[0],(float)p.point[1],0});
+                   // pointVecOutsideArea.push_back({(float)p.point[0],(float)p.point[1],0});
 
                     tempSet.erase(res.first);
                 }
             }
         });
 
+        /*
         QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\pointVecInsideArea_";
         pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp);
         pathTemp += ".obj";
@@ -4747,7 +4748,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
         pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp);
         pathTemp += ".obj";
         MeshCommonArg::writePoints( pointVecOutsideArea,pathTemp.toStdString());
-
+*/
         /*
          //supportAreaBoundaryOffsetDis 这是边缘采样的偏置，得到边缘轮廓线在 xy平面上的投影，从投影线向悬垂区域做射线，得到悬垂区域的内缩轮廓点
          std::vector<std::vector<QVector2D>> offsetBoundaryContours;

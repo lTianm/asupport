@@ -930,12 +930,20 @@ bool TreeSupportDrawHelper::drawCone(float downR,OpenMesh::Vec3d downCenter,floa
         OpenMesh::Vec3d& pTemp = downRoundPointVec[i];
         tempQp = trans*QVector3D(pTemp[0],pTemp[1],pTemp[2]);
         cone.vertices.push_back(std::array<float, 3>{(float)tempQp[0],(float)tempQp[1],(float)tempQp[2]});
+        if((float)tempQp[2]<0)
+        {
+            tempQp[2] = tempQp[2];
+        }
     }
     for(int i=0;i<upRoundPointVec.size();i++) //上圈点
     {
         OpenMesh::Vec3d& pTemp = upRoundPointVec[i];
         tempQp = trans*QVector3D(pTemp[0],pTemp[1],pTemp[2]);
         cone.vertices.push_back(std::array<float, 3>{(float)tempQp[0],(float)tempQp[1],(float)tempQp[2]});
+        if((float)tempQp[2]<0)
+        {
+            tempQp[2] = tempQp[2];
+        }
     }
     OpenMesh::Vec3d downCenterTemp = {0,0,0}; //下中心
     tempQp = trans*QVector3D(downCenterTemp[0],downCenterTemp[1],downCenterTemp[2]);
@@ -1031,9 +1039,22 @@ bool TreeSupportDrawHelper::drawSphere(OpenMesh::Vec3d center, float radius,Geom
     QVector3D centerQ(center[0],center[1],center[2]);
     transform.translate(centerQ);
     transform.scale(radius);
+    bool isDownHorizontal0 = false;
     for (auto& v : sphere.vertices) {
         QVector3D vTr = transform * QVector3D(v[0],v[1],v[2]);
         v = {vTr[0],vTr[1],vTr[2]};
+        if(vTr[2]<0)
+        {
+            isDownHorizontal0 = true;
+            break;
+        }
+    }
+    if(isDownHorizontal0) //存在垫片在贴底打印时
+    {
+        sphere.faces.clear();
+        sphere.vertices.clear();
+        sphere.facecount = 0;
+        sphere.vertcount = 0;
     }
     return true;
 
@@ -1200,10 +1221,23 @@ bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d 
     QVector3D centerQ(center[0],center[1],center[2]);
     transform.translate(centerQ);
 
+    bool isDownHorizontal0 = false;
     QMatrix4x4 transformLast = transform*transRotation* scaleMatrix;
     for (auto& v : sphere.vertices) {
         QVector3D vTr = transformLast*QVector3D(v[0],v[1],v[2]);
         v = {vTr[0],vTr[1],vTr[2]};
+        if(v[2]<0)
+        {
+            isDownHorizontal0 = true;
+            break;
+        }
+    }
+    if(isDownHorizontal0) //存在垫片在贴底打印时
+    {
+        sphere.faces.clear();
+        sphere.vertices.clear();
+        sphere.facecount = 0;
+        sphere.vertcount = 0;
     }
     return true;
 }

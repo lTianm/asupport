@@ -3914,7 +3914,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
     {
         if(faceAreaIndex<11 &&faceAreaIndex>9) //1 modify2
         {
-            faceAreaIndex = faceAreaIndex;
+            //faceAreaIndex = faceAreaIndex;
         }
 
         std::vector<SupportTip> oneAreaTip;

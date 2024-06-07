@@ -129,7 +129,7 @@ const TreeSupportConfigG& TreeSupportConfigHelper::getCurConfig()
 bool TreeSupportConfigHelper::initConfigGroup(const AnycubicSupport::SupportConfigGroup& configGroupIn,std::map<int,int>& oldToNewConfigIDMap)
 {
 
-    clearConfig();
+   // clearConfig();// 在 TreeSupportLib 中的构造函数中已经 清空过，并且程序中只清空一次。
 
     m_configGroup.configsContainer = configGroupIn.configsContainer;
     int newId = 0;

@@ -476,7 +476,7 @@ bool TreeSupportSceneHelper::setSupportScene(std::string& treeDataJsonIn)
         oldToNewSupportTipIDMap[supportTipIn.second.tipId] = newId;
         SupportTip SupportTipTemp;
         SupportTipTemp.attr = supportTipIn.second.attr;
-        SupportTipTemp.attrChild = supportTipIn.second.attrChild;
+        SupportTipTemp.attrChild = supportTipIn.second.attrChild;//???m_triIndexToFaceIDMapSPtr如果支撑对象此刻还没有设置模型进入，此map中为空，这种情况可以使用老的faceIndex值，等初始化 m_triIndexToFaceIDMapSPtr后再更换新值
         SupportTipTemp.faceId = (*m_triIndexToFaceIDMapSPtr)[MAIN_MESH][supportTipIn.second.faceIndex]; //??根据顶点去做射线求交找出面片id
         SupportTipTemp.tipId = newId;
         SupportTipTemp.point = {supportTipIn.second.point[0],supportTipIn.second.point[1],supportTipIn.second.point[2]};
@@ -527,7 +527,8 @@ bool TreeSupportSceneHelper::setSupportScene(std::string& treeDataJsonIn)
         {
             treeMy->connectTreeSet.insert(oldToNewTreeIDMap[connectTreeIdOld]);
         }
-        treeMy->supportTip = supportTipMapTemp[oldToNewTreeIDMap[treeIn.second.supportTipId]];
+        //treeMy->supportTip = supportTipMapTemp[oldToNewTreeIDMap[treeIn.second.supportTipId]]; //此处为何是空？？？？
+        treeMy->supportTip = (*m_idToSupportTipMapPtr)[oldToNewSupportTipIDMap[treeIn.second.supportTipId]]; //此处为何是空？？？？
 
         for(auto& nodeEle: treeIn.second.nodeMap)
         {

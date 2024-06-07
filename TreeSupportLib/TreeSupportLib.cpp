@@ -98,7 +98,7 @@ bool  TreeSupportLib::setModelWithException(const AnycubicSupport::SupportModelT
 
 
     processManeger.enterAgr();
-    clearTreeSupport();
+    //clearTreeSupport();  需要斟酌下这行代码过去写的用途？？？
     collisionCheckHelpler.clearCollisionCheck();
 
 //    TreeSupportConfigG config;
@@ -263,6 +263,11 @@ bool  TreeSupportLib::setModelWithException(const AnycubicSupport::SupportModelT
 TreeSupportLib::TreeSupportLib()
 {
     isNeedStop = false;
+
+    once_run(
+        TreeSupportConfigHelper::clearConfig();//改成使用场景文件中的配置，而不是客户端当前的配置，所以配置也需要序列化
+
+        );
 }
 TreeSupportLib::~TreeSupportLib()
 {
@@ -2524,7 +2529,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
                     {
                         if(supportTip.attr == LOWEST_VERT_POINT ||supportTip.attr == LOWEST_LINE_POINT||supportTip.attr == LOWEST_FACE_POINT||supportTip.attr == LOWEST_VERT_AROUND_POINT||supportTip.attr == LOWEST_LINE_AROUND_POINT )
                         {
-                            bool adjustRes = adjustTrunck(mesh,tree,para); //只对落模型支撑的穿模做位置调整
+                            bool adjustRes = adjustTrunck(mesh,tree,para); //只对落模型支撑的穿模做位置
                             if(adjustRes)
                             {
                                 #pragma omp critical(noConcurrentArea)

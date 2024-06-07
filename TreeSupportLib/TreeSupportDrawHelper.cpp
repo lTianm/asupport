@@ -930,20 +930,12 @@ bool TreeSupportDrawHelper::drawCone(float downR,OpenMesh::Vec3d downCenter,floa
         OpenMesh::Vec3d& pTemp = downRoundPointVec[i];
         tempQp = trans*QVector3D(pTemp[0],pTemp[1],pTemp[2]);
         cone.vertices.push_back(std::array<float, 3>{(float)tempQp[0],(float)tempQp[1],(float)tempQp[2]});
-        if((float)tempQp[2]<0)
-        {
-            tempQp[2] = tempQp[2];
-        }
     }
     for(int i=0;i<upRoundPointVec.size();i++) //上圈点
     {
         OpenMesh::Vec3d& pTemp = upRoundPointVec[i];
         tempQp = trans*QVector3D(pTemp[0],pTemp[1],pTemp[2]);
         cone.vertices.push_back(std::array<float, 3>{(float)tempQp[0],(float)tempQp[1],(float)tempQp[2]});
-        if((float)tempQp[2]<0)
-        {
-            tempQp[2] = tempQp[2];
-        }
     }
     OpenMesh::Vec3d downCenterTemp = {0,0,0}; //下中心
     tempQp = trans*QVector3D(downCenterTemp[0],downCenterTemp[1],downCenterTemp[2]);

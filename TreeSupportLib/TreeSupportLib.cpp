@@ -96,6 +96,7 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
 bool  TreeSupportLib::setModelWithException(const AnycubicSupport::SupportModelType &modelVec,bool isRecoverScene)
 {
 
+    qDebug()<<" setModelWithException this=="<<this;
 
     processManeger.enterAgr();
     //clearTreeSupport();  需要斟酌下这行代码过去写的用途？？？

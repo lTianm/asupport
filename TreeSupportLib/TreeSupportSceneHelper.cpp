@@ -383,6 +383,8 @@ void TreeSupportSceneHelper::generateJson4(AnycubicSupport::TreeGroup& treeDataO
 
 bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut)
 {
+    qDebug()<<" getSupportScene this=="<<this;
+
     AnycubicSupport::TreeGroup treeDataOut;
     AnycubicSupport::SupportConfigGroup config;
     getTreeGroupsOld(treeDataOut,config);
@@ -452,6 +454,7 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
 bool TreeSupportSceneHelper::setSupportScene(std::string& treeDataJsonIn)
 {
 
+    qDebug()<<" setSupportScene this=="<<this;
     AnycubicSupport::TreeGroup treeDataIn;
     parseJson(treeDataJsonIn,treeDataIn);
     std::map<int,SupportTip>   supportTipMapTemp; //需要导入数据到其中？？？ std::map<int,SupportTipImp>   supportTipMap; 从此种转换

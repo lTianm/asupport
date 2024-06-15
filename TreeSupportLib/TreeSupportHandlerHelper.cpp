@@ -1061,6 +1061,10 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
     {
         operatorType = 2;
     }
+    else
+    {
+        return false;
+    }
     preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
 
     if(operatorType==2)//会出现移动该关节点导致trunck部位变细的可能，比如移动中央支撑的stick就会产生这种问题。
@@ -1075,6 +1079,10 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
         if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
         {
             //redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        }
+        if(crossBarEntityList.size()>0)
+        {
+            operatorType = operatorType;
         }
         return true;
     }
@@ -1253,6 +1261,11 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
     drawHelperPtr->drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList);
     //    drawHelperPtr->writeCrossBarEntityList(crossBarEntityList,"D:\\models\\crossBarEntityList_move.obj");
     //oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
+
+    if(crossBarEntityList.size()>0)
+    {
+        operatorType = operatorType;
+    }
     if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
     {
         //redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);

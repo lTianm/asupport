@@ -480,7 +480,14 @@ bool TreeSupportSceneHelper::setSupportScene(std::string& treeDataJsonIn)
         SupportTip SupportTipTemp;
         SupportTipTemp.attr = supportTipIn.second.attr;
         SupportTipTemp.attrChild = supportTipIn.second.attrChild;//???m_triIndexToFaceIDMapSPtr如果支撑对象此刻还没有设置模型进入，此map中为空，这种情况可以使用老的faceIndex值，等初始化 m_triIndexToFaceIDMapSPtr后再更换新值
-        SupportTipTemp.faceId = (*m_triIndexToFaceIDMapSPtr)[MAIN_MESH][supportTipIn.second.faceIndex]; //??根据顶点去做射线求交找出面片id
+        if((*m_triIndexToFaceIDMapSPtr)[MAIN_MESH].size()>0) //支撑对象完成了setmode初始化过程，需要faceIndex 映射到 faceid
+        {
+            SupportTipTemp.faceId = (*m_triIndexToFaceIDMapSPtr)[MAIN_MESH][supportTipIn.second.faceIndex]; //??根据顶点去做射线求交找出面片id
+        }
+        else//支撑对象没有做setmode初始化过程，不需要faceIndex 映射到 faceid，比如刚导入场景数据得到支撑数据，或者刚完成模型连同支撑的拷贝，等到进入手动支撑时再 将 faceIndex 映射到 faceid
+        {
+            SupportTipTemp.faceId = supportTipIn.second.faceIndex;
+        }
         SupportTipTemp.tipId = newId;
         SupportTipTemp.point = {supportTipIn.second.point[0],supportTipIn.second.point[1],supportTipIn.second.point[2]};
         SupportTipTemp.normnal = {supportTipIn.second.normnal[0],supportTipIn.second.normnal[1],supportTipIn.second.normnal[2]};
@@ -589,11 +596,12 @@ bool TreeSupportSceneHelper::setSupportScene(std::string& treeDataJsonIn)
     ////////test
 #ifdef NEED_LOG
     std::vector<QVector3D> treeLinePoint;
-    TreeEntity supportTreeTri;
+
     TreeEntityList treeEntityList;
     int cnt =0;
     for(auto& treeEle:(*m_idToTreeMapPtr))
     {
+        TreeEntity supportTreeTri;
         DrawTreePara para;
         drawHelperPtr->calDrawtreePara(treeEle.second,treeEle.second->configId,false,1.f,false,para);
 
@@ -695,7 +703,15 @@ bool  TreeSupportSceneHelper::getTreeGroupsOld(AnycubicSupport::TreeGroup& treeD
             supportTipTemp.attr = treeMyEle.second->supportTip.attr;
             supportTipTemp.attrChild = treeMyEle.second->supportTip.attrChild;
             supportTipTemp.tipId = treeMyEle.second->supportTip.tipId;
-            supportTipTemp.faceIndex = (*m_faceIDToTriIndexMapSPtr)[MAIN_MESH][treeMyEle.second->supportTip.faceId]; //faceId转化为三个顶点的坐标导出
+            if((*m_faceIDToTriIndexMapSPtr)[MAIN_MESH].size()>0)
+            {
+                supportTipTemp.faceIndex = (*m_faceIDToTriIndexMapSPtr)[MAIN_MESH][treeMyEle.second->supportTip.faceId]; //faceId转化为三个顶点的坐标导出
+            }
+            else //存在刚导入场景数据得到支撑数据，但还没有对模型进行setmode，或者刚克隆一个模型连同支撑，但还没有对新复制的模型进行 setmode，此时进行场景备份，或者去做拷贝。这时 supportTip.faceId 就是 faceIndex 值
+            {
+                supportTipTemp.faceIndex = treeMyEle.second->supportTip.faceId;
+
+            }
             supportTipTemp.normnal = {(float)treeMyEle.second->supportTip.normnal[0],(float)treeMyEle.second->supportTip.normnal[1],(float)treeMyEle.second->supportTip.normnal[2]};
             supportTipTemp.point = {(float)treeMyEle.second->supportTip.point[0],(float)treeMyEle.second->supportTip.point[1],(float)treeMyEle.second->supportTip.point[2]};
             supportTipMapTemp[supportTipTemp.tipId] = std::move(supportTipTemp);

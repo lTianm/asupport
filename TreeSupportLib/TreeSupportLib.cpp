@@ -80,7 +80,7 @@ void TreeSupportLib::initTreeSupport( MyMesh& mesh) //这个接口要导出，�
     //tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
     MeshCommonArg::requestStatus(mesh);
 }
-bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec,bool isRecoverScene)
+bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec,bool isRecoverScene) //isRecoverScene 场景恢复，或者克隆后再进入手动支撑时进行的setmode都可以设置这个值为 true
 {
     try {
         bool res = setModelWithException(modelVec,isRecoverScene);
@@ -96,7 +96,6 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
 bool  TreeSupportLib::setModelWithException(const AnycubicSupport::SupportModelType &modelVec,bool isRecoverScene)
 {
 
-    qDebug()<<" setModelWithException this=="<<this;
 
     processManeger.enterAgr();
     //clearTreeSupport();  需要斟酌下这行代码过去写的用途？？？
@@ -136,7 +135,7 @@ bool  TreeSupportLib::setModelWithException(const AnycubicSupport::SupportModelT
         m_meshMap[model.meshType] = std::move(meshMain);
         collisionCheckHelpler.initCollisionCheck(m_meshMap[model.meshType]);
         oneTreeHelper.initTreeSupportOneTreeHelper(&collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
-        //tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
+        tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
         redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
         handlerSupportHelper.initTreeSupportHandlerHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                           &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
@@ -247,8 +246,18 @@ bool  TreeSupportLib::setModelWithException(const AnycubicSupport::SupportModelT
         MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh.obj");
 #endif
 
-        if(isRecoverScene)
+
+        //if(isRecoverScene)
+        if(m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
         {
+            for(auto& ele:m_idToSupportTipMap)
+            {
+                ele.second.faceId = m_triIndexToFaceIDMapS[MAIN_MESH][ele.second.faceId]; //ele.second.faceId 最初是 faceindex 值，需要调整为 faceid值
+            }
+            for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
+            {
+                ele.second->supportTip.faceId = m_triIndexToFaceIDMapS[MAIN_MESH][ele.second->supportTip.faceId];
+            }
             buildSpaceRelation(model.meshType);
         }
 

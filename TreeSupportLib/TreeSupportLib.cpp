@@ -82,6 +82,8 @@ void TreeSupportLib::initTreeSupport( MyMesh& mesh) //这个接口要导出，�
 }
 bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec,bool isRecoverScene) //isRecoverScene 场景恢复，或者克隆后再进入手动支撑时进行的setmode都可以设置这个值为 true
 {
+    qDebug()<<" setModel this=="<<this;
+
     try {
         bool res = setModelWithException(modelVec,isRecoverScene);
         return res;
@@ -148,6 +150,11 @@ bool  TreeSupportLib::setModelWithException(const AnycubicSupport::SupportModelT
         MeshCommonArg::requestStatus(m_meshMap[model.meshType]);
 
         MyMesh& mesh = m_meshMap[model.meshType];
+
+#ifdef NEED_LOG
+        MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh123.obj");
+#endif
+
         const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
         float maxFaceDegree = curConfig.configOld.supportParaBar.criticalAngle;
         float maxSupportFaceDegree = std::cos( Math3DHelper::angleToRadian(maxFaceDegree) );
@@ -273,6 +280,7 @@ bool  TreeSupportLib::setModelWithException(const AnycubicSupport::SupportModelT
 TreeSupportLib::TreeSupportLib()
 {
     isNeedStop = false;
+    BasicLogging::instance();
 
     once_run(
         TreeSupportConfigHelper::clearConfig();//改成使用场景文件中的配置，而不是客户端当前的配置，所以配置也需要序列化
@@ -3196,6 +3204,8 @@ bool TreeSupportLib::addCrossBarByHandle(bool isPreview,int startTreeId,int endT
 //treeId 必须是中央支撑树
 bool TreeSupportLib::moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTrianglesType meshType,int treeId,int coneNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
+    qDebug()<<" moveTreeConeNodeByHandle this=="<<this;
+
     return handlerSupportHelper.moveTreeConeNodeByHandle(moveFlag, meshType, treeId, coneNodeId, newPos,  entityOut);
 }
 
@@ -3223,6 +3233,8 @@ bool TreeSupportLib::moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int treeId, Q
 //只能上下方向移动,可以移动 trunck的up，dowm关节，stick与link的连接关节
 bool TreeSupportLib::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int treeId,int sphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
+    qDebug()<<" moveTreeSphereNodeByHandle this=="<<this;
+
     return handlerSupportHelper.moveTreeSphereNodeByHandle( moveFlag,treeId, sphereNodeId,  newPos,  entityOut);
 
 }
@@ -3501,6 +3513,7 @@ bool TreeSupportLib::buildSpaceRelation(GeomTrianglesType type)
 
 bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
 {
+    qDebug()<<" setSupportScene this=="<<this;
 
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                   &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
@@ -3512,6 +3525,8 @@ bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
 }
 bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut)
 {
+    qDebug()<<" getSupportScene this=="<<this;
+
     static int loopcnt = 0;
     loopcnt++;
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,

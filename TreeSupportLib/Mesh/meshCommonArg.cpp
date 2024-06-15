@@ -523,6 +523,10 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
             vertIndex = meshTri.facesPtr[faceCnt*3+i];
             vhs.push_back(vhVec[vertIndex]);
         }
+        if(vhs[0].idx()==vhs[1].idx()||vhs[2].idx()==vhs[1].idx()||vhs[0].idx()==vhs[2].idx()) //顶点相同的面片过滤，这个按理不该在支撑库中出现
+        {
+            continue;
+        }
         #pragma omp critical(noConcurrentArea)
         {
             OpenMesh::FaceHandle face =  mesh.add_face(vhs);

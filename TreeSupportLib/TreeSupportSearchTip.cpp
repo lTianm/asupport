@@ -1755,11 +1755,14 @@ bool TreeSupportSearchTip::getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& me
         {
             OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(hf);
             OpenMesh::FaceHandle opppositeFace = mesh.face_handle(oppositeHf);
-            if(!opppositeFace.is_valid()) //此处逻辑没处理好？？？
+            if(!opppositeFace.is_valid()) //修改为 中断这种边界线
             {
                 if(lineStart) //延续这条之前就判定为非悬空的线
                 {
-                    noImdepencyBoundaryLine.push_back(hf);
+                    //noImdepencyBoundaryLine.push_back(hf);
+                    noImdepencyboundaryResVecOut.push_back(noImdepencyBoundaryLine);
+                    noImdepencyBoundaryLine.clear();
+                    lineStart = false;
                 }
                 continue;
             }

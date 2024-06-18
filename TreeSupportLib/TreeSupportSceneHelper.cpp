@@ -394,6 +394,8 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
     std::vector<TreeMy*> treeVec;
     for(auto& tree:(*m_idToTreeMapPtr))
     {
+        if(tree.second==NULL)
+            continue;
         treeVec.push_back(tree.second);
     }
     for(auto& tree:treeVec)
@@ -599,6 +601,8 @@ bool TreeSupportSceneHelper::setSupportScene(std::string& treeDataJsonIn)
     int cnt =0;
     for(auto& treeEle:(*m_idToTreeMapPtr))
     {
+        if(treeEle.second==NULL)
+            continue;
         TreeEntity supportTreeTri;
         DrawTreePara para;
         drawHelperPtr->calDrawtreePara(treeEle.second,treeEle.second->configId,false,1.f,false,para);
@@ -657,6 +661,8 @@ bool  TreeSupportSceneHelper::getTreeGroupsOld(AnycubicSupport::TreeGroup& treeD
     config = TreeSupportConfigHelper::m_configGroup;
     for(auto& crossMyEle:(*m_idToCrossBarMapPtr)) //crossbar
     {
+        if(crossMyEle.second==NULL)
+            continue;
         CrossBar crossTemp;
         crossTemp.id = crossMyEle.second->id;
         crossTemp.startTreeId = crossMyEle.second->startTreeId;
@@ -673,6 +679,8 @@ bool  TreeSupportSceneHelper::getTreeGroupsOld(AnycubicSupport::TreeGroup& treeD
     TreeMy* temp;
     for(auto& treeMyEle:(*m_idToTreeMapPtr))
     {
+        if(treeMyEle.second==NULL)
+            continue;
         Tree treeTemp;
         treeTemp.id = treeMyEle.first;
         treeTemp.configId = treeMyEle.second->configId;
@@ -797,6 +805,8 @@ bool TreeSupportSceneHelper::recoverScene(const AnycubicSupport::TreeGroup& tree
     std::vector<TreeMy*> treeVec;
     for(auto& tree:(*m_idToTreeMapPtr))
     {
+        if(tree.second==NULL)
+            continue;
         treeVec.push_back(tree.second);
     }
     for(auto& tree:treeVec)
@@ -956,6 +966,8 @@ bool  TreeSupportSceneHelper::setTreeGroups(const AnycubicSupport::TreeGroup& tr
     int cnt =0;
     for(auto& treeEle:(*m_idToTreeMapPtr))
     {
+        if(treeEle.second==NULL)
+            continue;
         DrawTreePara para;
         drawHelperPtr->calDrawtreePara(treeEle.second,treeEle.second->configId,false,1.f,false,para);
 

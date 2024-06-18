@@ -270,6 +270,8 @@ bool TreeSupportDrawHelper::drawConnectBranch(std::map<int,CrossBarMy*>& idToCro
 {
     for(auto& ele:idToCrossBarMap)
     {
+        if(ele.second==NULL)
+            continue;
         CrossBarEntity crossBarEntity;
         CrossBarMy*& crossBar = ele.second;
         crossBarEntity.id = crossBar->id;

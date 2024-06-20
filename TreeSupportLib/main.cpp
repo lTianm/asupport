@@ -95,9 +95,9 @@ int main(int argc, char* argv[])
 
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian_tangzhe.stl";
      //关注 （2.1）
-     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
+     std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\The_Little_Prince_and_the_Fox_chouke_modify2.obj";
-     std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\little.stl";
+     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\little.stl";
 
 
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\XiaoChuan.stl";
@@ -257,16 +257,12 @@ int main(int argc, char* argv[])
         AnycubicSupport::SupportConfigGroup configGroup;
      //  lib->getTreeGroups(treeDataOut,configGroup);
 
-      // lib->setTreeGroups(treeDataOut,configGroup);
-        EntityList supportTriOut1;
-        std::string treeDataJson1;
-        lib->getSupportScene( treeDataJson1, supportTriOut1);
-        lib->clearTreeSupport();
-        lib->setSupportScene(treeDataJson1);
-        EntityList supportTriOut2;
-        std::string treeDataJson2;
-        lib->getSupportScene( treeDataJson2, supportTriOut2);
 
+        std::shared_ptr<TreeSupportLibExport> lib2 =  TreeSupportLibExport::Instance();
+        std::string treeDataJsonOut3;
+        EntityList supportTriOut3;
+        lib2->cloneSupportMeshAndTreeData(lib,treeDataJsonOut3,supportTriOut3);
+        lib2->setCloneModel();
        config = config;
 
 /*

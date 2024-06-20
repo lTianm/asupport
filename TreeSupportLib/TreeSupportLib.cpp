@@ -94,6 +94,36 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
 
 }
 
+bool  TreeSupportLib::setCloneModel() //克隆操作的支撑对象进行的初始化
+{
+    qDebug()<<" setModel this=="<<this;
+
+    try {
+        bool res = setCloneModelWithException();
+        return res;
+    } catch (...) {
+        clearTreeSupport();
+        return false;
+    }
+}
+
+bool  TreeSupportLib::setCloneModelWithException()
+{
+    processManeger.enterAgr();
+    if(m_meshMap.size()==0)
+    {
+        return false;
+    }
+    collisionCheckHelpler.clearCollisionCheck();
+    int loopCnt = -1;
+    int stepProgress = (12 - 3)/m_meshMap.size();
+    for(auto& mesh:m_meshMap )
+    {
+        loopCnt++;
+        initSupportByMesh( mesh.second,mesh.first, loopCnt,stepProgress) ;
+
+    }
+}
 //这个函数成了 init的功能
 bool  TreeSupportLib::setModelWithException(const AnycubicSupport::SupportModelType &modelVec,bool isRecoverScene)
 {
@@ -135,40 +165,48 @@ bool  TreeSupportLib::setModelWithException(const AnycubicSupport::SupportModelT
         m_triIndexToFaceIDMapS[model.meshType] = std::move(triIndexToFaceIDMap);
         m_faceIDToTriIndexMapS[model.meshType] = std::move(faceIDToTriIndexMap);
         m_meshMap[model.meshType] = std::move(meshMain);
-        collisionCheckHelpler.initCollisionCheck(m_meshMap[model.meshType]);
-        oneTreeHelper.initTreeSupportOneTreeHelper(&collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
-        tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
-        redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
-        handlerSupportHelper.initTreeSupportHandlerHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                          &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
-                                                          &drawHelper,&collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
-        supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                      &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
-                                                      &drawHelper,&m_faceIDToTriIndexMapS, &m_modelProjectPts);
-
-
-        MeshCommonArg::requestStatus(m_meshMap[model.meshType]);
-
         MyMesh& mesh = m_meshMap[model.meshType];
+        initSupportByMesh( mesh,model.meshType, loopCnt,stepProgress) ;
+    }
+
+    processManeger.finishSetMode();
+    return true;
+}
+bool  TreeSupportLib::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,int loopCnt,int stepProgress)
+{
+    collisionCheckHelpler.initCollisionCheck(m_meshMap[meshType]);
+    oneTreeHelper.initTreeSupportOneTreeHelper(&collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
+    tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
+    redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
+    handlerSupportHelper.initTreeSupportHandlerHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
+                                                      &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
+                                                      &drawHelper,&collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
+    supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
+                                                  &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
+                                                  &drawHelper,&m_faceIDToTriIndexMapS, &m_modelProjectPts);
+
+
+    MeshCommonArg::requestStatus(m_meshMap[meshType]);
+
 
 #ifdef NEED_LOG
-        MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh123.obj");
+    MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh123.obj");
 #endif
 
-        const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
-        float maxFaceDegree = curConfig.configOld.supportParaBar.criticalAngle;
-        float maxSupportFaceDegree = std::cos( Math3DHelper::angleToRadian(maxFaceDegree) );
-        start_timer();
-        std::set<OpenMesh::FaceHandle> supportFaceS;
-        std::set<OpenMesh::FaceHandle> lowestFaceS;
-        std::set<OpenMesh::FaceHandle> bigDegreeDownFaceS;
-        std::set<OpenMesh::FaceHandle> upFaceS;
-        std::mutex mutex;
-        //num_threads(2) 调试发现：用两个线程去做，线程数量并非越多越好，线程之间切换也消耗时间，
-        //schedule(dynamic,30000) 一个线程一次执行取 循环次数索引值30000个，这30000个索引值执行时会在同一次线程中
-        int n =         mesh.n_faces();
-        cout <<"nnnn== "<<n<<std::endl;
-/*
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float maxFaceDegree = curConfig.configOld.supportParaBar.criticalAngle;
+    float maxSupportFaceDegree = std::cos( Math3DHelper::angleToRadian(maxFaceDegree) );
+    start_timer();
+    std::set<OpenMesh::FaceHandle> supportFaceS;
+    std::set<OpenMesh::FaceHandle> lowestFaceS;
+    std::set<OpenMesh::FaceHandle> bigDegreeDownFaceS;
+    std::set<OpenMesh::FaceHandle> upFaceS;
+    std::mutex mutex;
+    //num_threads(2) 调试发现：用两个线程去做，线程数量并非越多越好，线程之间切换也消耗时间，
+    //schedule(dynamic,30000) 一个线程一次执行取 循环次数索引值30000个，这30000个索引值执行时会在同一次线程中
+    int n =         mesh.n_faces();
+    cout <<"nnnn== "<<n<<std::endl;
+    /*
         OpenMesh::Vec3d boundMinPTemp(1e8,1e8,1e8);
         OpenMesh::Vec3d boundMaxPTemp(-1e8,-1e8,-1e8);
 #pragma omp parallel for num_threads(2) schedule(dynamic,30000)
@@ -203,80 +241,75 @@ bool  TreeSupportLib::setModelWithException(const AnycubicSupport::SupportModelT
 */
     isNeedInterupWithSave();
 #pragma omp parallel for num_threads(2) schedule(dynamic,30000)
-      //  #pragma omp parallel for schedule(dynamic,100)
-         for(int index=0; index< mesh.n_faces();index++)
+        //  #pragma omp parallel for schedule(dynamic,100)
+    for(int index=0; index< mesh.n_faces();index++)
+    {
+        if(index%2000 >800 && index%2000 < 1000 )
+            isNeedInterupWithSave();
+        // cout<<" setModel index == " <<index<<"omp_get_thread_num == "<<omp_get_thread_num() <<std::endl;
+
+        OpenMesh::FaceHandle face = mesh.face_handle(index);
+        OpenMesh::Vec3d fn = mesh.calc_face_normal(face);
+        OpenMesh::Vec3d verticalN(0,0,-1);
+        double dotValue = Math3DHelper::dotProduct(fn,verticalN);
+        //std::lock_guard<std::mutex> locker(mutex); // 多个线程对容器做插入操作，加锁，但会影响效率，最好用无锁机制
+        float angleCosValue = std::cos(Math3DHelper::angleToRadian( TreeSupportConfigHelper::treeSupportConfig._lowestFaceAngle ));
+#pragma omp critical(noConcurrentArea) //取消并发的区域，相当于加锁，效率调试发现比 传统锁机制要快
         {
-            if(index%2000 >800 && index%2000 < 1000 )
-                isNeedInterupWithSave();
-           // cout<<" setModel index == " <<index<<"omp_get_thread_num == "<<omp_get_thread_num() <<std::endl;
-
-            OpenMesh::FaceHandle face = mesh.face_handle(index);
-            OpenMesh::Vec3d fn = mesh.calc_face_normal(face);
-            OpenMesh::Vec3d verticalN(0,0,-1);
-            double dotValue = Math3DHelper::dotProduct(fn,verticalN);
-            //std::lock_guard<std::mutex> locker(mutex); // 多个线程对容器做插入操作，加锁，但会影响效率，最好用无锁机制
-            float angleCosValue = std::cos(Math3DHelper::angleToRadian( TreeSupportConfigHelper::treeSupportConfig._lowestFaceAngle ));
-            #pragma omp critical(noConcurrentArea) //取消并发的区域，相当于加锁，效率调试发现比 传统锁机制要快
+            if(Math3DHelper::dotProduct(verticalN,fn) > angleCosValue)
             {
-                if(Math3DHelper::dotProduct(verticalN,fn) > angleCosValue)
-                {
-                    mesh.set_texture_index(face,SUPPORT_FACE_INDEX); //标识为 1
-                    lowestFaceS.insert(face);
+                mesh.set_texture_index(face,SUPPORT_FACE_INDEX); //标识为 1
+                lowestFaceS.insert(face);
 
-                }
-                else if(dotValue > maxSupportFaceDegree)
-                {
-                    mesh.set_texture_index(face,SUPPORT_FACE_INDEX); //标识为 1 ，是需要加支撑的面片,这其中包括了局部最低面
-                    supportFaceS.insert(face);
-                }
-                else if( dotValue > 0) //面片超出了加支撑的要求，但是仍旧朝向下方的面片，仍旧朝向下方的角度可以加入异常临界值考虑，比如与垂直向下放下夹角大于 89度定义为朝下
-                {
-                    mesh.set_texture_index(face,MAX_DEGREE_DOWN_INDEX);
-                    bigDegreeDownFaceS.insert(face);
-                }
-                else
-                {
-                    mesh.set_texture_index(face,UP_FACE_INDEX);//朝向上方的面片
-                    upFaceS.insert(face);
-                }
+            }
+            else if(dotValue > maxSupportFaceDegree)
+            {
+                mesh.set_texture_index(face,SUPPORT_FACE_INDEX); //标识为 1 ，是需要加支撑的面片,这其中包括了局部最低面
+                supportFaceS.insert(face);
+            }
+            else if( dotValue > 0) //面片超出了加支撑的要求，但是仍旧朝向下方的面片，仍旧朝向下方的角度可以加入异常临界值考虑，比如与垂直向下放下夹角大于 89度定义为朝下
+            {
+                mesh.set_texture_index(face,MAX_DEGREE_DOWN_INDEX);
+                bigDegreeDownFaceS.insert(face);
+            }
+            else
+            {
+                mesh.set_texture_index(face,UP_FACE_INDEX);//朝向上方的面片
+                upFaceS.insert(face);
             }
         }
-         processManeger.setModel(3+loopCnt*stepProgress + stepProgress);
+    }
+    processManeger.setModel(3+loopCnt*stepProgress + stepProgress);
 
-        end_timer("setModel time=======");
+    end_timer("setModel time=======");
 
-        tipSearchHelpler.m_lowestFaceSMap[model.meshType] = std::move(lowestFaceS);
-        tipSearchHelpler.m_supportFaceSMap[model.meshType] = std::move(supportFaceS);
-        tipSearchHelpler.m_bigDegreeDownFaceSMap[model.meshType] = std::move(bigDegreeDownFaceS);
-        m_upFaceSMap[model.meshType] = std::move(upFaceS);
+    tipSearchHelpler.m_lowestFaceSMap[meshType] = std::move(lowestFaceS);
+    tipSearchHelpler.m_supportFaceSMap[meshType] = std::move(supportFaceS);
+    tipSearchHelpler.m_bigDegreeDownFaceSMap[meshType] = std::move(bigDegreeDownFaceS);
+    m_upFaceSMap[meshType] = std::move(upFaceS);
 #ifdef NEED_LOG
-        MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh.obj");
+    MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh.obj");
 #endif
 
 
-        //if(isRecoverScene)
-        if(m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
+    //if(isRecoverScene)
+    if(m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
+    {
+        for(auto& ele:m_idToSupportTipMap)
         {
-            for(auto& ele:m_idToSupportTipMap)
-            {
-                ele.second.faceId = m_triIndexToFaceIDMapS[MAIN_MESH][ele.second.faceId]; //ele.second.faceId 最初是 faceindex 值，需要调整为 faceid值
-            }
-            for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
-            {
-                ele.second->supportTip.faceId = m_triIndexToFaceIDMapS[MAIN_MESH][ele.second->supportTip.faceId];
-            }
-            buildSpaceRelation(model.meshType);
+            ele.second.faceId = m_triIndexToFaceIDMapS[MAIN_MESH][ele.second.faceId]; //ele.second.faceId 最初是 faceindex 值，需要调整为 faceid值
         }
-
+        for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
+        {
+            ele.second->supportTip.faceId = m_triIndexToFaceIDMapS[MAIN_MESH][ele.second->supportTip.faceId];
+        }
+        buildSpaceRelation(meshType);
     }
-
-
-    processManeger.finishSetMode();
-
-
 
     return true;
 }
+
+
 TreeSupportLib::TreeSupportLib()
 {
     isNeedStop = false;
@@ -294,6 +327,38 @@ TreeSupportLib::~TreeSupportLib()
 void TreeSupportLib::releaseTreeSupportObj()
 {
     delete this;
+}
+void TreeSupportLib::cloneSupportTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityList& supportTriOut)
+{
+    std::string treeDataJsonSrc;
+    EntityList supportTriSrc;
+    sourceTreeSupportLibObjIn->getSupportScene(treeDataJsonSrc,supportTriSrc);
+    setSupportScene(treeDataJsonSrc);
+    getSupportScene(treeDataJsonOut,supportTriOut);
+}
+void TreeSupportLib::cloneSupportMeshData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn)
+{
+    TreeSupportLib*  sourceTreeSupportLibPtr = (TreeSupportLib*)sourceTreeSupportLibObjIn.get();
+    m_meshMap.clear();
+    for(auto& ele:sourceTreeSupportLibPtr->m_meshMap)
+    {
+        m_meshMap[ele.first] = ele.second;
+    }
+    for(auto& ele:sourceTreeSupportLibPtr->m_triIndexToFaceIDMapS)
+    {
+        m_triIndexToFaceIDMapS[ele.first] = ele.second;
+    }
+    for(auto& ele:sourceTreeSupportLibPtr->m_faceIDToTriIndexMapS)
+    {
+        m_faceIDToTriIndexMapS[ele.first] = ele.second;
+    }
+
+}
+void TreeSupportLib::cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityList& supportTriOut)
+{
+    cloneSupportTreeData( sourceTreeSupportLibObjIn,treeDataJsonOut,supportTriOut);
+    cloneSupportMeshData( sourceTreeSupportLibObjIn);
+
 }
 void TreeSupportLib::clearTreeSupport()
 {

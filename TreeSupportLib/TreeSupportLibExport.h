@@ -648,6 +648,10 @@ public:
     //virtual void releaseTreeSupportObj()=0;
 
     virtual ~TreeSupportLibExport() = 0;
+    virtual void cloneSupportTreeData(std::shared_ptr<TreeSupportLibExport>,std::string& treeDataJsonOut,EntityList& supportTriOut)=0;
+    virtual void cloneSupportMeshData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn)=0;
+    virtual void cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityList& supportTriOut)=0;
+
     //自动支撑;
     //场景恢复  模型的旋转矩阵如何做到算法库和客户端同步？？
     //做场景恢复时，需要先调用 setModel，传入模型数据，之后再调用场景恢复接口，需要注意场景中的支撑面片数据和传入的模型旋转矩阵或者镜像矩阵需要保持一致。
@@ -657,6 +661,8 @@ public:
     virtual bool  executeAutoSupport(EntityList& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
     virtual bool executeAutoAddSupport(EntityList& entityList) = 0;
     virtual bool  setModel(const SupportModelType &model,bool is = false) = 0;
+    virtual bool  setCloneModel()=0;
+
     virtual bool  initConfig(const TreeSupportConfigG &config) = 0;
     virtual bool  updateConfig(const TreeSupportConfigG &config) = 0; //发生配置变更时，调用这个接口，该接口不会做前后diff判断，直接当做变更后新的配置
 

@@ -78,10 +78,12 @@ public:
      bool  buildSpaceRelation(GeomTrianglesType type);
      void  setStop(bool isNeedStopTemp);
 
+
      bool  executeAutoSupport(AnycubicSupport::EntityList& supportTriOut); //id - GeomTriangles 映射表，适应手动支撑;
      bool executeAutoAddSupport(EntityList& entityList);
 
      bool  setModel(const AnycubicSupport::SupportModelType &model,bool isRecoverScene = false);
+     bool  setCloneModel();
      bool  updateConfig(const TreeSupportConfigG &config);
 
      //手动支撑;
@@ -120,6 +122,10 @@ public:
 
      ~TreeSupportLib();
      TreeSupportLib();
+     void cloneSupportTreeData(std::shared_ptr<TreeSupportLibExport>,std::string& treeDataJsonOut,EntityList& supportTriOut);
+     void cloneSupportMeshData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn);
+     void cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityList& supportTriOut);
+
 
      void releaseTreeSupportObj();
      bool drawSupport(int index);
@@ -141,6 +147,9 @@ private:
     bool reinforceSingleTree(MyMesh& mesh,std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap,std::vector<TreeMy*>& reinforceTreeV);
     void isNeedInterupWithSave();
     bool  setModelWithException(const AnycubicSupport::SupportModelType &model,bool isRecoverScene = false);
+    bool  setCloneModelWithException();
+    bool  initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,int loopCnt,int stepProgress);
+
 
 
     bool isShortFilter(TreeMy* tree);

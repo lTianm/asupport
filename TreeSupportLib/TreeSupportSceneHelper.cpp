@@ -416,9 +416,8 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
 
 
     // base by bhx
-    if(treeDataOut.baseConfig >= 0 && treeDataOut.config.configsContainer.configVec.size()>treeDataOut.baseConfig){
-        auto baseConfig = treeDataOut.config.configsContainer.configVec[treeDataOut.baseConfig];
-        if(baseConfig.configOld.supportParaBase.enabled){
+    auto baseConfig = TreeSupportConfigHelper::getChildConfig(treeDataOut.baseConfig);
+    if(baseConfig.configOld.supportParaBase.enabled ){
             ACSlicer::SupportBase supportBase(baseConfig.configOld.supportParaBase);
             vector<QVector3D> bottomPoints;
             for(auto& tree:treeVec)
@@ -443,7 +442,7 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
             supportBase.setModelProjectPoint(*m_modelPrjPts);
             supportBase.generateSupportBase(bottomPoints,baseTriGeo);
             drawHelperPtr->writeSupportBase(baseTriGeo,"D:\\testModels\\Log\\baseTrianglesEntity1.obj");
-        }
+
     }
 
     // end
@@ -587,7 +586,7 @@ bool TreeSupportSceneHelper::setSupportScene(std::string& treeDataJsonIn)
     }
 
 
-    m_baseConfig = treeDataIn.baseConfig;
+    m_baseConfig = oldToNewConfigIDMap[treeDataIn.baseConfig];
     for(auto pt:treeDataIn.projectPoints){
         m_modelPrjPts->push_back(QVector3D(pt[0], pt[1], pt[2]));
     }

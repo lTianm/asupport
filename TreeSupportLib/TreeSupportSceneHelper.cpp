@@ -588,8 +588,10 @@ bool TreeSupportSceneHelper::setSupportScene(std::string& treeDataJsonIn)
         treeMy->leafNodeVec.push_back(curNode);
     }
 
+    if(treeDataIn.baseConfig != -1){
+        m_baseConfig = oldToNewConfigIDMap[treeDataIn.baseConfig];
+    }
 
-    m_baseConfig = oldToNewConfigIDMap[treeDataIn.baseConfig];
     for(auto pt:treeDataIn.projectPoints){
         m_modelPrjPts->push_back(QVector3D(pt[0], pt[1], pt[2]));
     }

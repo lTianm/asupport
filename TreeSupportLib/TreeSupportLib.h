@@ -204,7 +204,7 @@ private:
    OpenMesh::Vec3d boundMaxP;
 
    std::vector<QVector3D> m_modelProjectPts;
-   int m_baseConfigId;
+   int m_baseConfigId = -1;
 
    bool isNeedStop;
 };

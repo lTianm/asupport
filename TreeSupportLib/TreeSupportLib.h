@@ -115,6 +115,7 @@ public:
       bool getRelativeCross(int treeId, std::vector<int>& crossbarVec);
 
       void clearTreeSupport();
+
       bool rollBack(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
       bool redo(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
       bool rollBackAll(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
@@ -129,6 +130,7 @@ public:
 
      void releaseTreeSupportObj();
      bool drawSupport(int index);
+
 
 public:
 private:
@@ -149,6 +151,9 @@ private:
     bool  setModelWithException(const AnycubicSupport::SupportModelType &model,bool isRecoverScene = false);
     bool  setCloneModelWithException();
     bool  initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,int loopCnt,int stepProgress);
+    void clearTreeSupportOnly();
+    void clearMode();
+
 
 
 

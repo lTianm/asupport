@@ -12,8 +12,6 @@ float SupportTipComparatorWithRelation::_distance = 0.f;
 void TreeSupportSearchTip::clearTreeSupportTipSearch()
 {
     m_supportFaceSMap.clear();
-    m_bigDegreeDownFaceSMap.clear();
-    m_supportFaceSMap.clear();
     m_lowestFaceSMap.clear();
     m_bigDegreeDownFaceSMap.clear();
     m_lowestVertSupportPointV.clear();

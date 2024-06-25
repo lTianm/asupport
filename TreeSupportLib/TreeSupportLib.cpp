@@ -88,7 +88,8 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
         bool res = setModelWithException(modelVec,isRecoverScene);
         return res;
     } catch (...) {
-        clearTreeSupport();
+       // clearTreeSupport();
+        clearMode();
         return false;
     }
 
@@ -168,7 +169,7 @@ bool  TreeSupportLib::setModelWithException(const AnycubicSupport::SupportModelT
         MyMesh& mesh = m_meshMap[model.meshType];
         initSupportByMesh( mesh,model.meshType, loopCnt,stepProgress) ;
     }
-
+    isNeedInterupWithSave();
     processManeger.finishSetMode();
     return true;
 }
@@ -240,12 +241,19 @@ bool  TreeSupportLib::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,
         end_timer("gridVoxel time");
 */
     isNeedInterupWithSave();
+    bool setNeedStopFlag = false;
 #pragma omp parallel for num_threads(2) schedule(dynamic,30000)
         //  #pragma omp parallel for schedule(dynamic,100)
     for(int index=0; index< mesh.n_faces();index++)
     {
-        if(index%2000 >800 && index%2000 < 1000 )
-            isNeedInterupWithSave();
+
+        if(isNeedStop)
+        {
+            setNeedStopFlag = true;
+            continue;
+        }
+
+
         // cout<<" setModel index == " <<index<<"omp_get_thread_num == "<<omp_get_thread_num() <<std::endl;
 
         OpenMesh::FaceHandle face = mesh.face_handle(index);
@@ -278,6 +286,12 @@ bool  TreeSupportLib::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,
                 upFaceS.insert(face);
             }
         }
+    }
+
+    if(setNeedStopFlag)
+    {
+        isNeedStop = false;
+        processManeger.throwErrorWithSave("interup");
     }
     processManeger.setModel(3+loopCnt*stepProgress + stepProgress);
 
@@ -360,8 +374,67 @@ void TreeSupportLib::cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibE
     cloneSupportMeshData( sourceTreeSupportLibObjIn);
 
 }
+
+void TreeSupportLib::clearTreeSupportOnly()
+{
+    for(auto& ele:m_idToNodeMap)
+    {
+        if(ele.second != NULL)
+            delete ele.second;
+    }
+    for(auto& ele:m_idToTreeMap)
+    {
+        if(ele.second != NULL)
+            delete ele.second;
+    }
+    for(auto& ele:m_idToCrossBarMap)
+    {
+        if(ele.second != NULL)
+            delete ele.second;
+    }
+
+    m_idToNodeMap.clear();
+    m_idToTreeMap.clear();
+    m_idToCrossBarMap.clear();
+    m_treeConnectVec.clear();
+    m_reinforceTreeV.clear();
+
+    //collisionCheckHelpler.clearCollisionCheck(); //内部的bvh 构建的数据考虑不要清空，留着下次使用？？？？？
+    redoUndoHelper.clear();
+    isNeedStop = false;
+    m_modelProjectPts.clear();
+    m_baseConfigId = -1;
+
+}
+void TreeSupportLib::clearMode()
+{
+    m_meshMatrixMap.clear(); //需要看具体需求，先清空
+    m_meshMap.clear();
+    m_upFaceSMap.clear();
+    m_triIndexToFaceIDMapS.clear();
+    m_faceIDToTriIndexMapS.clear();
+    tipSearchHelpler.clearTreeSupportTipSearch();
+    m_supportFaceVV.clear();
+    m_supportEdgeVV.clear();
+    m_supportVertV.clear();
+    m_supportLowestFaceVV.clear();
+    m_lowestVertToRangeFaceMap.clear();
+    m_lowestLinesToRangeFaceMap.clear();
+    m_supportLowestFaceDesV.clear();
+    m_supportTipDescV.clear();
+    m_idToSupportTipMap.clear();
+    m_supportTipDesc2V.clear();
+    m_spaceRelation.clear();
+
+    //collisionCheckHelpler.clearCollisionCheck(); //内部的bvh 构建的数据考虑不要清空，留着下次使用？？？？？
+    isNeedStop = false;
+}
+
 void TreeSupportLib::clearTreeSupport()
 {
+    clearTreeSupportOnly();
+    clearMode();
+    /*
     for(auto& ele:m_idToNodeMap)
     {
         if(ele.second != NULL)
@@ -403,8 +476,10 @@ void TreeSupportLib::clearTreeSupport()
     redoUndoHelper.clear();
     isNeedStop = false;
 
-    m_modelProjectPts.clear();
-    m_baseConfigId = -1;
+
+    m_lowestVertToRangeFaceMap.clear();
+    m_lowestLinesToRangeFaceMap.clear();
+    */
 
 }
 bool TreeSupportLib::clearSupportScene()
@@ -2166,7 +2241,7 @@ bool TreeSupportLib::executeAutoSupport(AnycubicSupport::EntityList& supportTriO
         return res;
     } catch (...) {
         std::cout<<" exception isNeedInterupWithSave"<<std::endl;
-        clearTreeSupport();
+        clearTreeSupportOnly();
         return false;
     }
     return true;
@@ -2523,12 +2598,16 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
     std::cout<<"supportTipV.size 22 == "<< supportTipV.size() <<std::endl;
     start_timer();
-
+    bool setNeedStopFlag = false;
     #pragma omp parallel for num_threads(5) schedule(dynamic,100)
     for(int i=0;i<supportTipV.size();i++)
     {
-        if(i%100 >50 && i%100 < 80)
-             isNeedInterupWithSave();
+        if(isNeedStop)
+        {
+            setNeedStopFlag = true;
+            continue;
+        }
+
         SupportTip& supportTip = supportTipV[i];
         if(supportTip.tipId == 35
             )
@@ -2662,6 +2741,11 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
             }
         }
     }
+    if(setNeedStopFlag)
+    {
+        isNeedStop = false;
+        processManeger.throwErrorWithSave("interup");
+    }
     processManeger.finishSupportGenerate();
 
     end_timer("ctreat tree time ===");
@@ -2756,6 +2840,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
         std::copy(reinforceTreeV.begin(),reinforceTreeV.end(), std::back_inserter(m_reinforceTreeV) );
 
     }
+    isNeedInterupWithSave();
 
     for(auto& tree:treeVec)
     {
@@ -2773,6 +2858,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
         treeEntityList.push_back(std::move(supportTreeTri));
 
     }
+    isNeedInterupWithSave();
 
 #ifdef NEED_LOG
     drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
@@ -2912,7 +2998,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 */
 
 
-
+    isNeedInterupWithSave();
     processManeger.argSucessEnd();
 
     for(int i=0;i<oneTreeHelper.m_errcodeTipIdVec.size();i++)

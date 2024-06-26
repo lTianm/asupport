@@ -517,6 +517,7 @@ typedef struct TreeGroup_
     SupportConfigGroup config;
     int baseConfig = -1;
     std::vector<std::array<float, 3>>        projectPoints;
+    std::array<float, 16> invert_matrix;
 } TreeGroup;
 
 
@@ -692,7 +693,7 @@ public:
     virtual bool rollBackAll(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
     virtual bool redoAll(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
     virtual void  setStop(bool isNeedStopTemp)=0;
-
+    virtual void setInvertMatrix(std::array<float, 16> &mat)=0;
 
 
 

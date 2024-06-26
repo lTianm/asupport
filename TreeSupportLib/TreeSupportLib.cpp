@@ -477,9 +477,14 @@ void TreeSupportLib::clearTreeSupport()
     isNeedStop = false;
 
 
+
     m_lowestVertToRangeFaceMap.clear();
     m_lowestLinesToRangeFaceMap.clear();
     */
+
+    m_modelProjectPts.clear();
+    m_baseConfigId = -1;
+    m_invertMatrix =  {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
 
 }
 bool TreeSupportLib::clearSupportScene()
@@ -3672,6 +3677,7 @@ bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
     clearTreeSupport();
     supportSceneHelper.setSupportScene(treeDataJsonIn);
     m_baseConfigId = supportSceneHelper.getBaseConfigId();
+    m_invertMatrix = supportSceneHelper.getInvertMat();
     return true;
 }
 bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut)
@@ -3684,6 +3690,7 @@ bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& s
                                                   &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
                                                   &drawHelper,&m_faceIDToTriIndexMapS, &m_modelProjectPts);
     supportSceneHelper.setBaseConfigId(m_baseConfigId);
+    supportSceneHelper.setInvertMat(m_invertMatrix);
     bool res =  supportSceneHelper.getSupportScene(treeDataJsonOut,supportTriOut);
 #ifdef NEED_LOG
     QString path1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\getSupportScene_treeEntityList_"+ QString::number(loopcnt)+".obj";
@@ -3794,3 +3801,10 @@ bool TreeSupportLib::getRelativeCross(int treeId, std::vector<int>& crossbarVec)
     return true;
 }
 
+void TreeSupportLib::setInvertMatrix(std::array<float, 16> &mat){
+    m_invertMatrix = mat;
+}
+
+std::array<float, 16> TreeSupportLib::getInvertMatrix(){
+    return m_invertMatrix;
+}

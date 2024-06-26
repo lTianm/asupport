@@ -130,6 +130,8 @@ public:
 
      void releaseTreeSupportObj();
      bool drawSupport(int index);
+     void setInvertMatrix(std::array<float, 16> &mat);
+     std::array<float,16> getInvertMatrix();
 
 
 public:
@@ -210,6 +212,7 @@ private:
 
    std::vector<QVector3D> m_modelProjectPts;
    int m_baseConfigId = -1;
+   std::array<float, 16> m_invertMatrix;
 
    bool isNeedStop;
 };

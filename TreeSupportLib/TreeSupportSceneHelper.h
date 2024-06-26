@@ -40,6 +40,7 @@ public:
         m_faceIDToTriIndexMapSPtr = faceIDToTriIndexMapSIn;
          m_modelPrjPts = modelPrjPts;
         m_baseConfig = -1;
+        m_invertMat = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
      }
 
     bool  getSupportScene(std::string& treeDataOut,EntityList& supportTriOut) ;
@@ -47,6 +48,9 @@ public:
 
     void  setBaseConfigId(int id){m_baseConfig = id;};
     int   getBaseConfigId(){return m_baseConfig;}
+
+    void  setInvertMat(std::array<float, 16> &mat){m_invertMat = mat;}
+    std::array<float, 16> getInvertMat(){return m_invertMat;}
 private:
     bool  recoverScene(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config,EntityList& entityList);
     bool  setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config); //config id list
@@ -69,7 +73,7 @@ private:
     std::map<GeomTrianglesType, std::map<int,int>>* m_faceIDToTriIndexMapSPtr;
     int m_baseConfig;
     std::vector<QVector3D>* m_modelPrjPts;
-
+    std::array<float, 16> m_invertMat;
 
 
 

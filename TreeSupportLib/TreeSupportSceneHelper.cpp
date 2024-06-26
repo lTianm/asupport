@@ -293,7 +293,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeGroup,
                                                 supportTipMap,
                                                 config,
                                                 baseConfig,
-                                                projectPoints
+                                                projectPoints,
+                                                invert_matrix
                                                 );
 
 }
@@ -596,7 +597,7 @@ bool TreeSupportSceneHelper::setSupportScene(std::string& treeDataJsonIn)
         m_modelPrjPts->push_back(QVector3D(pt[0], pt[1], pt[2]));
     }
 
-
+    m_invertMat = treeDataIn.invert_matrix;
     ////////test
 #ifdef NEED_LOG
     std::vector<QVector3D> treeLinePoint;
@@ -794,6 +795,7 @@ bool  TreeSupportSceneHelper::getTreeGroupsOld(AnycubicSupport::TreeGroup& treeD
         treeDataOut.projectPoints.push_back({pt.x(), pt.y(), pt.z()});
     }
     treeDataOut.baseConfig = m_baseConfig;
+    treeDataOut.invert_matrix = m_invertMat;
     // end
     return true;
 }

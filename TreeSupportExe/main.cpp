@@ -10,6 +10,8 @@
 #include <QMatrix4x4>
 #include <QTime>
 #include <QCoreApplication>
+#include <QRunnable>
+#include <QThreadPool>
 
 using namespace AnycubicSupport;
 
@@ -49,7 +51,7 @@ bool sleep(unsigned int msec)
 int main(int argc, char* argv[])
 {
 
-    std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian_tangzhe.stl";
+    std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\originalMesh.obj";
 
 
     std::vector<std::vector<QVector3D>> templatePathVec;
@@ -67,6 +69,101 @@ int main(int argc, char* argv[])
     }
 
 
+    QRunnable* pWork1 = QRunnable::create([&](){
+        std::cout<<"1111122222222222222333333333333333334444444444444"<<std::endl;
+       // std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
+        std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
+        TreeSupportConfigG config;
+        lib->initConfig(config);
+        std::vector<float> vertVec;
+        std::vector<int> faceVec;
+        MeshCommonArg::GeomTriangleToGeomTrianglesPtr(originModelTemplate,vertVec,faceVec);
+        GeomTrianglesPtr geoTriPtr = {MAIN_MESH,std::array<float,16>{1,0,0,0, 0,1,0,0, 0,0,1,0,  0,0,0,1}, &vertVec[0], (int)vertVec.size()/3, &faceVec[0],  (int)faceVec.size()/3};
+        SupportModelType modelVec;
+        modelVec.push_back(geoTriPtr);
+        lib->setModel(modelVec);
+
+        // lib.initTreeSupport(partTemplate);
+        AnycubicSupport::EntityList supportTriOut;
+        lib->executeAutoSupport(supportTriOut);
+        lib->clearTreeSupport();
+
+    });
+    QRunnable* pWork2 = QRunnable::create([&](){
+        std::cout<<"1111122222222222222333333333333333334444444444444"<<std::endl;
+        // std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
+        std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
+        TreeSupportConfigG config;
+        lib->initConfig(config);
+        std::vector<float> vertVec;
+        std::vector<int> faceVec;
+        MeshCommonArg::GeomTriangleToGeomTrianglesPtr(originModelTemplate,vertVec,faceVec);
+        GeomTrianglesPtr geoTriPtr = {MAIN_MESH,std::array<float,16>{1,0,0,0, 0,1,0,0, 0,0,1,0,  0,0,0,1}, &vertVec[0], (int)vertVec.size()/3, &faceVec[0],  (int)faceVec.size()/3};
+        SupportModelType modelVec;
+        modelVec.push_back(geoTriPtr);
+
+        lib->setModel(modelVec);
+
+        // lib.initTreeSupport(partTemplate);
+        AnycubicSupport::EntityList supportTriOut;
+        lib->executeAutoSupport(supportTriOut);
+        lib->clearTreeSupport();
+
+    });
+    QRunnable* pWork3 = QRunnable::create([&](){
+        std::cout<<"1111122222222222222333333333333333334444444444444"<<std::endl;
+        // std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
+         std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
+        TreeSupportConfigG config;
+        lib->initConfig(config);
+        std::vector<float> vertVec;
+        std::vector<int> faceVec;
+        MeshCommonArg::GeomTriangleToGeomTrianglesPtr(originModelTemplate,vertVec,faceVec);
+        GeomTrianglesPtr geoTriPtr = {MAIN_MESH,std::array<float,16>{1,0,0,0, 0,1,0,0, 0,0,1,0,  0,0,0,1}, &vertVec[0], (int)vertVec.size()/3, &faceVec[0],  (int)faceVec.size()/3};
+        SupportModelType modelVec;
+        modelVec.push_back(geoTriPtr);
+        lib->setModel(modelVec);
+
+        // lib.initTreeSupport(partTemplate);
+        AnycubicSupport::EntityList supportTriOut;
+        lib->executeAutoSupport(supportTriOut);
+       lib->clearTreeSupport();
+
+    });
+    QRunnable* pWork4 = QRunnable::create([&](){
+        std::cout<<"1111122222222222222333333333333333334444444444444"<<std::endl;
+        std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
+        TreeSupportConfigG config;
+        lib->initConfig(config);
+        std::vector<float> vertVec;
+        std::vector<int> faceVec;
+        MeshCommonArg::GeomTriangleToGeomTrianglesPtr(originModelTemplate,vertVec,faceVec);
+        GeomTrianglesPtr geoTriPtr = {MAIN_MESH,std::array<float,16>{1,0,0,0, 0,1,0,0, 0,0,1,0,  0,0,0,1}, &vertVec[0], (int)vertVec.size()/3, &faceVec[0],  (int)faceVec.size()/3};
+        SupportModelType modelVec;
+        modelVec.push_back(geoTriPtr);
+        lib->setModel(modelVec);
+
+        // lib.initTreeSupport(partTemplate);
+        AnycubicSupport::EntityList supportTriOut;
+        lib->executeAutoSupport(supportTriOut);
+        lib->clearTreeSupport();
+
+    });
+    QThreadPool::globalInstance()->start(pWork1);
+
+    QThreadPool::globalInstance()->start(pWork2);
+    QThreadPool::globalInstance()->start(pWork3);
+    QThreadPool::globalInstance()->start(pWork4);
+/*
+    QThreadPool::globalInstance()->start(pWork1);
+    QThreadPool::globalInstance()->start(pWork1);
+    QThreadPool::globalInstance()->start(pWork1);
+    QThreadPool::globalInstance()->start(pWork1);
+    QThreadPool::globalInstance()->start(pWork1);
+    QThreadPool::globalInstance()->start(pWork1);
+*/
+
+
 
     std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
 
@@ -74,7 +171,7 @@ int main(int argc, char* argv[])
 
 
 
-    TreeSupportConfig config;
+    TreeSupportConfigG config;
     lib->initConfig(config);
 
     std::vector<float> vertVec;
@@ -86,14 +183,10 @@ int main(int argc, char* argv[])
     lib->setModel(modelVec);
 
     // lib.initTreeSupport(partTemplate);
-    AnycubicSupport::TreeEntityList supportTriOut;
+    AnycubicSupport::EntityList supportTriOut;
     lib->executeAutoSupport(supportTriOut);
 
-    AnycubicSupport::TreeGroup treeDataOut;
-    AnycubicSupport::SupportConfigGroup configGroup;
-    lib->getTreeGroups(treeDataOut,configGroup);
 
-    lib->setTreeGroups(treeDataOut,configGroup);
 
     config = config;
 

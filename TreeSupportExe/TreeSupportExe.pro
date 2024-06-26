@@ -1,10 +1,15 @@
-QT += gui core
+#QT += gui core
 
 TARGET = TreeSupportExe
 #TEMPLATE = lib
 DEFINES += _USE_MATH_DEFINES
 CONFIG -= app_bundle
 CONFIG += c++17
+
+QT += quick core gui widgets network concurrent xml
+QT += webengine
+CONFIG += force_debug_info
+CONFIG += separate_debug_info
 
 
 

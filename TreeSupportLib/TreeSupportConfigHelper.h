@@ -38,6 +38,7 @@ public:
     static int ms_id;
     static int ms_recordId; //撤销重做使用的id
     static std::mutex configMutex;
+    static std::mutex configContainMutex;
 
 
 

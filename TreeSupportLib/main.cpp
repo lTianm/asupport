@@ -226,7 +226,7 @@ int main(int argc, char* argv[])
       }
 
 
-
+/*
       std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
       TreeSupportConfigG config;
       lib->initConfig(config);
@@ -244,14 +244,7 @@ int main(int argc, char* argv[])
         AnycubicSupport::EntityList supportTriOut;
         lib->executeAutoSupport(supportTriOut);
 
-        /*
-        //config.configOld.supportParaBar.anchorDistance /= 2;
-        config.configOld.supportParaBar.lowestAnchorDistance *= 0.8 ;
-        config.configOld.supportParaBar.structure.bar.polygonEdgeNumber *= 2;
-        lib->initConfig(config);
-        AnycubicSupport::EntityList supportTriOut2;
-        lib->executeAutoAddSupport(supportTriOut2);
-        */
+
 
         AnycubicSupport::TreeGroup treeDataOut;
         AnycubicSupport::SupportConfigGroup configGroup;
@@ -264,6 +257,7 @@ int main(int argc, char* argv[])
         lib2->cloneSupportMeshAndTreeData(lib,treeDataJsonOut3,supportTriOut3);
         lib2->setCloneModel();
        config = config;
+*/
 
 /*
       for(int modelIndex=0;modelIndex<modelSourcePathVec.size();modelIndex++)

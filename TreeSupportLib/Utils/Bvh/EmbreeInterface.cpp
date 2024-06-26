@@ -8,8 +8,7 @@
 #include "omp.h"
 #include "Utils/CustomUtils.h"
 
-std::map<int,OpenMesh::FaceHandle> EmbreeInterface::_initTriIndexToFaceHandlerMap;
- bool EmbreeInterface::_isHitFront = true;
+bool EmbreeInterface::_isHitFront = true;
 void EmbreeInterface::build(const QList<GeomTriangle> &triList)
 {
     /*
@@ -127,7 +126,7 @@ void EmbreeInterface::build(const MyMesh &mesh)
     vertices[6] = 1.f ; vertices[7] = 0.f ; vertices[8] = 0.f ;
     indices[0] = 0; indices[1] = 1; indices[2] = 2;
 */
-    //end_timer("EmbreeInterface::build set geodata  time=======");
+   end_timer("EmbreeInterface::build set geodata  time=======");
 
     rtcCommitGeometry(geom);
     rtcAttachGeometry(scene, geom);

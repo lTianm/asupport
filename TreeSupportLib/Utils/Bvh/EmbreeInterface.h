@@ -22,7 +22,7 @@ public:
 
 
 public:
-    EmbreeInterface(std::map<int,OpenMesh::FaceHandle>& triIndexToFaceHandlerMap = _initTriIndexToFaceHandlerMap) : _triIndexToFaceHandlerMap(triIndexToFaceHandlerMap)
+    EmbreeInterface()
     {
         // device = rtcNewDevice(NULL);
          //scene = rtcNewScene(device);
@@ -55,7 +55,7 @@ public:
          _triangles.clear();
          _verticeVec.clear();
          _triIndexToFaceHandlerMap.clear();
-         _initTriIndexToFaceHandlerMap.clear();
+         //_initTriIndexToFaceHandlerMap.clear();
 
     }
 
@@ -73,8 +73,8 @@ private:
     RTCScene scene ;
     std::vector<Triangle> _triangles;
     std::vector<OpenMesh::Vec3d> _verticeVec;
-    std::map<int,OpenMesh::FaceHandle>& _triIndexToFaceHandlerMap;
-    static std::map<int,OpenMesh::FaceHandle> _initTriIndexToFaceHandlerMap;
+    std::map<int,OpenMesh::FaceHandle> _triIndexToFaceHandlerMap;
+    //static std::map<int,OpenMesh::FaceHandle> _initTriIndexToFaceHandlerMap;
     static bool _isHitFront;
     //static Vector3 from_mesh_pt(const QVector3D &pt) { return Vector3(pt[0], pt[1], pt[2]); }
 

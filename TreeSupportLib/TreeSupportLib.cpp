@@ -404,6 +404,7 @@ void TreeSupportLib::clearTreeSupportOnly()
     isNeedStop = false;
     m_modelProjectPts.clear();
     m_baseConfigId = -1;
+     m_invertMatrix =  {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
 
 }
 void TreeSupportLib::clearMode()
@@ -434,58 +435,6 @@ void TreeSupportLib::clearTreeSupport()
 {
     clearTreeSupportOnly();
     clearMode();
-    /*
-    for(auto& ele:m_idToNodeMap)
-    {
-        if(ele.second != NULL)
-        delete ele.second;
-    }
-    for(auto& ele:m_idToTreeMap)
-    {
-       if(ele.second != NULL)
-        delete ele.second;
-    }
-    for(auto& ele:m_idToCrossBarMap)
-    {
-       if(ele.second != NULL)
-        delete ele.second;
-    }
-
-    m_idToNodeMap.clear();
-    m_idToTreeMap.clear();
-    m_idToCrossBarMap.clear();
-    m_meshMatrixMap.clear(); //需要看具体需求，先清空
-    m_upFaceSMap.clear();
-    m_triIndexToFaceIDMapS.clear();
-    m_faceIDToTriIndexMapS.clear();
-    m_meshMap.clear();
-    tipSearchHelpler.clearTreeSupportTipSearch();
-    m_supportFaceVV.clear();
-    m_supportEdgeVV.clear();
-    m_supportVertV.clear();
-    m_supportLowestFaceVV.clear();
-    m_supportLowestFaceDesV.clear();
-    m_supportTipDescV.clear();
-    m_idToSupportTipMap.clear();
-    m_supportTipDesc2V.clear();
-    m_spaceRelation.clear();
-    m_treeConnectVec.clear();
-    m_reinforceTreeV.clear();
-
-    //collisionCheckHelpler.clearCollisionCheck(); //内部的bvh 构建的数据考虑不要清空，留着下次使用？？？？？
-    redoUndoHelper.clear();
-    isNeedStop = false;
-
-
-
-    m_lowestVertToRangeFaceMap.clear();
-    m_lowestLinesToRangeFaceMap.clear();
-    */
-
-    m_modelProjectPts.clear();
-    m_baseConfigId = -1;
-    m_invertMatrix =  {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
-
 }
 bool TreeSupportLib::clearSupportScene()
 {
@@ -2267,6 +2216,14 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
     GeomTriangles& baseTriGeo= entityList.baseTriGeo;
+
+    if(m_supportFaceVV.size()==0 &&m_supportEdgeVV.size()==0 && m_supportVertV.size()==0) //导入模型，直接手动支撑，再退出手动支撑直接自动支撑的追加生成模式下的逻辑
+    {
+        tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
+        drawHelper.initTreeSupportDrawHelper(&tipSearchHelpler);
+        tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV);
+
+    }
 
 
     std::vector<SupportTip> supportTipV; //把支撑点抽取到类中做成员变量，其他使用地方用id索引，这样设计会更合理，目前是 m_supportTipDescV 做成员变量

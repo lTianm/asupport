@@ -694,7 +694,7 @@ public:
     virtual bool redoAll(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
     virtual void  setStop(bool isNeedStopTemp)=0;
     virtual void setInvertMatrix(std::array<float, 16> &mat)=0;
-
+    virtual std::array<float, 16> getInvertMatrix()=0;
 
 
     //testInerface

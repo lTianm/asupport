@@ -2412,6 +2412,21 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList_add.obj");
 
 
+    m_treeConnectVec.clear();
+    m_reinforceTreeV.clear(); //手动支撑中删除支撑需要动态更新支撑点的删除，这样在追加支撑时删除的支撑点才不会影响到新支撑的插入位置。
+    for(auto& ele:m_idToTreeMap) //更新 m_treeConnectVec  m_reinforceTreeV ，防止随后的底座更新崩溃。
+    {
+        TreeMy* tree = ele.second;
+        if(tree ==NULL) continue;
+        if( (!tree->isMergeFrom && tree->isMergeTo) || (!tree->isMergeFrom && !tree->isMergeTo))//归并的支撑或者未做归并的独立支撑
+        {
+            m_treeConnectVec.push_back(tree);
+        }
+        if(tree->isReinForceSingleTree)
+        {
+            m_reinforceTreeV.push_back(tree);
+        }
+    }
     std::copy(treeNeedConnectVec.begin(),treeNeedConnectVec.end(), std::back_inserter(m_treeConnectVec) );
     if(curConfig.configOld.supportParaBase.enabled){
         ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &collisionCheckHelpler);

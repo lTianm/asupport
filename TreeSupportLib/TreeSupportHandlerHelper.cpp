@@ -917,7 +917,8 @@ bool TreeSupportHandlerHelper::deleteCrossBarByHandle(std::vector<int> crossBarI
         preAfterDataRecord.preData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData((*m_idToCrossBarMapPtr)[crossBarId]),DATA_DELETE);
         preAfterDataRecord.afterData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData((*m_idToCrossBarMapPtr)[crossBarId]),DATA_DELETE);
         delete (*m_idToCrossBarMapPtr)[crossBarId];
-        (*m_idToCrossBarMapPtr)[crossBarId] = NULL;
+        //(*m_idToCrossBarMapPtr)[crossBarId] = NULL;
+        (*m_idToCrossBarMapPtr).erase(crossBarId);
     }
     if(preAfterDataRecord.afterData.crossBarRecordVec.size()>0)
     {
@@ -1336,20 +1337,26 @@ int TreeSupportHandlerHelper::deleteOneTree(TreeMy* tree,PreAfterDataRecord& pre
     }
     for(auto& nodePtr:tree->jointPointVec)
     {
-        (*m_idToNodeMapPtr)[nodePtr->nodeId] = NULL;
+        //(*m_idToNodeMapPtr)[nodePtr->nodeId] = NULL;
+        (*m_idToNodeMapPtr).erase(nodePtr->nodeId);
         delete nodePtr;
     }
     for(auto& nodePtr:tree->bottomPointVec)
     {
-        (*m_idToNodeMapPtr)[nodePtr->nodeId] = NULL;
+        //(*m_idToNodeMapPtr)[nodePtr->nodeId] = NULL;
+        (*m_idToNodeMapPtr).erase(nodePtr->nodeId);
+
         delete nodePtr;
     }
     for(auto& nodePtr:nodeVec)
     {
-        (*m_idToNodeMapPtr)[nodePtr->nodeId] = NULL;
+        //(*m_idToNodeMapPtr)[nodePtr->nodeId] = NULL;
+        (*m_idToNodeMapPtr).erase(nodePtr->nodeId);
+
         delete nodePtr;
     }
-    (*m_idToTreeMapPtr)[tree->treeId] = NULL;
+    //(*m_idToTreeMapPtr)[tree->treeId] = NULL;
+    (*m_idToTreeMapPtr).erase(tree->treeId);
     delete tree;
     return needDelHalfTreeId;
 }

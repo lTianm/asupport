@@ -358,26 +358,33 @@ bool TreeSupportRedoUndoHelper::deleteTreeRecord(TreeRecord* treeRecord)
     }
     for(auto& nodePtr:treeRecord->jointPointVec)
     {
-        m_idToRecordNodeMap[nodePtr->nodeIdRecord] = NULL;
+        //m_idToRecordNodeMap[nodePtr->nodeIdRecord] = NULL;
+        m_idToRecordNodeMap.erase(nodePtr->nodeIdRecord);
+
         delete nodePtr;
     }
     for(auto& nodePtr:treeRecord->bottomPointVec)
     {
-        m_idToRecordNodeMap[nodePtr->nodeIdRecord] = NULL;
+        //m_idToRecordNodeMap[nodePtr->nodeIdRecord] = NULL;
+        m_idToRecordNodeMap.erase(nodePtr->nodeIdRecord);
+
         delete nodePtr;
     }
     for(auto& nodePtr:nodeVec)
     {
-        m_idToRecordNodeMap[nodePtr->nodeIdRecord] = NULL;
+        //m_idToRecordNodeMap[nodePtr->nodeIdRecord] = NULL;
+        m_idToRecordNodeMap.erase(nodePtr->nodeIdRecord);
         delete nodePtr;
     }
-    m_idToRecordTreeMap[treeRecord->treeIdRecord] = NULL;
+    //m_idToRecordTreeMap[treeRecord->treeIdRecord] = NULL;
+    m_idToRecordTreeMap.erase(treeRecord->treeIdRecord);
     delete treeRecord;
     return true;
 }
 bool TreeSupportRedoUndoHelper::deleteCrossBarRecord(CrossBarRecord* treeRecord)
 {
-    m_idToRecordCrossBarMap[treeRecord->idRecord] = NULL;
+    //m_idToRecordCrossBarMap[treeRecord->idRecord] = NULL;
+    m_idToRecordCrossBarMap.erase(treeRecord->idRecord);
     delete treeRecord;
     return true;
 }
@@ -540,25 +547,32 @@ void TreeSupportRedoUndoHelper::deleteOneTree(TreeMy* tree)
     }
     for(auto& nodePtr:tree->jointPointVec)
     {
-        (*m_idToNodeMapPtr)[nodePtr->nodeId] = NULL;
+        //(*m_idToNodeMapPtr)[nodePtr->nodeId] = NULL;
+        (*m_idToNodeMapPtr).erase(nodePtr->nodeId);
+
         delete nodePtr;
     }
     for(auto& nodePtr:tree->bottomPointVec)
     {
-        (*m_idToNodeMapPtr)[nodePtr->nodeId] = NULL;
+        //(*m_idToNodeMapPtr)[nodePtr->nodeId] = NULL;
+        (*m_idToNodeMapPtr).erase(nodePtr->nodeId);
+
         delete nodePtr;
     }
     for(auto& nodePtr:nodeVec)
     {
-        (*m_idToNodeMapPtr)[nodePtr->nodeId] = NULL;
+        //(*m_idToNodeMapPtr)[nodePtr->nodeId] = NULL; //这种写法很不好，因为很多地方会忽略NULL值，直接删除最干净。
+        (*m_idToNodeMapPtr).erase(nodePtr->nodeId);
         delete nodePtr;
     }
-    (*m_idToTreeMapPtr)[tree->treeId] = NULL;
+    //(*m_idToTreeMapPtr)[tree->treeId] = NULL;
+    (*m_idToTreeMapPtr).erase(tree->treeId);
     delete tree;
 }
 void TreeSupportRedoUndoHelper::deleteCrossBar(CrossBarMy* crossBarMy)
 {
-    (*m_idToCrossBarMapPtr)[crossBarMy->id] = NULL;
+    //(*m_idToCrossBarMapPtr)[crossBarMy->id] = NULL;
+    (*m_idToCrossBarMapPtr).erase(crossBarMy->id);
     delete crossBarMy;
 }
 void TreeSupportRedoUndoHelper::clear()

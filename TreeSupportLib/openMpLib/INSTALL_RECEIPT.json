@@ -1,0 +1,41 @@
+{
+  "homebrew_version": "4.0.3-9-g7e48ed5",
+  "used_options": [
+
+  ],
+  "unused_options": [
+
+  ],
+  "built_as_bottle": true,
+  "poured_from_bottle": true,
+  "loaded_from_api": true,
+  "installed_as_dependency": false,
+  "installed_on_request": true,
+  "changed_files": null,
+  "time": 1719890734,
+  "source_modified_time": 0,
+  "compiler": "clang",
+  "aliases": [
+
+  ],
+  "runtime_dependencies": [
+
+  ],
+  "source": {
+    "path": "/opt/homebrew/Library/Taps/homebrew/homebrew-core/Formula/libomp.rb",
+    "tap": "homebrew/core",
+    "tap_git_head": "9ec688970ba2554fb418182904e457d5ae8adbb0",
+    "spec": "stable",
+    "versions": {
+      "stable": "18.1.8",
+      "head": null,
+      "version_scheme": 0
+    }
+  },
+  "arch": "arm64",
+  "built_on": {
+    "os": "Macintosh",
+    "os_version": "macOS 13",
+    "cpu_family": "arm_firestorm_icestorm"
+  }
+}

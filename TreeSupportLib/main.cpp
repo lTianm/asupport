@@ -2,10 +2,11 @@
 #include "Mesh/meshDef.h"
 
 
-
+#ifdef _WIN32
 #include <windows.h> //这个头文件的引入位置有讲究，放错的顺序会头文件内部出现冲突
 #include <processthreadsapi.h>
 #include <DbgHelp.h>
+#endif
 
 
 #include "Utils/CustomUtils.h"
@@ -28,6 +29,7 @@
 #define _USE_MATH_DEFINES
 #endif
 
+#include <iostream>
 void progressCall(int progress,int errcode, QString str)
 {
     progress = progress;
@@ -42,7 +44,7 @@ void progressCall(int progress,int errcode, QString str)
         }
     }
 }
-
+#ifdef _WIN32
 long __stdcall callBACk(_EXCEPTION_POINTERS* excp)
 {
 
@@ -76,6 +78,7 @@ long __stdcall callBACk(_EXCEPTION_POINTERS* excp)
 
     return EXCEPTION_EXECUTE_HANDLER;
 }
+#endif
 
 int main(int argc, char* argv[])
 {
@@ -84,7 +87,7 @@ int main(int argc, char* argv[])
 
 
 
-     SetUnhandledExceptionFilter(callBACk);
+    // SetUnhandledExceptionFilter(callBACk);
 
    // TreeSupportLib* a = new TreeSupportLib;
    //a = nullptr;
@@ -95,7 +98,7 @@ int main(int argc, char* argv[])
 
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian_tangzhe.stl";
      //关注 （2.1）
-     std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
+     std::string templateSourcePath = "/Users/anycubic/Desktop/ZYL/modelFile/zhengFangTi.stl";
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\The_Little_Prince_and_the_Fox_chouke_modify2.obj";
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\little.stl";
 
@@ -226,7 +229,7 @@ int main(int argc, char* argv[])
       }
 
 
-/*
+
       std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
       TreeSupportConfigG config;
       lib->initConfig(config);
@@ -243,7 +246,8 @@ int main(int argc, char* argv[])
      // lib.initTreeSupport(partTemplate);
         AnycubicSupport::EntityList supportTriOut;
         lib->executeAutoSupport(supportTriOut);
-
+        int entitySize = supportTriOut.treeEntityList.size();
+        std::cout<<"entitySize=="<<entitySize<<std::endl;
 
 
         AnycubicSupport::TreeGroup treeDataOut;
@@ -257,7 +261,7 @@ int main(int argc, char* argv[])
         lib2->cloneSupportMeshAndTreeData(lib,treeDataJsonOut3,supportTriOut3);
         lib2->setCloneModel();
        config = config;
-*/
+
 
 /*
       for(int modelIndex=0;modelIndex<modelSourcePathVec.size();modelIndex++)

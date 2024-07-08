@@ -182,17 +182,28 @@ INCLUDEPATH += Utils/Bvh
 INCLUDEPATH +=  nlohmann
 
 #关闭并发可以使得每次采集获取的支撑点都相同，方便调试
-QMAKE_CXXFLAGS+=/openmp
+
 
 macx {
 
+INCLUDEPATH +=EmbreeLib/includeEmbree3
+
+QMAKE_CXXFLAGS +=  -Xpreprocessor # must item
+QMAKE_CXXFLAGS +=  -fopenmp
+
+QMAKE_CXXFLAGS +=  -lstdc++
+INCLUDEPATH +=/Users/anycubic/Desktop/ZYL/openMpFile/OpenMp_x86_64Ver/libomp/13.0.0/include
 INCLUDEPATH +=lib/lib_macs/include
     CONFIG(release,release|debug){
     LIBS += -L$$PWD/lib/lib_macs/lib/ -lOpenMeshCore -lOpenMeshTools
+    LIBS += -L/Users/anycubic/Desktop/ZYL/openMpFile/OpenMp_x86_64Ver/libomp/13.0.0/lib -lomp
+    LIBS += -L/Users/anycubic/Desktop/ZYL/Thirdparty/ -lembree3 -ltbb
         message(mac release)
         #target.path = /home/allen/qtprojects/MR/Moonray-development/AutoPlace/lib
     }else{
-    LIBS += -L$$PWD/lib/lib_macs/lib/ -lOpenMeshCored -lOpenMeshToolsd
+    LIBS += -L$$PWD/lib/lib_macs/lib/ -lOpenMeshCore -lOpenMeshTools
+    LIBS += -L/Users/anycubic/Desktop/ZYL/openMpFile/OpenMp_x86_64Ver/libomp/13.0.0/lib -lomp
+    LIBS += -L/Users/anycubic/Desktop/ZYL/Thirdparty/ -lembree3 -ltbb
         message(mac debug)
         #target.path = /home/allen/qtprojects/MR/Moonray-development/AutoPlace/lib
     }
@@ -203,6 +214,7 @@ win32{
 
 INCLUDEPATH +=lib/lib_windows/include
 INCLUDEPATH +=EmbreeLib/includeEmbree3
+QMAKE_CXXFLAGS+=/openmp
 
     CONFIG += debug_and_release
     CONFIG(debug, debug|release){  #//处理debug

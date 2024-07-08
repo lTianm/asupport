@@ -283,6 +283,7 @@ bool MeshCommonArg::meshToTri(MyMesh& mesh,QList<GeomTriangle> &originModelOut)
     conOriginModelV[1].clear();
     conOriginModelV[2].clear();
     conOriginModelV[3].clear();
+    int nFaces = mesh.n_faces();
     //for (const auto &face : mesh.faces()) //partMesh 转成 partVec
     #pragma omp parallel for num_threads(4) schedule(dynamic,10000)
     for(int index=0;index<mesh.n_faces();index++)

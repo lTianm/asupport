@@ -1,6 +1,6 @@
 QT += gui core
 
-TEMPLATE = lib
+#TEMPLATE = lib
 DEFINES += _USE_MATH_DEFINES
 DEFINES += TreeSupport_LIBRARY
 #DEFINES += _OPENMPMY
@@ -196,14 +196,14 @@ INCLUDEPATH +=/Users/anycubic/Desktop/ZYL/openMpFile/OpenMp_x86_64Ver/libomp/13.
 INCLUDEPATH +=lib/lib_macs/include
     CONFIG(release,release|debug){
     LIBS += -L$$PWD/lib/lib_macs/lib/ -lOpenMeshCore -lOpenMeshTools
-    LIBS += -L/Users/anycubic/Desktop/ZYL/openMpFile/OpenMp_x86_64Ver/libomp/13.0.0/lib -lomp
-    LIBS += -L/Users/anycubic/Desktop/ZYL/Thirdparty/ -lembree3 -ltbb
+    LIBS += -L$$PWD/ThirdpartyMac/ -lomp
+    LIBS += -L$$PWD/ThirdpartyMac/ -lembree3 -ltbb
         message(mac release)
         #target.path = /home/allen/qtprojects/MR/Moonray-development/AutoPlace/lib
     }else{
     LIBS += -L$$PWD/lib/lib_macs/lib/ -lOpenMeshCore -lOpenMeshTools
-    LIBS += -L/Users/anycubic/Desktop/ZYL/openMpFile/OpenMp_x86_64Ver/libomp/13.0.0/lib -lomp
-    LIBS += -L/Users/anycubic/Desktop/ZYL/Thirdparty/ -lembree3 -ltbb
+    LIBS += -L$$PWD/ThirdpartyMac/ -lomp
+    LIBS += -L$$PWD/ThirdpartyMac/ -lembree3 -ltbb
         message(mac debug)
         #target.path = /home/allen/qtprojects/MR/Moonray-development/AutoPlace/lib
     }

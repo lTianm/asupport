@@ -382,10 +382,9 @@ void TreeSupportSceneHelper::generateJson4(AnycubicSupport::TreeGroup& treeDataO
 
 }
 
-bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut)
+bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,AnycubicSupport::TreeGroup& treeDataOut)
 {
 
-    AnycubicSupport::TreeGroup treeDataOut;
     AnycubicSupport::SupportConfigGroup config;
     getTreeGroupsOld(treeDataOut,config);
     treeDataOut.config = config;
@@ -453,6 +452,12 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
     treeDataJsonOut = generateJson(treeDataOut);
 
     return true;
+}
+
+bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut)
+{
+    AnycubicSupport::TreeGroup treeDataOut;
+    return getSupportScene(treeDataJsonOut,supportTriOut, treeDataOut);
 }
 
 bool TreeSupportSceneHelper::setSupportScene(std::string& treeDataJsonIn)

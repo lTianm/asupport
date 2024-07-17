@@ -226,7 +226,7 @@ int main(int argc, char* argv[])
       }
 
 
-/*
+
       std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
       TreeSupportConfigG config;
       lib->initConfig(config);
@@ -248,6 +248,10 @@ int main(int argc, char* argv[])
 
         AnycubicSupport::TreeGroup treeDataOut;
         AnycubicSupport::SupportConfigGroup configGroup;
+        std::string treeDataJsonOut;
+        EntityList supportTriOut2;
+        AnycubicSupport::TreeGroup treeDataOut2;
+        lib->getSupportScene(treeDataJsonOut,supportTriOut2,treeDataOut2);
      //  lib->getTreeGroups(treeDataOut,configGroup);
 
 
@@ -257,7 +261,7 @@ int main(int argc, char* argv[])
         lib2->cloneSupportMeshAndTreeData(lib,treeDataJsonOut3,supportTriOut3);
         lib2->setCloneModel();
        config = config;
-*/
+
 
 /*
       for(int modelIndex=0;modelIndex<modelSourcePathVec.size();modelIndex++)

@@ -44,6 +44,8 @@ public:
      }
 
     bool  getSupportScene(std::string& treeDataOut,EntityList& supportTriOut) ;
+     bool getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,AnycubicSupport::TreeGroup& treeDataOut);
+
     bool  setSupportScene(std::string& treeDataIn);
 
     void  setBaseConfigId(int id){m_baseConfig = id;};

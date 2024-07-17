@@ -3652,7 +3652,13 @@ bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
     m_invertMatrix = supportSceneHelper.getInvertMat();
     return true;
 }
-bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut)
+bool TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut)
+{
+    AnycubicSupport::TreeGroup treeDataOut;
+    return getSupportScene(treeDataJsonOut,supportTriOut,treeDataOut);
+}
+
+bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,AnycubicSupport::TreeGroup& treeDataOut)
 {
     qDebug()<<" getSupportScene this=="<<this;
 
@@ -3663,7 +3669,7 @@ bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& s
                                                   &drawHelper,&m_faceIDToTriIndexMapS, &m_modelProjectPts);
     supportSceneHelper.setBaseConfigId(m_baseConfigId);
     supportSceneHelper.setInvertMat(m_invertMatrix);
-    bool res =  supportSceneHelper.getSupportScene(treeDataJsonOut,supportTriOut);
+    bool res =  supportSceneHelper.getSupportScene(treeDataJsonOut,supportTriOut,treeDataOut);
 #ifdef NEED_LOG
     QString path1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\getSupportScene_treeEntityList_"+ QString::number(loopcnt)+".obj";
     QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\getSupportScene_crossBarEntityList_"+ QString::number(loopcnt)+".obj";

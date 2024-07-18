@@ -11,7 +11,16 @@ class GridVoxel
     GridVoxel(MyMesh& mesh,   OpenMesh::Vec3d boundMinPTemp,OpenMesh::Vec3d boundMaxPTemp);
     bool buildVoxels();
     bool buildVoxels2();
-
+    int pos2VoxelIndex(QVector3D pos);
+    int xLeftVoxel(int index);
+    int GridVoxel::xRightVoxel(int index);
+    int GridVoxel::yBehindVoxel(int index);
+    int GridVoxel::yFrontVoxel(int index);
+    int GridVoxel::zDownVoxel(int index);
+    int GridVoxel::zUpVoxel(int index);
+    bool GridVoxel::isXYBoundaryVoxel(int index);
+    bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut);
+    bool GridVoxel::isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& downVoxelVec);
 
 
     OpenMesh::Vec3d boundMinP;
@@ -21,6 +30,8 @@ class GridVoxel
     int zSize;
     float gridH;
     MyMesh& mesh;
+    std::vector<unsigned char> m_voxels;
+
 };
 
 

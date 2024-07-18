@@ -3,6 +3,7 @@
 #include "Mesh/meshCommonArg.h"
 
 #include "Utils/CustomUtils.h"
+#include <QVector3D>
 
 
 inline bool pointInTriangle(std::vector<OpenMesh::Vec3d>& polyPts, float y, float z) {
@@ -71,11 +72,11 @@ inline bool pointInTriangleMyXy(std::vector<OpenMesh::Vec3d>& polyPts, float x, 
     return Math3DHelper::IsPointInTriangle(p,a,b,c);
 }
 
-
+//boundMinPTemp ,boundMaxPTemp 模型实际的边框，映射成 带有体素效果的边框 boundMinP  boundMaxP
 GridVoxel::GridVoxel(MyMesh& meshTemp,   OpenMesh::Vec3d boundMinPTemp,OpenMesh::Vec3d boundMaxPTemp):mesh(meshTemp)
 {
     gridH = 1.f;
-    boundMinP[0] = boundMinPTemp[0] - gridH;
+    boundMinP[0] = boundMinPTemp[0] - gridH; //如此体素网格不会死死地贴近模型表面，模型表面外围至少会有一个空的格子
     boundMinP[1] = boundMinPTemp[1] - gridH;
     boundMinP[2] = boundMinPTemp[2] - gridH; //方便射线求交时的进入穿出不至于在边缘面片产生错误
     float xLen = boundMaxPTemp[0] - boundMinP[0] + gridH;
@@ -93,12 +94,13 @@ GridVoxel::GridVoxel(MyMesh& meshTemp,   OpenMesh::Vec3d boundMinPTemp,OpenMesh:
 
 bool GridVoxel::buildVoxels2()
 {
-    std::vector<unsigned char> voxels;
+    //std::vector<unsigned char> voxels;
     long long voxelCount = xSize * ySize * zSize;
-    voxels.reserve(voxelCount);
-    voxels.resize(voxelCount);
+    m_voxels.clear();
+    m_voxels.reserve(voxelCount);
+    m_voxels.resize(voxelCount);
 
-    if(voxels.size() < voxelCount)
+    if(m_voxels.size() < voxelCount)
         return false;        //内存分配不足
 
     //if(fCount <= 0) return false;
@@ -147,7 +149,7 @@ bool GridVoxel::buildVoxels2()
                     const char downValue = (char)1;
                     int index = zi* xSize*ySize + yi * xSize + xi;
                     char tempValue = (fn[0] > 0 ? upValue : downValue);//穿入模型是1 ，穿出模型是 -1
-                    voxels[index] = (char)(voxels[index]) + tempValue;
+                    m_voxels[index] = (char)(m_voxels[index]) + tempValue;
                 }//if pointInTriangle
             }//for yi
         }//for zi
@@ -161,7 +163,7 @@ bool GridVoxel::buildVoxels2()
             int openCount  = 0;
             for(auto xi = 0; xi < xSize; xi++){
                 int index = zi* xSize*ySize + yi * xSize + xi;
-                unsigned char &voxel = voxels[index];
+                unsigned char &voxel = m_voxels[index];
                 char svoxel = (char)voxel;
                 openCount += svoxel;
                 if (openCount > 0) //穿入模型
@@ -175,9 +177,9 @@ bool GridVoxel::buildVoxels2()
 
     //test
     std::vector<QVector3D> pointVec;
-    for(int i=0;i<voxels.size();i++)
+    for(int i=0;i<m_voxels.size();i++)
     {
-        if(voxels[i] == (unsigned char)1)
+        if(m_voxels[i] == (unsigned char)1)
         {
             int zi = i/(xSize*ySize) ;
             int yi = (i-xSize*ySize*zi)/xSize ;
@@ -193,15 +195,15 @@ bool GridVoxel::buildVoxels2()
 //test1 模型在 xz 一侧面片投影存在问题
 bool GridVoxel::buildVoxels()
 {
-    std::vector<unsigned char> voxelsYz; //yz
+    //std::vector<unsigned char> voxelsYz; //yz    m_voxels 替代
     long long voxelCount = xSize * ySize * zSize;
-    voxelsYz.reserve(voxelCount);
-    voxelsYz.resize(voxelCount,0);
-    std::vector<unsigned char> voxelsXz = voxelsYz;
-    std::vector<unsigned char> voxelsXy = voxelsYz; //这三个容器中的体素按照相同的坐标对应关系存放
+    m_voxels.reserve(voxelCount);
+    m_voxels.resize(voxelCount,0);
+    std::vector<unsigned char> voxelsXz = m_voxels;
+    std::vector<unsigned char> voxelsXy = m_voxels; //这三个容器中的体素按照相同的坐标对应关系存放
 
 
-    if(voxelsYz.size() < voxelCount)
+    if(m_voxels.size() < voxelCount)
         return false;        //内存分配不足
 
     //if(fCount <= 0) return false;
@@ -376,7 +378,7 @@ bool GridVoxel::buildVoxels()
                 int index = zi* xSize*ySize + yi * xSize + xi;
                 unsigned char &voxelXz = voxelsXz[index];
                 unsigned char &voxelXy = voxelsXy[index];
-                unsigned char &voxel = voxelsYz[index];
+                unsigned char &voxel = m_voxels[index];
 
                 if( (voxelXz==(unsigned char)1) || (voxelXy==(unsigned char)1) || (voxel==(unsigned char)1))
                 {
@@ -391,9 +393,9 @@ bool GridVoxel::buildVoxels()
 
     //test
     std::vector<QVector3D> pointVec;
-    for(int i=0;i<voxelsYz.size();i++)
+    for(int i=0;i<m_voxels.size();i++)
     {
-        if(voxelsYz[i] == (unsigned char)1)
+        if(m_voxels[i] == (unsigned char)1)
         {
             int zi = i/(xSize*ySize) ;
             int yi = (i-xSize*ySize*zi)/xSize ;
@@ -404,5 +406,166 @@ bool GridVoxel::buildVoxels()
     }
     MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
 
+    return true;
+}
+
+int GridVoxel::pos2VoxelIndex(QVector3D pos)
+{
+    int zi = std::floor(( pos[2] - boundMinP[2])/gridH ); //此处注意索引问题
+    int yi = std::floor(( pos[1] - boundMinP[1])/gridH ) ;
+    int xi = std::floor(( pos[0] - boundMinP[0])/gridH ) ;
+    int index = zi* xSize*ySize + yi * xSize + xi;
+    return index;
+}
+bool GridVoxel::isXYBoundaryVoxel(int index)
+{
+    if(m_voxels[index]==0)
+        return false; //不在模型上的体素没有边缘判断这种说法
+    int zi = index/(xSize*ySize); //此处注意索引问题
+    int yi = (index-(xSize*ySize)*zi)/(xSize);
+    int xi = index-(xSize*ySize)*zi - yi*xSize ;
+
+    int leftIndex = xLeftVoxel(index);
+    int rightIndex = xRightVoxel(index);
+    int yfrontIndex = yFrontVoxel(index);
+    int yBehindIndex = yBehindVoxel(index);
+    if(leftIndex==-1 || rightIndex==-1 || yfrontIndex==-1 || yBehindIndex==-1)
+    {
+        return true;
+    }
+    if(m_voxels[leftIndex]==0 ||m_voxels[rightIndex]==0 ||m_voxels[yfrontIndex]==0 ||m_voxels[yBehindIndex]==0 )
+        return true;
+    return false;
+
+}
+int GridVoxel::xLeftVoxel(int index)
+{
+    int zi = index/(xSize*ySize); //此处注意索引问题
+    int yi = (index-(xSize*ySize)*zi)/(xSize);
+    int xi = index-(xSize*ySize)*zi - yi*xSize ;
+    if(xi>0)
+    {
+        xi -=1;
+        return zi* xSize*ySize + yi * xSize + xi;
+    }
+    return -1;
+}
+int GridVoxel::xRightVoxel(int index)
+{
+    int zi = index/(xSize*ySize); //此处注意索引问题
+    int yi = (index-(xSize*ySize)*zi)/(xSize);
+    int xi = index-(xSize*ySize)*zi - yi*xSize ;
+    if(xi < (xSize-1))
+    {
+        xi +=1;
+        return zi* xSize*ySize + yi * xSize + xi;
+    }
+    return -1;
+}
+int GridVoxel::yBehindVoxel(int index)
+{
+    int zi = index/(xSize*ySize); //此处注意索引问题
+    int yi = (index-(xSize*ySize)*zi)/(xSize);
+    int xi = index-(xSize*ySize)*zi - yi*xSize ;
+    if(yi>0)
+    {
+        yi -=1;
+        return zi* xSize*ySize + yi * xSize + xi;
+    }
+    return -1;
+}
+int GridVoxel::yFrontVoxel(int index)
+{
+    int zi = index/(xSize*ySize); //此处注意索引问题
+    int yi = (index-(xSize*ySize)*zi)/(xSize);
+    int xi = index-(xSize*ySize)*zi - yi*xSize ;
+    if(yi < (ySize-1))
+    {
+        yi +=1;
+        return zi* xSize*ySize + yi * xSize + xi;
+    }
+    return -1;
+}
+int GridVoxel::zDownVoxel(int index)
+{
+    int zi = index/(xSize*ySize); //此处注意索引问题
+    int yi = (index-(xSize*ySize)*zi)/(xSize);
+    int xi = index-(xSize*ySize)*zi - yi*xSize ;
+    if(zi>0)
+    {
+        zi -=1;
+        return zi* xSize*ySize + yi * xSize + xi;
+    }
+    return -1;
+}
+int GridVoxel::zUpVoxel(int index)
+{
+    int zi = index/(xSize*ySize); //此处注意索引问题
+    int yi = (index-(xSize*ySize)*zi)/(xSize);
+    int xi = index-(xSize*ySize)*zi - yi*xSize ;
+    if(zi < (zSize-1))
+    {
+        zi +=1;
+        return zi* xSize*ySize + yi * xSize + xi;
+    }
+    return -1;
+}
+bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut)
+{
+    //std::vector<int> voxelVec;
+    std::set<int> seedSet;
+    std::set<int> visitSet;
+    voxelVecOut.push_back(index);
+    seedSet.insert(index);
+    visitSet.insert(index);
+    while (seedSet.size()) {
+        auto itrSeed = seedSet.begin();
+        int seedIndex = *itrSeed;
+        seedSet.erase(itrSeed);
+        int leftIndex = xLeftVoxel(index);
+        int rightIndex = xRightVoxel(index);
+        int yfrontIndex = yFrontVoxel(index);
+        int yBehindIndex = yBehindVoxel(index);
+        if(leftIndex >=0 && m_voxels[leftIndex]==1 && visitSet.find(leftIndex)==visitSet.end())
+        {
+            seedSet.insert(leftIndex);
+            visitSet.insert(leftIndex);
+            voxelVecOut.push_back(leftIndex);
+
+        }
+        if(rightIndex >=0 && m_voxels[rightIndex]==1 && visitSet.find(rightIndex)==visitSet.end())
+        {
+            seedSet.insert(rightIndex);
+            visitSet.insert(rightIndex);
+            voxelVecOut.push_back(rightIndex);
+
+        }
+        if(yfrontIndex >=0 && m_voxels[yfrontIndex]==1 && visitSet.find(yfrontIndex)==visitSet.end())
+        {
+            seedSet.insert(yfrontIndex);
+            visitSet.insert(yfrontIndex);
+            voxelVecOut.push_back(yfrontIndex);
+
+        }
+        if(yBehindIndex >=0 && m_voxels[yBehindIndex]==1 && visitSet.find(yBehindIndex)==visitSet.end())
+        {
+            seedSet.insert(yBehindIndex);
+            visitSet.insert(yBehindIndex);
+            voxelVecOut.push_back(yBehindIndex);
+
+        }
+    }
+
+}
+bool GridVoxel::isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& downVoxelVec)
+{
+    for(auto& upVoxelIndex:upVoxelVec)
+    {
+        int zDownVoxelIndex = zDownVoxel(upVoxelIndex);
+        if(m_voxels[zDownVoxelIndex]==1 && !isXYBoundaryVoxel(zDownVoxelIndex) && std::find(downVoxelVec.begin(),downVoxelVec.end(),zDownVoxelIndex)== downVoxelVec.end())
+        {
+            return false;
+        }
+    }
     return true;
 }

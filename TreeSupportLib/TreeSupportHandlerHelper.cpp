@@ -639,10 +639,8 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
 //treeId 必须是中央支撑树
  bool TreeSupportHandlerHelper::moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTrianglesType meshType,int treeId,int coneNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
-    qDebug()<<"moveTreeConeNodeByHandle: 000";
-    qDebug()<<"moveTreeConeNodeByHandle: 111";
     int moveFlagInt = (int)moveFlag;
-    qDebug()<<"moveTreeConeNodeByHandle: "<<"moveFlag=="<< moveFlagInt <<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId<<" coneNodeId=="<<coneNodeId;
+    //qDebug()<<"moveTreeConeNodeByHandle: "<<"moveFlag=="<< moveFlagInt <<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId<<" coneNodeId=="<<coneNodeId;
 
 
     TreeEntityList& supportTreeTriOut = entityOut.treeEntityList;
@@ -932,7 +930,7 @@ bool TreeSupportHandlerHelper::deleteCrossBarByHandle(std::vector<int> crossBarI
 //目前简单处理，只重新生成树，crossbar 保留以前一样的，所以不做更新，支撑锚点与支撑区域的空间关系也不做考虑，否则逻辑会非常复杂。
 bool TreeSupportHandlerHelper::moveSupportTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
-    qDebug()<<"moveSupportTipNodeByHandle: "<<"moveFlag=="<< moveFlag <<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId;
+    //qDebug()<<"moveSupportTipNodeByHandle: "<<"moveFlag=="<< moveFlag <<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId;
     //OneStepRecord oneStepRecord;
     if(moveFlag==MOVE_FLAG_START)
     {
@@ -974,7 +972,7 @@ bool TreeSupportHandlerHelper::moveSupportTipNodeByHandle(MoveFlag moveFlag,int 
 }
 bool TreeSupportHandlerHelper::moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
-    qDebug()<<"moveDownLinkTipNodeByHandle: "<<"moveFlag=="<< moveFlag <<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId;
+    //qDebug()<<"moveDownLinkTipNodeByHandle: "<<"moveFlag=="<< moveFlag <<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId;
     if(moveFlag==MOVE_FLAG_START)
     {
         oneStepRecordMove.clear();
@@ -1014,7 +1012,7 @@ bool TreeSupportHandlerHelper::moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int
 //只能上下方向移动,可以移动 trunck的up，dowm关节，stick与link的连接关节
 bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int treeId,int sphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
-    qDebug()<<"moveTreeSphereNodeByHandle: "<<"moveFlag=="<<moveFlag<<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId<<" sphereNodeId=="<<sphereNodeId;
+    //qDebug()<<"moveTreeSphereNodeByHandle: "<<"moveFlag=="<<moveFlag<<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId<<" sphereNodeId=="<<sphereNodeId;
     if(moveFlag==MOVE_FLAG_START)
     {
         oneStepRecordMove.clear();

@@ -82,7 +82,7 @@ void TreeSupportLib::initTreeSupport( MyMesh& mesh) //这个接口要导出，�
 }
 bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec,bool isRecoverScene) //isRecoverScene 场景恢复，或者克隆后再进入手动支撑时进行的setmode都可以设置这个值为 true
 {
-    qDebug()<<" setModel this=="<<this;
+    //qDebug()<<" setModel this=="<<this;
 
     try {
         bool res = setModelWithException(modelVec,isRecoverScene);
@@ -97,7 +97,7 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
 
 bool  TreeSupportLib::setCloneModel() //克隆操作的支撑对象进行的初始化
 {
-    qDebug()<<" setModel this=="<<this;
+    //qDebug()<<" setModel this=="<<this;
 
     try {
         bool res = setCloneModelWithException();
@@ -327,7 +327,9 @@ bool  TreeSupportLib::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,
 TreeSupportLib::TreeSupportLib()
 {
     isNeedStop = false;
+#ifdef NEED_LOG
     BasicLogging::instance();
+#endif
 
     once_run(
         TreeSupportConfigHelper::clearConfig();//改成使用场景文件中的配置，而不是客户端当前的配置，所以配置也需要序列化
@@ -2493,7 +2495,6 @@ void TreeSupportLib::setStop(bool isNeedStopTemp)
 }
 bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList)
 {
-     //HoleRecogniseLib_BasicLogging::BasicLogging::instance();
 
     QList<GeomTriangle> origin_supportModel;
     MeshCommonArg::meshToTri(mesh,origin_supportModel);
@@ -2507,7 +2508,6 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
     GeomTriangles& baseTriGeo= entityList.baseTriGeo;
 
-    BasicLogging::instance();
     tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
     drawHelper.initTreeSupportDrawHelper(&tipSearchHelpler);
 
@@ -2990,7 +2990,6 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
 bool TreeSupportLib::executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList)
 {
-    BasicLogging::instance();
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
     GeomTriangles& baseTriGeo= entityList.baseTriGeo;
@@ -3168,7 +3167,6 @@ bool TreeSupportLib::executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,Ent
                 pathTemp += ".obj";
                 //MeshCommonArg::writePoints( pointVecTemp,pathTemp.toStdString());
 
-                BasicLogging::instance();
                // qDebug()<<"cnt=="<<cnt<<"res=="<<res;
                 if(false && (cnt == 3))
                 {
@@ -3332,7 +3330,7 @@ bool TreeSupportLib::addCrossBarByHandle(bool isPreview,int startTreeId,int endT
 //treeId 必须是中央支撑树
 bool TreeSupportLib::moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTrianglesType meshType,int treeId,int coneNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
-    qDebug()<<" moveTreeConeNodeByHandle this=="<<this;
+    //qDebug()<<" moveTreeConeNodeByHandle this=="<<this;
 
     return handlerSupportHelper.moveTreeConeNodeByHandle(moveFlag, meshType, treeId, coneNodeId, newPos,  entityOut);
 }
@@ -3361,7 +3359,6 @@ bool TreeSupportLib::moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int treeId, Q
 //只能上下方向移动,可以移动 trunck的up，dowm关节，stick与link的连接关节
 bool TreeSupportLib::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int treeId,int sphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
-    qDebug()<<" moveTreeSphereNodeByHandle this=="<<this;
 
     return handlerSupportHelper.moveTreeSphereNodeByHandle( moveFlag,treeId, sphereNodeId,  newPos,  entityOut);
 
@@ -3641,7 +3638,6 @@ bool TreeSupportLib::buildSpaceRelation(GeomTrianglesType type)
 
 bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
 {
-    qDebug()<<" setSupportScene this=="<<this;
 
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                   &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
@@ -3660,7 +3656,7 @@ bool TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& su
 
 bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,AnycubicSupport::TreeGroup& treeDataOut)
 {
-    qDebug()<<" getSupportScene this=="<<this;
+    //qDebug()<<" getSupportScene this=="<<this;
 
     static int loopcnt = 0;
     loopcnt++;

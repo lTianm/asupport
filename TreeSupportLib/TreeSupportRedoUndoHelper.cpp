@@ -400,7 +400,6 @@ bool TreeSupportRedoUndoHelper::filterOneStepRecord(OneStepRecord& oneStepRecord
 //这种过滤后会存在数据变化类型的归并，比如 pre 是modify,
 bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& preAfterDataRecord)
 {
-    qDebug()<<"filterPreAfterDataRecord 00 ";
     int curIndex = 0;
     while(preAfterDataRecord.preData.treeRecordVec.size())
     {
@@ -420,7 +419,6 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
         if(curIndex >= preAfterDataRecord.preData.treeRecordVec.size())
             break;
     }
-    qDebug()<<"filterPreAfterDataRecord 01 ";
     curIndex = 0;
     while(preAfterDataRecord.preData.crossBarRecordVec.size())
     {
@@ -439,7 +437,6 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
         if(curIndex >= preAfterDataRecord.preData.crossBarRecordVec.size())
             break;
     }
-    qDebug()<<"filterPreAfterDataRecord 02 ";
     curIndex = preAfterDataRecord.afterData.treeRecordVec.size()-1;
     int loopCnt = 0;
     while(preAfterDataRecord.afterData.treeRecordVec.size())
@@ -461,7 +458,6 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
         if(curIndex < 0)
             break;
     }
-    qDebug()<<"filterPreAfterDataRecord 03 ";
     curIndex = preAfterDataRecord.afterData.crossBarRecordVec.size()-1;
     loopCnt = 0;
     while(preAfterDataRecord.afterData.crossBarRecordVec.size())
@@ -484,7 +480,6 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
         if(curIndex < 0)
             break;
     }
-qDebug()<<"filterPreAfterDataRecord 04 ";
     //crossbar 在拖动编辑中会不断的添加删除，这种中和效果的半途crossbar可以过滤掉
     for(auto itrPre =preAfterDataRecord.preData.crossBarRecordVec.begin();itrPre != preAfterDataRecord.preData.crossBarRecordVec.end(); )
     {
@@ -520,7 +515,6 @@ qDebug()<<"filterPreAfterDataRecord 04 ";
             itrPre++;
         }
     }
-qDebug()<<"filterPreAfterDataRecord return true ";
     return true;
 }
 

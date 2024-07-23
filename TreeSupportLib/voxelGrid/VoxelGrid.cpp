@@ -555,7 +555,7 @@ bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut)
 
         }
     }
-
+    return true;
 }
 bool GridVoxel::isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& downVoxelVec)
 {

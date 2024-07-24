@@ -569,3 +569,37 @@ bool GridVoxel::isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& down
     }
     return true;
 }
+//upStep 上增加 upStep 步骤
+bool GridVoxel::calVolume(int startVoxelIndex,int upStep,std::vector<int>& volumeVec)
+{
+    //std::vector<int> volumeVec;
+    volumeVec.push_back(startVoxelIndex);
+    std::vector<int> downVoxelVec;
+    std::vector<int> upVoxelVec;
+    downVoxelVec.push_back(startVoxelIndex);
+    for(int i=1;i<=upStep;i++)
+    {
+        bool isUpSucess = false;
+        for(auto downOneVoxel:downVoxelVec)
+        {
+            int upOneVoxelTemp = zUpVoxel(downOneVoxel);
+            if(upOneVoxelTemp>=0)
+            {
+                xYGrow(upOneVoxelTemp,upVoxelVec);
+                if(isLegalZGrow(upVoxelVec,downVoxelVec))
+                {
+                    std::copy(upVoxelVec.begin(),upVoxelVec.end(),back_inserter(volumeVec));
+                    downVoxelVec = upVoxelVec;
+                    upVoxelVec.clear();
+                    isUpSucess = true;
+                    break;
+                }
+            }
+        }
+        if(!isUpSucess)//遇到不合法的向上增长，体积计算取消。
+        {
+            return false;
+        }
+    }
+    return true;
+}

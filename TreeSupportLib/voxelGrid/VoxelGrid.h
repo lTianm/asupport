@@ -21,6 +21,7 @@ class GridVoxel
     bool GridVoxel::isXYBoundaryVoxel(int index);
     bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut);
     bool GridVoxel::isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& downVoxelVec);
+    bool GridVoxel::calVolume(int startVoxelIndex,int upStep,std::vector<int>& volumeVec);
 
 
     OpenMesh::Vec3d boundMinP;

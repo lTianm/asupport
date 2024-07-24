@@ -3587,6 +3587,80 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
 }
 
 
+//从 P 点上涨到 水平面位置，经历的模型表面的面积
+bool MeshCommonArg::findAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,float zPlane,std::vector<OpenMesh::FaceHandle>& areaFaceInnerV,std::vector<OpenMesh::FaceHandle>& areaFaceBoundaryV)
+{
+    OpenMesh::FaceHandle startFace;
+    for(auto face: mesh.vf_range(lowestVert))
+    {
+        startFace = face;
+        break;
+    }
+    OpenMesh::Vec3d lowestVertP = mesh.point(lowestVert);
+
+    std::set<OpenMesh::FaceHandle> faceSeedSet;
+    std::set<OpenMesh::FaceHandle> visitFaceSet;
+    faceSeedSet.insert(startFace);
+    mesh.status(startFace).set_selected(true);
+    visitFaceSet.insert(startFace);
+    //std::vector<OpenMesh::FaceHandle> areaFaceInnerV;
+    //std::vector<OpenMesh::FaceHandle> areaFaceBoundaryV;
+
+
+    while(faceSeedSet.size()>0)
+    {
+        auto itr = faceSeedSet.begin();
+        OpenMesh::FaceHandle faceSeed = *itr;
+        faceSeedSet.erase(itr);
+        for(auto faceTemp:mesh.ff_range(faceSeed))
+        {
+            if(mesh.status(faceTemp).selected())
+                continue;
+            bool isLegalFace = true;
+            int upZPlaneCnt = 0;
+            for(auto vertTemp:mesh.fv_range(faceTemp))
+            {
+                OpenMesh::Vec3d vertP = mesh.point(vertTemp);
+                if((lowestVertP[2] - vertP[2]) > 1e-5)
+                {
+                    isLegalFace = false;
+                    break;
+                }
+                if(vertP[2] > zPlane)
+                {
+                    upZPlaneCnt++;
+                }
+            }
+            if(upZPlaneCnt>=3)
+                isLegalFace = false;
+            if(!isLegalFace)
+            {
+                mesh.status(faceTemp).set_selected(true);
+                visitFaceSet.insert(faceTemp);
+            }
+            else
+            {
+                mesh.status(faceTemp).set_selected(true);
+                visitFaceSet.insert(faceTemp);
+                faceSeedSet.insert(faceTemp);
+                if(upZPlaneCnt >0)
+                {
+                    areaFaceBoundaryV.push_back(faceTemp);
+                }
+                else
+                {
+                    areaFaceInnerV.push_back(faceTemp);
+                }
+            }
+        }
+    }
 
 
 
+    for(auto& faceTemp: visitFaceSet)
+    {
+        mesh.status(faceTemp).set_selected(false);
+    }
+
+    return true;
+}

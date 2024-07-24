@@ -202,6 +202,8 @@ public:
     static bool GeomTriangleToGeomTrianglesPtr(QList<GeomTriangle> &originModel,std::vector<float>& vertVec,std::vector<int>& faceVec);
     static bool GeomTrianglesPtrToGeomTriangle(const AnycubicSupport::GeomTrianglesPtr& meshTri,QMatrix4x4& mat,QList<GeomTriangle> &originModel);
 
+    static bool findAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,float zLine,std::vector<OpenMesh::FaceHandle>& areaFaceInnerV,std::vector<OpenMesh::FaceHandle>& areaFaceBoundaryV);
+
 private:
     static std::pair<int,int> getEdgeVertIdPair(int firstVertId,int secondVertId);
     static void delFaceTest(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle> &faces);

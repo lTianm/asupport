@@ -19,7 +19,7 @@
 #include "TreeSupportHandlerHelper.h"
 #include "TreeSupportSceneHelper.h"
 #include "TreeSupportRedoUndoHelper.h"
-
+#include "voxelGrid/VoxelGrid.h"
 
 using namespace  TreeSupportDef;
 using namespace  AnycubicSupport;
@@ -129,12 +129,14 @@ public:
      void cloneSupportMeshData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn);
      void cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityList& supportTriOut);
 
-
      void releaseTreeSupportObj();
      bool drawSupport(int index);
      void setInvertMatrix(std::array<float, 16> &mat);
      std::array<float,16> getInvertMatrix();
 
+
+     bool calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,float zPlane,float& areaOut,float& maxDegreeDownAreaOut);
+     bool isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert);
 
 public:
 private:
@@ -217,6 +219,8 @@ private:
    std::array<float, 16> m_invertMatrix;
 
    bool isNeedStop;
+
+   GridVoxel* m_gridVoxel;
 };
 
 #endif //

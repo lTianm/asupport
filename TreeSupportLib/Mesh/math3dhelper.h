@@ -16,6 +16,13 @@ enum CrossPointPosT {
     outTrig,
 };
 
+typedef struct faceExp2_ {
+    double a;
+    double b;
+    double c;
+    double d;
+} FaceExp2;
+
 class Math3DHelper
 {
 public:
@@ -137,10 +144,20 @@ public:
 
     static void getLinePoint(OpenMesh::Vec3d pFrom,OpenMesh::Vec3d pTo,std::vector<QVector3D>& linePointVec);
     static bool getRangePointVec(std::vector<QVector3D> range,OpenMesh::Vec3d dir,float step,std::vector<OpenMesh::Vec3d>& rangePointVec);
-
-
-
-
+    static bool getCrossPointFromLineAndPlane(QVector3D lineDir,QVector3D pOnLine,QVector3D faceNormal,QVector3D pOnFace);
+    static bool getFaceExp(const MyMesh &mesh,
+                                         const OpenMesh::FaceHandle &face, FaceExp2 &exp);
+    static bool getFaceExp(OpenMesh::Vec3d fNor,
+                    const OpenMesh::Vec3d pointOnFace, FaceExp2 &exp);
+    static bool getCrossPointOnFace(
+        const FaceExp2 &face, const OpenMesh::Vec3d &nor,
+        const OpenMesh::Vec3d &p1,
+        OpenMesh::Vec3d &p2);
+    static bool getCrossPointOnFace(
+        OpenMesh::Vec3d fNor,
+        const OpenMesh::Vec3d pointOnFace, const OpenMesh::Vec3d &lineNor,
+        const OpenMesh::Vec3d &p1,
+        OpenMesh::Vec3d &pCross);
 };
 
 #endif // MATH3DHELPER_H

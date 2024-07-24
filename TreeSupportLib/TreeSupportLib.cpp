@@ -3782,3 +3782,159 @@ void TreeSupportLib::setInvertMatrix(std::array<float, 16> &mat){
 std::array<float, 16> TreeSupportLib::getInvertMatrix(){
     return m_invertMatrix;
 }
+
+bool TreeSupportLib::calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,float zPlane,float& areaOut,float& maxDegreeDownAreaOut)
+{
+    std::vector<OpenMesh::FaceHandle> areaFaceInnerV;
+    std::vector<OpenMesh::FaceHandle> areaFaceBoundaryV;
+    MeshCommonArg::findAreaBelowHorizontalLine(mesh,lowestVert,zPlane,areaFaceInnerV,areaFaceBoundaryV);
+    std::vector<OpenMesh::Vec3d> downZPlanePVec;
+    std::vector<OpenMesh::Vec3d> upZPlanePVec;
+    float boundaryAreaSum = 0;
+    float InnerAreaSum = 0;
+    for(auto faceTemp: areaFaceBoundaryV)
+    {
+        if(mesh.texture_index(faceTemp)==SUPPORT_FACE_INDEX || mesh.texture_index(faceTemp)==MAX_DEGREE_DOWN_INDEX )
+        {
+            for(auto vert:mesh.fv_range(faceTemp))
+            {
+                OpenMesh::Vec3d vertP = mesh.point(vert);
+                if(vertP[2] > zPlane)
+                {
+                    upZPlanePVec.push_back(vertP);
+                }
+                else
+                {
+                    downZPlanePVec.push_back(vertP);
+                }
+            }
+            if(upZPlanePVec.size()>1)//两个点在平面上方，取平面下方的面积
+            {
+                OpenMesh::Vec3d fNor(0,0,1);
+                OpenMesh::Vec3d pointOnFace(0,0,zPlane);
+                OpenMesh::Vec3d lineNor = upZPlanePVec[0] - downZPlanePVec[0];
+                lineNor.normalized();
+                OpenMesh::Vec3d p = upZPlanePVec[0];
+                OpenMesh::Vec3d pCross;
+                Math3DHelper::getCrossPointOnFace(fNor,pointOnFace,lineNor,p,pCross);
+                OpenMesh::Vec3d lineNor1 = upZPlanePVec[1] - downZPlanePVec[0];
+                lineNor1.normalized();
+                OpenMesh::Vec3d p1 = upZPlanePVec[1];
+                OpenMesh::Vec3d pCross1;
+                Math3DHelper::getCrossPointOnFace(fNor,pointOnFace,lineNor1,p1,pCross1);
+                float area = std::abs(Math3DHelper::calTriangleArea(downZPlanePVec[0],pCross,pCross1));
+                if( mesh.texture_index(faceTemp)==MAX_DEGREE_DOWN_INDEX)
+                {
+                    maxDegreeDownAreaOut += area;
+                }
+                else
+                {
+                    boundaryAreaSum += area;
+
+                }
+            }
+            else  //一个点在面片上方，取下方多边形面积
+            {
+                OpenMesh::Vec3d fNor(0,0,1);
+                OpenMesh::Vec3d pointOnFace(0,0,zPlane);
+                OpenMesh::Vec3d lineNor = upZPlanePVec[0] - downZPlanePVec[0];
+                lineNor.normalized();
+                OpenMesh::Vec3d p = upZPlanePVec[0];
+                OpenMesh::Vec3d pCross;
+                Math3DHelper::getCrossPointOnFace(fNor,pointOnFace,lineNor,p,pCross);
+                OpenMesh::Vec3d lineNor1 = upZPlanePVec[0] - downZPlanePVec[1];
+                lineNor1.normalized();
+                OpenMesh::Vec3d p1 = upZPlanePVec[0];
+                OpenMesh::Vec3d pCross1;
+                Math3DHelper::getCrossPointOnFace(fNor,pointOnFace,lineNor1,p1,pCross1);
+                float areaBig = std::abs(Math3DHelper::calTriangleArea(downZPlanePVec[0],downZPlanePVec[1],upZPlanePVec[0]));
+                float areaUp = std::abs(Math3DHelper::calTriangleArea(upZPlanePVec[0],pCross,pCross1));
+                float area = areaBig - areaUp;
+                if( mesh.texture_index(faceTemp)==MAX_DEGREE_DOWN_INDEX)
+                {
+                    maxDegreeDownAreaOut += area;
+                }
+                else
+                {
+                    boundaryAreaSum += area;
+                }
+            }
+
+        }
+        else if( mesh.texture_index(faceTemp)==LOWEST_FACE_INDEX) //很难出现这种情况
+        {
+            boundaryAreaSum += mesh.calc_face_area(faceTemp);
+        }
+    }
+    for(auto faceTemp: areaFaceBoundaryV)
+    {
+        if(mesh.texture_index(faceTemp)==SUPPORT_FACE_INDEX || mesh.texture_index(faceTemp)==LOWEST_FACE_INDEX)
+        {
+            InnerAreaSum += mesh.calc_face_area(faceTemp);
+        }
+    }
+    areaOut = boundaryAreaSum + InnerAreaSum;
+    return true;
+}
+bool TreeSupportLib::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert)
+{
+    const float PRESSURE_THRESHOLD = 2;
+    OpenMesh::Vec3d lowestVertP = mesh.point(lowestVert);
+    int lowestVoxelIndex = m_gridVoxel->pos2VoxelIndex(QVector3D(lowestVertP[0],lowestVertP[1],lowestVertP[2]));
+    int step = 4;
+    float stepH = step*m_gridVoxel->gridH;
+    int lessThresholdCnt = 0;
+    float maxDegreeDownAreaSum = 0;
+    bool isDunpai = false;
+    bool isLegal = true; //默认合法
+    int dunPaiMaxH = 0;
+    for(int i=1;i<10;i++)
+    {
+        std::vector<int> volumeVec;
+        bool res = m_gridVoxel->calVolume(lowestVoxelIndex,i*step,volumeVec);
+        if(!res) //探测结束，因为非法
+        {
+            isLegal = false;
+            break;
+        }
+        else
+        {
+            float zPlane = lowestVertP[2] + i*stepH;
+            float supportArea;
+            float maxDegreeDownArea;
+            calAreaBelowHorizontalLine( mesh, lowestVert,zPlane,supportArea,maxDegreeDownArea);
+            float pressureValue = volumeVec.size()/(supportArea+maxDegreeDownAreaSum);
+            if(pressureValue < PRESSURE_THRESHOLD)
+            {
+                lessThresholdCnt++;
+                if(lessThresholdCnt>3) //连续三次在阈值范围内, 探测可以结束
+                    break;
+                else
+                    continue; //小于阈值的继续向上增长
+            }
+            else
+            {
+                float pressureValueUpdate = volumeVec.size()/(supportArea+maxDegreeDownArea);
+                if(pressureValueUpdate > PRESSURE_THRESHOLD)
+                {
+                    isLegal = false;
+                    break;// 违法的情况
+                }
+                else
+                {
+                    lessThresholdCnt = 0;
+                    dunPaiMaxH = i;
+                    isDunpai = true;
+                    maxDegreeDownAreaSum = maxDegreeDownArea; //下次计算压强时需要把 maxDegreeDownAreaSum 面积纳入计算
+                }
+
+            }
+        }
+    }
+
+    if(isLegal && isDunpai) //这种情况才需要补充插入支撑点
+    {
+
+    }
+    return true;
+}

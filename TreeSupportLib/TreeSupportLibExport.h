@@ -78,7 +78,7 @@ typedef struct _TreeSupportConfigMy
      float filterNoImdepencyLineSpacing = 4.f; // 4.f //支撑线的端点距离阈值，用于过滤靠太近的支撑线,距离小于这个阈值时支撑线会产生排斥过滤，这个值越大被过滤掉的支撑线就越多，扩张过滤的效果就越差。
      float filterNoImdepencyLineLen = 4.f;//4.f 支撑线的长度阈值，大于这个长度的直接保留用于扩张过滤
      float searchLinkVerticalError = 0.5f; //探测uplink 时，link的linkDown位置可能距离下方的模型表面太近，导致后期生成主干trunck时会太短，甚至linkdown 位置刚好就落在下方的模型表面上，所以需要给出linkdown位置距离下方模型表面距离的误差，误差范围内则也认为触碰到模型
-
+     float _maxLinkAngleToHorizontal = 75.f; //link 和水平方向的最大夹角。
 
      enum ConnectTipTypeMy
      {

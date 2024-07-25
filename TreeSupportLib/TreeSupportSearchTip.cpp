@@ -3437,13 +3437,16 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
             OpenMesh::Vec3d vertical(0,0,-1);
             QVector3D verticalQ(0,0,-1);
             float dotValue = Math3DHelper::dotProduct(supportTip.normnal,vertical);
-            if(dotValue < std::cos(Math3DHelper::angleToRadian(85)))
+            //TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToHorizontal = 75;
+            float maxLinkAngleToHorizontal = TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToHorizontal;
+
+            if(dotValue < std::cos(Math3DHelper::angleToRadian(maxLinkAngleToHorizontal))) //85
             {
                 OpenMesh::Vec3d crossDir =  Math3DHelper::crossProduct(supportTip.normnal,vertical);
                 crossDir.normalize();
                 QVector3D dir(crossDir[0],crossDir[1],crossDir[2]);
                 //float angle = (80.f/180.f)*3.1415926;
-                float angle = 80.0;
+                float angle = maxLinkAngleToHorizontal-1; // 80.0;
                 QQuaternion qua = QQuaternion::fromAxisAndAngle(dir,angle);
                 QVector3D normalNew =  qua*verticalQ;
                 supportTip.normnal = {normalNew[0],normalNew[1],normalNew[2]};

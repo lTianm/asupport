@@ -4095,5 +4095,35 @@ bool TreeSupportLib::exchangeEntity2Topo(EntityListImf& supportTri,TreeEntityTop
 
     }
     //////////////crossbar 的数据加入新定义的结构体
+    for(CrossBarEntityImf& crossEntity:supportTri.crossBarEntityList)
+    {
+        TreeEntityTopo::Cross crossTopo;
+        crossTopo.mCrossId = crossEntity.id;
+        crossTopo.mEndTreeConnectId = crossEntity.endTreeId;
+        crossTopo.mStartTreeConnectId = crossEntity.startTreeId;
+        crossTopo.mEdgeNum = 6;
+        TreeEntityTopo::TNodePoint startP;
+        startP.mNodeId = -1;
+        startP.mRadius = crossEntity.strartCircleR;
+        startP.mPoint = {crossEntity.startPoint[0],crossEntity.startPoint[1],crossEntity.startPoint[2]};
+        TreeEntityTopo::TNodePoint endP;
+        endP.mNodeId = -1;
+        endP.mRadius = crossEntity.endCircleR;
+        endP.mPoint = {crossEntity.endPoint[0],crossEntity.endPoint[1],crossEntity.endPoint[2]};
+        crossTopo.mPoints[0] = startP;
+        crossTopo.mPoints[1] = endP;
+        topoDataOut.mCrossS[crossTopo.mCrossId] = std::move(crossTopo);
+
+        TreeEntityTopo::CrossConnect crossConnect;
+        crossConnect.mEndTreeConnectId = crossEntity.endTreeId;
+        crossConnect.mStartTreeConnectId = crossEntity.startTreeId;
+        crossConnect.mCrossId = crossEntity.id;
+        crossConnect.mCrossConnectId = TreeSupportConfigHelper::getRecordID();
+        topoDataOut.mCrossS[crossEntity.id].mCrossConnectId = crossConnect.mCrossConnectId;
+
+        topoDataOut.mTreeConnects[crossConnect.mEndTreeConnectId].mCrossConnects[crossConnect.mCrossConnectId] = crossConnect;
+        topoDataOut.mTreeConnects[crossConnect.mStartTreeConnectId].mCrossConnects[crossConnect.mCrossConnectId] = crossConnect;
+
+    }
     return true;
 }

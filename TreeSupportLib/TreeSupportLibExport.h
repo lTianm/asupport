@@ -659,7 +659,9 @@ struct CrossBarEntityImf{
     //bool       isValid;
     int        startTreeId;
     int        endTreeId;
-    GeomTriangles     triGeo;
+    //GeomTriangles     triGeo;
+    float strartCircleR;
+    float endCircleR;
 };
 typedef  std::vector<TreeEntityImf>          TreeEntityListImf;
 typedef  std::vector<CrossBarEntityImf>          CrossBarEntityListImf;
@@ -731,6 +733,8 @@ public:
     struct Cross{
         std::array<TNodePoint,2>     mPoints;         //0: 顶部,对应start; 1: 底部,对应end;
         int                          mEdgeNum;
+        int                          mStartTreeConnectId; //当成属性对待
+        int                          mEndTreeConnectId;
         int                          mCrossConnectId;
         int                          mCrossId;
     };
@@ -770,7 +774,7 @@ public:
         std::map<int,CrossConnect>               mCrossConnects;
     };
 public:
-    std::map<int,Cross>           mCrossS;
+    std::map<int,Cross>           mCrossS; //cross 的id 必须做到与 cone 的id 不会有相同的值，客户端渲染会将两者做合并
     std::map<int,Cylinder>           mForest;         //客户端渲染的森林，支撑库返回增量，增量插入到总量由客户端维护， 但总量维护过程会需要一些控制参数？？？
     std::map<int,Sphere>             mSpheres;        //客户端渲染的球体节点
     std::map<int,TreeConnect>           mTreeConnects;   //客户端渲染的树连接拓扑

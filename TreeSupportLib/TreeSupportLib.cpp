@@ -3938,3 +3938,162 @@ bool TreeSupportLib::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVer
     }
     return true;
 }
+bool TreeSupportLib::exchangeEntity2Topo(EntityListImf& supportTri,TreeEntityTopo& topoDataOut)
+{
+
+    for(TreeEntityImf& entity:supportTri.treeEntityList)
+    {
+        for(ConeEntityImf& cone:entity.cones)
+        {
+            if(cone.attibute == UpEmbed || cone.attibute == DownEmbed) //插入深度这种先不考虑，后面完善，插入深度不属于拓扑结构中的元素
+            {
+                continue;
+            }
+            TreeEntityTopo::Cylinder cylinder;
+            cylinder.mCylinderConnectId = TreeSupportConfigHelper::getRecordID();
+            cylinder.mCylinderId = cone.nodeConnect.parentNodeId1;
+            cylinder.mTreeConnectId = entity.treeId;
+            cylinder.mEdgeNum = 6;
+            TreeEntityTopo::TNodePoint parentNodeP;
+            parentNodeP.mRadius = cone.parentNodeCircleR;
+            parentNodeP.mNodeId = cone.nodeConnect.parentNodeId1;
+            parentNodeP.mPoint = {cone.parentNodeCenterP[0],cone.parentNodeCenterP[1],cone.parentNodeCenterP[2]};
+            cylinder.mPoints[0] = parentNodeP;
+            TreeEntityTopo::TNodePoint childNodeP;
+            childNodeP.mRadius = cone.childNodeCircleR;
+            childNodeP.mNodeId = cone.nodeConnect.childNodeId2;
+            childNodeP.mPoint = {cone.childNodeCenterP[0],cone.childNodeCenterP[1],cone.childNodeCenterP[2]};
+            cylinder.mPoints[1] = childNodeP;
+            topoDataOut.mForest[cylinder.mCylinderId] = std::move(cylinder);
+        }
+    }
+    for(TreeEntityImf& entity:supportTri.treeEntityList)
+    {
+        for(SphereEntityImf& sphere:entity.spheres)
+        {
+            TreeEntityTopo::Sphere topoSphere;
+            if(sphere.nodeId != -1) // 上下 插入深度的那个sphere 暂时不导出给客户端，前期简化逻辑
+            {
+                topoSphere.mSphereConnectId = TreeSupportConfigHelper::getRecordID();
+                topoSphere.mSphereId = sphere.nodeId;
+                topoSphere.mSphereConnectId = entity.treeId;
+                topoSphere.mPoint = {sphere.sphereCenterP[0],sphere.sphereCenterP[1],sphere.sphereCenterP[2]};
+                topoDataOut.mSpheres[topoSphere.mSphereId] = std::move(topoSphere);
+            }
+        }
+    }
+    for(TreeEntityImf& entity:supportTri.treeEntityList)
+    {
+        TreeEntityTopo::TreeConnect treeConnect;
+        treeConnect.mTreeConnectId = entity.treeId;
+        TreeMy* tree =  m_idToTreeMap[entity.treeId];
+        for(ConeEntityImf& cone:entity.cones)
+        {
+            TreeEntityTopo::CylinderConnect cylinderConnect;
+            TreeEntityTopo::Cylinder& cylinder = topoDataOut.mForest[cone.nodeConnect.parentNodeId1];
+            cylinderConnect.mCylinderConnectId = cylinder.mCylinderConnectId; //cone.coneId 就是 cylinderID
+            cylinderConnect.mCylinderId = cylinder.mCylinderId;
+            cylinderConnect.mCylinderType = cone.attibute;
+            if(cone.attibute == DownLink)
+            {
+
+                cylinderConnect.mTopCylinderIds.push_back(tree->jointPointVec[0]->nodeId); //trunck的coneid就是 trunckDownNOdeId
+                cylinderConnect.mSphereIds.push_back(tree->jointPointVec[0]->nodeId);//trunckDownNOdeId 同时也是 这个位置的 sphereid
+            }
+            else if(cone.attibute == Ground)
+            {
+                cylinderConnect.mTopCylinderIds.push_back(tree->jointPointVec[0]->nodeId);
+                cylinderConnect.mSphereIds.push_back(tree->jointPointVec[0]->nodeId);
+            }
+            else if(cone.attibute == Trunk)
+            {
+                for(auto& botNode:tree->bottomPointVec)
+                    cylinderConnect.mBottCylinderIds.push_back(botNode->nodeId);
+                cylinderConnect.mSphereIds.push_back(tree->jointPointVec[0]->nodeId);//順序是先加入 parentid,再加入 childid
+                cylinderConnect.mSphereIds.push_back(tree->stickNode->nodeId);
+                cylinderConnect.mTopCylinderIds.push_back(tree->stickNode->nodeId);
+                if(!tree->isMergeFrom&& tree->isMergeTo)
+                {
+                    for(auto& treeEle:m_idToTreeMap)
+                    {
+                        if(treeEle.second->isMergeFrom && !treeEle.second->isMergeTo)
+                        {
+                            if(treeEle.second->mergeToTreeId == tree->treeId)
+                            {
+                                cylinderConnect.mTopCylinderIds.push_back(treeEle.second->stickNode->nodeId);
+                            }
+                        }
+                    }
+                }
+            }
+            else if(cone.attibute == Stick)
+            {
+                //就简化逻辑为 1段 stick 的情况, 简化逻辑为 trunck-->stick-->uplink,如果不简化则需要用 node中的pre指针获取父亲节点
+                cylinderConnect.mBottCylinderIds.push_back(tree->jointPointVec[0]->nodeId);
+                cylinderConnect.mTopCylinderIds.push_back(tree->stickNode->childNodeList[0]->nodeId);
+                cylinderConnect.mSphereIds.push_back(tree->stickNode->nodeId);
+                cylinderConnect.mSphereIds.push_back(tree->stickNode->childNodeList[0]->nodeId);
+
+            }
+            else if(cone.attibute == UpLink)
+            {
+                cylinderConnect.mBottCylinderIds.push_back(tree->stickNode->childNodeList[0]->nodeId);
+                cylinderConnect.mSphereIds.push_back(tree->stickNode->childNodeList[0]->nodeId);
+            }
+
+            treeConnect.mCylinderConnects[cylinderConnect.mCylinderConnectId] = std::move(cylinderConnect);
+        }
+        for(SphereEntityImf& sphere:entity.spheres)
+        {
+            TreeEntityTopo::SphereConnect sphereConnect;
+            if(sphere.nodeId != -1)
+            {
+                TreeEntityTopo::Sphere& topoSphere = topoDataOut.mSpheres[sphere.nodeId];
+                sphereConnect.mSphereConnectId =  topoSphere.mSphereConnectId;
+                sphereConnect.mSphereId = topoSphere.mSphereId;
+                sphereConnect.mSphereType = sphere.attribute;
+                if(sphereConnect.mSphereType == TrunckDownSphere)
+                {
+                    sphereConnect.mConnectCylinderIds.push_back(tree->jointPointVec[0]->nodeId);
+                    for(auto& botEle:tree->bottomPointVec)
+                        sphereConnect.mConnectCylinderIds.push_back(botEle->nodeId);
+                }
+                else if(sphereConnect.mSphereType == TrunckUpSphere)
+                {
+                    sphereConnect.mConnectCylinderIds.push_back(tree->jointPointVec[0]->nodeId);
+                    sphereConnect.mConnectCylinderIds.push_back(tree->stickNode->nodeId);
+                    if(!tree->isMergeFrom&& tree->isMergeTo)
+                    {
+                        for(auto& treeEle:m_idToTreeMap)
+                        {
+                            if(treeEle.second->isMergeFrom && !treeEle.second->isMergeTo)
+                            {
+                                if(treeEle.second->mergeToTreeId == tree->treeId)
+                                {
+                                    sphereConnect.mConnectCylinderIds.push_back(treeEle.second->stickNode->nodeId);
+                                }
+                            }
+                        }
+                    }
+
+                }
+                else if(sphereConnect.mSphereType == StickSphere) //多层 stick 暂时不考虑
+                {
+
+                }
+                else if(sphereConnect.mSphereType == StickToLinkSphere)
+                {
+                    sphereConnect.mConnectCylinderIds.push_back(tree->stickNode->nodeId);
+                    sphereConnect.mConnectCylinderIds.push_back(tree->stickNode->childNodeList[0]->nodeId);
+                }
+
+                treeConnect.mSphereConnects[sphereConnect.mSphereConnectId] = std::move(sphereConnect);
+            }
+
+        }
+        topoDataOut.mTreeConnects[treeConnect.mTreeConnectId] = std::move(treeConnect);
+
+    }
+    //////////////crossbar 的数据加入新定义的结构体
+    return true;
+}

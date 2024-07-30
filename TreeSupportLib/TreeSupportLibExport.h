@@ -495,30 +495,7 @@ enum MoveFlag
     MOVE_FLAG_END = 2
 
 };
-typedef struct SupportTipImp
-{
-public:
-    std::array<float, 3> point;
-    std::array<float, 3> normnal;
-    //std::vector<QVector3D> face3VertV; //需要兼顾最低点，线，面上的支撑点，比如最低点就不是用面片去判断与支撑区域的连接关系，这个需要进一步考虑???
-    int faceIndex; //faceIndex 是客户端传入的模型数据中的面片的id，如果支撑点是最低点最低线，则落在面片顶点或者边上，需要计算确定支撑点与支撑区域的链接关系。
-    SupportTipAttr attr;
-    SupportTipAttr attrChild; //子属性
-    int tipId;
 
-} SupportTipImp;
-//每个crossbar 和 tree都有自己的configID
-typedef struct TreeGroup_
-{
-    //std::vector<AnchorPoint>      anchorPoints; //不传，就遍历 treeMap.nodeMap->LEAF_NODE;
-    std::map<int,Tree>            treeMap;
-    std::map<int,CrossBar>        crossBarMap;
-    std::map<int,SupportTipImp>   supportTipMap; //id to supportTip
-    SupportConfigGroup config;
-    int baseConfig = -1;
-    std::vector<std::array<float, 3>>        projectPoints;
-    std::array<float, 16> invert_matrix;
-} TreeGroup;
 
 
 //----------------------------------------------------------------------------------------------------
@@ -553,11 +530,11 @@ typedef  std::vector<GeomTrianglesPtr>    SupportModelType;  //输入的模型�
 // ---------------------- 支撑Mesh / node Id 对应关系 ------------------------------------------------------------
 typedef  std::vector<GeomTriangles>       SupportMeshList;  //输出的模型列表;
 
-enum SphereAttribute{  //自下而上的位置关系定义sphere
+enum SphereAttribute{  //自下而上的位置关系定义sphere,根据属性就能判断绝大多数sphere所处在tree中的哪个关节位置，除了多层stick之间需要结合id去识别
     BottEmbedSphere = 1,  //下方插入到模型中的圆形嵌入控件  这个sphere 不分配nodeid
     TrunckDownSphere = 2,    //底部衔接trunck位置处的关节
     TrunckUpSphere = 3, //trunck衔接stick位置处的关节,此关节也允许直接连接到支撑点leaf
-    StickSphere = 4,   //StickJoint 出现两层以上树枝时会用上这种属性
+    StickSphere = 4,   //StickJoint 出现两层以上树枝时会用上这种属性， stick 衔接stick之间的sphere
     StickToLinkSphere = 5, //stick 衔接link 处的关节
     TrunckToLinkSphere = 6, // trunck 衔接link 处的关节
     TopEmbedSphere = 7 // 上方插入模型中的圆形嵌入控件   这个sphere 不分配nodeid
@@ -641,15 +618,198 @@ struct OneNodeDeleteHandle
 typedef void(*ProgressCallback)(int, int,QString); //进度值，返回码，描述信息
 
 
+ //新的接口，接口不再是面片，而是骨架信息，骨架每个部分对应的半径。
+////////////////////////////////////////////////////////////
+
+struct SphereEntityImf{
+    SphereAttribute     attribute;
+    int                 nodeId; //占据位置处的nodeId ,值为 -1 时，
+    //GeomTriangles             triGeo;
+    QVector3D sphereCenterP;
+    float sphereCircleR;
+};
+struct ConeEntityImf{
+    ConeAttribute    attibute;
+    TNodeConnect     nodeConnect;
+    //GeomTriangles          triGeo;
+    QVector3D parentNodeCenterP;
+    QVector3D childNodeCenterP;
+    float parentNodeCircleR;
+    float childNodeCircleR;
+    int mEdgeNum;
+    //可以用 parentNodeid 作为 coneid,即便在分叉处也因为两侧的cone实际底端连接的是两个独立的node，并不是共用一个nodeid
+    // int coneId; // (这个想法错误)不能用parentNOdeId,否则在分叉处会出现分叉的两个 cone公用了同一个id。
+};
+struct TreeEntityImf{ //这个结构体数据会用于二进制序列化，里面的内容不能再改变，其中的字段可以考虑缩减，另外新增一个接口，通过treeid拿到树的特征信息。特征信息不再通过
+    int treeId;
+    bool isMergeFrom;
+    bool isMergeTo;
+    int mergeToTreeId;
+    std::vector<ConeEntityImf>     cones;
+    std::vector<SphereEntityImf>   spheres;
+    QVector3D supportTipPos;
+
+};
+struct CrossBarEntityImf{
+    int        id;
+
+    QVector3D  startPoint;
+    QVector3D  endPoint;
+    int        configId;
+    //bool       isValid;
+    int        startTreeId;
+    int        endTreeId;
+    GeomTriangles     triGeo;
+};
+typedef  std::vector<TreeEntityImf>          TreeEntityListImf;
+typedef  std::vector<CrossBarEntityImf>          CrossBarEntityListImf;
+
+struct EntityListImf{
+    TreeEntityListImf treeEntityList;
+    CrossBarEntityListImf crossBarEntityList;
+    GeomTriangles    baseTriGeo;
+};
+
+struct OneTreeCreateHandleEntityImf{
+    TreeEntityImf treeEntity;
+    CrossBarEntityListImf crossBarEntityList;
+};
+struct OneTreeMoveHandleEntityImf{
+    TreeEntityListImf treeEntityList;
+    CrossBarEntityListImf crossBarEntityList;
+};
+
+typedef struct SupportTipImp
+{
+public:
+    std::array<float, 3> point;
+    std::array<float, 3> normnal;
+    //std::vector<QVector3D> face3VertV; //需要兼顾最低点，线，面上的支撑点，比如最低点就不是用面片去判断与支撑区域的连接关系，这个需要进一步考虑???
+    int faceIndex; //faceIndex 是客户端传入的模型数据中的面片的id，如果支撑点是最低点最低线，则落在面片顶点或者边上，需要计算确定支撑点与支撑区域的链接关系。
+    SupportTipAttr attr;
+    SupportTipAttr attrChild; //子属性
+    int tipId;
+
+} SupportTipImp;
+//每个crossbar 和 tree都有自己的configID
+typedef struct TreeGroup_
+{
+    //std::vector<AnchorPoint>      anchorPoints; //不传，就遍历 treeMap.nodeMap->LEAF_NODE;
+    std::map<int,Tree>            treeMap;
+    std::map<int,CrossBar>        crossBarMap;
+    std::map<int,SupportTipImp>   supportTipMap; //id to supportTip
+    SupportConfigGroup config;
+    int baseConfig = -1;
+    std::vector<std::array<float, 3>>        projectPoints;
+    std::array<float, 16> invert_matrix;
+} TreeGroup;
+
+
+class TreeEntityTopo //支撑库返回增量，客户端维护增量插入总量的过程。
+{
+public:
+    struct TNodePoint{
+        std::array<float, 3>         mPoint;
+        float                        mRadius;
+        int                          mNodeId;
+    };
+    struct Cylinder{
+        std::array<TNodePoint,2>     mPoints;         //0: 顶部,对应childId; 1: 底部,对应parentId;
+        int                          mEdgeNum;        //Cylinder的边数, 后面客户端会根据边数重排Cylinders创建geometries.
+        int                          mTreeConnectId;         //标识在std::set<>中的那个TreeConnect的Id, 用于在当前TreeConnect中查找对应的Cylinder.
+        int                          mCylinderConnectId; //当前cylinder向四周蔓延的连接关系的id？？？         //CylinderConnect的Id, 通过CylinderConnect的Id找到相邻的拓扑Cylinder.
+        int                          mCylinderId;             //CylinderConnect的Id, 通过CylinderConnect的Id找到相邻的拓扑Cylinder.
+    };
+    struct CylinderConnect{
+        std::vector<int>             mTopCylinderIds;  //当前连接的顶部Cylinder的id, 顶部Cylinder可能有多个childs, 往上生长;
+        std::vector<int>             mBottCylinderIds; //当前连接的底部Cylinder的id, 底部Cylinder可能也有多个, 往下生长, 参考赤兔多根分叉;
+        std::vector<int>             mSphereIds; //当前连接的Sphere的id, 一个Cylinder一般最多连接2个sphere。
+        ConeAttribute                mCylinderType;           //当前Cylinder的类型; Cone/Stick/CrossBar/Trunck
+        int                          mCylinderId;
+        int                          mCylinderConnectId;
+    };
+    struct Cross{
+        std::array<TNodePoint,2>     mPoints;         //0: 顶部,对应start; 1: 底部,对应end;
+        int                          mEdgeNum;
+        int                          mCrossConnectId;
+        int                          mCrossId;
+    };
+    struct CrossConnect{
+        int                          mStartTreeConnectId; //拓扑关系
+        int                          mEndTreeConnectId;
+        int                          mCrossId;
+        int                          mCrossConnectId;
+    };
+    /* 选中Cylinder之后:
+    * (1) 根据mId, 得到CylinderConnect的结构体;
+    * (2) 根据CylinderConnect的结构体, 查看mType类型, 如果是顶部, 做顶部相关操作;
+    *     可以搜索所有的ConnectIds, 把所有的Cylinders都标记出来，得到一颗完整树的选中;
+    * (3) CrossBar是相似的逻辑.
+    */
+    struct Sphere{
+        TNodePoint                  mPoint;            //球心
+        int                         mSphereConnectId;               //SphereConnect的Id, 通过SphereConnect的Id找到所有的拓扑Cylinder.
+        int                         mSphereId;
+        int                         mTreeConnectId;
+    };
+    struct SphereConnect{
+        std::vector<int>            mConnectCylinderIds;        //当前连接的Cylinder的id, 一个球可能连接多个Cylinder;
+        SphereAttribute             mSphereType;              //当前Sphere的类型; Joint/EndSite/Tip
+        int                         mSphereId;
+        int                         mSphereConnectId;
+    };
+    /* 选中Sphere之后:
+    * (1) 根据mId, 得到SphereConnect的结构体;
+    * (2) 根据SphereConnect的结构体, 查看mType类型, 如果是Joint, 做Joint相关操作;
+    *     可以搜索所有的ConnectIds, 把所有的Cylinders都标记出来，得到一颗完整树的选中;
+    */
+    struct TreeConnect{
+        int                                     mTreeConnectId;//当前的Tree的id，标识整颗树;
+        std::map<int,CylinderConnect>            mCylinderConnects; //vector 改动成map 是不是更好， 当前Tree的所有Cylinder的连接信息;
+        std::map<int,SphereConnect>              mSphereConnects;  //当前Sphere的连接信息;
+        std::map<int,CrossConnect>               mCrossConnects;
+    };
+public:
+    std::map<int,Cross>           mCrossS;
+    std::map<int,Cylinder>           mForest;         //客户端渲染的森林，支撑库返回增量，增量插入到总量由客户端维护， 但总量维护过程会需要一些控制参数？？？
+    std::map<int,Sphere>             mSpheres;        //客户端渲染的球体节点
+    std::map<int,TreeConnect>           mTreeConnects;   //客户端渲染的树连接拓扑
+};
+
+////////////////////////////////////////////////////////////////////////////////////////////
+
 ///=================================================================================================================================
 class TreeSupport_EXPORT TreeSupportLibExport
 {
 public:
     static std::shared_ptr<TreeSupportLibExport> Instance(); //一个支撑对象智能指针结束生命期时，会自动回收该支撑对象内部申请的堆资源
     //virtual void releaseTreeSupportObj()=0;
+/*
+    //新的接口，接口不再是面片，而是骨架信息，骨架每个部分对应的半径。
+    virtual bool  executeAutoSupport(EntityListImf& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
+    virtual bool executeAutoAddSupport(EntityListImf& entityList) = 0;
+    virtual bool addTreeByHandle(bool isPreview,QVector3D point, int faceIndex, GeomTrianglesType meshType, OneTreeCreateHandleEntityImf& supportTreeTriOut) = 0; //id - GeomTriangles 映射表;  因为同一个操作对象中有主体，内壳，刻字标签，三份数据在TreeSupportLib需要靠 meshType区分
+    virtual bool moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTrianglesType meshType,int treeId,int coneDownPosNodeId,QVector3D newPos, OneTreeMoveHandleEntityImf& entityOut) = 0;
+    virtual bool moveTreeSphereNodeByHandle(MoveFlag moveFlag,int treeId,int SphereNodeId, QVector3D newPos, OneTreeMoveHandleEntityImf& entityOut) = 0;
+    virtual bool moveSupportTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntityImf& entityOut)=0;
+    virtual bool moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntityImf& entityOut)=0;
+    virtual bool moveCrossBarByHandle(MoveFlag moveFlag,int crossBarId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityListImf& crossBarEntityList)=0;
+    virtual bool addCrossBarByHandle(bool isPreview,int startTreeId,int endTreeId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityListImf& crossBarEntityList)=0;
+    virtual bool rollBack(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
+    virtual bool redo(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
+    virtual bool rollBackAll(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
+    virtual bool redoAll(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
+    virtual void cloneSupportTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityListImf& supportTriOut)=0;
+    virtual void cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityListImf& supportTriOut)=0;
+    virtual bool setSupportScene(AnycubicSupport::TreeGroup& treeDataOut)=0;
+    virtual bool  getSupportScene(AnycubicSupport::TreeGroup& treeDataOut,EntityListImf& supportTriOut) = 0;
+*/
+
+////////////////////////////////////////////////////////////////////////
 
     virtual ~TreeSupportLibExport() = 0;
-    virtual void cloneSupportTreeData(std::shared_ptr<TreeSupportLibExport>,std::string& treeDataJsonOut,EntityList& supportTriOut)=0;
+    //treeDataJsonOut 是另一个支撑对象的数据，把它拷贝到当前支撑对象中，拷贝完成后生成当前支撑的面片
+    virtual void cloneSupportTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityList& supportTriOut)=0;
     virtual void cloneSupportMeshData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn)=0;
     virtual void cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityList& supportTriOut)=0;
 

@@ -137,7 +137,11 @@ public:
 
      bool calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,float zPlane,float& areaOut,float& maxDegreeDownAreaOut);
      bool isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert);
+     //////////////////////////////////////////////////////////////
+     bool exchangeEntity2Topo(EntityListImf& supportTri,TreeEntityTopo& topoDataOut);
 
+
+     /////////////////////////////////////////////////////////////
 public:
 private:
     bool executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList);

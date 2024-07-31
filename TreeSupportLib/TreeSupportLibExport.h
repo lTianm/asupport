@@ -660,7 +660,7 @@ struct CrossBarEntityImf{
     int        startTreeId;
     int        endTreeId;
     //GeomTriangles     triGeo;
-    float strartCircleR;
+    float startCircleR;
     float endCircleR;
 };
 typedef  std::vector<TreeEntityImf>          TreeEntityListImf;
@@ -788,9 +788,11 @@ class TreeSupport_EXPORT TreeSupportLibExport
 public:
     static std::shared_ptr<TreeSupportLibExport> Instance(); //一个支撑对象智能指针结束生命期时，会自动回收该支撑对象内部申请的堆资源
     //virtual void releaseTreeSupportObj()=0;
+
+    virtual bool  executeAutoSupport(EntityListImf& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
+
 /*
     //新的接口，接口不再是面片，而是骨架信息，骨架每个部分对应的半径。
-    virtual bool  executeAutoSupport(EntityListImf& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
     virtual bool executeAutoAddSupport(EntityListImf& entityList) = 0;
     virtual bool addTreeByHandle(bool isPreview,QVector3D point, int faceIndex, GeomTrianglesType meshType, OneTreeCreateHandleEntityImf& supportTreeTriOut) = 0; //id - GeomTriangles 映射表;  因为同一个操作对象中有主体，内壳，刻字标签，三份数据在TreeSupportLib需要靠 meshType区分
     virtual bool moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTrianglesType meshType,int treeId,int coneDownPosNodeId,QVector3D newPos, OneTreeMoveHandleEntityImf& entityOut) = 0;

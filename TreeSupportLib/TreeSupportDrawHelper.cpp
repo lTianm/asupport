@@ -266,6 +266,41 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
     return true;
 }
 
+bool TreeSupportDrawHelper::drawConnectBranch(std::map<int,CrossBarMy*>& idToCrossBarMap, CrossBarEntityList& crossBarEntityListOut,CrossBarEntityListImf& crossBarEntityListImfOut)
+{
+    for(auto& ele:idToCrossBarMap)
+    {
+        if(ele.second==NULL)
+            continue;
+        CrossBarEntity crossBarEntity;
+        CrossBarEntityImf crossBarEntityImf;
+
+        CrossBarMy*& crossBar = ele.second;
+        crossBarEntity.id = crossBar->id;
+        crossBarEntity.startTreeId = crossBar->startTreeId;
+        crossBarEntity.endTreeId = crossBar->endTreeId;
+        crossBarEntity.startPoint = crossBar->startPoint;
+        crossBarEntity.endPoint = crossBar->endPoint;
+        crossBarEntity.configId = crossBar->configId;
+
+        crossBarEntityImf.id = crossBar->id;
+        crossBarEntityImf.startTreeId = crossBar->startTreeId;
+        crossBarEntityImf.endTreeId = crossBar->endTreeId;
+        crossBarEntityImf.startPoint = crossBar->startPoint;
+        crossBarEntityImf.endPoint = crossBar->endPoint;
+        crossBarEntityImf.configId = crossBar->configId;
+        //crossBarEntity.isValid = crossBar->isValid;
+        const TreeSupportConfigG& configTemp = TreeSupportConfigHelper::getChildConfig(crossBar->configId);
+        float crossBarR  = configTemp.configOld.supportParaBar.structure.cross.width/2;
+        int port = configTemp.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
+        drawCone(crossBarR,{crossBar->startPoint[0],crossBar->startPoint[1],crossBar->startPoint[2]}, crossBarR, {crossBar->endPoint[0],crossBar->endPoint[1],crossBar->endPoint[2]},port,crossBarEntity.triGeo);
+        crossBarEntityImf.startCircleR = crossBarR;
+        crossBarEntityImf.endCircleR = crossBarR;
+        crossBarEntityListOut.push_back(std::move(crossBarEntity));
+        crossBarEntityListImfOut.push_back(std::move(crossBarEntityImf));
+    }
+    return true;
+}
 bool TreeSupportDrawHelper::drawConnectBranch(std::map<int,CrossBarMy*>& idToCrossBarMap, CrossBarEntityList& crossBarEntityListOut)
 {
     for(auto& ele:idToCrossBarMap)

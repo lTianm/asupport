@@ -39,6 +39,8 @@ public:
 
     bool drawConnectBranch(std::map<int,CrossBarMy*>& idToCrossBarMap, CrossBarEntityList& crossBarEntityListOut);
     bool drawConnectBranch(CrossBarMy* crossBar, CrossBarEntityList& crossBarEntityListOut);
+    bool drawConnectBranch(std::map<int,CrossBarMy*>& idToCrossBarMap, CrossBarEntityList& crossBarEntityListOut,CrossBarEntityListImf& crossBarEntityListImfOut);
+
 
     bool drawCone( float downR,OpenMesh::Vec3d downCenter,float upR,OpenMesh::Vec3d upCenter,int port,GeomTriangles& cone);
     bool drawTreeLine(TreeMy* tree,std::vector<QVector3D>& linePoint);

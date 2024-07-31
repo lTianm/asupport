@@ -71,6 +71,11 @@ public:
      bool initConfigGroup(const AnycubicSupport::SupportConfigGroup& configGroupIn,std::map<int,int>& oldToNewIDMap);
      TreeSupportConfigMy getTreeSupportConfig();
 
+     //////////////////////新增返回骨架的接口
+     bool  executeAutoSupport(EntityListImf& supportImfOut);  //id - GeomTriangles 映射表，适应手动支撑;
+
+     //////////////////////////////////////////
+
      //自动支撑;
 
      bool  getSupportScene(std::string& treeDataOut,EntityList& supportTriOut) ;
@@ -144,7 +149,12 @@ public:
      /////////////////////////////////////////////////////////////
 public:
 private:
-    bool executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList);
+    //////////////////////新增返回骨架的接口
+    bool  executeAutoSupport(AnycubicSupport::EntityList& supportTriOut,EntityListImf& supportImfOut);  //id - GeomTriangles 映射表，适应手动支撑;
+
+    //////////////////////////////////////////
+
+    bool executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList,EntityListImf& supportImfOut);
     bool executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList);
     bool executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList);
 

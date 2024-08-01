@@ -242,8 +242,10 @@ int main(int argc, char* argv[])
 
      // lib.initTreeSupport(partTemplate);
         AnycubicSupport::EntityList supportTriOut;
-        lib->executeAutoSupport(supportTriOut);
-
+        EntityListImf supportTriImf;
+        lib->executeAutoSupport(supportTriImf);
+        TreeEntityTopo topoDataOut;
+        lib->exchangeEntityImf2Topo(supportTriImf,topoDataOut);
 
 
         AnycubicSupport::TreeGroup treeDataOut;

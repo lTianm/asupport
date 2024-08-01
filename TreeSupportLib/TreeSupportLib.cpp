@@ -3965,22 +3965,19 @@ bool TreeSupportLib::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVer
     }
     return true;
 }
-bool TreeSupportLib::exchangeEntity2Topo(EntityListImf& supportTri,TreeEntityTopo& topoDataOut)
+bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTri,TreeEntityTopo& topoDataOut)
 {
 
-    for(TreeEntityImf& entity:supportTri.treeEntityList)
+    for(TreeEntityImf& entity:supportTri.treeEntityList) //cylinder 的构建
     {
         for(ConeEntityImf& cone:entity.cones)
         {
-            if(cone.attibute == UpEmbed || cone.attibute == DownEmbed) //插入深度这种先不考虑，后面完善，插入深度不属于拓扑结构中的元素
-            {
-                continue;
-            }
+
             TreeEntityTopo::Cylinder cylinder;
             cylinder.mCylinderConnectId = TreeSupportConfigHelper::getRecordID();
             cylinder.mCylinderId = cone.nodeConnect.parentNodeId1;
             cylinder.mTreeConnectId = entity.treeId;
-            cylinder.mEdgeNum = 6;
+            cylinder.mEdgeNum = cone.mEdgeNum;
             TreeEntityTopo::TNodePoint parentNodeP;
             parentNodeP.mRadius = cone.parentNodeCircleR;
             parentNodeP.mNodeId = cone.nodeConnect.parentNodeId1;
@@ -3991,10 +3988,18 @@ bool TreeSupportLib::exchangeEntity2Topo(EntityListImf& supportTri,TreeEntityTop
             childNodeP.mNodeId = cone.nodeConnect.childNodeId2;
             childNodeP.mPoint = {cone.childNodeCenterP[0],cone.childNodeCenterP[1],cone.childNodeCenterP[2]};
             cylinder.mPoints[1] = childNodeP;
+            if(cone.attibute == UpEmbed || cone.attibute == DownEmbed) //插入深度这种先不考虑，后面完善，插入深度不属于拓扑结构中的元素
+            {
+                cylinder.mCylinderId = TreeSupportConfigHelper::getNodeAndTreeID();//后期考虑用 leafNode 的id
+                cylinder.mPoints[0].mNodeId = cylinder.mCylinderId;
+                cylinder.mPoints[1].mNodeId = TreeSupportConfigHelper::getNodeAndTreeID();
+                cone.nodeConnect.parentNodeId1 = cylinder.mCylinderId; // 必须修改下传入的数据，否则后面的 cylinderConnect逻辑走不通
+
+            }
             topoDataOut.mForest[cylinder.mCylinderId] = std::move(cylinder);
         }
     }
-    for(TreeEntityImf& entity:supportTri.treeEntityList)
+    for(TreeEntityImf& entity:supportTri.treeEntityList) //sphere 的构建
     {
         for(SphereEntityImf& sphere:entity.spheres)
         {
@@ -4007,9 +4012,18 @@ bool TreeSupportLib::exchangeEntity2Topo(EntityListImf& supportTri,TreeEntityTop
                 topoSphere.mPoint = {sphere.sphereCenterP[0],sphere.sphereCenterP[1],sphere.sphereCenterP[2]};
                 topoDataOut.mSpheres[topoSphere.mSphereId] = std::move(topoSphere);
             }
+            else //插入深度的球体
+            {
+                topoSphere.mSphereConnectId = TreeSupportConfigHelper::getRecordID();
+                topoSphere.mSphereId = TreeSupportConfigHelper::getNodeAndTreeID();
+                sphere.nodeId = topoSphere.mSphereId; //必须修改下传入的值，否则后续的 sphereConnect 无法建立
+                topoSphere.mSphereConnectId = entity.treeId;
+                topoSphere.mPoint = {sphere.sphereCenterP[0],sphere.sphereCenterP[1],sphere.sphereCenterP[2]};
+                topoDataOut.mSpheres[topoSphere.mSphereId] = std::move(topoSphere);
+            }
         }
     }
-    for(TreeEntityImf& entity:supportTri.treeEntityList)
+    for(TreeEntityImf& entity:supportTri.treeEntityList)//建立 cone 的拓扑关系，插入深度暂时没纳入考虑
     {
         TreeEntityTopo::TreeConnect treeConnect;
         treeConnect.mTreeConnectId = entity.treeId;
@@ -4021,7 +4035,11 @@ bool TreeSupportLib::exchangeEntity2Topo(EntityListImf& supportTri,TreeEntityTop
             cylinderConnect.mCylinderConnectId = cylinder.mCylinderConnectId; //cone.coneId 就是 cylinderID
             cylinderConnect.mCylinderId = cylinder.mCylinderId;
             cylinderConnect.mCylinderType = cone.attibute;
-            if(cone.attibute == DownLink)
+            if(cone.attibute == UpEmbed || cone.attibute == DownEmbed)
+            {
+                //拓扑关系暂定为空
+            }
+            else if(cone.attibute == DownLink)
             {
 
                 cylinderConnect.mTopCylinderIds.push_back(tree->jointPointVec[0]->nodeId); //trunck的coneid就是 trunckDownNOdeId
@@ -4032,7 +4050,7 @@ bool TreeSupportLib::exchangeEntity2Topo(EntityListImf& supportTri,TreeEntityTop
                 cylinderConnect.mTopCylinderIds.push_back(tree->jointPointVec[0]->nodeId);
                 cylinderConnect.mSphereIds.push_back(tree->jointPointVec[0]->nodeId);
             }
-            else if(cone.attibute == Trunk)
+            else if(cone.attibute == Trunk)// 出现分叉，遍历找出拓扑关系
             {
                 for(auto& botNode:tree->bottomPointVec)
                     cylinderConnect.mBottCylinderIds.push_back(botNode->nodeId);
@@ -4073,19 +4091,22 @@ bool TreeSupportLib::exchangeEntity2Topo(EntityListImf& supportTri,TreeEntityTop
         for(SphereEntityImf& sphere:entity.spheres)
         {
             TreeEntityTopo::SphereConnect sphereConnect;
-            if(sphere.nodeId != -1)
             {
                 TreeEntityTopo::Sphere& topoSphere = topoDataOut.mSpheres[sphere.nodeId];
                 sphereConnect.mSphereConnectId =  topoSphere.mSphereConnectId;
                 sphereConnect.mSphereId = topoSphere.mSphereId;
                 sphereConnect.mSphereType = sphere.attribute;
-                if(sphereConnect.mSphereType == TrunckDownSphere)
+                if(sphere.attribute == BottEmbedSphere || sphere.attribute == TopEmbedSphere)
+                {
+                    //拓扑关系暂定为空
+                }
+                else if(sphereConnect.mSphereType == TrunckDownSphere)
                 {
                     sphereConnect.mConnectCylinderIds.push_back(tree->jointPointVec[0]->nodeId);
                     for(auto& botEle:tree->bottomPointVec)
                         sphereConnect.mConnectCylinderIds.push_back(botEle->nodeId);
                 }
-                else if(sphereConnect.mSphereType == TrunckUpSphere)
+                else if(sphereConnect.mSphereType == TrunckUpSphere) //出现分叉，需要遍历找到分叉的树
                 {
                     sphereConnect.mConnectCylinderIds.push_back(tree->jointPointVec[0]->nodeId);
                     sphereConnect.mConnectCylinderIds.push_back(tree->stickNode->nodeId);
@@ -4122,13 +4143,13 @@ bool TreeSupportLib::exchangeEntity2Topo(EntityListImf& supportTri,TreeEntityTop
 
     }
     //////////////crossbar 的数据加入新定义的结构体
-    for(CrossBarEntityImf& crossEntity:supportTri.crossBarEntityList)
+    for(CrossBarEntityImf& crossEntity:supportTri.crossBarEntityList) //crossbar 的数据转换
     {
         TreeEntityTopo::Cross crossTopo;
         crossTopo.mCrossId = crossEntity.id;
         crossTopo.mEndTreeConnectId = crossEntity.endTreeId;
         crossTopo.mStartTreeConnectId = crossEntity.startTreeId;
-        crossTopo.mEdgeNum = 6;
+        crossTopo.mEdgeNum = crossEntity.mEdgeNum;
         TreeEntityTopo::TNodePoint startP;
         startP.mNodeId = -1;
         startP.mRadius = crossEntity.startCircleR;

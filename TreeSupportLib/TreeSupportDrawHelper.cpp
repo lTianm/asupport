@@ -296,6 +296,7 @@ bool TreeSupportDrawHelper::drawConnectBranch(std::map<int,CrossBarMy*>& idToCro
         drawCone(crossBarR,{crossBar->startPoint[0],crossBar->startPoint[1],crossBar->startPoint[2]}, crossBarR, {crossBar->endPoint[0],crossBar->endPoint[1],crossBar->endPoint[2]},port,crossBarEntity.triGeo);
         crossBarEntityImf.startCircleR = crossBarR;
         crossBarEntityImf.endCircleR = crossBarR;
+        crossBarEntityImf.mEdgeNum = port;
         crossBarEntityListOut.push_back(std::move(crossBarEntity));
         crossBarEntityListImfOut.push_back(std::move(crossBarEntityImf));
     }

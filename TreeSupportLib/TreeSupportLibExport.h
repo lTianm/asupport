@@ -662,6 +662,7 @@ struct CrossBarEntityImf{
     //GeomTriangles     triGeo;
     float startCircleR;
     float endCircleR;
+    int   mEdgeNum;
 };
 typedef  std::vector<TreeEntityImf>          TreeEntityListImf;
 typedef  std::vector<CrossBarEntityImf>          CrossBarEntityListImf;
@@ -789,6 +790,7 @@ public:
     static std::shared_ptr<TreeSupportLibExport> Instance(); //一个支撑对象智能指针结束生命期时，会自动回收该支撑对象内部申请的堆资源
     //virtual void releaseTreeSupportObj()=0;
 
+    virtual bool exchangeEntityImf2Topo(EntityListImf& supportTri,TreeEntityTopo& topoDataOut)=0;
     virtual bool  executeAutoSupport(EntityListImf& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
 
 /*

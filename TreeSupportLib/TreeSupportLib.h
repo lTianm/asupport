@@ -144,6 +144,7 @@ public:
      bool isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert);
      //////////////////////////////////////////////////////////////
      bool exchangeEntityImf2Topo(EntityListImf& supportTri,TreeEntityTopo& topoDataOut);
+     bool exchangeEntityImf2Topo_noSphere(EntityListImf& supportTri,TreeEntityTopo& topoDataOut);
 
 
      /////////////////////////////////////////////////////////////

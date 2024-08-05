@@ -382,7 +382,7 @@ void TreeSupportSceneHelper::generateJson4(AnycubicSupport::TreeGroup& treeDataO
 
 }
 
-bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,AnycubicSupport::TreeGroup& treeDataOut)
+bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,EntityListImf& supportTriOutImf,AnycubicSupport::TreeGroup& treeDataOut)
 {
 
     AnycubicSupport::SupportConfigGroup config;
@@ -391,6 +391,9 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
     TreeEntityList& treeEntityList = supportTriOut.treeEntityList;
     CrossBarEntityList& crossBarEntityList = supportTriOut.crossBarEntityList;
     GeomTriangles& baseTriGeo= supportTriOut.baseTriGeo;
+    TreeEntityListImf& treeEntityListImf = supportTriOutImf.treeEntityList;
+    CrossBarEntityListImf& crossBarEntityListImf = supportTriOutImf.crossBarEntityList;
+    GeomTriangles& baseTriGeoImf= supportTriOutImf.baseTriGeo;
     std::vector<TreeMy*> treeVec;
     for(auto& tree:(*m_idToTreeMapPtr))
     {
@@ -401,6 +404,7 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
     for(auto& tree:treeVec)
     {
         TreeEntity supportTreeTri;
+        TreeEntityImf supportTreeTriImf;
         bool isAdaptivePara = false;
         float scale = 1.f;
         float upLinkScale = 1.f;
@@ -408,11 +412,12 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
         //if(tree->isReinForceSingleTree)
         drawHelperPtr->calDrawtreePara(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,false,para);
 
-        drawHelperPtr->drawTree(tree,para,supportTreeTri);
+        drawHelperPtr->drawTree(tree,para,supportTreeTri,supportTreeTriImf);
         treeEntityList.push_back(std::move(supportTreeTri));
+        treeEntityListImf.push_back(std::move(supportTreeTriImf));
 
     }
-    drawHelperPtr->drawConnectBranch((*m_idToCrossBarMapPtr), crossBarEntityList);
+    drawHelperPtr->drawConnectBranch((*m_idToCrossBarMapPtr), crossBarEntityList,crossBarEntityListImf);
 
 
     // base by bhx
@@ -442,6 +447,7 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
             }
             supportBase.setModelProjectPoint(*m_modelPrjPts);
             supportBase.generateSupportBase(bottomPoints,baseTriGeo);
+            baseTriGeoImf = baseTriGeo;
             drawHelperPtr->writeSupportBase(baseTriGeo,"D:\\testModels\\Log\\baseTrianglesEntity1.obj");
 
         }
@@ -457,7 +463,14 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
 bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut)
 {
     AnycubicSupport::TreeGroup treeDataOut;
-    return getSupportScene(treeDataJsonOut,supportTriOut, treeDataOut);
+    EntityListImf supportTriOutImf;
+    return getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf, treeDataOut);
+}
+bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,EntityListImf& supportTriOutImf)
+{
+    AnycubicSupport::TreeGroup treeDataOut;
+    EntityList supportTriOut;
+    return getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf, treeDataOut);
 }
 
 bool TreeSupportSceneHelper::setSupportScene(std::string& treeDataJsonIn)

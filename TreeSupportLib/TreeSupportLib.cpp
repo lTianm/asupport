@@ -2213,14 +2213,23 @@ bool  TreeSupportLib::executeAutoSupport(AnycubicSupport::EntityList& supportTri
     }
     return true;
 }
+bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
+{
+    if(m_meshMap.find(MAIN_MESH) == m_meshMap.end())
+        return false;
+    MyMesh& mesh = m_meshMap[MAIN_MESH];
+    EntityList entityList;
+    return executeAutoAddSupport(mesh, MAIN_MESH,entityList,supportImf);
+}
 bool TreeSupportLib::executeAutoAddSupport(EntityList& entityList)
 {
     if(m_meshMap.find(MAIN_MESH) == m_meshMap.end())
         return false;
     MyMesh& mesh = m_meshMap[MAIN_MESH];
-    return executeAutoAddSupport(mesh, MAIN_MESH,entityList);
+    EntityListImf supportImf;
+    return executeAutoAddSupport(mesh, MAIN_MESH,entityList,supportImf);
 }
-bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList)
+bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut)
 {
     start_timer();
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -2229,6 +2238,10 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
     GeomTriangles& baseTriGeo= entityList.baseTriGeo;
+
+    TreeEntityListImf& treeEntityListImf = supportImfOut.treeEntityList;
+    CrossBarEntityListImf& crossBarEntityListImf = supportImfOut.crossBarEntityList;
+    GeomTriangles& baseTriGeoImf= supportImfOut.baseTriGeo;
 
     if(m_supportFaceVV.size()==0 &&m_supportEdgeVV.size()==0 && m_supportVertV.size()==0) //导入模型，直接手动支撑，再退出手动支撑直接自动支撑的追加生成模式下的逻辑
     {
@@ -2259,6 +2272,8 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     end_timer("executeAutoAddSupport addNewTips ===");
 
     TreeEntityList treeEntityListFilter;
+    TreeEntityListImf treeEntityListFilterImf;
+
     std::vector<TreeMy*> treeVec;
     std::vector<QVector3D> treeLinePoint;
 
@@ -2276,6 +2291,8 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
         //if(i==1) continue;
         {
             TreeEntity supportTreeTri;
+            TreeEntityImf supportTreeTriImf;
+
             bool isAdaptivePara = false;
             float scale = 1.f;
             float upLinkScale = 1.f;
@@ -2335,7 +2352,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
                             bool adjustRes = adjustTrunck(mesh,tree,para);
                             if(adjustRes)
                             {
-#pragma omp critical(noConcurrentArea)
+                                #pragma omp critical(noConcurrentArea)
                                 {
                                     treeVec.push_back(tree);
                                 }
@@ -2344,18 +2361,22 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
                             {
                                 tree->isValid = false;
 
-                                drawHelper.drawTree(tree,para,supportTreeTri);
+                                drawHelper.drawTree(tree,para,supportTreeTri,supportTreeTriImf);
                                 drawHelper.drawTreeLine(tree, treeLinePoint);
                                 treeEntityListFilter.push_back(std::move(supportTreeTri));
+                                treeEntityListFilterImf.push_back(std::move(supportTreeTriImf));
+
                             }
                         }
                         else
                         {
                             tree->isValid = false;
 
-                            drawHelper.drawTree(tree,para,supportTreeTri);
+                            drawHelper.drawTree(tree,para,supportTreeTri,supportTreeTriImf);
                             drawHelper.drawTreeLine(tree, treeLinePoint);
                             treeEntityListFilter.push_back(std::move(supportTreeTri));
+                            treeEntityListFilterImf.push_back(std::move(supportTreeTriImf));
+
                         }
                     }
                 }
@@ -2380,15 +2401,19 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     for(auto& tree:treeVec)
     {
         TreeEntity supportTreeTri;
+        TreeEntityImf supportTreeTriImf;
+
         bool isAdaptivePara = false;
         float scale = 1.f;
         float upLinkScale = 1.f;
         DrawTreePara para;
 
         drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,false,para);
-        drawHelper.drawTree(tree,para,supportTreeTri);
+        drawHelper.drawTree(tree,para,supportTreeTri,supportTreeTriImf);
         drawHelper.drawTreeLine(tree, treeLinePoint);
         treeEntityList.push_back(std::move(supportTreeTri));
+        treeEntityListImf.push_back(std::move(supportTreeTriImf));
+
     }
     drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_add.obj");
 
@@ -2415,7 +2440,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
         }
     }
 
-    drawHelper.drawConnectBranch(idToCrossBarMap, crossBarEntityList);
+    drawHelper.drawConnectBranch(idToCrossBarMap, crossBarEntityList,crossBarEntityListImf);
     for(auto& ele:idToCrossBarMap)
     {
         m_idToCrossBarMap[ele.first] = ele.second;
@@ -2466,6 +2491,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
         }
 
         supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
+        baseTriGeoImf = baseTriGeo;
     }
     end_timer("executeAutoAddSupport generateSupportBase ===");
 
@@ -3678,10 +3704,22 @@ bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
 bool TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut)
 {
     AnycubicSupport::TreeGroup treeDataOut;
-    return getSupportScene(treeDataJsonOut,supportTriOut,treeDataOut);
+    EntityListImf supportTriOutImf;
+    return getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf,treeDataOut);
 }
-
+bool TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityListImf& supportTriOutImf)
+{
+    AnycubicSupport::TreeGroup treeDataOut;
+    EntityList supportTriOut;
+    return getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf,treeDataOut);
+}
 bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,AnycubicSupport::TreeGroup& treeDataOut)
+{
+    EntityListImf supportTriOutImf;
+    return getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf,treeDataOut);
+
+}
+bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,EntityListImf& supportTriOutImf,AnycubicSupport::TreeGroup& treeDataOut)
 {
     //qDebug()<<" getSupportScene this=="<<this;
 
@@ -3692,7 +3730,7 @@ bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& s
                                                   &drawHelper,&m_faceIDToTriIndexMapS, &m_modelProjectPts);
     supportSceneHelper.setBaseConfigId(m_baseConfigId);
     supportSceneHelper.setInvertMat(m_invertMatrix);
-    bool res =  supportSceneHelper.getSupportScene(treeDataJsonOut,supportTriOut,treeDataOut);
+    bool res =  supportSceneHelper.getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf,treeDataOut);
 #ifdef NEED_LOG
     QString path1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\getSupportScene_treeEntityList_"+ QString::number(loopcnt)+".obj";
     QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\getSupportScene_crossBarEntityList_"+ QString::number(loopcnt)+".obj";

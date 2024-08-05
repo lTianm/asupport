@@ -43,8 +43,9 @@ public:
         m_invertMat = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
      }
 
-    bool  getSupportScene(std::string& treeDataOut,EntityList& supportTriOut) ;
-     bool getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,AnycubicSupport::TreeGroup& treeDataOut);
+    bool getSupportScene(std::string& treeDataJsonOut,EntityListImf& supportTriOutImf);
+    bool getSupportScene(std::string& treeDataOut,EntityList& supportTriOut) ;
+    bool getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,EntityListImf& supportTriOutImf,AnycubicSupport::TreeGroup& treeDataOut);
 
     bool  setSupportScene(std::string& treeDataIn);
 

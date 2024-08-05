@@ -288,7 +288,7 @@ struct  TreeSupportConfig
 
     struct SupportParaBase
     {
-        bool  enabled = false;//是否启用底板
+        bool  enabled = true;//是否启用底板
         float offset = 1.0f; //底板偏置
         float height = 0.5f; //底板高度
         float slotAngle = 90.0f; //底板槽角
@@ -793,6 +793,7 @@ public:
 
     virtual bool exchangeEntityImf2Topo(EntityListImf& supportTri,TreeEntityTopo& topoDataOut)=0;
     virtual bool  executeAutoSupport(EntityListImf& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
+    virtual bool executeAutoAddSupport(EntityListImf& entityList) = 0;
 
 /*
     //新的接口，接口不再是面片，而是骨架信息，骨架每个部分对应的半径。
@@ -826,7 +827,8 @@ public:
     //场景恢复  模型的旋转矩阵如何做到算法库和客户端同步？？
     //做场景恢复时，需要先调用 setModel，传入模型数据，之后再调用场景恢复接口，需要注意场景中的支撑面片数据和传入的模型旋转矩阵或者镜像矩阵需要保持一致。
     virtual bool setSupportScene(std::string&  treeDataIn)=0;
-    virtual bool  getSupportScene(std::string& treeDataOut,EntityList& supportTriOut) = 0;
+    virtual bool getSupportScene(std::string& treeDataOut,EntityList& supportTriOut) = 0;
+    virtual bool getSupportScene(std::string& treeDataJsonOut,EntityListImf& supportTriOutImf)=0;
     virtual bool getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,AnycubicSupport::TreeGroup& treeDataOut)=0;
 
 

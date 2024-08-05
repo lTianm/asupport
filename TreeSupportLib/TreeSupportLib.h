@@ -73,6 +73,7 @@ public:
 
      //////////////////////新增返回骨架的接口
      bool  executeAutoSupport(EntityListImf& supportImfOut);  //id - GeomTriangles 映射表，适应手动支撑;
+     bool getSupportScene(std::string& treeDataJsonOut,EntityListImf& supportTriOutImf);
 
      //////////////////////////////////////////
 
@@ -152,12 +153,13 @@ public:
 private:
     //////////////////////新增返回骨架的接口
     bool  executeAutoSupport(AnycubicSupport::EntityList& supportTriOut,EntityListImf& supportImfOut);  //id - GeomTriangles 映射表，适应手动支撑;
+    bool executeAutoAddSupport(EntityListImf& entityList);
 
     //////////////////////////////////////////
 
     bool executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList,EntityListImf& supportImfOut);
     bool executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList);
-    bool executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList);
+    bool executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut);
 
        bool adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para);
     static int getID();
@@ -174,6 +176,8 @@ private:
     bool  initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,int loopCnt,int stepProgress);
     void clearTreeSupportOnly();
     void clearMode();
+    bool getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,EntityListImf& supportTriOutImf,AnycubicSupport::TreeGroup& treeDataOut);
+
 
 
 

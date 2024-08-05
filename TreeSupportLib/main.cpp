@@ -251,11 +251,15 @@ int main(int argc, char* argv[])
         AnycubicSupport::TreeGroup treeDataOut;
         AnycubicSupport::SupportConfigGroup configGroup;
         std::string treeDataJsonOut;
-        EntityList supportTriOut2;
+        EntityListImf supportTriOut2;
         AnycubicSupport::TreeGroup treeDataOut2;
-        lib->getSupportScene(treeDataJsonOut,supportTriOut2,treeDataOut2);
+        lib->getSupportScene(treeDataJsonOut,supportTriOut2);
      //  lib->getTreeGroups(treeDataOut,configGroup);
 
+        EntityListImf entityList2;
+        config.configOld.supportParaBar.anchorDistance /= 4.f ;
+        lib->updateConfig(config);
+        lib->executeAutoAddSupport(entityList2);
 
         std::shared_ptr<TreeSupportLibExport> lib2 =  TreeSupportLibExport::Instance();
         std::string treeDataJsonOut3;

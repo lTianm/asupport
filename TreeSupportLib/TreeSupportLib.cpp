@@ -3990,10 +3990,10 @@ bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTri,TreeEntity
             cylinder.mPoints[1] = childNodeP;
             if(cone.attibute == UpEmbed || cone.attibute == DownEmbed) //插入深度这种先不考虑，后面完善，插入深度不属于拓扑结构中的元素
             {
-                cylinder.mCylinderId = TreeSupportConfigHelper::getNodeAndTreeID();//后期考虑用 leafNode 的id
+                cylinder.mCylinderId = cone.nodeConnect.parentNodeId1;//后期考虑用 leafNode 的id ,此处修改为 leafNodce 的id,但connect拓扑数据中不要做关联
                 cylinder.mPoints[0].mNodeId = cylinder.mCylinderId;
                 cylinder.mPoints[1].mNodeId = TreeSupportConfigHelper::getNodeAndTreeID();
-                cone.nodeConnect.parentNodeId1 = cylinder.mCylinderId; // 必须修改下传入的数据，否则后面的 cylinderConnect逻辑走不通
+                //cone.nodeConnect.parentNodeId1 = cylinder.mCylinderId; // 必须修改下传入的数据，否则后面的 cylinderConnect逻辑走不通
 
             }
             topoDataOut.mForest[cylinder.mCylinderId] = std::move(cylinder);
@@ -4011,18 +4011,17 @@ bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTri,TreeEntity
                 topoSphere.mTreeConnectId = entity.treeId;
                 topoSphere.mPoint.mPoint = {sphere.sphereCenterP[0],sphere.sphereCenterP[1],sphere.sphereCenterP[2]};
                 topoSphere.mPoint.mNodeId = sphere.nodeId;
-                topoSphere.mPoint.mRadius = 2.f; //这个数值应该是客户端去计算得到
+                topoSphere.mPoint.mRadius = sphere.sphereCircleR/2; //这个数值应该是客户端去计算得到
                 topoDataOut.mSpheres[topoSphere.mSphereId] = std::move(topoSphere);
             }
             else //插入深度的球体
             {
-                continue;/////////zyl
-
                 topoSphere.mSphereConnectId = TreeSupportConfigHelper::getRecordID();
-                topoSphere.mSphereId = TreeSupportConfigHelper::getNodeAndTreeID();
+                topoSphere.mSphereId = TreeSupportConfigHelper::getNodeAndTreeID(); //临时分配 id,后面考虑分配 leafnode  的id
                 sphere.nodeId = topoSphere.mSphereId; //必须修改下传入的值，否则后续的 sphereConnect 无法建立
                 topoSphere.mTreeConnectId = entity.treeId;
                 topoSphere.mPoint = {sphere.sphereCenterP[0],sphere.sphereCenterP[1],sphere.sphereCenterP[2]};
+                topoSphere.mPoint.mRadius = sphere.sphereCircleR/2;
                 topoDataOut.mSpheres[topoSphere.mSphereId] = std::move(topoSphere);
             }
         }
@@ -4041,8 +4040,8 @@ bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTri,TreeEntity
             cylinderConnect.mCylinderType = cone.attibute;
             if(cone.attibute == UpEmbed || cone.attibute == DownEmbed)
             {
-                //拓扑关系暂定为空
-                continue;/////////////zyl
+                //拓扑关系内容 暂定为空
+                //continue;/////////////zyl
             }
             else if(cone.attibute == DownLink)
             {
@@ -4088,7 +4087,10 @@ bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTri,TreeEntity
             }
             else if(cone.attibute == UpLink)
             {
-                cylinderConnect.mBottCylinderIds.push_back(tree->stickNode->childNodeList[0]->nodeId);
+                if(tree->isHasStick)
+                    cylinderConnect.mBottCylinderIds.push_back(tree->stickNode->childNodeList[0]->nodeId);
+                else
+                    cylinderConnect.mBottCylinderIds.push_back(tree->stickNode->nodeId);
                 if(tree->isHasStick)
                     cylinderConnect.mSphereIds.push_back(tree->stickNode->childNodeList[0]->nodeId);
                 else
@@ -4109,8 +4111,8 @@ bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTri,TreeEntity
                 sphereConnect.mSphereType = sphere.attribute;
                 if(sphere.attribute == BottEmbedSphere || sphere.attribute == TopEmbedSphere)
                 {
-                    //拓扑关系暂定为空
-                    continue;//////////////zyl
+                    //拓扑关系内容 暂定为空
+                    //continue;//////////////zyl
                 }
                 else if(sphereConnect.mSphereType == TrunckDownSphere)
                 {

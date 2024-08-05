@@ -757,6 +757,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                     sphereEntImf.sphereCenterP = {(float)downPoint[0],(float)downPoint[1],(float)downPoint[2]};
                     sphereEntImf.attribute =BottEmbedSphere;
                     sphereEntImf.nodeId = -1;
+                    sphereEntImf.sphereCircleR = downEmbedBallDiameter;
                     supportTreeImfOut.spheres.push_back(std::move(sphereEntImf));
                 }
 
@@ -830,6 +831,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                 sphereEntImf.sphereCenterP = {(float)center[0],(float)center[1],(float)center[2]};
                 sphereEntImf.attribute = TrunckDownSphere;
                 sphereEntImf.nodeId = tree->jointPointVec[0]->nodeId;
+                sphereEntImf.sphereCircleR = radius1;
                 supportTreeImfOut.spheres.push_back(std::move(sphereEntImf));
             }
         }
@@ -881,6 +883,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                 sphereEntImf.sphereCenterP = {(float)center[0],(float)center[1],(float)center[2]};
                 sphereEntImf.attribute = TrunckUpSphere;
                 sphereEntImf.nodeId = tree->stickNode->nodeId;
+                sphereEntImf.sphereCircleR = radius1;
                 supportTreeImfOut.spheres.push_back(std::move(sphereEntImf));
             }
         }
@@ -936,6 +939,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                             sphereEntImf.sphereCenterP = {(float)center[0],(float)center[1],(float)center[2]};
                             sphereEntImf.attribute = StickSphere;
                             sphereEntImf.nodeId = curNode->nodeId;
+                            sphereEntImf.sphereCircleR = radius1;
                             supportTreeImfOut.spheres.push_back(std::move(sphereEntImf));
                         }
 
@@ -969,6 +973,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                             sphereEntImf.sphereCenterP = {(float)center[0],(float)center[1],(float)center[2]};
                             sphereEntImf.attribute = StickToLinkSphere;
                             sphereEntImf.nodeId = curNode->nodeId;
+                            sphereEntImf.sphereCircleR = radius1;
                             supportTreeImfOut.spheres.push_back(std::move(sphereEntImf));
                         }
 
@@ -1055,6 +1060,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                         sphereEntImf.sphereCenterP = {(float)tipPoint[0],(float)tipPoint[1],(float)tipPoint[2]};
                         sphereEntImf.attribute = TopEmbedSphere;
                         sphereEntImf.nodeId = -1;
+                        sphereEntImf.sphereCircleR = upEmbedBallDiameter;
                         supportTreeImfOut.spheres.push_back(std::move(sphereEntImf));
                     }
                 }

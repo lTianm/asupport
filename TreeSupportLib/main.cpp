@@ -95,7 +95,8 @@ int main(int argc, char* argv[])
 
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian_tangzhe.stl";
      //关注 （2.1）
-     std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\guanyu.stl";
+     std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\buddy.stl";
+
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\The_Little_Prince_and_the_Fox_chouke_modify2.obj";
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\little.stl";
 

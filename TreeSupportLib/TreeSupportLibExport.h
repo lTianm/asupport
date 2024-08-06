@@ -178,7 +178,7 @@ struct  TreeSupportConfig
     {
         float distanceInPart =0.2f;//0.1f //插入模型距离
         float topWidth = 0.3f;  //顶部宽度
-        bool  ballContact = true; //球形接触
+        bool  ballContact = false; //球形接触
         float ballDiameter = 0.15f;//球形直径
         float length = 2.0f;
         ConnectTipType tipType = VERTICAL; // PERPENDICULAR; //顶点类型
@@ -189,7 +189,7 @@ struct  TreeSupportConfig
     {
         float distanceInPart = 0.2f;//0.1f;//同上
         float topWidth = 0.3f;
-        bool  ballContact = true;
+        bool  ballContact = false;
         float ballDiameter = 0.15f;
         float length = 3.0f; //6.0f; //2.f 时，出现下部link 探测的碰撞检测范围小于杆子早期的碰撞检测，导致穿模。
         BreakPoint breakPoint;  //作废不使用

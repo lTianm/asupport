@@ -7,7 +7,7 @@ int TreeSupportConfigHelper::ms_curConfigId = 0;
 int TreeSupportConfigHelper::ms_configId = -1;
 int  TreeSupportConfigHelper::ms_id = 0;
 int TreeSupportConfigHelper::ms_tipId = -1;
-int TreeSupportConfigHelper::ms_recordId = -1;
+int TreeSupportConfigHelper::ms_recordId = 0;
 std::mutex TreeSupportConfigHelper::configMutex;
 std::mutex TreeSupportConfigHelper::configContainMutex;
 
@@ -40,6 +40,8 @@ int TreeSupportConfigHelper::getRecordID()
 {
     std::lock_guard<std::mutex> locker(configMutex);
     ms_recordId++;
+    if(ms_recordId < 0)
+        ms_recordId = ms_recordId;
     return ms_recordId;
 }
 void TreeSupportConfigHelper::clearConfig()
@@ -48,7 +50,7 @@ void TreeSupportConfigHelper::clearConfig()
     ms_curConfigId = -1;
     ms_configId = -1;
     ms_tipId = -1;
-    ms_recordId = -1;
+    ms_recordId = 0;
     m_configGroup.idToConfigMap.clear();
     m_configGroup.configsContainer.configVec.clear();
 }
@@ -58,7 +60,7 @@ void TreeSupportConfigHelper::resetId(){
     ms_curConfigId = -1;
     ms_configId = -1;
     ms_tipId = -1;
-    ms_recordId = -1;
+    ms_recordId = 0;
 }
 
 //不论时恢复场景，或者空场景下进行支撑生成，都需要设置当前config

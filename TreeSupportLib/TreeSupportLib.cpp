@@ -4120,7 +4120,8 @@ bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTriIn,TreeEnti
                 if(!tree->isGroundTree) //ground Tree 的 trunckdown 位置 没有 sphere
                     cylinderConnect.mSphereIds.push_back(tree->jointPointVec[0]->nodeId);//順序是先加入 parentid,再加入 childid
                 cylinderConnect.mSphereIds.push_back(tree->stickNode->nodeId);
-                cylinderConnect.mTopCylinderIds.push_back(tree->stickNode->nodeId);
+                if(!tree->isHalfTree)//半树的 trunck 以上的区域是不显示的
+                    cylinderConnect.mTopCylinderIds.push_back(tree->stickNode->nodeId);
                 if(!tree->isMergeFrom&& tree->isMergeTo)
                 {
                     for(auto& treeEle:m_idToTreeMap)
@@ -4236,7 +4237,8 @@ bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTriIn,TreeEnti
                 else if(sphereConnect.mSphereType == TrunckUpSphere) //出现分叉，需要遍历找到分叉的树,sphere 只属于独立树或者中央支撑树
                 {
                     sphereConnect.mConnectCylinderIds.push_back(tree->jointPointVec[0]->nodeId);
-                    sphereConnect.mConnectCylinderIds.push_back(tree->stickNode->nodeId);
+                    if(!tree->isHalfTree)//半树的 trunck 以上的部分不会显示
+                        sphereConnect.mConnectCylinderIds.push_back(tree->stickNode->nodeId);
                     if(!tree->isMergeFrom&& tree->isMergeTo) //关联分叉树
                     {
                         for(auto& treeEle:m_idToTreeMap)

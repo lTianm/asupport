@@ -4046,8 +4046,6 @@ bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTriIn,TreeEnti
                 cone.nodeConnect.parentNodeId1 = cylinder.mPoints[0].mNodeId;
                 cone.nodeConnect.childNodeId2 = cylinder.mPoints[1].mNodeId;
             }
-            if(cylinder.mCylinderId < 0)
-                cylinder.mCylinderId = cylinder.mCylinderId;
             topoDataOut.mForest[cylinder.mCylinderId] = std::move(cylinder);
         }
     }
@@ -4090,16 +4088,45 @@ bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTriIn,TreeEnti
             cylinderConnect.mCylinderConnectId = cylinder.mCylinderConnectId; //cone.coneId 就是 cylinderID
             cylinderConnect.mCylinderId = cylinder.mCylinderId;
             cylinderConnect.mCylinderType = cone.attibute;
-            if(cone.attibute == UpEmbed || cone.attibute == DownEmbed)
+            if(cone.attibute == UpEmbed)
             {
                 //拓扑关系内容 暂定为空
                 //continue;/////////////zyl
+                if(tree->isHasStick)
+                {
+                    cylinderConnect.mBottCylinderIds.push_back(tree->stickNode->childNodeList[0]->nodeId);
+                }
+                else
+                {
+                    cylinderConnect.mBottCylinderIds.push_back(tree->stickNode->nodeId);
+                }
+            }
+            else if(cone.attibute == DownEmbed)
+            {
+                cylinderConnect.mTopCylinderIds.push_back(tree->bottomPointVec[0]->nodeId);
+
             }
             else if(cone.attibute == DownLink)
             {
-
+                for(ConeEntityImf& coneTemp:entity.cones) //DownLink 与 DownEmbed关联
+                {
+                    if(coneTemp.attibute == DownEmbed)
+                    {
+                        cylinderConnect.mBottCylinderIds.push_back(coneTemp.nodeConnect.parentNodeId1);
+                        break;
+                    }
+                }
                 cylinderConnect.mTopCylinderIds.push_back(tree->jointPointVec[0]->nodeId); //trunck的coneid就是 trunckDownNOdeId
+                for(SphereEntityImf& sphereTemp:entity.spheres) //DownLink 与 BottEmbedSphere 关联, cylinder关联的 sphere 先存入下，再存入上
+                {
+                    if(sphereTemp.attribute == BottEmbedSphere)
+                    {
+                        cylinderConnect.mSphereIds.push_back(sphereTemp.nodeId);
+                        break;
+                    }
+                }
                 cylinderConnect.mSphereIds.push_back(tree->jointPointVec[0]->nodeId);//trunckDownNOdeId 同时也是 这个位置的 sphereid
+
             }
             else if(cone.attibute == Ground)
             {
@@ -4168,6 +4195,14 @@ bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTriIn,TreeEnti
             }
             else if(cone.attibute == UpLink)
             {
+                for(ConeEntityImf& coneTemp:entity.cones) //DownLink 与 DownEmbed关联
+                {
+                    if(coneTemp.attibute == UpEmbed)
+                    {
+                        cylinderConnect.mTopCylinderIds.push_back(coneTemp.nodeConnect.parentNodeId1);
+                        break;
+                    }
+                }
                 if(tree->isHasStick)
                 {
                     cylinderConnect.mBottCylinderIds.push_back(tree->stickNode->nodeId);
@@ -4209,6 +4244,14 @@ bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTriIn,TreeEnti
 
                     }
                 }
+                for(SphereEntityImf& sphereTemp:entity.spheres)
+                {
+                    if(sphereTemp.attribute == TopEmbedSphere)
+                    {
+                        cylinderConnect.mSphereIds.push_back(sphereTemp.nodeId);
+                        break;
+                    }
+                }
 
             }
 
@@ -4223,10 +4266,20 @@ bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTriIn,TreeEnti
                 sphereConnect.mSphereConnectId =  topoSphere.mSphereConnectId;
                 sphereConnect.mSphereId = topoSphere.mSphereId;
                 sphereConnect.mSphereType = sphere.attribute;
-                if(sphere.attribute == BottEmbedSphere || sphere.attribute == TopEmbedSphere)
+                if(sphere.attribute == BottEmbedSphere )
                 {
                     //拓扑关系内容 暂定为空
                     //continue;//////////////zyl
+                    sphereConnect.mConnectCylinderIds.push_back(tree->bottomPointVec[0]->nodeId);
+
+                }
+                else if(sphere.attribute == TopEmbedSphere)
+                {
+                    if(tree->isHasStick)
+                        sphereConnect.mConnectCylinderIds.push_back(tree->stickNode->childNodeList[0]->nodeId);
+                    else
+                        sphereConnect.mConnectCylinderIds.push_back(tree->stickNode->nodeId);
+
                 }
                 else if(sphereConnect.mSphereType == TrunckDownSphere)
                 {

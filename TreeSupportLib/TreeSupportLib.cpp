@@ -4004,6 +4004,8 @@ bool TreeSupportLib::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVer
     }
     return true;
 }
+//我自己的顺序是： 自下而上，所以 cylinder的端点 0 点是parent，1点是child, 两个sphere时，0 是下sphere, 1是 上 sphere
+//但刘鹏要的顺序和我的理解是反的，所以最终做一些颠倒。
 bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut)
 {
 
@@ -4495,6 +4497,28 @@ bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTriIn,TreeEnti
             }
 
 
+        }
+    }
+
+    ///////////////////颠倒顺序
+    for(auto& ele:topoDataOut.mForest)
+    {
+        TreeEntityTopo::Cylinder& cylinderTemp = ele.second;
+        TreeEntityTopo::TNodePoint temp = cylinderTemp.mPoints[0];
+        cylinderTemp.mPoints[0] = cylinderTemp.mPoints[1];
+        cylinderTemp.mPoints[1] = temp;
+    }
+    for(auto& ele:topoDataOut.mTreeConnects)
+    {
+        for(auto& cylinderConnectEle:ele.second.mCylinderConnects)
+        {
+            TreeEntityTopo::CylinderConnect& cylinderConnect = cylinderConnectEle.second;
+            if(cylinderConnect.mSphereIds.size() >1)
+            {
+                int temp = cylinderConnect.mSphereIds[0];
+                cylinderConnect.mSphereIds[0] = cylinderConnect.mSphereIds[1];
+                cylinderConnect.mSphereIds[1] = temp;
+            }
         }
     }
     return true;

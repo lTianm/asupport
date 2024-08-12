@@ -1542,7 +1542,7 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::set<OpenMesh::F
     //allHfEdgeVec.clear();
     return true;
 }
-
+//不悬空则有那么些边的一侧是有力量支撑着它的
 bool TreeSupportSearchTip::isLowestFaceAreaImpendency(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec)
 {
     for(auto& line: boundaryLineResVec)
@@ -1560,7 +1560,7 @@ bool TreeSupportSearchTip::isLowestFaceAreaImpendency(MyMesh& mesh,std::vector<s
             OpenMesh::Vec3d thirdVertP = mesh.point(thirdVert);
             OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
             OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
-            if((firstVertP[2]-thirdVertP[2])>1e-2 && (secondVertP[2]-thirdVertP[2])>1e-2)
+            if((firstVertP[2]-thirdVertP[2])>1e-2 && (secondVertP[2]-thirdVertP[2])>1e-2) //boundaryLineResVec 中有一条边的两个端点 高于 侧边第三点，说明该边对应的面片a的另一侧有更低洼的地方，所以 a 不是悬空的，旁边有支撑面片的
             {
                 return false; //不是悬空最低面
             }
@@ -1888,7 +1888,7 @@ bool TreeSupportSearchTip::getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& me
     }
     return true;
 }
-
+//找出提供支撑力的边缘线
 bool TreeSupportSearchTip::getLowestFaceAreaNoImpendencyPartBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyOpenBoundaryResVecOut,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyCloseLineResVecOut,std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> >& noImdepencyCloseLinePairVecOut )
 {
     //std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyboundaryResVec;
@@ -1918,7 +1918,7 @@ bool TreeSupportSearchTip::getLowestFaceAreaNoImpendencyPartBoundary(MyMesh& mes
             OpenMesh::Vec3d thirdVertP = mesh.point(thirdVert);
             OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
             OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
-            if((firstVertP[2]-thirdVertP[2])>1e-2 && (secondVertP[2]-thirdVertP[2])>1e-2)
+            if((firstVertP[2]-thirdVertP[2])>1e-2 && (secondVertP[2]-thirdVertP[2])>1e-2) //hf对应的面片受到了更低处的区域支撑，所以该线 hf 是非悬垂的 noImdepency
             {
                  //不是悬空最低面
                 if(!lineStart)
@@ -2013,7 +2013,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
     for(auto& area:supportLowestFaceVS)
     {
         faceAreaIndex++;
-        if(faceAreaIndex==2)
+        if(faceAreaIndex==1)
         {
             faceAreaIndex = faceAreaIndex;
         }
@@ -2055,7 +2055,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
             std::vector<std::vector<QVector3D>> noImdepencyPartOpenContourVec; //非悬垂部分的支撑线
             std::vector<bool> isLeftDirVec; //最低区域面片与 自支撑面片 构成的夹角 朝向 左侧标志，这决定了支撑线的扩张方向
 
-            for(auto& line:noImdepencyboundaryOpenResVec)
+            for(auto& line:noImdepencyboundaryOpenResVec)// 支撑线，没有补充为封闭的，单纯的支撑线
             {
                 std::vector<QVector3D> contourTemp;
                 MeshCommonArg::convertHfeBoundary2Contour(mesh,true,line,contourTemp);
@@ -2085,7 +2085,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
 
             std::vector<int> validContoursBIndexV;
             std::vector<std::vector<QVector3D>> contoursBInTemp;//无用参数
-            filterNoImdepencyCurContour(contoursBInTemp,noImdepencyPartOpenContourVec,validContoursBIndexV );
+            filterNoImdepencyCurContour(contoursBInTemp,noImdepencyPartOpenContourVec,validContoursBIndexV );//过滤支撑线
             std::vector<std::vector<QVector3D>> validOppositeNoImdepencyCloseContourVec;
             std::vector<std::vector<QVector3D>> validNoImdepencyOpenContourVec;
             std::vector<bool> validIsLeftDirVec; //这种方向机制作废，没必要的逻辑，数组中存入的全部会是 false
@@ -2136,6 +2136,15 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
             TreeSupportLib_ClipperLib::Paths clip_contoursBOffsetFilterPath;
             TreeSupportLib_ClipperLib::Paths clip_contoursBOffsetOriginalPath;
             TreeSupportLib_ClipperLib::Paths clip_contoursBOffsetIntersectionPath ;
+            if(faceAreaIndex ==1)
+            {
+                //std::vector<QVector3D>& lineTemp = validNoImdepencyOpenContourVec[0];
+               // lineTemp[0][0] += 1e-5;
+               // lineTemp[0][1] += 1e-5;
+                //lineTemp.pop_back();
+                //lineTemp.pop_back();//去除两个点是正常的，去除一个点就异常
+
+            }
             contoursADecreaseOpenB(contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec,0, m_LowestFaceAreaToNoDepencyBoundaryMap[faceAreaIndex],lowestFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
             //局部最低面的周围即便有支撑面，这支撑面多少能撑住这个局部最低面的边缘一些地方，但为了简化逻辑，不做这种考虑，悬垂面区域的处理已经搞得很复杂，但不做
             //这种逻辑考虑则类似于自由女神那种模型的水平边缘就会加上支撑，这会不合理。
@@ -2168,7 +2177,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
             cntTemp++;
 
 
-/*
+///*
             {
                 std::vector<QVector3D> pointVec;
                 std::vector<QVector3D> pointxyVec;
@@ -2521,7 +2530,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
                 }
              }
         }
-*/
+//*/
 
 
 

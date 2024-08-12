@@ -4781,22 +4781,35 @@ void ClipperOffset::MyDoOffset4(double delta,int& myStartIndex,int& myEndIndex)
 
       Path pathTemp1;
       {
+         double d =  std::abs(m_delta);
         DoublePoint dir1 = {double(m_srcPoly[0].X - m_srcPoly[1].X) , double(m_srcPoly[0].Y - m_srcPoly[1].Y)};
         double f = 1 *1.0/ std::sqrt( dir1.X*dir1.X + dir1.Y*dir1.Y );
-        dir1.X = dir1.X*f *std::abs(m_delta) ;
-        dir1.Y = dir1.Y*f*std::abs(m_delta);
+        dir1.X = dir1.X*f; //*std::abs(m_delta) ; //dir1 单位化
+        dir1.Y = dir1.Y*f;//*std::abs(m_delta);
         DoublePoint dir2 = {double(m_destPoly[0].X - m_srcPoly[0].X) , double(m_destPoly[0].Y - m_srcPoly[0].Y)};
-        DoublePoint dirTemp1 = {dir1.X + 0.3*dir2.X,dir1.Y + 0.3*dir2.Y};
+        double f2 = 1 *1.0/ std::sqrt( dir2.X*dir2.X + dir2.Y*dir2.Y );
+        dir2.X = dir2.X*f2 ;
+        dir2.Y = dir2.Y*f2;
+        DoublePoint dirTemp6 = {0.3*dir1.X + dir2.X,0.3*dir1.Y + dir2.Y};
+        DoublePoint dirTemp7 = {0.6*dir1.X + dir2.X,0.6*dir1.Y + dir2.Y};
         DoublePoint dirTemp2 = {dir1.X + 0.6*dir2.X,dir1.Y + 0.6*dir2.Y};
+        DoublePoint dirTemp1 = {dir1.X + 0.3*dir2.X,dir1.Y + 0.3*dir2.Y};
         DoublePoint dirTemp3 = {dir1.X - 0.3*dir2.X,dir1.Y - 0.3*dir2.Y};
         DoublePoint dirTemp4 = {dir1.X - 0.6*dir2.X,dir1.Y - 0.6*dir2.Y};
+        DoublePoint dirTemp8 = {0.6*dir1.X - dir2.X,0.6*dir1.Y - dir2.Y};
+        DoublePoint dirTemp9 = {0.3*dir1.X - dir2.X,0.3*dir1.Y - dir2.Y};
         DoublePoint dirTemp5 = {-dir2.X,-dir2.Y};
+
         std::vector<DoublePoint> dirV;
+        dirV.push_back(dirTemp6);
+        dirV.push_back(dirTemp7);
         dirV.push_back(dirTemp2);
         dirV.push_back(dirTemp1);
         dirV.push_back(dir1);
         dirV.push_back(dirTemp3);
         dirV.push_back(dirTemp4);
+        dirV.push_back(dirTemp8);
+        dirV.push_back(dirTemp9);
         dirV.push_back(dirTemp5);
         for(auto& dir:dirV)
         {
@@ -4812,27 +4825,38 @@ void ClipperOffset::MyDoOffset4(double delta,int& myStartIndex,int& myEndIndex)
       {
         DoublePoint dir1 = {double(m_srcPoly[m_srcPoly.size()-1].X - m_srcPoly[m_srcPoly.size()-2].X) , double(m_srcPoly[m_srcPoly.size()-1].Y - m_srcPoly[m_srcPoly.size()-2].Y)};
         double f = 1 *1.0/ std::sqrt( dir1.X*dir1.X + dir1.Y*dir1.Y );
-        dir1.X = dir1.X*f *std::abs(m_delta) ;
-        dir1.Y = dir1.Y*f*std::abs(m_delta);
+        dir1.X = dir1.X*f;
+        dir1.Y = dir1.Y*f;
         DoublePoint dir2 = {double(m_destPoly[m_destPoly.size()-1].X - m_srcPoly[m_srcPoly.size()-1].X) , double(m_destPoly[m_destPoly.size()-1].Y - m_srcPoly[m_srcPoly.size()-1].Y)};
+        double f2 = 1 *1.0/ std::sqrt( dir2.X*dir2.X + dir2.Y*dir2.Y );
+        dir2.X = dir2.X*f2 ;
+        dir2.Y = dir2.Y*f2;
+        DoublePoint dirTemp6 = {0.3*dir1.X + dir2.X,0.3*dir1.Y + dir2.Y};
+        DoublePoint dirTemp7 = {0.6*dir1.X + dir2.X,0.6*dir1.Y + dir2.Y};
         DoublePoint dirTemp1 = {dir1.X + 0.3*dir2.X,dir1.Y + 0.3*dir2.Y};
         DoublePoint dirTemp2 = {dir1.X + 0.6*dir2.X,dir1.Y + 0.6*dir2.Y};
         DoublePoint dirTemp3 = {dir1.X - 0.3*dir2.X,dir1.Y - 0.3*dir2.Y};
         DoublePoint dirTemp4 = {dir1.X - 0.6*dir2.X,dir1.Y - 0.6*dir2.Y};
+        DoublePoint dirTemp8 = {0.6*dir1.X - dir2.X,0.6*dir1.Y - dir2.Y};
+        DoublePoint dirTemp9 = {0.3*dir1.X - dir2.X,0.3*dir1.Y - dir2.Y};
         DoublePoint dirTemp5 = {-dir2.X,-dir2.Y};
         std::vector<DoublePoint> dirV;
+        dirV.push_back(dirTemp6);
+        dirV.push_back(dirTemp7);
         dirV.push_back(dirTemp2);
         dirV.push_back(dirTemp1);
         dirV.push_back(dir1);
         dirV.push_back(dirTemp3);
         dirV.push_back(dirTemp4);
+        dirV.push_back(dirTemp8);
+        dirV.push_back(dirTemp9);
         dirV.push_back(dirTemp5);
         std::reverse(dirV.begin(),dirV.end());
 
         for(auto& dir:dirV)
         {
           double f = 1 *1.0/ std::sqrt( dir.X*dir.X + dir.Y*dir.Y );
-          DoublePoint p = {m_srcPoly[m_srcPoly.size()-1].X+dir.X*f*m_delta,m_destPoly[m_srcPoly.size()-1].Y+dir.Y*f*m_delta};
+          DoublePoint p = {m_srcPoly[m_srcPoly.size()-1].X+dir.X*f*m_delta,m_srcPoly[m_srcPoly.size()-1].Y+dir.Y*f*m_delta};
           pathTemp2.push_back(IntPoint(Round(p.X),Round(p.Y)) );
         }
       }

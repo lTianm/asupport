@@ -4151,6 +4151,11 @@ bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTriIn,TreeEnti
                 cylinderConnect.mSphereIds.push_back(tree->stickNode->nodeId);
                 if(!tree->isHalfTree)//半树的 trunck 以上的区域是不显示的
                     cylinderConnect.mTopCylinderIds.push_back(tree->stickNode->nodeId);
+                else
+                {
+                    int i=0;
+                    i++;
+                }
                 if(!tree->isMergeFrom&& tree->isMergeTo)
                 {
                     for(auto& treeEle:m_idToTreeMap)

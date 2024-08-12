@@ -2099,6 +2099,23 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
             {
                 validOppositeNoImdepencyCloseContourVec.push_back(noImdepencyPartCloseContourVec[validContoursBIndexV[k]]);
             }
+            for(auto& lineTemp:validNoImdepencyOpenContourVec)
+            {
+                if(lineTemp.size() > 2)
+                {
+                    auto& pLast = lineTemp[lineTemp.size()-1];
+                    auto& pLastPre = lineTemp[lineTemp.size()-2];
+                    QVector3D dirTemp = pLast - pLastPre;
+                    dirTemp.normalized();
+
+                    auto& p0 = lineTemp[0];
+                    if(Math3DHelper::distance(pLast,p0) < 1e-5 ) //认为是首末两个点重合，这种情况会导致后续的单侧扩张异常，需要避免这种闭环曲线的单侧扩张
+                    {
+                        pLast -= dirTemp*1e-5;
+                    }
+                }
+            }
+
             //validNoImdepencyOpenContourVec = noImdepencyPartOpenContourVec;
             //validOppositeNoImdepencyCloseContourVec = noImdepencyPartCloseContourVec;
             //这段数据在支持多脚本参数时可以避开重复计算，后期需要做调整,另外只需要计算入最外层边缘的区域数据，这个需要做调整
@@ -2136,15 +2153,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
             TreeSupportLib_ClipperLib::Paths clip_contoursBOffsetFilterPath;
             TreeSupportLib_ClipperLib::Paths clip_contoursBOffsetOriginalPath;
             TreeSupportLib_ClipperLib::Paths clip_contoursBOffsetIntersectionPath ;
-            if(faceAreaIndex ==1)
-            {
-                //std::vector<QVector3D>& lineTemp = validNoImdepencyOpenContourVec[0];
-               // lineTemp[0][0] += 1e-5;
-               // lineTemp[0][1] += 1e-5;
-                //lineTemp.pop_back();
-                //lineTemp.pop_back();//去除两个点是正常的，去除一个点就异常
 
-            }
             contoursADecreaseOpenB(contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec,0, m_LowestFaceAreaToNoDepencyBoundaryMap[faceAreaIndex],lowestFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
             //局部最低面的周围即便有支撑面，这支撑面多少能撑住这个局部最低面的边缘一些地方，但为了简化逻辑，不做这种考虑，悬垂面区域的处理已经搞得很复杂，但不做
             //这种逻辑考虑则类似于自由女神那种模型的水平边缘就会加上支撑，这会不合理。

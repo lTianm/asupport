@@ -518,23 +518,51 @@ void TreeSupportLib::cleanTreeSupport()
 
 bool TreeSupportLib::rollBackAll(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
 {
-    redoUndoHelper.rollBackAll(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
+    EntityListImf entityListImf;
+    redoUndoHelper.rollBackAll(entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);
     return true;
 }
 bool TreeSupportLib::redoAll(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
 {
-    redoUndoHelper.redoAll(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
+    EntityListImf entityListImf;
+    redoUndoHelper.redoAll(entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);
     return true;
 }
 
 bool TreeSupportLib::rollBack(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
 {
-    redoUndoHelper.rollBack(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
+    EntityListImf entityListImf;
+    redoUndoHelper.rollBack(entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);
     return true;
 }
 bool TreeSupportLib::redo(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
 {
-    redoUndoHelper.redo(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
+    EntityListImf entityListImf;
+    redoUndoHelper.redo(entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);
+    return true;
+}
+bool TreeSupportLib::rollBack(EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
+{
+    EntityList entityList;
+    redoUndoHelper.rollBack(entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);
+    return true;
+}
+bool TreeSupportLib::redo(EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
+{
+    EntityList entityList;
+    redoUndoHelper.redo(entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);
+    return true;
+}
+bool TreeSupportLib::rollBackAll(EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
+{
+    EntityList entityList;
+    redoUndoHelper.rollBackAll(entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);
+    return true;
+}
+bool TreeSupportLib::redoAll(EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
+{
+    EntityList entityList;
+    redoUndoHelper.redoAll(entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);
     return true;
 }
 
@@ -3372,11 +3400,25 @@ bool TreeSupportLib::adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
 
 bool TreeSupportLib::addTreeByHandle(bool isPreview, QVector3D point, int faceIndex, GeomTrianglesType meshType, AnycubicSupport::OneTreeCreateHandleEntity& oneTreeCreateHandleEntityOut)
 {
-    return handlerSupportHelper.addTreeByHandle( isPreview,  point,  faceIndex, meshType,  oneTreeCreateHandleEntityOut);
+    OneTreeCreateHandleEntityImf supportTreeTriImfOut;
+    return handlerSupportHelper.addTreeByHandle( isPreview,  point,  faceIndex, meshType,  oneTreeCreateHandleEntityOut,supportTreeTriImfOut);
+}
+bool TreeSupportLib::addTreeByHandle(bool isPreview,QVector3D point, int faceIndex, GeomTrianglesType meshType, OneTreeCreateHandleEntityImf& supportTreeTriImfOut)
+{
+    AnycubicSupport::OneTreeCreateHandleEntity oneTreeCreateHandleEntityOut;
+    return handlerSupportHelper.addTreeByHandle( isPreview,  point,  faceIndex, meshType,  oneTreeCreateHandleEntityOut,supportTreeTriImfOut);
+
 }
 bool TreeSupportLib::addCrossBarByHandle(bool isPreview,int startTreeId,int endTreeId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList)
 {
-    return handlerSupportHelper.addCrossBarByHandle( isPreview, startTreeId, endTreeId, startPoint, endPoint, crossBarEntityList);
+    CrossBarEntityListImf crossBarEntityListImf;
+    return handlerSupportHelper.addCrossBarByHandle( isPreview, startTreeId, endTreeId, startPoint, endPoint, crossBarEntityList,crossBarEntityListImf);
+
+}
+bool TreeSupportLib::addCrossBarByHandle(bool isPreview,int startTreeId,int endTreeId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityListImf& crossBarEntityListImf)
+{
+    CrossBarEntityList crossBarEntityList;
+    return handlerSupportHelper.addCrossBarByHandle( isPreview, startTreeId, endTreeId, startPoint, endPoint, crossBarEntityList,crossBarEntityListImf);
 
 }
 //批量删除支撑，底阀的接口
@@ -3423,15 +3465,37 @@ bool TreeSupportLib::deleteOnePreviewTempTree(TreeMy* tree)
     return handlerSupportHelper.deleteOnePreviewTempTree( tree);
 
 }
+bool TreeSupportLib::delTreeByHandle(std::vector<int>& coneNodeIdVecIn,std::vector<int>& crossBarIdVecIn,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteConnectTreeCrossVecOut,std::vector<int>& deleteDisconnectTreeCrossVecOut,std::vector<PartTreeDele>&  deletePartTreeVecOut)
+{
+    std::vector<int> deleteConeSetOut;
+    std::vector<int> deleteSphereSet;
+    std::vector<int> deleteUpHalfCenterTreeVecOut;
+    return handlerSupportHelper.delTreeByHandle( coneNodeIdVecIn,crossBarIdVecIn, deleteTreeVecOut,deleteConnectTreeCrossVecOut,deleteDisconnectTreeCrossVecOut,deleteUpHalfCenterTreeVecOut,deletePartTreeVecOut,deleteConeSetOut,deleteSphereSet);
+
+}
 bool TreeSupportLib::delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteCrossbarVecOut, std::vector<int>& deleteUpHalfCenterTreeVecOut)
 {
-    return handlerSupportHelper.delTreeByHandle( coneNodeIdVec, deleteTreeVecOut,deleteCrossbarVecOut,deleteUpHalfCenterTreeVecOut);
+
+    std::vector<int> deleteConeSetOut;
+    std::vector<int> deleteSphereSet;
+    std::vector<int> crossIdVecIn;
+    std::vector<int> deleteDisConnectTreeCrossbarVec;
+    std::vector<PartTreeDele>  deletePartTreeVecOut;
+    return handlerSupportHelper.delTreeByHandle( coneNodeIdVec,crossIdVecIn, deleteTreeVecOut,deleteCrossbarVecOut,deleteDisConnectTreeCrossbarVec,deleteUpHalfCenterTreeVecOut,deletePartTreeVecOut,deleteConeSetOut,deleteSphereSet);
 
 }
 bool TreeSupportLib::delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteCrossbarVec)
 {
     std::vector<int> deleteCrossbarVecOut;
-    return handlerSupportHelper.delTreeByHandle( coneNodeIdVec, deleteTreeVecOut,deleteCrossbarVec,deleteCrossbarVecOut);
+    std::vector<int> deleteDisConnectTreeCrossbarVecOut;
+    std::vector<int> deleteConeSetOut;
+    std::vector<int> deleteSphereSet;
+    std::vector<int> crossIdVecIn;
+    std::vector<int> deleteDisConnectTreeCrossbarVec;
+    std::vector<PartTreeDele>  deletePartTreeVecOut;
+    std::vector<int> deleteUpHalfCenterTreeVecOut;
+
+    return handlerSupportHelper.delTreeByHandle( coneNodeIdVec, crossIdVecIn,deleteTreeVecOut,deleteCrossbarVec,deleteDisConnectTreeCrossbarVecOut,deleteUpHalfCenterTreeVecOut,deletePartTreeVecOut,deleteConeSetOut,deleteSphereSet);
 
 }
 

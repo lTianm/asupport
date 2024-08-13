@@ -397,7 +397,7 @@ bool TreeSupportHandlerHelper::oneTreeConnectByHandle(TreeMy* oneTree,std::vecto
 
     return true;
 }
-bool TreeSupportHandlerHelper::addCrossBarByHandle(bool isPreview,int startTreeId,int endTreeId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList)
+bool TreeSupportHandlerHelper::addCrossBarByHandle(bool isPreview,int startTreeId,int endTreeId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList,CrossBarEntityListImf& crossBarEntityListImf)
 {
     if(!isPreview)
     {
@@ -443,7 +443,7 @@ bool TreeSupportHandlerHelper::addCrossBarByHandle(bool isPreview,int startTreeI
         oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
         redoUndoHelperPtr->pushBackOneStep(oneStepRecord);
     }
-    drawHelperPtr->drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList);
+    drawHelperPtr->drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList,crossBarEntityListImf);
     //drawHelperPtr->writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
     if(isPreview)
     {
@@ -455,7 +455,7 @@ bool TreeSupportHandlerHelper::addCrossBarByHandle(bool isPreview,int startTreeI
     }
     return true;
 }
-bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, int faceIndex, GeomTrianglesType meshType, AnycubicSupport::OneTreeCreateHandleEntity& oneTreeCreateHandleEntityOut)
+bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, int faceIndex, GeomTrianglesType meshType, AnycubicSupport::OneTreeCreateHandleEntity& oneTreeCreateHandleEntityOut,OneTreeCreateHandleEntityImf& oneTreeCreateHandleEntityImfOut)
 {
 
     if(!isPreview)
@@ -464,6 +464,9 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     }
     TreeEntity& supportTreeTriOut = oneTreeCreateHandleEntityOut.treeEntity;
     CrossBarEntityList& crossBarEntityList = oneTreeCreateHandleEntityOut.crossBarEntityList;
+    TreeEntityImf& supportTreeTriImfOut = oneTreeCreateHandleEntityImfOut.treeEntity;
+    CrossBarEntityListImf& crossBarEntityListImf = oneTreeCreateHandleEntityImfOut.crossBarEntityList;
+
     OneStepRecord oneStepRecord;
     oneStepRecord.operatorType = OPERATOR_ADD;
     PreAfterDataRecord preAfterDataRecord;
@@ -565,9 +568,10 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     bool isMergeSuc = oneTreeMergeByHandle(tree,oneStepRecord,mergeToTreeSearch,isPreview);
     DrawTreePara para;
     drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
-    drawHelperPtr->drawTree(tree,para,supportTreeTriOut);
-    TreeEntityList treeEntityList;
-    treeEntityList.push_back(supportTreeTriOut);
+    drawHelperPtr->drawTree(tree,para,supportTreeTriOut,supportTreeTriImfOut);
+    //TreeEntityList treeEntityList;
+    //treeEntityList.push_back(supportTreeTriOut);
+
 
     if(!isMergeSuc) //没有归并则需要尝试生成 crossbar
     {
@@ -607,7 +611,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
             }
 
         }
-        drawHelperPtr->drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList);
+        drawHelperPtr->drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList,crossBarEntityListImf);
         //drawHelperPtr->writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
     }
     if(isPreview)
@@ -901,10 +905,8 @@ bool TreeSupportHandlerHelper::moveCrossBarByHandle(MoveFlag moveFlag,int crossB
     }
     return true;
 }
-bool TreeSupportHandlerHelper::deleteCrossBarByHandle(std::vector<int> crossBarId)
+bool TreeSupportHandlerHelper::deleteCrossBarByHandle(std::vector<int> crossBarId, std::vector<int>& sucessDelCrossBarIdVec,PreAfterDataRecord& preAfterDataRecord)
 {
-    OneStepRecord oneStepRecord;
-    PreAfterDataRecord preAfterDataRecord;
     for(auto& crossBarId:crossBarId)
     {
         auto itr = (*m_idToCrossBarMapPtr).find(crossBarId);
@@ -917,7 +919,16 @@ bool TreeSupportHandlerHelper::deleteCrossBarByHandle(std::vector<int> crossBarI
         delete (*m_idToCrossBarMapPtr)[crossBarId];
         //(*m_idToCrossBarMapPtr)[crossBarId] = NULL;
         (*m_idToCrossBarMapPtr).erase(crossBarId);
+        sucessDelCrossBarIdVec.push_back(crossBarId);
     }
+    return true;
+}
+bool TreeSupportHandlerHelper::deleteCrossBarByHandle(std::vector<int> crossBarIdVec)
+{
+    OneStepRecord oneStepRecord;
+    PreAfterDataRecord preAfterDataRecord;
+    std::vector<int> sucCrossBarIdVec;
+    deleteCrossBarByHandle( crossBarIdVec,sucCrossBarIdVec, preAfterDataRecord);
     if(preAfterDataRecord.afterData.crossBarRecordVec.size()>0)
     {
         oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
@@ -1395,8 +1406,10 @@ bool TreeSupportHandlerHelper::deleteOnePreviewTempTree(TreeMy* tree)
     tree = NULL;
     return true;
 }
-bool TreeSupportHandlerHelper::delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec,std::vector<int>& deleteUpHalfCenterTreeVecOut)
+bool TreeSupportHandlerHelper::delTreeByHandle(std::vector<int>& coneNodeIdVec,std::vector<int>& crossIdVecIn,std::vector<int>& deleteTreeVec,std::vector<int>& deleteConnectTreeCrossbarVec,std::vector<int>& deleteDisConnectTreeCrossbarVec,std::vector<int>& deleteUpHalfCenterTreeVecOut,std::vector<PartTreeDele>&  deletePartTreeVecOut,std::vector<int>& deleteConeVecOut,std::vector<int>&  deleteSphereVecOut)
 {
+    std::set<int> deleteConeSet;
+    std::set<int>  deleteSphereSet;
     std::vector<int> deleteUpHalfCenterTreeVec;
     OneStepRecord oneStepRecord;
     PreAfterDataRecord preAfterRecord;
@@ -1407,7 +1420,7 @@ bool TreeSupportHandlerHelper::delTreeByHandle(std::vector<int> coneNodeIdVec,st
         std::vector<int> deleteCrossbarVecTemp;
         std::vector<int> deleteUpHalfCenterTreeVecTemp;
         std::vector<int> deleteDownHalfCenterTreeVecTemp;
-        delTreeByHandle(coneNodeId,deleteTreeVecTemp,deleteCrossbarVecTemp,deleteUpHalfCenterTreeVecTemp,deleteDownHalfCenterTreeVecTemp,preAfterRecord);
+        delTreeByHandle(coneNodeId,deleteTreeVecTemp,deleteCrossbarVecTemp,deleteUpHalfCenterTreeVecTemp,deleteDownHalfCenterTreeVecTemp,preAfterRecord,deleteConeSet,deleteSphereSet);
         for(auto& treeIdTemp:deleteTreeVecTemp)
         {
             if(std::find(deleteTreeVec.begin(),deleteTreeVec.end(),treeIdTemp) == deleteTreeVec.end())
@@ -1433,7 +1446,7 @@ bool TreeSupportHandlerHelper::delTreeByHandle(std::vector<int> coneNodeIdVec,st
         {
             if(std::find(deleteCrossbarVecTemp.begin(),deleteCrossbarVecTemp.end(),crossbarIdTemp) == deleteCrossbarVecTemp.end())
             {
-                deleteCrossbarVec.push_back(crossbarIdTemp);
+                deleteConnectTreeCrossbarVec.push_back(crossbarIdTemp);
             }
         }
     }
@@ -1444,6 +1457,30 @@ bool TreeSupportHandlerHelper::delTreeByHandle(std::vector<int> coneNodeIdVec,st
             deleteUpHalfCenterTreeVecOut.push_back(treeIdTemp);
         }
     }
+    //局部删除指定局部被删除的 coneid sphereid
+    for(auto& halfTreeId: deleteUpHalfCenterTreeVecOut)
+    {
+        PartTreeDele treeDel;
+        treeDel.treeId = halfTreeId;
+        TreeMy* tree = (*m_idToTreeMapPtr)[halfTreeId];
+        if(tree == nullptr)
+            continue;
+        if(!tree->isHalfTree)
+            continue;
+        if(tree->isHasStick)
+        {
+            treeDel.coneIdVec.push_back(tree->stickNode->nodeId);
+            treeDel.coneIdVec.push_back(tree->stickNode->childNodeList[0]->nodeId);
+            treeDel.sphereIdVec.push_back(tree->stickNode->childNodeList[0]->nodeId);
+        }
+        else
+        {
+            treeDel.coneIdVec.push_back(tree->stickNode->nodeId);
+        }
+        deletePartTreeVecOut.push_back(std::move(treeDel));
+
+    }
+    deleteCrossBarByHandle( crossIdVecIn,deleteDisConnectTreeCrossbarVec, preAfterRecord); //因为之前删除 tree时已经删除过crossbar ，所以此时再删除能删除成功的肯定是独立于之前被删除的 tree。 独立的crossbar 被删除
     oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterRecord));
     redoUndoHelperPtr->pushBackOneStep(oneStepRecord);
 
@@ -1452,7 +1489,7 @@ bool TreeSupportHandlerHelper::delTreeByHandle(std::vector<int> coneNodeIdVec,st
 //合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树
 //deleteUpHalfCenterTreeVecOut 中央支撑的上半部分
 //deleteDownHalfCenterTreeVecOut 中央支撑的下半部分
-bool TreeSupportHandlerHelper::delTreeByHandle(int coneDownNodeId,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteCrossbarVecOut,std::vector<int>& deleteUpHalfCenterTreeVecOut,std::vector<int>& deleteDownHalfCenterTreeVecOut,PreAfterDataRecord& preAfterDataRecord)
+bool TreeSupportHandlerHelper::delTreeByHandle(int coneDownNodeId,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteCrossbarVecOut,std::vector<int>& deleteUpHalfCenterTreeVecOut,std::vector<int>& deleteDownHalfCenterTreeVecOut,PreAfterDataRecord& preAfterDataRecord,std::set<int>& deleteConeSetOut,std::set<int>& deleteSphereSet)
 {
     //PreAfterDataRecord preAfterDataRecord;
     NodeMy* node =  (*m_idToNodeMapPtr)[coneDownNodeId];
@@ -1572,4 +1609,15 @@ bool TreeSupportHandlerHelper::getTreeFeature(int treeId,TreeFeature& treeFeatur
 
     return true;
 }
+/*
+//得到显示中的 coneid, sphereid,这些会被删除
+bool TreeSupportHandlerHelper::treeNeedDelConeAndSphere(int treeId,std::set<int>& coneIdSet,std::set<int>& sphereIdSet)
+{
+    if()
+}
+//得到中央树转变成半树时需要删除的cone 和shpere
+bool TreeSupportHandlerHelper::treeToHalfNeedDeleConeAndSphere(int treeId,std::set<int>& coneIdSet,std::set<int>& sphereIdSet)
+{
 
+}
+*/

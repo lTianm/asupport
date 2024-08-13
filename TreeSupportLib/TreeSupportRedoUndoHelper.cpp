@@ -784,12 +784,15 @@ bool TreeSupportRedoUndoHelper::copyToUndo(OneStepRecord& oneStepRecord)
     operatorRecord.push_back(std::move(oneStepRecordUndo));
     return true;
 }
-bool TreeSupportRedoUndoHelper::redo(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
+bool TreeSupportRedoUndoHelper::redo(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
 {
     //copyToUndo
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
     GeomTriangles& baseTriGeo= entityList.baseTriGeo;
+    TreeEntityListImf& treeEntityListImf = entityListImf.treeEntityList;
+    CrossBarEntityListImf& crossBarEntityListImf = entityListImf.crossBarEntityList;
+    GeomTriangles& baseTriGeoImf= entityListImf.baseTriGeo;
     if(redoRecord.size()==0)
          return false;
     OneStepRecord& oneStepRecord = redoRecord.back();
@@ -814,10 +817,12 @@ bool TreeSupportRedoUndoHelper::redo(EntityList& entityList,std::vector<int>& tr
             //回退则向原先中添加 对应的tree
             TreeMy* treeMy = exchangeToTreeMyData(treeRecord);
             TreeEntity supportTreeTri;
+            TreeEntityImf supportTreeTriImf;
             DrawTreePara para;
             drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
-            drawHelper->drawTree(treeMy,para,supportTreeTri);
+            drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf);
             treeEntityList.push_back(std::move(supportTreeTri));
+            treeEntityListImf.push_back(std::move(supportTreeTriImf));
             treeMyVec.push_back(treeMy);
 
 
@@ -837,10 +842,12 @@ bool TreeSupportRedoUndoHelper::redo(EntityList& entityList,std::vector<int>& tr
                     {
                         TreeMy* treeMy = exchangeToTreeMyData(treeRecordAfter);
                         TreeEntity supportTreeTri;
+                        TreeEntityImf supportTreeTriImf;
                         DrawTreePara para;
                         drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
-                        drawHelper->drawTree(treeMy,para,supportTreeTri);
+                        drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf);
                         treeEntityList.push_back(std::move(supportTreeTri));
+                        treeEntityListImf.push_back(std::move(supportTreeTriImf));
                         treeMyVec.push_back(treeMy);
                     }
 
@@ -863,7 +870,7 @@ bool TreeSupportRedoUndoHelper::redo(EntityList& entityList,std::vector<int>& tr
          {
             //回退则向原先中添加 对应的 crossbar
             CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecord);
-            drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList);
+            drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf);
 
          }
          else if(oneChangePre.second == DATA_MODIFY)
@@ -878,7 +885,7 @@ bool TreeSupportRedoUndoHelper::redo(EntityList& entityList,std::vector<int>& tr
                     crossBarIdDeleteVec.push_back(oneChangePre.first->id);
 
                     CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecordAfter);
-                    drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList);
+                    drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf);
 
                     break;
                 }
@@ -902,7 +909,7 @@ bool TreeSupportRedoUndoHelper::redo(EntityList& entityList,std::vector<int>& tr
     return true;
 }
 
-bool TreeSupportRedoUndoHelper::rollBackAll(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
+bool TreeSupportRedoUndoHelper::rollBackAll(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
 {
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
@@ -931,7 +938,7 @@ bool TreeSupportRedoUndoHelper::rollBackAll(EntityList& entityList,std::vector<i
     clearRedoRecord();
     redoRecord.clear();
     copyToRedo(allStep);
-    rollBackOneStepRecord( allStep,entityList,treeIdDeleteVec,crossBarIdDeleteVec);
+    rollBackOneStepRecord( allStep,entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);
     operatorRecord.clear();
 
     //clear();
@@ -939,17 +946,20 @@ bool TreeSupportRedoUndoHelper::rollBackAll(EntityList& entityList,std::vector<i
     return true;
 }
 
-bool TreeSupportRedoUndoHelper::redoAll(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
+bool TreeSupportRedoUndoHelper::redoAll(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
 {
 
-    redo(entityList,treeIdDeleteVec,crossBarIdDeleteVec);
+    redo(entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);
     return true;
 }
-bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepRecord,EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
+bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepRecord,EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
 {
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
     GeomTriangles& baseTriGeo= entityList.baseTriGeo;
+    TreeEntityListImf& treeEntityListImf = entityListImf.treeEntityList;
+    CrossBarEntityListImf& crossBarEntityListImf = entityListImf.crossBarEntityList;
+    GeomTriangles& baseTriGeoImf= entityListImf.baseTriGeo;
 
     DataRecord& preData = oneStepRecord.PreAfterDataVecRecord[0].preData;
     DataRecord& afterData = oneStepRecord.PreAfterDataVecRecord[0].afterData;
@@ -968,10 +978,12 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
             //回退则向原先中添加 对应的tree
             TreeMy* treeMy = exchangeToTreeMyData(treeRecord);
             TreeEntity supportTreeTri;
+            TreeEntityImf supportTreeTriImf;
             DrawTreePara para;
             drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
-            drawHelper->drawTree(treeMy,para,supportTreeTri);
+            drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf);
             treeEntityList.push_back(std::move(supportTreeTri));
+            treeEntityListImf.push_back(std::move(supportTreeTriImf));
 
 
          }
@@ -990,10 +1002,13 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
                     }
                     TreeMy* treeMy = exchangeToTreeMyData(treeRecord);
                     TreeEntity supportTreeTri;
+                    TreeEntityImf supportTreeTriImf;
                     DrawTreePara para;
                     drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
-                    drawHelper->drawTree(treeMy,para,supportTreeTri);
+                    drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf);
                     treeEntityList.push_back(std::move(supportTreeTri));
+                    treeEntityListImf.push_back(std::move(supportTreeTriImf));
+
 
                     break;
                 }
@@ -1018,7 +1033,7 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
          {
             //回退则向原先中添加 对应的 crossbar
             CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecord);
-            drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList);
+            drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf);
 
          }
          else if(oneChangePre.second == DATA_MODIFY)
@@ -1034,7 +1049,7 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
                         crossBarIdDeleteVec.push_back(oneChangeAfter.first->id);
                     }
                     CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecord);
-                    drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList);
+                    drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf);
 
                     break;
                 }
@@ -1056,18 +1071,22 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
 
     return true;
 }
-bool TreeSupportRedoUndoHelper::rollBack(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
+bool TreeSupportRedoUndoHelper::rollBack(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
 {
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
     GeomTriangles& baseTriGeo= entityList.baseTriGeo;
+    GeomTriangles& baseTriGeoImf= entityListImf.baseTriGeo;
+    TreeEntityListImf& treeEntityListImf = entityListImf.treeEntityList;
+    CrossBarEntityListImf& crossBarEntityListImf = entityListImf.crossBarEntityList;
+
     if(operatorRecord.size()==0)
          return false;
     OneStepRecord& oneStepRecord = operatorRecord.back();
     //filterOneStepRecord(oneStepRecord);
     //拷贝一份到重做栈中
     copyToRedo( oneStepRecord);
-    rollBackOneStepRecord( oneStepRecord,entityList,treeIdDeleteVec,crossBarIdDeleteVec);
+    rollBackOneStepRecord( oneStepRecord,entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);
     operatorRecord.pop_back();
     return true;
 }

@@ -51,6 +51,7 @@ public:
     bool drawTreeVec(std::vector<TreeMy*>& treeVec,TreeEntityList& treeEntityList);
 
     bool testDrawPartSphere();
+    bool drawConnectBranch(CrossBarMy* crossBar, CrossBarEntityList& crossBarEntityListOut,CrossBarEntityListImf& crossBarEntityListOutImf);
 
 private:
     bool drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d fn2,OpenMesh::Vec3d center, float radius, float angle,int port,GeomTriangles& sphere);

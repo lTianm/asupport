@@ -736,7 +736,7 @@ public:
         int                          mEdgeNum;
         int                          mStartTreeConnectId; //当成属性对待
         int                          mEndTreeConnectId;
-        int                          mCrossConnectId;
+        int                          mCrossConnectId; // 一个cross产生的crossConnect同时存入在 startTreeConnect,endTreeConnect中的 mCrossConnects中
         int                          mCrossId;
     };
     struct CrossConnect{
@@ -781,6 +781,13 @@ public:
     std::map<int,TreeConnect>           mTreeConnects;   //客户端渲染的树连接拓扑
 };
 
+typedef struct PartTreeDele
+{
+    int treeId;
+    std::vector<int> coneIdVec;
+    std::vector<int> sphereIdVec;
+};
+
 ////////////////////////////////////////////////////////////////////////////////////////////
 
 ///=================================================================================================================================
@@ -794,21 +801,25 @@ public:
     virtual bool exchangeEntityImf2Topo(EntityListImf& supportTri,TreeEntityTopo& topoDataOut)=0;
     virtual bool  executeAutoSupport(EntityListImf& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
     virtual bool executeAutoAddSupport(EntityListImf& entityList) = 0;
-
-/*
-    //新的接口，接口不再是面片，而是骨架信息，骨架每个部分对应的半径。
-    virtual bool executeAutoAddSupport(EntityListImf& entityList) = 0;
     virtual bool addTreeByHandle(bool isPreview,QVector3D point, int faceIndex, GeomTrianglesType meshType, OneTreeCreateHandleEntityImf& supportTreeTriOut) = 0; //id - GeomTriangles 映射表;  因为同一个操作对象中有主体，内壳，刻字标签，三份数据在TreeSupportLib需要靠 meshType区分
+    virtual bool addCrossBarByHandle(bool isPreview,int startTreeId,int endTreeId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityListImf& crossBarEntityList)=0;
+    virtual bool delTreeByHandle(std::vector<int>& coneNodeIdVecIn,std::vector<int>& crossBarIdVecIn,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteConnectTreeCrossVecOut,std::vector<int>& deleteDisconnectTreeCrossVecOut,std::vector<PartTreeDele>&  deletePartTreeVecOut)=0;
+
+
+    virtual bool rollBack(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
+    virtual bool redo(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
+    virtual bool rollBackAll(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
+    virtual bool redoAll(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
+    //virtual bool setUndoLimit(int maxRecordNum)=0;
+/*
     virtual bool moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTrianglesType meshType,int treeId,int coneDownPosNodeId,QVector3D newPos, OneTreeMoveHandleEntityImf& entityOut) = 0;
     virtual bool moveTreeSphereNodeByHandle(MoveFlag moveFlag,int treeId,int SphereNodeId, QVector3D newPos, OneTreeMoveHandleEntityImf& entityOut) = 0;
     virtual bool moveSupportTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntityImf& entityOut)=0;
     virtual bool moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntityImf& entityOut)=0;
     virtual bool moveCrossBarByHandle(MoveFlag moveFlag,int crossBarId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityListImf& crossBarEntityList)=0;
-    virtual bool addCrossBarByHandle(bool isPreview,int startTreeId,int endTreeId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityListImf& crossBarEntityList)=0;
-    virtual bool rollBack(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
-    virtual bool redo(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
-    virtual bool rollBackAll(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
-    virtual bool redoAll(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
+
+    //新的接口，接口不再是面片，而是骨架信息，骨架每个部分对应的半径。
+
     virtual void cloneSupportTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityListImf& supportTriOut)=0;
     virtual void cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityListImf& supportTriOut)=0;
     virtual bool setSupportScene(AnycubicSupport::TreeGroup& treeDataOut)=0;
@@ -851,8 +862,8 @@ public:
     virtual bool moveSupportTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)=0;
     virtual bool moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)=0;
     virtual bool delTreeByHandle(std::vector<int> coneDownNodeIdVec,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteCrossbarVecOut)=0;
-    virtual bool delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVec,std::vector<int>& deleteCrossbarVec,std::vector<int>&  deleteUpHalfCenterTreeVecOut)=0;
-
+    virtual bool delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteCrossbarVecOut,std::vector<int>&  deleteUpHalfCenterTreeVecOut)=0;
+    //需要整合 crossbar ，cone 一起删除作为一组操作的接口，目前没有支持？？？？？？
     //从支撑场景切换到其他场景时，需要清理支撑场景，调用这个接口,这个接口会清理configID对应的计数器，支撑中的各个控件的ID计数器，如果不清空这些数据会一直保留在整个程序运行生命期，原理上不调用这个接口也可以
     static bool clearSupportScene();
 

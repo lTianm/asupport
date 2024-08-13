@@ -4103,6 +4103,21 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
         {
             validOppositeNoImdepencyCloseContourVec.push_back(oppositeNoImdepencyCloseContourVec[validContoursBIndexV[k]]);
         }
+        for(auto& lineTemp:validNoImdepencyOpenContourVec)
+        {
+            if(lineTemp.size() > 2)
+            {
+                auto& pLast = lineTemp[lineTemp.size()-1];
+                auto& pLastPre = lineTemp[lineTemp.size()-2];
+                QVector3D dirTemp = pLast - pLastPre;
+                dirTemp.normalized();
+                auto& p0 = lineTemp[0];
+                if(Math3DHelper::distance(pLast,p0) < 1e-5 ) //认为是首末两个点重合，这种情况会导致后续的单侧扩张异常，需要避免这种闭环曲线的单侧扩张
+                {
+                    pLast -= dirTemp*1e-5;
+                }
+            }
+        }
         //validNoImdepencyContourVec = noImdepencyContourVec;
         //validOppositeNoImdepencyContourVec = oppositeNoImdepencyContourVec;
         //这段数据在支持多脚本参数时可以避开重复计算，后期需要做调整,另外只需要计算入最外层边缘的区域数据，这个需要做调整

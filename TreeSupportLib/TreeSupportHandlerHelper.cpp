@@ -1556,18 +1556,25 @@ bool TreeSupportHandlerHelper::delTreeByHandle(int coneDownNodeId,std::vector<in
 
     if(isDeleteMergeTree)
     {
+        std::vector<int> needDelTreeVec;
         for(auto& treeEle:(*m_idToTreeMapPtr))//删除中央树的周围归并树
         {
             if(treeEle.second == NULL)
                 continue;
             if(treeEle.second->mergeToTreeId == treeId )
             {
-                deleteTreeVecOut.push_back(treeEle.second->treeId);
-                deleteOneTree(treeEle.second,preAfterDataRecord);
+                needDelTreeVec.push_back(treeEle.second->treeId);
+
             }
         }
-        deleteTreeVecOut.push_back(tree->treeId);
-        deleteOneTree(tree,preAfterDataRecord); //中央树删除
+        needDelTreeVec.push_back(tree->treeId);//中央树删除
+        for(auto& treeIdTemp:needDelTreeVec)
+        {
+            TreeMy* treeTemp = (*m_idToTreeMapPtr)[treeIdTemp];
+            deleteTreeVecOut.push_back(treeIdTemp);
+            deleteOneTree(treeTemp,preAfterDataRecord);
+        }
+
     }
     else // 不是删除整颗归并树，则要么是归并树的分叉树枝，要么是单根支撑树,删除归并树的分支时，主干如果是半树则可能在删除最后一个分支时需要删除中央半树
     {

@@ -22,6 +22,7 @@ class TreeSupportRedoUndoHelper
 public:
     TreeSupportRedoUndoHelper()
     {
+        m_maxRollbackNum = 1000; //默认设置很大，表示关闭这个最大撤销步骤的功能
     }
     void initTreeSupportRedoUndoHelper(TreeSupportDrawHelper* drawHelperTemp,std::map<int,TreeMy*>* idToTreeMapPtr,std::map<int,NodeMy*>* idToNodeMapPtr,std::map<int,CrossBarMy*>* idToCrossBarMapPtr);
     TreeRecord* exchangeToTreeRecordData(TreeMy* treeMy);
@@ -35,6 +36,9 @@ public:
 
     void clear();
     bool redo(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
+    bool setUndoLimit(int maxRecordNum);
+    int getCanUndoNum();
+    int getCanRedoNum();
 
 
 private:
@@ -77,11 +81,12 @@ private:
     std::map<int,TreeMy*>* m_idToTreeMapPtr;
     std::map<int,CrossBarMy*>* m_idToCrossBarMapPtr;
 
+    std::vector<OneStepRecord> operatorHistoryRecord;
+
     std::vector<OneStepRecord> operatorRecord;
     std::vector<OneStepRecord> redoRecord;
 
-
-
+    int m_maxRollbackNum;
 };
 
 #endif

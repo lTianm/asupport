@@ -333,6 +333,11 @@ bool TreeSupportRedoUndoHelper::pushBackOneStep(OneStepRecord& oneStep)
     filterOneStepRecord(oneStep);
     operatorRecord.push_back(std::move(oneStep));
     clearRedoRecord();
+    if(operatorRecord.size() > m_maxRollbackNum)
+    {
+        operatorHistoryRecord.push_back(operatorRecord[0]); //浅拷贝就行
+        operatorRecord.erase(operatorRecord.begin());
+    }
     return true;
 }
 bool TreeSupportRedoUndoHelper::deleteTreeRecord(TreeRecord* treeRecord)
@@ -571,6 +576,8 @@ void TreeSupportRedoUndoHelper::deleteCrossBar(CrossBarMy* crossBarMy)
 }
 void TreeSupportRedoUndoHelper::clear()
 {
+    std::copy( operatorHistoryRecord.begin(),operatorHistoryRecord.end(), std::inserter(operatorRecord,operatorRecord.begin()));
+    operatorHistoryRecord.clear();
     while(operatorRecord.size())
     {
         OneStepRecord& oneStepRecord = operatorRecord.back();
@@ -782,6 +789,11 @@ bool TreeSupportRedoUndoHelper::copyToUndo(OneStepRecord& oneStepRecord)
     OneStepRecord oneStepRecordUndo;
     copyOneStepRecord(oneStepRecord,oneStepRecordUndo);
     operatorRecord.push_back(std::move(oneStepRecordUndo));
+    if(operatorRecord.size() > m_maxRollbackNum)
+    {
+        operatorHistoryRecord.push_back(operatorRecord[0]); //浅拷贝就行
+        operatorRecord.erase(operatorRecord.begin());
+    }
     return true;
 }
 bool TreeSupportRedoUndoHelper::redo(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
@@ -917,6 +929,10 @@ bool TreeSupportRedoUndoHelper::rollBackAll(EntityList& entityList,EntityListImf
     OneStepRecord allStep;
     allStep.operatorType = OPERATOR_ALL_KIND;
     PreAfterDataRecord preAfterData;
+    // 将 operatorHistoryRecord  合并进 operatorRecord
+    std::copy( operatorHistoryRecord.begin(),operatorHistoryRecord.end(), std::inserter(operatorRecord,operatorRecord.begin()));
+    operatorHistoryRecord.clear();
+
     for(auto& oneStep:operatorRecord)
     {
          for(auto& preAfterDataTemp:oneStep.PreAfterDataVecRecord)
@@ -949,7 +965,7 @@ bool TreeSupportRedoUndoHelper::rollBackAll(EntityList& entityList,EntityListImf
 bool TreeSupportRedoUndoHelper::redoAll(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
 {
 
-    redo(entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);
+    redo(entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec); // 所有的操作记录被整合成一个操作存储，直接 redo 就行
     return true;
 }
 bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepRecord,EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
@@ -1089,4 +1105,17 @@ bool TreeSupportRedoUndoHelper::rollBack(EntityList& entityList,EntityListImf& e
     rollBackOneStepRecord( oneStepRecord,entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);
     operatorRecord.pop_back();
     return true;
+}
+bool TreeSupportRedoUndoHelper::setUndoLimit(int maxRecordNum)
+{
+    m_maxRollbackNum = maxRecordNum;
+    return true;
+}
+int TreeSupportRedoUndoHelper::getCanUndoNum()
+{
+    return operatorRecord.size();
+}
+int TreeSupportRedoUndoHelper::getCanRedoNum()
+{
+    return redoRecord.size();
 }

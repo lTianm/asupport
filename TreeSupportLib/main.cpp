@@ -79,6 +79,20 @@ long __stdcall callBACk(_EXCEPTION_POINTERS* excp)
 
 int main(int argc, char* argv[])
 {
+/*
+    std::vector<int> a;
+    std::vector<int> b;
+    a.push_back(2);
+    b.push_back(1);
+    b.push_back(1);
+    b.push_back(1);
+    b.push_back(1);
+    b.push_back(1);
+    b.push_back(1);
+    a.resize(5,0);
+    b.resize(10,1);
+    std::copy(a.begin(),a.end(),std::inserter(b,b.begin()) );
+*/
    // HoleRecogniseLib_BasicLogging::BasicLogging::instance();
 
 

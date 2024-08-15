@@ -565,6 +565,21 @@ bool TreeSupportLib::redoAll(EntityListImf& entityListImf,std::vector<int>& tree
     redoUndoHelper.redoAll(entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);
     return true;
 }
+bool TreeSupportLib::setUndoLimit(int maxRecordNum)
+{
+    redoUndoHelper.setUndoLimit(maxRecordNum);
+    return true;
+}
+int TreeSupportLib::getCanUndoNum()
+{
+    return redoUndoHelper.getCanUndoNum();
+}
+int TreeSupportLib::getCanRedoNum()
+{
+    return redoUndoHelper.getCanRedoNum();
+
+}
+
 
 bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
 {

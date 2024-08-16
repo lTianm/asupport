@@ -3442,14 +3442,27 @@ bool TreeSupportLib::addCrossBarByHandle(bool isPreview,int startTreeId,int endT
 bool TreeSupportLib::moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTrianglesType meshType,int treeId,int coneNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
     //qDebug()<<" moveTreeConeNodeByHandle this=="<<this;
+    OneTreeMoveHandleEntityImf entityImfOut;
+    return handlerSupportHelper.moveTreeConeNodeByHandle(moveFlag, meshType, treeId, coneNodeId, newPos,  entityOut,entityImfOut);
+}
+bool TreeSupportLib::moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTrianglesType meshType,int treeId,int coneDownPosNodeId,QVector3D newPos, OneTreeMoveHandleEntityImf& entityImfOut)
+{
+     OneTreeMoveHandleEntity entityOut;
+     return handlerSupportHelper.moveTreeConeNodeByHandle(moveFlag, meshType, treeId, coneDownPosNodeId, newPos,  entityOut,entityImfOut);
 
-    return handlerSupportHelper.moveTreeConeNodeByHandle(moveFlag, meshType, treeId, coneNodeId, newPos,  entityOut);
 }
 
 //需要检查移动没有超出 trunck 的高度范围
 bool TreeSupportLib::moveCrossBarByHandle(MoveFlag moveFlag,int crossBarId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList)
 {
-    return handlerSupportHelper.moveCrossBarByHandle(moveFlag, crossBarId, startPoint, endPoint, crossBarEntityList);
+    CrossBarEntityListImf crossBarEntityListImf;
+    return handlerSupportHelper.moveCrossBarByHandle(moveFlag, crossBarId, startPoint, endPoint, crossBarEntityList,crossBarEntityListImf);
+
+}
+bool TreeSupportLib::moveCrossBarByHandle(MoveFlag moveFlag,int crossBarId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityListImf& crossBarEntityListImf)
+{
+    CrossBarEntityList crossBarEntityList;
+    return handlerSupportHelper.moveCrossBarByHandle(moveFlag, crossBarId, startPoint, endPoint, crossBarEntityList,crossBarEntityListImf);
 
 }
 bool TreeSupportLib::deleteCrossBarByHandle(std::vector<int> crossBarId)
@@ -3461,17 +3474,36 @@ bool TreeSupportLib::deleteCrossBarByHandle(std::vector<int> crossBarId)
 //目前简单处理，只重新生成树，crossbar 保留以前一样的，所以不做更新，支撑锚点与支撑区域的空间关系也不做考虑，否则逻辑会非常复杂。
 bool TreeSupportLib::moveSupportTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
-    return handlerSupportHelper.moveSupportTipNodeByHandle( moveFlag,treeId,  newPos,  entityOut);
+     OneTreeMoveHandleEntityImf entityOutImf;
+    return handlerSupportHelper.moveSupportTipNodeByHandle( moveFlag,treeId,  newPos,  entityOut,entityOutImf);
+}
+bool TreeSupportLib::moveSupportTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntityImf& entityOutImf)
+{
+    OneTreeMoveHandleEntity entityOut;
+    return handlerSupportHelper.moveSupportTipNodeByHandle( moveFlag,treeId,  newPos,  entityOut,entityOutImf);
+
 }
 bool TreeSupportLib::moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
-    return handlerSupportHelper.moveDownLinkTipNodeByHandle(moveFlag, treeId,  newPos,  entityOut);
+    OneTreeMoveHandleEntityImf entityOutImf;
+    return handlerSupportHelper.moveDownLinkTipNodeByHandle(moveFlag, treeId,  newPos,  entityOut,entityOutImf);
+}
+bool TreeSupportLib::moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntityImf& entityOutImf)
+{
+    OneTreeMoveHandleEntity entityOut;
+    return handlerSupportHelper.moveDownLinkTipNodeByHandle(moveFlag, treeId,  newPos,  entityOut,entityOutImf);
 }
 //只能上下方向移动,可以移动 trunck的up，dowm关节，stick与link的连接关节
 bool TreeSupportLib::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int treeId,int sphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
+    OneTreeMoveHandleEntityImf entityOutImf;
+    return handlerSupportHelper.moveTreeSphereNodeByHandle( moveFlag,treeId, sphereNodeId,  newPos,  entityOut,entityOutImf);
 
-    return handlerSupportHelper.moveTreeSphereNodeByHandle( moveFlag,treeId, sphereNodeId,  newPos,  entityOut);
+}
+bool TreeSupportLib::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int treeId,int sphereNodeId, QVector3D newPos, OneTreeMoveHandleEntityImf& entityOutImf)
+{
+    OneTreeMoveHandleEntity entityOut;
+    return handlerSupportHelper.moveTreeSphereNodeByHandle( moveFlag,treeId, sphereNodeId,  newPos,  entityOut,entityOutImf);
 
 }
 
@@ -3480,12 +3512,12 @@ bool TreeSupportLib::deleteOnePreviewTempTree(TreeMy* tree)
     return handlerSupportHelper.deleteOnePreviewTempTree( tree);
 
 }
-bool TreeSupportLib::delTreeByHandle(std::vector<int>& coneNodeIdVecIn,std::vector<int>& crossBarIdVecIn,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteConnectTreeCrossVecOut,std::vector<int>& deleteDisconnectTreeCrossVecOut,std::vector<PartTreeDele>&  deletePartTreeVecOut)
+bool TreeSupportLib::delTreeByHandle(const std::vector<int>& coneIdVecIn,const std::vector<int>& crossBarIdVecIn,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteConnectTreeCrossVecOut,std::vector<int>& deleteDisconnectTreeCrossVecOut,std::vector<PartTreeDele>&  deletePartTreeVecOut)
 {
     std::vector<int> deleteConeSetOut;
     std::vector<int> deleteSphereSet;
     std::vector<int> deleteUpHalfCenterTreeVecOut;
-    return handlerSupportHelper.delTreeByHandle( coneNodeIdVecIn,crossBarIdVecIn, deleteTreeVecOut,deleteConnectTreeCrossVecOut,deleteDisconnectTreeCrossVecOut,deleteUpHalfCenterTreeVecOut,deletePartTreeVecOut,deleteConeSetOut,deleteSphereSet);
+    return handlerSupportHelper.delTreeByHandle( coneIdVecIn,crossBarIdVecIn, deleteTreeVecOut,deleteConnectTreeCrossVecOut,deleteDisconnectTreeCrossVecOut,deleteUpHalfCenterTreeVecOut,deletePartTreeVecOut,deleteConeSetOut,deleteSphereSet);
 
 }
 bool TreeSupportLib::delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteCrossbarVecOut, std::vector<int>& deleteUpHalfCenterTreeVecOut)

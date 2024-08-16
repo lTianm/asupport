@@ -144,6 +144,9 @@ public:
       bool setUndoLimit(int maxRecordNum);
       int getCanUndoNum();
       int getCanRedoNum();
+      int getCanHistoryUndoNum();
+      int getCanHistoryRedoNum();
+      bool pushOperatorToHistory();
 
 
      ~TreeSupportLib();

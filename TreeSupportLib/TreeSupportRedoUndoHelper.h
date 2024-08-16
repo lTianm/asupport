@@ -39,6 +39,10 @@ public:
     bool setUndoLimit(int maxRecordNum);
     int getCanUndoNum();
     int getCanRedoNum();
+    int getCanHistoryUndoNum();
+    int getCanHistoryRedoNum();
+    bool pushOperatorToHistory();
+
 
 
 private:
@@ -55,7 +59,9 @@ private:
     bool copyNodeRecordToNodeMy(NodeRecord* nodeRecord,std::map<int,int>& recordIdToNodeMyIdMap,NodeMy* nodeMy);
     CrossBarMy* exchangeToCrossBarMyData(CrossBarRecord* crossBarRecord);
     bool copyToRedo(OneStepRecord& oneStepRecord);
+    bool copyToRedoHistory(OneStepRecord& oneStepRecord);
     bool copyToUndo(OneStepRecord& oneStepRecord);
+    bool copyToUndoHistory(OneStepRecord& oneStepRecord);
     bool copyOneStepRecord(OneStepRecord& oneStepRecord,OneStepRecord& oneStepRecordOut);
     TreeRecord* copyTreeRecord(TreeRecord* treeRecord);
     CrossBarRecord* copyCrossBarRecord(CrossBarRecord* crossBarRecord);
@@ -63,8 +69,12 @@ private:
     bool createNodeRecord(NodeRecord* nodeRecordIn,std::map<int,int>& nodeRecordInIdToRecordIdMap,NodeRecord*& nodeRecord);
     bool copyNodeRecordToNodeRecord(NodeRecord* nodeRecordIn,std::map<int,int>& nodeRecordInIdToRecordIdMap,NodeRecord* nodeRecord);
     void clearRedoRecord();
+    void clearRedoHistoryRecord();
+    void clearUndoHistoryRecord();
     bool rollBackOneStepRecord(OneStepRecord& oneStepRecord,EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
-
+    void clearUndoRecord();
+    bool redoOneStepRecord(OneStepRecord& oneStepRecord,EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
+    void deepClearRecordVec(std::vector<OneStepRecord>& recordVec);
 
 
 
@@ -81,10 +91,13 @@ private:
     std::map<int,TreeMy*>* m_idToTreeMapPtr;
     std::map<int,CrossBarMy*>* m_idToCrossBarMapPtr;
 
+    std::vector<OneStepRecord> operatorBufferRecord;
     std::vector<OneStepRecord> operatorHistoryRecord;
 
     std::vector<OneStepRecord> operatorRecord;
     std::vector<OneStepRecord> redoRecord;
+    std::vector<OneStepRecord> redoHistoryRecord;
+
 
     int m_maxRollbackNum;
 };

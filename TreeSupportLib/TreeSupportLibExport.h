@@ -810,9 +810,13 @@ public:
     virtual bool redo(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
     virtual bool rollBackAll(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
     virtual bool redoAll(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
+    virtual bool pushOperatorToHistory()=0;
+
     virtual bool setUndoLimit(int maxRecordNum)=0;
     virtual int getCanUndoNum()=0;
     virtual int getCanRedoNum()=0;
+    virtual int getCanHistoryUndoNum()=0;
+    virtual int getCanHistoryRedoNum()=0;
     virtual bool moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTrianglesType meshType,int treeId,int coneDownPosNodeId,QVector3D newPos, OneTreeMoveHandleEntityImf& entityOut) = 0;
     virtual bool moveTreeSphereNodeByHandle(MoveFlag moveFlag,int treeId,int SphereNodeId, QVector3D newPos, OneTreeMoveHandleEntityImf& entityOut) = 0;
     virtual bool moveCrossBarByHandle(MoveFlag moveFlag,int crossBarId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityListImf& crossBarEntityList)=0;

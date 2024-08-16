@@ -579,7 +579,19 @@ int TreeSupportLib::getCanRedoNum()
     return redoUndoHelper.getCanRedoNum();
 
 }
+int TreeSupportLib::getCanHistoryUndoNum()
+{
+    return redoUndoHelper.getCanHistoryUndoNum();
+}
+int TreeSupportLib::getCanHistoryRedoNum()
+{
+    return redoUndoHelper.getCanHistoryRedoNum();
 
+}
+bool TreeSupportLib::pushOperatorToHistory()
+{
+    return redoUndoHelper.pushOperatorToHistory();
+}
 
 bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
 {

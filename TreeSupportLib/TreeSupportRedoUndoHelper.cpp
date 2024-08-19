@@ -987,7 +987,7 @@ bool TreeSupportRedoUndoHelper::pushOperatorToHistory()
     operatorHistoryRecord.push_back(std::move(allStep));
     clearRedoRecord();
     redoRecord.clear();
-    clearUndoRecord();
+    //clearUndoRecord(); //undoRecord 中的数据已经过滤压缩到 operatorHistoryRecord，不需要对 operatorRecord做深度清空
     operatorRecord.clear();
 
 
@@ -1051,7 +1051,7 @@ bool TreeSupportRedoUndoHelper::rollBackAll(EntityList& entityList,EntityListImf
         OneStepRecord& preHistoryStep = operatorHistoryRecord[operatorHistoryRecord.size()-1];
         copyToRedoHistory(preHistoryStep);
         rollBackOneStepRecord( preHistoryStep,entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);
-
+        operatorHistoryRecord.pop_back();
     }
 
     return true;

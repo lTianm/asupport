@@ -255,6 +255,7 @@ int main(int argc, char* argv[])
       modelVec.push_back(geoTriPtr);
       lib->setModel(modelVec);
 
+      /*
      // lib.initTreeSupport(partTemplate);
         AnycubicSupport::EntityList supportTriOut;
         EntityListImf supportTriImf;
@@ -282,7 +283,7 @@ int main(int argc, char* argv[])
         lib2->cloneSupportMeshAndTreeData(lib,treeDataJsonOut3,supportTriOut3);
         lib2->setCloneModel();
        config = config;
-
+*/
 
 /*
       for(int modelIndex=0;modelIndex<modelSourcePathVec.size();modelIndex++)

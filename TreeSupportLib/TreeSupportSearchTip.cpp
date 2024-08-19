@@ -1734,6 +1734,8 @@ bool TreeSupportSearchTip::getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& me
     int outsideLineIndex = -1;
     int len = -1;
     float outsideBoudaryLen = 0;
+    if(boundaryLineResVec.size() <1)
+        return true;
     for(int i=0; i< boundaryLineResVec.size();i++) //只对最外层边缘做扩张过滤
     {
         int hfNum = boundaryLineResVec[i].size();

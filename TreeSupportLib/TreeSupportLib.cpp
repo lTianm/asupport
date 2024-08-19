@@ -553,13 +553,13 @@ bool TreeSupportLib::redo(EntityListImf& entityListImf,std::vector<int>& treeIdD
     redoUndoHelper.redo(entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);
     return true;
 }
-bool TreeSupportLib::rollBackAll(EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
+bool TreeSupportLib::rollBackHistory(EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
 {
     EntityList entityList;
     redoUndoHelper.rollBackAll(entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);
     return true;
 }
-bool TreeSupportLib::redoAll(EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
+bool TreeSupportLib::redoHistory(EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
 {
     EntityList entityList;
     redoUndoHelper.redoAll(entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);

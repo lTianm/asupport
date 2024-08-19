@@ -805,8 +805,8 @@ public:
     virtual bool delTreeByHandle(const std::vector<int>& coneIdVecIn,const std::vector<int>& crossBarIdVecIn,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteConnectTreeCrossVecOut,std::vector<int>& deleteDisconnectTreeCrossVecOut,std::vector<PartTreeDele>&  deletePartTreeVecOut)=0;
     virtual bool rollBack(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
     virtual bool redo(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
-    virtual bool rollBackAll(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
-    virtual bool redoAll(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
+    virtual bool rollBackHistory(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
+    virtual bool redoHistory(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
     virtual bool pushOperatorToHistory()=0;
     virtual bool setUndoLimit(int maxRecordNum)=0;
     virtual int getCanUndoNum()=0;

@@ -21,32 +21,33 @@ public:
         suffixStr = "Annotating...";
     }
     void init( TreeSupportDef::ProgressCallback processCallbackInput);
+    void init( TreeSupportDef::ProgressCallbackWithReturn processCallbackInput);
 
-    void enterAgr();
-    void createMesh();
-    void setModel(int progressValue);
+    bool enterAgr();
+    bool createMesh();
+    bool setModel(int progressValue);
 
-    void finishSetMode();
-    void finishSamplingPoint();
-    void finishSupportGenerate();
-    void finishMergeTree();
-    void finishConnectTree();
-    void finishBaseGenerate();
-    void argSucessEnd();
-    void generateSupport(int cnt,int size);
+    bool finishSetMode();
+    bool finishSamplingPoint();
+    bool finishSupportGenerate();
+    bool finishMergeTree();
+    bool finishConnectTree();
+    bool finishBaseGenerate();
+    bool argSucessEnd();
+    bool generateSupport(int cnt,int size);
 
 
     //void getContoursEnd();
     //void getCotrSupportEnd();
     //void getFillSupportEnd();
 
-    void extendEnd();
+    bool extendEnd();
 
 
 
 
 
-    void finishSearchSupportArea();
+    bool finishSearchSupportArea();
 
 
 
@@ -65,6 +66,7 @@ private:
 
 public:
     ProgressCallback processCallback;
+    ProgressCallbackWithReturn processCallbackWithReturn;
 
 private:
     QString suffixStr;

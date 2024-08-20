@@ -44,6 +44,7 @@ namespace TreeSupportDef{
 
 
     typedef void(*ProgressCallback)(int, int,QString); //进度值，返回码，描述信息
+    typedef bool(*ProgressCallbackWithReturn)(int, int,QString);
 
 }
 

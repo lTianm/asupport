@@ -616,6 +616,7 @@ struct OneNodeDeleteHandle
 };*/
 
 typedef void(*ProgressCallback)(int, int,QString); //进度值，返回码，描述信息
+typedef bool(*ProgressCallbackWithReturn)(int, int,QString); //进度值，返回码，描述信息,返回值如果是用户手动终止运行，那么就是取消正在运行的支撑功能
 
 
  //新的接口，接口不再是面片，而是骨架信息，骨架每个部分对应的半径。
@@ -828,6 +829,8 @@ public:
 
 ////////////////////////////////////////////////////////////////////////
     virtual bool setProcessCallBack(ProgressCallback callbackFun)=0;
+    virtual bool setProcessCallBack(ProgressCallbackWithReturn callbackFun)=0;
+
     virtual ~TreeSupportLibExport() = 0;
     //treeDataJsonOut 是另一个支撑对象的数据，把它拷贝到当前支撑对象中，拷贝完成后生成当前支撑的面片
     virtual void cloneSupportTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityList& supportTriOut)=0;

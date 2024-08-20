@@ -44,6 +44,12 @@ bool TreeSupportLib::setProcessCallBack(ProgressCallback callbackFun)
     processManeger.init(callbackFun);
     return true;
 }
+bool TreeSupportLib::setProcessCallBack(ProgressCallbackWithReturn callbackFun)
+{
+    processManeger.init(callbackFun);
+    return true;
+}
+
 bool TreeSupportLib::initConfig(const TreeSupportConfigG &config)
 {
     TreeSupportConfigMy configMy;
@@ -111,7 +117,7 @@ bool  TreeSupportLib::setCloneModel() //克隆操作的支撑对象进行的初�
 
 bool  TreeSupportLib::setCloneModelWithException()
 {
-    processManeger.enterAgr();
+    if(processManeger.enterAgr()) setStop(true);
     if(m_meshMap.size()==0)
     {
         return false;
@@ -131,7 +137,7 @@ bool  TreeSupportLib::setModelWithException(const AnycubicSupport::SupportModelT
 {
 
 
-    processManeger.enterAgr();
+    if(processManeger.enterAgr()) setStop(true);
     //clearTreeSupport();  需要斟酌下这行代码过去写的用途？？？
     collisionCheckHelpler.clearCollisionCheck();
 
@@ -161,7 +167,7 @@ bool  TreeSupportLib::setModelWithException(const AnycubicSupport::SupportModelT
 */
 
         MeshCommonArg::triToMesh(model,mat,meshMain,triIndexToFaceIDMap,faceIDToTriIndexMap);
-        processManeger.setModel(3+loopCnt*stepProgress + stepProgress/2);
+        if(processManeger.setModel(3+loopCnt*stepProgress + stepProgress/2)) setStop(true);
         isNeedInterupWithSave();
         m_meshMatrixMap[model.meshType] = std::move(mat);
         m_triIndexToFaceIDMapS[model.meshType] = std::move(triIndexToFaceIDMap);
@@ -171,7 +177,7 @@ bool  TreeSupportLib::setModelWithException(const AnycubicSupport::SupportModelT
         initSupportByMesh( mesh,model.meshType, loopCnt,stepProgress) ;
     }
     isNeedInterupWithSave();
-    processManeger.finishSetMode();
+    if(processManeger.finishSetMode()) setStop(true);
     return true;
 }
 bool  TreeSupportLib::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,int loopCnt,int stepProgress)
@@ -294,7 +300,7 @@ bool  TreeSupportLib::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,
         isNeedStop = false;
         processManeger.throwErrorWithSave("interup");
     }
-    processManeger.setModel(3+loopCnt*stepProgress + stepProgress);
+    if(processManeger.setModel(3+loopCnt*stepProgress + stepProgress)) setStop(true);
 
     end_timer("setModel time=======");
 
@@ -2615,7 +2621,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     //std::vector<LowestFaceAreaDescribe> supportLowestFaceDesV;
 
     tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV);
-    processManeger.finishSearchSupportArea();
+    if(processManeger.finishSearchSupportArea()) setStop(true);
     std::vector<SupportTip> supportTipV;
     std::cout<<"start sampling == " <<std::endl;
     isNeedInterupWithSave();
@@ -2644,7 +2650,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     {
         m_supportTipDesc2V.emplace_back(supportTipDesc.first,supportTipDesc.second.tipId);
     }
-    processManeger.finishSamplingPoint();
+    if(processManeger.finishSamplingPoint()) setStop(true);
 
 
     std::cout<<"supportTipV.size == "<< supportTipV.size() <<std::endl;
@@ -2828,7 +2834,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
         isNeedStop = false;
         processManeger.throwErrorWithSave("interup");
     }
-    processManeger.finishSupportGenerate();
+    if(processManeger.finishSupportGenerate()) setStop(true);
 
     end_timer("ctreat tree time ===");
     start_timer();
@@ -2872,7 +2878,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     //mergeTree(treeVec);//
     end_timer("mergeTree  time  ===");
 
-    processManeger.finishMergeTree();
+    if(processManeger.finishMergeTree()) setStop(true);
 
 
     tipSearchHelpler.calTipThickness(mesh,supportTipV);
@@ -2954,7 +2960,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
 
 
-    processManeger.finishMergeTree();
+    if(processManeger.finishMergeTree()) setStop(true);
 
     //CrossBarEntityList crossBarEntityList;
     drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList,crossBarEntityListImf);
@@ -3038,7 +3044,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
         m_baseConfigId = -1;
     }
     // supportSceneHelper.setBaseConfigId(m_baseConfigId);
-    processManeger.finishBaseGenerate();
+    if(processManeger.finishBaseGenerate()) setStop(true);
 
 #ifdef NEED_LOG
         drawHelper.writeSupportBase(baseTriGeo,"D:\\testModels\\Log\\baseTrianglesEntity.obj");
@@ -3085,7 +3091,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
 
     isNeedInterupWithSave();
-    processManeger.argSucessEnd();
+    if(processManeger.argSucessEnd()) setStop(true);
 
     for(int i=0;i<oneTreeHelper.m_errcodeTipIdVec.size();i++)
     {

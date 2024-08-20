@@ -16,6 +16,10 @@ void ProcessManager::init( TreeSupportDef::ProgressCallback processCallbackInput
 {
     processCallback = processCallbackInput;
 }
+void ProcessManager::init( TreeSupportDef::ProgressCallbackWithReturn processCallbackInput)
+{
+    processCallbackWithReturn = processCallbackInput;
+}
 
 
 
@@ -26,69 +30,129 @@ void ProcessManager::finishByErr()
     if(processCallback)
         processCallback(100,-1 ,suffixStr);
 }
-void ProcessManager::enterAgr()
+bool ProcessManager::enterAgr()
 {
     if(processCallback)
         processCallback(2,0 ,suffixStr);
+    else if(processCallbackWithReturn)
+    {
+       return processCallbackWithReturn(2,0 ,suffixStr); //true为点击了取消按钮
+    }
+    return false;//没有点击取消按钮
 }
-void ProcessManager::setModel(int progressValue) //3 到 15的值
+bool ProcessManager::setModel(int progressValue) //3 到 15的值
 {
     if(processCallback)
         processCallback(progressValue,0 ,suffixStr);
+    else if(processCallbackWithReturn)
+    {
+        return processCallbackWithReturn(progressValue,0 ,suffixStr); //true为点击了取消按钮
+    }
+    return false;//没有点击取消按钮
 }
-void ProcessManager::createMesh()
+bool ProcessManager::createMesh()
 {
     if(processCallback)
         processCallback(5,0 ,suffixStr);
+    else if(processCallbackWithReturn)
+    {
+        return processCallbackWithReturn(5,0 ,suffixStr); //true为点击了取消按钮
+    }
+    return false;//没有点击取消按钮
 }
-void ProcessManager::finishSetMode()
+bool ProcessManager::finishSetMode()
 {
     if(processCallback)
         processCallback(15,0 ,"finishSetMode");
+    else if(processCallbackWithReturn)
+    {
+        return processCallbackWithReturn(15,0 ,"finishSetMode"); //true为点击了取消按钮
+    }
+    return false;//没有点击取消按钮
 }
-void ProcessManager::finishSearchSupportArea()
+bool ProcessManager::finishSearchSupportArea()
 {
     if(processCallback)
         processCallback(25,0 ,"finishSearchSupportArea");
+    else if(processCallbackWithReturn)
+    {
+        return processCallbackWithReturn(25,0 ,"finishSearchSupportArea"); //true为点击了取消按钮
+    }
+    return false;//没有点击取消按钮
 }
-void ProcessManager::finishSamplingPoint()
+bool ProcessManager::finishSamplingPoint()
 {
     if(processCallback)
         processCallback(35,0 ,"finishSamplingPoint");
+    else if(processCallbackWithReturn)
+    {
+        return processCallbackWithReturn(35,0 ,"finishSamplingPoint"); //true为点击了取消按钮
+    }
+    return false;//没有点击取消按钮
 }
-void ProcessManager::generateSupport(int cnt,int size)
+bool ProcessManager::generateSupport(int cnt,int size)
 {
     int pro = (int)(( (float)cnt/(float)size )*50);
     if(processCallback)
         processCallback(25+pro,0 ,"generateSupport");
+    else if(processCallbackWithReturn)
+    {
+        return processCallbackWithReturn(25+pro,0 ,"generateSupport"); //true为点击了取消按钮
+    }
+    return false;//没有点击取消按钮
 }
 
 
-void ProcessManager::finishSupportGenerate()
+bool ProcessManager::finishSupportGenerate()
 {
     if(processCallback)
         processCallback(60,0 ,"finishSupportGenerate");
+    else if(processCallbackWithReturn)
+    {
+        return processCallbackWithReturn(60,0 ,"finishSupportGenerate"); //true为点击了取消按钮
+    }
+    return false;//没有点击取消按钮
 }
-void ProcessManager::finishMergeTree()
+bool ProcessManager::finishMergeTree()
 {
     if(processCallback)
         processCallback(70,0 ,"finishMergeTree");
+    else if(processCallbackWithReturn)
+    {
+        return processCallbackWithReturn(70,0 ,"finishMergeTree"); //true为点击了取消按钮
+    }
+    return false;//没有点击取消按钮
 }
-void ProcessManager::finishConnectTree()
+bool ProcessManager::finishConnectTree()
 {
     if(processCallback)
         processCallback(80,0 ,"finishConnectTree");
+    else if(processCallbackWithReturn)
+    {
+        return processCallbackWithReturn(80,0 ,"finishConnectTree"); //true为点击了取消按钮
+    }
+    return false;//没有点击取消按钮
 }
 
-void ProcessManager::finishBaseGenerate()
+bool ProcessManager::finishBaseGenerate()
 {
     if(processCallback)
         processCallback(90,0 ,"finishBaseGenerate");
+    else if(processCallbackWithReturn)
+    {
+        return processCallbackWithReturn(90,0 ,"finishBaseGenerate"); //true为点击了取消按钮
+    }
+    return false;//没有点击取消按钮
 }
-void ProcessManager::argSucessEnd()
+bool ProcessManager::argSucessEnd()
 {
     if(processCallback)
         processCallback(100,0 ,"argSucessEnd");
+    else if(processCallbackWithReturn)
+    {
+        return processCallbackWithReturn(100,0 ,"argSucessEnd"); //true为点击了取消按钮
+    }
+    return false;//没有点击取消按钮
 }
 
 

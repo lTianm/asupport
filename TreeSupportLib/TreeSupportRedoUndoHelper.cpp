@@ -967,6 +967,12 @@ bool TreeSupportRedoUndoHelper::pushOperatorToHistory()
     PreAfterDataRecord preAfterData;
     std::copy( operatorBufferRecord.begin(),operatorBufferRecord.end(), std::inserter(operatorRecord,operatorRecord.begin()));
     operatorBufferRecord.clear();
+    if(operatorRecord.size()<1)
+    {
+        clearRedoRecord();
+        redoRecord.clear();
+        return false;
+    }
     for(auto& oneStep:operatorRecord)
     {
         for(auto& preAfterDataTemp:oneStep.PreAfterDataVecRecord)
@@ -989,8 +995,6 @@ bool TreeSupportRedoUndoHelper::pushOperatorToHistory()
     redoRecord.clear();
     //clearUndoRecord(); //undoRecord 中的数据已经过滤压缩到 operatorHistoryRecord，不需要对 operatorRecord做深度清空
     operatorRecord.clear();
-
-
     return true;
 }
 /*

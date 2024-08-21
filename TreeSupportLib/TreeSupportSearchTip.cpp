@@ -843,7 +843,7 @@ bool TreeSupportSearchTip::findLowestVert(MyMesh& mesh, std::set<OpenMesh::FaceH
 
     return true;
 }
-
+//结合领域，球体半径，周围面积，综合起来判断是否是最低点
 bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::set<OpenMesh::FaceHandle>& lowestFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut)
 {
     std::vector<OpenMesh::VertexHandle> supportVertTest;
@@ -888,6 +888,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
         OpenMesh::VertexHandle vert =  allVertVec[t];
         //faceTextrueMap.clear();
         int neighborNum = TreeSupportConfigHelper::treeSupportConfig._neighborSearchNum;
+        float neighborSearchR = TreeSupportConfigHelper::treeSupportConfig._neighborSearchR;
         float neighborArea = 0.f;  //TreeSupportConfigHelper::treeSupportConfig._neighborSearchArea;
 
         nextNeighborVertSet.clear();
@@ -912,7 +913,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                    // if(mesh.texture_index(faceTemp) != VISIT_FLAG)//顶点的扩增一领域面片
                     auto insertRes = visitFaceSet.insert(faceTemp);
                     //if(visitFaceSet.find(faceTemp) == visitFaceSet.end())
-                    if(insertRes.second)
+                    if(insertRes.second)//没有遍历过这个面片
                     {
                         neighborArea += mesh.calc_face_area(faceTemp);
                         //faceTextrueMap[faceTemp] = mesh.texture_index(faceTemp);
@@ -923,24 +924,30 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                             //if(!mesh.status(fvTemp).selected())
                             auto insertResTemp = visitVertSet.insert(fvTemp);
                             //if(visitVertSet.find(fvTemp) == visitVertSet.end())
-                            if(insertResTemp.second)
+                            if(insertResTemp.second) //没有遍历过这个点
                             {
                                 visitVertSet.insert(fvTemp);
-                                //mesh.status(fvTemp).set_selected(true);
-                                nextNeighborVertSetTemp.insert(fvTemp); //下下一个领域的顶点
-
                                 OpenMesh::Vec3d neigVertP = mesh.point(fvTemp);
-                                //很细小的面片，相邻顶点高度落差不大，很小，但面片又不是最低面，且因为这个区域很小，作为悬垂面会被过滤掉，所以需要解决这种特殊情况
-                                //假设某个点距离 centerVertP[2]  落差刚好在(centerVertP[2] + 1e-4)的下方，则该点误判为 非最低点，而它周围的点其实都比它高而不可能判定为最低点，于是这个最低点被丢失
-                                //if(neigVertP[2] < (centerVertP[2] ) )则最低面处的点都会被判定为最低点 ？？？？？？这个问题需要后续解决
-                                //if(neigVertP[2] < (centerVertP[2] + 1e-4) ) //对于面片很密集的情况下，1e-3值可能不够，1e-4 差不多  有点落在中心点下方，那么中心点就不是局部最低点
-                                if(neigVertP[2] < (centerVertP[2]) )
+                                float dis = Math3DHelper::distance(neigVertP,centerVertP);
+                                if( (dis < neighborSearchR && i > 0) || (i==0)) //超出一领域时，球体范围内的领域点做比较, 一领域时直接进入比较
                                 {
-                                    isLowestVert = false;
-                                    break;
+                                    //mesh.status(fvTemp).set_selected(true);
+                                    nextNeighborVertSetTemp.insert(fvTemp); //下下一个领域的顶点
+
+                                    //很细小的面片，相邻顶点高度落差不大，很小，但面片又不是最低面，且因为这个区域很小，作为悬垂面会被过滤掉，所以需要解决这种特殊情况
+                                    //假设某个点距离 centerVertP[2]  落差刚好在(centerVertP[2] + 1e-4)的下方，则该点误判为 非最低点，而它周围的点其实都比它高而不可能判定为最低点，于是这个最低点被丢失
+                                    //if(neigVertP[2] < (centerVertP[2] ) )则最低面处的点都会被判定为最低点 ？？？？？？这个问题需要后续解决
+                                    //if(neigVertP[2] < (centerVertP[2] + 1e-4) ) //对于面片很密集的情况下，1e-3值可能不够，1e-4 差不多  有点落在中心点下方，那么中心点就不是局部最低点
+                                    if(neigVertP[2] < (centerVertP[2]) )
+                                    {
+                                        isLowestVert = false;
+                                        break;
+                                    }
+                                    sumVeritcalDis += std::abs(neigVertP[2] - centerVertP[2]);
+                                    NeighborVertNum++;
                                 }
-                                sumVeritcalDis += std::abs(neigVertP[2] - centerVertP[2]);
-                                NeighborVertNum++;
+
+
                             }
                         }
                         if(!isLowestVert)

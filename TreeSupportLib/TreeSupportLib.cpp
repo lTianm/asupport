@@ -4487,6 +4487,18 @@ bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTriIn,TreeEnti
         crossConnect.mCrossConnectId = TreeSupportConfigHelper::getRecordID();
         topoDataOut.mCrossS[crossEntity.id].mCrossConnectId = crossConnect.mCrossConnectId;
 
+        if(topoDataOut.mTreeConnects.find(crossConnect.mEndTreeConnectId) == topoDataOut.mTreeConnects.end())
+        { //考慮到有些情況只有 crossbar  数据，没有tree数据
+            TreeEntityTopo::TreeConnect treeConnect;
+            treeConnect.mTreeConnectId = crossConnect.mEndTreeConnectId;
+            topoDataOut.mTreeConnects[crossConnect.mEndTreeConnectId] = std::move(treeConnect);
+        }
+        if(topoDataOut.mTreeConnects.find(crossConnect.mStartTreeConnectId) == topoDataOut.mTreeConnects.end())
+        {
+            TreeEntityTopo::TreeConnect treeConnect;
+            treeConnect.mTreeConnectId = crossConnect.mStartTreeConnectId;
+            topoDataOut.mTreeConnects[crossConnect.mStartTreeConnectId] = std::move(treeConnect);
+        }
         topoDataOut.mTreeConnects[crossConnect.mEndTreeConnectId].mCrossConnects[crossConnect.mCrossConnectId] = crossConnect;
         topoDataOut.mTreeConnects[crossConnect.mStartTreeConnectId].mCrossConnects[crossConnect.mCrossConnectId] = crossConnect;
 
@@ -4655,6 +4667,32 @@ bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTriIn,TreeEnti
             }
         }
     }
+    return true;
+}
+
+bool TreeSupportLib::exchangeOneTreeCreateHandleEntityImf2Topo(OneTreeCreateHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut)
+{
+    EntityListImf supportTriListIn;
+    supportTriListIn.treeEntityList.push_back(supportTri.treeEntity);
+    supportTriListIn.crossBarEntityList = supportTri.crossBarEntityList;
+    exchangeEntityImf2Topo(supportTriListIn, topoDataOut);
+    return true;
+}
+bool TreeSupportLib::exchangeOneTreeMoveHandleEntityImf2Topo(OneTreeMoveHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut)
+{
+    EntityListImf supportTriListIn;
+    supportTriListIn.treeEntityList = supportTri.treeEntityList;
+    supportTriListIn.crossBarEntityList = supportTri.crossBarEntityList;
+    exchangeEntityImf2Topo(supportTriListIn, topoDataOut);
+
+    return true;
+}
+bool TreeSupportLib::exchangeCrossBarEntityListImf2Topo(CrossBarEntityListImf& supportTri,TreeEntityTopo& topoDataOut)
+{
+    EntityListImf supportTriListIn;
+    supportTriListIn.crossBarEntityList = supportTri;
+    exchangeEntityImf2Topo(supportTriListIn, topoDataOut);
+
     return true;
 }
 

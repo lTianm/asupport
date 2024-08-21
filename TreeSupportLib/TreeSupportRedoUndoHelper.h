@@ -50,6 +50,7 @@ private:
     bool filterOneStepRecord(OneStepRecord& oneStepRecord);
     bool filterPreAfterDataRecord(PreAfterDataRecord& preAfterDataRecord);
     bool deleteTreeRecord(TreeRecord* treeRecord);
+
     bool deleteCrossBarRecord(CrossBarRecord* treeRecord);
     void deleteOneTree(TreeMy* tree);
     void deleteCrossBar(CrossBarMy* crossBarMy);

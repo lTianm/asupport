@@ -42,7 +42,8 @@ public:
     int getCanHistoryUndoNum();
     int getCanHistoryRedoNum();
     bool pushOperatorToHistory();
-
+    bool getUndoRedoScene(UndoRedoScene& undoRedoScene);
+    bool setUndoRedoScene(UndoRedoScene& undoRedoScene);
 
 
 private:
@@ -76,6 +77,8 @@ private:
     void clearUndoRecord();
     bool redoOneStepRecord(OneStepRecord& oneStepRecord,EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
     void deepClearRecordVec(std::vector<OneStepRecord>& recordVec);
+    bool exchangeStepToScene(std::vector<OneStepRecord>& step,std::vector<OneStepRecordScene>& stepScene);
+    bool exchangeSceneToStep(std::vector<OneStepRecordScene>& stepSceneIn,std::vector<OneStepRecord>& stepOut);
 
 
 

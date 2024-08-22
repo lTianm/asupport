@@ -6,6 +6,7 @@
 #include <QVector3D>
 #include <set>
 #include <array>
+#include <QList>
 #include <memory>
 
 
@@ -619,6 +620,128 @@ struct OneNodeDeleteHandle
 typedef void(*ProgressCallback)(int, int,QString); //进度值，返回码，描述信息
 typedef bool(*ProgressCallbackWithReturn)(int, int,QString); //进度值，返回码，描述信息,返回值如果是用户手动终止运行，那么就是取消正在运行的支撑功能
 
+typedef struct SupportTipImp
+{
+public:
+    std::array<float, 3> point;
+    std::array<float, 3> normnal;
+    //std::vector<QVector3D> face3VertV; //需要兼顾最低点，线，面上的支撑点，比如最低点就不是用面片去判断与支撑区域的连接关系，这个需要进一步考虑???
+    int faceIndex; //faceIndex 是客户端传入的模型数据中的面片的id，如果支撑点是最低点最低线，则落在面片顶点或者边上，需要计算确定支撑点与支撑区域的链接关系。
+    SupportTipAttr attr;
+    SupportTipAttr attrChild; //子属性
+    int tipId;
+
+} SupportTipImp;
+//////////////////undo redo 场景数据的导入导出接口
+enum OperatorType
+{
+    OPERATOR_ADD=0,
+    OPERATOR_DELETE=1,
+    OPERATOR_MOVE=2,
+    OPERATOR_ALL_KIND=3
+};
+enum DataChangeType
+{
+    DATA_ADD = 0,
+    DATA_DELETE = 1,
+    DATA_MODIFY = 2
+};
+struct NodeRecordScene
+{
+    int pre; //前一个nodeRecord
+    QList<int> childNodeList; //树枝的分叉节点，  孩子全是 nodeRecord
+    QVector3D point;
+    QVector3D normal; //不是每种node类型都存入normal，或者 childNodeList，pre数据 ,normal暂时设定给锚点使用
+    int nodeId; //通过id 与 当前node的地址建立map映射关系。 通过node*得到QList迭代器进行删除修改操作。  这种id值需要具备自增功能。外界传入数据时需要重新修改id值，并将这个id值告诉给客户端，这个id值不用存入文件中
+    int treeId; //node所属的tree
+    NodeArttibute attr;
+    bool isValid; //是否还有用，没用了的内存管理中会被删除
+
+    int        nodeIdRecord;
+};
+struct TreeRecordScene
+{
+    int stickNode; //此处进行树枝分叉
+    //关节点和底部点也需要nodeid，这样跟外界方便实现手动操控，需要补上这个数据。。。考虑关节和底部点也改成node指针形式，方便map统一管理
+    // std::vector<OpenMesh::Vec3d> jointPointVec;//主干的关节点，垂直方向从上到下顺序存放
+    // std::vector<OpenMesh::Vec3d> bottomPointVec; //底部接触点，可以是落地点，也可以是落在模型表面的点，甚至落地点可以支持多个
+
+    std::vector<int> jointPointVec;  //主干的关节点，垂直方向从 下到上 顺序存放, 主干最上方的关节点是 stickNode
+    std::vector<int> bottomPointVec; //底部接触点，可以是落地点，也可以是落在模型表面的点，甚至落地点可以支持多个
+    TreeAttribute treeAttr;//短小需要退化的支撑,等等各种树的属性
+    bool isGroundTree; //是否是落地支撑
+    bool isValid; //是否还有用，没用了的内存管理中会被删除
+    int treeId;
+    int configId;// 暂时定义一颗树中的节点全部采用相同配置，后期手动支撑发生配置变更，手动生成的支撑会吸附在原有的树中，那么这种情况的配置该如何应对？？？？
+    SupportTipImp supportTip;
+    int supportId;
+    bool isAdaptivePara;
+    float wholeScale; //每个部位在做tree生成过程中自适应产生的各个比例值累乘得到的结果
+    float retrogradeScale; // 在 wholeScale 基础上因为支撑退化原因发生的第二次自适应的比例值
+    float upLinkScale;//uplink在做生成时产生的收缩比例，这个比例值会用于tree的合并后的绘制中。
+    std::vector<int> leafNodeVec; // leafNodeVec中目前实际存储的就一个节点，且该节点可以在 stickNode 的不断深入遍历中获得
+    bool isHasStick;
+    bool isMergeFrom;
+    bool isMergeTo;
+    int mergeToTreeId;
+    bool isSmallPillar; //当前这个机制暂时还没纳入， 退化成小柱子,存在缝隙中的局部最低点，如果这个点生成的支撑太细小则不具备好的支撑能力，按照以往的逻辑进行等比例退化不合适，修改成退化为小柱子。
+    bool isReinForceSingleTree;
+    std::set<int> connectTreeSet; //与哪些树相连接，crossbar连接的树是中央支撑树，这些树都是落地的,connectTreeSet 不会记录和当前树的reinforceTree的 链接关系，以免牵扯不必要的逻辑。
+    float lowestCrossBarH; // 该树中crossbar的最低位置的高度值
+    float heighestCrossBarH; //该树中crossbar的最高位置的高度值
+    float upEmbedDistanceInPart; //与模型做支撑衔接模型的插入深度因为涉及到与模型表面的求交计算薄片厚度，所以这个值需要保存，这样场景恢复时不需要依赖模型重新计算。
+
+    bool isHalfTree; //在手动编辑中可能删除主干上的分支，此时中央树并没有删除，只是显示tree的下半部分，这个在绘制时也需要注意，只能绘制下半部分，stick，link 不能绘制。
+
+    int treeIdRecord;
+};
+struct CrossBarRecordScene
+{
+    int        idRecord;
+    int        id;
+    int        startTreeId;
+    int        endTreeId;
+    QVector3D  startPoint;
+    QVector3D  endPoint;
+    int        configId;
+    bool       isValid;
+};
+struct DataRecordScene
+{
+    std::vector<std::pair<int,DataChangeType>> treeRecordVec; //TreeRecordSceneId  DataChangeType
+    std::vector<std::pair<int,DataChangeType>> crossBarRecordVec; //CrossBarRecordSceneId DataChangeType
+
+
+};
+
+
+struct PreAfterDataRecordScene
+{
+    //存在modify 数据，有pre时的数据，但没有after 的数据，因为最终并没有发生修改，注意这种数据的处理，如果after中没有对应的数据，那么pre中的这种数据就作废处理。
+    DataRecordScene preData; //在一次操作中同一颗树可以多次被影响发生变更，需要做这种变化的叠加效果。preData中可以多次出现同一颗树，同理 afterData 中也可以多次出现
+    DataRecordScene afterData;//preData中同一颗树的变化的最初状态取最前面的，变化后的最终状态取 afterData中最后面的，同理 crossbar,所以可以根据这个原理做初步过滤数据
+
+};
+
+struct OneStepRecordScene
+{
+    //也存在一些一开始被modify的树在后续操作中被删除，所以需要做modify和 delete 的叠加效果处理
+    std::vector<PreAfterDataRecordScene> PreAfterDataVecRecord;//PreAfterDataVecRecord 在这个数组中的前后元素会出现同一个tree多次发生修改的情况，修改需要做变化叠加的归并效果
+    OperatorType operatorType;//同一颗树变化前取 PreAfterDataVecRecord中最前面的，变化后取 PreAfterDataVecRecord中最后面的为准。
+
+};
+
+struct UndoRedoScene{
+    std::map<int,NodeRecordScene> idToRecordNodeSceneMap; //通过id 快速找到对应node地址
+    std::map<int,TreeRecordScene> idToRecordTreeSceneMap;
+    std::map<int,CrossBarRecordScene> idToRecordCrossBarSceneMap;
+    std::vector<OneStepRecordScene> operatorBufferRecord;
+    std::vector<OneStepRecordScene> operatorHistoryRecord;
+
+    std::vector<OneStepRecordScene> operatorRecord;
+    std::vector<OneStepRecordScene> redoRecord;
+    std::vector<OneStepRecordScene> redoHistoryRecord;
+};
 
  //新的接口，接口不再是面片，而是骨架信息，骨架每个部分对应的半径。
 ////////////////////////////////////////////////////////////
@@ -684,18 +807,7 @@ struct OneTreeMoveHandleEntityImf{
     CrossBarEntityListImf crossBarEntityList;
 };
 
-typedef struct SupportTipImp
-{
-public:
-    std::array<float, 3> point;
-    std::array<float, 3> normnal;
-    //std::vector<QVector3D> face3VertV; //需要兼顾最低点，线，面上的支撑点，比如最低点就不是用面片去判断与支撑区域的连接关系，这个需要进一步考虑???
-    int faceIndex; //faceIndex 是客户端传入的模型数据中的面片的id，如果支撑点是最低点最低线，则落在面片顶点或者边上，需要计算确定支撑点与支撑区域的链接关系。
-    SupportTipAttr attr;
-    SupportTipAttr attrChild; //子属性
-    int tipId;
 
-} SupportTipImp;
 //每个crossbar 和 tree都有自己的configID
 typedef struct TreeGroup_
 {
@@ -724,6 +836,8 @@ public:
         int                          mTreeConnectId;         //标识在std::set<>中的那个TreeConnect的Id, 用于在当前TreeConnect中查找对应的Cylinder.
         int                          mCylinderConnectId; //当前cylinder向四周蔓延的连接关系的id？？？         //CylinderConnect的Id, 通过CylinderConnect的Id找到相邻的拓扑Cylinder.
         int                          mCylinderId;             //CylinderConnect的Id, 通过CylinderConnect的Id找到相邻的拓扑Cylinder.
+        ConeAttribute                attibute;
+
     };
     struct CylinderConnect{
         std::vector<int>             mTopCylinderIds;  //当前连接的顶部Cylinder的id, 顶部Cylinder可能有多个childs, 往上生长;

@@ -363,19 +363,7 @@ enum TextureIndex{
 
         ~TreeRecord(){}
     };
-    enum OperatorType
-    {
-        OPERATOR_ADD=0,
-        OPERATOR_DELETE=1,
-        OPERATOR_MOVE=2,
-        OPERATOR_ALL_KIND=3
-    };
-    enum DataChangeType
-    {
-        DATA_ADD = 0,
-        DATA_DELETE = 1,
-        DATA_MODIFY = 2
-    };
+
     struct DataRecord
     {
         std::vector<std::pair<TreeRecord*,DataChangeType>> treeRecordVec;

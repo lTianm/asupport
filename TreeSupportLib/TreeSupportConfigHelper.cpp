@@ -32,9 +32,12 @@ int TreeSupportConfigHelper::getTipID()
     ms_tipId++;
     return ms_tipId;
 }
-int TreeSupportConfigHelper::getNodeAndTreeTempID()
+int TreeSupportConfigHelper::getNodeAndTreeTempID() //考虑到客户端渲染时把预览和非预览放到一块进行渲染显示，客户端要求不同的id值，所以与非预览采用同一个计数器
 {
-    return 1;
+    //return 1;
+    std::lock_guard<std::mutex> locker(configMutex);
+    ms_tipId++;
+    return ms_tipId;
 }
 int TreeSupportConfigHelper::getRecordID()
 {

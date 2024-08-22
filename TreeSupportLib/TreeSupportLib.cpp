@@ -4800,12 +4800,12 @@ bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTriIn,TreeEnti
     return true;
 }
 
-bool TreeSupportLib::exchangeOneTreeCreateHandleEntityImf2Topo(OneTreeCreateHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut)
+bool TreeSupportLib::exchangeOneTreeCreateHandleEntityImf2Topo(bool isPreview,OneTreeCreateHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut)
 {
     EntityListImf supportTriListIn;
     supportTriListIn.treeEntityList.push_back(supportTri.treeEntity);
     supportTriListIn.crossBarEntityList = supportTri.crossBarEntityList;
-    bool isPreview = true;
+    //bool isPreview = true;
     if(isPreview)
     {
         exchangeEntityImf2TopoForPreview(supportTriListIn, topoDataOut);

@@ -166,7 +166,7 @@ public:
      bool isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert);
      //////////////////////////////////////////////////////////////
      bool exchangeEntityImf2Topo(EntityListImf& supportTri,TreeEntityTopo& topoDataOut);
-     bool exchangeOneTreeCreateHandleEntityImf2Topo(OneTreeCreateHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut);
+     bool exchangeOneTreeCreateHandleEntityImf2Topo(bool isPreview,OneTreeCreateHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut);
      bool exchangeOneTreeMoveHandleEntityImf2Topo(OneTreeMoveHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut);
      bool exchangeCrossBarEntityListImf2Topo(CrossBarEntityListImf& supportTri,TreeEntityTopo& topoDataOut);
 

@@ -1490,7 +1490,16 @@ bool TreeSupportRedoUndoHelper::setUndoRedoScene(UndoRedoScene& undoRedoScene)
         treeRecord->supportTip.faceId = recordTreeScene.supportTip.faceIndex; // 此处要小心，考虑优化参数对应关系
         m_idToRecordTreeMap[recordTreeSceneEle.first] = treeRecord;
     }
+    exchangeSceneToStep(undoRedoScene.operatorBufferRecord,operatorBufferRecord);
+    exchangeSceneToStep(undoRedoScene.operatorHistoryRecord,operatorHistoryRecord);
+    exchangeSceneToStep(undoRedoScene.operatorRecord,operatorRecord);
+    exchangeSceneToStep(undoRedoScene.redoRecord,redoRecord);
+    exchangeSceneToStep(undoRedoScene.redoHistoryRecord,redoHistoryRecord);
 
     return true;
 }
 
+bool TreeSupportRedoUndoHelper::updateIdAfterSceneRecover(SceneOldIdToNew& sceneOldIdToNew)
+{
+    return true;
+}

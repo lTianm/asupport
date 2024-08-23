@@ -916,7 +916,7 @@ public:
     virtual bool exchangeEntityImf2Topo(EntityListImf& supportTri,TreeEntityTopo& topoDataOut)=0;
     virtual bool exchangeOneTreeCreateHandleEntityImf2Topo(bool isPreview,OneTreeCreateHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut)=0;
     virtual bool exchangeOneTreeMoveHandleEntityImf2Topo(OneTreeMoveHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut)=0;
-    virtual bool exchangeCrossBarEntityListImf2Topo(CrossBarEntityListImf& supportTri,TreeEntityTopo& topoDataOut)=0;
+    virtual bool exchangeCrossBarEntityListImf2Topo(bool isPreview, CrossBarEntityListImf& supportTri,TreeEntityTopo& topoDataOut)=0;
 
     virtual bool  executeAutoSupport(EntityListImf& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
     virtual bool executeAutoAddSupport(EntityListImf& entityList) = 0;
@@ -963,6 +963,8 @@ public:
     virtual bool getSupportScene(std::string& treeDataOut,EntityList& supportTriOut) = 0;
     virtual bool getSupportScene(std::string& treeDataJsonOut,EntityListImf& supportTriOutImf)=0;
     virtual bool getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,AnycubicSupport::TreeGroup& treeDataOut)=0;
+    virtual bool getSupportSceneWithUndoRedo(std::string& treeDataJsonOut,UndoRedoScene& undoRedoSceneOut)=0;
+    virtual bool setSupportSceneWithUndoRedo(std::string& treeDataJsonIn,UndoRedoScene& undoRedoSceneIn)=0;
 
 
     virtual bool  executeAutoSupport(EntityList& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;

@@ -473,18 +473,18 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
     return getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf, treeDataOut);
 }
 
-bool TreeSupportSceneHelper::setSupportScene(std::string& treeDataJsonIn)
+bool TreeSupportSceneHelper::setSupportScene(std::string& treeDataJsonIn,SceneOldIdToNew& sceneOldIdToNew)
 {
 
     AnycubicSupport::TreeGroup treeDataIn;
     parseJson(treeDataJsonIn,treeDataIn);
     std::map<int,SupportTip>   supportTipMapTemp; //需要导入数据到其中？？？ std::map<int,SupportTipImp>   supportTipMap; 从此种转换
-    std::map<int,int> oldToNewConfigIDMap;
+    std::map<int,int>& oldToNewConfigIDMap = sceneOldIdToNew.oldToNewConfigIDMap_;
     TreeSupportConfigHelper::initConfigGroup(treeDataIn.config,oldToNewConfigIDMap);//改成使用场景文件中的配置，而不是客户端当前的配置，所以配置也需要序列化
-    std::map<int,int> oldToNewCrossBarIDMap;
-    std::map<int,int> oldToNewNodeIDMap;
-    std::map<int,int> oldToNewTreeIDMap;
-    std::map<int,int> oldToNewSupportTipIDMap;
+    std::map<int,int>& oldToNewCrossBarIDMap = sceneOldIdToNew.oldToNewCrossBarIDMap_;
+    std::map<int,int>& oldToNewNodeIDMap = sceneOldIdToNew.oldToNewNodeIDMap_;
+    std::map<int,int>& oldToNewTreeIDMap = sceneOldIdToNew.oldToNewTreeIDMap_;
+    std::map<int,int>& oldToNewSupportTipIDMap = sceneOldIdToNew.oldToNewSupportTipIDMap_;
 
     int newId = 0;
     for(const auto& treeIn:treeDataIn.treeMap)
@@ -864,13 +864,14 @@ bool  TreeSupportSceneHelper::setTreeGroups(const AnycubicSupport::TreeGroup& tr
     //std::map<int,SupportTip>   supportTipMapTemp;
 
     //clearTreeSupport();
-    std::map<int,int> oldToNewConfigIDMap;
+    SceneOldIdToNew sceneOldIdToNew;
+    std::map<int,int>& oldToNewConfigIDMap = sceneOldIdToNew.oldToNewConfigIDMap_;
     TreeSupportConfigHelper::initConfigGroup(config,oldToNewConfigIDMap);
 
-    std::map<int,int> oldToNewCrossBarIDMap;
-    std::map<int,int> oldToNewNodeIDMap;
-    std::map<int,int> oldToNewTreeIDMap;
-    std::map<int,int> oldToNewSupportTipIDMap;
+    std::map<int,int>& oldToNewCrossBarIDMap= sceneOldIdToNew.oldToNewCrossBarIDMap_;;
+    std::map<int,int>& oldToNewNodeIDMap= sceneOldIdToNew.oldToNewNodeIDMap_;
+    std::map<int,int>& oldToNewTreeIDMap= sceneOldIdToNew.oldToNewTreeIDMap_;
+    std::map<int,int>& oldToNewSupportTipIDMap= sceneOldIdToNew.oldToNewSupportTipIDMap_;
 
     int newId = 0;
     for(const auto& treeIn:treeDataIn.treeMap)

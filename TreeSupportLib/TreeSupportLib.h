@@ -75,6 +75,8 @@ public:
      bool  executeAutoSupport(EntityListImf& supportImfOut);  //id - GeomTriangles 映射表，适应手动支撑;
      bool getSupportScene(std::string& treeDataJsonOut,EntityListImf& supportTriOutImf);
     bool addTreeByHandle(bool isPreview,QVector3D point, int faceIndex, GeomTrianglesType meshType, OneTreeCreateHandleEntityImf& supportTreeTriOut); //id - GeomTriangles 映射表;  因为同一个操作对象中有主体，内壳，刻字标签，三份数据在TreeSupportLib需要靠 meshType区分
+     bool getSupportSceneWithUndoRedo(std::string& treeDataJsonOut,UndoRedoScene& undoRedoSceneOut);
+    bool setSupportSceneWithUndoRedo(std::string& treeDataJsonIn,UndoRedoScene& undoRedoSceneIn);
 
      //////////////////////////////////////////
 
@@ -84,6 +86,7 @@ public:
      bool getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,AnycubicSupport::TreeGroup& treeDataOut);
 
      bool  setSupportScene(std::string& treeDataIn);
+
      bool  buildSpaceRelation(GeomTrianglesType type);
      void  setStop(bool isNeedStopTemp);
 
@@ -168,7 +171,7 @@ public:
      bool exchangeEntityImf2Topo(EntityListImf& supportTri,TreeEntityTopo& topoDataOut);
      bool exchangeOneTreeCreateHandleEntityImf2Topo(bool isPreview,OneTreeCreateHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut);
      bool exchangeOneTreeMoveHandleEntityImf2Topo(OneTreeMoveHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut);
-     bool exchangeCrossBarEntityListImf2Topo(CrossBarEntityListImf& supportTri,TreeEntityTopo& topoDataOut);
+     bool exchangeCrossBarEntityListImf2Topo(bool isPreview,CrossBarEntityListImf& supportTri,TreeEntityTopo& topoDataOut);
 
 
      /////////////////////////////////////////////////////////////
@@ -202,6 +205,7 @@ private:
     bool getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,EntityListImf& supportTriOutImf,AnycubicSupport::TreeGroup& treeDataOut);
     bool exchangeEntityImf2TopoForPreview(EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut);
     bool exchangeEntityImf2Topo(bool isTest, EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut);
+    bool  setSupportScene(std::string& treeDataIn,SceneOldIdToNew& sceneOldIdToNew);
 
 
 

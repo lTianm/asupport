@@ -63,6 +63,13 @@ enum TextureIndex{
 
 };
 
+struct SceneOldIdToNew{
+    std::map<int,int> oldToNewConfigIDMap_;
+    std::map<int,int> oldToNewCrossBarIDMap_;
+    std::map<int,int> oldToNewNodeIDMap_;
+    std::map<int,int> oldToNewTreeIDMap_;
+    std::map<int,int> oldToNewSupportTipIDMap_;
+};
     class SupportTip
     {
     public:

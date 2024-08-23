@@ -3819,17 +3819,39 @@ bool TreeSupportLib::buildSpaceRelation(GeomTrianglesType type)
     }
     return true;
 }
-
 bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
+{
+    SceneOldIdToNew sceneOldIdToNew;
+    return setSupportScene(treeDataJsonIn,sceneOldIdToNew);
+}
+
+bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn,SceneOldIdToNew& sceneOldIdToNew)
 {
 
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                   &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
                                                   &drawHelper,&m_faceIDToTriIndexMapS, &m_modelProjectPts);
     clearTreeSupport();
-    supportSceneHelper.setSupportScene(treeDataJsonIn);
+
+    supportSceneHelper.setSupportScene(treeDataJsonIn,sceneOldIdToNew);
     m_baseConfigId = supportSceneHelper.getBaseConfigId();
     m_invertMatrix = supportSceneHelper.getInvertMat();
+    return true;
+}
+bool TreeSupportLib::getSupportSceneWithUndoRedo(std::string& treeDataJsonOut,UndoRedoScene& undoRedoSceneOut)
+{
+    EntityListImf supportTriOutImf;
+    getSupportScene(treeDataJsonOut, supportTriOutImf);
+    redoUndoHelper.getUndoRedoScene(undoRedoSceneOut);
+    return true;
+}
+bool TreeSupportLib::setSupportSceneWithUndoRedo(std::string& treeDataJsonIn,UndoRedoScene& undoRedoSceneIn)
+{
+    EntityListImf supportTriOutImf;
+    SceneOldIdToNew sceneOldIdToNew;
+    setSupportScene(treeDataJsonIn,sceneOldIdToNew);
+    redoUndoHelper.setUndoRedoScene(undoRedoSceneIn);
+    redoUndoHelper.updateIdAfterSceneRecover(sceneOldIdToNew);
     return true;
 }
 bool TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut)
@@ -4834,12 +4856,19 @@ bool TreeSupportLib::exchangeOneTreeMoveHandleEntityImf2Topo(OneTreeMoveHandleEn
 
     return true;
 }
-bool TreeSupportLib::exchangeCrossBarEntityListImf2Topo(CrossBarEntityListImf& supportTri,TreeEntityTopo& topoDataOut)
+bool TreeSupportLib::exchangeCrossBarEntityListImf2Topo(bool isPreview,CrossBarEntityListImf& supportTri,TreeEntityTopo& topoDataOut)
 {
     EntityListImf supportTriListIn;
     supportTriListIn.crossBarEntityList = supportTri;
-    exchangeEntityImf2Topo(false,supportTriListIn, topoDataOut);
+    if(isPreview)
+    {
+        exchangeEntityImf2TopoForPreview(supportTriListIn, topoDataOut);
+    }
+    else
+    {
+        exchangeEntityImf2Topo(false,supportTriListIn, topoDataOut);
 
+    }
     return true;
 }
 

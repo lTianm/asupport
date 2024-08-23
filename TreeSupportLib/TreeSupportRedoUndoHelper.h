@@ -44,6 +44,7 @@ public:
     bool pushOperatorToHistory();
     bool getUndoRedoScene(UndoRedoScene& undoRedoScene);
     bool setUndoRedoScene(UndoRedoScene& undoRedoScene);
+    bool updateIdAfterSceneRecover(SceneOldIdToNew& sceneOldIdToNew);
 
 
 private:

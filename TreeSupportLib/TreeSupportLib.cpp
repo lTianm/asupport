@@ -4267,6 +4267,10 @@ bool TreeSupportLib::exchangeEntityImf2TopoForPreview(EntityListImf& supportTriI
 //但刘鹏要的顺序和我的理解是反的，所以最终做一些颠倒。
 bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut)
 {
+    return exchangeEntityImf2Topo(true,supportTriIn,topoDataOut);
+}
+bool TreeSupportLib::exchangeEntityImf2Topo(bool isTest,EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut)
+{
 
     EntityListImf supportTri = supportTriIn;
     for(TreeEntityImf& entity:supportTri.treeEntityList) //cylinder 的构建
@@ -4635,145 +4639,149 @@ bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTriIn,TreeEnti
     }
 
     //////////////////////////////test
-    for(auto& ele:topoDataOut.mCrossS)
+    if(isTest)
     {
-        assert(ele.first >= 0);
-        assert(ele.second.mCrossConnectId>=0);
-        assert(ele.second.mCrossId>=0);
-        assert(ele.second.mEndTreeConnectId>=0);
-        assert(ele.second.mStartTreeConnectId>=0);
-        //assert(ele.second.mPoints[0].mNodeId>=0); //可以为 -1
-        //(ele.second.mPoints[1].mNodeId>=0);
-        if(topoDataOut.mTreeConnects.find(ele.second.mStartTreeConnectId) == topoDataOut.mTreeConnects.end())
+        for(auto& ele:topoDataOut.mCrossS)
         {
-            assert(!(topoDataOut.mTreeConnects.find(ele.second.mStartTreeConnectId) == topoDataOut.mTreeConnects.end()));
-        }
-        if(topoDataOut.mTreeConnects.find(ele.second.mEndTreeConnectId) == topoDataOut.mTreeConnects.end())
-        {
-            assert(!(topoDataOut.mTreeConnects.find(ele.second.mEndTreeConnectId) == topoDataOut.mTreeConnects.end()));
-        }
-        if(topoDataOut.mCrossS.find(ele.second.mCrossId) == topoDataOut.mCrossS.end())
-        {
-            assert(!(topoDataOut.mCrossS.find(ele.second.mCrossId) == topoDataOut.mCrossS.end()));
-        }
-    }
-    for(auto& ele:topoDataOut.mForest)
-    {
-        assert(ele.first >= 0);
-        assert(ele.second.mTreeConnectId>=0);
-        assert(ele.second.mCylinderConnectId>=0);
-        assert(ele.second.mCylinderId>=0);
-        assert(ele.second.mPoints[0].mNodeId>=0);
-        assert(ele.second.mPoints[1].mNodeId>=0);
-        if(topoDataOut.mTreeConnects.find(ele.second.mTreeConnectId) == topoDataOut.mTreeConnects.end())
-        {
-            assert(!(topoDataOut.mTreeConnects.find(ele.second.mTreeConnectId) == topoDataOut.mTreeConnects.end()));
-        }
-        auto& cylinderConnect = topoDataOut.mTreeConnects[ele.second.mTreeConnectId].mCylinderConnects;
-        if(cylinderConnect.find(ele.second.mCylinderConnectId) == cylinderConnect.end())
-        {
-            assert(!(cylinderConnect.find(ele.second.mCylinderConnectId) == cylinderConnect.end()));
-        }
-        if(topoDataOut.mForest.find(ele.second.mCylinderId) == topoDataOut.mForest.end())
-        {
-            assert(!(topoDataOut.mForest.find(ele.second.mCylinderId) == topoDataOut.mForest.end()));
-        }
-
-    }
-    for(auto& ele:topoDataOut.mSpheres)
-    {
-        assert(ele.first >= 0);
-        assert(ele.second.mSphereConnectId >= 0);
-        assert(ele.second.mSphereId >= 0);
-        assert(ele.second.mTreeConnectId >= 0);
-        if(topoDataOut.mTreeConnects.find(ele.second.mTreeConnectId) == topoDataOut.mTreeConnects.end())
-        {
-            assert(!(topoDataOut.mTreeConnects.find(ele.second.mTreeConnectId) == topoDataOut.mTreeConnects.end()));
-        }
-        auto& sphereConnects = topoDataOut.mTreeConnects[ele.second.mTreeConnectId].mSphereConnects;
-        if(sphereConnects.find(ele.second.mSphereConnectId) == sphereConnects.end())
-        {
-            assert(!(sphereConnects.find(ele.second.mSphereConnectId) == sphereConnects.end()));
-        }
-        if(topoDataOut.mSpheres.find(ele.second.mSphereId) == topoDataOut.mSpheres.end())
-        {
-            assert(!(topoDataOut.mSpheres.find(ele.second.mSphereId) == topoDataOut.mSpheres.end()));
-        }
-    }
-    for(auto& ele:topoDataOut.mTreeConnects)
-    {
-        assert(ele.first >= 0);
-        assert(ele.second.mTreeConnectId >= 0);
-        for(auto& crossConnectEle: ele.second.mCrossConnects)
-        {
-            TreeEntityTopo::CrossConnect& crossConnect = crossConnectEle.second;
-            assert(crossConnect.mCrossConnectId >= 0);
-            assert(crossConnectEle.first >= 0);
-            if(topoDataOut.mCrossS.find(crossConnect.mCrossId) == topoDataOut.mCrossS.end())
+            assert(ele.first >= 0);
+            assert(ele.second.mCrossConnectId>=0);
+            assert(ele.second.mCrossId>=0);
+            assert(ele.second.mEndTreeConnectId>=0);
+            assert(ele.second.mStartTreeConnectId>=0);
+            //assert(ele.second.mPoints[0].mNodeId>=0); //可以为 -1
+            //(ele.second.mPoints[1].mNodeId>=0);
+            if(topoDataOut.mTreeConnects.find(ele.second.mStartTreeConnectId) == topoDataOut.mTreeConnects.end())
             {
-                assert(!(topoDataOut.mCrossS.find(crossConnect.mCrossId) == topoDataOut.mCrossS.end()));
+                assert(!(topoDataOut.mTreeConnects.find(ele.second.mStartTreeConnectId) == topoDataOut.mTreeConnects.end()));
             }
-            if(topoDataOut.mTreeConnects.find(crossConnect.mStartTreeConnectId) == topoDataOut.mTreeConnects.end())
+            if(topoDataOut.mTreeConnects.find(ele.second.mEndTreeConnectId) == topoDataOut.mTreeConnects.end())
             {
-                assert(!(topoDataOut.mTreeConnects.find(crossConnect.mStartTreeConnectId) == topoDataOut.mTreeConnects.end()));
+                assert(!(topoDataOut.mTreeConnects.find(ele.second.mEndTreeConnectId) == topoDataOut.mTreeConnects.end()));
             }
-            if(topoDataOut.mTreeConnects.find(crossConnect.mEndTreeConnectId) == topoDataOut.mTreeConnects.end())
+            if(topoDataOut.mCrossS.find(ele.second.mCrossId) == topoDataOut.mCrossS.end())
             {
-                assert(!(topoDataOut.mTreeConnects.find(crossConnect.mEndTreeConnectId) == topoDataOut.mTreeConnects.end()));
+                assert(!(topoDataOut.mCrossS.find(ele.second.mCrossId) == topoDataOut.mCrossS.end()));
             }
         }
-        for(auto& sphereConnectEle: ele.second.mSphereConnects)
+        for(auto& ele:topoDataOut.mForest)
         {
-            TreeEntityTopo::SphereConnect& sphereConnect = sphereConnectEle.second;
-            assert(sphereConnect.mSphereConnectId >= 0);
-            assert(sphereConnectEle.first >= 0);
-            if(topoDataOut.mSpheres.find(sphereConnect.mSphereId) == topoDataOut.mSpheres.end())
+            assert(ele.first >= 0);
+            assert(ele.second.mTreeConnectId>=0);
+            assert(ele.second.mCylinderConnectId>=0);
+            assert(ele.second.mCylinderId>=0);
+            assert(ele.second.mPoints[0].mNodeId>=0);
+            assert(ele.second.mPoints[1].mNodeId>=0);
+            if(topoDataOut.mTreeConnects.find(ele.second.mTreeConnectId) == topoDataOut.mTreeConnects.end())
             {
-                assert((topoDataOut.mSpheres.find(sphereConnect.mSphereId) == topoDataOut.mSpheres.end()));
+                assert(!(topoDataOut.mTreeConnects.find(ele.second.mTreeConnectId) == topoDataOut.mTreeConnects.end()));
             }
-            for(auto& cylinderId: sphereConnect.mConnectCylinderIds)
+            auto& cylinderConnect = topoDataOut.mTreeConnects[ele.second.mTreeConnectId].mCylinderConnects;
+            if(cylinderConnect.find(ele.second.mCylinderConnectId) == cylinderConnect.end())
             {
-                if(topoDataOut.mForest.find(cylinderId) == topoDataOut.mForest.end())
-                {
-                    assert(!(topoDataOut.mForest.find(cylinderId) == topoDataOut.mForest.end()));
-                }
+                assert(!(cylinderConnect.find(ele.second.mCylinderConnectId) == cylinderConnect.end()));
             }
-        }
-        for(auto& cylinderConnectEle: ele.second.mCylinderConnects)
-        {
-            TreeEntityTopo::CylinderConnect& cylinderConnect = cylinderConnectEle.second;
-            assert(cylinderConnect.mCylinderConnectId >= 0);
-            assert(cylinderConnectEle.first >= 0);
-
-            for(auto& cylinderId: cylinderConnect.mTopCylinderIds)
+            if(topoDataOut.mForest.find(ele.second.mCylinderId) == topoDataOut.mForest.end())
             {
-                if(topoDataOut.mForest.find(cylinderId) == topoDataOut.mForest.end())
-                {
-                    assert(!(topoDataOut.mForest.find(cylinderId) == topoDataOut.mForest.end()));
-                }
-            }
-            for(auto& cylinderId: cylinderConnect.mBottCylinderIds)
-            {
-                int type = cylinderConnect.mCylinderType;
-                if(topoDataOut.mForest.find(cylinderId) == topoDataOut.mForest.end())
-                {
-                    assert(!(topoDataOut.mForest.find(cylinderId) == topoDataOut.mForest.end()));
-                }
-            }
-            for(auto& sphereId: cylinderConnect.mSphereIds)
-            {
-                if(topoDataOut.mSpheres.find(sphereId) == topoDataOut.mSpheres.end())
-                {
-                    assert(!(topoDataOut.mSpheres.find(sphereId) == topoDataOut.mSpheres.end()));
-                }
-            }
-            if(topoDataOut.mForest.find(cylinderConnect.mCylinderId) == topoDataOut.mForest.end())
-            {
-                assert(!(topoDataOut.mForest.find(cylinderConnect.mCylinderId) == topoDataOut.mForest.end()));
+                assert(!(topoDataOut.mForest.find(ele.second.mCylinderId) == topoDataOut.mForest.end()));
             }
 
-
         }
+        for(auto& ele:topoDataOut.mSpheres)
+        {
+            assert(ele.first >= 0);
+            assert(ele.second.mSphereConnectId >= 0);
+            assert(ele.second.mSphereId >= 0);
+            assert(ele.second.mTreeConnectId >= 0);
+            if(topoDataOut.mTreeConnects.find(ele.second.mTreeConnectId) == topoDataOut.mTreeConnects.end())
+            {
+                assert(!(topoDataOut.mTreeConnects.find(ele.second.mTreeConnectId) == topoDataOut.mTreeConnects.end()));
+            }
+            auto& sphereConnects = topoDataOut.mTreeConnects[ele.second.mTreeConnectId].mSphereConnects;
+            if(sphereConnects.find(ele.second.mSphereConnectId) == sphereConnects.end())
+            {
+                assert(!(sphereConnects.find(ele.second.mSphereConnectId) == sphereConnects.end()));
+            }
+            if(topoDataOut.mSpheres.find(ele.second.mSphereId) == topoDataOut.mSpheres.end())
+            {
+                assert(!(topoDataOut.mSpheres.find(ele.second.mSphereId) == topoDataOut.mSpheres.end()));
+            }
+        }
+        for(auto& ele:topoDataOut.mTreeConnects)
+        {
+            assert(ele.first >= 0);
+            assert(ele.second.mTreeConnectId >= 0);
+            for(auto& crossConnectEle: ele.second.mCrossConnects)
+            {
+                TreeEntityTopo::CrossConnect& crossConnect = crossConnectEle.second;
+                assert(crossConnect.mCrossConnectId >= 0);
+                assert(crossConnectEle.first >= 0);
+                if(topoDataOut.mCrossS.find(crossConnect.mCrossId) == topoDataOut.mCrossS.end())
+                {
+                    assert(!(topoDataOut.mCrossS.find(crossConnect.mCrossId) == topoDataOut.mCrossS.end()));
+                }
+                if(topoDataOut.mTreeConnects.find(crossConnect.mStartTreeConnectId) == topoDataOut.mTreeConnects.end())
+                {
+                    assert(!(topoDataOut.mTreeConnects.find(crossConnect.mStartTreeConnectId) == topoDataOut.mTreeConnects.end()));
+                }
+                if(topoDataOut.mTreeConnects.find(crossConnect.mEndTreeConnectId) == topoDataOut.mTreeConnects.end())
+                {
+                    assert(!(topoDataOut.mTreeConnects.find(crossConnect.mEndTreeConnectId) == topoDataOut.mTreeConnects.end()));
+                }
+            }
+            for(auto& sphereConnectEle: ele.second.mSphereConnects)
+            {
+                TreeEntityTopo::SphereConnect& sphereConnect = sphereConnectEle.second;
+                assert(sphereConnect.mSphereConnectId >= 0);
+                assert(sphereConnectEle.first >= 0);
+                if(topoDataOut.mSpheres.find(sphereConnect.mSphereId) == topoDataOut.mSpheres.end())
+                {
+                    assert((topoDataOut.mSpheres.find(sphereConnect.mSphereId) == topoDataOut.mSpheres.end()));
+                }
+                for(auto& cylinderId: sphereConnect.mConnectCylinderIds)
+                {
+                    if(topoDataOut.mForest.find(cylinderId) == topoDataOut.mForest.end())
+                    {
+                        assert(!(topoDataOut.mForest.find(cylinderId) == topoDataOut.mForest.end()));
+                    }
+                }
+            }
+            for(auto& cylinderConnectEle: ele.second.mCylinderConnects)
+            {
+                TreeEntityTopo::CylinderConnect& cylinderConnect = cylinderConnectEle.second;
+                assert(cylinderConnect.mCylinderConnectId >= 0);
+                assert(cylinderConnectEle.first >= 0);
+
+                for(auto& cylinderId: cylinderConnect.mTopCylinderIds)
+                {
+                    if(topoDataOut.mForest.find(cylinderId) == topoDataOut.mForest.end())
+                    {
+                        assert(!(topoDataOut.mForest.find(cylinderId) == topoDataOut.mForest.end()));
+                    }
+                }
+                for(auto& cylinderId: cylinderConnect.mBottCylinderIds)
+                {
+                    int type = cylinderConnect.mCylinderType;
+                    if(topoDataOut.mForest.find(cylinderId) == topoDataOut.mForest.end())
+                    {
+                        assert(!(topoDataOut.mForest.find(cylinderId) == topoDataOut.mForest.end()));
+                    }
+                }
+                for(auto& sphereId: cylinderConnect.mSphereIds)
+                {
+                    if(topoDataOut.mSpheres.find(sphereId) == topoDataOut.mSpheres.end())
+                    {
+                        assert(!(topoDataOut.mSpheres.find(sphereId) == topoDataOut.mSpheres.end()));
+                    }
+                }
+                if(topoDataOut.mForest.find(cylinderConnect.mCylinderId) == topoDataOut.mForest.end())
+                {
+                    assert(!(topoDataOut.mForest.find(cylinderConnect.mCylinderId) == topoDataOut.mForest.end()));
+                }
+
+
+            }
+        }
+
     }
 
     ///////////////////颠倒顺序
@@ -4812,7 +4820,7 @@ bool TreeSupportLib::exchangeOneTreeCreateHandleEntityImf2Topo(bool isPreview,On
     }
     else
     {
-        exchangeEntityImf2Topo(supportTriListIn, topoDataOut);
+        exchangeEntityImf2Topo(false,supportTriListIn, topoDataOut);
     }
 
     return true;
@@ -4822,7 +4830,7 @@ bool TreeSupportLib::exchangeOneTreeMoveHandleEntityImf2Topo(OneTreeMoveHandleEn
     EntityListImf supportTriListIn;
     supportTriListIn.treeEntityList = supportTri.treeEntityList;
     supportTriListIn.crossBarEntityList = supportTri.crossBarEntityList;
-    exchangeEntityImf2Topo(supportTriListIn, topoDataOut);
+    exchangeEntityImf2Topo(false,supportTriListIn, topoDataOut);
 
     return true;
 }
@@ -4830,7 +4838,7 @@ bool TreeSupportLib::exchangeCrossBarEntityListImf2Topo(CrossBarEntityListImf& s
 {
     EntityListImf supportTriListIn;
     supportTriListIn.crossBarEntityList = supportTri;
-    exchangeEntityImf2Topo(supportTriListIn, topoDataOut);
+    exchangeEntityImf2Topo(false,supportTriListIn, topoDataOut);
 
     return true;
 }

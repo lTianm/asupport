@@ -1270,6 +1270,38 @@ bool TreeSupportRedoUndoHelper::exchangeStepToScene(std::vector<OneStepRecord>& 
 }
 bool TreeSupportRedoUndoHelper::exchangeSceneToStep(std::vector<OneStepRecordScene>& stepSceneIn,std::vector<OneStepRecord>& stepOut)
 {
+    for(auto& oneStepRecordScene:stepSceneIn)
+    {
+        OneStepRecord oneStepRecord;
+        oneStepRecord.operatorType = oneStepRecordScene.operatorType;
+        for(auto& preAfterData:oneStepRecordScene.PreAfterDataVecRecord)
+        {
+            PreAfterDataRecord preAfterDataRecord;
+            DataRecordScene& preData = preAfterData.preData;
+            DataRecordScene& afterData = preAfterData.afterData;
+            for(auto& item:preData.treeRecordVec)
+            {
+                preAfterDataRecord.preData.treeRecordVec.emplace_back(m_idToRecordTreeMap[item.first],item.second);
+            }
+            for(auto& item:preData.crossBarRecordVec)
+            {
+                preAfterDataRecord.preData.crossBarRecordVec.emplace_back(m_idToRecordCrossBarMap[item.first],item.second);
+
+            }
+            for(auto& item:afterData.treeRecordVec)
+            {
+                preAfterDataRecord.afterData.treeRecordVec.emplace_back(m_idToRecordTreeMap[item.first],item.second);
+
+            }
+            for(auto& item:afterData.crossBarRecordVec)
+            {
+                preAfterDataRecord.afterData.crossBarRecordVec.emplace_back(m_idToRecordCrossBarMap[item.first],item.second);
+
+            }
+            oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
+        }
+        stepOut.push_back(std::move(oneStepRecord));
+    }
     return true;
 }
 
@@ -1384,6 +1416,79 @@ bool TreeSupportRedoUndoHelper::setUndoRedoScene(UndoRedoScene& undoRedoScene)
             //recordNodeScene.childNodeList.push_back(child->nodeIdRecord); //数据准备齐全后更新
         }
         m_idToRecordNodeMap[recordNode->nodeIdRecord] = recordNode;
+    }
+    for(auto& recordNodeEle:m_idToRecordNodeMap)
+    {
+        NodeRecordScene& nodeRecordScene =  undoRedoScene.idToRecordNodeSceneMap[recordNodeEle.first];
+        int preId = nodeRecordScene.pre;
+        recordNodeEle.second->pre = m_idToRecordNodeMap[preId];
+        for(auto& childId:nodeRecordScene.childNodeList)
+        {
+            recordNodeEle.second->childNodeList.push_back( m_idToRecordNodeMap[childId] );
+        }
+    }
+    for(auto& recordCrossSceneEle :undoRedoScene.idToRecordCrossBarSceneMap)
+    {
+        CrossBarRecord* crossRecord = new CrossBarRecord();
+        auto& crossBarRecordScene = recordCrossSceneEle.second;
+        crossRecord->idRecord - crossBarRecordScene.idRecord;
+        crossRecord->id - crossBarRecordScene.id;
+        crossRecord->startTreeId - crossBarRecordScene.startTreeId;
+        crossRecord->endTreeId - crossBarRecordScene.endTreeId;
+        crossRecord->configId - crossBarRecordScene.configId;
+        crossRecord->isValid - crossBarRecordScene.isValid;
+        crossRecord->startPoint - crossBarRecordScene.startPoint;
+        crossRecord->endPoint - crossBarRecordScene.endPoint;
+        m_idToRecordCrossBarMap[recordCrossSceneEle.first] = crossRecord;
+    }
+    for(auto& recordTreeSceneEle :undoRedoScene.idToRecordTreeSceneMap)
+    {
+        auto& recordTreeScene = recordTreeSceneEle.second;
+        TreeRecord* treeRecord = new TreeRecord();
+
+        treeRecord->treeIdRecord = recordTreeScene.treeIdRecord;
+        treeRecord->configId = recordTreeScene.configId;
+        treeRecord->treeId = recordTreeScene.treeId;
+        treeRecord->treeAttr = recordTreeScene.treeAttr;
+        treeRecord->isGroundTree = recordTreeScene.isGroundTree;
+        treeRecord->isValid = recordTreeScene.isValid;
+        treeRecord->isAdaptivePara = recordTreeScene.isAdaptivePara;
+        treeRecord->wholeScale = recordTreeScene.wholeScale;
+        treeRecord->retrogradeScale = recordTreeScene.retrogradeScale;
+        treeRecord->upLinkScale = recordTreeScene.upLinkScale;
+        treeRecord->isHasStick = recordTreeScene.isHasStick;
+        treeRecord->isMergeFrom = recordTreeScene.isMergeFrom;
+        treeRecord->isMergeTo = recordTreeScene.isMergeTo;
+        treeRecord->mergeToTreeId = recordTreeScene.mergeToTreeId;
+        treeRecord->isSmallPillar = recordTreeScene.isSmallPillar;
+        treeRecord->isReinForceSingleTree = recordTreeScene.isReinForceSingleTree;
+        treeRecord->lowestCrossBarH = recordTreeScene.lowestCrossBarH;
+        treeRecord->heighestCrossBarH = recordTreeScene.heighestCrossBarH;
+        treeRecord->connectTreeSet = recordTreeScene.connectTreeSet;
+        treeRecord->upEmbedDistanceInPart = recordTreeScene.upEmbedDistanceInPart;
+        treeRecord->supportId = recordTreeScene.supportId;
+        treeRecord->isHalfTree = recordTreeScene.isHalfTree;
+        treeRecord->stickNode = m_idToRecordNodeMap[recordTreeScene.stickNode];
+        for(auto& id: recordTreeScene.jointPointVec)
+        {
+            treeRecord->jointPointVec.push_back(m_idToRecordNodeMap[id]);
+        }
+        for(auto& id: recordTreeScene.bottomPointVec)
+        {
+            treeRecord->bottomPointVec.push_back(m_idToRecordNodeMap[id]);
+        }
+        for(auto& id: recordTreeScene.leafNodeVec)
+        {
+            treeRecord->leafNodeVec.push_back(m_idToRecordNodeMap[id]);
+        }
+
+        treeRecord->supportTip.attr = recordTreeScene.supportTip.attr;
+        treeRecord->supportTip.attrChild = recordTreeScene.supportTip.attrChild;
+        treeRecord->supportTip.tipId = recordTreeScene.supportTip.tipId;
+        treeRecord->supportTip.point = {(float)recordTreeScene.supportTip.point[0],(float)recordTreeScene.supportTip.point[1],(float)recordTreeScene.supportTip.point[2]};
+        treeRecord->supportTip.normnal = {(float)recordTreeScene.supportTip.normnal[0],(float)recordTreeScene.supportTip.normnal[1],(float)recordTreeScene.supportTip.normnal[2]};
+        treeRecord->supportTip.faceId = recordTreeScene.supportTip.faceIndex; // 此处要小心，考虑优化参数对应关系
+        m_idToRecordTreeMap[recordTreeSceneEle.first] = treeRecord;
     }
 
     return true;

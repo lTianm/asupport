@@ -575,6 +575,13 @@ void TreeSupportRedoUndoHelper::deleteCrossBar(CrossBarMy* crossBarMy)
     (*m_idToCrossBarMapPtr).erase(crossBarMy->id);
     delete crossBarMy;
 }
+void TreeSupportRedoUndoHelper::cleanAfterSceneRecover()
+{
+    clearRedoRecord();
+    clearUndoRecord();
+    clearUndoBuffRecord();
+
+}
 void TreeSupportRedoUndoHelper::clear()
 {
     std::copy( operatorBufferRecord.begin(),operatorBufferRecord.end(), std::inserter(operatorRecord,operatorRecord.begin()));
@@ -680,6 +687,10 @@ void TreeSupportRedoUndoHelper::clearUndoHistoryRecord()
 void TreeSupportRedoUndoHelper::clearUndoRecord()
 {
     deepClearRecordVec(operatorRecord);
+}
+void TreeSupportRedoUndoHelper::clearUndoBuffRecord()
+{
+    deepClearRecordVec(operatorBufferRecord);
 }
 CrossBarRecord* TreeSupportRedoUndoHelper::copyCrossBarRecord(CrossBarRecord* crossBarRecord)
 {
@@ -1318,7 +1329,10 @@ bool TreeSupportRedoUndoHelper::getUndoRedoScene(UndoRedoScene& undoRedoScene)
         recordNodeScene.treeId = recordNode->treeId;
         recordNodeScene.nodeId = recordNode->nodeId;
         recordNodeScene.nodeIdRecord = recordNode->nodeIdRecord; //recordNodeScene.nodeIdRecord 就是 recordNodeEle.first
-        recordNodeScene.pre = recordNode->pre->nodeIdRecord;
+        if(recordNode->pre != nullptr)
+            recordNodeScene.pre = recordNode->pre->nodeIdRecord;
+        else
+            recordNodeScene.pre = -1; //-1表示 nullptr
         for(auto& child:recordNode->childNodeList)
         {
             recordNodeScene.childNodeList.push_back(child->nodeIdRecord);
@@ -1421,7 +1435,10 @@ bool TreeSupportRedoUndoHelper::setUndoRedoScene(UndoRedoScene& undoRedoScene)
     {
         NodeRecordScene& nodeRecordScene =  undoRedoScene.idToRecordNodeSceneMap[recordNodeEle.first];
         int preId = nodeRecordScene.pre;
-        recordNodeEle.second->pre = m_idToRecordNodeMap[preId];
+        if(preId != -1)
+            recordNodeEle.second->pre = m_idToRecordNodeMap[preId];
+        else
+            recordNodeEle.second->pre = nullptr;
         for(auto& childId:nodeRecordScene.childNodeList)
         {
             recordNodeEle.second->childNodeList.push_back( m_idToRecordNodeMap[childId] );
@@ -1498,8 +1515,34 @@ bool TreeSupportRedoUndoHelper::setUndoRedoScene(UndoRedoScene& undoRedoScene)
 
     return true;
 }
-
+//recordID因为在客户端使用的情况下的临时数据，不会备份到场景文件中，所以导入的场景数据的 recordid不会和当前的计数器发生冲突，所以不用做recordid的映射
 bool TreeSupportRedoUndoHelper::updateIdAfterSceneRecover(SceneOldIdToNew& sceneOldIdToNew)
 {
+    for(auto& ele: m_idToRecordNodeMap)
+    {
+        ele.second->nodeId = sceneOldIdToNew.oldToNewNodeIDMap_[ele.second->nodeId];
+        ele.second->treeId = sceneOldIdToNew.oldToNewTreeIDMap_[ele.second->treeId];
+    }
+    for(auto& ele: m_idToRecordTreeMap)
+    {
+        ele.second->mergeToTreeId = sceneOldIdToNew.oldToNewTreeIDMap_[ele.second->mergeToTreeId];
+        ele.second->treeId = sceneOldIdToNew.oldToNewTreeIDMap_[ele.second->treeId];
+        ele.second->configId = sceneOldIdToNew.oldToNewConfigIDMap_[ele.second->configId];
+        ele.second->supportTip.tipId = sceneOldIdToNew.oldToNewSupportTipIDMap_[ele.second->supportTip.tipId];
+        ele.second->supportId = sceneOldIdToNew.oldToNewSupportTipIDMap_[ele.second->supportId];
+        std::set<int> connectTreeSetNew;
+        for(auto& connectTreeId:ele.second->connectTreeSet)
+        {
+            connectTreeSetNew.insert(sceneOldIdToNew.oldToNewTreeIDMap_[connectTreeId]);
+        }
+        ele.second->connectTreeSet = connectTreeSetNew;
+    }
+    for(auto& ele: m_idToRecordCrossBarMap)
+    {
+        ele.second->configId = sceneOldIdToNew.oldToNewConfigIDMap_[ele.second->configId];
+        ele.second->id = sceneOldIdToNew.oldToNewCrossBarIDMap_[ele.second->id];
+        ele.second->startTreeId = sceneOldIdToNew.oldToNewTreeIDMap_[ele.second->startTreeId];
+        ele.second->endTreeId = sceneOldIdToNew.oldToNewTreeIDMap_[ele.second->endTreeId];
+    }
     return true;
 }

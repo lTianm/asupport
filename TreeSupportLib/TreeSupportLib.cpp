@@ -527,6 +527,8 @@ bool TreeSupportLib::rollBackAll(EntityList& entityList,std::vector<int>& treeId
 {
     EntityListImf entityListImf;
     redoUndoHelper.rollBackAll(entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);
+
+
     return true;
 }
 bool TreeSupportLib::redoAll(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
@@ -564,6 +566,10 @@ bool TreeSupportLib::rollBackHistory(EntityListImf& entityListImf,std::vector<in
 {
     EntityList entityList;
     redoUndoHelper.rollBackAll(entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);
+    //std::string treeDataJsonOut;
+   // UndoRedoScene undoRedoSceneOut;
+    //getSupportSceneWithUndoRedo(treeDataJsonOut,undoRedoSceneOut);
+    //setSupportSceneWithUndoRedo(treeDataJsonOut,undoRedoSceneOut);
     return true;
 }
 bool TreeSupportLib::redoHistory(EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
@@ -3852,6 +3858,7 @@ bool TreeSupportLib::setSupportSceneWithUndoRedo(std::string& treeDataJsonIn,Und
     setSupportScene(treeDataJsonIn,sceneOldIdToNew);
     redoUndoHelper.setUndoRedoScene(undoRedoSceneIn);
     redoUndoHelper.updateIdAfterSceneRecover(sceneOldIdToNew);
+    redoUndoHelper.cleanAfterSceneRecover();
     return true;
 }
 bool TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut)

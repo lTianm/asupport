@@ -35,6 +35,7 @@ public:
     bool redoAll(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
 
     void clear();
+    void cleanAfterSceneRecover();
     bool redo(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
     bool setUndoLimit(int maxRecordNum);
     int getCanUndoNum();
@@ -76,6 +77,7 @@ private:
     void clearUndoHistoryRecord();
     bool rollBackOneStepRecord(OneStepRecord& oneStepRecord,EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
     void clearUndoRecord();
+    void clearUndoBuffRecord();
     bool redoOneStepRecord(OneStepRecord& oneStepRecord,EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
     void deepClearRecordVec(std::vector<OneStepRecord>& recordVec);
     bool exchangeStepToScene(std::vector<OneStepRecord>& step,std::vector<OneStepRecordScene>& stepScene);
@@ -97,11 +99,13 @@ private:
     std::map<int,CrossBarMy*>* m_idToCrossBarMapPtr;
 
     std::vector<OneStepRecord> operatorBufferRecord;
-    std::vector<OneStepRecord> operatorHistoryRecord;
 
     std::vector<OneStepRecord> operatorRecord;
     std::vector<OneStepRecord> redoRecord;
+
     std::vector<OneStepRecord> redoHistoryRecord;
+    std::vector<OneStepRecord> operatorHistoryRecord;
+
 
 
     int m_maxRollbackNum;

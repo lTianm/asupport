@@ -3734,6 +3734,8 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
     {
         if(Math3DHelper::distance(supportPTemp.point,centerVertP) > reinforceBallR)
             continue;
+        if(supportPTemp.point[2] < centerVertP[2]) //中心点以下的点作为加强点没有意义
+            continue;
         const auto& res = tempSet.insert(supportPTemp);
         if(res.second)
         {

@@ -812,8 +812,8 @@ struct OneTreeMoveHandleEntityImf{
 typedef struct TreeGroup_
 {
     //std::vector<AnchorPoint>      anchorPoints; //不传，就遍历 treeMap.nodeMap->LEAF_NODE;
-    std::map<int,Tree>            treeMap;
-    std::map<int,CrossBar>        crossBarMap;
+    std::map<int,Tree>            treeMap; //id to tree
+    std::map<int,CrossBar>        crossBarMap; //id to crossbar
     std::map<int,SupportTipImp>   supportTipMap; //id to supportTip
     SupportConfigGroup config;
     int baseConfig = -1;

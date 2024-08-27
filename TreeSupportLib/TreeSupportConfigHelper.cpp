@@ -133,7 +133,7 @@ const TreeSupportConfigG& TreeSupportConfigHelper::getCurConfig()
 
 }
 //用做场景恢复，恢复时暂时认为会先把原先的数据清空
-bool TreeSupportConfigHelper::initConfigGroup(const AnycubicSupport::SupportConfigGroup& configGroupIn,std::map<int,int>& oldToNewConfigIDMap)
+bool TreeSupportConfigHelper::initConfigGroup(bool isNeedIdMap,const AnycubicSupport::SupportConfigGroup& configGroupIn,std::map<int,int>& oldToNewConfigIDMap)
 {
 
    // clearConfig();// 在 TreeSupportLib 中的构造函数中已经 清空过，并且程序中只清空一次。
@@ -142,7 +142,10 @@ bool TreeSupportConfigHelper::initConfigGroup(const AnycubicSupport::SupportConf
     int newId = 0;
     for(auto& ele:configGroupIn.idToConfigMap)
     {
-        newId = getID();
+        if(isNeedIdMap)
+            newId = getID();
+        else
+            newId = ele.first;
         m_configGroup.idToConfigMap[newId] = ele.second;  //使用自己内部的计数器ID
         oldToNewConfigIDMap[ele.first] = newId;
 

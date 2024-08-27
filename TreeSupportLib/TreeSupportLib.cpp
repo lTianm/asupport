@@ -64,7 +64,7 @@ bool  TreeSupportLib::updateConfig(const TreeSupportConfigG &config)
 }
 bool TreeSupportLib::initConfigGroup(const AnycubicSupport::SupportConfigGroup& configGroupIn,std::map<int,int>& oldToNewConfigIDMap)
 {
-    return TreeSupportConfigHelper::initConfigGroup(configGroupIn,oldToNewConfigIDMap);
+    return TreeSupportConfigHelper::initConfigGroup(true,configGroupIn,oldToNewConfigIDMap);
 }
 TreeSupportConfigMy TreeSupportLib::getTreeSupportConfig()
 {
@@ -3828,10 +3828,10 @@ bool TreeSupportLib::buildSpaceRelation(GeomTrianglesType type)
 bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
 {
     SceneOldIdToNew sceneOldIdToNew;
-    return setSupportScene(treeDataJsonIn,sceneOldIdToNew);
+    return setSupportScene(true,treeDataJsonIn,sceneOldIdToNew);
 }
 
-bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn,SceneOldIdToNew& sceneOldIdToNew)
+bool TreeSupportLib::setSupportScene(bool isNeedIdMap,std::string& treeDataJsonIn,SceneOldIdToNew& sceneOldIdToNew)
 {
 
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
@@ -3839,7 +3839,7 @@ bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn,SceneOldIdToNew
                                                   &drawHelper,&m_faceIDToTriIndexMapS, &m_modelProjectPts);
     clearTreeSupport();
 
-    supportSceneHelper.setSupportScene(treeDataJsonIn,sceneOldIdToNew);
+    supportSceneHelper.setSupportScene(isNeedIdMap,treeDataJsonIn,sceneOldIdToNew);
     m_baseConfigId = supportSceneHelper.getBaseConfigId();
     m_invertMatrix = supportSceneHelper.getInvertMat();
     return true;
@@ -3853,9 +3853,13 @@ bool TreeSupportLib::getSupportSceneWithUndoRedo(std::string& treeDataJsonOut,Un
 }
 bool TreeSupportLib::setSupportSceneWithUndoRedo(std::string& treeDataJsonIn,UndoRedoScene& undoRedoSceneIn)
 {
+    qDebug() << "setSupportSceneWithUndoRedo this: "<<this;
     EntityListImf supportTriOutImf;
     SceneOldIdToNew sceneOldIdToNew;
-    setSupportScene(treeDataJsonIn,sceneOldIdToNew);
+
+    redoUndoHelper.clear();
+     redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
+    setSupportScene(false,treeDataJsonIn,sceneOldIdToNew);
     redoUndoHelper.setUndoRedoScene(undoRedoSceneIn);
     redoUndoHelper.updateIdAfterSceneRecover(sceneOldIdToNew);
     redoUndoHelper.cleanAfterSceneRecover();

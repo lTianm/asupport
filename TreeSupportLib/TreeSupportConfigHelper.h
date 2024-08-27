@@ -13,7 +13,7 @@ public:
     static bool initConfig(const TreeSupportConfigG &config);
     static bool updateConfig(const TreeSupportConfigG &config);
     static const TreeSupportConfigG& getChildConfig(int configId);
-    static bool initConfigGroup(const AnycubicSupport::SupportConfigGroup& configGroupIn,std::map<int,int>& oldToNewIDMap);
+    static bool initConfigGroup(bool isNeedIdMap,const AnycubicSupport::SupportConfigGroup& configGroupIn,std::map<int,int>& oldToNewIDMap);
     static void clearConfig();
     static void resetId();
     static const TreeSupportConfigG& getCurConfig();

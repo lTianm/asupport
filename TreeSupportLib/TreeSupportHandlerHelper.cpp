@@ -1425,6 +1425,8 @@ bool TreeSupportHandlerHelper::deleteOnePreviewTempTree(TreeMy* tree)
 }
 bool TreeSupportHandlerHelper::delTreeByHandle(const std::vector<int>& coneNodeIdVec,const std::vector<int>& crossIdVecIn,std::vector<int>& deleteTreeVec,std::vector<int>& deleteConnectTreeCrossbarVec,std::vector<int>& deleteDisConnectTreeCrossbarVec,std::vector<int>& deleteUpHalfCenterTreeVecOut,std::vector<PartTreeDele>&  deletePartTreeVecOut,std::vector<int>& deleteConeVecOut,std::vector<int>&  deleteSphereVecOut)
 {
+    qDebug() << "delTreeByHandle this: "<<this;
+
     std::set<int> deleteConeSet;
     std::set<int>  deleteSphereSet;
     std::vector<int> deleteUpHalfCenterTreeVec;

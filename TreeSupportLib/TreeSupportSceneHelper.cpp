@@ -473,14 +473,14 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
     return getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf, treeDataOut);
 }
 
-bool TreeSupportSceneHelper::setSupportScene(std::string& treeDataJsonIn,SceneOldIdToNew& sceneOldIdToNew)
+bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,std::string& treeDataJsonIn,SceneOldIdToNew& sceneOldIdToNew)
 {
 
     AnycubicSupport::TreeGroup treeDataIn;
     parseJson(treeDataJsonIn,treeDataIn);
     std::map<int,SupportTip>   supportTipMapTemp; //需要导入数据到其中？？？ std::map<int,SupportTipImp>   supportTipMap; 从此种转换
     std::map<int,int>& oldToNewConfigIDMap = sceneOldIdToNew.oldToNewConfigIDMap_;
-    TreeSupportConfigHelper::initConfigGroup(treeDataIn.config,oldToNewConfigIDMap);//改成使用场景文件中的配置，而不是客户端当前的配置，所以配置也需要序列化
+    TreeSupportConfigHelper::initConfigGroup(isNeedIdMap,treeDataIn.config,oldToNewConfigIDMap);//改成使用场景文件中的配置，而不是客户端当前的配置，所以配置也需要序列化
     std::map<int,int>& oldToNewCrossBarIDMap = sceneOldIdToNew.oldToNewCrossBarIDMap_;
     std::map<int,int>& oldToNewNodeIDMap = sceneOldIdToNew.oldToNewNodeIDMap_;
     std::map<int,int>& oldToNewTreeIDMap = sceneOldIdToNew.oldToNewTreeIDMap_;
@@ -490,13 +490,19 @@ bool TreeSupportSceneHelper::setSupportScene(std::string& treeDataJsonIn,SceneOl
     for(const auto& treeIn:treeDataIn.treeMap)
     {
         TreeMy* treeMy = new TreeMy();
-        newId = TreeSupportConfigHelper::getNodeAndTreeID();
+        if(isNeedIdMap)
+            newId = TreeSupportConfigHelper::getNodeAndTreeID();
+        else
+            newId = treeIn.first;
         (*m_idToTreeMapPtr)[newId] = treeMy;
         oldToNewTreeIDMap[treeIn.first] = newId;
     }
     for(const auto& supportTipIn:treeDataIn.supportTipMap) //单根过长支撑加强没做特殊考虑
     {
-        newId = TreeSupportConfigHelper::getTipID();
+        if(isNeedIdMap)
+            newId = TreeSupportConfigHelper::getTipID();
+        else
+            newId = supportTipIn.first;
         oldToNewSupportTipIDMap[supportTipIn.second.tipId] = newId;
         SupportTip SupportTipTemp;
         SupportTipTemp.attr = supportTipIn.second.attr;
@@ -517,9 +523,12 @@ bool TreeSupportSceneHelper::setSupportScene(std::string& treeDataJsonIn,SceneOl
     for(const auto& crossIn:treeDataIn.crossBarMap) //crossbar
     {
         CrossBarMy* crossBarMy = new CrossBarMy();
-        newId = TreeSupportConfigHelper::getNodeAndTreeID();
+        if(isNeedIdMap)
+            newId = TreeSupportConfigHelper::getNodeAndTreeID();
+        else
+            newId = crossIn.first;
         (*m_idToCrossBarMapPtr)[newId] = crossBarMy;
-        oldToNewTreeIDMap[crossIn.first] = newId;
+        oldToNewCrossBarIDMap[crossIn.first] = newId;
         crossBarMy->id = newId;
         //crossBarMy->configId = TreeSupportConfigHelper::getCurConfigId();
         crossBarMy->configId = oldToNewConfigIDMap[crossIn.second.configId];
@@ -549,7 +558,10 @@ bool TreeSupportSceneHelper::setSupportScene(std::string& treeDataJsonIn,SceneOl
         treeMy->isHasStick = treeIn.second.isHasStick;
         treeMy->isMergeFrom = treeIn.second.isMergeFrom;
         treeMy->isMergeTo = treeIn.second.isMergeTo;
-        treeMy->mergeToTreeId = oldToNewTreeIDMap[treeIn.second.mergeToTreeId];
+        if(treeIn.second.isMergeFrom && !treeIn.second.isMergeTo)
+            treeMy->mergeToTreeId = oldToNewTreeIDMap[treeIn.second.mergeToTreeId];
+        else
+            treeMy->mergeToTreeId = -1;
         treeMy->isSmallPillar = treeIn.second.isSmallPillar;
         treeMy->isReinForceSingleTree = treeIn.second.isReinForceSingleTree;
         treeMy->lowestCrossBarH = treeIn.second.lowestCrossBarH;
@@ -564,7 +576,10 @@ bool TreeSupportSceneHelper::setSupportScene(std::string& treeDataJsonIn,SceneOl
         for(auto& nodeEle: treeIn.second.nodeMap)
         {
             NodeMy* nodeMy = new NodeMy();
-            newId = TreeSupportConfigHelper::getNodeAndTreeID();
+            if(isNeedIdMap)
+                newId = TreeSupportConfigHelper::getNodeAndTreeID();
+            else
+                newId = nodeEle.first;
             (*m_idToNodeMapPtr)[newId] = nodeMy;
             oldToNewNodeIDMap[nodeEle.first] = newId;
             nodeMy->point = {nodeEle.second.point[0],nodeEle.second.point[1],nodeEle.second.point[2]};
@@ -866,7 +881,7 @@ bool  TreeSupportSceneHelper::setTreeGroups(const AnycubicSupport::TreeGroup& tr
     //clearTreeSupport();
     SceneOldIdToNew sceneOldIdToNew;
     std::map<int,int>& oldToNewConfigIDMap = sceneOldIdToNew.oldToNewConfigIDMap_;
-    TreeSupportConfigHelper::initConfigGroup(config,oldToNewConfigIDMap);
+    TreeSupportConfigHelper::initConfigGroup(true,config,oldToNewConfigIDMap);
 
     std::map<int,int>& oldToNewCrossBarIDMap= sceneOldIdToNew.oldToNewCrossBarIDMap_;;
     std::map<int,int>& oldToNewNodeIDMap= sceneOldIdToNew.oldToNewNodeIDMap_;

@@ -1400,7 +1400,7 @@ bool TreeSupportRedoUndoHelper::getUndoRedoScene(UndoRedoScene& undoRedoScene)
         treeRecordScene.supportTip.tipId = recordTree->supportTip.tipId;
         treeRecordScene.supportTip.point = {(float)recordTree->supportTip.point[0],(float)recordTree->supportTip.point[1],(float)recordTree->supportTip.point[2]};
         treeRecordScene.supportTip.normnal = {(float)recordTree->supportTip.normnal[0],(float)recordTree->supportTip.normnal[1],(float)recordTree->supportTip.normnal[2]};
-        treeRecordScene.supportTip.faceIndex = recordTree->supportTip.faceId; // 此处要小心，考虑优化参数对应关系
+        treeRecordScene.supportTip.faceIndex = recordTree->supportTip.faceId; // 此处要小心，考虑优化参数对应关系????
         undoRedoScene.idToRecordTreeSceneMap[recordTreeEle.first] = std::move(treeRecordScene);
     }
     exchangeStepToScene(operatorBufferRecord,undoRedoScene.operatorBufferRecord);
@@ -1504,7 +1504,7 @@ bool TreeSupportRedoUndoHelper::setUndoRedoScene(UndoRedoScene& undoRedoScene)
         treeRecord->supportTip.tipId = recordTreeScene.supportTip.tipId;
         treeRecord->supportTip.point = {(float)recordTreeScene.supportTip.point[0],(float)recordTreeScene.supportTip.point[1],(float)recordTreeScene.supportTip.point[2]};
         treeRecord->supportTip.normnal = {(float)recordTreeScene.supportTip.normnal[0],(float)recordTreeScene.supportTip.normnal[1],(float)recordTreeScene.supportTip.normnal[2]};
-        treeRecord->supportTip.faceId = recordTreeScene.supportTip.faceIndex; // 此处要小心，考虑优化参数对应关系
+        treeRecord->supportTip.faceId = recordTreeScene.supportTip.faceIndex; // 此处要小心，考虑优化参数对应关系????? 由于同一个模型setmode时，faceindex 对应的faceid 是唯一的映射，且不用序列化到文件中，所以可以考虑两个变量表达同一个意思
         m_idToRecordTreeMap[recordTreeSceneEle.first] = treeRecord;
     }
     exchangeSceneToStep(undoRedoScene.operatorBufferRecord,operatorBufferRecord);
@@ -1525,7 +1525,10 @@ bool TreeSupportRedoUndoHelper::updateIdAfterSceneRecover(SceneOldIdToNew& scene
     }
     for(auto& ele: m_idToRecordTreeMap)
     {
-        ele.second->mergeToTreeId = sceneOldIdToNew.oldToNewTreeIDMap_[ele.second->mergeToTreeId];
+        if(ele.second->isMergeFrom && !ele.second->isMergeTo)
+            ele.second->mergeToTreeId = sceneOldIdToNew.oldToNewTreeIDMap_[ele.second->mergeToTreeId];
+        else
+            ele.second->mergeToTreeId = -1;
         ele.second->treeId = sceneOldIdToNew.oldToNewTreeIDMap_[ele.second->treeId];
         ele.second->configId = sceneOldIdToNew.oldToNewConfigIDMap_[ele.second->configId];
         ele.second->supportTip.tipId = sceneOldIdToNew.oldToNewSupportTipIDMap_[ele.second->supportTip.tipId];

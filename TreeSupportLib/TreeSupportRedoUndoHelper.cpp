@@ -1343,14 +1343,14 @@ bool TreeSupportRedoUndoHelper::getUndoRedoScene(UndoRedoScene& undoRedoScene)
     {
         auto& recordCross = recordCrossEle.second;
         CrossBarRecordScene crossBarRecordScene;
-        crossBarRecordScene.idRecord - recordCross->idRecord;
-        crossBarRecordScene.id - recordCross->id;
-        crossBarRecordScene.startTreeId - recordCross->startTreeId;
-        crossBarRecordScene.endTreeId - recordCross->endTreeId;
-        crossBarRecordScene.configId - recordCross->configId;
-        crossBarRecordScene.isValid - recordCross->isValid;
-        crossBarRecordScene.startPoint - recordCross->startPoint;
-        crossBarRecordScene.endPoint - recordCross->endPoint;
+        crossBarRecordScene.idRecord = recordCross->idRecord;
+        crossBarRecordScene.id = recordCross->id;
+        crossBarRecordScene.startTreeId = recordCross->startTreeId;
+        crossBarRecordScene.endTreeId = recordCross->endTreeId;
+        crossBarRecordScene.configId = recordCross->configId;
+        crossBarRecordScene.isValid = recordCross->isValid;
+        crossBarRecordScene.startPoint = recordCross->startPoint;
+        crossBarRecordScene.endPoint = recordCross->endPoint;
         undoRedoScene.idToRecordCrossBarSceneMap[recordCrossEle.first] = std::move(crossBarRecordScene);
     }
     for(auto& recordTreeEle :m_idToRecordTreeMap)
@@ -1448,14 +1448,14 @@ bool TreeSupportRedoUndoHelper::setUndoRedoScene(UndoRedoScene& undoRedoScene)
     {
         CrossBarRecord* crossRecord = new CrossBarRecord();
         auto& crossBarRecordScene = recordCrossSceneEle.second;
-        crossRecord->idRecord - crossBarRecordScene.idRecord;
-        crossRecord->id - crossBarRecordScene.id;
-        crossRecord->startTreeId - crossBarRecordScene.startTreeId;
-        crossRecord->endTreeId - crossBarRecordScene.endTreeId;
-        crossRecord->configId - crossBarRecordScene.configId;
-        crossRecord->isValid - crossBarRecordScene.isValid;
-        crossRecord->startPoint - crossBarRecordScene.startPoint;
-        crossRecord->endPoint - crossBarRecordScene.endPoint;
+        crossRecord->idRecord = crossBarRecordScene.idRecord;
+        crossRecord->id = crossBarRecordScene.id;
+        crossRecord->startTreeId = crossBarRecordScene.startTreeId;
+        crossRecord->endTreeId = crossBarRecordScene.endTreeId;
+        crossRecord->configId = crossBarRecordScene.configId;
+        crossRecord->isValid = crossBarRecordScene.isValid;
+        crossRecord->startPoint = crossBarRecordScene.startPoint;
+        crossRecord->endPoint = crossBarRecordScene.endPoint;
         m_idToRecordCrossBarMap[recordCrossSceneEle.first] = crossRecord;
     }
     for(auto& recordTreeSceneEle :undoRedoScene.idToRecordTreeSceneMap)

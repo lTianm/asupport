@@ -25,7 +25,7 @@ public:
     bool calDrawtreePara(TreeMy* tree,int configId,bool isAdaptivePara,float scale,bool isSaveRetrogradeScale,DrawTreePara& para);
 
     bool drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut);
-    bool drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut,TreeEntityImf& supportTreeImfOut);
+    bool drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut,TreeEntityImf& supportTreeImfOut,bool isNeedDrawTri=true);
 
     bool drawTree_old(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut);
     bool writeTreeEntityList(TreeEntityList& treeEntityList,std::string path);
@@ -42,10 +42,10 @@ public:
     bool drawConnectBranch(std::map<int,CrossBarMy*>& idToCrossBarMap, CrossBarEntityList& crossBarEntityListOut,CrossBarEntityListImf& crossBarEntityListImfOut);
 
 
-    bool drawCone( float downR,OpenMesh::Vec3d downCenter,float upR,OpenMesh::Vec3d upCenter,int port,GeomTriangles& cone);
+    bool drawCone( float downR,OpenMesh::Vec3d downCenter,float upR,OpenMesh::Vec3d upCenter,int port,GeomTriangles& cone,bool isNeedDrawTri=true);
     bool drawTreeLine(TreeMy* tree,std::vector<QVector3D>& linePoint);
-    bool drawSphere(OpenMesh::Vec3d center, float radius,GeomTriangles& sphere);
-    bool drawPartSphere(OpenMesh::Vec3d fn1,OpenMesh::Vec3d fn2, float radius1,float radius2,OpenMesh::Vec3d center,int port,GeomTriangles& sphere);
+    bool drawSphere(OpenMesh::Vec3d center, float radius,GeomTriangles& sphere,bool isNeedDrawTri=true);
+    bool drawPartSphere(OpenMesh::Vec3d fn1,OpenMesh::Vec3d fn2, float radius1,float radius2,OpenMesh::Vec3d center,int port,GeomTriangles& sphere,bool isNeedDrawTri=true);
 
     bool drawAllTree(std::map<int,TreeMy*>& m_idToTreeMap,TreeEntityList& treeEntityList);
     bool drawTreeVec(std::vector<TreeMy*>& treeVec,TreeEntityList& treeEntityList);

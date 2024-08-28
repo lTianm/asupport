@@ -46,7 +46,7 @@ public:
     int generateSupportBase(vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles);
 
     vector<QVector3D> getModelProjectPoints(){ return m_modelPrjPts;}
-    void setModelProjectPoint(vector<QVector3D> modelPrjPts){m_modelPrjPts = modelPrjPts;};
+    void setModelProjectPoint(vector<QVector3D>& modelPrjPts){m_modelPrjPts = modelPrjPts;};
 private:
     /**
      * @brief convexHullBase    生成凸包底筏
@@ -54,21 +54,21 @@ private:
      * @param baseTriangles     底筏几何数据
      * @return
      */
-    int convexHullBase(vector<QVector3D> points, GeomTriangles& baseTriangles);
+    int convexHullBase(vector<QVector3D>& points, GeomTriangles& baseTriangles);
     /**
      * @brief rectangleBase     生成矩形底筏
      * @param points            支撑在平台上的点
      * @param baseTriangles     底筏几何数据
      * @return
      */
-    int rectangleBase(vector<QVector3D> points, GeomTriangles& baseTriangles);
+    int rectangleBase(vector<QVector3D>& points, GeomTriangles& baseTriangles);
     /**
      * @brief minAreaBase       生成最小面积底筏
      * @param points            支撑在平台上的点
      * @param baseTriangles     底筏几何数据
      * @return
      */
-    int minAreaBase(vector<QVector3D> points, GeomTriangles& baseTriangles);
+    int minAreaBase(vector<QVector3D>& points, GeomTriangles& baseTriangles);
     /**
      * @brief projectBase
      * @param mesh      模型网格
@@ -77,7 +77,7 @@ private:
      * @return
      */
     int projectBase(MyMesh& mesh, vector<QVector3D> points, GeomTriangles& baseTriangles);
-    int projectBase(vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles);
+    int projectBase(vector<QVector3D>& bottomPoints, GeomTriangles& baseTriangles);
     /**
      * @brief convexHull    生成给定点集凸包
      * @param points        点集
@@ -94,7 +94,7 @@ private:
      * @param baseTriangles     底筏几何数据
      * @return
      */
-    int makeBaseTriangles(Polygon polygon, vector<vector<QVector3D>> baseHoles, GeomTriangles& baseTriangles);
+    int makeBaseTriangles(Polygon& polygon, vector<vector<QVector3D>>& baseHoles, GeomTriangles& baseTriangles);
     /**
      * @brief makePointPairs    生成点对（就近原则）
      * @param points    点集
@@ -116,7 +116,7 @@ private:
      * @param polygon           外接矩形轮廓
      * @return
      */
-    int boundingRectangle(vector<QVector3D> points, Polygon& polygon);
+    int boundingRectangle(vector<QVector3D>& points, Polygon& polygon);
     /**
      * @brief generateBaseHoles     生成底筏孔洞
      * @param polygon       底筏轮廓
@@ -124,7 +124,7 @@ private:
      * @param baseHoles     孔洞（边缘点）
      * @return
      */
-    int generateBaseHoles(Polygon polygon, vector<QVector3D> bottomPoints, vector<vector<QVector3D>>& baseHoles);
+    int generateBaseHoles(Polygon& polygon, vector<QVector3D>& bottomPoints, vector<vector<QVector3D>>& baseHoles);
     /**
      * @brief generateHoleCenters   生成孔洞圆心
      * @param polygon       底筏轮廓
@@ -132,7 +132,7 @@ private:
      * @param centers       圆心
      * @return
      */
-    int generateHoleCenters(Polygon polygon, vector<QVector3D> bottomPoints, vector<QVector3D>& centers);
+    int generateHoleCenters(Polygon& polygon, vector<QVector3D> bottomPoints, vector<QVector3D>& centers);
     /**
      * @brief generateHoleBounding  生成孔洞边缘点
      * @param center    圆心
@@ -148,7 +148,7 @@ private:
      * @param upBoundary    上底面轮廓
      * @return
      */
-    int generateUpBottomBoundary(Polygon polygon, Polygon& upBoundary);
+    int generateUpBottomBoundary(Polygon& polygon, Polygon& upBoundary);
     /**
      * @brief expandPolygon 轮廓延展
      * @param polygon       轮廓

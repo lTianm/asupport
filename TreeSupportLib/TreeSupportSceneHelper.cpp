@@ -5,6 +5,7 @@
 #include "Mesh/IO/IO.h"
 #include "TreeSupportConfigHelper.h"
 #include "SupportBase.h"
+#include "Utils/CustomUtils.h"
 
 
 using namespace nlohmann;
@@ -382,9 +383,10 @@ void TreeSupportSceneHelper::generateJson4(AnycubicSupport::TreeGroup& treeDataO
 
 }
 
-bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,EntityListImf& supportTriOutImf,AnycubicSupport::TreeGroup& treeDataOut)
+bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,EntityListImf& supportTriOutImf,AnycubicSupport::TreeGroup& treeDataOut,bool isNeedDrawTri)
 {
 
+    end_timer("getSupportSceneWithUndoRedo getSupportScene 0:");
     AnycubicSupport::SupportConfigGroup config;
     getTreeGroupsOld(treeDataOut,config);
     treeDataOut.config = config;
@@ -395,12 +397,15 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
     CrossBarEntityListImf& crossBarEntityListImf = supportTriOutImf.crossBarEntityList;
     GeomTriangles& baseTriGeoImf= supportTriOutImf.baseTriGeo;
     std::vector<TreeMy*> treeVec;
+    end_timer("getSupportSceneWithUndoRedo getSupportScene 1:");
+
     for(auto& tree:(*m_idToTreeMapPtr))
     {
         if(tree.second==NULL)
             continue;
         treeVec.push_back(tree.second);
     }
+    DrawTreePara para;
     for(auto& tree:treeVec)
     {
         TreeEntity supportTreeTri;
@@ -408,16 +413,18 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
         bool isAdaptivePara = false;
         float scale = 1.f;
         float upLinkScale = 1.f;
-        DrawTreePara para;
+
         //if(tree->isReinForceSingleTree)
         drawHelperPtr->calDrawtreePara(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,false,para);
-
-        drawHelperPtr->drawTree(tree,para,supportTreeTri,supportTreeTriImf);
+        drawHelperPtr->drawTree(tree,para,supportTreeTri,supportTreeTriImf,isNeedDrawTri);
         treeEntityList.push_back(std::move(supportTreeTri));
         treeEntityListImf.push_back(std::move(supportTreeTriImf));
 
     }
+    end_timer("getSupportSceneWithUndoRedo getSupportScene 2:");
+
     drawHelperPtr->drawConnectBranch((*m_idToCrossBarMapPtr), crossBarEntityList,crossBarEntityListImf);
+    end_timer("getSupportSceneWithUndoRedo getSupportScene 3:");
 
 
     // base by bhx
@@ -448,14 +455,17 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
             supportBase.setModelProjectPoint(*m_modelPrjPts);
             supportBase.generateSupportBase(bottomPoints,baseTriGeo);
             baseTriGeoImf = baseTriGeo;
-            drawHelperPtr->writeSupportBase(baseTriGeo,"D:\\testModels\\Log\\baseTrianglesEntity1.obj");
+            //drawHelperPtr->writeSupportBase(baseTriGeo,"D:\\testModels\\Log\\baseTrianglesEntity1.obj");
 
         }
 
     }
 
+    end_timer("getSupportSceneWithUndoRedo getSupportScene 4:");
+
     // end
-    treeDataJsonOut = generateJson(treeDataOut);
+    //treeDataJsonOut = generateJson(treeDataOut);  //需要时再转换
+    end_timer("getSupportSceneWithUndoRedo getSupportScene 5:");
 
     return true;
 }
@@ -472,12 +482,8 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
     EntityList supportTriOut;
     return getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf, treeDataOut);
 }
-
-bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,std::string& treeDataJsonIn,SceneOldIdToNew& sceneOldIdToNew)
+bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,AnycubicSupport::TreeGroup& treeDataIn,SceneOldIdToNew& sceneOldIdToNew)
 {
-
-    AnycubicSupport::TreeGroup treeDataIn;
-    parseJson(treeDataJsonIn,treeDataIn);
     std::map<int,SupportTip>   supportTipMapTemp; //需要导入数据到其中？？？ std::map<int,SupportTipImp>   supportTipMap; 从此种转换
     std::map<int,int>& oldToNewConfigIDMap = sceneOldIdToNew.oldToNewConfigIDMap_;
     TreeSupportConfigHelper::initConfigGroup(isNeedIdMap,treeDataIn.config,oldToNewConfigIDMap);//改成使用场景文件中的配置，而不是客户端当前的配置，所以配置也需要序列化
@@ -497,6 +503,7 @@ bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,std::string& treeD
         (*m_idToTreeMapPtr)[newId] = treeMy;
         oldToNewTreeIDMap[treeIn.first] = newId;
     }
+    end_timer("setSupportScene 1 ");
     for(const auto& supportTipIn:treeDataIn.supportTipMap) //单根过长支撑加强没做特殊考虑
     {
         if(isNeedIdMap)
@@ -520,6 +527,8 @@ bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,std::string& treeD
         SupportTipTemp.normnal = {supportTipIn.second.normnal[0],supportTipIn.second.normnal[1],supportTipIn.second.normnal[2]};
         (*m_idToSupportTipMapPtr)[SupportTipTemp.tipId] = std::move(SupportTipTemp);
     }
+    end_timer("setSupportScene 2 ");
+
     for(const auto& crossIn:treeDataIn.crossBarMap) //crossbar
     {
         CrossBarMy* crossBarMy = new CrossBarMy();
@@ -538,6 +547,7 @@ bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,std::string& treeD
         crossBarMy->startTreeId = oldToNewTreeIDMap[crossIn.second.startTreeId];
 
     }
+    end_timer("setSupportScene 3 ");
 
     for(const auto& treeIn:treeDataIn.treeMap)
     {
@@ -621,6 +631,7 @@ bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,std::string& treeD
         }
         treeMy->leafNodeVec.push_back(curNode);
     }
+    end_timer("setSupportScene 4 ");
 
     if(treeDataIn.baseConfig != -1){
         m_baseConfig = oldToNewConfigIDMap[treeDataIn.baseConfig];
@@ -629,6 +640,7 @@ bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,std::string& treeD
     for(auto pt:treeDataIn.projectPoints){
         m_modelPrjPts->push_back(QVector3D(pt[0], pt[1], pt[2]));
     }
+    end_timer("setSupportScene 5 ");
 
     m_invertMat = treeDataIn.invert_matrix;
     ////////test
@@ -664,18 +676,18 @@ bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,std::string& treeD
             cntCone ++;
             for(auto& faceTemp: coneEle.triGeo.faces)
             {
-               auto& vert0 = coneEle.triGeo.vertices[faceTemp[0]];
+                auto& vert0 = coneEle.triGeo.vertices[faceTemp[0]];
 
-               auto& vert1 = coneEle.triGeo.vertices[faceTemp[1]];
+                auto& vert1 = coneEle.triGeo.vertices[faceTemp[1]];
 
-               auto& vert2 =  coneEle.triGeo.vertices[faceTemp[2]];
-               geoTri.vertex[0] = {vert0[0],vert0[1],vert0[2]};
-               geoTri.vertex[1] = {vert1[0],vert1[1],vert1[2]};
-               geoTri.vertex[2] = {vert2[0],vert2[1],vert2[2]};
-               //if(cntCone !=1 && cntCone !=2 )
-               originModel.push_back(geoTri);
+                auto& vert2 =  coneEle.triGeo.vertices[faceTemp[2]];
+                geoTri.vertex[0] = {vert0[0],vert0[1],vert0[2]};
+                geoTri.vertex[1] = {vert1[0],vert1[1],vert1[2]};
+                geoTri.vertex[2] = {vert2[0],vert2[1],vert2[2]};
+                //if(cntCone !=1 && cntCone !=2 )
+                originModel.push_back(geoTri);
 
-               originConeModel.push_back(geoTri);
+                originConeModel.push_back(geoTri);
             }
             QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\";
             pathTemp += QString::number(cntCone);
@@ -687,9 +699,17 @@ bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,std::string& treeD
     util::saveToBinaryStl(originModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_setSupportScene.stl");
     MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint_setSupportScene.obj");
 #endif
+     return true;
+}
 
+bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,std::string& treeDataJsonIn,SceneOldIdToNew& sceneOldIdToNew)
+{
 
-    return true;
+    start_timer();
+    AnycubicSupport::TreeGroup treeDataIn;
+    parseJson(treeDataJsonIn,treeDataIn);
+    end_timer("setSupportScene 0 ");
+    return setSupportScene( isNeedIdMap, treeDataIn, sceneOldIdToNew);
 }
 bool  TreeSupportSceneHelper::getTreeGroupsOld(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config)
 {

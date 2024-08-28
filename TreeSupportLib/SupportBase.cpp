@@ -154,7 +154,7 @@ int SupportBase::generateSupportBase(vector<QVector3D> bottomPoints, GeomTriangl
     return result;
 }
 
-int SupportBase::convexHullBase(vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles){
+int SupportBase::convexHullBase(vector<QVector3D>& bottomPoints, GeomTriangles& baseTriangles){
     if(bottomPoints.size()<3){
         return -1;
     }
@@ -240,7 +240,7 @@ int SupportBase::convexHullBase(vector<QVector3D> bottomPoints, GeomTriangles& b
     return result;
 }
 
-int SupportBase::rectangleBase(vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles){
+int SupportBase::rectangleBase(vector<QVector3D>& bottomPoints, GeomTriangles& baseTriangles){
     if(bottomPoints.size()<3){
         return -1;
     }
@@ -323,7 +323,7 @@ int SupportBase::rectangleBase(vector<QVector3D> bottomPoints, GeomTriangles& ba
     return result;
 }
 
-int SupportBase::minAreaBase(vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles){
+int SupportBase::minAreaBase(vector<QVector3D>& bottomPoints, GeomTriangles& baseTriangles){
     float offset = m_baseConfig.offset;
     float height = m_baseConfig.height;
     float slotAngle = m_baseConfig.slotAngle;
@@ -564,7 +564,7 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
     return result;
 }
 
-int SupportBase::projectBase(vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles){
+int SupportBase::projectBase(vector<QVector3D>& bottomPoints, GeomTriangles& baseTriangles){
     float offset = m_baseConfig.offset;
     float height = m_baseConfig.height;
     float enableHoles = m_baseConfig.enableHoles;
@@ -656,7 +656,7 @@ int SupportBase::projectBase(vector<QVector3D> bottomPoints, GeomTriangles& base
 }
 
 
-int SupportBase::makeBaseTriangles(Polygon polygon, vector<vector<QVector3D>> baseHoles, GeomTriangles& baseTriangles){
+int SupportBase::makeBaseTriangles(Polygon& polygon, vector<vector<QVector3D>>& baseHoles, GeomTriangles& baseTriangles){
     int result = 0;
     vector<QVector3D> qtvert(polygon.begin(), polygon.end());
     for (size_t i = 0; i < baseHoles.size(); i++)
@@ -911,7 +911,7 @@ int SupportBase::minAreaBoundingRectangle(vector<QVector3D> points, Polygon& pol
     return 1;
 }
 
-int SupportBase::generateBaseHoles(Polygon polygon, vector<QVector3D> bottomPoints, vector<vector<QVector3D>>& baseHoles){
+int SupportBase::generateBaseHoles(Polygon& polygon, vector<QVector3D>& bottomPoints, vector<vector<QVector3D>>& baseHoles){
     vector<QVector3D> centers;
     generateHoleCenters(polygon, bottomPoints, centers);
     vector<QVector3D> bounding;
@@ -959,7 +959,7 @@ int SupportBase::makePointPairs(vector<QVector3D> points, double limit, Pair& po
     return 1;
 }
 
-int SupportBase::boundingRectangle(vector<QVector3D> points, Polygon& polygon){
+int SupportBase::boundingRectangle(vector<QVector3D>& points, Polygon& polygon){
     Polygon boundary;
     int result = convexHull(points, boundary);
     double left = boundary[0].x();
@@ -985,7 +985,7 @@ int SupportBase::boundingRectangle(vector<QVector3D> points, Polygon& polygon){
     return result;
 }
 
-int SupportBase::generateHoleCenters(Polygon polygon, vector<QVector3D> bottomPoints, vector<QVector3D>& centers){
+int SupportBase::generateHoleCenters(Polygon& polygon, vector<QVector3D> bottomPoints, vector<QVector3D>& centers){
     float radius = m_baseHoleConfig.holeRadius;
     float interval = m_baseHoleConfig.holeInterval + 2*radius;
     vector<QVector3D> boundingRect;
@@ -1019,7 +1019,7 @@ int SupportBase::generateHoleBounding(QVector3D center,float radius, int edgeNum
     return 1;
 }
 
-int SupportBase::generateUpBottomBoundary(Polygon polygon, Polygon& upBoundary){
+int SupportBase::generateUpBottomBoundary(Polygon& polygon, Polygon& upBoundary){
     float height = m_baseConfig.height;
     float slotAngle = m_baseConfig.slotAngle;
     float rad = slotAngle / 180.0 *PI;

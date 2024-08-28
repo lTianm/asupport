@@ -3468,12 +3468,13 @@ bool TreeSupportLib::moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTrianglesTyp
 {
     //qDebug()<<" moveTreeConeNodeByHandle this=="<<this;
     OneTreeMoveHandleEntityImf entityImfOut;
-    return handlerSupportHelper.moveTreeConeNodeByHandle(moveFlag, meshType, treeId, coneNodeId, newPos,  entityOut,entityImfOut);
+    std::vector<int> deleteCrossbarVec;
+    return handlerSupportHelper.moveTreeConeNodeByHandle(moveFlag, meshType, treeId, coneNodeId, newPos, deleteCrossbarVec, entityOut,entityImfOut);
 }
-bool TreeSupportLib::moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTrianglesType meshType,int treeId,int coneDownPosNodeId,QVector3D newPos, OneTreeMoveHandleEntityImf& entityImfOut)
+bool TreeSupportLib::moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTrianglesType meshType,int treeId,int coneDownPosNodeId,QVector3D newPos,std::vector<int>& deleteCrossbarVec, OneTreeMoveHandleEntityImf& entityImfOut)
 {
      OneTreeMoveHandleEntity entityOut;
-     return handlerSupportHelper.moveTreeConeNodeByHandle(moveFlag, meshType, treeId, coneDownPosNodeId, newPos,  entityOut,entityImfOut);
+     return handlerSupportHelper.moveTreeConeNodeByHandle(moveFlag, meshType, treeId, coneDownPosNodeId, newPos, deleteCrossbarVec, entityOut,entityImfOut);
 
 }
 
@@ -3522,13 +3523,14 @@ bool TreeSupportLib::moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int treeId, Q
 bool TreeSupportLib::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int treeId,int sphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
     OneTreeMoveHandleEntityImf entityOutImf;
-    return handlerSupportHelper.moveTreeSphereNodeByHandle( moveFlag,treeId, sphereNodeId,  newPos,  entityOut,entityOutImf);
+    std::vector<int> deleteCrossbarVec;
+    return handlerSupportHelper.moveTreeSphereNodeByHandle( moveFlag,treeId, sphereNodeId,  newPos,deleteCrossbarVec,  entityOut,entityOutImf);
 
 }
-bool TreeSupportLib::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int treeId,int sphereNodeId, QVector3D newPos, OneTreeMoveHandleEntityImf& entityOutImf)
+bool TreeSupportLib::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int treeId,int sphereNodeId, QVector3D newPos, std::vector<int>& deleteCrossbarVec, OneTreeMoveHandleEntityImf& entityOutImf)
 {
     OneTreeMoveHandleEntity entityOut;
-    return handlerSupportHelper.moveTreeSphereNodeByHandle( moveFlag,treeId, sphereNodeId,  newPos,  entityOut,entityOutImf);
+    return handlerSupportHelper.moveTreeSphereNodeByHandle( moveFlag,treeId, sphereNodeId,  newPos,deleteCrossbarVec,  entityOut,entityOutImf);
 
 }
 
@@ -3833,59 +3835,90 @@ bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
     return setSupportScene(true,treeDataJsonIn,sceneOldIdToNew);
 }
 
-bool TreeSupportLib::setSupportScene(bool isNeedIdMap,std::string& treeDataJsonIn,SceneOldIdToNew& sceneOldIdToNew)
+bool TreeSupportLib::setSupportScene(bool isNeedIdMap,AnycubicSupport::TreeGroup& treeDataOut,SceneOldIdToNew& sceneOldIdToNew)
 {
-
+     start_timer();
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                   &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
                                                   &drawHelper,&m_faceIDToTriIndexMapS, &m_modelProjectPts);
     clearTreeSupport();
+    end_timer("setSupportScene clearTreeSupport ");
+
+    supportSceneHelper.setSupportScene(isNeedIdMap,treeDataOut,sceneOldIdToNew);
+    m_baseConfigId = supportSceneHelper.getBaseConfigId();
+    m_invertMatrix = supportSceneHelper.getInvertMat();
+    return true;
+}
+bool TreeSupportLib::setSupportScene(bool isNeedIdMap,std::string treeDataJsonIn,SceneOldIdToNew& sceneOldIdToNew)
+{
+
+     start_timer();
+    supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
+                                                  &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
+                                                  &drawHelper,&m_faceIDToTriIndexMapS, &m_modelProjectPts);
+    clearTreeSupport();
+    end_timer("setSupportScene clearTreeSupport ");
 
     supportSceneHelper.setSupportScene(isNeedIdMap,treeDataJsonIn,sceneOldIdToNew);
     m_baseConfigId = supportSceneHelper.getBaseConfigId();
     m_invertMatrix = supportSceneHelper.getInvertMat();
     return true;
 }
-bool TreeSupportLib::getSupportSceneWithUndoRedo(std::string& treeDataJsonOut,UndoRedoScene& undoRedoSceneOut)
+bool TreeSupportLib::getSupportSceneWithUndoRedo(AnycubicSupport::TreeGroup& treeDataOut,UndoRedoScene& undoRedoSceneOut)
 {
+     start_timer();
     EntityListImf supportTriOutImf;
-    getSupportScene(treeDataJsonOut, supportTriOutImf);
+    getSupportScene(treeDataOut, supportTriOutImf);
     redoUndoHelper.getUndoRedoScene(undoRedoSceneOut);
+    end_timer("getSupportSceneWithUndoRedo:");
     return true;
 }
-bool TreeSupportLib::setSupportSceneWithUndoRedo(std::string& treeDataJsonIn,UndoRedoScene& undoRedoSceneIn)
+bool TreeSupportLib::setSupportSceneWithUndoRedo(AnycubicSupport::TreeGroup& treeDataIn,UndoRedoScene& undoRedoSceneIn)
 {
-    qDebug() << "setSupportSceneWithUndoRedo this: "<<this;
+     start_timer();
     EntityListImf supportTriOutImf;
     SceneOldIdToNew sceneOldIdToNew;
-
     redoUndoHelper.clear();
      redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
-    setSupportScene(false,treeDataJsonIn,sceneOldIdToNew);
+    setSupportScene(false,treeDataIn,sceneOldIdToNew);
     redoUndoHelper.setUndoRedoScene(undoRedoSceneIn);
     redoUndoHelper.updateIdAfterSceneRecover(sceneOldIdToNew);
     redoUndoHelper.cleanAfterSceneRecover();
+     end_timer("setSupportSceneWithUndoRedo:");
     return true;
 }
 bool TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut)
 {
     AnycubicSupport::TreeGroup treeDataOut;
     EntityListImf supportTriOutImf;
-    return getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf,treeDataOut);
+    bool res = getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf,treeDataOut);
+    treeDataJsonOut = supportSceneHelper.generateJson(treeDataOut);
+    return res;
+
 }
 bool TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityListImf& supportTriOutImf)
 {
     AnycubicSupport::TreeGroup treeDataOut;
     EntityList supportTriOut;
-    return getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf,treeDataOut);
+     bool res = getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf,treeDataOut,false);
+    treeDataJsonOut = supportSceneHelper.generateJson(treeDataOut);
+    return res;
+
 }
 bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,AnycubicSupport::TreeGroup& treeDataOut)
 {
     EntityListImf supportTriOutImf;
-    return getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf,treeDataOut);
-
+     bool res = getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf,treeDataOut);
+    treeDataJsonOut = supportSceneHelper.generateJson(treeDataOut);
+    return res;
 }
-bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,EntityListImf& supportTriOutImf,AnycubicSupport::TreeGroup& treeDataOut)
+bool  TreeSupportLib::getSupportScene(AnycubicSupport::TreeGroup& treeDataOut,EntityListImf& supportTriOutImf)
+{
+    EntityList supportTriOut;
+    std::string treeDataJsonOut;
+    return getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf,treeDataOut,false);
+}
+bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,EntityListImf& supportTriOutImf,AnycubicSupport::TreeGroup& treeDataOut,bool isNeedDrawTri)
 {
     //qDebug()<<" getSupportScene this=="<<this;
 
@@ -3896,7 +3929,7 @@ bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& s
                                                   &drawHelper,&m_faceIDToTriIndexMapS, &m_modelProjectPts);
     supportSceneHelper.setBaseConfigId(m_baseConfigId);
     supportSceneHelper.setInvertMat(m_invertMatrix);
-    bool res =  supportSceneHelper.getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf,treeDataOut);
+    bool res =  supportSceneHelper.getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf,treeDataOut,isNeedDrawTri);
 #ifdef NEED_LOG
     QString path1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\getSupportScene_treeEntityList_"+ QString::number(loopcnt)+".obj";
     QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\getSupportScene_crossBarEntityList_"+ QString::number(loopcnt)+".obj";

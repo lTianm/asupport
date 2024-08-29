@@ -3882,7 +3882,9 @@ bool TreeSupportLib::setSupportSceneWithUndoRedo(AnycubicSupport::TreeGroup& tre
      redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
     setSupportScene(false,treeDataIn,sceneOldIdToNew);
     redoUndoHelper.setUndoRedoScene(undoRedoSceneIn);
-    redoUndoHelper.updateIdAfterSceneRecover(sceneOldIdToNew);
+    //sceneOldIdToNew 只携带了现有支撑场景下的id映射，躲在操作历史中的映射关系是没有的，所以不能用这种残缺不全的数据去做id更新
+    //但幸好里面采用的是原样映射方法，并没有改变id，所以也就不用去做映射
+    //redoUndoHelper.updateIdAfterSceneRecover(sceneOldIdToNew);
     redoUndoHelper.cleanAfterSceneRecover();
      end_timer("setSupportSceneWithUndoRedo:");
     return true;

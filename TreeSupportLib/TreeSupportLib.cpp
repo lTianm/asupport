@@ -4691,6 +4691,7 @@ bool TreeSupportLib::exchangeEntityImf2Topo(bool isTest,EntityListImf& supportTr
         crossConnect.mCrossConnectId = TreeSupportConfigHelper::getRecordID();
         topoDataOut.mCrossS[crossEntity.id].mCrossConnectId = crossConnect.mCrossConnectId;
 
+        /*
         if(topoDataOut.mTreeConnects.find(crossConnect.mEndTreeConnectId) == topoDataOut.mTreeConnects.end())
         { //考慮到有些情況只有 crossbar  数据，没有tree数据
             TreeEntityTopo::TreeConnect treeConnect;
@@ -4705,6 +4706,16 @@ bool TreeSupportLib::exchangeEntityImf2Topo(bool isTest,EntityListImf& supportTr
         }
         topoDataOut.mTreeConnects[crossConnect.mEndTreeConnectId].mCrossConnects[crossConnect.mCrossConnectId] = crossConnect;
         topoDataOut.mTreeConnects[crossConnect.mStartTreeConnectId].mCrossConnects[crossConnect.mCrossConnectId] = crossConnect;
+        */
+         if(topoDataOut.mTreeConnects.find(crossConnect.mEndTreeConnectId) != topoDataOut.mTreeConnects.end())
+         {
+             topoDataOut.mTreeConnects[crossConnect.mEndTreeConnectId].mCrossConnects[crossConnect.mCrossConnectId] = crossConnect;
+         }
+         if(topoDataOut.mTreeConnects.find(crossConnect.mStartTreeConnectId) != topoDataOut.mTreeConnects.end())
+         {
+             topoDataOut.mTreeConnects[crossConnect.mStartTreeConnectId].mCrossConnects[crossConnect.mCrossConnectId] = crossConnect;
+         }
+
 
     }
 
@@ -4720,14 +4731,11 @@ bool TreeSupportLib::exchangeEntityImf2Topo(bool isTest,EntityListImf& supportTr
             assert(ele.second.mStartTreeConnectId>=0);
             //assert(ele.second.mPoints[0].mNodeId>=0); //可以为 -1
             //(ele.second.mPoints[1].mNodeId>=0);
-            if(topoDataOut.mTreeConnects.find(ele.second.mStartTreeConnectId) == topoDataOut.mTreeConnects.end())
+            if( (topoDataOut.mTreeConnects.find(ele.second.mStartTreeConnectId) == topoDataOut.mTreeConnects.end()) && (topoDataOut.mTreeConnects.find(ele.second.mEndTreeConnectId) == topoDataOut.mTreeConnects.end())  )
             {
                 assert(!(topoDataOut.mTreeConnects.find(ele.second.mStartTreeConnectId) == topoDataOut.mTreeConnects.end()));
             }
-            if(topoDataOut.mTreeConnects.find(ele.second.mEndTreeConnectId) == topoDataOut.mTreeConnects.end())
-            {
-                assert(!(topoDataOut.mTreeConnects.find(ele.second.mEndTreeConnectId) == topoDataOut.mTreeConnects.end()));
-            }
+
             if(topoDataOut.mCrossS.find(ele.second.mCrossId) == topoDataOut.mCrossS.end())
             {
                 assert(!(topoDataOut.mCrossS.find(ele.second.mCrossId) == topoDataOut.mCrossS.end()));

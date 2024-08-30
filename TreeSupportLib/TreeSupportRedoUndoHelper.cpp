@@ -486,7 +486,8 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
         if(curIndex < 0)
             break;
     }
-    //crossbar 在拖动编辑中会不断的添加删除，这种中和效果的半途crossbar可以过滤掉
+    //crossbar 在trunck拖动编辑中会不断的自动添加删除，这种中和效果的半途crossbar可以过滤掉
+    //tree的拖动原则上也会有不断地modify 操作，但在上述的首尾操作保留的处理下中间操作会被过滤掉。
     for(auto itrPre =preAfterDataRecord.preData.crossBarRecordVec.begin();itrPre != preAfterDataRecord.preData.crossBarRecordVec.end(); )
     {
         if(itrPre->second == OPERATOR_ADD )

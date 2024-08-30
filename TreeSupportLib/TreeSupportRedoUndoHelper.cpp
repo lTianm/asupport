@@ -856,24 +856,52 @@ bool TreeSupportRedoUndoHelper::redoOneStepRecord(OneStepRecord& oneStepRecord,E
     for(auto& oneChangePre :preData.treeRecordVec)
     {
         TreeRecord*& treeRecord = oneChangePre.first;
-        if(oneChangePre.second == DATA_DELETE)
+        if(oneChangePre.second == DATA_DELETE) //先删除，之后也就做不了其他操作
         {
             //回退则删除原先中的 对应的tree 这是单纯数据上的删除
             deleteOneTree( (*m_idToTreeMapPtr)[treeRecord->treeId]);
             treeIdDeleteVec.push_back(treeRecord->treeId);
         }
-        else if(oneChangePre.second ==  DATA_ADD)
+        else if(oneChangePre.second ==  DATA_ADD) //add 之后的终结步可以是 delete，modify
         {
-            //回退则向原先中添加 对应的tree
-            TreeMy* treeMy = exchangeToTreeMyData(treeRecord);
-            TreeEntity supportTreeTri;
-            TreeEntityImf supportTreeTriImf;
-            DrawTreePara para;
-            drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
-            drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf);
-            treeEntityList.push_back(std::move(supportTreeTri));
-            treeEntityListImf.push_back(std::move(supportTreeTriImf));
-            treeMyVec.push_back(treeMy);
+            for(auto& oneChangeAfter :afterData.treeRecordVec)
+            {
+                if(oneChangeAfter.first->treeId == oneChangePre.first->treeId)
+                {
+                    TreeRecord*& treeRecordAfter = oneChangeAfter.first;
+                    if(oneChangeAfter.second == DATA_DELETE) //相当于空操作
+                    {
+
+                    }
+                    else if(oneChangeAfter.second == DATA_MODIFY)
+                    {
+                        TreeMy* treeMy = exchangeToTreeMyData(treeRecordAfter);
+                        TreeEntity supportTreeTri;
+                        TreeEntityImf supportTreeTriImf;
+                        DrawTreePara para;
+                        drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
+                        drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf);
+                        treeEntityList.push_back(std::move(supportTreeTri));
+                        treeEntityListImf.push_back(std::move(supportTreeTriImf));
+                        treeMyVec.push_back(treeMy);
+                    }
+                    else //就是一步add操作
+                    {
+                        //回退则向原先中添加 对应的tree
+                        TreeMy* treeMy = exchangeToTreeMyData(treeRecord);
+                        TreeEntity supportTreeTri;
+                        TreeEntityImf supportTreeTriImf;
+                        DrawTreePara para;
+                        drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
+                        drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf);
+                        treeEntityList.push_back(std::move(supportTreeTri));
+                        treeEntityListImf.push_back(std::move(supportTreeTriImf));
+                        treeMyVec.push_back(treeMy);
+                    }
+                    break;
+                }
+            }
+
 
 
         }
@@ -886,9 +914,9 @@ bool TreeSupportRedoUndoHelper::redoOneStepRecord(OneStepRecord& oneStepRecord,E
                 if(oneChangeAfter.first->treeId == oneChangePre.first->treeId) //有可能pre中的modify类型的数据在 after中没有对应，因为在发生modify之前手动编辑函数提前终止了
                 {
                     TreeRecord*& treeRecordAfter = oneChangeAfter.first;
-                    deleteOneTree( (*m_idToTreeMapPtr)[oneChangePre.first->treeId]);
+                    deleteOneTree( (*m_idToTreeMapPtr)[oneChangePre.first->treeId]); //不管终结是否delete或者modify 都需要delete原先的
                     treeIdDeleteVec.push_back(oneChangePre.first->treeId);
-                    if(oneChangeAfter.second != DATA_DELETE)
+                    if(oneChangeAfter.second != DATA_DELETE) //终结步也是 modify，终结步的支撑添加回场景，否则就是 delete作为终结
                     {
                         TreeMy* treeMy = exchangeToTreeMyData(treeRecordAfter);
                         TreeEntity supportTreeTri;
@@ -918,9 +946,30 @@ bool TreeSupportRedoUndoHelper::redoOneStepRecord(OneStepRecord& oneStepRecord,E
         }
         else if(oneChangePre.second == DATA_ADD)
         {
-            //回退则向原先中添加 对应的 crossbar
-            CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecord);
-            drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf);
+            for(auto& oneChangeAfter :afterData.crossBarRecordVec)
+            {
+                if(oneChangeAfter.first->id == oneChangePre.first->id)
+                {
+                    CrossBarRecord*& crossBarRecordAfter = oneChangeAfter.first;
+                    if(oneChangeAfter.second == DATA_DELETE) //空操作
+                    {
+
+                    }
+                    else if(oneChangeAfter.second == DATA_MODIFY)
+                    {
+                        CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecordAfter);
+                        drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf);
+                    }
+                    else if(oneChangeAfter.second == DATA_ADD)
+                    {
+                        //回退则向原先中添加 对应的 crossbar
+                        CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecord);
+                        drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf);
+                    }
+                    break;
+                }
+            }
+
 
         }
         else if(oneChangePre.second == DATA_MODIFY)
@@ -933,10 +982,11 @@ bool TreeSupportRedoUndoHelper::redoOneStepRecord(OneStepRecord& oneStepRecord,E
                     CrossBarRecord*& crossBarRecordAfter = oneChangeAfter.first;
                     deleteCrossBar( (*m_idToCrossBarMapPtr)[oneChangePre.first->id]);
                     crossBarIdDeleteVec.push_back(oneChangePre.first->id);
-
-                    CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecordAfter);
-                    drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf);
-
+                    if(oneChangeAfter.second != DATA_DELETE) // 起始操作是 modify， 终结操作也是 modify
+                    {
+                        CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecordAfter);
+                        drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf);
+                    }
                     break;
                 }
             }
@@ -1099,11 +1149,22 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
     for(auto& oneChangePre :preData.treeRecordVec)
     {
          TreeRecord*& treeRecord = oneChangePre.first;
-         if(oneChangePre.second == DATA_ADD)
+         if(oneChangePre.second == DATA_ADD) //先添加，后修改，那么这组操作的回退就直接删除掉这根支撑即可 ，但如果是先添加后删除，那么就相当于本身什么也没做
          {
-            //回退则删除原先中的 对应的tree 这是单纯数据上的删除
-            deleteOneTree( (*m_idToTreeMapPtr)[treeRecord->treeId]);
-            treeIdDeleteVec.push_back(treeRecord->treeId);
+             for(auto& oneChangeAfter :afterData.treeRecordVec)
+             {
+                 if(oneChangeAfter.first->treeId == oneChangePre.first->treeId)
+                 {
+                    if(oneChangeAfter.second != DATA_DELETE) //一组操作中先添加，后删除，那么相当于什么也没做，空操作
+                     {
+                         //回退则删除原先中的 对应的tree 这是单纯数据上的删除
+                         deleteOneTree( (*m_idToTreeMapPtr)[treeRecord->treeId]);
+                         treeIdDeleteVec.push_back(treeRecord->treeId);
+                     }
+                    break;
+                 }
+             }
+
          }
          else if(oneChangePre.second == DATA_DELETE)
          {
@@ -1140,8 +1201,6 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
                     drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf);
                     treeEntityList.push_back(std::move(supportTreeTri));
                     treeEntityListImf.push_back(std::move(supportTreeTriImf));
-
-
                     break;
                 }
             }
@@ -1154,7 +1213,7 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
          if(oneChangePre.second == DATA_ADD)
          {
             //回退则删除原先中的 对应的 crossbar
-            if((*m_idToCrossBarMapPtr)[crossBarRecord->id] !=NULL)
+            if((*m_idToCrossBarMapPtr)[crossBarRecord->id] !=NULL) // 会等于 NULL 就是一组操作中先添加，后删除，等于空操作，那么就不用处理
             {
                 deleteCrossBar((*m_idToCrossBarMapPtr)[crossBarRecord->id]);
                 crossBarIdDeleteVec.push_back(crossBarRecord->id);
@@ -1190,7 +1249,7 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
          deleteCrossBarRecord(crossBarRecord);
 
     }
-    for(auto& oneChangeAfter :afterData.crossBarRecordVec)
+    for(auto& oneChangeAfter :afterData.crossBarRecordVec)  //清理内存
     {
          CrossBarRecord*& crossBarRecord = oneChangeAfter.first;
          deleteCrossBarRecord(crossBarRecord);

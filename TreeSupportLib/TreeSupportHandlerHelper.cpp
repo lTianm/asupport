@@ -1466,7 +1466,7 @@ bool TreeSupportHandlerHelper::delTreeByHandle(const std::vector<int>& coneNodeI
         }
         for(auto& crossbarIdTemp:deleteCrossbarVecTemp)
         {
-            if(std::find(deleteCrossbarVecTemp.begin(),deleteCrossbarVecTemp.end(),crossbarIdTemp) == deleteCrossbarVecTemp.end())
+            if(std::find(deleteConnectTreeCrossbarVec.begin(),deleteConnectTreeCrossbarVec.end(),crossbarIdTemp) == deleteConnectTreeCrossbarVec.end())
             {
                 deleteConnectTreeCrossbarVec.push_back(crossbarIdTemp);
             }

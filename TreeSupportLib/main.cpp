@@ -127,7 +127,7 @@ int main(int argc, char* argv[])
     //Phoenix ArmoredDragon 出现 if(maxSizeTemp <= 0 ) 异常
     //  std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\Phoenix.stl";  //躺龙
     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\ArmoredDragon.stl";
-    std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\tanHuangTu.stl";
+   // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\tanHuangTu.stl";
     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\bitong.stl"; //偶发崩溃过，需要调查
     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\Standalone_Gurun_Bow.stl"; //小恐龙
 
@@ -138,7 +138,7 @@ int main(int argc, char* argv[])
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\wangZuo.stl"; //有时生成的支撑反向面片，存在问题
     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\renTiGuGe.stl";
 
-    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\LiuYueMang.stl"; //这个模型很漫长，且生成的支撑太密集，异常
+     std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\LiuYueMang.stl"; //这个模型很漫长，且生成的支撑太密集，异常
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chrismasTree.stl";
 
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\HONOR_GUARD_SHIELD.stl";
@@ -255,7 +255,7 @@ int main(int argc, char* argv[])
       modelVec.push_back(geoTriPtr);
       lib->setModel(modelVec);
 
-      /*
+
      // lib.initTreeSupport(partTemplate);
         AnycubicSupport::EntityList supportTriOut;
         EntityListImf supportTriImf;
@@ -263,7 +263,7 @@ int main(int argc, char* argv[])
         TreeEntityTopo topoDataOut;
         lib->exchangeEntityImf2Topo(supportTriImf,topoDataOut);
 
-
+/*
         AnycubicSupport::TreeGroup treeDataOut;
         AnycubicSupport::SupportConfigGroup configGroup;
         std::string treeDataJsonOut;

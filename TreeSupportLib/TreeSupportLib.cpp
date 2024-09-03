@@ -2313,6 +2313,8 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     start_timer();
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     bool isReinforceSingleTreeEnable = curConfig.configNew._isReinforceSingleTreeEnable;
+    //TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = std::min(curConfig.configOld.supportParaBar.anchorDistance/2,2.f);
+    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 0.5f;
 
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
@@ -2694,6 +2696,7 @@ void TreeSupportLib::setStop(bool isNeedStopTemp)
 bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut)
 {
 
+
     QList<GeomTriangle> origin_supportModel;
     MeshCommonArg::meshToTri(mesh,origin_supportModel);
     isNeedInterupWithSave();
@@ -2701,7 +2704,8 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     bool isReinforceSingleTreeEnable = curConfig.configNew._isReinforceSingleTreeEnable;
     bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
     bool isOnlyNeedGroundTree = curConfig.configNew._isOnlyNeedGroundTree;
-
+    //TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = std::min(curConfig.configOld.supportParaBar.anchorDistance/2,2.f);
+TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 0.5f;
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     TreeEntityListImf& treeEntityListImf = supportImfOut.treeEntityList;
 

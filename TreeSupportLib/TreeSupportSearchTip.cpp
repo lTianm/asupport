@@ -3594,7 +3594,6 @@ bool TreeSupportSearchTip::addNewTips(MyMesh& mesh,VertLineFaceRelation& spaceRe
 //面片支撑点的初步采样，顶点会作为采样点。
 bool TreeSupportSearchTip::samplingFaceTips(MyMesh& mesh, const std::vector<OpenMesh::FaceHandle>& supportArea, std::vector<SupportTip>& faceSamplingPointV)
 {
-
     std::vector<SupportTip> tipv; //存放面片顶点
     OpenMesh::Vec3d seg1P;
     OpenMesh::Vec3d seg2P;
@@ -4786,6 +4785,75 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
                 }
             }
         });
+
+
+/*
+        /////////////test
+        KdTree kdtree;
+        KdTree::PointCloud pointCloud;
+        for_each(faceSamplingPointV.begin(),faceSamplingPointV.end(),[&](const SupportTip& p){
+            KdTree::Point kdp ;
+            kdp.x = p.point[0];
+            kdp.y = p.point[1];
+            kdp.z = p.point[2];
+            pointCloud.pts.push_back(kdp);
+        });
+        kdtree.buildIndex(pointCloud);
+        std::vector<bool> selectFlagV(pointCloud.pts.size(),false);//插值密度自动设置成 锚点间距的一半即可。
+        std::vector<int> filterSupportTipIndexV; //需要插入边缘点，这样才能提速，六月芒星，插值密度是0.1 ，60秒生成支撑点。
+        for(int t=0;t<pointCloud.pts.size();t++) //这种写法对于边缘外的采样点计算效率慢，所以速度上并没有充分提升，需要在边缘优先插入点，优先进行kdtree过滤，就会优先被保留下来。
+        {
+            if(selectFlagV[t])
+                continue;
+            std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+            Vector centerP;
+            centerP[0] =pointCloud.pts[t].x;
+            centerP[1] = pointCloud.pts[t].y;
+            centerP[2] = pointCloud.pts[t].z;
+            float rSq = anchorDistance*anchorDistance; //这个值不该写死
+            kdtree.radiusSearch(centerP,rSq,indexDistances);
+
+
+            filterSupportTipIndexV.push_back(t);
+            for(auto& j:indexDistances)
+            {
+                selectFlagV[j.first] = true;
+            }
+
+            // SupportTip& p = faceSamplingPointV[t];
+            // TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
+            // bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
+            // if(isInArea)
+            // {
+            //     //faceSamplingPointOffetFilterV.push_back(p); //偏置过滤剩下的悬垂面支撑点
+            //     oneAreaTip.push_back(p);
+            //     filterSupportTipIndexV.push_back(t);
+            //     for(auto& j:indexDistances)
+            //     {
+            //         selectFlagV[j.first] = true;
+            //     }
+            // }
+            // else
+            // {
+            //     selectFlagV[t] = true;
+            // }
+
+
+        }
+
+       for(auto& supportTipIndex:filterSupportTipIndexV)
+        {
+            SupportTip& p = faceSamplingPointV[supportTipIndex];
+            TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
+            bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
+            if(isInArea)
+            {
+                //faceSamplingPointOffetFilterV.push_back(p); //偏置过滤剩下的悬垂面支撑点
+                oneAreaTip.push_back(p);
+            }
+        }
+*/
+
 
         /*
         QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\pointVecInsideArea_";

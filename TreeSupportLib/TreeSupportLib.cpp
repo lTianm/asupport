@@ -603,7 +603,17 @@ int TreeSupportLib::getCanHistoryRedoNum()
 }
 bool TreeSupportLib::pushOperatorToHistory()
 {
-    return redoUndoHelper.pushOperatorToHistory();
+    GeomTriangles baseTriGeoNewOut;
+    pushOperatorToHistory(baseTriGeoNewOut);
+    return true;
+}
+bool TreeSupportLib::pushOperatorToHistory(GeomTriangles& baseTriGeoNewOut)
+{
+    MyMesh& mesh = m_meshMap[MAIN_MESH];
+    generateBase( mesh,baseTriGeoNewOut);
+    redoUndoHelper.pushOperatorToHistory(curBaseGeo,baseTriGeoNewOut);
+    curBaseGeo = baseTriGeoNewOut;
+    return true;
 }
 
 bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
@@ -2564,12 +2574,94 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     }
     end_timer("executeAutoAddSupport generateSupportBase ===");
 
+    //追加支撑添加一条操作历史记录
+    OneStepRecord oneHistoryStep;
+    OneStepRecord oneStepRecord;
+    oneStepRecord.operatorType = OPERATOR_ADD;
+    PreAfterDataRecord preAfterDataRecord;
+    oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
+
+    for(auto& ele: supportImfOut.treeEntityList)
+    {
+        TreeMy* tree = m_idToTreeMap[ele.treeId];
+        oneStepRecord.PreAfterDataVecRecord[0].preData.treeRecordVec.emplace_back(redoUndoHelper.exchangeToTreeRecordData(tree),DATA_ADD);
+        oneStepRecord.PreAfterDataVecRecord[0].afterData.treeRecordVec.emplace_back(redoUndoHelper.exchangeToTreeRecordData(tree),DATA_ADD);
+    }
+    for(auto& ele: supportImfOut.crossBarEntityList)
+    {
+        CrossBarMy* crossBar = m_idToCrossBarMap[ele.id];
+        preAfterDataRecord.preData.crossBarRecordVec.emplace_back(redoUndoHelper.exchangeToCrossBarRecordData(crossBar),DATA_ADD);
+        preAfterDataRecord.afterData.crossBarRecordVec.emplace_back(redoUndoHelper.exchangeToCrossBarRecordData(crossBar),DATA_ADD);
+
+    }
+    preAfterDataRecord.preData.baseGeo = curBaseGeo;
+    preAfterDataRecord.afterData.baseGeo = baseTriGeoImf;
+    curBaseGeo = baseTriGeoImf;
+    redoUndoHelper.pushOneStepToHistory(oneStepRecord);
+
     drawHelper.writeSupportBase(baseTriGeo,"E:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity_add.obj");
 
 
     return true;
 }
 
+bool TreeSupportLib::generateBase(MyMesh& mesh,GeomTriangles& baseTriGeo)
+{
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    std::vector<TreeMy*> treeNeedConnectVec;
+    for(auto& treeEle:m_idToTreeMap)
+    {
+        TreeMy* tree = treeEle.second;
+        if( (!tree->isMergeFrom && tree->isMergeTo) || (!tree->isMergeFrom && !tree->isMergeTo))//归并的支撑或者未做归并的独立支撑
+        {
+            treeNeedConnectVec.push_back(tree);
+        }
+    }
+    m_treeConnectVec.clear();
+    m_reinforceTreeV.clear(); //手动支撑中删除支撑需要动态更新支撑点的删除，这样在追加支撑时删除的支撑点才不会影响到新支撑的插入位置。
+    for(auto& ele:m_idToTreeMap) //更新 m_treeConnectVec  m_reinforceTreeV ，防止随后的底座更新崩溃。
+    {
+        TreeMy* tree = ele.second;
+        if(tree ==NULL) continue;
+        if( (!tree->isMergeFrom && tree->isMergeTo) || (!tree->isMergeFrom && !tree->isMergeTo))//归并的支撑或者未做归并的独立支撑
+        {
+            m_treeConnectVec.push_back(tree);
+        }
+        if(tree->isReinForceSingleTree)
+        {
+            m_reinforceTreeV.push_back(tree);
+        }
+    }
+
+    std::copy(treeNeedConnectVec.begin(),treeNeedConnectVec.end(), std::back_inserter(m_treeConnectVec) );
+    if(curConfig.configOld.supportParaBase.enabled){
+        ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &collisionCheckHelpler);
+        vector<QVector3D> bottomPoints;
+        for(auto& tree:m_treeConnectVec)
+        {
+            OpenMesh::Vec3d bot;
+
+            bool isMainTree = false;
+            if(tree->isMergeTo || (!tree->isMergeFrom && !tree->isMergeTo))
+            {
+                isMainTree = true;
+            }
+            if(tree->isGroundTree && isMainTree)
+            {
+                bot = tree->bottomPointVec[0]->point;
+                bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
+            }
+        }
+        for(auto& tree:m_reinforceTreeV)
+        {
+             OpenMesh::Vec3d  bot = tree->bottomPointVec[0]->point;
+             bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
+        }
+
+        supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
+    }
+    return true;
+}
 
 bool TreeSupportLib::isShortFilter(TreeMy* tree)
 {
@@ -3043,6 +3135,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
 
         supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
         baseTriGeoImf = baseTriGeo;
+        curBaseGeo = baseTriGeo;
         if(curConfig.configOld.supportParaBase.type == TreeSupportConfig::PROJECT_AREA){
             m_modelProjectPts = supportBase.getModelProjectPoints();
         }

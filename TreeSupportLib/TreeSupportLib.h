@@ -151,6 +151,7 @@ public:
       int getCanRedoNum();
       int getCanHistoryUndoNum();
       int getCanHistoryRedoNum();
+      bool pushOperatorToHistory(GeomTriangles& baseTriGeoNewOut);
       bool pushOperatorToHistory();
 
 
@@ -208,6 +209,7 @@ private:
     bool exchangeEntityImf2Topo(bool isTest, EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut);
     bool  setSupportScene(bool isNeedIdMap,AnycubicSupport::TreeGroup& treeDataOut,SceneOldIdToNew& sceneOldIdToNew);
     bool  setSupportScene(bool isNeedIdMap,std::string treeDataJsonIn,SceneOldIdToNew& sceneOldIdToNew);
+    bool generateBase(MyMesh& mesh,GeomTriangles& baseTriGeo);
 
 
 
@@ -267,7 +269,7 @@ private:
    std::vector<QVector3D> m_modelProjectPts;
    int m_baseConfigId = -1;
    std::array<float, 16> m_invertMatrix;
-
+   GeomTriangles curBaseGeo; //当前底座
    bool isNeedStop;
 
    GridVoxel* m_gridVoxel;

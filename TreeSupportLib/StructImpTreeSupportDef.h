@@ -375,7 +375,7 @@ struct SceneOldIdToNew{
     {
         std::vector<std::pair<TreeRecord*,DataChangeType>> treeRecordVec;
         std::vector<std::pair<CrossBarRecord*,DataChangeType>> crossBarRecordVec;
-
+        GeomTriangles baseGeo;
 
     };
 

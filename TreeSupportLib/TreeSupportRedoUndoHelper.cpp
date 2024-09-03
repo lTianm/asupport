@@ -341,6 +341,14 @@ bool TreeSupportRedoUndoHelper::pushBackOneStep(OneStepRecord& oneStep)
     clearRedoHistoryRecord();
     return true;
 }
+bool TreeSupportRedoUndoHelper::pushOneStepToHistory(OneStepRecord& oneStep)
+{
+    filterOneStepRecord(oneStep);
+    operatorHistoryRecord.push_back(std::move(oneStep));
+    clearRedoRecord();
+    clearRedoHistoryRecord();
+    return true;
+}
 bool TreeSupportRedoUndoHelper::deleteTreeRecord(TreeRecord* treeRecord)
 {
     std::vector<NodeRecord*> nodeVec;
@@ -804,6 +812,8 @@ bool TreeSupportRedoUndoHelper::copyOneStepRecord(OneStepRecord& oneStepRecord,O
             preAfterDataRecordNew.afterData.crossBarRecordVec.emplace_back(crossBarRecordCopy,crossBarRecord.second);
 
          }
+         preAfterDataRecordNew.preData.baseGeo = preAfterDataRecord.preData.baseGeo;
+         preAfterDataRecordNew.afterData.baseGeo = preAfterDataRecord.afterData.baseGeo;
          oneStepRecordOut.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordNew));
     }
     return true;
@@ -852,7 +862,8 @@ bool TreeSupportRedoUndoHelper::redoOneStepRecord(OneStepRecord& oneStepRecord,E
 
     DataRecord& preData = oneStepRecord.PreAfterDataVecRecord[0].preData;
     DataRecord& afterData = oneStepRecord.PreAfterDataVecRecord[0].afterData;
-
+    baseTriGeoImf = oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo;
+    baseTriGeo = oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo;
     std::vector<TreeMy*> treeMyVec;
     for(auto& oneChangePre :preData.treeRecordVec)
     {
@@ -1022,7 +1033,7 @@ bool TreeSupportRedoUndoHelper::redo(EntityList& entityList,EntityListImf& entit
     return true;
 }
 //将当前的手动编辑的所有操作压入历史，发生在 退出手动编辑时的操作
-bool TreeSupportRedoUndoHelper::pushOperatorToHistory()
+bool TreeSupportRedoUndoHelper::pushOperatorToHistory(GeomTriangles& baseTriGeoOld,GeomTriangles& baseTriGeoNew)
 {
     OneStepRecord allStep;
     allStep.operatorType = OPERATOR_ALL_KIND;
@@ -1051,7 +1062,9 @@ bool TreeSupportRedoUndoHelper::pushOperatorToHistory()
         }
     }
     allStep.PreAfterDataVecRecord.push_back(std::move(preAfterData));
-    filterOneStepRecord(allStep);
+    filterOneStepRecord(allStep); //压缩成了一步历史记录
+    allStep.PreAfterDataVecRecord[0].preData.baseGeo = baseTriGeoOld;
+    allStep.PreAfterDataVecRecord[0].afterData.baseGeo = baseTriGeoNew;
     operatorHistoryRecord.push_back(std::move(allStep));
     clearRedoRecord();
     redoRecord.clear();
@@ -1108,9 +1121,11 @@ bool TreeSupportRedoUndoHelper::rollBackAll(EntityList& entityList,EntityListImf
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
     GeomTriangles& baseTriGeo= entityList.baseTriGeo;
 
-    if(operatorRecord.size() >0 || operatorBufferRecord.size() >0)
+    if(operatorRecord.size() >0 || operatorBufferRecord.size() >0) //为了兼容老版本客户端
     {
-        pushOperatorToHistory();
+        GeomTriangles baseTriGeoOld;
+        GeomTriangles baseTriGeoNew;
+        pushOperatorToHistory(baseTriGeoOld,baseTriGeoNew); //手动编辑一组操作压入成一条历史记录
     }
     if(operatorHistoryRecord.size()>0)
     {
@@ -1146,7 +1161,8 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
 
     DataRecord& preData = oneStepRecord.PreAfterDataVecRecord[0].preData;
     DataRecord& afterData = oneStepRecord.PreAfterDataVecRecord[0].afterData;
-
+    baseTriGeoImf = preData.baseGeo; //回退，所以用先前的底座作为新底座。
+    baseTriGeo = preData.baseGeo;
     for(auto& oneChangePre :preData.treeRecordVec)
     {
          TreeRecord*& treeRecord = oneChangePre.first;
@@ -1333,6 +1349,8 @@ bool TreeSupportRedoUndoHelper::exchangeStepToScene(std::vector<OneStepRecord>& 
                 preAfterDataRecordScene.afterData.crossBarRecordVec.emplace_back(item.first->idRecord,item.second);
 
             }
+            preAfterDataRecordScene.preData.baseGeo = preData.baseGeo;
+            preAfterDataRecordScene.afterData.baseGeo = afterData.baseGeo;
             oneStepRecordScene.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordScene));
         }
         stepSceneOut.push_back(std::move(oneStepRecordScene));
@@ -1369,6 +1387,9 @@ bool TreeSupportRedoUndoHelper::exchangeSceneToStep(std::vector<OneStepRecordSce
                 preAfterDataRecord.afterData.crossBarRecordVec.emplace_back(m_idToRecordCrossBarMap[item.first],item.second);
 
             }
+            preAfterDataRecord.preData.baseGeo = preData.baseGeo;
+            preAfterDataRecord.afterData.baseGeo = afterData.baseGeo;
+
             oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
         }
         stepOut.push_back(std::move(oneStepRecord));

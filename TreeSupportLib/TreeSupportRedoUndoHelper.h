@@ -30,6 +30,8 @@ public:
     bool createNodeRecordWithLinkRelation(NodeMy* nodeMy,std::map<int,int>& nodeMyIdToRecordIdMap,NodeRecord*& nodeRecord);
     bool createNodeRecord(NodeMy* nodeMy,std::map<int,int>& nodeMyIdToRecordIdMap,NodeRecord*& nodeRecord);
     bool pushBackOneStep(OneStepRecord& oneStep);
+    bool pushOneStepToHistory(OneStepRecord& oneStep);
+
     bool rollBack(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
     bool rollBackAll(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
     bool redoAll(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
@@ -42,7 +44,7 @@ public:
     int getCanRedoNum();
     int getCanHistoryUndoNum();
     int getCanHistoryRedoNum();
-    bool pushOperatorToHistory();
+    bool pushOperatorToHistory(GeomTriangles& baseTriGeoOld,GeomTriangles& baseTriGeoNew);
     bool getUndoRedoScene(UndoRedoScene& undoRedoScene);
     bool setUndoRedoScene(UndoRedoScene& undoRedoScene);
     bool updateIdAfterSceneRecover(SceneOldIdToNew& sceneOldIdToNew);

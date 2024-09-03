@@ -30,8 +30,8 @@ typedef struct _TreeSupportConfigMy
    float _neighborSearchArea = 1;// 0.5; //1;  //判断局部最低点时，最多根据周围面积 _neighborSearchArea 区域做判断
    float _neighborSearchR = 1.f;
     //float _minLineLength = 1;   //OP 寻找线时，低于这个值的线条会被过滤
-   float _areaInsideDensity = 2.f;//2;//0.2; // 悬垂面支撑区域内部的支撑点采样密度，保持点之间距离 areaInsideDensity  ，这个参数可能不用对外公布
-     float _areaRoudDensity = 0.1;  // 悬垂面支撑区域边缘的支撑点采样密度，保持点之间距离 areaRoudDensity
+   float _areaInsideDensity = 0.1f; //2.f;//2;//0.2; // 悬垂面支撑区域内部的支撑点采样密度，保持点之间距离 areaInsideDensity  ，这个参数可能不用对外公布
+     float _areaRoudDensity = 0.1f;  // 悬垂面支撑区域边缘的支撑点采样密度，保持点之间距离 areaRoudDensity
      //float _supportAreaBoundaryOffsetDis = 1.f; //--->borderOffset  //悬垂面联通区域边缘向内偏置 _supportAreaBoundaryOffsetDis距离后开始加支撑
      float _supportLineSlantingAngle = 20.0f; // 局部最低线的倾斜角度阈值，超出这个值就不是局部最低线
      float _supportFaceBesidelineSlantingAngle = 3.f ; //原先的值10.f; // 5.0f;//局部最低线的两侧面片相对于最低线所在相对水平面的夹角
@@ -710,7 +710,7 @@ struct DataRecordScene
 {
     std::vector<std::pair<int,DataChangeType>> treeRecordVec; //TreeRecordSceneId  DataChangeType
     std::vector<std::pair<int,DataChangeType>> crossBarRecordVec; //CrossBarRecordSceneId DataChangeType
-
+    GeomTriangles    baseGeo;
 
 };
 
@@ -927,6 +927,7 @@ public:
     virtual bool redo(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
     virtual bool rollBackHistory(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
     virtual bool redoHistory(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
+    virtual bool pushOperatorToHistory(GeomTriangles& baseTriGeoNewOut)=0;
     virtual bool pushOperatorToHistory()=0;
     virtual bool setUndoLimit(int maxRecordNum)=0;
     virtual int getCanUndoNum()=0;

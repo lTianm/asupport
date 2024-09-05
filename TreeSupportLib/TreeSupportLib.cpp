@@ -2546,7 +2546,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
             m_reinforceTreeV.push_back(tree);
         }
     }
-    std::copy(treeNeedConnectVec.begin(),treeNeedConnectVec.end(), std::back_inserter(m_treeConnectVec) );
+    //std::copy(treeNeedConnectVec.begin(),treeNeedConnectVec.end(), std::back_inserter(m_treeConnectVec) );//不需要再拷贝一份，因为是全局编辑计算得到的  m_treeConnectVec
     if(curConfig.configOld.supportParaBase.enabled){
         ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &collisionCheckHelpler);
         vector<QVector3D> bottomPoints;
@@ -2610,15 +2610,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
 bool TreeSupportLib::generateBase(MyMesh& mesh,GeomTriangles& baseTriGeo)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
-    std::vector<TreeMy*> treeNeedConnectVec;
-    for(auto& treeEle:m_idToTreeMap)
-    {
-        TreeMy* tree = treeEle.second;
-        if( (!tree->isMergeFrom && tree->isMergeTo) || (!tree->isMergeFrom && !tree->isMergeTo))//归并的支撑或者未做归并的独立支撑
-        {
-            treeNeedConnectVec.push_back(tree);
-        }
-    }
+
     m_treeConnectVec.clear();
     m_reinforceTreeV.clear(); //手动支撑中删除支撑需要动态更新支撑点的删除，这样在追加支撑时删除的支撑点才不会影响到新支撑的插入位置。
     for(auto& ele:m_idToTreeMap) //更新 m_treeConnectVec  m_reinforceTreeV ，防止随后的底座更新崩溃。
@@ -2635,7 +2627,6 @@ bool TreeSupportLib::generateBase(MyMesh& mesh,GeomTriangles& baseTriGeo)
         }
     }
 
-    std::copy(treeNeedConnectVec.begin(),treeNeedConnectVec.end(), std::back_inserter(m_treeConnectVec) );
     if(curConfig.configOld.supportParaBase.enabled){
         ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &collisionCheckHelpler);
         vector<QVector3D> bottomPoints;
@@ -3149,6 +3140,32 @@ TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 0.5f;
     }
     // supportSceneHelper.setBaseConfigId(m_baseConfigId);
     if(processManeger.finishBaseGenerate()) setStop(true);
+
+
+    //添加支撑也需要添加一条操作历史记录，因为存在先手动编辑，再退出，再自动添加添加支撑的操作
+    OneStepRecord oneHistoryStep;
+    OneStepRecord oneStepRecord;
+    oneStepRecord.operatorType = OPERATOR_ADD;
+    PreAfterDataRecord preAfterDataRecord;
+    oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
+
+    for(auto& ele: supportImfOut.treeEntityList)
+    {
+        TreeMy* tree = m_idToTreeMap[ele.treeId];
+        oneStepRecord.PreAfterDataVecRecord[0].preData.treeRecordVec.emplace_back(redoUndoHelper.exchangeToTreeRecordData(tree),DATA_ADD);
+        oneStepRecord.PreAfterDataVecRecord[0].afterData.treeRecordVec.emplace_back(redoUndoHelper.exchangeToTreeRecordData(tree),DATA_ADD);
+    }
+    for(auto& ele: supportImfOut.crossBarEntityList)
+    {
+        CrossBarMy* crossBar = m_idToCrossBarMap[ele.id];
+        preAfterDataRecord.preData.crossBarRecordVec.emplace_back(redoUndoHelper.exchangeToCrossBarRecordData(crossBar),DATA_ADD);
+        preAfterDataRecord.afterData.crossBarRecordVec.emplace_back(redoUndoHelper.exchangeToCrossBarRecordData(crossBar),DATA_ADD);
+
+    }
+    preAfterDataRecord.preData.baseGeo = curBaseGeo;
+    preAfterDataRecord.afterData.baseGeo = baseTriGeoImf;
+    curBaseGeo = baseTriGeoImf;
+    redoUndoHelper.pushOneStepToHistory(oneStepRecord);
 
 #ifdef NEED_LOG
         drawHelper.writeSupportBase(baseTriGeo,"D:\\testModels\\Log\\baseTrianglesEntity.obj");

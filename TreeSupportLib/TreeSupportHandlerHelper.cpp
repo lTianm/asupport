@@ -647,6 +647,8 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
 //对 trunck 的操作，水平方向移动
  bool TreeSupportHandlerHelper::moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTrianglesType meshType,int treeId,int coneNodeId,QVector3D newPos,std::vector<int>& deleteCrossbarVec, OneTreeMoveHandleEntity& entityOut,OneTreeMoveHandleEntityImf& entityImfOut)
 {
+
+
     int moveFlagInt = (int)moveFlag;
     //qDebug()<<"moveTreeConeNodeByHandle: "<<"moveFlag=="<< moveFlagInt <<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId<<" coneNodeId=="<<coneNodeId;
 
@@ -674,6 +676,8 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     TreeMy* tree = (*m_idToTreeMapPtr)[treeId];
     if(tree == nullptr)
         return false;
+    //qDebug()<<"before treeId=="<<tree->treeId<<"treeTrunckPos:"<<tree->stickNode->point[0]<<","<<tree->stickNode->point[1]<<","<<tree->stickNode->point[2];
+
     int configId = tree->configId;
     //此处不一定是采用当前配置，使用之前支撑的老的配置
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getChildConfig(configId);
@@ -682,6 +686,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     NodeMy* trunckDownNode = tree->jointPointVec[0];
     NodeMy* trunckUpNode = tree->stickNode;
     OpenMesh::Vec3d oldStickNodeP = trunckUpNode->point;
+    OpenMesh::Vec3d newTrunckUpNodeP = {newPos[0],newPos[1],trunckUpNode->point[2]};
     std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
     bool isHitTemp;
     OpenMesh::Vec3d intersect_pt;
@@ -697,10 +702,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
 
     if(trunckDownNode->nodeId == coneNodeId) //以上逻辑发现此处一定会执行
     {
-        trunckDownNode->point[0] = newPos[0];
-        trunckDownNode->point[1] = newPos[1];
-        trunckUpNode->point[0] = newPos[0];
-        trunckUpNode->point[1] = newPos[1];
+
 
         OpenMesh::Vec3d trunckDownPoint;
         OpenMesh::Vec3d bottomPoint;
@@ -709,11 +711,18 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
         bool isAdaptivePara = false;
         float scale = 1.f;
         float upLinkScale = 1.f;
-        int res = oneTreeHelperPtr->createVerticalTrunck(mesh,false,INIT_SUPPORT_TIP_ARR,false,trunckUpNode->point, trunckDownPoint, bottomPoint, isGroud,isVertical, isAdaptivePara,scale,upLinkScale);
+        int res = oneTreeHelperPtr->createVerticalTrunck(mesh,false,INIT_SUPPORT_TIP_ARR,false,newTrunckUpNodeP, trunckDownPoint, bottomPoint, isGroud,isVertical, isAdaptivePara,scale,upLinkScale);
         if(res!=CREATEVT_SUC)
+        {
             return false;
+        }
         else
         {
+            trunckDownNode->point[0] = newPos[0];
+            trunckDownNode->point[1] = newPos[1];
+            trunckUpNode->point[0] = newPos[0];
+            trunckUpNode->point[1] = newPos[1];
+
             tree->isGroundTree = isGroud;
             tree->isAdaptivePara = isAdaptivePara;
             tree->wholeScale = scale;
@@ -817,6 +826,10 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
         supportTreeTriOut.push_back(std::move(supportTreeTri));
         supportTreeTriOutImf.push_back(std::move(supportTreeTriImf));
 
+
+        //qDebug()<<"middle treeId=="<<treeTemp->treeId<<"updateTreeVec.size=="<<updateTreeVec.size()<<"treeTrunckPos:"<<treeTemp->stickNode->point[0]<<","<<treeTemp->stickNode->point[1]<<","<<treeTemp->stickNode->point[2];
+
+
     }
     //删除crossbar，重新生成 crossbar
     //std::vector<CrossBarMy*> needDeleCrossBarVec;
@@ -858,6 +871,9 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
 
     }
     drawHelperPtr->drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList,crossBarEntityListImf);
+
+    //qDebug()<<"after treeId=="<<tree->treeId<<"treeTrunckPos:"<<tree->stickNode->point[0]<<","<<tree->stickNode->point[1]<<","<<tree->stickNode->point[2];
+
     if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
     {
         //redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
@@ -971,6 +987,8 @@ bool TreeSupportHandlerHelper::moveSupportTipNodeByHandle(MoveFlag moveFlag,int 
     TreeMy* tree = (*m_idToTreeMapPtr)[treeId];
     if(tree == nullptr)
         return false;
+    //qDebug()<<"before treeId=="<<tree->treeId<<"treeTrunckPos:"<<tree->stickNode->point[0]<<","<<tree->stickNode->point[1]<<","<<tree->stickNode->point[2];
+
     preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
 
     //单纯的改变m_idToSupportTipMapPtr中支撑点的坐标，并没有同步修改支撑点所在的面片信息，同时撤销重做中也没有去做这块的数据备份与同步，支撑点的移动涉及一个大面积的修改？？？？？？？？？
@@ -989,6 +1007,10 @@ bool TreeSupportHandlerHelper::moveSupportTipNodeByHandle(MoveFlag moveFlag,int 
     supportTreeTriOut.push_back(std::move(supportTreeTri));
     supportTreeTriOutImf.push_back(std::move(supportTreeTriImf));
     //oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
+
+    //qDebug()<<"after treeId=="<<tree->treeId<<"treeTrunckPos:"<<tree->stickNode->point[0]<<","<<tree->stickNode->point[1]<<","<<tree->stickNode->point[2];
+
+
     if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
     {
        // redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
@@ -1126,13 +1148,15 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
     else if(operatorType==0) //移动trunckDown 位置后，做 downLink 的碰撞检测
     {
         //        trunckDownNode->point = {newPos[0],newPos[1],newPos[2]};
-        trunckDownNode->point[2] = newPos[2];
+        //trunckDownNode->point[2] = newPos[2];
+        OpenMesh::Vec3d newTrunckDownNodePos = trunckDownNode->point;
+        newTrunckDownNodePos[2] = newPos[2];
         OpenMesh::Vec3d botP = tree->bottomPointVec[0]->point;
-        OpenMesh::Vec3d dir = trunckDownNode->point - botP;
+        OpenMesh::Vec3d dir = newTrunckDownNodePos - botP;
         dir.normalize();
         drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,true,para);
         roundLineVec.clear();
-        Math3DHelper::getRoundLine(botP,para.supportDownLinkDownCircleR,trunckDownNode->point,para.supportDownLinkUpCircleR,dir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
+        Math3DHelper::getRoundLine(botP,para.supportDownLinkDownCircleR,newTrunckDownNodePos,para.supportDownLinkUpCircleR,dir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
 
         // 碰撞检测
         bool isHit = false;
@@ -1154,6 +1178,10 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
         {
             return false;
         }
+        else
+        {
+            trunckDownNode->point[2] = newPos[2];
+        }
     }
     else if(operatorType == 1) //树不论有无stick，移动trunckUp 位置有无stick 的性质不变
     {
@@ -1166,7 +1194,9 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
             {
                 bool isUpLink = false;
                 //                trunckUpNode->point = {newPos[0],newPos[1],newPos[2]};
-                trunckUpNode->point[2] = newPos[2];
+                //trunckUpNode->point[2] = newPos[2];
+                OpenMesh::Vec3d newTrunckUpNodePos = trunckUpNode->point;
+                newTrunckUpNodePos[2] = newPos[2];
                 preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
 
                 OpenMesh::Vec3d trunckUChildNodeP = trunckUpNode->childNodeList[0]->point;
@@ -1174,11 +1204,11 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
                 {
                     isUpLink = true;
                 }
-                OpenMesh::Vec3d dir =  trunckUpNode->point - trunckUChildNodeP ;
+                OpenMesh::Vec3d dir =  newTrunckUpNodePos - trunckUChildNodeP ;
                 dir.normalize();
                 drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,true,para);
                 roundLineVec.clear();
-                Math3DHelper::getRoundLine(trunckUChildNodeP ,para.supportStickDownCircleR,trunckUpNode->point,para.supportStickUpCircleR,dir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
+                Math3DHelper::getRoundLine(trunckUChildNodeP ,para.supportStickDownCircleR,newTrunckUpNodePos,para.supportStickUpCircleR,dir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
 
                 // 碰撞检测
                 bool isHit = false;
@@ -1210,6 +1240,11 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
                 {
                     return false;
                 }
+                else
+                {
+                    trunckUpNode->point[2] = newPos[2];
+                }
+
             }
         }
     }

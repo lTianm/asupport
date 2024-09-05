@@ -3141,7 +3141,7 @@ TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 0.5f;
     // supportSceneHelper.setBaseConfigId(m_baseConfigId);
     if(processManeger.finishBaseGenerate()) setStop(true);
 
-
+/*
     //添加支撑也需要添加一条操作历史记录，因为存在先手动编辑，再退出，再自动添加添加支撑的操作
     OneStepRecord oneHistoryStep;
     OneStepRecord oneStepRecord;
@@ -3166,7 +3166,7 @@ TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 0.5f;
     preAfterDataRecord.afterData.baseGeo = baseTriGeoImf;
     curBaseGeo = baseTriGeoImf;
     redoUndoHelper.pushOneStepToHistory(oneStepRecord);
-
+*/
 #ifdef NEED_LOG
         drawHelper.writeSupportBase(baseTriGeo,"D:\\testModels\\Log\\baseTrianglesEntity.obj");
         drawHelper.writeSupportBaseToModel(baseTriGeo,origin_supportModel);

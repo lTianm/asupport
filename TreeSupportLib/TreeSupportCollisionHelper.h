@@ -29,6 +29,7 @@ public:
     bool checkConeCollision(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port);
 
     bool checkConeCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port);
+    bool checkUplinkCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,float heightError=0.f);
 
     bool checkConeDoubleCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,float heightError=0.f);
 
@@ -38,6 +39,7 @@ public:
 
     bool checkSegmentCollision(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,OpenMesh::Vec3d& intersect_pt,size_t& intersect_id, bool& isSomeSegInModel);
     bool checkSegmentCollisionWithError(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,float error,OpenMesh::Vec3d& intersect_pt,size_t& intersect_id, bool& isSomeSegInModel);
+    bool checkSegmentCollisionFront(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,OpenMesh::Vec3d& intersect_pt,size_t& intersect_id);
 
 
     bool checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir);

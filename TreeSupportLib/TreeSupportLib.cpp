@@ -309,9 +309,9 @@ bool  TreeSupportLib::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,
     tipSearchHelpler.m_supportFaceSMap[meshType] = std::move(supportFaceS);
     tipSearchHelpler.m_bigDegreeDownFaceSMap[meshType] = std::move(bigDegreeDownFaceS);
     m_upFaceSMap[meshType] = std::move(upFaceS);
-#ifdef NEED_LOG
+//#ifdef NEED_LOG
     MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh.obj");
-#endif
+//#endif
 
 
     //if(isRecoverScene)
@@ -2314,7 +2314,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     bool isReinforceSingleTreeEnable = curConfig.configNew._isReinforceSingleTreeEnable;
     //TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = std::min(curConfig.configOld.supportParaBar.anchorDistance/2,2.f);
-    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 0.5f;
+    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 2.0f;
 
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
@@ -2696,7 +2696,7 @@ bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,Ent
     bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
     bool isOnlyNeedGroundTree = curConfig.configNew._isOnlyNeedGroundTree;
     //TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = std::min(curConfig.configOld.supportParaBar.anchorDistance/2,2.f);
-TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 0.5f;
+TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 2.0f;
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     TreeEntityListImf& treeEntityListImf = supportImfOut.treeEntityList;
 
@@ -2789,6 +2789,24 @@ TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 0.5f;
             )
         {
              supportTip.tipId = supportTip.tipId ;
+        }
+        OpenMesh::Vec3d centerVertP =supportTip.point;
+        //OpenMesh::Vec3d testP1(-1.93635,3.08296,10.3); //boy1模型鞋子位置的最低点bug坐标
+        //OpenMesh::Vec3d testP2(-2.92584,3.80802,10.2989);//boy1模型鞋子位置的最低点bug坐标
+
+        //OpenMesh::Vec3d testP1(-23.8062,-7.29975,30.2937);
+        OpenMesh::Vec3d testP1(-21.4138,-12.2846,29.2245);
+        OpenMesh::Vec3d testP2(-23.1568,-1.92982,30.1515);
+        bool isTest = false;
+        if(Math3DHelper::distance(centerVertP,testP1) < 0.01)
+        {
+            testP1 = testP1;
+            isTest = true;
+        }
+        if(Math3DHelper::distance(centerVertP,testP2) < 0.01)
+        {
+            testP2 = testP2;
+            isTest = true;
         }
 
 

@@ -207,6 +207,24 @@ bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ra
     return false;
 }
 
+bool EmbreeInterface::intersectFront(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt) const
+{
+    bool isHitFront = false;
+    bool isHit = intersect(ray_origin, ray_direction,intersect_id, intersect_pt,isHitFront);
+    if(isHit)
+    {
+        if(isHitFront)
+            return true;
+        else
+        {
+            QVector3D ray_originNext = intersect_pt + ray_direction*1e-3;
+            bool isHit2 = intersect(ray_originNext, ray_direction,intersect_id, intersect_pt,isHitFront);
+            if(isHitFront)
+                return true;
+        }
+    }
+    return false;
+}
 bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,bool& isHitFront) const
 {
     bool res = intersect(ray_origin, ray_direction, intersect_id, intersect_pt);

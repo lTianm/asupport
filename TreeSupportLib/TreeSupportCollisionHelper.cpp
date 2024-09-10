@@ -19,6 +19,7 @@ float TreeSupportCollisionHelper::getAntiCollisionR(OpenMesh::Vec3d centerp1, fl
     float increaseR = antiCollision/std::sin(angleRadius);
     return increaseR;
 }
+//heightError 是底部误差 ,默认为0，不做底部误差考虑，只有在探测uplink 时才做这种考虑
 bool TreeSupportCollisionHelper::checkConeCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel,float heightError)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -28,7 +29,7 @@ bool TreeSupportCollisionHelper::checkConeCollisionWithError(OpenMesh::Vec3d cen
     if(std::isnan(increaseR))
         return false;
     float coneCollErrorScal = TreeSupportConfigHelper::treeSupportConfig._coneCollErrorScal;
-    float firstInsectError  = 1.f*coneCollErrorScal;
+    float firstInsectError  = 1.f*coneCollErrorScal; //cone 的顶部误差 firstInsectError
 
     if(isUplink ) //这个误差值会导致link 与模型接触的挨紧程度。需要调试出一个好的参数值，挨太近可以缩小支撑进行探测。
     {
@@ -103,8 +104,38 @@ bool TreeSupportCollisionHelper::checkConeCollisionWithError(OpenMesh::Vec3d cen
     bool isSomeSegInModel;
     return checkConeCollisionWithError(centerp1,  r1,centerp2, r2, isUplink,connectType,antiCollision, port, isSomeSegInModel);
 }
+
+bool TreeSupportCollisionHelper::checkUplinkCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,float heightError)
+{
+    float uplinkLen = Math3DHelper::distance(centerp1,centerp2);
+    OpenMesh::Vec3d uplinkDir = centerp2 - centerp1;
+    float connectLen = 2.f;
+    uplinkDir.normalize();
+    if(uplinkLen < connectLen)
+    {
+        float antiCollisionConnect = 0.5;
+        return checkConeDoubleCollisionWithError(centerp1,  r1, centerp2, r2, isUplink,connectType, antiCollisionConnect, port, heightError);
+    }
+    else
+    {
+        OpenMesh::Vec3d centerMiddle = centerp1 + connectLen*uplinkDir;
+        float rMiddle = (connectLen/uplinkLen)*r2 + ((uplinkLen-connectLen)/uplinkLen)*r1;
+        float antiCollisionConnect = 0.5;
+        bool res1 = checkConeDoubleCollisionWithError(centerp1,  r1, centerMiddle, rMiddle, isUplink,connectType, antiCollisionConnect, port, heightError);
+        bool res2 = checkConeDoubleCollisionWithError(centerMiddle,  rMiddle, centerp2, r2, isUplink,connectType, antiCollision, port, heightError);
+        if(res1 || res2)
+            return true;
+        else
+            return false;
+
+    }
+    return false;
+}
 //自由女神这个模型中存在边缘上下两层很薄的缝隙中躲藏者支撑点，生成支撑判断link碰撞检测时会出问题，需要同时满足去除防碰撞距离的检测。
 //这种情况需要优化更好的方案。
+// heightError 是cone的下方点在cone 的延长方向上的误差，cone的底部误差，
+// antiCollision 是膨胀避障误差
+//firstInsectError  是顶部误差
 bool TreeSupportCollisionHelper::checkConeDoubleCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,float heightError)
 {
     bool isSomeSegInModel;
@@ -164,12 +195,40 @@ bool TreeSupportCollisionHelper::checkSegmentCollisionWithError(std::pair<OpenMe
         }
         if( Math3DHelper::distance(original,intersect_ptQ) < Math3DHelper::distance(original,target) ) //发生了碰撞
         {
+            //海贼王模型螺旋部分添加支撑，非局部最低点的情况下，trunck 与模型的交点，交点到 trunckDown 位置的距离会下于 error，所以会保留这类支撑，螺旋位置也就能打印成功
             if(std::abs(intersect_ptQ[2]-target[2]) > error) //因为这个功能用于二次碰撞检测中的 trunck竖直部位的检测，所以只考虑垂直上的误差，针对模型 海贼王螺旋位置处的bug 修复
             {
                 return true;
             }
         }
 
+    }
+    return false;
+}
+bool TreeSupportCollisionHelper::checkSegmentCollisionFront(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,OpenMesh::Vec3d& intersect_pt,size_t& intersect_id)
+{
+    QVector3D original;
+    QVector3D target;
+    QVector3D dir;
+    //size_t intersect_id;
+    QVector3D intersect_ptQ;
+    bool isHit = false;
+    bool isHitFront = true;
+
+    original[0] = seg.first[0];
+    original[1] = seg.first[1];
+    original[2] = seg.first[2];
+    target[0] = seg.second[0];
+    target[1] = seg.second[1];
+    target[2] = seg.second[2];
+    dir = target - original;
+    isHit = m_meshBvh.intersectFront(original, dir, intersect_id, intersect_ptQ);
+    intersect_pt = {intersect_ptQ[0],intersect_ptQ[1],intersect_ptQ[2]};
+
+    if(isHit)
+    {
+        if( Math3DHelper::distance(original,intersect_ptQ) < Math3DHelper::distance(original,target) ) //发生了与模型正面的碰撞
+            return true;
     }
     return false;
 }
@@ -285,6 +344,7 @@ bool TreeSupportCollisionHelper::checkSegmentCollision(std::pair<OpenMesh::Vec3d
 
 //线段碰撞的检测
 //线段的求交有方向性，std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>，第一个点作为射线起始方向。
+// firstInsectError 是cone 的顶部误差，heightError 是底部误差
 bool TreeSupportCollisionHelper::checkSegmentGroupCollision(std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec,float firstInsectError, bool& isSomeSegInModel,float heightError)
 {
 
@@ -310,7 +370,7 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(std::vector<std::pai
         {
             if(!isHitFront) //面片背面相交
             {
-                if(Math3DHelper::distance(original,intersect_pt) < firstInsectError) //此处的阈值有待研究，如何解决支撑点出的柱子发生偏转后，做线段碰撞检测的问题???
+                if(Math3DHelper::distance(original,intersect_pt) < firstInsectError) //此处的阈值有待研究，如何解决支撑点处的cone发生偏转后，做线段碰撞检测的问题???此处代码是一种解决方案
                 {
                     original = intersect_pt + 0.01*dir; //极小的距离认为此刻 original在模型外面
                     isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);

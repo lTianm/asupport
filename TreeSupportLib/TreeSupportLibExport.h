@@ -26,11 +26,11 @@ typedef struct _TreeSupportConfigMy
 
     //悬垂面，最低点，线
   //  float _maxFaceDegree = 60.0f; //---->criticalAngle   //与垂直向下方向夹角小于 _maxFaceDegree的添加支撑
-   int _neighborSearchNum = 2;//5;//3;// 5;  //判断局部最低点时，最多根据周围 _neighborSearchNum 领域做判断
+   int _neighborSearchNum = 5;//5;//3;// 5;  //判断局部最低点时，最多根据周围 _neighborSearchNum 领域做判断
    float _neighborSearchArea = 1;// 0.5; //1;  //判断局部最低点时，最多根据周围面积 _neighborSearchArea 区域做判断
    float _neighborSearchR = 1.f;
     //float _minLineLength = 1;   //OP 寻找线时，低于这个值的线条会被过滤
-   float _areaInsideDensity = 0.5f;//2.f;//2;//0.2; // 悬垂面支撑区域内部的支撑点采样密度，保持点之间距离 areaInsideDensity  ，这个参数可能不用对外公布
+   float _areaInsideDensity = 2.f;// 0.5f;//2.f;//2;//0.2; // 悬垂面支撑区域内部的支撑点采样密度，保持点之间距离 areaInsideDensity  ，这个参数可能不用对外公布
      float _areaRoudDensity = 0.1f;  // 悬垂面支撑区域边缘的支撑点采样密度，保持点之间距离 areaRoudDensity
      //float _supportAreaBoundaryOffsetDis = 1.f; //--->borderOffset  //悬垂面联通区域边缘向内偏置 _supportAreaBoundaryOffsetDis距离后开始加支撑
      float _supportLineSlantingAngle = 20.0f; // 局部最低线的倾斜角度阈值，超出这个值就不是局部最低线
@@ -925,7 +925,7 @@ public:
     virtual bool delTreeByHandle(const std::vector<int>& coneIdVecIn,const std::vector<int>& crossBarIdVecIn,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteConnectTreeCrossVecOut,std::vector<int>& deleteDisconnectTreeCrossVecOut,std::vector<PartTreeDele>&  deletePartTreeVecOut)=0;
     virtual bool rollBack(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
     virtual bool redo(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
-    virtual bool rollBackHistory(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
+    virtual bool rollBackHistory(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0; // entityList中携带了新的底筏数据需要客户端更新
     virtual bool redoHistory(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)=0;
     virtual bool pushOperatorToHistory(GeomTriangles& baseTriGeoNewOut)=0;
     virtual bool pushOperatorToHistory()=0;

@@ -899,9 +899,26 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
         visitFaceSet.clear();
 
         OpenMesh::Vec3d centerVertP = mesh.point(vert);
+        OpenMesh::Vec3d testP1(-1.93635,3.08296,10.3);
+        OpenMesh::Vec3d testP2(-2.92584,3.80802,10.2989);
+        bool isTest = false;
+        if(Math3DHelper::distance(centerVertP,testP1) < 0.01)
+        {
+            testP1 = testP1;
+            isTest = true;
+        }
+        if(Math3DHelper::distance(centerVertP,testP2) < 0.01)
+        {
+            testP2 = testP2;
+            isTest = true;
+        }
+
         bool isLowestVert = true;
         float sumVeritcalDis = 0.f;
         int NeighborVertNum = 0;
+
+        //neighborNum = 10;
+        std::vector<std::set<OpenMesh::VertexHandle>> nextNeighborVertSetTempVec;
         for(int i=0; i<neighborNum; i++) //周围领域遍历,一个个领域依序遍历
         {
             nextNeighborVertSetTemp.clear();
@@ -971,7 +988,28 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                 }
             }
             nextNeighborVertSet = nextNeighborVertSetTemp;
+            nextNeighborVertSetTempVec.push_back(nextNeighborVertSetTemp);
         }
+        if(isTest)
+        {
+            std::vector<QVector3D> lowestPointVec;
+            lowestPointVec.emplace_back(centerVertP[0],centerVertP[1],centerVertP[2]);
+            QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_aroundPointCenter.obj";
+            MeshCommonArg::writePoints( lowestPointVec,path.toStdString());
+            for(int k=0;k<nextNeighborVertSetTempVec.size();k++)
+            {
+                std::vector<QVector3D> lowestPointVec;
+                for(auto& vertTemp:nextNeighborVertSetTempVec[k])
+                {
+                    OpenMesh::Vec3d point = mesh.point(vertTemp);
+                    lowestPointVec.emplace_back(point[0],point[1],point[2]);
+                }
+                QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_aroundPoint"+QString::number(k)+   ".obj";
+                MeshCommonArg::writePoints( lowestPointVec,path.toStdString());
+            }
+
+        }
+
         if(isLowestVert) //不是局部最低，则遍历下一个点
         {
 

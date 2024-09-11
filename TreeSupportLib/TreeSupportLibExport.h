@@ -508,6 +508,13 @@ struct GeomTriangles{
      int                         vertcount;
     std::vector<std::array<int, 3>>   faces;
      int                         facecount;
+    void clear()
+     {
+        vertices.clear();
+         faces.clear();
+        facecount = 0;
+         vertcount = 0;
+    }
 };
 
 enum GeomTrianglesType{
@@ -939,6 +946,13 @@ public:
     virtual bool moveCrossBarByHandle(MoveFlag moveFlag,int crossBarId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityListImf& crossBarEntityList)=0;
     virtual bool moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntityImf& entityOut)=0;
     virtual bool moveSupportTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntityImf& entityOut)=0;
+
+    //无论函数执行成功与否，都需要生成一条操作记录，因为函数内部首先会做清空先前的支撑操作
+    virtual bool  executeAgainAutoSupportClick(const AnycubicSupport::SupportModelType &modelVec,AnycubicSupport::EntityListImf& supportTriOutImf)= 0;
+    //函数返回true则会添加一条操作记录，返回false则不会添加操作记录
+    virtual bool  removeTreeSupportClick()= 0;
+    virtual void clearTreeSupport() = 0; //清空支撑，清空模型，且不会留下操作记录
+    virtual void clearUndoRedoAndTreeSupport()= 0; //清空undoredo，清空支撑，清空模型
     /*
     //新的接口，接口不再是面片，而是骨架信息，骨架每个部分对应的半径。
     virtual void cloneSupportTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityListImf& supportTriOut)=0;
@@ -968,7 +982,9 @@ public:
     virtual bool setSupportSceneWithUndoRedo(AnycubicSupport::TreeGroup& treeDataIn,UndoRedoScene& undoRedoSceneIn)=0;
 
 
+    //只有函数返回 true 才会添加一条操作历史
     virtual bool  executeAutoSupport(EntityList& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
+    //只有函数返回 true 才会添加一条操作历史
     virtual bool executeAutoAddSupport(EntityList& entityList) = 0;
     virtual bool  setModel(const SupportModelType &model,bool is = false) = 0;
     virtual bool  setCloneModel()=0;
@@ -1016,7 +1032,8 @@ public:
 
     virtual bool getTreeRelative(std::vector<int> coneNodeIdVec,std::vector<int>& treeVec,std::vector<int>& crossbarVec)=0;
 
-    virtual void clearTreeSupport() = 0;
+
+
 };
 
 

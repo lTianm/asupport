@@ -403,4 +403,16 @@ struct SceneOldIdToNew{
         {
             PreAfterDataVecRecord.clear();
         }
+        bool isEmpty()
+        {
+            if(PreAfterDataVecRecord.size()==0)
+                return true;
+            else if(PreAfterDataVecRecord[0].preData.treeRecordVec.size()==0 &&
+                     PreAfterDataVecRecord[0].preData.crossBarRecordVec.size()==0 &&
+                     PreAfterDataVecRecord[0].afterData.treeRecordVec.size()==0 &&
+                     PreAfterDataVecRecord[0].afterData.treeRecordVec.size()==0 )
+                return true;
+            return false;
+
+        }
     };

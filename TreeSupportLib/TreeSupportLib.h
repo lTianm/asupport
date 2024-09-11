@@ -64,7 +64,6 @@ public:
 
     void setTreeSupportConfig(TreeSupportConfigMy config);
     void initTreeSupport( MyMesh& mesh);
-    void cleanTreeSupport(); //清除不需要再用的动态申请的内存
     static bool clearSupportScene();
 
      bool initConfig(const TreeSupportConfigG &config);
@@ -93,6 +92,9 @@ public:
 
 
      bool  executeAutoSupport(AnycubicSupport::EntityList& supportTriOut); //id - GeomTriangles 映射表，适应手动支撑;
+     bool  executeAgainAutoSupportClick(const AnycubicSupport::SupportModelType &modelVec,AnycubicSupport::EntityListImf& supportTriOutImf);
+     bool  removeTreeSupportClick();
+
      bool executeAutoAddSupport(EntityList& entityList);
 
      bool  setModel(const AnycubicSupport::SupportModelType &model,bool isRecoverScene = false);
@@ -137,6 +139,8 @@ public:
       bool getRelativeCross(int treeId, std::vector<int>& crossbarVec);
 
       void clearTreeSupport();
+      void clearUndoRedoAndTreeSupport();
+
 
       bool rollBack(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
       bool redo(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
@@ -182,11 +186,11 @@ private:
     //////////////////////新增返回骨架的接口
     bool  executeAutoSupport(AnycubicSupport::EntityList& supportTriOut,EntityListImf& supportImfOut);  //id - GeomTriangles 映射表，适应手动支撑;
     bool executeAutoAddSupport(EntityListImf& entityList);
+    bool  executeAutoSupportWithRecord(AnycubicSupport::EntityList& supportTriOut,EntityListImf& supportImfOut, OneStepRecord& oneStepRecord);
 
     //////////////////////////////////////////
 
-    bool executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList,EntityListImf& supportImfOut);
-    bool executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList);
+    bool executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList,EntityListImf& supportImfOut);
     bool executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut);
 
        bool adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para);
@@ -202,7 +206,7 @@ private:
     bool  setModelWithException(const AnycubicSupport::SupportModelType &model,bool isRecoverScene = false);
     bool  setCloneModelWithException();
     bool  initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,int loopCnt,int stepProgress);
-    void clearTreeSupportOnly();
+    void clearTreeSupportOnly(bool isNeedRecord,OneStepRecord& oneStepRecord);
     void clearMode();
     bool getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,EntityListImf& supportTriOutImf,AnycubicSupport::TreeGroup& treeDataOut,bool isNeedDrawTri=true);
     bool exchangeEntityImf2TopoForPreview(EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut);
@@ -210,6 +214,8 @@ private:
     bool  setSupportScene(bool isNeedIdMap,AnycubicSupport::TreeGroup& treeDataOut,SceneOldIdToNew& sceneOldIdToNew);
     bool  setSupportScene(bool isNeedIdMap,std::string treeDataJsonIn,SceneOldIdToNew& sceneOldIdToNew);
     bool generateBase(MyMesh& mesh,GeomTriangles& baseTriGeo);
+    bool generateAddSupportRecord(EntityListImf& supportImfOut, OneStepRecord& oneStepRecord);
+    bool generateClearSupportRecord(OneStepRecord& oneStepRecord);
 
 
 
@@ -270,6 +276,7 @@ private:
    int m_baseConfigId = -1;
    std::array<float, 16> m_invertMatrix;
    GeomTriangles curBaseGeo; //当前底座
+   GeomTriangles preBaseGeo;
    bool isNeedStop;
 
    GridVoxel* m_gridVoxel;

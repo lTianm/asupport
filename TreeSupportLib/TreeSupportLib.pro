@@ -6,6 +6,7 @@ DEFINES += TreeSupport_LIBRARY
 #DEFINES += _OPENMPMY
 
 #DEFINES += NEED_LOG
+DEFINES += NEW_LIB_VER
 CONFIG -= app_bundle
 CONFIG += c++17
 

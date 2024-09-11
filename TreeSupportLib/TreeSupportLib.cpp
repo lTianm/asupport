@@ -385,8 +385,14 @@ void TreeSupportLib::cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibE
 
 }
 
-void TreeSupportLib::clearTreeSupportOnly()
+void TreeSupportLib::clearTreeSupportOnly(bool isNeedRecord,OneStepRecord& oneStepRecord)
 {
+    if(isNeedRecord)
+    {
+#ifdef NEW_LIB_VER
+        generateClearSupportRecord( oneStepRecord);
+#endif
+    }
     for(auto& ele:m_idToNodeMap)
     {
         if(ele.second != NULL)
@@ -410,7 +416,7 @@ void TreeSupportLib::clearTreeSupportOnly()
     m_reinforceTreeV.clear();
 
     //collisionCheckHelpler.clearCollisionCheck(); //内部的bvh 构建的数据考虑不要清空，留着下次使用？？？？？
-    redoUndoHelper.clear();
+    //redoUndoHelper.clear(); //放置到场景退出时去清空，只有场景还在，这个redoundo就一直记录用户操作
     isNeedStop = false;
     m_modelProjectPts.clear();
     m_baseConfigId = -1;
@@ -441,9 +447,10 @@ void TreeSupportLib::clearMode()
     isNeedStop = false;
 }
 
-void TreeSupportLib::clearTreeSupport()
+void TreeSupportLib::clearTreeSupport() //不带record 记录生成功能
 {
-    clearTreeSupportOnly();
+    OneStepRecord oneStepRecord;
+    clearTreeSupportOnly(false,oneStepRecord);
     clearMode();
 }
 bool TreeSupportLib::clearSupportScene()
@@ -451,76 +458,15 @@ bool TreeSupportLib::clearSupportScene()
 
     TreeSupportConfigHelper::clearConfig();
     TreeSupportConfigHelper::resetId();
+
     return true;
 }
-void TreeSupportLib::cleanTreeSupport()
+void TreeSupportLib::clearUndoRedoAndTreeSupport()
 {
-    /*
-    for(auto& ele:m_idToNodeMap) //map里面存放的元素没必要清空，清空指针关联的堆资源即可
-    {
-        if(!ele.second->isValid)
-        {
-            delete ele.second;
-            ele.second = NULL;
-        }
-    }
-    for(auto& ele:m_idToTreeMap)
-    {
-        if(!ele.second->isValid)
-        {
-            delete ele.second;
-            ele.second = NULL;
-        }
-    }
-    for(auto& ele:m_idToCrossBarMap)
-    {
-        if(!ele.second->isValid)
-        {
-            delete ele.second;
-            ele.second = NULL;
-        }
-    }
-    */
-
-    std::map<int,NodeMy*>::iterator itrDyn = m_idToNodeMap.begin();
-    while(itrDyn != m_idToNodeMap.end()) //map里面存放的元素清空，并清空指针关联的堆资源，清空map中的元素方便做异常判断处理，map中索引不到的id就是不存在的元素，不用去判断元素中的指针是否为null
-    {
-        if(!itrDyn->second->isValid)
-        {
-            delete itrDyn->second;
-            itrDyn = m_idToNodeMap.erase(itrDyn);
-        }
-        else
-        {
-            itrDyn++;
-        }
-    }
-    std::map<int,TreeMy*>::iterator itrTreeDyn = m_idToTreeMap.begin();
-    while(itrTreeDyn != m_idToTreeMap.end())
-    {
-        if(!itrTreeDyn->second->isValid)
-        {
-            delete itrTreeDyn->second;
-            itrTreeDyn = m_idToTreeMap.erase(itrTreeDyn);
-        }
-        else
-        {
-            itrTreeDyn++;
-        }
-    }
-    std::map<int,CrossBarMy*>::iterator itrCrossDyn = m_idToCrossBarMap.begin();
-    while(itrCrossDyn != m_idToCrossBarMap.end())
-    {
-        if(!itrCrossDyn->second->isValid)
-        {
-            delete itrCrossDyn->second;
-            itrCrossDyn = m_idToCrossBarMap.erase(itrCrossDyn);
-        }
-        else
-        {
-            itrCrossDyn++;
-        }
-    }
+    OneStepRecord oneStepRecord;
+    clearTreeSupportOnly(false,oneStepRecord);
+    clearMode();
+    redoUndoHelper.clear();  //
 }
 
 bool TreeSupportLib::rollBackAll(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
@@ -2266,6 +2212,35 @@ bool TreeSupportLib::getSupportPoint(std::vector<std::pair<QVector3D,int>>& lowe
     supportAreaSupportPointV = tipSearchHelpler.m_supportAreaSupportPointV;
     return true;
 }
+//新版本调用的函数
+bool TreeSupportLib::executeAgainAutoSupportClick(const AnycubicSupport::SupportModelType &modelVec,AnycubicSupport::EntityListImf& supportTriOutImf)
+{
+     AnycubicSupport::EntityList supportTriOut;
+     OneStepRecord oneStepRecord;
+    clearTreeSupportOnly(true,oneStepRecord);
+    clearMode();
+    bool setModelSuc = setModel(modelVec);
+    bool res = false;
+    if(setModelSuc)
+    {
+        bool executeAutoSupportSuc = executeAutoSupportWithRecord(supportTriOut,supportTriOutImf,oneStepRecord);
+        res = executeAutoSupportSuc;
+    }
+    redoUndoHelper.pushOneStepToHistory(oneStepRecord);
+    return res;
+}
+bool TreeSupportLib::removeTreeSupportClick()
+{
+    OneStepRecord oneStepRecord;
+    clearTreeSupportOnly(true,oneStepRecord);
+    if(!oneStepRecord.isEmpty())
+    {
+        redoUndoHelper.pushOneStepToHistory(oneStepRecord);
+        clearMode();
+        return true;
+    }
+    return false; //空的移除支撑操作
+}
 bool TreeSupportLib::executeAutoSupport(AnycubicSupport::EntityList& supportTriOut)
 {
     AnycubicSupport::EntityListImf supportImfOut;
@@ -2279,15 +2254,39 @@ bool TreeSupportLib::executeAutoSupport(EntityListImf& supportImfOut)
 }
 bool  TreeSupportLib::executeAutoSupport(AnycubicSupport::EntityList& supportTriOut,EntityListImf& supportImfOut)
 {
+    OneStepRecord oneStepRecord;
+    bool res = executeAutoSupportWithRecord(supportTriOut,supportImfOut,oneStepRecord);
+    if(res)
+    {
+        //if(!oneStepRecord.isEmpty()) //与客户端同步，客户端应该不会知道是否为空操作
+        {
+            #ifdef NEW_LIB_VER
+                redoUndoHelper.pushOneStepToHistory(oneStepRecord);
+            #endif
+        }
+
+    }
+    return res;
+
+}
+bool  TreeSupportLib::executeAutoSupportWithRecord(AnycubicSupport::EntityList& supportTriOut,EntityListImf& supportImfOut, OneStepRecord& oneStepRecord)
+{
     if(m_meshMap.find(MAIN_MESH) == m_meshMap.end())
         return false;
     MyMesh& mesh = m_meshMap[MAIN_MESH];
     try {
-        bool res = executeAutoSupport2(mesh, MAIN_MESH,supportTriOut,supportImfOut);
+        bool res = executeAutoSupportFun(mesh, MAIN_MESH,supportTriOut,supportImfOut);
+        if(res)
+        {
+            #ifdef NEW_LIB_VER
+                generateAddSupportRecord(supportImfOut,oneStepRecord);
+            #endif
+        }
         return res;
     } catch (...) {
         std::cout<<" exception isNeedInterupWithSave"<<std::endl;
-        clearTreeSupportOnly();
+        OneStepRecord oneStepRecord;
+        clearTreeSupportOnly(false,oneStepRecord);
         return false;
     }
     return true;
@@ -2300,6 +2299,7 @@ bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
     EntityList entityList;
     return executeAutoAddSupport(mesh, MAIN_MESH,entityList,supportImf);
 }
+//追加支撑目前没有做终止函数的操作，后续需要增加，添加中断处理
 bool TreeSupportLib::executeAutoAddSupport(EntityList& entityList)
 {
     if(m_meshMap.find(MAIN_MESH) == m_meshMap.end())
@@ -2575,10 +2575,25 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
         baseTriGeoImf = baseTriGeo;
     }
     end_timer("executeAutoAddSupport generateSupportBase ===");
+    preBaseGeo = curBaseGeo;
+    curBaseGeo = baseTriGeoImf;
 
-    //追加支撑添加一条操作历史记录
-    OneStepRecord oneHistoryStep;
+#ifdef NEW_LIB_VER
     OneStepRecord oneStepRecord;
+    generateAddSupportRecord(supportImfOut,oneStepRecord);
+    redoUndoHelper.pushOneStepToHistory(oneStepRecord);
+#endif
+
+    drawHelper.writeSupportBase(baseTriGeo,"E:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity_add.obj");
+
+
+    return true;
+}
+
+bool TreeSupportLib::generateAddSupportRecord(EntityListImf& supportImfOut, OneStepRecord& oneStepRecord)
+{
+    //追加支撑添加一条操作历史记录
+    //OneStepRecord oneStepRecord;
     oneStepRecord.operatorType = OPERATOR_ADD;
     PreAfterDataRecord preAfterDataRecord;
     oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
@@ -2596,17 +2611,39 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
         preAfterDataRecord.afterData.crossBarRecordVec.emplace_back(redoUndoHelper.exchangeToCrossBarRecordData(crossBar),DATA_ADD);
 
     }
-    preAfterDataRecord.preData.baseGeo = curBaseGeo;
-    preAfterDataRecord.afterData.baseGeo = baseTriGeoImf;
-    curBaseGeo = baseTriGeoImf;
-    redoUndoHelper.pushOneStepToHistory(oneStepRecord);
-
-    drawHelper.writeSupportBase(baseTriGeo,"E:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity_add.obj");
-
+    preAfterDataRecord.preData.baseGeo = preBaseGeo;
+    preAfterDataRecord.afterData.baseGeo = supportImfOut.baseTriGeo;
+    //redoUndoHelper.pushOneStepToHistory(oneStepRecord);
 
     return true;
 }
+bool TreeSupportLib::generateClearSupportRecord(OneStepRecord& oneStepRecord)
+{
+    //追加支撑添加一条操作历史记录
+    //OneStepRecord oneStepRecord;
+    oneStepRecord.operatorType = OPERATOR_ADD;
+    PreAfterDataRecord preAfterDataRecord;
+    oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
 
+    for(auto& ele: m_idToTreeMap)
+    {
+        TreeMy* tree = ele.second;
+        oneStepRecord.PreAfterDataVecRecord[0].preData.treeRecordVec.emplace_back(redoUndoHelper.exchangeToTreeRecordData(tree),DATA_DELETE);
+        oneStepRecord.PreAfterDataVecRecord[0].afterData.treeRecordVec.emplace_back(redoUndoHelper.exchangeToTreeRecordData(tree),DATA_DELETE);
+    }
+    for(auto& ele: m_idToCrossBarMap)
+    {
+        CrossBarMy* crossBar = ele.second;
+        preAfterDataRecord.preData.crossBarRecordVec.emplace_back(redoUndoHelper.exchangeToCrossBarRecordData(crossBar),DATA_DELETE);
+        preAfterDataRecord.afterData.crossBarRecordVec.emplace_back(redoUndoHelper.exchangeToCrossBarRecordData(crossBar),DATA_DELETE);
+
+    }
+    preAfterDataRecord.preData.baseGeo = curBaseGeo;
+    preAfterDataRecord.afterData.baseGeo.clear();
+    //redoUndoHelper.pushOneStepToHistory(oneStepRecord);
+
+    return true;
+}
 bool TreeSupportLib::generateBase(MyMesh& mesh,GeomTriangles& baseTriGeo)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -2684,7 +2721,7 @@ void TreeSupportLib::setStop(bool isNeedStopTemp)
         processManeger.throwErrorWithSave("interup");
     }
 }
-bool TreeSupportLib::executeAutoSupport2(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut)
+bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut)
 {
 
 
@@ -3148,6 +3185,7 @@ TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 2.0f;
 
         supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
         baseTriGeoImf = baseTriGeo;
+        preBaseGeo = curBaseGeo;
         curBaseGeo = baseTriGeo;
         if(curConfig.configOld.supportParaBase.type == TreeSupportConfig::PROJECT_AREA){
             m_modelProjectPts = supportBase.getModelProjectPoints();
@@ -3242,237 +3280,6 @@ TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 2.0f;
     return true;
 }
 
-bool TreeSupportLib::executeAutoSupport3(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList)
-{
-    TreeEntityList& treeEntityList = entityList.treeEntityList;
-    CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
-    GeomTriangles& baseTriGeo= entityList.baseTriGeo;
-
-    std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVV;
-    std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVV;
-    std::vector<OpenMesh::VertexHandle> supportVertV;
-    std::vector<std::vector<OpenMesh::FaceHandle>> supportLowestFaceVV;
-    std::vector<LowestFaceAreaDescribe> supportLowestFaceDesV;
-    tipSearchHelpler.searchSupportArea(mesh,type ,supportFaceVV,supportEdgeVV,supportVertV,supportLowestFaceVV,supportLowestFaceDesV);
-    std::vector<SupportTip> supportTipV;
-
-    tipSearchHelpler.samplingTips(mesh,false, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,m_supportTipDescV,m_spaceRelation);
-
-    //test
-    std::vector<QVector3D> pointVec;
-
-    for(auto& supportTip:supportTipV)
-    {
-        pointVec.emplace_back(supportTip.point[0],supportTip.point[1],supportTip.point[2]);
-    }
-
-
-    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportFaceTipPoint.obj");
-
-
-
-    std::vector<QVector3D> treeLinePoint;
-
-    int cnt =0;
-    int cntsuc = 0;
-    int cntfail = 0;
-    TreeEntityList treeEntityListFilter;
-    std::vector<TreeMy*> treeVec;
-
-    TreeMy* tree;
-    for(auto& supportTip:supportTipV)
-    {
-        cnt++;
-        if(cnt==3)
-            cnt =cnt;
-        // if(cnt > 0 && cnt <= 55)
-        // if(cnt > 0 && cnt <= 10)
-        // if(cnt > 0 && cnt <= 3) //序号cnt,关闭一些明显正常的支撑，集中暴露有问题的支撑
-        // if(cnt > 0 && cnt <= 1)
-        //  if(cnt > 1 && cnt <= 2)
-        {
-            TreeEntity supportTreeTri;
-            bool isAdaptivePara = false;
-            float scale = 1.f;
-            float upLinkScale = 1.f;
-            int res = oneTreeHelper.createOneTree(mesh,false,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-            if(res == CREATETREE_SUC)
-            {
-                tree->supportTip = supportTip;
-                tree->isAdaptivePara = isAdaptivePara;
-                tree->wholeScale = scale;
-                tree->upLinkScale = upLinkScale;
-                treeVec.push_back(tree);
-                float trunckHeight =  tree->stickNode->point[2] - tree->jointPointVec[0]->point[2];
-                float trunckLen = Math3DHelper::distance( tree->stickNode->point, tree->jointPointVec[0]->point );
-
-                cntsuc++;
-                DrawTreePara para;
-                drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
-
-                int filterType = -1;
-                OpenMesh::Vec3d newBottomPt;
-                if(!oneTreeHelper.checkVerticalTrunckCollision(mesh,false,tree, para,filterType,newBottomPt))
-                {
-                    drawHelper.drawTree(tree,para,supportTreeTri);
-                    drawHelper.drawTreeLine(tree, treeLinePoint);
-                    treeEntityList.push_back(std::move(supportTreeTri));
-
-                    if(false && (cnt == 3387))
-                    {
-                        isAdaptivePara = false;
-                        scale = 1.0f;
-                        int res = oneTreeHelper.createOneTree(mesh,false,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-                    }
-
-                    TreeEntityList treeEntityListFilterTemp;
-                    TreeEntityList treeEntityListFilterTemp2;
-                    if( trunckHeight < 0.6f && trunckLen > 0.2f )
-                    {
-                        res = res;
-                        //   createOneTree(mesh,supportTip,tree);
-                        //  createOneTree(mesh,supportTip,tree);
-                        //   createOneTree(mesh,supportTip,tree);
-                        TreeEntity supportTreeTriTemp1;
-                        drawHelper.drawTree(tree,para,supportTreeTriTemp1);
-                        treeEntityListFilterTemp.push_back(std::move(supportTreeTriTemp1));
-                        QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportTreeTrunckHeightTooShort_";
-                        pathTemp += QString::number(cnt);
-                        pathTemp += ".obj";
-                        //writeTreeEntityList(treeEntityListFilterTemp,pathTemp.toStdString());
-
-                    }
-                    OpenMesh::Vec3d dir = tree->stickNode->point - tree->jointPointVec[0]->point;
-                    dir.normalize();
-                    OpenMesh::Vec3d dirVertical(0,0,1);
-                    float value = Math3DHelper::dotProduct(dirVertical,dir);
-                    float cosValueTemp = std::cos(Math3DHelper::angleToRadian(8));
-                    if(  (cnt == 2)||  (cnt == 4))
-                    {
-                        isAdaptivePara = false;
-                        scale = 1.0f;
-                        // int res = createOneTree(mesh,supportTip,tree,isAdaptivePara,scale);
-                    }
-
-                    if(value < cosValueTemp)
-                    {
-                        TreeEntity supportTreeTriTemp1;
-                        drawHelper.drawTree(tree,para,supportTreeTriTemp1);
-                        treeEntityListFilterTemp2.push_back(std::move(supportTreeTriTemp1));
-                        QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportTreeDownLink_NoVertical_";
-                        pathTemp += QString::number(cnt);
-                        pathTemp += ".obj";
-                        drawHelper.writeTreeEntityList(treeEntityListFilterTemp2,pathTemp.toStdString());
-                    }
-
-                }
-                else{
-
-                    if(filterType == 1) //落模型支撑的底部link中心线出现穿模，因为之前的最高点探测区域中有竖直墙壁，此处穿的就是竖直墙壁，修正底部点即可。
-                    {
-                        tree->bottomPointVec[0]->point = newBottomPt;
-                        tree->treeAttr = RETROGRADE;
-                        drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
-                        drawHelper.drawTree(tree,para,supportTreeTri);
-                        drawHelper.drawTreeLine(tree, treeLinePoint);
-                        treeEntityList.push_back(std::move(supportTreeTri));
-                    }
-                    else
-                    {
-                        if(supportTip.attr == LOWEST_VERT_POINT || supportTip.attr == LOWEST_VERT_AROUND_POINT || supportTip.attr == LOWEST_LINE_AROUND_POINT ||supportTip.attr == LOWEST_LINE_POINT )
-                        {
-                            bool adjustRes = adjustTrunck(mesh,tree,para);
-                            if(adjustRes)
-                            {
-                                drawHelper.drawTree(tree,para,supportTreeTri);
-                                drawHelper.drawTreeLine(tree, treeLinePoint);
-                                treeEntityList.push_back(std::move(supportTreeTri));
-                            }
-                            else
-                            {
-                                drawHelper.drawTree(tree,para,supportTreeTri);
-                                drawHelper.drawTreeLine(tree, treeLinePoint);
-                                treeEntityListFilter.push_back(std::move(supportTreeTri));
-                            }
-                        }
-                        else
-                        {
-                            drawHelper.drawTree(tree,para,supportTreeTri);
-                            drawHelper.drawTreeLine(tree, treeLinePoint);
-                            treeEntityListFilter.push_back(std::move(supportTreeTri));
-                        }
-
-                    }
-
-
-                }
-
-
-
-            }
-            else
-            {
-                cntfail++;
-                res = res;
-                std::vector<QVector3D> pointVecTemp;
-                pointVecTemp.emplace_back(supportTip.point[0],supportTip.point[1],supportTip.point[2]);
-                QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportTipFail_";
-                pathTemp += QString::number(cnt);
-                pathTemp += ".obj";
-                //MeshCommonArg::writePoints( pointVecTemp,pathTemp.toStdString());
-
-               // qDebug()<<"cnt=="<<cnt<<"res=="<<res;
-                if(false && (cnt == 3))
-                {
-                    bool res1 = oneTreeHelper.createOneTree(mesh,false,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-                    res1 = oneTreeHelper.createOneTree(mesh,false,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-                    res1 = oneTreeHelper.createOneTree(mesh,false,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-                    res1 = res1;
-
-                }
-            }
-        }
-    }
-
-
-
-    drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
-    drawHelper.writeTreeEntityList(treeEntityListFilter,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter.obj");
-
-    MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
-    MeshCommonArg::writePoints( oneTreeHelper.m_CreateTreeFail_errorCode3_PointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail33_errorCode3_PointVec.obj");
-
-    MeshCommonArg::writePoints( oneTreeHelper.m_CreateTreeFail_errorCode1_PointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail11_errorCode1_PointVec.obj");
-
-
-
-    /*  //test
-    GeomTriangles coneTest;
-    QList<GeomTriangle> originModelTest;
-    MyMesh meshConeTestmesh;
-    GeomTriangle geoTriTest;
-    drawCone( 2,OpenMesh::Vec3d(1,5,2),1, OpenMesh::Vec3d(4,6,10),10,coneTest);
-    for(auto& faceTemp: coneTest.faces)
-    {
-        auto& vert0 = coneTest.vertices[faceTemp[0]];
-
-        auto& vert1 = coneTest.vertices[faceTemp[1]];
-
-        auto& vert2 =  coneTest.vertices[faceTemp[2]];
-        geoTriTest.vertex[0] = {vert0[0],vert0[1],vert0[2]};
-        geoTriTest.vertex[1] = {vert1[0],vert1[1],vert1[2]};
-        geoTriTest.vertex[2] = {vert2[0],vert2[1],vert2[2]};
-        originModelTest.push_back(geoTriTest);
-    }
-    MeshCommonArg::triToMesh(originModelTest,meshConeTestmesh);
-    MeshCommonArg::write(meshConeTestmesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\meshConeTestMesh.stl");
-*/
-
-
-
-
-    return true;
-}
 
 
 bool TreeSupportLib::drawSupport(int index)

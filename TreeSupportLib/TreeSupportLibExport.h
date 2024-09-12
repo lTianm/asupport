@@ -953,10 +953,12 @@ public:
     virtual bool  removeTreeSupportClick()= 0;
     virtual void clearTreeSupport() = 0; //清空支撑，清空模型，且不会留下操作记录
     virtual void clearUndoRedoAndTreeSupport()= 0; //清空undoredo，清空支撑，清空模型
+
+    virtual void cloneSupportTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn)=0;
+    virtual void cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn)=0;
+
     /*
     //新的接口，接口不再是面片，而是骨架信息，骨架每个部分对应的半径。
-    virtual void cloneSupportTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityListImf& supportTriOut)=0;
-    virtual void cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityListImf& supportTriOut)=0;
     virtual bool setSupportScene(AnycubicSupport::TreeGroup& treeDataOut)=0;
     virtual bool  getSupportScene(AnycubicSupport::TreeGroup& treeDataOut,EntityListImf& supportTriOut) = 0;
 */
@@ -968,9 +970,9 @@ public:
     virtual ~TreeSupportLibExport() = 0;
     //treeDataJsonOut 是另一个支撑对象的数据，把它拷贝到当前支撑对象中，拷贝完成后生成当前支撑的面片
     virtual void cloneSupportTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityList& supportTriOut)=0;
+
     virtual void cloneSupportMeshData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn)=0;
     virtual void cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityList& supportTriOut)=0;
-    virtual void cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn)=0;
 
     //自动支撑;
     //场景恢复  模型的旋转矩阵如何做到算法库和客户端同步？？

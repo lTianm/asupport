@@ -54,8 +54,9 @@ public:
 public:
     ProcessManager(){
         suffixStr = "Annotating...";
-        processCallback = NULL;
-        processCallbackWithReturn = NULL;
+
+        processCallbackWithReturn = nullptr;
+        processCallback = nullptr;
     }
 /*
 private:

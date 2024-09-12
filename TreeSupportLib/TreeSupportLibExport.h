@@ -970,6 +970,7 @@ public:
     virtual void cloneSupportTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityList& supportTriOut)=0;
     virtual void cloneSupportMeshData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn)=0;
     virtual void cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityList& supportTriOut)=0;
+    virtual void cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn)=0;
 
     //自动支撑;
     //场景恢复  模型的旋转矩阵如何做到算法库和客户端同步？？
@@ -978,6 +979,7 @@ public:
     virtual bool getSupportScene(std::string& treeDataOut,EntityList& supportTriOut) = 0;
     virtual bool getSupportScene(std::string& treeDataJsonOut,EntityListImf& supportTriOutImf)=0;
     virtual bool getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,AnycubicSupport::TreeGroup& treeDataOut)=0;
+    virtual bool getSupportScene(AnycubicSupport::TreeGroup& treeDataOut,EntityListImf& supportTriOutImf)=0;
     virtual bool getSupportSceneWithUndoRedo(AnycubicSupport::TreeGroup& treeDataOut,UndoRedoScene& undoRedoSceneOut)=0;
     virtual bool setSupportSceneWithUndoRedo(AnycubicSupport::TreeGroup& treeDataIn,UndoRedoScene& undoRedoSceneIn)=0;
 

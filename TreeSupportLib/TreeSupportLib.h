@@ -86,6 +86,7 @@ public:
      bool  getSupportScene(AnycubicSupport::TreeGroup& treeDataOut,EntityListImf& supportTriOutImf);
 
      bool  setSupportScene(std::string& treeDataIn);
+     bool  setSupportScene(AnycubicSupport::TreeGroup& treeDataOut);
 
      bool  buildSpaceRelation(GeomTrianglesType type);
      void  setStop(bool isNeedStopTemp);
@@ -161,9 +162,11 @@ public:
 
      ~TreeSupportLib();
      TreeSupportLib();
+     void cloneSupportTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn);
      void cloneSupportTreeData(std::shared_ptr<TreeSupportLibExport>,std::string& treeDataJsonOut,EntityList& supportTriOut);
      void cloneSupportMeshData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn);
      void cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityList& supportTriOut);
+     void cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn);
 
      void releaseTreeSupportObj();
      bool drawSupport(int index);

@@ -347,6 +347,7 @@ TreeSupportLib::TreeSupportLib()
 TreeSupportLib::~TreeSupportLib()
 {
     clearTreeSupport();
+    redoUndoHelper.clear();
 }
 void TreeSupportLib::releaseTreeSupportObj()
 {
@@ -359,6 +360,15 @@ void TreeSupportLib::cloneSupportTreeData(std::shared_ptr<TreeSupportLibExport> 
     sourceTreeSupportLibObjIn->getSupportScene(treeDataJsonSrc,supportTriSrc);
     setSupportScene(treeDataJsonSrc);
     getSupportScene(treeDataJsonOut,supportTriOut);
+}
+void TreeSupportLib::cloneSupportTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn)
+{
+    AnycubicSupport::TreeGroup treeDataOut;
+    EntityListImf supportTriOutImf;
+
+    sourceTreeSupportLibObjIn->getSupportScene(treeDataOut,supportTriOutImf);
+    setSupportScene(treeDataOut);
+
 }
 void TreeSupportLib::cloneSupportMeshData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn)
 {
@@ -381,6 +391,12 @@ void TreeSupportLib::cloneSupportMeshData(std::shared_ptr<TreeSupportLibExport> 
 void TreeSupportLib::cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityList& supportTriOut)
 {
     cloneSupportTreeData( sourceTreeSupportLibObjIn,treeDataJsonOut,supportTriOut);
+    cloneSupportMeshData( sourceTreeSupportLibObjIn);
+
+}
+void TreeSupportLib::cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn)
+{
+    cloneSupportTreeData( sourceTreeSupportLibObjIn);
     cloneSupportMeshData( sourceTreeSupportLibObjIn);
 
 }
@@ -3772,6 +3788,11 @@ bool TreeSupportLib::setSupportScene(std::string& treeDataJsonIn)
 {
     SceneOldIdToNew sceneOldIdToNew;
     return setSupportScene(true,treeDataJsonIn,sceneOldIdToNew);
+}
+bool  TreeSupportLib::setSupportScene(AnycubicSupport::TreeGroup& treeDataOut)
+{
+    SceneOldIdToNew sceneOldIdToNew;
+    return setSupportScene(false,treeDataOut,sceneOldIdToNew);
 }
 
 bool TreeSupportLib::setSupportScene(bool isNeedIdMap,AnycubicSupport::TreeGroup& treeDataOut,SceneOldIdToNew& sceneOldIdToNew)

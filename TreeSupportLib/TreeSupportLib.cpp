@@ -140,6 +140,7 @@ bool  TreeSupportLib::setModelWithException(const AnycubicSupport::SupportModelT
 
     if(processManeger.enterAgr()) setStop(true);
     //clearTreeSupport();  需要斟酌下这行代码过去写的用途？？？
+    clearMode(); //存在复杂交互时，客户单端在当前支撑对象本身存在mode 时再次设置，也很正常，当前的mode和新传入的mode坐标系不一致，比如抬升高度不一致，所以需要先清空当前的mode
     collisionCheckHelpler.clearCollisionCheck();
 
 //    TreeSupportConfigG config;
@@ -2231,6 +2232,7 @@ bool TreeSupportLib::getSupportPoint(std::vector<std::pair<QVector3D,int>>& lowe
 //新版本调用的函数
 bool TreeSupportLib::executeAgainAutoSupportClick(const AnycubicSupport::SupportModelType &modelVec,AnycubicSupport::EntityListImf& supportTriOutImf)
 {
+    GeomTriangles preBaseGeoTemp = preBaseGeo;
      AnycubicSupport::EntityList supportTriOut;
      OneStepRecord oneStepRecord;
     clearTreeSupportOnly(true,oneStepRecord);
@@ -2242,6 +2244,8 @@ bool TreeSupportLib::executeAgainAutoSupportClick(const AnycubicSupport::Support
         bool executeAutoSupportSuc = executeAutoSupportWithRecord(supportTriOut,supportTriOutImf,oneStepRecord);
         res = executeAutoSupportSuc;
     }
+    oneStepRecord.PreAfterDataVecRecord[0].preData.baseGeo = preBaseGeoTemp;
+    oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo = curBaseGeo;
     redoUndoHelper.pushOneStepToHistory(oneStepRecord);
     return res;
 }
@@ -2623,12 +2627,12 @@ bool TreeSupportLib::generateAddSupportRecord(EntityListImf& supportImfOut, OneS
     for(auto& ele: supportImfOut.crossBarEntityList)
     {
         CrossBarMy* crossBar = m_idToCrossBarMap[ele.id];
-        preAfterDataRecord.preData.crossBarRecordVec.emplace_back(redoUndoHelper.exchangeToCrossBarRecordData(crossBar),DATA_ADD);
-        preAfterDataRecord.afterData.crossBarRecordVec.emplace_back(redoUndoHelper.exchangeToCrossBarRecordData(crossBar),DATA_ADD);
+        oneStepRecord.PreAfterDataVecRecord[0].preData.crossBarRecordVec.emplace_back(redoUndoHelper.exchangeToCrossBarRecordData(crossBar),DATA_ADD);
+        oneStepRecord.PreAfterDataVecRecord[0].afterData.crossBarRecordVec.emplace_back(redoUndoHelper.exchangeToCrossBarRecordData(crossBar),DATA_ADD);
 
     }
-    preAfterDataRecord.preData.baseGeo = preBaseGeo;
-    preAfterDataRecord.afterData.baseGeo = supportImfOut.baseTriGeo;
+    oneStepRecord.PreAfterDataVecRecord[0].preData.baseGeo = preBaseGeo;
+    oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo = supportImfOut.baseTriGeo;
     //redoUndoHelper.pushOneStepToHistory(oneStepRecord);
 
     return true;
@@ -2650,12 +2654,12 @@ bool TreeSupportLib::generateClearSupportRecord(OneStepRecord& oneStepRecord)
     for(auto& ele: m_idToCrossBarMap)
     {
         CrossBarMy* crossBar = ele.second;
-        preAfterDataRecord.preData.crossBarRecordVec.emplace_back(redoUndoHelper.exchangeToCrossBarRecordData(crossBar),DATA_DELETE);
-        preAfterDataRecord.afterData.crossBarRecordVec.emplace_back(redoUndoHelper.exchangeToCrossBarRecordData(crossBar),DATA_DELETE);
+        oneStepRecord.PreAfterDataVecRecord[0].preData.crossBarRecordVec.emplace_back(redoUndoHelper.exchangeToCrossBarRecordData(crossBar),DATA_DELETE);
+        oneStepRecord.PreAfterDataVecRecord[0].afterData.crossBarRecordVec.emplace_back(redoUndoHelper.exchangeToCrossBarRecordData(crossBar),DATA_DELETE);
 
     }
-    preAfterDataRecord.preData.baseGeo = curBaseGeo;
-    preAfterDataRecord.afterData.baseGeo.clear();
+    oneStepRecord.PreAfterDataVecRecord[0].preData.baseGeo = curBaseGeo;
+    oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo.clear();
     //redoUndoHelper.pushOneStepToHistory(oneStepRecord);
 
     return true;

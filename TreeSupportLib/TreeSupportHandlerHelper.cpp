@@ -834,6 +834,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     //删除crossbar，重新生成 crossbar
     //std::vector<CrossBarMy*> needDeleCrossBarVec;
     //std::vector<int> deleteCrossbarVec;
+    std::vector<int> needDeleCrossBarIdVec;
     for(auto& ele: (*m_idToCrossBarMapPtr))
     {
         if(ele.second == NULL)
@@ -844,10 +845,15 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
             preAfterDataRecordMove.afterData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(ele.second),DATA_DELETE);
 
             deleteCrossbarVec.push_back(ele.second->id);
+            needDeleCrossBarIdVec.push_back(ele.second->id);
             //needDeleCrossBarVec.push_back(ele.second);
             delete ele.second;
             ele.second = NULL;
         }
+    }
+    for(auto& crossbarIdTemp:needDeleCrossBarIdVec)
+    {
+        (*m_idToCrossBarMapPtr).erase(crossbarIdTemp);
     }
 
     //生成连接 crossbar
@@ -1294,6 +1300,7 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
 
     //std::vector<CrossBarMy*> needDeleCrossBarVec;
     //std::vector<int> deleteCrossbarVec;
+    std::vector<int> needDeleCrossBarIdVecTemp;
     for(auto& ele: (*m_idToCrossBarMapPtr))
     {
         if(ele.second == NULL){
@@ -1305,10 +1312,15 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
             preAfterDataRecordMove.afterData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(ele.second),DATA_DELETE);
 
             deleteCrossbarVec.push_back(ele.second->id);
+            needDeleCrossBarIdVecTemp.push_back(ele.second->id);
             //needDeleCrossBarVec.push_back(ele.second);
             delete ele.second;
             ele.second = NULL; //删除数据最好在容器中直接删除掉，这样对容器的后期操作逻辑可以简化,不需要担心遗忘处理null 的情况。需要改进的地?????
         }
+    }
+    for(auto& crossbarIdTemp:needDeleCrossBarIdVecTemp)
+    {
+        (*m_idToCrossBarMapPtr).erase(crossbarIdTemp);
     }
 
     //生成连接 crossbar
@@ -1601,6 +1613,7 @@ bool TreeSupportHandlerHelper::delTreeByHandle(int coneDownNodeId,std::vector<in
     if(isDeleteMergeTree || (!tree->isMergeFrom&& !tree->isMergeTo))// (!tree->isMergeFrom&& !tree->isMergeTo) 单根树，随便删除stick 或者 trunck
     {
         //std::vector<CrossBarMy*> needDeleCrossBarVec;
+        std::vector<int> needDeleCrossBarIdVec;
         for(auto& ele: (*m_idToCrossBarMapPtr))
         {
             if(ele.second == NULL)
@@ -1608,6 +1621,7 @@ bool TreeSupportHandlerHelper::delTreeByHandle(int coneDownNodeId,std::vector<in
             if(ele.second->startTreeId==tree->treeId || ele.second->endTreeId==tree->treeId)
             {
                 deleteCrossbarVecOut.push_back(ele.second->id);
+                needDeleCrossBarIdVec.push_back(ele.second->id);
                 //needDeleCrossBarVec.push_back(ele.second);
                 preAfterDataRecord.preData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(ele.second),DATA_DELETE);
                 preAfterDataRecord.afterData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(ele.second),DATA_DELETE);
@@ -1616,6 +1630,10 @@ bool TreeSupportHandlerHelper::delTreeByHandle(int coneDownNodeId,std::vector<in
                 delete ele.second;
                 ele.second = NULL;
             }
+        }
+        for(auto& crossDeleId:needDeleCrossBarIdVec)
+        {
+            (*m_idToCrossBarMapPtr).erase(crossDeleId);
         }
 
     }

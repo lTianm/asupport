@@ -2230,6 +2230,9 @@ bool TreeSupportLib::getSupportPoint(std::vector<std::pair<QVector3D,int>>& lowe
     return true;
 }
 //新版本调用的函数
+//出现过手动支撑客户单setmode，导致里面的支撑点空间关系描述信息丢失，这个不会影响手动支撑，但完成手动编辑后直接去追加支撑就因为丢失了过去的支撑点描述信息导致无法做去重处理，导致重复添加支撑。
+//所以要么用户导入场景后进行手动编辑，这时需要设置mode，这个过程中会修复支撑点空间关系描述信息，从而可以追加支撑
+//要么老版本中克隆模型，同时会克隆支撑点空间关系信息，也可以setmode后进行追加支撑，此外setmode 就需要重新生成支撑。
 bool TreeSupportLib::executeAgainAutoSupportClick(const AnycubicSupport::SupportModelType &modelVec,AnycubicSupport::EntityListImf& supportTriOutImf)
 {
     GeomTriangles preBaseGeoTemp = preBaseGeo;
@@ -3539,7 +3542,7 @@ bool TreeSupportLib::getTreeFeature(int treeId,TreeFeature& treeFeature)
     return handlerSupportHelper.getTreeFeature( treeId,treeFeature);
 }
 
-
+//导入场景时，重新setmode过程中会执行 buildSpaceRelation，重新建立支撑点与空间区域的关联关系，以便追加支撑时能做去重处理
 bool TreeSupportLib::buildSpaceRelation(GeomTrianglesType type)
 {
 

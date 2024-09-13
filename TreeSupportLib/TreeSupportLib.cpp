@@ -2259,7 +2259,7 @@ bool TreeSupportLib::removeTreeSupportClick()
     if(!oneStepRecord.isEmpty())
     {
         redoUndoHelper.pushOneStepToHistory(oneStepRecord);
-        clearMode();
+       // clearMode(); //移除所有支撑的按钮点击时，移除支撑即可，不需要清空模型数据
         return true;
     }
     return false; //空的移除支撑操作

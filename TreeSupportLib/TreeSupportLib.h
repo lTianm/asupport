@@ -20,6 +20,7 @@
 #include "TreeSupportSceneHelper.h"
 #include "TreeSupportRedoUndoHelper.h"
 #include "voxelGrid/VoxelGrid.h"
+#include "TreeSupportModel.h"
 
 using namespace  TreeSupportDef;
 using namespace  AnycubicSupport;
@@ -88,7 +89,6 @@ public:
      bool  setSupportScene(std::string& treeDataIn);
      bool  setSupportScene(AnycubicSupport::TreeGroup& treeDataOut);
 
-     bool  buildSpaceRelation(GeomTrianglesType type);
      void  setStop(bool isNeedStopTemp);
 
 
@@ -206,11 +206,8 @@ private:
     bool connectTree(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap);
     bool reinforceSingleTree(MyMesh& mesh,std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap,std::vector<TreeMy*>& reinforceTreeV);
     void isNeedInterupWithSave();
-    bool  setModelWithException(const AnycubicSupport::SupportModelType &model,bool isRecoverScene = false);
     bool  setCloneModelWithException();
-    bool  initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,int loopCnt,int stepProgress);
     void clearTreeSupportOnly(bool isNeedRecord,OneStepRecord& oneStepRecord);
-    void clearMode();
     bool getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,EntityListImf& supportTriOutImf,AnycubicSupport::TreeGroup& treeDataOut,bool isNeedDrawTri=true);
     bool exchangeEntityImf2TopoForPreview(EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut);
     bool exchangeEntityImf2Topo(bool isTest, EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut);
@@ -226,7 +223,7 @@ private:
 
     bool isShortFilter(TreeMy* tree);
 private:
-    TreeSupportCollisionHelper collisionCheckHelpler;
+    //TreeSupportCollisionHelper collisionCheckHelpler;
     TreeSupportOneTreeHelper oneTreeHelper;
     TreeSupportDrawHelper drawHelper;
     TreeSupportHandlerHelper handlerSupportHelper;
@@ -239,41 +236,31 @@ private:
    std::map<int,TreeMy*> m_idToTreeMap;
    std::map<int,CrossBarMy*> m_idToCrossBarMap;
 
-   std::map<GeomTrianglesType,MyMesh> m_meshMap;
-    std::map<GeomTrianglesType,QMatrix4x4> m_meshMatrixMap;
-    std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle>> m_upFaceSMap;
-   std::map<GeomTrianglesType, std::map<int,int>> m_triIndexToFaceIDMapS;
-   std::map<GeomTrianglesType, std::map<int,int>> m_faceIDToTriIndexMapS;
-   TreeSupportSearchTip tipSearchHelpler;
+   //std::map<GeomTrianglesType,MyMesh> m_meshMap;
+    //std::map<GeomTrianglesType,QMatrix4x4> m_meshMatrixMap;
+    //std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle>> m_upFaceSMap;
+   //std::map<GeomTrianglesType, std::map<int,int>> m_triIndexToFaceIDMapS;
+   //std::map<GeomTrianglesType, std::map<int,int>> m_faceIDToTriIndexMapS;
+   //TreeSupportSearchTip tipSearchHelpler;
 
-   std::set<std::vector<OpenMesh::FaceHandle>> m_supportFaceVV;
-   std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> m_supportEdgeVV;
-   std::vector<OpenMesh::VertexHandle> m_supportVertV;
-   std::vector<std::vector<OpenMesh::FaceHandle>> m_supportLowestFaceVV;
-   std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> m_lowestVertToRangeFaceMap;
-   std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> m_lowestLinesToRangeFaceMap;
-   std::vector<LowestFaceAreaDescribe> m_supportLowestFaceDesV;
+   //std::set<std::vector<OpenMesh::FaceHandle>> m_supportFaceVV;
+   //std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> m_supportEdgeVV;
+   //std::vector<OpenMesh::VertexHandle> m_supportVertV;
+   //std::vector<std::vector<OpenMesh::FaceHandle>> m_supportLowestFaceVV;
+   //std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> m_lowestVertToRangeFaceMap;
+   //std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> m_lowestLinesToRangeFaceMap;
+   //std::vector<LowestFaceAreaDescribe> m_supportLowestFaceDesV;
 
-   std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescV;
-   std::map<int,SupportTip> m_idToSupportTipMap;
-   std::vector<std::pair<SupportTipWithRelation,int>> m_supportTipDesc2V; //int 是 supportTipId
+   //std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescV;
+   //std::map<int,SupportTip> m_idToSupportTipMap;
+   //std::vector<std::pair<SupportTipWithRelation,int>> m_supportTipDesc2V; //int 是 supportTipId
+   //VertLineFaceRelation m_spaceRelation;
 
-   VertLineFaceRelation m_spaceRelation;
+   std::shared_ptr<TreeSupportModel> modelPtr;
 
    std::vector<TreeMy*> m_treeConnectVec;
    std::vector<TreeMy*> m_reinforceTreeV;
-
-
-
-
-
    ProcessManager processManeger;
-
-   int faceIdClick;  //测试手动支撑用的
-   OpenMesh::Vec3d pointClick;
-
-   OpenMesh::Vec3d boundMinP;
-   OpenMesh::Vec3d boundMaxP;
 
    std::vector<QVector3D> m_modelProjectPts;
    int m_baseConfigId = -1;
@@ -282,7 +269,13 @@ private:
    GeomTriangles preBaseGeo;
    bool isNeedStop;
 
+
+
    GridVoxel* m_gridVoxel;
+   OpenMesh::Vec3d boundMinP;
+   OpenMesh::Vec3d boundMaxP;
+
+
 };
 
 #endif //

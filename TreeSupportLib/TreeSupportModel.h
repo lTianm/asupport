@@ -1,5 +1,5 @@
-#ifndef TREESUPPORTLIB_H
-#define TREESUPPORTLIB_H
+#ifndef TREESUPPORTMODEL_H
+#define TREESUPPORTMODEL_H
 
 #include "Mesh/modelmeshmanager.h"
 #include "Mesh/meshCommonArg.h"
@@ -26,225 +26,40 @@ using namespace  AnycubicSupport;
 
 class TreeMy;
 
-
-
-
-
-///////////////////////////////
-typedef TreeMy* TreeMyPtr;
-class TreeMergeSetHashCal
-{
- public:
-     size_t operator()(const TreeMyPtr & v) const
- {
-  return 1;
-}
-};
-class TreeMergeSetComp
+class  TreeSupportModel
 {
 public:
 
-    static void updateDistance(float distance) {
-         _distance = distance;
-    }
-    bool operator()(const TreeMyPtr & ele1,const TreeMyPtr& ele2) const
+
+
+    TreeSupportModel()
     {
-         float dis = Math3DHelper::distance(ele1->supportTip.point,ele2->supportTip.point);
-         return dis < _distance;
-    }
-private:
-    static float _distance;
-};
-
-
-
-class  TreeSupportLib :public AnycubicSupport::TreeSupportLibExport
-{
-public:
-
-    void setTreeSupportConfig(TreeSupportConfigMy config);
-    void initTreeSupport( MyMesh& mesh);
-    static bool clearSupportScene();
-
-     bool initConfig(const TreeSupportConfigG &config);
-     bool initConfigGroup(const AnycubicSupport::SupportConfigGroup& configGroupIn,std::map<int,int>& oldToNewIDMap);
-     TreeSupportConfigMy getTreeSupportConfig();
-
-     //////////////////////新增返回骨架的接口
-     bool  executeAutoSupport(EntityListImf& supportImfOut);  //id - GeomTriangles 映射表，适应手动支撑;
-     bool getSupportScene(std::string& treeDataJsonOut,EntityListImf& supportTriOutImf);
-    bool addTreeByHandle(bool isPreview,QVector3D point, int faceIndex, GeomTrianglesType meshType, OneTreeCreateHandleEntityImf& supportTreeTriOut); //id - GeomTriangles 映射表;  因为同一个操作对象中有主体，内壳，刻字标签，三份数据在TreeSupportLib需要靠 meshType区分
-     bool getSupportSceneWithUndoRedo(AnycubicSupport::TreeGroup& treeDataOut,UndoRedoScene& undoRedoSceneOut);
-    bool setSupportSceneWithUndoRedo(AnycubicSupport::TreeGroup& treeDataIn,UndoRedoScene& undoRedoSceneIn);
-
-     //////////////////////////////////////////
-
-     //自动支撑;
-
-     bool  getSupportScene(std::string& treeDataOut,EntityList& supportTriOut) ;
-     bool getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,AnycubicSupport::TreeGroup& treeDataOut);
-     bool  getSupportScene(AnycubicSupport::TreeGroup& treeDataOut,EntityListImf& supportTriOutImf);
-
-     bool  setSupportScene(std::string& treeDataIn);
-     bool  setSupportScene(AnycubicSupport::TreeGroup& treeDataOut);
-
-     bool  buildSpaceRelation(GeomTrianglesType type);
-     void  setStop(bool isNeedStopTemp);
-
-
-     bool  executeAutoSupport(AnycubicSupport::EntityList& supportTriOut); //id - GeomTriangles 映射表，适应手动支撑;
-     bool  executeAgainAutoSupportClick(const AnycubicSupport::SupportModelType &modelVec,AnycubicSupport::EntityListImf& supportTriOutImf);
-     bool  removeTreeSupportClick();
-
-     bool executeAutoAddSupport(EntityList& entityList);
-
-     bool  setModel(const AnycubicSupport::SupportModelType &model,bool isRecoverScene = false);
-     bool  setCloneModel();
-     bool  updateConfig(const TreeSupportConfigG &config);
-
-     //手动支撑;
-     bool addCrossBarByHandle(bool isPreview,int startTreeId,int endTreeId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList);
-    bool addCrossBarByHandle(bool isPreview,int startTreeId,int endTreeId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityListImf& crossBarEntityListImf);
-
-     bool moveCrossBarByHandle(MoveFlag moveFlag,int crossBarId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList);
-     bool moveCrossBarByHandle(MoveFlag moveFlag,int crossBarId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityListImf& crossBarEntityList);
-
-    bool deleteCrossBarByHandle(std::vector<int> crossBarId);
-
-     //point要求是在算法库内部的坐标系下，目前设定为点击朝上方的面片不会生成支撑，方向只要朝下的面片都会生成支撑，没做是否点击在悬垂面上的判断
-      bool addTreeByHandle(bool isPreview,QVector3D point, int faceIndex, GeomTrianglesType meshType, OneTreeCreateHandleEntity& supportTreeTriOut) ; //id - GeomTriangles 映射表;  因为同一个操作对象中有主体，内壳，刻字标签，三份数据在TreeSupportLib需要靠 meshType区分
-     //newPos 水平方向的位置，水平方向上移动
-      bool moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTrianglesType meshType,int treeId,int coneNodeId,QVector3D newPos, OneTreeMoveHandleEntity& entityOut) ;
-      bool moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTrianglesType meshType,int treeId,int coneDownPosNodeId,QVector3D newPos,std::vector<int>& deleteCrossbarVec, OneTreeMoveHandleEntityImf& entityOut);
-      //只能上下方向移动,可以移动 trunck的up，dowm关节，stick与link的连接关节
-      bool moveTreeSphereNodeByHandle(MoveFlag moveFlag,int treeId,int SphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut);
-      bool moveTreeSphereNodeByHandle(MoveFlag moveFlag,int treeId,int SphereNodeId, QVector3D newPos, std::vector<int>& deleteCrossbarVec,OneTreeMoveHandleEntityImf& entityOut);
-      bool moveSupportTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut);
-      bool moveSupportTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntityImf& entityOut);
-      bool moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut);
-      bool moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntityImf& entityOut);
-     //合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树
-      bool delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteCrossbarVecOut,std::vector<int>&  deleteUpHalfCenterTreeVecOut);
-      bool delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteCrossbarVecOut);
-      bool delTreeByHandle(const std::vector<int>& coneIdVecIn,const std::vector<int>& crossBarIdVecIn,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteConnectTreeCrossVecOut,std::vector<int>& deleteDisconnectTreeCrossVecOut,std::vector<PartTreeDele>&  deletePartTreeVecOut);
-
-      bool deleteOnePreviewTempTree(TreeMy* tree);
-      bool getTreeFeature(int treeId,TreeFeature& treeFeature);
-      bool getSupportPoint(std::vector<std::pair<QVector3D,int>>& lowestVertSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestLineSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestVertAroundSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestLineAroundSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestFaceImpendencySupportPointV,std::vector<std::pair<QVector3D,int>>& lowestFaceNoImpendencySupportPointV,std::vector<std::pair<QVector3D,int>>& supportAreaSupportPointV);
-
+        isNeedStop=false;
+    };
+      bool  buildSpaceRelation(GeomTrianglesType type);
+      bool  setModelWithException(const AnycubicSupport::SupportModelType &model,bool isRecoverScene = false);
+      bool  setCloneModelWithException();
+      void clearMode();
+      void setStop(bool isNeedStopTemp);
+      void isNeedInterupWithSave();
+      bool  initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,int loopCnt,int stepProgress);
       bool setProcessCallBack(ProgressCallback callbackFun);
       bool setProcessCallBack(ProgressCallbackWithReturn callbackFun);
-
-      bool getTreeRelative(int coneNodeId,std::vector<int>& treeVec,std::vector<int>& crossbarVec);
-      bool getTreeRelative(std::vector<int> coneNodeIdVec,std::vector<int>& treeVec,std::vector<int>& crossbarVec);
-      bool getRelativeCross(int treeId, std::vector<int>& crossbarVec);
-
-      void clearTreeSupport();
-      void clearUndoRedoAndTreeSupport();
+      bool  caculateTip(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV);
+      bool  caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV);
 
 
-      bool rollBack(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
-      bool redo(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
-      bool rollBackAll(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
-      bool redoAll(EntityList& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
-      bool rollBack(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
-      bool redo(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
-      bool rollBackHistory(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
-      bool redoHistory(EntityListImf& entityList,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec);
-      bool setUndoLimit(int maxRecordNum);
-      int getCanUndoNum();
-      int getCanRedoNum();
-      int getCanHistoryUndoNum();
-      int getCanHistoryRedoNum();
-      bool pushOperatorToHistory(GeomTriangles& baseTriGeoNewOut);
-      bool pushOperatorToHistory();
 
-
-     ~TreeSupportLib();
-     TreeSupportLib();
-     void cloneSupportTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn);
-     void cloneSupportTreeData(std::shared_ptr<TreeSupportLibExport>,std::string& treeDataJsonOut,EntityList& supportTriOut);
-     void cloneSupportMeshData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn);
-     void cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityList& supportTriOut);
-     void cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn);
-
-     void releaseTreeSupportObj();
-     bool drawSupport(int index);
-     void setInvertMatrix(std::array<float, 16> &mat);
-     std::array<float,16> getInvertMatrix();
-
-
-     bool calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,float zPlane,float& areaOut,float& maxDegreeDownAreaOut);
-     bool isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert);
-     //////////////////////////////////////////////////////////////
-     bool exchangeEntityImf2Topo(EntityListImf& supportTri,TreeEntityTopo& topoDataOut);
-     bool exchangeOneTreeCreateHandleEntityImf2Topo(bool isPreview,OneTreeCreateHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut);
-     bool exchangeOneTreeMoveHandleEntityImf2Topo(OneTreeMoveHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut);
-     bool exchangeCrossBarEntityListImf2Topo(bool isPreview,CrossBarEntityListImf& supportTri,TreeEntityTopo& topoDataOut);
-
-
-     /////////////////////////////////////////////////////////////
 public:
-private:
-    //////////////////////新增返回骨架的接口
-    bool  executeAutoSupport(AnycubicSupport::EntityList& supportTriOut,EntityListImf& supportImfOut);  //id - GeomTriangles 映射表，适应手动支撑;
-    bool executeAutoAddSupport(EntityListImf& entityList);
-    bool  executeAutoSupportWithRecord(AnycubicSupport::EntityList& supportTriOut,EntityListImf& supportImfOut, OneStepRecord& oneStepRecord);
-
-    //////////////////////////////////////////
-
-    bool executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList,EntityListImf& supportImfOut);
-    bool executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut);
-
-       bool adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para);
-    static int getID();
-//    void clearTreeSupport();  //清除所有动态申请的内存
-    bool mergeTree(std::vector<TreeMy*>& treeVec);
-    bool mergeTreeFast(std::vector<TreeMy*>& treeVec);
-    bool mergeTreeFast2(std::vector<TreeMy*>& treeVec);
-
-    bool connectTree(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap);
-    bool reinforceSingleTree(MyMesh& mesh,std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap,std::vector<TreeMy*>& reinforceTreeV);
-    void isNeedInterupWithSave();
-    bool  setModelWithException(const AnycubicSupport::SupportModelType &model,bool isRecoverScene = false);
-    bool  setCloneModelWithException();
-    bool  initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,int loopCnt,int stepProgress);
-    void clearTreeSupportOnly(bool isNeedRecord,OneStepRecord& oneStepRecord);
-    void clearMode();
-    bool getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,EntityListImf& supportTriOutImf,AnycubicSupport::TreeGroup& treeDataOut,bool isNeedDrawTri=true);
-    bool exchangeEntityImf2TopoForPreview(EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut);
-    bool exchangeEntityImf2Topo(bool isTest, EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut);
-    bool  setSupportScene(bool isNeedIdMap,AnycubicSupport::TreeGroup& treeDataOut,SceneOldIdToNew& sceneOldIdToNew);
-    bool  setSupportScene(bool isNeedIdMap,std::string treeDataJsonIn,SceneOldIdToNew& sceneOldIdToNew);
-    bool generateBase(MyMesh& mesh,GeomTriangles& baseTriGeo);
-    bool generateAddSupportRecord(EntityListImf& supportImfOut, OneStepRecord& oneStepRecord);
-    bool generateClearSupportRecord(OneStepRecord& oneStepRecord);
-
-
-
-
-
-    bool isShortFilter(TreeMy* tree);
-private:
-    TreeSupportCollisionHelper collisionCheckHelpler;
-    TreeSupportOneTreeHelper oneTreeHelper;
-    TreeSupportDrawHelper drawHelper;
-    TreeSupportHandlerHelper handlerSupportHelper;
-    TreeSupportSceneHelper supportSceneHelper;
-    TreeSupportRedoUndoHelper redoUndoHelper;
     ////////////////生成树 start
-   //QList<Node*> m_nodelis;  //存放节点链表
-   //QList<Tree*> m_trunckList; //  存放树干列表
-   std::map<int,NodeMy*> m_idToNodeMap; //通过id 快速找到对应node地址
-   std::map<int,TreeMy*> m_idToTreeMap;
-   std::map<int,CrossBarMy*> m_idToCrossBarMap;
+    TreeSupportCollisionHelper collisionCheckHelpler;
+
 
    std::map<GeomTrianglesType,MyMesh> m_meshMap;
     std::map<GeomTrianglesType,QMatrix4x4> m_meshMatrixMap;
     std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle>> m_upFaceSMap;
    std::map<GeomTrianglesType, std::map<int,int>> m_triIndexToFaceIDMapS;
    std::map<GeomTrianglesType, std::map<int,int>> m_faceIDToTriIndexMapS;
-   TreeSupportSearchTip tipSearchHelpler;
 
    std::set<std::vector<OpenMesh::FaceHandle>> m_supportFaceVV;
    std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> m_supportEdgeVV;
@@ -257,32 +72,15 @@ private:
    std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescV;
    std::map<int,SupportTip> m_idToSupportTipMap;
    std::vector<std::pair<SupportTipWithRelation,int>> m_supportTipDesc2V; //int 是 supportTipId
-
    VertLineFaceRelation m_spaceRelation;
-
-   std::vector<TreeMy*> m_treeConnectVec;
-   std::vector<TreeMy*> m_reinforceTreeV;
-
-
-
-
-
-   ProcessManager processManeger;
-
-   int faceIdClick;  //测试手动支撑用的
-   OpenMesh::Vec3d pointClick;
-
    OpenMesh::Vec3d boundMinP;
    OpenMesh::Vec3d boundMaxP;
-
-   std::vector<QVector3D> m_modelProjectPts;
-   int m_baseConfigId = -1;
-   std::array<float, 16> m_invertMatrix;
-   GeomTriangles curBaseGeo; //当前底座
-   GeomTriangles preBaseGeo;
    bool isNeedStop;
+   GridVoxel* m_gridVoxel; //暂时没用上
+public:
+   ProcessManager processManeger; //mode 有自己独立的进度，支撑模块也有自己独立的进度，因为mode模块可以被过个支撑模块共享一份，必须做到进度独立
+   TreeSupportSearchTip tipSearchHelpler;
 
-   GridVoxel* m_gridVoxel;
 };
 
 #endif //

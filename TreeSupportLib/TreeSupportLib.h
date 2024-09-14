@@ -167,6 +167,8 @@ public:
      void cloneSupportMeshData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn);
      void cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityList& supportTriOut);
      void cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn);
+     void shareSupportMeshData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn);
+
 
      void releaseTreeSupportObj();
      bool drawSupport(int index);
@@ -258,6 +260,7 @@ private:
 
    std::shared_ptr<TreeSupportModel> modelPtr;
 
+
    std::vector<TreeMy*> m_treeConnectVec;
    std::vector<TreeMy*> m_reinforceTreeV;
    ProcessManager processManeger;
@@ -269,12 +272,12 @@ private:
    GeomTriangles preBaseGeo;
    bool isNeedStop;
 
-
+   ProgressCallback m_callbackFun;
+   ProgressCallbackWithReturn m_callbackFunWithReturn;
 
    GridVoxel* m_gridVoxel;
    OpenMesh::Vec3d boundMinP;
    OpenMesh::Vec3d boundMaxP;
-
 
 };
 

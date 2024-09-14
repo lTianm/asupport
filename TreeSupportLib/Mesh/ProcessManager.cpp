@@ -20,6 +20,11 @@ void ProcessManager::init( TreeSupportDef::ProgressCallbackWithReturn processCal
 {
     processCallbackWithReturn = processCallbackInput;
 }
+void ProcessManager::init( TreeSupportDef::ProgressCallback processCallbackInput,TreeSupportDef::ProgressCallbackWithReturn processCallbackWithReturnInput)
+{
+     processCallback = processCallbackInput;
+    processCallbackWithReturn = processCallbackWithReturnInput;
+}
 
 
 

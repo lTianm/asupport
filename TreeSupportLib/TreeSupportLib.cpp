@@ -43,12 +43,15 @@ bool TreeSupportLib::setProcessCallBack(ProgressCallback callbackFun)
 {
     processManeger.init(callbackFun);
     modelPtr->processManeger.init(callbackFun);
+    m_callbackFun = callbackFun;
     return true;
 }
 bool TreeSupportLib::setProcessCallBack(ProgressCallbackWithReturn callbackFun)
 {
     processManeger.init(callbackFun);
     modelPtr->processManeger.init(callbackFun);
+    m_callbackFunWithReturn = callbackFun;
+
     return true;
 }
 
@@ -76,6 +79,7 @@ TreeSupportConfigMy TreeSupportLib::getTreeSupportConfig()
 //这个函数看着已经用不到了
 void TreeSupportLib::initTreeSupport( MyMesh& mesh) //这个接口要导出，因为模型设置和配置设置完成后会做一些初始化计算工作,setModel ，initConfig 不能有接口的先后执行顺序
 {
+    /*
     modelPtr->collisionCheckHelpler.initCollisionCheck(mesh);
     redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
 
@@ -88,11 +92,13 @@ void TreeSupportLib::initTreeSupport( MyMesh& mesh) //这个接口要导出，�
                                                       &drawHelper,&modelPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts);
     //tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
     MeshCommonArg::requestStatus(mesh);
+    */
 }
 bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec,bool isRecoverScene) //isRecoverScene 场景恢复，或者克隆后再进入手动支撑时进行的setmode都可以设置这个值为 true
 {
     //qDebug()<<" setModel this=="<<this;
-
+    modelPtr = std::make_shared<TreeSupportModel>(); //原先使用过的 model 此时会智能内存管理，需要释放则会释放
+    modelPtr->processManeger.init(m_callbackFun,m_callbackFunWithReturn);
     try {
         bool res = modelPtr->setModelWithException(modelVec,isRecoverScene);
         if(res)
@@ -122,7 +128,7 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
     }
 
 }
-
+//新版本中不需要再调用这个  setCloneModel，克隆时会连同模型数据共享方式拷贝
 bool  TreeSupportLib::setCloneModel() //克隆操作的支撑对象进行的初始化
 {
     //qDebug()<<" setModel this=="<<this;
@@ -163,6 +169,8 @@ bool  TreeSupportLib::setCloneModelWithException()
 TreeSupportLib::TreeSupportLib()
 {
     isNeedStop = false;
+    m_callbackFun = NULL;
+    m_callbackFunWithReturn = NULL;
     modelPtr = std::make_shared<TreeSupportModel>();
 #ifdef NEED_LOG
     BasicLogging::instance();
@@ -217,6 +225,11 @@ void TreeSupportLib::cloneSupportMeshData(std::shared_ptr<TreeSupportLibExport> 
     }
 
 }
+void TreeSupportLib::shareSupportMeshData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn)
+{
+    TreeSupportLib*  sourceTreeSupportLibPtr = (TreeSupportLib*)sourceTreeSupportLibObjIn.get();
+    this->modelPtr = sourceTreeSupportLibPtr->modelPtr;
+}
 void TreeSupportLib::cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityList& supportTriOut)
 {
     cloneSupportTreeData( sourceTreeSupportLibObjIn,treeDataJsonOut,supportTriOut);
@@ -226,7 +239,7 @@ void TreeSupportLib::cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibE
 void TreeSupportLib::cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn)
 {
     cloneSupportTreeData( sourceTreeSupportLibObjIn);
-    cloneSupportMeshData( sourceTreeSupportLibObjIn);
+    shareSupportMeshData( sourceTreeSupportLibObjIn);
 
 }
 

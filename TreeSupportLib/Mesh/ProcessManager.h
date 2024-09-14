@@ -22,6 +22,7 @@ public:
     }
     void init( TreeSupportDef::ProgressCallback processCallbackInput);
     void init( TreeSupportDef::ProgressCallbackWithReturn processCallbackInput);
+    void init( TreeSupportDef::ProgressCallback processCallbackInput,TreeSupportDef::ProgressCallbackWithReturn processCallbackWithReturnInput);
 
     bool enterAgr();
     bool createMesh();

@@ -1,24 +1,12 @@
 #ifndef TREESUPPORTMODEL_H
 #define TREESUPPORTMODEL_H
 
-#include "Mesh/modelmeshmanager.h"
-#include "Mesh/meshCommonArg.h"
 #include "StructImpTreeSupportDef.h"
 #include "TreeSupportLibExport.h"
-#include "Utils/clipper.hpp"
-#include <QList>
-
-#include <unordered_set>
 #include <QMatrix4x4>
-#include "Utils/kdTree/KdTree.h"
 #include "TreeSupportSearchTip.h"
 #include "TreeSupportCollisionHelper.h"
-#include "TreeSupportDrawHelper.h"
-#include "TreeSupportOneTreeHelper.h"
 #include "Mesh/ProcessManager.h"
-#include "TreeSupportHandlerHelper.h"
-#include "TreeSupportSceneHelper.h"
-#include "TreeSupportRedoUndoHelper.h"
 #include "voxelGrid/VoxelGrid.h"
 
 using namespace  TreeSupportDef;
@@ -29,9 +17,6 @@ class TreeMy;
 class  TreeSupportModel
 {
 public:
-
-
-
     TreeSupportModel()
     {
         isNeedStop=false;

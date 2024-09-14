@@ -1,34 +1,12 @@
 #include "TreeSupportModel.h"
 #include "TreeSupportLibExport.h"
 #include "TreeSupportConfigHelper.h"
-#include "Utils/PointInPolygon.h"
-#include <random>
-#include <unordered_set>
 #include <QMatrix4x4>
 #include "Mesh/IO/IO.h"
-#include <typeinfo>
-#include <algorithm>
-#include "Utils/log/BasicLogging.h"
-#include "Utils/kdTree/KdTree.h"
-#include "Utils/kdTree/Vector.h"
-#include "Utils/kdTree/nanoflann.hpp"
 #include "Utils/CustomUtils.h"
-#include <omp.h>
-#include <execution>
-#include "SupportBase.h"
-
 #include "Mesh/ProcessManager.h"
 #include "StructImpTreeSupportDef.h"
-
 #include "VoxelGrid/VoxelGrid.h"
-
-#include <random> // std::default_random_engine
-#include <chrono> // std::chrono::system_clock
-#include <assert.h>
-
-
-using namespace HoleRecogniseLib_BasicLogging;
-
 
 
 void TreeSupportModel::clearMode()

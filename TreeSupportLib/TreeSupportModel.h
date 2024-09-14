@@ -12,8 +12,6 @@
 using namespace  TreeSupportDef;
 using namespace  AnycubicSupport;
 
-class TreeMy;
-
 class  TreeSupportModel
 {
 public:
@@ -38,8 +36,6 @@ public:
 public:
     ////////////////生成树 start
     TreeSupportCollisionHelper collisionCheckHelpler;
-
-
    std::map<GeomTrianglesType,MyMesh> m_meshMap;
     std::map<GeomTrianglesType,QMatrix4x4> m_meshMatrixMap;
     std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle>> m_upFaceSMap;

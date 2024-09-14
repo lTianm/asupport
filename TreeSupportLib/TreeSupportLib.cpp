@@ -229,6 +229,15 @@ void TreeSupportLib::shareSupportMeshData(std::shared_ptr<TreeSupportLibExport> 
 {
     TreeSupportLib*  sourceTreeSupportLibPtr = (TreeSupportLib*)sourceTreeSupportLibObjIn.get();
     this->modelPtr = sourceTreeSupportLibPtr->modelPtr;
+    //共享sourceTreeSupportLibObjIn中的模型数据后，需要设置当前支撑对象的一些辅助对象，才能在克隆后能直接使用手动支撑功能，克隆后的那个模型中的辅助对象都是没初始化的，此处初始化
+    oneTreeHelper.initTreeSupportOneTreeHelper(&modelPtr->collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
+    redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
+    handlerSupportHelper.initTreeSupportHandlerHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
+                                                      &modelPtr->m_triIndexToFaceIDMapS,&modelPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
+                                                      &drawHelper,&modelPtr->collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
+    supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
+                                                  &modelPtr->m_triIndexToFaceIDMapS,&modelPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
+                                                  &drawHelper,&modelPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts);
 }
 void TreeSupportLib::cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityList& supportTriOut)
 {

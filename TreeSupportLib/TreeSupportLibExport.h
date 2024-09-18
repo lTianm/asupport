@@ -1035,7 +1035,9 @@ public:
     virtual bool getRelativeCross(int treeId, std::vector<int>& crossbarVec)=0;
 
     virtual bool getTreeRelative(std::vector<int> coneNodeIdVec,std::vector<int>& treeVec,std::vector<int>& crossbarVec)=0;
-
+    virtual void getCurrentAllCrossID(std::vector<int>& crossIdV)=0;
+    virtual void getCurrentAllTreeID(std::vector<int>& crossIdV)=0;
+    virtual void getCurrentNodeID(std::vector<int>& nodeIdV)=0;
 
 
 };

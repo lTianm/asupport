@@ -264,7 +264,7 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
     return true;
 }
 //先不做出预览效果，预览效果对速度要求太快，可以点点击生成，不合适再调整或者删除，预览效果需要用到临时存储
-//这个函数没有更新 tree中的 connnet 连接关系
+//这个函数没有更新 tree中的 connnet 连接关系，需要维护这个 connect ,另外不要搞混淆 connect 与merge
 bool TreeSupportHandlerHelper::oneTreeConnectByHandle(TreeMy* oneTree,std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>>& crossBarDataVec)
 {
     std::vector<TreeMy*> treeVec;
@@ -664,6 +664,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     {
         oneStepRecordMove.clear();
         preAfterDataRecordMove.clear();
+        return false;
     }
     if(moveFlag==AnycubicSupport::MOVE_FLAG_END)  //最后一次移动鼠标坐标作为 end标识，而不是单独发送一次end标志，这点后面需要修改。
     {

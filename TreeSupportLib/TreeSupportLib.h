@@ -175,6 +175,11 @@ public:
      void setInvertMatrix(std::array<float, 16> &mat);
      std::array<float,16> getInvertMatrix();
 
+     void getCurrentAllCrossID(std::vector<int>& crossIdV);
+     void getCurrentAllTreeID(std::vector<int>& crossIdV);
+     void getCurrentNodeID(std::vector<int>& nodeIdV);
+
+
 
      bool calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,float zPlane,float& areaOut,float& maxDegreeDownAreaOut);
      bool isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert);

@@ -3546,10 +3546,37 @@ void TreeSupportLib::getCurrentAllTreeID(std::vector<int>& treeIdV)
 }
 void TreeSupportLib::getCurrentNodeID(std::vector<int>& nodeIdV)
 {
-    for(auto& ele:m_idToNodeMap)
+    for(auto& ele:m_idToTreeMap)
     {
-        nodeIdV.push_back(ele.first);
+        TreeMy* tree = ele.second;
+        if(ele.second->isHalfTree)
+        {
+            nodeIdV.push_back(tree->bottomPointVec[0]->nodeId);
+            nodeIdV.push_back(tree->jointPointVec[0]->nodeId);
+            //nodeIdV.push_back(tree->stickNode->nodeId);
+        }
+        else if(ele.second->isMergeFrom && !ele.second->isMergeTo )
+        {
+            nodeIdV.push_back(tree->stickNode->nodeId);
+            nodeIdV.push_back(tree->stickNode->childNodeList[0]->nodeId);
+            if(tree->isHasStick)
+            {
+                nodeIdV.push_back(tree->stickNode->childNodeList[0]->childNodeList[0]->nodeId);
+            }
+        }
+        else
+        {
+            nodeIdV.push_back(tree->bottomPointVec[0]->nodeId);
+            nodeIdV.push_back(tree->jointPointVec[0]->nodeId);
+            nodeIdV.push_back(tree->stickNode->nodeId);
+            nodeIdV.push_back(tree->stickNode->childNodeList[0]->nodeId);
+            if(tree->isHasStick)
+            {
+                nodeIdV.push_back(tree->stickNode->childNodeList[0]->childNodeList[0]->nodeId);
+            }
+        }
     }
+
 }
 std::array<float, 16> TreeSupportLib::getInvertMatrix(){
     return m_invertMatrix;

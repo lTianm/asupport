@@ -18,11 +18,13 @@ public:
     TreeSupportModel()
     {
         isNeedStop=false;
+        modelId = createModelID();
     };
       bool  buildSpaceRelation(GeomTrianglesType type);
       bool  setModelWithException(const AnycubicSupport::SupportModelType &model,bool isRecoverScene = false);
       bool  setCloneModelWithException();
       void clearMode();
+      int getModeId();
       void setStop(bool isNeedStopTemp);
       void isNeedInterupWithSave();
       bool  initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,int loopCnt,int stepProgress);
@@ -30,6 +32,9 @@ public:
       bool setProcessCallBack(ProgressCallbackWithReturn callbackFun);
       bool  caculateTip(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV);
       bool  caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV);
+
+
+      static int createModelID();
 
 
 
@@ -61,6 +66,9 @@ public:
 public:
    ProcessManager processManeger; //mode 有自己独立的进度，支撑模块也有自己独立的进度，因为mode模块可以被过个支撑模块共享一份，必须做到进度独立
    TreeSupportSearchTip tipSearchHelpler;
+   int modelId;
+   static int ms_modelId;
+   static std::mutex modelIdMutex;
 
 };
 

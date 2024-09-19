@@ -984,6 +984,7 @@ public:
     virtual bool getSupportScene(AnycubicSupport::TreeGroup& treeDataOut,EntityListImf& supportTriOutImf)=0;
     virtual bool getSupportSceneWithUndoRedo(AnycubicSupport::TreeGroup& treeDataOut,UndoRedoScene& undoRedoSceneOut)=0;
     virtual bool setSupportSceneWithUndoRedo(AnycubicSupport::TreeGroup& treeDataIn,UndoRedoScene& undoRedoSceneIn)=0;
+    virtual int  getModeId()=0;
 
 
     //只有函数返回 true 才会添加一条操作历史

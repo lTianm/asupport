@@ -9,6 +9,19 @@
 #include "VoxelGrid/VoxelGrid.h"
 
 
+int TreeSupportModel::ms_modelId = -1;
+std::mutex TreeSupportModel::modelIdMutex;
+
+int TreeSupportModel::createModelID()
+{
+    std::lock_guard<std::mutex> locker(modelIdMutex);
+    ms_modelId++;
+    return ms_modelId;
+}
+int TreeSupportModel::getModeId()
+{
+    return modelId;
+}
 void TreeSupportModel::clearMode()
 {
     m_meshMatrixMap.clear(); //需要看具体需求，先清空

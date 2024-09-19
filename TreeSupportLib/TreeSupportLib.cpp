@@ -225,6 +225,7 @@ void TreeSupportLib::cloneSupportMeshData(std::shared_ptr<TreeSupportLibExport> 
     }
 
 }
+
 void TreeSupportLib::shareSupportMeshData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn)
 {
     TreeSupportLib*  sourceTreeSupportLibPtr = (TreeSupportLib*)sourceTreeSupportLibObjIn.get();
@@ -3373,6 +3374,12 @@ bool TreeSupportLib::setSupportSceneWithUndoRedo(AnycubicSupport::TreeGroup& tre
     redoUndoHelper.cleanAfterSceneRecover();
      end_timer("setSupportSceneWithUndoRedo:");
     return true;
+}
+int  TreeSupportLib::getModeId()
+{
+    if(modelPtr.get()==nullptr)
+        return -1;
+    return modelPtr->getModeId();
 }
 bool TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut)
 {

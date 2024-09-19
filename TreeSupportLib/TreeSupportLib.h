@@ -81,6 +81,7 @@ public:
      //////////////////////////////////////////
 
      //自动支撑;
+    int  getModeId();
 
      bool  getSupportScene(std::string& treeDataOut,EntityList& supportTriOut) ;
      bool getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,AnycubicSupport::TreeGroup& treeDataOut);

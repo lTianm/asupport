@@ -956,6 +956,7 @@ public:
 
     virtual void cloneSupportTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn)=0;
     virtual void cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn)=0;
+    virtual void shareSupportMeshData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn)=0;
 
     /*
     //新的接口，接口不再是面片，而是骨架信息，骨架每个部分对应的半径。

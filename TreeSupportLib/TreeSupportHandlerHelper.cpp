@@ -404,6 +404,10 @@ bool TreeSupportHandlerHelper::addCrossBarByHandle(bool isPreview,int startTreeI
     {
         isPreview = isPreview;
     }
+    if((*m_idToTreeMapPtr).find(startTreeId) == (*m_idToTreeMapPtr).end())
+        return false;
+    if((*m_idToTreeMapPtr).find(endTreeId) == (*m_idToTreeMapPtr).end())
+        return false;
     TreeMy* startTree = (*m_idToTreeMapPtr)[startTreeId];
     TreeMy* endTree = (*m_idToTreeMapPtr)[endTreeId];
     if(startTree==NULL)
@@ -650,7 +654,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
 
 
     int moveFlagInt = (int)moveFlag;
-    //qDebug()<<"moveTreeConeNodeByHandle: "<<"moveFlag=="<< moveFlagInt <<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId<<" coneNodeId=="<<coneNodeId;
+    qDebug()<<"moveTreeConeNodeByHandle: "<<"moveFlag=="<< moveFlagInt <<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId<<" coneNodeId=="<<coneNodeId;
 
 
     TreeEntityList& supportTreeTriOut = entityOut.treeEntityList;
@@ -664,6 +668,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     {
         oneStepRecordMove.clear();
         preAfterDataRecordMove.clear();
+        qDebug()<<"moveTreeConeNodeByHandle: "<<"moveFlag=="<<"false";
         return false;
     }
     if(moveFlag==AnycubicSupport::MOVE_FLAG_END)  //最后一次移动鼠标坐标作为 end标识，而不是单独发送一次end标志，这点后面需要修改。
@@ -674,6 +679,8 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     }
     //PreAfterDataRecord preAfterDataRecord;
     //移动trunck上下点
+    if((*m_idToTreeMapPtr).find(treeId) == (*m_idToTreeMapPtr).end())
+        return false;
     TreeMy* tree = (*m_idToTreeMapPtr)[treeId];
     if(tree == nullptr)
         return false;
@@ -715,6 +722,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
         int res = oneTreeHelperPtr->createVerticalTrunck(mesh,false,INIT_SUPPORT_TIP_ARR,false,newTrunckUpNodeP, trunckDownPoint, bottomPoint, isGroud,isVertical, isAdaptivePara,scale,upLinkScale);
         if(res!=CREATEVT_SUC)
         {
+            qDebug()<<"moveTreeConeNodeByHandle: "<<"moveFlag=="<<moveFlag<<"false";
             return false;
         }
         else
@@ -885,6 +893,8 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     {
         //redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
     }
+    qDebug()<<"moveTreeConeNodeByHandle: "<<"moveFlag=="<<moveFlag<<"true";
+
     return true;
 }
 
@@ -904,12 +914,17 @@ bool TreeSupportHandlerHelper::moveCrossBarByHandle(MoveFlag moveFlag,int crossB
         return true;
     }
     //PreAfterDataRecord preAfterDataRecord;
+
     auto itr = (*m_idToCrossBarMapPtr).find(crossBarId);
     if(itr == (*m_idToCrossBarMapPtr).end())
         return false;
     if((*m_idToCrossBarMapPtr)[crossBarId]==NULL)
         return false;
     CrossBarMy* crossBar = itr->second;
+    if((*m_idToTreeMapPtr).find(crossBar->startTreeId) == (*m_idToTreeMapPtr).end())
+        return false;
+    if((*m_idToTreeMapPtr).find(crossBar->endTreeId) == (*m_idToTreeMapPtr).end())
+        return false;
     TreeMy* startTree = (*m_idToTreeMapPtr)[crossBar->startTreeId];
     TreeMy* endTree = (*m_idToTreeMapPtr)[crossBar->endTreeId];
     float treeStartTrunckDownHp = startTree->jointPointVec[0]->point[2];
@@ -975,7 +990,7 @@ bool TreeSupportHandlerHelper::deleteCrossBarByHandle(std::vector<int> crossBarI
 bool TreeSupportHandlerHelper::moveSupportTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut, OneTreeMoveHandleEntityImf& entityOutImf)
 {
     start_timer();
-    //qDebug()<<"moveSupportTipNodeByHandle: "<<"moveFlag=="<< moveFlag <<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId;
+    qDebug()<<"moveSupportTipNodeByHandle: "<<"moveFlag=="<< moveFlag <<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId;
     //OneStepRecord oneStepRecord;
     if(moveFlag==MOVE_FLAG_START)
     {
@@ -991,6 +1006,8 @@ bool TreeSupportHandlerHelper::moveSupportTipNodeByHandle(MoveFlag moveFlag,int 
     //PreAfterDataRecord preAfterDataRecord;
     TreeEntityList& supportTreeTriOut = entityOut.treeEntityList;
     TreeEntityListImf& supportTreeTriOutImf = entityOutImf.treeEntityList;
+    if((*m_idToTreeMapPtr).find(treeId) == (*m_idToTreeMapPtr).end())
+        return false;
     TreeMy* tree = (*m_idToTreeMapPtr)[treeId];
     if(tree == nullptr)
         return false;
@@ -1029,7 +1046,7 @@ bool TreeSupportHandlerHelper::moveSupportTipNodeByHandle(MoveFlag moveFlag,int 
 bool TreeSupportHandlerHelper::moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut, OneTreeMoveHandleEntityImf& entityOutImf)
 {
     start_timer();
-    //qDebug()<<"moveDownLinkTipNodeByHandle: "<<"moveFlag=="<< moveFlag <<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId;
+    qDebug()<<"moveDownLinkTipNodeByHandle: "<<"moveFlag=="<< moveFlag <<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId;
     if(moveFlag==MOVE_FLAG_START)
     {
         oneStepRecordMove.clear();
@@ -1041,6 +1058,8 @@ bool TreeSupportHandlerHelper::moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int
         redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
         return true;
     }
+    if((*m_idToTreeMapPtr).find(treeId) == (*m_idToTreeMapPtr).end())
+        return false;
     //PreAfterDataRecord preAfterDataRecord;
     TreeEntityList& supportTreeTriOut = entityOut.treeEntityList;
     TreeEntityListImf& supportTreeTriOutImf = entityOutImf.treeEntityList;
@@ -1075,7 +1094,7 @@ bool TreeSupportHandlerHelper::moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int
 bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int treeId,int sphereNodeId, QVector3D newPos,std::vector<int>& deleteCrossbarVec, OneTreeMoveHandleEntity& entityOut,OneTreeMoveHandleEntityImf& entityOutImf)
 {
     start_timer();
-    //qDebug()<<"moveTreeSphereNodeByHandle: "<<"moveFlag=="<<moveFlag<<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId<<" sphereNodeId=="<<sphereNodeId;
+    qDebug()<<"moveTreeSphereNodeByHandle: "<<"moveFlag=="<<moveFlag<<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId<<" sphereNodeId=="<<sphereNodeId;
     if(moveFlag==MOVE_FLAG_START)
     {
         oneStepRecordMove.clear();
@@ -1093,6 +1112,8 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
     TreeEntityListImf& supportTreeTriOutImf = entityOutImf.treeEntityList;
     CrossBarEntityListImf& crossBarEntityListImf = entityOutImf.crossBarEntityList;
 
+    if((*m_idToTreeMapPtr).find(treeId) == (*m_idToTreeMapPtr).end())
+        return false;
     //移动trunck上下关节点
     TreeMy* tree = (*m_idToTreeMapPtr)[treeId];
     if(tree == nullptr)
@@ -1424,25 +1445,20 @@ int TreeSupportHandlerHelper::deleteOneTree(TreeMy* tree,PreAfterDataRecord& pre
     }
     for(auto& nodePtr:tree->jointPointVec)
     {
-        //(*m_idToNodeMapPtr)[nodePtr->nodeId] = NULL;
         (*m_idToNodeMapPtr).erase(nodePtr->nodeId);
         delete nodePtr;
     }
     for(auto& nodePtr:tree->bottomPointVec)
     {
-        //(*m_idToNodeMapPtr)[nodePtr->nodeId] = NULL;
         (*m_idToNodeMapPtr).erase(nodePtr->nodeId);
-
         delete nodePtr;
     }
     for(auto& nodePtr:nodeVec)
     {
-        //(*m_idToNodeMapPtr)[nodePtr->nodeId] = NULL;
         (*m_idToNodeMapPtr).erase(nodePtr->nodeId);
 
         delete nodePtr;
     }
-    //(*m_idToTreeMapPtr)[tree->treeId] = NULL;
     (*m_idToTreeMapPtr).erase(tree->treeId);
     delete tree;
     return needDelHalfTreeId;
@@ -1571,10 +1587,14 @@ bool TreeSupportHandlerHelper::delTreeByHandle(const std::vector<int>& coneNodeI
 bool TreeSupportHandlerHelper::delTreeByHandle(int coneDownNodeId,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteCrossbarVecOut,std::vector<int>& deleteUpHalfCenterTreeVecOut,std::vector<int>& deleteDownHalfCenterTreeVecOut,PreAfterDataRecord& preAfterDataRecord,std::set<int>& deleteConeSetOut,std::set<int>& deleteSphereSet)
 {
     //PreAfterDataRecord preAfterDataRecord;
+    if((*m_idToNodeMapPtr).find(coneDownNodeId) == (*m_idToNodeMapPtr).end())
+        return false;
     NodeMy* node =  (*m_idToNodeMapPtr)[coneDownNodeId];
     if(node == NULL)
         return false;
     int treeId = node->treeId;
+    if((*m_idToTreeMapPtr).find(treeId) == (*m_idToTreeMapPtr).end())
+        return false;
     TreeMy* tree = (*m_idToTreeMapPtr)[treeId];
     if(tree == NULL)
         return false;
@@ -1583,6 +1603,8 @@ bool TreeSupportHandlerHelper::delTreeByHandle(int coneDownNodeId,std::vector<in
         if( node->attr == TRUNCK_DOWN_NODE ) //如果传入的是归并树中的周围树的trunckID，则进行转换为中央支撑
         {
             treeId = tree->mergeToTreeId;
+            if((*m_idToTreeMapPtr).find(treeId) == (*m_idToTreeMapPtr).end())
+                return false;
             tree = (*m_idToTreeMapPtr)[treeId];
             if(tree == NULL)
                 return false;

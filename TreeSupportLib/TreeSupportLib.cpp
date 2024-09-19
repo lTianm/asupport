@@ -172,9 +172,9 @@ TreeSupportLib::TreeSupportLib()
     m_callbackFun = NULL;
     m_callbackFunWithReturn = NULL;
     modelPtr = std::make_shared<TreeSupportModel>();
-#ifdef NEED_LOG
+//#ifdef NEED_LOG
     BasicLogging::instance();
-#endif
+//#endif
 
     once_run(
         TreeSupportConfigHelper::clearConfig();//改成使用场景文件中的配置，而不是客户端当前的配置，所以配置也需要序列化
@@ -3432,10 +3432,14 @@ bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& s
 
 
 bool TreeSupportLib::getTreeRelative(int coneNodeId,std::vector<int>& treeVec,std::vector<int>& crossbarVec){
+    if( m_idToNodeMap.find(coneNodeId) == m_idToNodeMap.end() )
+        return false;
     NodeMy* node =  m_idToNodeMap[coneNodeId];
     if(node == NULL)
         return false;
     int treeId = node->treeId;
+    if( m_idToTreeMap.find(treeId) == m_idToTreeMap.end() )
+        return false;
     TreeMy* tree = m_idToTreeMap[treeId];
     if(tree == NULL)
         return false;
@@ -3533,6 +3537,7 @@ void TreeSupportLib::getCurrentAllCrossID(std::vector<int>& crossIdV)
 {
     for(auto& ele:m_idToCrossBarMap)
     {
+        assert(ele.second!=nullptr);
         crossIdV.push_back(ele.first);
     }
 }
@@ -3541,11 +3546,17 @@ void TreeSupportLib::getCurrentAllTreeID(std::vector<int>& treeIdV)
 {
     for(auto& ele:m_idToTreeMap)
     {
+        assert(ele.second!=nullptr);
+
         treeIdV.push_back(ele.first);
     }
 }
 void TreeSupportLib::getCurrentNodeID(std::vector<int>& nodeIdV)
 {
+    for(auto& ele:m_idToNodeMap)
+    {
+       assert(ele.second!=nullptr);
+    }
     for(auto& ele:m_idToTreeMap)
     {
         TreeMy* tree = ele.second;
@@ -4026,6 +4037,8 @@ bool TreeSupportLib::exchangeEntityImf2Topo(bool isTest,EntityListImf& supportTr
                 {
                     for(auto& treeEle:m_idToTreeMap)
                     {
+                        if(treeEle.second ==nullptr)
+                            continue;
                         if(treeEle.second->isMergeFrom && !treeEle.second->isMergeTo)
                         {
                             if(treeEle.second->mergeToTreeId == tree->treeId)

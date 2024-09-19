@@ -556,31 +556,24 @@ void TreeSupportRedoUndoHelper::deleteOneTree(TreeMy* tree)
     }
     for(auto& nodePtr:tree->jointPointVec)
     {
-        //(*m_idToNodeMapPtr)[nodePtr->nodeId] = NULL;
         (*m_idToNodeMapPtr).erase(nodePtr->nodeId);
-
         delete nodePtr;
     }
     for(auto& nodePtr:tree->bottomPointVec)
     {
-        //(*m_idToNodeMapPtr)[nodePtr->nodeId] = NULL;
         (*m_idToNodeMapPtr).erase(nodePtr->nodeId);
-
         delete nodePtr;
     }
     for(auto& nodePtr:nodeVec)
     {
-        //(*m_idToNodeMapPtr)[nodePtr->nodeId] = NULL; //这种写法很不好，因为很多地方会忽略NULL值，直接删除最干净。
         (*m_idToNodeMapPtr).erase(nodePtr->nodeId);
         delete nodePtr;
     }
-    //(*m_idToTreeMapPtr)[tree->treeId] = NULL;
     (*m_idToTreeMapPtr).erase(tree->treeId);
     delete tree;
 }
 void TreeSupportRedoUndoHelper::deleteCrossBar(CrossBarMy* crossBarMy)
 {
-    //(*m_idToCrossBarMapPtr)[crossBarMy->id] = NULL;
     (*m_idToCrossBarMapPtr).erase(crossBarMy->id);
     delete crossBarMy;
 }

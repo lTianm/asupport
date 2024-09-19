@@ -172,9 +172,9 @@ TreeSupportLib::TreeSupportLib()
     m_callbackFun = NULL;
     m_callbackFunWithReturn = NULL;
     modelPtr = std::make_shared<TreeSupportModel>();
-//#ifdef NEED_LOG
+#ifdef NEED_LOG
     BasicLogging::instance();
-//#endif
+#endif
 
     once_run(
         TreeSupportConfigHelper::clearConfig();//改成使用场景文件中的配置，而不是客户端当前的配置，所以配置也需要序列化

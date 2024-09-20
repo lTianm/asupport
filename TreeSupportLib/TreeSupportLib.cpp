@@ -1809,7 +1809,7 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
     float crossBarR  = curConfig.configOld.supportParaBar.structure.cross.width/2;
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
     float _connectTreeSearchR = TreeSupportConfigHelper::treeSupportConfig._connectTreeSearchR;
-
+    int maxConnectNum =  TreeSupportConfigHelper::treeSupportConfig._maxConnectNum;
     std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVec;
     KdTree kdtree;
     KdTree::PointCloud pointCloud;
@@ -1949,7 +1949,7 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
                     cnt++;
                     continue;
                 }
-                if(connectNumVec[searchIndex] >=3) //一根支撑不超过 4次连接
+                if(connectNumVec[searchIndex] >=maxConnectNum) //一根支撑不超过 4次连接
                 {
                     cnt++;
                     continue;

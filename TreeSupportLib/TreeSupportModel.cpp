@@ -41,7 +41,11 @@ void TreeSupportModel::clearMode()
     m_idToSupportTipMap.clear();
     m_supportTipDesc2V.clear();
     m_spaceRelation.clear();
-
+    /* //不要放这清空，而是每次设置modelData 时清空
+    m_triVertsVec.clear();
+    m_triFaceVec.clear();
+    m_modelVec.clear();
+    */
     //collisionCheckHelpler.clearCollisionCheck(); //内部的bvh 构建的数据考虑不要清空，留着下次使用？？？？？
     isNeedStop = false;
 }
@@ -146,6 +150,23 @@ bool  TreeSupportModel::setCloneModelWithException()
     return true;
 }
 
+void  TreeSupportModel::setModelTriData(const AnycubicSupport::SupportModelType &modelVec)
+{
+    m_triVertsVec.clear();
+    m_triFaceVec.clear();
+    m_modelVec.clear();
+    for(const GeomTrianglesPtr& ele:modelVec)
+    {
+        m_triVertsVec.resize(ele.vertsCount*3);
+        m_triFaceVec.resize(ele.faceCount*3);
+        float* vertAdr = m_triVertsVec.data();
+        int* faceAdr = m_triFaceVec.data();
+        memcpy(vertAdr,ele.vertsPtr,ele.vertsCount*3*sizeof(float));
+        memcpy(faceAdr,ele.facesPtr,ele.faceCount*3*sizeof(int));
+        AnycubicSupport::GeomTrianglesPtr temp={ele.meshType,ele.meshMatrix,vertAdr,ele.vertsCount,faceAdr,ele.faceCount};
+        m_modelVec.push_back(std::move(temp));
+    }
+}
 //这个函数成了 init的功能
 bool  TreeSupportModel::setModelWithException(const AnycubicSupport::SupportModelType &modelVec,bool isRecoverScene)
 {

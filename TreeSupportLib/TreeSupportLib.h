@@ -100,6 +100,8 @@ public:
      bool executeAutoAddSupport(EntityList& entityList);
 
      bool  setModel(const AnycubicSupport::SupportModelType &model,bool isRecoverScene = false);
+     void  setModelTriData(const AnycubicSupport::SupportModelType &modelVec);
+     bool  setModel();
      bool  setCloneModel();
      bool  updateConfig(const TreeSupportConfigG &config);
 
@@ -224,6 +226,7 @@ private:
     bool generateBase(MyMesh& mesh,GeomTriangles& baseTriGeo);
     bool generateAddSupportRecord(EntityListImf& supportImfOut, OneStepRecord& oneStepRecord);
     bool generateClearSupportRecord(OneStepRecord& oneStepRecord);
+    bool  setModelPrivate(const AnycubicSupport::SupportModelType &model,bool isNeedCreateNewMode,bool isRecoverScene = false);
 
 
 

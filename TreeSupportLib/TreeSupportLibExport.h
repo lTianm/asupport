@@ -993,6 +993,8 @@ public:
     //只有函数返回 true 才会添加一条操作历史
     virtual bool executeAutoAddSupport(EntityList& entityList) = 0;
     virtual bool  setModel(const SupportModelType &model,bool is = false) = 0;
+    virtual void  setModelTriData(const AnycubicSupport::SupportModelType &modelVec) =0;
+    virtual bool  setModel()=0;
     virtual bool  setCloneModel()=0;
 
     virtual bool  initConfig(const TreeSupportConfigG &config) = 0;

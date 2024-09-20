@@ -21,6 +21,7 @@ public:
         modelId = createModelID();
     };
       bool  buildSpaceRelation(GeomTrianglesType type);
+      void  setModelTriData(const AnycubicSupport::SupportModelType &modelVec);
       bool  setModelWithException(const AnycubicSupport::SupportModelType &model,bool isRecoverScene = false);
       bool  setCloneModelWithException();
       void clearMode();
@@ -69,6 +70,11 @@ public:
    int modelId;
    static int ms_modelId;
    static std::mutex modelIdMutex;
+
+   std::vector<float>     m_triVertsVec;
+   std::vector<int>     m_triFaceVec;
+   AnycubicSupport::SupportModelType m_modelVec;
+
 
 };
 

@@ -94,10 +94,32 @@ void TreeSupportLib::initTreeSupport( MyMesh& mesh) //这个接口要导出，�
     MeshCommonArg::requestStatus(mesh);
     */
 }
-bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec,bool isRecoverScene) //isRecoverScene 场景恢复，或者克隆后再进入手动支撑时进行的setmode都可以设置这个值为 true
+void  TreeSupportLib::setModelTriData(const AnycubicSupport::SupportModelType &modelVec)
+{
+    if(modelPtr.get()==nullptr)
+        modelPtr = std::make_shared<TreeSupportModel>();
+    modelPtr->setModelTriData(modelVec);
+}
+bool  TreeSupportLib::setModel()
+{
+    if(modelPtr.get() != nullptr && !modelPtr->m_modelVec.empty())
+        return setModelPrivate(modelPtr->m_modelVec,false);
+    return false;
+}
+bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec,bool isRecoverScene)
+{
+    return setModelPrivate(modelVec,true,isRecoverScene);
+}
+bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &modelVec,bool isNeedCreateNewMode,bool isRecoverScene) //isRecoverScene 场景恢复，或者克隆后再进入手动支撑时进行的setmode都可以设置这个值为 true
 {
     //qDebug()<<" setModel this=="<<this;
-    modelPtr = std::make_shared<TreeSupportModel>(); //原先使用过的 model 此时会智能内存管理，需要释放则会释放
+    if(isNeedCreateNewMode)
+        modelPtr = std::make_shared<TreeSupportModel>(); //原先使用过的 model 此时会智能内存管理，需要释放则会释放
+    else
+    {
+        if(modelPtr.get()==nullptr)
+            modelPtr = std::make_shared<TreeSupportModel>();
+    }
     modelPtr->processManeger.init(m_callbackFun,m_callbackFunWithReturn);
     try {
         bool res = modelPtr->setModelWithException(modelVec,isRecoverScene);

@@ -100,6 +100,7 @@ public:
      bool executeAutoAddSupport(EntityList& entityList);
 
      bool  setModel(const AnycubicSupport::SupportModelType &model,bool isRecoverScene = false);
+     bool  setModelRecoverScene(const AnycubicSupport::SupportModelType &modelVec);
      void  setModelTriData(const AnycubicSupport::SupportModelType &modelVec);
      bool  setModel();
      bool  setCloneModel();
@@ -226,7 +227,7 @@ private:
     bool generateBase(MyMesh& mesh,GeomTriangles& baseTriGeo);
     bool generateAddSupportRecord(EntityListImf& supportImfOut, OneStepRecord& oneStepRecord);
     bool generateClearSupportRecord(OneStepRecord& oneStepRecord);
-    bool  setModelPrivate(const AnycubicSupport::SupportModelType &model,bool isNeedCreateNewMode,bool isRecoverScene = false);
+    bool  setModelPrivate(const AnycubicSupport::SupportModelType &model,bool isNeedClearModel,bool isNeedCreateNewMode,bool isRecoverScene = false);
 
 
 

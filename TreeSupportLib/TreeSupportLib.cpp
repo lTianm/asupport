@@ -98,19 +98,28 @@ void  TreeSupportLib::setModelTriData(const AnycubicSupport::SupportModelType &m
 {
     if(modelPtr.get()==nullptr)
         modelPtr = std::make_shared<TreeSupportModel>();
-    modelPtr->setModelTriData(modelVec);
+    modelPtr->modelMeshPtr->setModelTriData(modelVec);
 }
+//之前设置过modeldata 进来，只是没有构造 mesh及支撑面片，此处进行计算。使用创建treesupport对象时默认自带的model对象,这个对象会恢复场景时携带支撑点信息，不用新创建，也不用清空model
 bool  TreeSupportLib::setModel()
 {
-    if(modelPtr.get() != nullptr && !modelPtr->m_modelVec.empty())
-        return setModelPrivate(modelPtr->m_modelVec,false);
+    if(modelPtr.get() != nullptr && !modelPtr->modelMeshPtr->m_modelVec.empty())
+        return setModelPrivate(modelPtr->modelMeshPtr->m_modelVec,false,false);
     return false;
 }
 bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec,bool isRecoverScene)
 {
-    return setModelPrivate(modelVec,true,isRecoverScene);
+    if(!isRecoverScene)
+        return setModelPrivate(modelVec,true,isRecoverScene);
+    else
+        return setModelPrivate(modelVec,false,false);
+    return true;
 }
-bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &modelVec,bool isNeedCreateNewMode,bool isRecoverScene) //isRecoverScene 场景恢复，或者克隆后再进入手动支撑时进行的setmode都可以设置这个值为 true
+bool  TreeSupportLib::setModelRecoverScene(const AnycubicSupport::SupportModelType &modelVec)
+{
+    return setModelPrivate(modelVec,false,true);
+}
+bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &modelVec,bool isNeedClearModel,bool isNeedCreateNewMode,bool isRecoverScene) //isRecoverScene 场景恢复，或者克隆后再进入手动支撑时进行的setmode都可以设置这个值为 true
 {
     //qDebug()<<" setModel this=="<<this;
     if(isNeedCreateNewMode)
@@ -122,23 +131,23 @@ bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &m
     }
     modelPtr->processManeger.init(m_callbackFun,m_callbackFunWithReturn);
     try {
-        bool res = modelPtr->setModelWithException(modelVec,isRecoverScene);
+        bool res = modelPtr->setModelWithException(modelVec,isNeedClearModel,isRecoverScene);
         if(res)
         {
-            oneTreeHelper.initTreeSupportOneTreeHelper(&modelPtr->collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
+            oneTreeHelper.initTreeSupportOneTreeHelper(&modelPtr->modelMeshPtr->collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
             redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
             handlerSupportHelper.initTreeSupportHandlerHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                              &modelPtr->m_triIndexToFaceIDMapS,&modelPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                              &drawHelper,&modelPtr->collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
+                                                              &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
+                                                              &drawHelper,&modelPtr->modelMeshPtr->collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
             supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                          &modelPtr->m_triIndexToFaceIDMapS,&modelPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                          &drawHelper,&modelPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts);
+                                                          &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
+                                                          &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts);
 
             if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
             {
                  for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
                  {
-                     ele.second->supportTip.faceId = modelPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second->supportTip.faceId];
+                     ele.second->supportTip.faceId = modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second->supportTip.faceId];
                  }
             }
         }
@@ -159,19 +168,19 @@ bool  TreeSupportLib::setCloneModel() //克隆操作的支撑对象进行的初�
         bool res = modelPtr->setCloneModelWithException();
         if(res)
         {
-            oneTreeHelper.initTreeSupportOneTreeHelper(&modelPtr->collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
+            oneTreeHelper.initTreeSupportOneTreeHelper(&modelPtr->modelMeshPtr->collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
             redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
             handlerSupportHelper.initTreeSupportHandlerHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                              &modelPtr->m_triIndexToFaceIDMapS,&modelPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                              &drawHelper,&modelPtr->collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
+                                                              &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
+                                                              &drawHelper,&modelPtr->modelMeshPtr->collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
             supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                          &modelPtr->m_triIndexToFaceIDMapS,&modelPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                          &drawHelper,&modelPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts);
+                                                          &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
+                                                          &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts);
             if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
             {
                 for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
                 {
-                   ele.second->supportTip.faceId = modelPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second->supportTip.faceId];
+                   ele.second->supportTip.faceId = modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second->supportTip.faceId];
                 }
             }
         }
@@ -232,18 +241,18 @@ void TreeSupportLib::cloneSupportTreeData(std::shared_ptr<TreeSupportLibExport> 
 void TreeSupportLib::cloneSupportMeshData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn)
 {
     TreeSupportLib*  sourceTreeSupportLibPtr = (TreeSupportLib*)sourceTreeSupportLibObjIn.get();
-    modelPtr->m_meshMap.clear();
-    for(auto& ele:sourceTreeSupportLibPtr->modelPtr->m_meshMap)
+    modelPtr->modelMeshPtr->m_meshMap.clear();
+    for(auto& ele:sourceTreeSupportLibPtr->modelPtr->modelMeshPtr->m_meshMap)
     {
-        modelPtr->m_meshMap[ele.first] = ele.second;
+        modelPtr->modelMeshPtr->m_meshMap[ele.first] = ele.second;
     }
-    for(auto& ele:sourceTreeSupportLibPtr->modelPtr->m_triIndexToFaceIDMapS)
+    for(auto& ele:sourceTreeSupportLibPtr->modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS)
     {
-        modelPtr->m_triIndexToFaceIDMapS[ele.first] = ele.second;
+        modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS[ele.first] = ele.second;
     }
-    for(auto& ele:sourceTreeSupportLibPtr->modelPtr->m_faceIDToTriIndexMapS)
+    for(auto& ele:sourceTreeSupportLibPtr->modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS)
     {
-        modelPtr->m_faceIDToTriIndexMapS[ele.first] = ele.second;
+        modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS[ele.first] = ele.second;
     }
 
 }
@@ -253,14 +262,14 @@ void TreeSupportLib::shareSupportMeshData(std::shared_ptr<TreeSupportLibExport> 
     TreeSupportLib*  sourceTreeSupportLibPtr = (TreeSupportLib*)sourceTreeSupportLibObjIn.get();
     this->modelPtr = sourceTreeSupportLibPtr->modelPtr;
     //共享sourceTreeSupportLibObjIn中的模型数据后，需要设置当前支撑对象的一些辅助对象，才能在克隆后能直接使用手动支撑功能，克隆后的那个模型中的辅助对象都是没初始化的，此处初始化
-    oneTreeHelper.initTreeSupportOneTreeHelper(&modelPtr->collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
+    oneTreeHelper.initTreeSupportOneTreeHelper(&modelPtr->modelMeshPtr->collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
     redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
     handlerSupportHelper.initTreeSupportHandlerHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                      &modelPtr->m_triIndexToFaceIDMapS,&modelPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                      &drawHelper,&modelPtr->collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
+                                                      &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
+                                                      &drawHelper,&modelPtr->modelMeshPtr->collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                  &modelPtr->m_triIndexToFaceIDMapS,&modelPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                  &drawHelper,&modelPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts);
+                                                  &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
+                                                  &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts);
 }
 void TreeSupportLib::cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn,std::string& treeDataJsonOut,EntityList& supportTriOut)
 {
@@ -423,7 +432,7 @@ bool TreeSupportLib::pushOperatorToHistory()
 }
 bool TreeSupportLib::pushOperatorToHistory(GeomTriangles& baseTriGeoNewOut)
 {
-    MyMesh& mesh = modelPtr->m_meshMap[MAIN_MESH];
+    MyMesh& mesh = modelPtr->modelMeshPtr->m_meshMap[MAIN_MESH];
     generateBase( mesh,baseTriGeoNewOut);
     redoUndoHelper.pushOperatorToHistory(curBaseGeo,baseTriGeoNewOut);
     curBaseGeo = baseTriGeoNewOut;
@@ -589,7 +598,7 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
             float supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2;
             float supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2;
             float scale = treeCur->isAdaptivePara ? treeCur->upLinkScale : 1.f;
-            bool isColl = modelPtr->collisionCheckHelpler.checkConeCollision(upLinkDownP, supportUpLinkDownCircleR*scale,mergePos,supportStickDownCircleR*scale,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
+            bool isColl = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeCollision(upLinkDownP, supportUpLinkDownCircleR*scale,mergePos,supportStickDownCircleR*scale,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
             if(isColl)
                 continue;
             mergeImfV.emplace_back(treeIndex,treeCur,mergePos); //多条支撑的 mergePos 可能是同一个位置，所以代码中需要做这种特殊考虑
@@ -625,7 +634,7 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
                     }
                    // scale = treeTemp->isAdaptivePara ? treeTemp->wholeScale : 1.f;
                 }
-                bool isColl = modelPtr->collisionCheckHelpler.checkConeCollision(upLinkDownP, supportUpLinkDownCircleR*scale,mergePosTemp,supportStickDownCircleR*scale,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
+                bool isColl = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeCollision(upLinkDownP, supportUpLinkDownCircleR*scale,mergePosTemp,supportStickDownCircleR*scale,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
                 if(!isColl)
                     sucTreeIndexV.push_back(m);
                 else if(nearestTreeId == treeTemp->treeId) //中心支撑挪动 stick ，新的stick 与模型碰撞，则在这个 mergePosTemp位置不适合合并
@@ -969,7 +978,7 @@ bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
                 float supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2;
                 float supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2;
                 float scale = treeCur->isAdaptivePara ? treeCur->upLinkScale : 1.f;
-                bool isColl =  modelPtr->collisionCheckHelpler.checkConeCollision(upLinkDownP, supportUpLinkDownCircleR*scale,mergePos,supportStickDownCircleR*scale,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
+                bool isColl =  modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeCollision(upLinkDownP, supportUpLinkDownCircleR*scale,mergePos,supportStickDownCircleR*scale,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
                 if(isColl)
                     continue;
                 mergeImfV.emplace_back(treeIndex,treeCur,mergePos); //多条支撑的 mergePos 可能是同一个位置，所以代码中需要做这种特殊考虑，目前下述代码支持这种特殊情况
@@ -1013,7 +1022,7 @@ bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
                         // scale = treeTemp->isAdaptivePara ? treeTemp->wholeScale : 1.f;
                     }
                     //归并位置t>0时，nearestTreeId如果没有stick,那么会把 （upLinkDownP，mergePosTemp）变成 stick
-                    bool isColl = modelPtr->collisionCheckHelpler.checkConeCollision(upLinkDownP, supportUpLinkDownCircleR*scale,mergePosTemp,supportStickDownCircleR*scale,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
+                    bool isColl = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeCollision(upLinkDownP, supportUpLinkDownCircleR*scale,mergePosTemp,supportStickDownCircleR*scale,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
 
                     if(!isColl)
                         sucTreeIndexV.push_back(m);
@@ -1491,7 +1500,7 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
                         // scale = treeTemp->isAdaptivePara ? treeTemp->wholeScale : 1.f;
                     }
                     //归并位置t>0时，nearestTreeId如果没有stick,那么会把 （upLinkDownP，mergePosTemp）变成 stick
-                    bool isColl = modelPtr->collisionCheckHelpler.checkConeCollision(upLinkDownP, supportUpLinkDownCircleR*scale,mergePosTemp,supportStickDownCircleR*scale,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
+                    bool isColl = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeCollision(upLinkDownP, supportUpLinkDownCircleR*scale,mergePosTemp,supportStickDownCircleR*scale,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
 
                     if(!isColl)
                         sucTreeIndexV.push_back(m);
@@ -1920,7 +1929,7 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
                 }
                 for(auto& line:crossLineVec)
                 {//没有触碰模型的crossbar加入保存
-                    bool isColl = modelPtr->collisionCheckHelpler.checkConeCollision(line.first, crossBarR,line.second,crossBarR,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
+                    bool isColl = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeCollision(line.first, crossBarR,line.second,crossBarR,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
                     if(!isColl)
                     {
                         crossBarDataVecTemp.emplace_back(treeVec[centerTreeIndex]->treeId,line.first,treeVec[searchIndex]->treeId,line.second);
@@ -2008,7 +2017,7 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
                 }
                 for(auto& line:crossLineVec)
                 {
-                    bool isColl = modelPtr->collisionCheckHelpler.checkConeCollision(line.first, crossBarR,line.second,crossBarR,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
+                    bool isColl = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeCollision(line.first, crossBarR,line.second,crossBarR,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
                     if(!isColl)
                     {
                         crossBarDataVecTemp.emplace_back(treeVec[centerTreeIndex]->treeId,line.first,treeVec[searchIndex]->treeId,line.second);
@@ -2145,9 +2154,9 @@ bool  TreeSupportLib::executeAutoSupport(AnycubicSupport::EntityList& supportTri
 }
 bool  TreeSupportLib::executeAutoSupportWithRecord(AnycubicSupport::EntityList& supportTriOut,EntityListImf& supportImfOut, OneStepRecord& oneStepRecord)
 {
-    if(modelPtr->m_meshMap.find(MAIN_MESH) == modelPtr->m_meshMap.end())
+    if(modelPtr->modelMeshPtr->m_meshMap.find(MAIN_MESH) == modelPtr->modelMeshPtr->m_meshMap.end())
         return false;
-    MyMesh& mesh = modelPtr->m_meshMap[MAIN_MESH];
+    MyMesh& mesh = modelPtr->modelMeshPtr->m_meshMap[MAIN_MESH];
     try {
         bool res = executeAutoSupportFun(mesh, MAIN_MESH,supportTriOut,supportImfOut);
         if(res)
@@ -2167,18 +2176,18 @@ bool  TreeSupportLib::executeAutoSupportWithRecord(AnycubicSupport::EntityList& 
 }
 bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
 {
-    if(modelPtr->m_meshMap.find(MAIN_MESH) == modelPtr->m_meshMap.end())
+    if(modelPtr->modelMeshPtr->m_meshMap.find(MAIN_MESH) == modelPtr->modelMeshPtr->m_meshMap.end())
         return false;
-    MyMesh& mesh = modelPtr->m_meshMap[MAIN_MESH];
+    MyMesh& mesh = modelPtr->modelMeshPtr->m_meshMap[MAIN_MESH];
     EntityList entityList;
     return executeAutoAddSupport(mesh, MAIN_MESH,entityList,supportImf);
 }
 //追加支撑目前没有做终止函数的操作，后续需要增加，添加中断处理
 bool TreeSupportLib::executeAutoAddSupport(EntityList& entityList)
 {
-    if(modelPtr->m_meshMap.find(MAIN_MESH) == modelPtr->m_meshMap.end())
+    if(modelPtr->modelMeshPtr->m_meshMap.find(MAIN_MESH) == modelPtr->modelMeshPtr->m_meshMap.end())
         return false;
-    MyMesh& mesh = modelPtr->m_meshMap[MAIN_MESH];
+    MyMesh& mesh = modelPtr->modelMeshPtr->m_meshMap[MAIN_MESH];
     EntityListImf supportImf;
     return executeAutoAddSupport(mesh, MAIN_MESH,entityList,supportImf);
 }
@@ -2399,7 +2408,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     }
     //std::copy(treeNeedConnectVec.begin(),treeNeedConnectVec.end(), std::back_inserter(m_treeConnectVec) );//不需要再拷贝一份，因为是全局编辑计算得到的  m_treeConnectVec
     if(curConfig.configOld.supportParaBase.enabled){
-        ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &modelPtr->collisionCheckHelpler);
+        ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &modelPtr->modelMeshPtr->collisionCheckHelpler);
         vector<QVector3D> bottomPoints;
         for(auto& tree:m_treeConnectVec)
         {
@@ -2516,7 +2525,7 @@ bool TreeSupportLib::generateBase(MyMesh& mesh,GeomTriangles& baseTriGeo)
     }
 
     if(curConfig.configOld.supportParaBase.enabled){
-        ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &modelPtr->collisionCheckHelpler);
+        ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &modelPtr->modelMeshPtr->collisionCheckHelpler);
         vector<QVector3D> bottomPoints;
         for(auto& tree:m_treeConnectVec)
         {
@@ -2972,7 +2981,7 @@ TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 2.0f;
 
     //const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     if(curConfig.configOld.supportParaBase.enabled){
-        ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &modelPtr->collisionCheckHelpler);
+        ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &modelPtr->modelMeshPtr->collisionCheckHelpler);
         vector<QVector3D> bottomPoints;
         for(auto& tree:m_treeConnectVec)
         {
@@ -3174,7 +3183,7 @@ bool TreeSupportLib::adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
             {
                linkDir = seg.first - upLinkUpPos;
                linkDir.normalize();
-               bool isUpLinkCollision = modelPtr->collisionCheckHelpler.checkConeDoubleCollisionWithError(upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port);
+               bool isUpLinkCollision = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeDoubleCollisionWithError(upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port);
                if(!isUpLinkCollision)
                {
                    return true; //微调成功，tree数据已经更新
@@ -3347,8 +3356,8 @@ bool TreeSupportLib::setSupportScene(bool isNeedIdMap,AnycubicSupport::TreeGroup
 {
      start_timer();
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                  &modelPtr->m_triIndexToFaceIDMapS,&modelPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                  &drawHelper,&modelPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts);
+                                                  &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
+                                                  &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts);
     clearTreeSupport();
     end_timer("setSupportScene clearTreeSupport ");
 
@@ -3362,8 +3371,8 @@ bool TreeSupportLib::setSupportScene(bool isNeedIdMap,std::string treeDataJsonIn
 
      start_timer();
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                  &modelPtr->m_triIndexToFaceIDMapS,&modelPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                  &drawHelper,&modelPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts);
+                                                  &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
+                                                  &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts);
     clearTreeSupport();
     end_timer("setSupportScene clearTreeSupport ");
 
@@ -3441,8 +3450,8 @@ bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& s
     static int loopcnt = 0;
     loopcnt++;
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                  &modelPtr->m_triIndexToFaceIDMapS,&modelPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                  &drawHelper,&modelPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts);
+                                                  &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
+                                                  &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts);
     supportSceneHelper.setBaseConfigId(m_baseConfigId);
     supportSceneHelper.setInvertMat(m_invertMatrix);
     bool res =  supportSceneHelper.getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf,treeDataOut,isNeedDrawTri);

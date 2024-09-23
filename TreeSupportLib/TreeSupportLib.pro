@@ -70,6 +70,7 @@ SOURCES += \
     TreeSupportLibExport.cpp \
     TreeSupportLib.cpp \
     TreeSupportModel.cpp \
+    TreeSupportModelMesh.cpp \
     TreeSupportOneTreeHelper.cpp \
     TreeSupportRedoUndoHelper.cpp \
     TreeSupportSceneHelper.cpp \
@@ -129,6 +130,7 @@ HEADERS += \
     TreeSupportLibExport.h \
     TreeSupportLib.h \
     TreeSupportModel.h \
+    TreeSupportModelMesh.h \
     TreeSupportOneTreeHelper.h \
     TreeSupportRedoUndoHelper.h \
     TreeSupportSceneHelper.h \

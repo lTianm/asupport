@@ -24,11 +24,8 @@ int TreeSupportModel::getModeId()
 }
 void TreeSupportModel::clearMode()
 {
-    m_meshMatrixMap.clear(); //需要看具体需求，先清空
-    m_meshMap.clear();
     m_upFaceSMap.clear();
-    m_triIndexToFaceIDMapS.clear();
-    m_faceIDToTriIndexMapS.clear();
+    modelMeshPtr->clearModeMesh();
     tipSearchHelpler.clearTreeSupportTipSearch();
     m_supportFaceVV.clear();
     m_supportEdgeVV.clear();
@@ -69,7 +66,7 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
 {
     if(m_supportFaceVV.size()==0 &&m_supportEdgeVV.size()==0 && m_supportVertV.size()==0) //导入模型，直接手动支撑，再退出手动支撑直接自动支撑的追加生成模式下的逻辑
     {
-        tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
+        tipSearchHelpler.initTreeSupportSearchTip(&modelMeshPtr->collisionCheckHelpler);
         tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV);
     }
     std::vector<SupportTip> supportTipV; //把支撑点抽取到类中做成员变量，其他使用地方用id索引，这样设计会更合理，目前是 m_supportTipDescV 做成员变量
@@ -92,7 +89,7 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
 }
 bool  TreeSupportModel::caculateTip(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV)
 {
-    tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
+    tipSearchHelpler.initTreeSupportSearchTip(&modelMeshPtr->collisionCheckHelpler);
     //std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVV;
     //std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVV;
     // std::vector<OpenMesh::VertexHandle> supportVertV;
@@ -133,14 +130,14 @@ bool  TreeSupportModel::caculateTip(MyMesh& mesh,GeomTrianglesType type,std::vec
 bool  TreeSupportModel::setCloneModelWithException()
 {
     if(processManeger.enterAgr()) setStop(true);
-    if(m_meshMap.size()==0)
+    if(modelMeshPtr->m_meshMap.size()==0)
     {
         return false;
     }
-    collisionCheckHelpler.clearCollisionCheck();
+    modelMeshPtr->collisionCheckHelpler.clearCollisionCheck();
     int loopCnt = -1;
-    int stepProgress = (12 - 3)/m_meshMap.size();
-    for(auto& mesh:m_meshMap )
+    int stepProgress = (12 - 3)/modelMeshPtr->m_meshMap.size();
+    for(auto& mesh:modelMeshPtr->m_meshMap )
     {
         loopCnt++;
         initSupportByMesh( mesh.second,mesh.first, loopCnt,stepProgress) ;
@@ -150,68 +147,23 @@ bool  TreeSupportModel::setCloneModelWithException()
     return true;
 }
 
-void  TreeSupportModel::setModelTriData(const AnycubicSupport::SupportModelType &modelVec)
-{
-    m_triVertsVec.clear();
-    m_triFaceVec.clear();
-    m_modelVec.clear();
-    for(const GeomTrianglesPtr& ele:modelVec)
-    {
-        m_triVertsVec.resize(ele.vertsCount*3);
-        m_triFaceVec.resize(ele.faceCount*3);
-        float* vertAdr = m_triVertsVec.data();
-        int* faceAdr = m_triFaceVec.data();
-        memcpy(vertAdr,ele.vertsPtr,ele.vertsCount*3*sizeof(float));
-        memcpy(faceAdr,ele.facesPtr,ele.faceCount*3*sizeof(int));
-        AnycubicSupport::GeomTrianglesPtr temp={ele.meshType,ele.meshMatrix,vertAdr,ele.vertsCount,faceAdr,ele.faceCount};
-        m_modelVec.push_back(std::move(temp));
-    }
-}
+
 //这个函数成了 init的功能
-bool  TreeSupportModel::setModelWithException(const AnycubicSupport::SupportModelType &modelVec,bool isRecoverScene)
+bool  TreeSupportModel::setModelWithException(const AnycubicSupport::SupportModelType &modelVec,bool isNeedClearModel,bool isRecoverScene)
 {
 
 
     if(processManeger.enterAgr()) setStop(true);
     //clearTreeSupport();  需要斟酌下这行代码过去写的用途？？？
-    clearMode(); //存在复杂交互时，客户单端在当前支撑对象本身存在mode 时再次设置，也很正常，当前的mode和新传入的mode坐标系不一致，比如抬升高度不一致，所以需要先清空当前的mode
-    collisionCheckHelpler.clearCollisionCheck();
-
+    if(isNeedClearModel)
+        clearMode(); //存在复杂交互时，客户单端在当前支撑对象本身存在mode 时再次设置，也很正常，当前的mode和新传入的mode坐标系不一致，比如抬升高度不一致，所以需要先清空当前的mode
+    modelMeshPtr->setModelMesh(modelVec);
     //    TreeSupportConfigG config;
     //    initConfig(config);
-    int loopCnt = -1;
+    int loopCnt = 1;
     int stepProgress = (12 - 3)/modelVec.size();
-    for(auto& model:modelVec )
-    {
-        loopCnt++;
-        if(model.meshType != MAIN_MESH)//暂时只处理主体模型
-            continue;
-
-        std::map<int,int> triIndexToFaceIDMap;
-        std::map<int,int> faceIDToTriIndexMap;
-        MyMesh meshMain;
-        QMatrix4x4 mat={model.meshMatrix[0],model.meshMatrix[1],model.meshMatrix[2],model.meshMatrix[3],
-                          model.meshMatrix[4],model.meshMatrix[5],model.meshMatrix[6],model.meshMatrix[7],
-                          model.meshMatrix[8],model.meshMatrix[9],model.meshMatrix[10],model.meshMatrix[11],
-                          model.meshMatrix[12],model.meshMatrix[13],model.meshMatrix[14],model.meshMatrix[15]};
-        /*      //不适合做手动支撑的矩阵修正
-        std::array<float,16> meshMatrix = std::array<float,16>{1,0,0,0, 0,1,0,0, 0,0,1,0,  0,0,0,1};
-        QMatrix4x4 mat={meshMatrix[0],meshMatrix[1],meshMatrix[2],meshMatrix[3],
-                          meshMatrix[4],meshMatrix[5],meshMatrix[6],meshMatrix[7],
-                          meshMatrix[8],meshMatrix[9],meshMatrix[10],meshMatrix[11],
-                          meshMatrix[12],meshMatrix[13],meshMatrix[14],meshMatrix[15]};
-*/
-
-        MeshCommonArg::triToMesh(model,mat,meshMain,triIndexToFaceIDMap,faceIDToTriIndexMap);
-        if(processManeger.setModel(3+loopCnt*stepProgress + stepProgress/2)) setStop(true);
-        isNeedInterupWithSave();
-        m_meshMatrixMap[model.meshType] = std::move(mat);
-        m_triIndexToFaceIDMapS[model.meshType] = std::move(triIndexToFaceIDMap);
-        m_faceIDToTriIndexMapS[model.meshType] = std::move(faceIDToTriIndexMap);
-        m_meshMap[model.meshType] = std::move(meshMain);
-        MyMesh& mesh = m_meshMap[model.meshType];
-        initSupportByMesh( mesh,model.meshType, loopCnt,stepProgress) ;
-    }
+    MyMesh& mesh = modelMeshPtr->m_meshMap[MAIN_MESH];
+    initSupportByMesh( mesh,MAIN_MESH, loopCnt,stepProgress) ;
     isNeedInterupWithSave();
     if(processManeger.finishSetMode()) setStop(true);  //这个重构后会出问题？？？？？
     return true;
@@ -226,8 +178,8 @@ void TreeSupportModel::isNeedInterupWithSave()
 }
 bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,int loopCnt,int stepProgress)
 {
-    collisionCheckHelpler.initCollisionCheck(m_meshMap[meshType]);
-    tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
+    //collisionCheckHelpler.initCollisionCheck(m_meshMap[meshType]);
+    tipSearchHelpler.initTreeSupportSearchTip(&modelMeshPtr->collisionCheckHelpler);
 
     /*
     oneTreeHelper.initTreeSupportOneTreeHelper(&collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
@@ -241,7 +193,7 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
                                                   &drawHelper,&m_faceIDToTriIndexMapS, &m_modelProjectPts);
     */
 
-    MeshCommonArg::requestStatus(m_meshMap[meshType]);
+    MeshCommonArg::requestStatus(modelMeshPtr->m_meshMap[meshType]);
 
 
 #ifdef NEED_LOG
@@ -365,7 +317,7 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
     {
         for(auto& ele:m_idToSupportTipMap)
         {
-            ele.second.faceId = m_triIndexToFaceIDMapS[MAIN_MESH][ele.second.faceId]; //ele.second.faceId 最初是 faceindex 值，需要调整为 faceid值
+            ele.second.faceId = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second.faceId]; //ele.second.faceId 最初是 faceindex 值，需要调整为 faceid值
         }
        // for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
        // {
@@ -382,9 +334,9 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type)
 {
 
     ///////////////////搜索支撑区域，建立空间关系
-    if(m_meshMap.find(type) == m_meshMap.end())
+    if(modelMeshPtr->m_meshMap.find(type) == modelMeshPtr->m_meshMap.end())
         return false;
-    MyMesh& mesh = m_meshMap[type];
+    MyMesh& mesh = modelMeshPtr->m_meshMap[type];
     tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
     tipSearchHelpler.calSpaceRelation(mesh,m_supportFaceVV,m_supportEdgeVV, m_lowestLinesToRangeFaceMap, m_supportVertV, m_lowestVertToRangeFaceMap, m_supportLowestFaceVV,m_spaceRelation);
     /////将支撑点关联到 支撑区域 上

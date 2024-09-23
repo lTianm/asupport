@@ -8,21 +8,23 @@
 #include "TreeSupportCollisionHelper.h"
 #include "Mesh/ProcessManager.h"
 #include "voxelGrid/VoxelGrid.h"
+#include "TreeSupportModelMesh.h"
 
 using namespace  TreeSupportDef;
 using namespace  AnycubicSupport;
+
 
 class  TreeSupportModel
 {
 public:
     TreeSupportModel()
     {
+        modelMeshPtr = std::make_shared<TreeSupportModelMesh>();
         isNeedStop=false;
         modelId = createModelID();
     };
       bool  buildSpaceRelation(GeomTrianglesType type);
-      void  setModelTriData(const AnycubicSupport::SupportModelType &modelVec);
-      bool  setModelWithException(const AnycubicSupport::SupportModelType &model,bool isRecoverScene = false);
+      bool  setModelWithException(const AnycubicSupport::SupportModelType &model,bool isNeedClearModel=true,bool isRecoverScene = false);
       bool  setCloneModelWithException();
       void clearMode();
       int getModeId();
@@ -41,12 +43,16 @@ public:
 
 public:
     ////////////////生成树 start
-    TreeSupportCollisionHelper collisionCheckHelpler;
-   std::map<GeomTrianglesType,MyMesh> m_meshMap;
-    std::map<GeomTrianglesType,QMatrix4x4> m_meshMatrixMap;
+    //TreeSupportCollisionHelper collisionCheckHelpler;
+   //std::map<GeomTrianglesType,MyMesh> m_meshMap;
+   // std::map<GeomTrianglesType,QMatrix4x4> m_meshMatrixMap;
+   //std::map<GeomTrianglesType, std::map<int,int>> m_triIndexToFaceIDMapS;
+   //std::map<GeomTrianglesType, std::map<int,int>> m_faceIDToTriIndexMapS;
+
+   std::shared_ptr<TreeSupportModelMesh> modelMeshPtr;
+
+
     std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle>> m_upFaceSMap;
-   std::map<GeomTrianglesType, std::map<int,int>> m_triIndexToFaceIDMapS;
-   std::map<GeomTrianglesType, std::map<int,int>> m_faceIDToTriIndexMapS;
 
    std::set<std::vector<OpenMesh::FaceHandle>> m_supportFaceVV;
    std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> m_supportEdgeVV;
@@ -71,9 +77,9 @@ public:
    static int ms_modelId;
    static std::mutex modelIdMutex;
 
-   std::vector<float>     m_triVertsVec;
-   std::vector<int>     m_triFaceVec;
-   AnycubicSupport::SupportModelType m_modelVec;
+   //std::vector<float>     m_triVertsVec;
+   //std::vector<int>     m_triFaceVec;
+   //AnycubicSupport::SupportModelType m_modelVec;
 
 
 };

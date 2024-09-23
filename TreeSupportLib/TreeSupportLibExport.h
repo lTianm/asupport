@@ -996,6 +996,8 @@ public:
     virtual void  setModelTriData(const AnycubicSupport::SupportModelType &modelVec) =0;
     virtual bool  setModel()=0;
     virtual bool  setCloneModel()=0;
+    //virtual bool  setModelRecoverScene(const AnycubicSupport::SupportModelType &modelVec)=0;
+
 
     virtual bool  initConfig(const TreeSupportConfigG &config) = 0;
     virtual bool  updateConfig(const TreeSupportConfigG &config) = 0; //发生配置变更时，调用这个接口，该接口不会做前后diff判断，直接当做变更后新的配置

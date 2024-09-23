@@ -1,0 +1,86 @@
+#include "TreeSupportModelMesh.h"
+#include "TreeSupportLibExport.h"
+#include "TreeSupportConfigHelper.h"
+#include <QMatrix4x4>
+#include "Mesh/IO/IO.h"
+#include "Utils/CustomUtils.h"
+#include "Mesh/ProcessManager.h"
+#include "StructImpTreeSupportDef.h"
+#include "VoxelGrid/VoxelGrid.h"
+
+
+
+void TreeSupportModelMesh::isNeedInterupWithSave()
+{
+    if(isNeedStop)
+    {
+        isNeedStop = false;
+        processManeger.throwErrorWithSave("interup");
+    }
+}
+void TreeSupportModelMesh::setStop(bool isNeedStopTemp)
+{
+    isNeedStop = isNeedStopTemp;
+}
+void TreeSupportModelMesh::clearModeMesh()
+{
+    m_meshMatrixMap.clear(); //需要看具体需求，先清空
+    m_meshMap.clear();
+    m_triIndexToFaceIDMapS.clear();
+    m_faceIDToTriIndexMapS.clear();
+}
+void  TreeSupportModelMesh::setModelTriData(const AnycubicSupport::SupportModelType &modelVec)
+{
+    m_triVertsVec.clear();
+    m_triFaceVec.clear();
+    m_modelVec.clear();
+    for(const GeomTrianglesPtr& ele:modelVec)
+    {
+        m_triVertsVec.resize(ele.vertsCount*3);
+        m_triFaceVec.resize(ele.faceCount*3);
+        float* vertAdr = m_triVertsVec.data();
+        int* faceAdr = m_triFaceVec.data();
+        memcpy(vertAdr,ele.vertsPtr,ele.vertsCount*3*sizeof(float));
+        memcpy(faceAdr,ele.facesPtr,ele.faceCount*3*sizeof(int));
+        AnycubicSupport::GeomTrianglesPtr temp={ele.meshType,ele.meshMatrix,vertAdr,ele.vertsCount,faceAdr,ele.faceCount};
+        m_modelVec.push_back(std::move(temp));
+    }
+}
+bool TreeSupportModelMesh::setModelMesh(const AnycubicSupport::SupportModelType &modelVec)
+{
+    collisionCheckHelpler.clearCollisionCheck();
+    int loopCnt = -1;
+    int stepProgress = (12 - 3)/modelVec.size();
+    for(auto& model:modelVec )
+    {
+        loopCnt++;
+        if(model.meshType != MAIN_MESH)//暂时只处理主体模型
+            continue;
+
+        std::map<int,int> triIndexToFaceIDMap;
+        std::map<int,int> faceIDToTriIndexMap;
+        MyMesh meshMain;
+        QMatrix4x4 mat={model.meshMatrix[0],model.meshMatrix[1],model.meshMatrix[2],model.meshMatrix[3],
+                          model.meshMatrix[4],model.meshMatrix[5],model.meshMatrix[6],model.meshMatrix[7],
+                          model.meshMatrix[8],model.meshMatrix[9],model.meshMatrix[10],model.meshMatrix[11],
+                          model.meshMatrix[12],model.meshMatrix[13],model.meshMatrix[14],model.meshMatrix[15]};
+        /*      //不适合做手动支撑的矩阵修正
+        std::array<float,16> meshMatrix = std::array<float,16>{1,0,0,0, 0,1,0,0, 0,0,1,0,  0,0,0,1};
+        QMatrix4x4 mat={meshMatrix[0],meshMatrix[1],meshMatrix[2],meshMatrix[3],
+                          meshMatrix[4],meshMatrix[5],meshMatrix[6],meshMatrix[7],
+                          meshMatrix[8],meshMatrix[9],meshMatrix[10],meshMatrix[11],
+                          meshMatrix[12],meshMatrix[13],meshMatrix[14],meshMatrix[15]};
+*/
+
+        MeshCommonArg::triToMesh(model,mat,meshMain,triIndexToFaceIDMap,faceIDToTriIndexMap);
+        if(processManeger.setModel(3+loopCnt*stepProgress + stepProgress/2)) setStop(true);
+        isNeedInterupWithSave();
+        m_meshMatrixMap[model.meshType] = std::move(mat);
+        m_triIndexToFaceIDMapS[model.meshType] = std::move(triIndexToFaceIDMap);
+        m_faceIDToTriIndexMapS[model.meshType] = std::move(faceIDToTriIndexMap);
+        m_meshMap[model.meshType] = std::move(meshMain);
+        MyMesh& mesh = m_meshMap[model.meshType];
+        collisionCheckHelpler.initCollisionCheck(mesh);
+    }
+    return true;
+}

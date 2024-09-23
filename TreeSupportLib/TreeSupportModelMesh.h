@@ -1,0 +1,41 @@
+#ifndef TREESUPPORTMODELMESH_H
+#define TREESUPPORTMODELMESH_H
+
+#include "StructImpTreeSupportDef.h"
+#include "TreeSupportLibExport.h"
+#include <QMatrix4x4>
+#include "TreeSupportSearchTip.h"
+#include "TreeSupportCollisionHelper.h"
+#include "Mesh/ProcessManager.h"
+#include "voxelGrid/VoxelGrid.h"
+
+using namespace  TreeSupportDef;
+using namespace  AnycubicSupport;
+class  TreeSupportModelMesh
+{
+public:
+    bool setModelMesh(const AnycubicSupport::SupportModelType &modelVec);
+    void isNeedInterupWithSave();
+    void setStop(bool isNeedStopTemp);
+    void  setModelTriData(const AnycubicSupport::SupportModelType &modelVec);
+    void clearModeMesh();
+
+
+public:
+    TreeSupportCollisionHelper collisionCheckHelpler;
+    std::map<GeomTrianglesType,MyMesh> m_meshMap;
+    std::map<GeomTrianglesType,QMatrix4x4> m_meshMatrixMap;
+    std::map<GeomTrianglesType, std::map<int,int>> m_triIndexToFaceIDMapS;
+    std::map<GeomTrianglesType, std::map<int,int>> m_faceIDToTriIndexMapS;
+
+    std::vector<float>     m_triVertsVec;
+    std::vector<int>     m_triFaceVec;
+    AnycubicSupport::SupportModelType m_modelVec;
+
+     ProcessManager processManeger;
+    bool isNeedStop;
+
+};
+
+
+#endif //

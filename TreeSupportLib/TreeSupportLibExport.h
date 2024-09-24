@@ -826,6 +826,7 @@ typedef struct TreeGroup_
     int baseConfig = -1;
     std::vector<std::array<float, 3>>        projectPoints;
     std::array<float, 16> invert_matrix;
+    int modelConfigfId;
 } TreeGroup;
 
 

@@ -27,7 +27,7 @@ public:
                                       std::map<GeomTrianglesType,MyMesh>* meshMapIn,
                                       std::map<int,SupportTip>* idToSupportTipMapIn,
                                       TreeSupportDrawHelper* drawHelperIn,
-                                    std::map<GeomTrianglesType, std::map<int,int>>* faceIDToTriIndexMapSIn, std::vector<QVector3D>* modelPrjPts
+                                    std::map<GeomTrianglesType, std::map<int,int>>* faceIDToTriIndexMapSIn, std::vector<QVector3D>* modelPrjPts,int* modelConfigIdPtrIn
                              )
     {
          m_idToTreeMapPtr = (idToTreeMapIn);
@@ -38,6 +38,7 @@ public:
         m_idToSupportTipMapPtr = (idToSupportTipMapIn);
          drawHelperPtr = (drawHelperIn);
         m_faceIDToTriIndexMapSPtr = faceIDToTriIndexMapSIn;
+         m_modelConfigIdPtr = modelConfigIdPtrIn;
          m_modelPrjPts = modelPrjPts;
         m_baseConfig = -1;
         m_invertMat = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
@@ -75,6 +76,8 @@ private:
     std::map<int,NodeMy*>* m_idToNodeMapPtr; //通过id 快速找到对应node地址
     std::map<GeomTrianglesType,MyMesh>* m_meshMapPtr;
     std::map<GeomTrianglesType, std::map<int,int>>* m_faceIDToTriIndexMapSPtr;
+    int* m_modelConfigIdPtr;
+
     int m_baseConfig;
     std::vector<QVector3D>* m_modelPrjPts;
     std::array<float, 16> m_invertMat;

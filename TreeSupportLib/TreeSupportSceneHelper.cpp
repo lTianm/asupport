@@ -10,7 +10,7 @@
 
 using namespace nlohmann;
 using namespace AnycubicSupport;
-
+//需要设置如果新增字段兼容老的json,那么读取不到的字段初始值是多少，如何兼容这个？？？
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfigNew,
                                                 _minLineLength,
                                                 _supportFacesMinArea,
@@ -295,7 +295,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeGroup,
                                                 config,
                                                 baseConfig,
                                                 projectPoints,
-                                                invert_matrix
+                                                invert_matrix,
+                                                modelConfigfId
                                                 );
 
 }
@@ -631,6 +632,7 @@ bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,AnycubicSupport::T
         }
         treeMy->leafNodeVec.push_back(curNode);
     }
+    *m_modelConfigIdPtr = treeDataIn.modelConfigfId;
     end_timer("setSupportScene 4 ");
 
     if(treeDataIn.baseConfig != -1){
@@ -843,6 +845,7 @@ bool  TreeSupportSceneHelper::getTreeGroupsOld(AnycubicSupport::TreeGroup& treeD
         treeDataOut.treeMap[treeTemp.id] = std::move(treeTemp);
     }
     treeDataOut.supportTipMap = std::move(supportTipMapTemp);
+    treeDataOut.modelConfigfId = *m_modelConfigIdPtr;
     // base by bhx
     for (auto pt : *m_modelPrjPts) {
         treeDataOut.projectPoints.push_back({pt.x(), pt.y(), pt.z()});

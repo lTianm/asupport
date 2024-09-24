@@ -247,34 +247,10 @@ private:
    std::map<int,NodeMy*> m_idToNodeMap; //通过id 快速找到对应node地址
    std::map<int,TreeMy*> m_idToTreeMap;
    std::map<int,CrossBarMy*> m_idToCrossBarMap;
-
-   //std::map<GeomTrianglesType,MyMesh> m_meshMap;
-    //std::map<GeomTrianglesType,QMatrix4x4> m_meshMatrixMap;
-    //std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle>> m_upFaceSMap;
-   //std::map<GeomTrianglesType, std::map<int,int>> m_triIndexToFaceIDMapS;
-   //std::map<GeomTrianglesType, std::map<int,int>> m_faceIDToTriIndexMapS;
-   //TreeSupportSearchTip tipSearchHelpler;
-
-   //std::set<std::vector<OpenMesh::FaceHandle>> m_supportFaceVV;
-   //std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> m_supportEdgeVV;
-   //std::vector<OpenMesh::VertexHandle> m_supportVertV;
-   //std::vector<std::vector<OpenMesh::FaceHandle>> m_supportLowestFaceVV;
-   //std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> m_lowestVertToRangeFaceMap;
-   //std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> m_lowestLinesToRangeFaceMap;
-   //std::vector<LowestFaceAreaDescribe> m_supportLowestFaceDesV;
-
-   //std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescV;
-   //std::map<int,SupportTip> m_idToSupportTipMap;
-   //std::vector<std::pair<SupportTipWithRelation,int>> m_supportTipDesc2V; //int 是 supportTipId
-   //VertLineFaceRelation m_spaceRelation;
-
    std::shared_ptr<TreeSupportModel> modelPtr;
-
-
    std::vector<TreeMy*> m_treeConnectVec;
    std::vector<TreeMy*> m_reinforceTreeV;
    ProcessManager processManeger;
-
    std::vector<QVector3D> m_modelProjectPts;
    int m_baseConfigId = -1;
    std::array<float, 16> m_invertMatrix;
@@ -288,6 +264,8 @@ private:
    GridVoxel* m_gridVoxel;
    OpenMesh::Vec3d boundMinP;
    OpenMesh::Vec3d boundMaxP;
+
+   int m_modeConfigId;
 
 };
 

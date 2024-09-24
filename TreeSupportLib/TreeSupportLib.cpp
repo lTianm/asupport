@@ -113,7 +113,7 @@ bool  TreeSupportLib::setModel()
         if(!modelPtr->modelMeshPtr->isExchangeTriToMesh)
         {
             modelPtr->modelMeshPtr->isExchangeTriToMesh = true;
-            bool res = setModelPrivate(modelPtr->modelMeshPtr->m_modelVec,false,false);
+            bool res = setModelPrivate(modelPtr->modelMeshPtr->m_modelVec,false,false,true);
 
             return res;
         }
@@ -128,7 +128,7 @@ bool  TreeSupportLib::setModel()
                                                                   &drawHelper,&modelPtr->modelMeshPtr->collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
                 supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                               &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                              &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts);
+                                                              &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_modeConfigId);
 
                 if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
                 {
@@ -147,14 +147,17 @@ bool  TreeSupportLib::setModel()
 bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec,bool isRecoverScene)
 {
     if(!isRecoverScene)
-        return setModelPrivate(modelVec,true,isRecoverScene);
+    {
+        m_modeConfigId = TreeSupportConfigHelper::getCurConfigId();
+        return setModelPrivate(modelVec,false,true,false);
+    }
     else
-        return setModelPrivate(modelVec,false,false);
+        return setModelPrivate(modelVec,false,false,true);
     return true;
 }
 bool  TreeSupportLib::setModelRecoverScene(const AnycubicSupport::SupportModelType &modelVec)
 {
-    return setModelPrivate(modelVec,false,true);
+    return setModelPrivate(modelVec,false,false,true);
 }
 bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &modelVec,bool isNeedClearModel,bool isNeedCreateNewMode,bool isRecoverScene) //isRecoverScene 场景恢复，或者克隆后再进入手动支撑时进行的setmode都可以设置这个值为 true
 {
@@ -178,7 +181,7 @@ bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &m
                                                               &drawHelper,&modelPtr->modelMeshPtr->collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
             supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                           &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                          &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts);
+                                                          &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_modeConfigId);
 
             if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
             {
@@ -212,7 +215,7 @@ bool  TreeSupportLib::setCloneModel() //克隆操作的支撑对象进行的初�
                                                               &drawHelper,&modelPtr->modelMeshPtr->collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
             supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                           &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                          &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts);
+                                                          &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_modeConfigId);
             if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
             {
                 for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
@@ -236,6 +239,7 @@ bool  TreeSupportLib::setCloneModelWithException()
 
 TreeSupportLib::TreeSupportLib()
 {
+    m_modeConfigId = -1;
     isNeedStop = false;
     m_callbackFun = NULL;
     m_callbackFunWithReturn = NULL;
@@ -308,7 +312,7 @@ void TreeSupportLib::shareSupportMeshData(std::shared_ptr<TreeSupportLibExport> 
                                                           &drawHelper,&modelPtr->modelMeshPtr->collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
         supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                       &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                      &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts);
+                                                      &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_modeConfigId);
 
         if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
         {
@@ -3249,11 +3253,19 @@ bool TreeSupportLib::adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
 
 bool TreeSupportLib::addTreeByHandle(bool isPreview, QVector3D point, int faceIndex, GeomTrianglesType meshType, AnycubicSupport::OneTreeCreateHandleEntity& oneTreeCreateHandleEntityOut)
 {
+
     OneTreeCreateHandleEntityImf supportTreeTriImfOut;
     return handlerSupportHelper.addTreeByHandle( isPreview,  point,  faceIndex, meshType,  oneTreeCreateHandleEntityOut,supportTreeTriImfOut);
 }
 bool TreeSupportLib::addTreeByHandle(bool isPreview,QVector3D point, int faceIndex, GeomTrianglesType meshType, OneTreeCreateHandleEntityImf& supportTreeTriImfOut)
 {
+
+    if(!isPreview)
+    {
+        void* ptr = modelPtr->modelMeshPtr.get();
+        void* ptr2 = modelPtr.get();
+        qDebug()<<"zyl addTreeByHandle modelmesh adress=="<<ptr<<" modelAdress"<<ptr2;
+    }
     AnycubicSupport::OneTreeCreateHandleEntity oneTreeCreateHandleEntityOut;
     return handlerSupportHelper.addTreeByHandle( isPreview,  point,  faceIndex, meshType,  oneTreeCreateHandleEntityOut,supportTreeTriImfOut);
 
@@ -3405,7 +3417,7 @@ bool TreeSupportLib::setSupportScene(bool isNeedIdMap,AnycubicSupport::TreeGroup
      start_timer();
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                   &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                  &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts);
+                                                  &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_modeConfigId);
     clearTreeSupport();
     end_timer("setSupportScene clearTreeSupport ");
 
@@ -3420,7 +3432,7 @@ bool TreeSupportLib::setSupportScene(bool isNeedIdMap,std::string treeDataJsonIn
      start_timer();
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                   &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                  &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts);
+                                                  &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_modeConfigId);
     clearTreeSupport();
     end_timer("setSupportScene clearTreeSupport ");
 
@@ -3499,7 +3511,7 @@ bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& s
     loopcnt++;
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                   &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                  &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts);
+                                                  &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_modeConfigId);
     supportSceneHelper.setBaseConfigId(m_baseConfigId);
     supportSceneHelper.setInvertMat(m_invertMatrix);
     bool res =  supportSceneHelper.getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf,treeDataOut,isNeedDrawTri);

@@ -109,7 +109,20 @@ void  TreeSupportLib::setModelTriData(const AnycubicSupport::SupportModelType &m
 bool  TreeSupportLib::setModel()
 {
     if(modelPtr.get() != nullptr && !modelPtr->modelMeshPtr->m_modelVec.empty())
-        return setModelPrivate(modelPtr->modelMeshPtr->m_modelVec,false,false);
+    {
+        if(!modelPtr->modelMeshPtr->isExchangeTriToMesh)
+        {
+            modelPtr->modelMeshPtr->isExchangeTriToMesh = true;
+            bool res = setModelPrivate(modelPtr->modelMeshPtr->m_modelVec,false,false);
+
+            return res;
+        }
+        else
+        {
+            return true; //此处需要返回进度值表示setmode的结束？？？？
+        }
+
+    }
     return false;
 }
 bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec,bool isRecoverScene)

@@ -14,6 +14,11 @@ using namespace  AnycubicSupport;
 class  TreeSupportModelMesh
 {
 public:
+    TreeSupportModelMesh()
+    {
+        isExchangeTriToMesh = false;
+        isNeedStop = false;
+    }
     bool setModelMesh(const AnycubicSupport::SupportModelType &modelVec);
     void isNeedInterupWithSave();
     void setStop(bool isNeedStopTemp);
@@ -31,7 +36,7 @@ public:
     std::vector<float>     m_triVertsVec;
     std::vector<int>     m_triFaceVec;
     AnycubicSupport::SupportModelType m_modelVec;
-
+    bool isExchangeTriToMesh;
      ProcessManager processManeger;
     bool isNeedStop;
 

@@ -430,7 +430,7 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
 
     // base by bhx
     treeDataOut.baseConfig = -1;
-    assert(*m_baseConfig != -1);
+    //assert(*m_baseConfig != -1);
     if(*m_baseConfig != -1){
         auto baseConfig = TreeSupportConfigHelper::getChildConfig(*m_baseConfig);
         if(baseConfig.configOld.supportParaBase.enabled ){

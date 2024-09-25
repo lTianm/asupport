@@ -33,7 +33,15 @@ using namespace HoleRecogniseLib_BasicLogging;
 
 
 float TreeMergeSetComp::_distance = 6.f;
+int TreeSupportLib::ms_supportId = -1;
+std::mutex TreeSupportLib::supportIdMutex;
 
+int TreeSupportLib::createSupportID()
+{
+    std::lock_guard<std::mutex> locker(supportIdMutex);
+    ms_supportId++;
+    return ms_supportId;
+}
 
 void TreeSupportLib::setTreeSupportConfig(TreeSupportConfigMy config)
 {
@@ -98,7 +106,10 @@ void TreeSupportLib::initTreeSupport( MyMesh& mesh) //这个接口要导出，�
 void  TreeSupportLib::setModelTriData(const AnycubicSupport::SupportModelType &modelVec)
 {
     if(modelPtr.get()==nullptr)
+    {
         modelPtr = std::make_shared<TreeSupportModel>();
+        modelPtr->modelConfigId = m_modeConfigId;
+    }
     modelPtr->modelMeshPtr->setModelTriData(modelVec);
     //drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);
     drawHelper.initTreeSupportDrawHelper(nullptr);//导入场景时，因为还没有构造mesh，没办法无法计算出薄片厚度，导致如果用户要删除所有支撑再回退，会出现支撑前后形态不一致的bug，需要把薄片厚度也导出导入场景
@@ -116,15 +127,20 @@ bool  TreeSupportLib::setModel()
             modelPtr->isFinishCaculateWhenSceneRecover = true;
             modelPtr->modelConfigId = m_modeConfigId;
             bool res = setModelPrivate(modelPtr->modelMeshPtr->m_modelVec,false,false,true);
-
+            writeModel(m_supportId);
+            writeSupport(m_supportId);
             return res;
         }
         else if(!modelPtr->isFinishCaculateWhenSceneRecover) //如果共享的mesh被构造过，但没有共享model的中间数据，那么此处需要计算中间数据
         {
             modelPtr->isFinishCaculateWhenSceneRecover = true;
             modelPtr->modelConfigId = m_modeConfigId;
-            calcuModelFeatrueWithException(true,true);
+            bool res = calcuModelFeatrueWithException(true,true);
 
+            writeModel(m_supportId);
+            writeSupport(m_supportId);
+
+            return res;
         }
         else
         {
@@ -204,15 +220,56 @@ bool  TreeSupportLib::calcuModelFeatrueWithException(bool isNeedClearModelFeatru
         return false;
     }
 }
+bool TreeSupportLib::writeModel(int index)
+{
+    QString path =  "E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh"+QString::number(index)+".obj";
+    MeshCommonArg::write(modelPtr->modelMeshPtr->m_meshMap[MAIN_MESH],path.toStdString());
+    return true;
+}
+bool TreeSupportLib::writeSupport(int index)
+{
+    TreeEntityList treeEntityList;
+    for(auto& ele:m_idToTreeMap)
+    {
+        TreeMy* tree = ele.second;
+        if(tree==nullptr)
+            continue;
+        TreeEntity supportTreeTri;
+        TreeEntityImf supportTreeImf;
+
+        bool isAdaptivePara = false;
+        float scale = 1.f;
+        float upLinkScale = 1.f;
+        DrawTreePara para;
+        //if(tree->isReinForceSingleTree)
+            drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,false,para);
+
+        drawHelper.drawTree(tree,para,supportTreeTri,supportTreeImf);
+        //drawHelper.drawTreeLine(tree, treeLinePoint);
+        treeEntityList.push_back(std::move(supportTreeTri));
+    }
+    QString path =  "E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh"+QString::number(index)+".obj";
+
+    drawHelper.writeTreeEntityList(treeEntityList,path.toStdString());
+    return true;
+
+}
 bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &modelVec,bool isNeedClearModel,bool isNeedCreateNewMode,bool isRecoverScene) //isRecoverScene 场景恢复，或者克隆后再进入手动支撑时进行的setmode都可以设置这个值为 true
 {
     //qDebug()<<" setModel this=="<<this;
     if(isNeedCreateNewMode)
+    {
         modelPtr = std::make_shared<TreeSupportModel>(); //原先使用过的 model 此时会智能内存管理，需要释放则会释放
+        modelPtr->modelConfigId = m_modeConfigId;
+
+    }
     else
     {
         if(modelPtr.get()==nullptr)
+        {
             modelPtr = std::make_shared<TreeSupportModel>();
+            modelPtr->modelConfigId = m_modeConfigId;
+        }
     }
     modelPtr->processManeger.init(m_callbackFun,m_callbackFunWithReturn);
     try {
@@ -294,7 +351,7 @@ TreeSupportLib::TreeSupportLib()
     m_modelProjectPts.clear();
     m_baseConfigId = -1;
      m_invertMatrix =  {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
-
+    m_supportId = createSupportID();
 #ifdef NEED_LOG
     BasicLogging::instance();
 #endif
@@ -2635,8 +2692,9 @@ bool TreeSupportLib::generateBase(MyMesh& mesh,GeomTriangles& baseTriGeo)
             m_reinforceTreeV.push_back(tree);
         }
     }
-
+    m_baseConfigId = -1;
     if(curConfig.configOld.supportParaBase.enabled){
+        m_baseConfigId = TreeSupportConfigHelper::getCurConfigId();
         ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &modelPtr->modelMeshPtr->collisionCheckHelpler);
         vector<QVector3D> bottomPoints;
         for(auto& tree:m_treeConnectVec)

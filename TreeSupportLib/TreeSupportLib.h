@@ -230,11 +230,16 @@ private:
     bool  setModelPrivate(const AnycubicSupport::SupportModelType &model,bool isNeedClearModel,bool isNeedCreateNewMode,bool isRecoverScene = false);
     bool  calcuModelFeatrueWithException(bool isNeedClearModelFeatrue,bool isRecoverScene);
 
+    bool writeModel(int index);
+    bool writeSupport(int index);
 
 
 
 
     bool isShortFilter(TreeMy* tree);
+
+    static int createSupportID();
+
 private:
     //TreeSupportCollisionHelper collisionCheckHelpler;
     TreeSupportOneTreeHelper oneTreeHelper;
@@ -267,6 +272,10 @@ private:
    OpenMesh::Vec3d boundMaxP;
 
    int m_modeConfigId;
+
+   static int ms_supportId ;
+   static std::mutex supportIdMutex;
+   int m_supportId;
 
 };
 

@@ -586,6 +586,10 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type)
             }
 
         }
+        else // INIT_SUPPORT_TIP_ARR 手动编辑生成支撑的支撑点暂时没有绑定到空间关系中，后面需要改进。
+        {
+
+        }
     }
     return true;
 }

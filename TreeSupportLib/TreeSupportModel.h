@@ -65,7 +65,7 @@ public:
    std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> m_lowestLinesToRangeFaceMap;
    std::vector<LowestFaceAreaDescribe> m_supportLowestFaceDesV;
 
-   std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescV;
+   std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescV; //动态调整支撑点位置，手动添加支撑，没有去绑定支撑点与空间的关系？？？后面需要改进
    std::map<int,SupportTip> m_idToSupportTipMap;
    std::vector<std::pair<SupportTipWithRelation,int>> m_supportTipDesc2V; //int 是 supportTipId
    VertLineFaceRelation m_spaceRelation;

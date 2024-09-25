@@ -5,6 +5,15 @@
 
 ///////////////生成支撑
 
+void writePoint(QVector3D p)
+{
+
+    std::vector<QVector3D> pointVec;
+    pointVec.push_back(p);
+    QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\Point.obj";
+    MeshCommonArg::writePoints( pointVec,path.toStdString());
+
+}
 
 //预览模式需要加入，变量保存方面需要特殊处理？？？
 bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecord& oneStepRecord,TreeMy*& mergeToTreeSearch,  bool isPreview)
@@ -29,7 +38,7 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
     {
         if(treeTemp.second == NULL)
             continue;
-        if(treeTemp.second->isValid && !treeTemp.second->isReinForceSingleTree)
+        if(treeTemp.second->isValid && !treeTemp.second->isReinForceSingleTree && !treeTemp.second->isHalfTree) //半树因为没有上半部分的支撑点，所以也不能用于排斥作用
         {
             treeVec.push_back(treeTemp.second);
         }
@@ -469,6 +478,8 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     if(!isPreview)
     {
         isPreview = isPreview;
+        writePoint(point);
+
     }
     TreeEntity& supportTreeTriOut = oneTreeCreateHandleEntityOut.treeEntity;
     CrossBarEntityList& crossBarEntityList = oneTreeCreateHandleEntityOut.crossBarEntityList;
@@ -512,6 +523,10 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     SupportTip tip;
     tip.point = OpenMesh::Vec3d{point[0],point[1],point[2]};
     tip.normnal = fn;
+    tip.tipId = TreeSupportConfigHelper::getTipID();
+    tip.faceId = faceId;
+    tip.attr = INIT_SUPPORT_TIP_ARR;
+    tip.attrChild = INIT_SUPPORT_TIP_ARR;
     TreeMy* tree;
     bool isAdaptivePara;
     float scale;
@@ -570,6 +585,10 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
             tree = NULL;
         }
         return false;
+    }
+    if(!isPreview)
+    {
+        (*m_idToSupportTipMapPtr)[tip.tipId] = tip;
     }
     //加入归并，将手动生成的树归并到周围树上去，不能归并的再生成 crossbar
     TreeMy* mergeToTreeSearch;
@@ -1824,6 +1843,7 @@ bool TreeSupportHandlerHelper::delTreeByHandle(int coneDownNodeId,std::vector<in
         {
             TreeMy* treeTemp = (*m_idToTreeMapPtr)[treeIdTemp];
             deleteTreeVecOut.push_back(treeIdTemp);
+            (*m_idToSupportTipMapPtr).erase(tree->supportTip.tipId);
             deleteOneTree(treeTemp,preAfterDataRecord);
         }
 

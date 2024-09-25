@@ -28,7 +28,7 @@ public:
     bool drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut,TreeEntityImf& supportTreeImfOut,bool isNeedDrawTri=true);
 
     bool drawTree_old(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut);
-    bool writeTreeEntityList(TreeEntityList& treeEntityList,std::string path);
+    static bool writeTreeEntityList(TreeEntityList& treeEntityList,std::string path);
     bool writeTreeEntityListToModel(TreeEntityList& treeEntityList,QList<GeomTriangle>& originModel);
 
     bool writeCrossBarEntityList(CrossBarEntityList& crossBarEntityList,std::string path);

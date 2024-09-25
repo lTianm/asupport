@@ -24,8 +24,12 @@ int TreeSupportModel::getModeId()
 }
 void TreeSupportModel::clearMode()
 {
-    m_upFaceSMap.clear();
     modelMeshPtr->clearModeMesh();
+    clearModeFeatrue();
+}
+void TreeSupportModel::clearModeFeatrue()
+{
+    m_upFaceSMap.clear();
     tipSearchHelpler.clearTreeSupportTipSearch();
     m_supportFaceVV.clear();
     m_supportEdgeVV.clear();
@@ -38,12 +42,6 @@ void TreeSupportModel::clearMode()
     m_idToSupportTipMap.clear();
     m_supportTipDesc2V.clear();
     m_spaceRelation.clear();
-    /* //不要放这清空，而是每次设置modelData 时清空
-    m_triVertsVec.clear();
-    m_triFaceVec.clear();
-    m_modelVec.clear();
-    */
-    //collisionCheckHelpler.clearCollisionCheck(); //内部的bvh 构建的数据考虑不要清空，留着下次使用？？？？？
     isNeedStop = false;
 }
 
@@ -147,7 +145,20 @@ bool  TreeSupportModel::setCloneModelWithException()
     return true;
 }
 
-
+bool  TreeSupportModel::calcuModelFeatrueWithException(bool isNeedClearModelFeatrue,bool isRecoverScene)
+{
+    if(processManeger.enterAgr()) setStop(true);
+    //clearTreeSupport();  需要斟酌下这行代码过去写的用途？？？
+    if(isNeedClearModelFeatrue)
+        clearModeFeatrue(); //存在复杂交互时，客户单端在当前支撑对象本身存在mode 时再次设置，也很正常，当前的mode和新传入的mode坐标系不一致，比如抬升高度不一致，所以需要先清空当前的mode
+    int loopCnt = 1;
+    int stepProgress = 9;
+    MyMesh& mesh = modelMeshPtr->m_meshMap[MAIN_MESH];
+    initSupportByMesh( mesh,MAIN_MESH, loopCnt,stepProgress) ;
+    isNeedInterupWithSave();
+    if(processManeger.finishSetMode()) setStop(true);  //这个重构后会出问题？？？？？
+    return true;
+}
 //这个函数成了 init的功能
 bool  TreeSupportModel::setModelWithException(const AnycubicSupport::SupportModelType &modelVec,bool isNeedClearModel,bool isRecoverScene)
 {
@@ -200,7 +211,7 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
     MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh123.obj");
 #endif
 
-    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getChildConfig(modelConfigId);
     float maxFaceDegree = curConfig.configOld.supportParaBar.criticalAngle;
     float maxSupportFaceDegree = std::cos( Math3DHelper::angleToRadian(maxFaceDegree) );
     start_timer();

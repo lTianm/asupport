@@ -228,6 +228,7 @@ private:
     bool generateAddSupportRecord(EntityListImf& supportImfOut, OneStepRecord& oneStepRecord);
     bool generateClearSupportRecord(OneStepRecord& oneStepRecord);
     bool  setModelPrivate(const AnycubicSupport::SupportModelType &model,bool isNeedClearModel,bool isNeedCreateNewMode,bool isRecoverScene = false);
+    bool  calcuModelFeatrueWithException(bool isNeedClearModelFeatrue,bool isRecoverScene);
 
 
 

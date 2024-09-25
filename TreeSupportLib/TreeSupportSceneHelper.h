@@ -27,7 +27,7 @@ public:
                                       std::map<GeomTrianglesType,MyMesh>* meshMapIn,
                                       std::map<int,SupportTip>* idToSupportTipMapIn,
                                       TreeSupportDrawHelper* drawHelperIn,
-                                    std::map<GeomTrianglesType, std::map<int,int>>* faceIDToTriIndexMapSIn, std::vector<QVector3D>* modelPrjPts,int* modelConfigIdPtrIn
+                                    std::map<GeomTrianglesType, std::map<int,int>>* faceIDToTriIndexMapSIn, std::vector<QVector3D>* modelPrjPts,int* baseConfigPtr,std::array<float, 16>* invertMatPtr,int* modelConfigIdPtrIn
                              )
     {
          m_idToTreeMapPtr = (idToTreeMapIn);
@@ -40,8 +40,10 @@ public:
         m_faceIDToTriIndexMapSPtr = faceIDToTriIndexMapSIn;
          m_modelConfigIdPtr = modelConfigIdPtrIn;
          m_modelPrjPts = modelPrjPts;
-        m_baseConfig = -1;
-        m_invertMat = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
+         m_baseConfig = baseConfigPtr;
+         m_invertMat = invertMatPtr;
+        //m_baseConfig = -1;
+        //m_invertMat = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
      }
 
     bool getSupportScene(std::string& treeDataJsonOut,EntityListImf& supportTriOutImf);
@@ -52,11 +54,11 @@ public:
     bool  setSupportScene(bool isNeedIdMap,AnycubicSupport::TreeGroup& treeDataIn,SceneOldIdToNew& sceneOldIdToNew);
     std::string generateJson(AnycubicSupport::TreeGroup& treeDataOut);
 
-    void  setBaseConfigId(int id){m_baseConfig = id;};
-    int   getBaseConfigId(){return m_baseConfig;}
+    void  setBaseConfigId(int id){*m_baseConfig = id;};
+    int   getBaseConfigId(){return *m_baseConfig;}
 
-    void  setInvertMat(std::array<float, 16> &mat){m_invertMat = mat;}
-    std::array<float, 16> getInvertMat(){return m_invertMat;}
+    void  setInvertMat(std::array<float, 16> &mat){*m_invertMat = mat;}
+    std::array<float, 16> getInvertMat(){return *m_invertMat;}
 private:
     bool  recoverScene(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config,EntityList& entityList);
     bool  setTreeGroups(const AnycubicSupport::TreeGroup& treeDataIn,const AnycubicSupport::SupportConfigGroup& config); //config id list
@@ -78,9 +80,9 @@ private:
     std::map<GeomTrianglesType, std::map<int,int>>* m_faceIDToTriIndexMapSPtr;
     int* m_modelConfigIdPtr;
 
-    int m_baseConfig;
+    int* m_baseConfig;
     std::vector<QVector3D>* m_modelPrjPts;
-    std::array<float, 16> m_invertMat;
+    std::array<float, 16>* m_invertMat;
 
 
 

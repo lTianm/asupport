@@ -429,9 +429,12 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
 
 
     // base by bhx
-    if(treeDataOut.baseConfig != -1){
-        auto baseConfig = TreeSupportConfigHelper::getChildConfig(treeDataOut.baseConfig);
+    treeDataOut.baseConfig = -1;
+    assert(*m_baseConfig != -1);
+    if(*m_baseConfig != -1){
+        auto baseConfig = TreeSupportConfigHelper::getChildConfig(*m_baseConfig);
         if(baseConfig.configOld.supportParaBase.enabled ){
+            treeDataOut.baseConfig = *m_baseConfig;
             ACSlicer::SupportBase supportBase(baseConfig.configOld.supportParaBase);
             vector<QVector3D> bottomPoints;
             for(auto& tree:treeVec)
@@ -636,7 +639,7 @@ bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,AnycubicSupport::T
     end_timer("setSupportScene 4 ");
 
     if(treeDataIn.baseConfig != -1){
-        m_baseConfig = oldToNewConfigIDMap[treeDataIn.baseConfig];
+        *m_baseConfig = oldToNewConfigIDMap[treeDataIn.baseConfig];
     }
 
     for(auto pt:treeDataIn.projectPoints){
@@ -644,7 +647,7 @@ bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,AnycubicSupport::T
     }
     end_timer("setSupportScene 5 ");
 
-    m_invertMat = treeDataIn.invert_matrix;
+    *m_invertMat = treeDataIn.invert_matrix;
     ////////test
 #ifdef NEED_LOG
     std::vector<QVector3D> treeLinePoint;
@@ -850,8 +853,8 @@ bool  TreeSupportSceneHelper::getTreeGroupsOld(AnycubicSupport::TreeGroup& treeD
     for (auto pt : *m_modelPrjPts) {
         treeDataOut.projectPoints.push_back({pt.x(), pt.y(), pt.z()});
     }
-    treeDataOut.baseConfig = m_baseConfig;
-    treeDataOut.invert_matrix = m_invertMat;
+    treeDataOut.baseConfig = *m_baseConfig;
+    treeDataOut.invert_matrix = *m_invertMat;
     // end
     return true;
 }

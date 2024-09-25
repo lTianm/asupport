@@ -21,15 +21,18 @@ public:
     {
         modelMeshPtr = std::make_shared<TreeSupportModelMesh>();
         isNeedStop=false;
+        isFinishCaculateWhenSceneRecover = false;
         modelId = createModelID();
     };
       bool  buildSpaceRelation(GeomTrianglesType type);
       bool  setModelWithException(const AnycubicSupport::SupportModelType &model,bool isNeedClearModel=true,bool isRecoverScene = false);
       bool  setCloneModelWithException();
       void clearMode();
+      void TreeSupportModel::clearModeFeatrue();
       int getModeId();
       void setStop(bool isNeedStopTemp);
       void isNeedInterupWithSave();
+      bool  calcuModelFeatrueWithException(bool isNeedClearModelFeatrue,bool isRecoverScene);
       bool  initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,int loopCnt,int stepProgress);
       bool setProcessCallBack(ProgressCallback callbackFun);
       bool setProcessCallBack(ProgressCallbackWithReturn callbackFun);
@@ -66,6 +69,9 @@ public:
    std::map<int,SupportTip> m_idToSupportTipMap;
    std::vector<std::pair<SupportTipWithRelation,int>> m_supportTipDesc2V; //int 是 supportTipId
    VertLineFaceRelation m_spaceRelation;
+   bool isFinishCaculateWhenSceneRecover;
+
+
    OpenMesh::Vec3d boundMinP;
    OpenMesh::Vec3d boundMaxP;
    bool isNeedStop;
@@ -76,6 +82,8 @@ public:
    int modelId;
    static int ms_modelId;
    static std::mutex modelIdMutex;
+
+   int modelConfigId;
 
    //std::vector<float>     m_triVertsVec;
    //std::vector<int>     m_triFaceVec;

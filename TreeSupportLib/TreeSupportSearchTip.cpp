@@ -3955,6 +3955,48 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast_old(MyMesh& mesh, st
     return true;
 }
 
+bool TreeSupportSearchTip::getBoundarySamplingPoint(std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<OpenMesh::Vec3d>& pointVec)
+{
+    std::vector<std::vector<std::vector<OpenMesh::Vec3d>> > classifyContoursVec;
+    constexpr float kScale = 1.0e6f;
+    for(auto& paths:classifyContoursPolygonVec)
+    {
+        std::vector<std::vector<OpenMesh::Vec3d>> contours;
+        for(auto& path:paths)
+        {
+            std::vector<OpenMesh::Vec3d> contour;
+            for(auto& p:path)
+            {
+                OpenMesh::Vec3d point = {p.X/kScale,p.Y/kScale,0};
+                contour.push_back(std::move(point));
+            }
+            contours.push_back(std::move(contour));
+        }
+        classifyContoursVec.push_back(std::move(contours));
+    }
+    std::vector<std::vector<std::vector<OpenMesh::Vec3d>> > contoursVec;
+    for(auto& paths:classifyContoursVec)
+    {
+        std::vector<std::vector<OpenMesh::Vec3d>> contours;
+        for(auto& path:paths)
+        {
+            std::vector<OpenMesh::Vec3d> contour;
+            for(int i=0;i<path.size();i++)
+            {
+                OpenMesh::Vec3d& pCur = path[i];
+                OpenMesh::Vec3d& pNext = path[i];
+                std::vector<OpenMesh::Vec3d> linePointVec;
+                Math3DHelper::getLinePoint(pCur,pNext,linePointVec);
+                std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(contour) );
+                std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
+            }
+            contours.push_back(std::move(contour));
+        }
+        contoursVec.push_back(std::move(contours));
+    }
+    return true;
+
+}
 //非悬空偏移减法做完后还可以再对结果做整体内缩处理，因为一个支撑能覆盖一定区域距离。
 bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV)
 {
@@ -4801,7 +4843,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
 
        // std::vector<QVector3D> pointVecInsideArea;
         //std::vector<QVector3D> pointVecOutsideArea;
-
+/*
         for_each(faceSamplingPointV.begin(),faceSamplingPointV.end(),[&](const SupportTip& p){
             const auto& res = tempSet.insert(p);
             if(res.second)
@@ -4823,12 +4865,50 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
                 }
             }
         });
+*/
+        //构造边界上的支撑点
+        std::vector<int> faceIdArea;
+        for(auto& face:supportArea)
+        {
+            faceIdArea.push_back(face.idx());
+        }
+        std::sort(faceIdArea.begin(),faceIdArea.end());
+        std::vector<SupportTip> boundarySupportTipVec;
+        std::vector<OpenMesh::Vec3d> xyBoundaryPointVec;
+        getBoundarySamplingPoint(classifyContoursPolygonVec, xyBoundaryPointVec);
+        for(auto& xyPoint:xyBoundaryPointVec)
+        {
+            QVector3D ray_origin ={(float)xyPoint[0],(float)xyPoint[1],-1e-5};
+            QVector3D ray_direction(0,0,1);
+            size_t intersect_id;
+            QVector3D intersect_pt;
+            bool isHitFront;
+            bool res = collisionCheckHelpler->intersect(ray_origin,ray_direction,intersect_id,intersect_pt,faceIdArea,isHitFront);
+            if(res )//&& isHitFront
+            {
+                SupportTip tipTemp;
+                tipTemp.faceId = (int)intersect_id;
+                tipTemp.point = {intersect_pt[0],intersect_pt[1],intersect_pt[2]};
+                tipTemp.attr = SUPPORT_FACE_POINT;
+                tipTemp.attrChild = SUPPORT_FACE_POINT;
+                tipTemp.tipId = TreeSupportConfigHelper::getTipID();
+                tipTemp.normnal = mesh.calc_face_normal(OpenMesh::FaceHandle(intersect_id));
+                boundarySupportTipVec.push_back(std::move(tipTemp));
+            }
 
+        }
 
-/*
         /////////////test
         KdTree kdtree;
         KdTree::PointCloud pointCloud;
+        //先保证边缘一定有支撑点
+        for_each(boundarySupportTipVec.begin(),boundarySupportTipVec.end(),[&](const SupportTip& p){
+            KdTree::Point kdp ;
+            kdp.x = p.point[0];
+            kdp.y = p.point[1];
+            kdp.z = p.point[2];
+            pointCloud.pts.push_back(kdp);
+        });
         for_each(faceSamplingPointV.begin(),faceSamplingPointV.end(),[&](const SupportTip& p){
             KdTree::Point kdp ;
             kdp.x = p.point[0];
@@ -4881,7 +4961,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
 
        for(auto& supportTipIndex:filterSupportTipIndexV)
         {
-            SupportTip& p = faceSamplingPointV[supportTipIndex];
+            SupportTip& p = supportTipIndex<boundarySupportTipVec.size()?boundarySupportTipVec[supportTipIndex] : faceSamplingPointV[supportTipIndex-boundarySupportTipVec.size()];
             TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
             bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
             if(isInArea)
@@ -4890,7 +4970,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFast(MyMesh& mesh, std::s
                 oneAreaTip.push_back(p);
             }
         }
-*/
+
 
 
         /*
@@ -6533,7 +6613,7 @@ bool TreeSupportSearchTip::samplingLowestFaceTips(MyMesh& mesh,const std::vector
             //在 xy 平面上判断是否包含在轮廓线中
             //  SupportTipComparator::updateDistance(lowestFaceAnchorDistance);
             //std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet; //点太多，考虑用kd 树替换
-
+            /*
             for_each(faceSamplingPointV.begin(),faceSamplingPointV.end(),[&](const SupportTip& p){
                 const auto& res = tempSet.insert(p);
                 if(res.second)
@@ -6553,9 +6633,96 @@ bool TreeSupportSearchTip::samplingLowestFaceTips(MyMesh& mesh,const std::vector
                         tempSet.erase(res.first);
                     }
                 }
-
-
             });
+            */
+
+            //构造边界上的支撑点
+            std::vector<int> faceIdArea;
+            for(auto& face:supportLowestFaceV)
+            {
+                faceIdArea.push_back(face.idx());
+            }
+            std::sort(faceIdArea.begin(),faceIdArea.end());
+            std::vector<SupportTip> boundarySupportTipVec;
+            std::vector<OpenMesh::Vec3d> xyBoundaryPointVec;
+            getBoundarySamplingPoint(classifyContoursPolygonVec, xyBoundaryPointVec);
+            for(auto& xyPoint:xyBoundaryPointVec)
+            {
+                QVector3D ray_origin ={(float)xyPoint[0],(float)xyPoint[1],-1e-5};
+                QVector3D ray_direction(0,0,1);
+                size_t intersect_id;
+                QVector3D intersect_pt;
+                bool isHitFront;
+                bool res = collisionCheckHelpler->intersect(ray_origin,ray_direction,intersect_id,intersect_pt,faceIdArea,isHitFront);
+                if(res )//&& isHitFront
+                {
+                    SupportTip tipTemp;
+                    tipTemp.faceId = (int)intersect_id;
+                    tipTemp.point = {intersect_pt[0],intersect_pt[1],intersect_pt[2]};
+                    tipTemp.attr = LOWEST_FACE_POINT;
+                    tipTemp.attrChild = LOWEST_FACE_POINT_NoImpendency;
+                    tipTemp.tipId = TreeSupportConfigHelper::getTipID();
+                    tipTemp.normnal = mesh.calc_face_normal(OpenMesh::FaceHandle(intersect_id));
+                    boundarySupportTipVec.push_back(std::move(tipTemp));
+                }
+
+            }
+
+            /////////////test
+            KdTree kdtree;
+            KdTree::PointCloud pointCloud;
+            //先保证边缘一定有支撑点
+            for_each(boundarySupportTipVec.begin(),boundarySupportTipVec.end(),[&](const SupportTip& p){
+                KdTree::Point kdp ;
+                kdp.x = p.point[0];
+                kdp.y = p.point[1];
+                kdp.z = p.point[2];
+                pointCloud.pts.push_back(kdp);
+            });
+            for_each(faceSamplingPointV.begin(),faceSamplingPointV.end(),[&](const SupportTip& p){
+                KdTree::Point kdp ;
+                kdp.x = p.point[0];
+                kdp.y = p.point[1];
+                kdp.z = p.point[2];
+                pointCloud.pts.push_back(kdp);
+            });
+            kdtree.buildIndex(pointCloud);
+            std::vector<bool> selectFlagV(pointCloud.pts.size(),false);//插值密度自动设置成 锚点间距的一半即可。
+            std::vector<int> filterSupportTipIndexV; //需要插入边缘点，这样才能提速，六月芒星，插值密度是0.1 ，60秒生成支撑点。
+            for(int t=0;t<pointCloud.pts.size();t++) //这种写法对于边缘外的采样点计算效率慢，所以速度上并没有充分提升，需要在边缘优先插入点，优先进行kdtree过滤，就会优先被保留下来。
+            {
+                if(selectFlagV[t])
+                    continue;
+                std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+                Vector centerP;
+                centerP[0] =pointCloud.pts[t].x;
+                centerP[1] = pointCloud.pts[t].y;
+                centerP[2] = pointCloud.pts[t].z;
+                float rSq = lowestFaceAnchorDistance*lowestFaceAnchorDistance; //这个值不该写死
+                kdtree.radiusSearch(centerP,rSq,indexDistances);
+
+
+                filterSupportTipIndexV.push_back(t);
+                for(auto& j:indexDistances)
+                {
+                    selectFlagV[j.first] = true;
+                }
+            }
+
+           for(auto& supportTipIndex:filterSupportTipIndexV)
+            {
+                SupportTip& p = supportTipIndex<boundarySupportTipVec.size()?boundarySupportTipVec[supportTipIndex] : faceSamplingPointV[supportTipIndex-boundarySupportTipVec.size()];
+                TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
+                bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
+                if(isInArea)
+                {
+                    //faceSamplingPointOffetFilterV.push_back(p); //偏置过滤剩下的悬垂面支撑点
+                    lowestOneFaceAreaTip.push_back(p);
+                }
+            }
+
+
+
         }
         else if(supportLowestFaceDes.isImpendency )
         {
@@ -6579,7 +6746,7 @@ bool TreeSupportSearchTip::samplingLowestFaceTips(MyMesh& mesh,const std::vector
             //在 xy 平面上判断是否包含在轮廓线中
             //  SupportTipComparator::updateDistance(lowestFaceAnchorDistance);
             //std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet; //点太多，考虑用kd 树替换
-
+            /*
             for_each(faceSamplingPointV.begin(),faceSamplingPointV.end(),[&](const SupportTip& p){
                 const auto& res = tempSet.insert(p);
                 if(res.second)
@@ -6600,8 +6767,95 @@ bool TreeSupportSearchTip::samplingLowestFaceTips(MyMesh& mesh,const std::vector
                     }
                 }
 
-
             });
+            */
+
+
+            //构造边界上的支撑点
+            std::vector<int> faceIdArea;
+            for(auto& face:supportLowestFaceV)
+            {
+                faceIdArea.push_back(face.idx());
+            }
+            std::sort(faceIdArea.begin(),faceIdArea.end());
+            std::vector<SupportTip> boundarySupportTipVec;
+            std::vector<OpenMesh::Vec3d> xyBoundaryPointVec;
+            getBoundarySamplingPoint(classifyContoursPolygonVec, xyBoundaryPointVec);
+            for(auto& xyPoint:xyBoundaryPointVec)
+            {
+                QVector3D ray_origin ={(float)xyPoint[0],(float)xyPoint[1],-1e-5};
+                QVector3D ray_direction(0,0,1);
+                size_t intersect_id;
+                QVector3D intersect_pt;
+                bool isHitFront;
+                bool res = collisionCheckHelpler->intersect(ray_origin,ray_direction,intersect_id,intersect_pt,faceIdArea,isHitFront);
+                if(res )//&& isHitFront
+                {
+                    SupportTip tipTemp;
+                    tipTemp.faceId = (int)intersect_id;
+                    tipTemp.point = {intersect_pt[0],intersect_pt[1],intersect_pt[2]};
+                    tipTemp.attr = LOWEST_FACE_POINT;
+                    tipTemp.attrChild = LOWEST_FACE_POINT_Impendency;
+                    tipTemp.tipId = TreeSupportConfigHelper::getTipID();
+                    tipTemp.normnal = mesh.calc_face_normal(OpenMesh::FaceHandle(intersect_id));
+                    boundarySupportTipVec.push_back(std::move(tipTemp));
+                }
+
+            }
+
+            /////////////test
+            KdTree kdtree;
+            KdTree::PointCloud pointCloud;
+            //先保证边缘一定有支撑点
+            for_each(boundarySupportTipVec.begin(),boundarySupportTipVec.end(),[&](const SupportTip& p){
+                KdTree::Point kdp ;
+                kdp.x = p.point[0];
+                kdp.y = p.point[1];
+                kdp.z = p.point[2];
+                pointCloud.pts.push_back(kdp);
+            });
+            for_each(faceSamplingPointV.begin(),faceSamplingPointV.end(),[&](const SupportTip& p){
+                KdTree::Point kdp ;
+                kdp.x = p.point[0];
+                kdp.y = p.point[1];
+                kdp.z = p.point[2];
+                pointCloud.pts.push_back(kdp);
+            });
+            kdtree.buildIndex(pointCloud);
+            std::vector<bool> selectFlagV(pointCloud.pts.size(),false);//插值密度自动设置成 锚点间距的一半即可。
+            std::vector<int> filterSupportTipIndexV; //需要插入边缘点，这样才能提速，六月芒星，插值密度是0.1 ，60秒生成支撑点。
+            for(int t=0;t<pointCloud.pts.size();t++) //这种写法对于边缘外的采样点计算效率慢，所以速度上并没有充分提升，需要在边缘优先插入点，优先进行kdtree过滤，就会优先被保留下来。
+            {
+                if(selectFlagV[t])
+                    continue;
+                std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+                Vector centerP;
+                centerP[0] =pointCloud.pts[t].x;
+                centerP[1] = pointCloud.pts[t].y;
+                centerP[2] = pointCloud.pts[t].z;
+                float rSq = lowestFaceAnchorDistance*lowestFaceAnchorDistance; //这个值不该写死
+                kdtree.radiusSearch(centerP,rSq,indexDistances);
+
+
+                filterSupportTipIndexV.push_back(t);
+                for(auto& j:indexDistances)
+                {
+                    selectFlagV[j.first] = true;
+                }
+            }
+
+           for(auto& supportTipIndex:filterSupportTipIndexV)
+            {
+                SupportTip& p = supportTipIndex<boundarySupportTipVec.size()?boundarySupportTipVec[supportTipIndex] : faceSamplingPointV[supportTipIndex-boundarySupportTipVec.size()];
+                TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
+                bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
+                if(isInArea)
+                {
+                    //faceSamplingPointOffetFilterV.push_back(p); //偏置过滤剩下的悬垂面支撑点
+                    lowestOneFaceAreaTip.push_back(p);
+                }
+            }
+
 
         }
 /*

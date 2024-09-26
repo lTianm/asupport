@@ -60,7 +60,7 @@ bool TreeSupportModel::setProcessCallBack(ProgressCallbackWithReturn callbackFun
     return true;
 }
 
-bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipVFilter)
+bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::vector<SupportTip>& supportTipVFilter)
 {
     if(m_supportFaceVV.size()==0 &&m_supportEdgeVV.size()==0 && m_supportVertV.size()==0) //导入模型，直接手动支撑，再退出手动支撑直接自动支撑的追加生成模式下的逻辑
     {
@@ -71,8 +71,17 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
     VertLineFaceRelation spaceRelation;
     tipSearchHelpler.samplingTips(mesh,true, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,supportTipDescV,spaceRelation); //spaceRelation 与m_spaceRelatio 有着相同的数据
+
+    std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescVTemp;
+    for(auto& ele:m_supportTipDescV)
+    {
+        if(tipIdSetIn.find(ele.second.tipId) != tipIdSetIn.end())
+        {
+            m_supportTipDescVTemp.push_back(ele);
+        }
+    }
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescVFilter;
-    tipSearchHelpler.addNewTips(mesh, spaceRelation,m_supportTipDescV,supportTipDescV,supportTipVFilter,supportTipDescVFilter);
+    tipSearchHelpler.addNewTips(mesh, spaceRelation,m_supportTipDescVTemp,supportTipDescV,supportTipVFilter,supportTipDescVFilter);
     std::copy(supportTipDescVFilter.begin(),supportTipDescVFilter.end(), std::back_inserter(m_supportTipDescV) );
 
     for(auto& supportTipTemp:supportTipVFilter) //调整数据结构测是尝试性代码 ,后面可以去除 supportTipV，m_supportTipDescV数据结构
@@ -100,6 +109,7 @@ bool  TreeSupportModel::caculateTip(MyMesh& mesh,GeomTrianglesType type,std::vec
     isNeedInterupWithSave();
     //std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
     //VertLineFaceRelation spaceRelation;
+    //m_supportTipDescV 这个支撑点的描述信息在后期加支撑时不是每个点都能加上支撑，所以不能完全用这个数据去做追加支撑时的互斥处理
     tipSearchHelpler.samplingTips(mesh,false, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,m_supportTipDescV,m_spaceRelation);
     isNeedInterupWithSave();
     for(auto supportTipItr= supportTipV.begin();supportTipItr != supportTipV.end();) //配合贴底打印的需要

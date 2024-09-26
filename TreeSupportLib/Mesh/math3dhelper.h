@@ -143,6 +143,8 @@ public:
     static bool getRoundAndCrossLine(OpenMesh::Vec3d centerP1,float circleR1,OpenMesh::Vec3d centerP2,float circleR2,OpenMesh::Vec3d dir,int port,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& roundLineVec,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& crossLineVec);
 
     static void getLinePoint(OpenMesh::Vec3d pFrom,OpenMesh::Vec3d pTo,std::vector<QVector3D>& linePointVec);
+    static void getLinePoint(OpenMesh::Vec3d pFrom,OpenMesh::Vec3d pTo,std::vector<OpenMesh::Vec3d>& linePointVec);
+
     static bool getRangePointVec(std::vector<QVector3D> range,OpenMesh::Vec3d dir,float step,std::vector<OpenMesh::Vec3d>& rangePointVec);
     static bool getCrossPointFromLineAndPlane(QVector3D lineDir,QVector3D pOnLine,QVector3D faceNormal,QVector3D pOnFace);
     static bool getFaceExp(const MyMesh &mesh,

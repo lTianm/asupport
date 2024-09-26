@@ -32,7 +32,7 @@ void EmbreeInterface::build(const QList<GeomTriangle> &triList)
     */
 }
 
-
+//mesh 中的面片id  与 射线求交库中的faceindex 是 一致的数值
 void EmbreeInterface::build(const MyMesh &mesh)
 {
 
@@ -79,7 +79,7 @@ void EmbreeInterface::build(const MyMesh &mesh)
     }
     end_timer("EmbreeInterface::vert set");
 #pragma omp parallel for num_threads(2) schedule(dynamic,30000)
-    for ( int i = 0; i < (int)mesh.n_faces(); i++)
+    for ( int i = 0; i < (int)mesh.n_faces(); i++) //mesh 中的面片id  与 射线求交库中的faceindex 是 一致的数值
     {
         auto f_h = mesh.face_handle(i);
         //std::vector<int> faceVertV;
@@ -135,7 +135,7 @@ void EmbreeInterface::build(const MyMesh &mesh)
     end_timer("EmbreeInterface::build commit scene  time=======");
 }
 //射线是否射中模型上指定的面片区域
-bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,const std::vector<OpenMesh::FaceHandle>& faceArea,bool& isHitFront) const
+bool EmbreeInterface:: intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,const std::vector<int>& faceArea,bool& isHitFront) const
 {
     QVector3D ray_origin2 = ray_origin;
     QVector3D ray_direction2 = ray_direction.normalized();
@@ -151,7 +151,7 @@ bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ra
         else
         {
             int triIndex = (int)intersect_id2;
-            if(_triIndexToFaceHandlerMap.size() ==0)
+            if(faceArea.size() ==0)
             {
                 intersect_id = intersect_id2;
                 intersect_pt = intersect_pt2;
@@ -159,7 +159,7 @@ bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ra
             }
             else
             {
-                if(_triIndexToFaceHandlerMap.find(triIndex) != _triIndexToFaceHandlerMap.end())
+                if(std::binary_search(faceArea.begin(),faceArea.end(),triIndex)) //二分查找到了
                 {
                     intersect_id = intersect_id2;
                     intersect_pt = intersect_pt2;

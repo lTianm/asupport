@@ -2360,13 +2360,25 @@ bool TreeSupportLib::executeAutoAddSupport(EntityList& entityList)
     EntityListImf supportImf;
     return executeAutoAddSupport(mesh, MAIN_MESH,entityList,supportImf);
 }
+bool TreeSupportLib::getCurrentTipSet(std::set<int>& tipIdSet)
+{
+    for(auto& ele:m_idToTreeMap)
+    {
+        TreeMy* tree = ele.second;
+        if(!tree->isReinForceSingleTree)
+        {
+            tipIdSet.insert(tree->supportTip.tipId);
+        }
+    }
+    return true;
+}
 bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut)
 {
     start_timer();
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     bool isReinforceSingleTreeEnable = curConfig.configNew._isReinforceSingleTreeEnable;
     //TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = std::min(curConfig.configOld.supportParaBar.anchorDistance/2,2.f);
-    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 2.0f;
+    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 2.0f;// 0.5f;
 
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
@@ -2376,7 +2388,9 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     CrossBarEntityListImf& crossBarEntityListImf = supportImfOut.crossBarEntityList;
     GeomTriangles& baseTriGeoImf= supportImfOut.baseTriGeo;
     std::vector<SupportTip> supportTipVFilter;
-    modelPtr->caculateAddNewTip(mesh,type,supportTipVFilter);
+    std::set<int> tipIdSet;
+    getCurrentTipSet(tipIdSet);
+    modelPtr->caculateAddNewTip(mesh,type,tipIdSet,supportTipVFilter);
     drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);
 
     end_timer("executeAutoAddSupport addNewTips ===");
@@ -2768,7 +2782,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
     bool isOnlyNeedGroundTree = curConfig.configNew._isOnlyNeedGroundTree;
     //TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = std::min(curConfig.configOld.supportParaBar.anchorDistance/2,2.f);
-TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 2.0f;
+TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 2.0f;// 0.5f;
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     TreeEntityListImf& treeEntityListImf = supportImfOut.treeEntityList;
 

@@ -746,13 +746,24 @@ void Math3DHelper::getLinePoint(OpenMesh::Vec3d pFrom,OpenMesh::Vec3d pTo,std::v
     float len = Math3DHelper::distance(pFrom,pTo);
     int cnt = std::ceil(len/0.1f);
     linePointVec.emplace_back(pFrom[0],pFrom[1],pFrom[2]);
-    linePointVec.emplace_back(pTo[0],pTo[1],pTo[2]);
     for(int i=1;i<=cnt;i++)
     {
         OpenMesh::Vec3d midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
         linePointVec.emplace_back(midP[0],midP[1],midP[2]);
     }
-
+    //linePointVec.emplace_back(pTo[0],pTo[1],pTo[2]);
+}
+void Math3DHelper::getLinePoint(OpenMesh::Vec3d pFrom,OpenMesh::Vec3d pTo,std::vector<OpenMesh::Vec3d>& linePointVec)
+{
+    float len = Math3DHelper::distance(pFrom,pTo);
+    int cnt = std::ceil(len/0.1f);
+    linePointVec.emplace_back(pFrom[0],pFrom[1],pFrom[2]);
+    for(int i=1;i<=cnt;i++)
+    {
+        OpenMesh::Vec3d midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
+        linePointVec.emplace_back(midP[0],midP[1],midP[2]);
+    }
+    //linePointVec.emplace_back(pTo[0],pTo[1],pTo[2]);
 }
 
 

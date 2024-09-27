@@ -35,7 +35,7 @@ using namespace HoleRecogniseLib_BasicLogging;
 float TreeMergeSetComp::_distance = 6.f;
 int TreeSupportLib::ms_supportId = -1;
 std::mutex TreeSupportLib::supportIdMutex;
-
+std::vector<std::shared_ptr<TreeSupportLib>> TreeSupportLib::treeSupportLibPtrVec;
 int TreeSupportLib::createSupportID()
 {
     std::lock_guard<std::mutex> locker(supportIdMutex);
@@ -295,8 +295,8 @@ bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &m
         }
         return res;
     } catch (...) {
-       // clearTreeSupport();
-        modelPtr->clearMode();
+        //clearTreeSupport();
+        //modelPtr->clearMode(); //model 实现了共享机制，不要再轻易去手动清空，会影响到其他支撑对象
         return false;
     }
 
@@ -510,7 +510,7 @@ void TreeSupportLib::clearUndoRedoAndTreeSupport()
 {
     OneStepRecord oneStepRecord;
     clearTreeSupportOnly(false,oneStepRecord);
-    modelPtr->clearMode();
+    //modelPtr->clearMode(); //model 实现了共享机制，不要再轻易去手动清空，会影响到其他支撑对象
     redoUndoHelper.clear();  //
 }
 
@@ -2268,7 +2268,7 @@ bool TreeSupportLib::executeAgainAutoSupportClick(const AnycubicSupport::Support
      AnycubicSupport::EntityList supportTriOut;
      OneStepRecord oneStepRecord;
     clearTreeSupportOnly(true,oneStepRecord);
-    modelPtr->clearMode();
+    //modelPtr->clearMode(); //model 实现了共享机制，不要再轻易去手动清空，会影响到其他支撑对象
     bool setModelSuc = setModel(modelVec);
     bool res = false;
     if(setModelSuc)

@@ -278,6 +278,10 @@ private:
    static std::mutex supportIdMutex;
    int m_supportId;
 
+
+public:
+   static std::vector<std::shared_ptr<TreeSupportLib>> treeSupportLibPtrVec;
+
 };
 
 #endif //

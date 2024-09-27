@@ -265,7 +265,7 @@ bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &m
     }
     else
     {
-        if(modelPtr.get()==nullptr)
+        if(modelPtr.get()==nullptr) //场景导入时的第一份模型数据在恢复时需要创建model
         {
             modelPtr = std::make_shared<TreeSupportModel>();
             modelPtr->modelConfigId = m_modeConfigId;
@@ -496,7 +496,7 @@ void TreeSupportLib::clearTreeSupport() //不带record 记录生成功能
 {
     OneStepRecord oneStepRecord;
     clearTreeSupportOnly(false,oneStepRecord);
-    modelPtr->clearMode();
+    //modelPtr->clearMode(); //model特征数据，和 mesh 数据交给智能指针管理，不用再手动清空
 }
 bool TreeSupportLib::clearSupportScene()
 {

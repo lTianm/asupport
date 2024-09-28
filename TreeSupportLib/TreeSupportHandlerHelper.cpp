@@ -1025,11 +1025,11 @@ bool TreeSupportHandlerHelper::moveCrossBarByHandle(MoveFlag moveFlag,int crossB
 }
 bool TreeSupportHandlerHelper::deleteCrossBarByHandle(std::vector<int> crossBarId, std::vector<int>& sucessDelCrossBarIdVec,PreAfterDataRecord& preAfterDataRecord)
 {
-    std::vector<std::pair<int,int>> crossStartEndVec;
+    std::vector<std::pair<int,int>> crossStartEndTreeVec;
     for(auto& crossBarId:crossBarId)
     {
         auto itr = (*m_idToCrossBarMapPtr).find(crossBarId);
-        if(itr == (*m_idToCrossBarMapPtr).end())
+        if(itr == (*m_idToCrossBarMapPtr).end()) //之前被删除过的cross 此处不用处理
             continue;
         if((*m_idToCrossBarMapPtr)[crossBarId]==NULL)
             continue;
@@ -1039,7 +1039,7 @@ bool TreeSupportHandlerHelper::deleteCrossBarByHandle(std::vector<int> crossBarI
         startTreeId = std::min(startTreeId,endTreeId);
         endTreeId = std::max(startTreeId,endTreeId);
         bool isFind = false;
-        for(auto& ele: crossStartEndVec)
+        for(auto& ele: crossStartEndTreeVec)
         {
             if(ele.first==startTreeId && ele.second==endTreeId)
             {
@@ -1047,19 +1047,18 @@ bool TreeSupportHandlerHelper::deleteCrossBarByHandle(std::vector<int> crossBarI
                 break;
             }
         }
-        if(!isFind)
-            crossStartEndVec.emplace_back(startTreeId,endTreeId);
+        if(!isFind)  //crossStartEndTreeVec 没有记录过这个起始结束 的tree对，做入记录，后面更新startTreeId ，endTreeId 之间的 connnect 关系
+            crossStartEndTreeVec.emplace_back(startTreeId,endTreeId);
         preAfterDataRecord.preData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData((*m_idToCrossBarMapPtr)[crossBarId]),DATA_DELETE);
         preAfterDataRecord.afterData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData((*m_idToCrossBarMapPtr)[crossBarId]),DATA_DELETE);
         delete (*m_idToCrossBarMapPtr)[crossBarId];
-        //(*m_idToCrossBarMapPtr)[crossBarId] = NULL;
         (*m_idToCrossBarMapPtr).erase(crossBarId);
         sucessDelCrossBarIdVec.push_back(crossBarId);
     }
-    for(auto ele:crossStartEndVec)
+    for(auto ele:crossStartEndTreeVec)
     {
         bool isHas = false;
-        for(auto& crossTemp:(*m_idToCrossBarMapPtr))
+        for(auto& crossTemp:(*m_idToCrossBarMapPtr)) //上述删除cross 结束后，需要判断startTreeId endTreeId之间是否还剩下 cross 的连接，没有了cross的连接才需要更新connect 关系
         {
             if( (ele.first==crossTemp.second->endTreeId&&ele.second==crossTemp.second->startTreeId) ||
                 (ele.second==crossTemp.second->endTreeId&&ele.first==crossTemp.second->startTreeId) )

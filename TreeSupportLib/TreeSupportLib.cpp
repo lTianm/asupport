@@ -87,20 +87,7 @@ TreeSupportConfigMy TreeSupportLib::getTreeSupportConfig()
 //这个函数看着已经用不到了
 void TreeSupportLib::initTreeSupport( MyMesh& mesh) //这个接口要导出，因为模型设置和配置设置完成后会做一些初始化计算工作,setModel ，initConfig 不能有接口的先后执行顺序
 {
-    /*
-    modelPtr->collisionCheckHelpler.initCollisionCheck(mesh);
-    redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
 
-    oneTreeHelper.initTreeSupportOneTreeHelper(&modelPtr->collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
-    handlerSupportHelper.initTreeSupportHandlerHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                      &modelPtr->m_triIndexToFaceIDMapS,&modelPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                      &drawHelper,&modelPtr->collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
-    supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                      &modelPtr->m_triIndexToFaceIDMapS,&modelPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                      &drawHelper,&modelPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts);
-    //tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
-    MeshCommonArg::requestStatus(mesh);
-    */
 }
 //？？？？？？？？？？导入场景时，因为还没有构造mesh，没办法无法计算出薄片厚度，导致如果用户要删除所有支撑再回退，会出现支撑前后形态不一致的bug，需要把薄片厚度也导出导入场景
 void  TreeSupportLib::setModelTriData(const AnycubicSupport::SupportModelType &modelVec)
@@ -116,19 +103,31 @@ void  TreeSupportLib::setModelTriData(const AnycubicSupport::SupportModelType &m
     redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
 
 }
+void TreeSupportLib::initHelper()
+{
+    oneTreeHelper.initTreeSupportOneTreeHelper(&modelPtr->modelMeshPtr->collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
+    redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
+    handlerSupportHelper.initTreeSupportHandlerHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
+                                                      &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
+                                                      &drawHelper,&modelPtr->modelMeshPtr->collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
+    supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
+                                                  &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
+                                                  &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_baseConfigId,&m_invertMatrix,&m_modeConfigId);
+    drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);
+}
 //之前设置过modeldata 进来，只是没有构造 mesh及支撑面片，此处进行计算。使用创建treesupport对象时默认自带的model对象,这个对象会恢复场景时携带支撑点信息，不用新创建，也不用清空model
 bool  TreeSupportLib::setModel()
 {
     if(modelPtr.get() != nullptr && !modelPtr->modelMeshPtr->m_modelVec.empty())
     {
-        if(!modelPtr->modelMeshPtr->isExchangeTriToMesh)
+        if(!modelPtr->modelMeshPtr->isExchangeTriToMesh) //之前没有进行过 mesh的构建
         {
             modelPtr->modelMeshPtr->isExchangeTriToMesh = true;
             modelPtr->isFinishCaculateWhenSceneRecover = true;
             modelPtr->modelConfigId = m_modeConfigId;
             bool res = setModelPrivate(modelPtr->modelMeshPtr->m_modelVec,false,false,true);
-            writeModel(m_supportId);
-            writeSupport(m_supportId);
+            //writeModel(m_supportId);
+            //writeSupport(m_supportId);
             return res;
         }
         else if(!modelPtr->isFinishCaculateWhenSceneRecover) //如果共享的mesh被构造过，但没有共享model的中间数据，那么此处需要计算中间数据
@@ -137,8 +136,8 @@ bool  TreeSupportLib::setModel()
             modelPtr->modelConfigId = m_modeConfigId;
             bool res = calcuModelFeatrueWithException(true,true);
 
-            writeModel(m_supportId);
-            writeSupport(m_supportId);
+            //writeModel(m_supportId);
+            //writeSupport(m_supportId);
 
             return res;
         }
@@ -146,16 +145,7 @@ bool  TreeSupportLib::setModel()
         {
             if(true)
             {
-                oneTreeHelper.initTreeSupportOneTreeHelper(&modelPtr->modelMeshPtr->collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
-                redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
-                handlerSupportHelper.initTreeSupportHandlerHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                                  &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                                  &drawHelper,&modelPtr->modelMeshPtr->collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
-                supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                              &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                              &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_baseConfigId,&m_invertMatrix,&m_modeConfigId);
-                drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);
-
+                initHelper();
                 if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
                 {
                      for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
@@ -197,16 +187,7 @@ bool  TreeSupportLib::calcuModelFeatrueWithException(bool isNeedClearModelFeatru
         bool res = modelPtr->calcuModelFeatrueWithException(isNeedClearModelFeatrue,isRecoverScene);
         if(res)
         {
-            oneTreeHelper.initTreeSupportOneTreeHelper(&modelPtr->modelMeshPtr->collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
-            redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
-            handlerSupportHelper.initTreeSupportHandlerHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                              &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                              &drawHelper,&modelPtr->modelMeshPtr->collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
-            supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                          &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                          &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_baseConfigId,&m_invertMatrix,&m_modeConfigId);
-            drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);
-
+            initHelper();
             if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
             {
                  for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
@@ -278,16 +259,7 @@ bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &m
         bool res = modelPtr->setModelWithException(modelVec,isNeedClearModel,isRecoverScene);
         if(res)
         {
-            oneTreeHelper.initTreeSupportOneTreeHelper(&modelPtr->modelMeshPtr->collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
-            redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
-            handlerSupportHelper.initTreeSupportHandlerHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                              &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                              &drawHelper,&modelPtr->modelMeshPtr->collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
-            supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                          &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                          &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_baseConfigId,&m_invertMatrix,&m_modeConfigId);
-            drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);
-
+            initHelper();
             if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
             {
                  for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
@@ -314,16 +286,7 @@ bool  TreeSupportLib::setCloneModel() //克隆操作的支撑对象进行的初�
         bool res = modelPtr->setCloneModelWithException();
         if(res)
         {
-            oneTreeHelper.initTreeSupportOneTreeHelper(&modelPtr->modelMeshPtr->collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
-            redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
-            handlerSupportHelper.initTreeSupportHandlerHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                              &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                              &drawHelper,&modelPtr->modelMeshPtr->collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
-            supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                          &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                          &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_baseConfigId,&m_invertMatrix,&m_modeConfigId);
-            drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);
-
+            initHelper();
             if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
             {
                 for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
@@ -425,16 +388,7 @@ void TreeSupportLib::shareSupportMeshData(std::shared_ptr<TreeSupportLibExport> 
 
     if(true)
     {
-        oneTreeHelper.initTreeSupportOneTreeHelper(&modelPtr->modelMeshPtr->collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
-        redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
-        handlerSupportHelper.initTreeSupportHandlerHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                          &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                          &drawHelper,&modelPtr->modelMeshPtr->collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
-        supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                      &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                      &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_baseConfigId,&m_invertMatrix,&m_modeConfigId);
-        drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);
-
+        initHelper();
         if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
         {
              for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
@@ -2397,7 +2351,8 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     std::set<int> tipIdSet;
     getCurrentTipSet(tipIdSet);
     modelPtr->caculateAddNewTip(mesh,type,tipIdSet,supportTipVFilter);
-    drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);
+    //drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);
+    initHelper();
 
     end_timer("executeAutoAddSupport addNewTips ===");
 

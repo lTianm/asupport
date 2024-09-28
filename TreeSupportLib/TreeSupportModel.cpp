@@ -199,24 +199,8 @@ void TreeSupportModel::isNeedInterupWithSave()
 }
 bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,int loopCnt,int stepProgress)
 {
-    //collisionCheckHelpler.initCollisionCheck(m_meshMap[meshType]);
     tipSearchHelpler.initTreeSupportSearchTip(&modelMeshPtr->collisionCheckHelpler);
-
-    /*
-    oneTreeHelper.initTreeSupportOneTreeHelper(&collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
-    tipSearchHelpler.initTreeSupportSearchTip(&collisionCheckHelpler);
-    redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
-    handlerSupportHelper.initTreeSupportHandlerHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                      &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
-                                                      &drawHelper,&collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
-    supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
-                                                  &m_triIndexToFaceIDMapS,&m_meshMap,&m_idToSupportTipMap,
-                                                  &drawHelper,&m_faceIDToTriIndexMapS, &m_modelProjectPts);
-    */
-
     MeshCommonArg::requestStatus(modelMeshPtr->m_meshMap[meshType]);
-
-
 #ifdef NEED_LOG
     MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh123.obj");
 #endif

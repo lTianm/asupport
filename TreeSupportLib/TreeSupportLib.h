@@ -102,9 +102,10 @@ public:
      bool  setModel(const AnycubicSupport::SupportModelType &model,bool isRecoverScene = false);
      bool  setModelRecoverScene(const AnycubicSupport::SupportModelType &modelVec);
      void  setModelTriData(const AnycubicSupport::SupportModelType &modelVec);
-     bool  setModel();
+     bool  setModel(); //场景导入时，会预先网格数据设置进来，进入手动编辑后才会去setmode(),也可能会直接进行追加支撑
      bool  setCloneModel();
      bool  updateConfig(const TreeSupportConfigG &config);
+     void  initHelper();
 
      //手动支撑;
      bool addCrossBarByHandle(bool isPreview,int startTreeId,int endTreeId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList);

@@ -2337,8 +2337,8 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     start_timer();
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     bool isReinforceSingleTreeEnable = curConfig.configNew._isReinforceSingleTreeEnable;
-    //TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = std::min(curConfig.configOld.supportParaBar.anchorDistance/2,2.f);
-    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 2.0f;// 0.5f;
+    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = std::min(curConfig.configOld.supportParaBar.anchorDistance,curConfig.configOld.supportParaBar.borderAnchorDistance)/4;;
+    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 2.0f;//2.0f;// 0.5f;
 
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
@@ -2742,8 +2742,8 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     bool isReinforceSingleTreeEnable = curConfig.configNew._isReinforceSingleTreeEnable;
     bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
     bool isOnlyNeedGroundTree = curConfig.configNew._isOnlyNeedGroundTree;
-    //TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = std::min(curConfig.configOld.supportParaBar.anchorDistance/2,2.f);
-TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 2.0f;// 0.5f;
+    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = std::min(curConfig.configOld.supportParaBar.anchorDistance,curConfig.configOld.supportParaBar.borderAnchorDistance)/4;;
+    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 2.0f; //2.0f;// 0.5f;
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     TreeEntityListImf& treeEntityListImf = supportImfOut.treeEntityList;
 
@@ -2993,7 +2993,7 @@ TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 2.0f;// 0.5f;
 
     isNeedInterupWithSave();
 
-    mergeTreeFast(treeVec);
+    //mergeTreeFast(treeVec); //暂时关闭进行自测
     isNeedInterupWithSave();
 
     //mergeTree(treeVec);//
@@ -3037,11 +3037,11 @@ TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 2.0f;// 0.5f;
     start_timer();
     if(crossBarEnable)
     {
-        connectTree(m_treeConnectVec,m_idToCrossBarMap);
+        //connectTree(m_treeConnectVec,m_idToCrossBarMap); //暂时关闭，自测性能
     }
     end_timer("connectTree  time ===");
     std::vector<TreeMy*> reinforceTreeV;
-    if(isReinforceSingleTreeEnable)
+    if(isReinforceSingleTreeEnable && false)
     {
 
         reinforceSingleTree(mesh,m_treeConnectVec,m_idToCrossBarMap,reinforceTreeV);
@@ -3130,7 +3130,7 @@ TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 2.0f;// 0.5f;
 
 
     //const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
-    if(curConfig.configOld.supportParaBase.enabled){
+    if(curConfig.configOld.supportParaBase.enabled && false){
         ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &modelPtr->modelMeshPtr->collisionCheckHelpler);
         vector<QVector3D> bottomPoints;
         for(auto& tree:m_treeConnectVec)
@@ -3570,7 +3570,13 @@ bool TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& su
     AnycubicSupport::TreeGroup treeDataOut;
     EntityListImf supportTriOutImf;
     bool res = getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf,treeDataOut);
+    //start_timer();
     treeDataJsonOut = supportSceneHelper.generateJson(treeDataOut);
+    //qDebug()<<"zyl treenum=="<<m_idToTreeMap.size();
+    int countTime = end_timer("zyl  TreeSupportLib::getSupportScene");
+
+    //std::cout<<"zyl treenum== "<< m_idToTreeMap.size() <<std::endl;
+    //std::cout  << "zyl countTime== "<<countTime  << std::endl ;
     return res;
 
 }
@@ -3579,7 +3585,10 @@ bool TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityListImf&
     AnycubicSupport::TreeGroup treeDataOut;
     EntityList supportTriOut;
      bool res = getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf,treeDataOut,false);
+     start_timer();
     treeDataJsonOut = supportSceneHelper.generateJson(treeDataOut);
+    qDebug()<<"zyl treenum=="<<m_idToTreeMap.size();
+    end_timer("zyl  TreeSupportLib::getSupportScene");
     return res;
 
 }
@@ -3587,7 +3596,11 @@ bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& s
 {
     EntityListImf supportTriOutImf;
      bool res = getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf,treeDataOut);
+     start_timer();
     treeDataJsonOut = supportSceneHelper.generateJson(treeDataOut);
+    qDebug()<<"zyl treenum=="<<m_idToTreeMap.size();
+    end_timer("zyl  TreeSupportLib::getSupportScene");
+
     return res;
 }
 bool  TreeSupportLib::getSupportScene(AnycubicSupport::TreeGroup& treeDataOut,EntityListImf& supportTriOutImf)

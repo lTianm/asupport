@@ -40,7 +40,6 @@ void TreeSupportModel::clearModeFeatrue()
     m_supportLowestFaceDesV.clear();
     m_supportTipDescV.clear();
     m_idToSupportTipMap.clear();
-    m_supportTipDesc2V.clear();
     m_spaceRelation.clear();
     isNeedStop = false;
 }
@@ -88,10 +87,7 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
     {
         m_idToSupportTipMap[supportTipTemp.tipId] = supportTipTemp;
     }
-    for(auto& supportTipDesc:supportTipDescVFilter)
-    {
-        m_supportTipDesc2V.emplace_back(supportTipDesc.first,supportTipDesc.second.tipId);
-    }
+
     return true;
 }
 bool  TreeSupportModel::caculateTip(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV)
@@ -128,10 +124,7 @@ bool  TreeSupportModel::caculateTip(MyMesh& mesh,GeomTrianglesType type,std::vec
     {
         m_idToSupportTipMap[supportTipTemp.tipId] = supportTipTemp;
     }
-    for(auto& supportTipDesc:m_supportTipDescV)
-    {
-        m_supportTipDesc2V.emplace_back(supportTipDesc.first,supportTipDesc.second.tipId);
-    }
+
     if(processManeger.finishSamplingPoint()) setStop(true);
     return true;
 }
@@ -363,7 +356,6 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type)
                     relationTemp.atrrChild = tipTemp.attrChild;
                     relationTemp.point = tipTemp.point;
                     m_supportTipDescV.emplace_back(relationTemp,tipTemp);
-                    m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
                 }
                 else//没能绑定到支撑区域的支撑点则记录映射信息，后续该支撑点不纳入排斥作用。
                 {
@@ -394,7 +386,6 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type)
                 relationTemp.atrrChild = tipTemp.attrChild;
                 relationTemp.point = tipTemp.point;
                 m_supportTipDescV.emplace_back(relationTemp,tipTemp);
-                m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
             }
             else
             {
@@ -412,7 +403,6 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type)
                     relationTemp.atrrChild = tipTemp.attrChild;
                     relationTemp.point = tipTemp.point;
                     m_supportTipDescV.emplace_back(relationTemp,tipTemp);
-                    m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
                 }
                 else
                 {
@@ -446,7 +436,6 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type)
                 relationTemp.atrrChild = tipTemp.attrChild;
                 relationTemp.point = tipTemp.point;
                 m_supportTipDescV.emplace_back(relationTemp,tipTemp);
-                m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
             }
             else
             {
@@ -515,7 +504,6 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type)
                     relationTemp.atrrChild = tipTemp.attrChild;
                     relationTemp.point = tipTemp.point;
                     m_supportTipDescV.emplace_back(relationTemp,tipTemp);
-                    m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
                 }
                 else
                 {
@@ -572,7 +560,6 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type)
                 relationTemp.atrrChild = tipTemp.attrChild;
                 relationTemp.point = tipTemp.point;
                 m_supportTipDescV.emplace_back(relationTemp,tipTemp);
-                m_supportTipDesc2V.emplace_back(relationTemp,tipTemp.tipId);
             }
             else
             {

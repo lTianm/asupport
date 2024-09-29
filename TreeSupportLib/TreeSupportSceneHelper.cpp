@@ -318,10 +318,10 @@ std::string TreeSupportSceneHelper::generateJson(AnycubicSupport::TreeGroup& tre
     std::string jsonStr = taskJson.dump();
     // int sizejson = jsonStr.length();
     // std::cout << " generate json size ==" <<sizejson;
-//#ifdef NEED_LOG
-    std::ofstream file("E:\\zyl\\modelData\\supportModelData\\outputData\\generateJson.json");
-    file << taskJson << std::endl;
-//#endif
+#ifdef NEED_LOG
+    //std::ofstream file("E:\\zyl\\modelData\\supportModelData\\outputData\\generateJson.json");
+    //file << taskJson << std::endl;
+#endif
     return jsonStr;
 
 

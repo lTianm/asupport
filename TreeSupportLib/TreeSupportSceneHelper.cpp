@@ -649,7 +649,7 @@ bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,AnycubicSupport::T
 
     *m_invertMat = treeDataIn.invert_matrix;
     ////////test
-#ifdef NEED_LOG
+#ifdef NEED_MODELOUT
     std::vector<QVector3D> treeLinePoint;
 
     TreeEntityList treeEntityList;

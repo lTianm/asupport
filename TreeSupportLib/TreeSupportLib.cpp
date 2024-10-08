@@ -2337,8 +2337,10 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     start_timer();
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     bool isReinforceSingleTreeEnable = curConfig.configNew._isReinforceSingleTreeEnable;
-    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = std::min(curConfig.configOld.supportParaBar.anchorDistance,curConfig.configOld.supportParaBar.borderAnchorDistance)/4;;
-    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 2.0f;//2.0f;// 0.5f;
+    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = std::min(curConfig.configOld.supportParaBar.anchorDistance,curConfig.configOld.supportParaBar.borderAnchorDistance)/3;
+    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 0.1f;//2.0f;// 0.5f;
+    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = curConfig.configOld.supportParaBar.anchorDistance/3;
+
 
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
@@ -2743,7 +2745,9 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
     bool isOnlyNeedGroundTree = curConfig.configNew._isOnlyNeedGroundTree;
     TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = std::min(curConfig.configOld.supportParaBar.anchorDistance,curConfig.configOld.supportParaBar.borderAnchorDistance)/4;;
-    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 2.0f; //2.0f;// 0.5f;
+    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 0.1f; //0.5f 和 0.1f 都会导致下巴处只有一根支撑; //2.0f;// 0.5f;  密度为 0.1时 ，支撑点采集反而变少了，调查这个原因？？
+    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = curConfig.configOld.supportParaBar.anchorDistance/3;
+
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     TreeEntityListImf& treeEntityListImf = supportImfOut.treeEntityList;
 
@@ -2993,10 +2997,8 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 
     isNeedInterupWithSave();
 
-    //mergeTreeFast(treeVec); //暂时关闭进行自测
+    mergeTreeFast(treeVec); //暂时关闭进行自测
     isNeedInterupWithSave();
-
-    //mergeTree(treeVec);//
     end_timer("mergeTree  time  ===");
 
     if(processManeger.finishMergeTree()) setStop(true);
@@ -3037,11 +3039,11 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     start_timer();
     if(crossBarEnable)
     {
-        //connectTree(m_treeConnectVec,m_idToCrossBarMap); //暂时关闭，自测性能
+        connectTree(m_treeConnectVec,m_idToCrossBarMap); //暂时关闭，自测性能
     }
     end_timer("connectTree  time ===");
     std::vector<TreeMy*> reinforceTreeV;
-    if(isReinforceSingleTreeEnable && false)
+    if(isReinforceSingleTreeEnable)
     {
 
         reinforceSingleTree(mesh,m_treeConnectVec,m_idToCrossBarMap,reinforceTreeV);
@@ -3130,7 +3132,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 
 
     //const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
-    if(curConfig.configOld.supportParaBase.enabled && false){
+    if(curConfig.configOld.supportParaBase.enabled){
         ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &modelPtr->modelMeshPtr->collisionCheckHelpler);
         vector<QVector3D> bottomPoints;
         for(auto& tree:m_treeConnectVec)

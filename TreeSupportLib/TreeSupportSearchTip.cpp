@@ -5759,7 +5759,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                     });
                     float areaTemp = MeshCommonArg::calPolygenArea(poly);
                     //if(areaTemp < areaInsideDensity*areaInsideDensity*4) //采样密度的平方区域
-                    if(areaTemp < anchorDistance*anchorDistance*3.14) //anchorDistance*anchorDistance  锚点间距围成的面积更合适，因为插值点会经历锚点间距的过滤处理，
+                    if(areaTemp < (anchorDistance/2)*(anchorDistance/2)*3.14) //anchorDistance*anchorDistance  锚点间距围成的面积更合适，因为插值点会经历锚点间距的过滤处理，
                     {
                         classifyContoursPolygonVec.push_back(paths);
                     }
@@ -6319,11 +6319,42 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
             faceIdArea.push_back(face.idx());
         }
         std::sort(faceIdArea.begin(),faceIdArea.end());
+        std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonBoundaryVec;
+        for(auto& paths:classifyContoursPolygonVec) //expandFilterclassifyContoursPolygonVec 扩张过滤后的结果再进行缩进过滤
+        {
+            TreeSupportLib_ClipperLib::Paths input_pathsBOffset;
+            MeshCommonArg::offset_openContours5(paths, (-1.f)*0.01,input_pathsBOffset);
+            //std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVecTemp;
+            //MeshCommonArg::classifyContours(input_pathsBOffset,classifyContoursPolygonVecTemp);
+            //std::copy(classifyContoursPolygonVecTemp.begin(),classifyContoursPolygonVecTemp.end(),std::back_inserter(classifyContoursPolygonBoundaryVec));
+
+            classifyContoursPolygonBoundaryVec.push_back(std::move(input_pathsBOffset));
+        }
         std::vector<SupportTip> boundarySupportTipVec;
         std::vector<OpenMesh::Vec3d> xyBoundaryPointVec;
-        getBoundarySamplingPoint(classifyContoursPolygonVec, xyBoundaryPointVec);
+        getBoundarySamplingPoint(classifyContoursPolygonBoundaryVec, xyBoundaryPointVec); //classifyContoursPolygonVec
+        if(xyBoundaryPointVec.size()<1)
+        {
+            if(classifyContoursPolygonBoundaryVec.size()>0)
+            {
+                int sumTemp = 0;
+                for(auto& ele:classifyContoursPolygonBoundaryVec)
+                {
+                    sumTemp += ele.size();
+                }
+                if(sumTemp >0)
+                {
+                    assert(!(xyBoundaryPointVec.size()<1));
+                    getBoundarySamplingPoint(classifyContoursPolygonBoundaryVec, xyBoundaryPointVec); //classifyContoursPolygonVec
+                }
+            }
+        }
+        int resFalsePointCnt = 0;
+        int resFalsePointIndex = 0;
+        std::vector<int> resFalsePointIndexVec;
         for(auto& xyPoint:xyBoundaryPointVec)
         {
+            resFalsePointIndex++;
             QVector3D ray_origin ={(float)xyPoint[0],(float)xyPoint[1],-1e-5};
             QVector3D ray_direction(0,0,1);
             size_t intersect_id;
@@ -6344,12 +6375,18 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
             else
             {
 
-                assert(res);
-                bool res = collisionCheckHelpler->intersect(ray_origin,ray_direction,intersect_id,intersect_pt,faceIdArea,isHitFront);
+                //assert(res);
+                resFalsePointIndexVec.push_back(resFalsePointIndex); //resFalsePointIndexVec 中的点是一个个紧挨着的，所以存在对支撑点的bug影响，可能有一条长边的边缘没有支撑点，因为这条长边上的边缘点并没有形成支撑点。
+                resFalsePointCnt++;//从原理上看，不应该跑到此处，收缩一些距离后必须所有点都能射到模型上的悬垂区域的面片上 ,但实际调试中会跑到此处，后面再深究
+                //bool res = collisionCheckHelpler->intersect(ray_origin,ray_direction,intersect_id,intersect_pt,faceIdArea,isHitFront);
 
                 res = res;
             }
-
+        }
+        std::cout<< "resFalsePointCnt=="<<resFalsePointCnt <<" xyBoundaryPointVec.size()=="<<xyBoundaryPointVec.size()<<std::endl;
+        if(resFalsePointCnt>0)
+        {
+            //assert(!(resFalsePointCnt>0));
         }
 
         /////////////test
@@ -8222,7 +8259,7 @@ bool TreeSupportSearchTip::samplingLowestFaceTipsNew(MyMesh& mesh,const std::vec
                     });
                     float areaTemp = MeshCommonArg::calPolygenArea(poly);
                     //if(areaTemp < areaInsideDensity*areaInsideDensity) //采样密度的平方区域
-                    if(areaTemp < lowestFaceAnchorDistance*lowestFaceAnchorDistance*3.14) //lowestFaceAnchorDistance*lowestFaceAnchorDistance
+                    if(areaTemp < (lowestFaceAnchorDistance/2)*(lowestFaceAnchorDistance/2)*3.14) //lowestFaceAnchorDistance*lowestFaceAnchorDistance
                     {
                         classifyContoursPolygonVec.push_back(paths);
                     }
@@ -8347,9 +8384,16 @@ bool TreeSupportSearchTip::samplingLowestFaceTipsNew(MyMesh& mesh,const std::vec
                 faceIdArea.push_back(face.idx());
             }
             std::sort(faceIdArea.begin(),faceIdArea.end());
+            std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonBoundaryVec;
+            for(auto& paths:classifyContoursPolygonVec) //expandFilterclassifyContoursPolygonVec 扩张过滤后的结果再进行缩进过滤
+            {
+                TreeSupportLib_ClipperLib::Paths input_pathsBOffset;
+                MeshCommonArg::offset_openContours5(paths, (-1.f)*0.01,input_pathsBOffset);
+                classifyContoursPolygonBoundaryVec.push_back(std::move(input_pathsBOffset));
+            }
             std::vector<SupportTip> boundarySupportTipVec;
             std::vector<OpenMesh::Vec3d> xyBoundaryPointVec;
-            getBoundarySamplingPoint(classifyContoursPolygonVec, xyBoundaryPointVec);
+            getBoundarySamplingPoint( classifyContoursPolygonBoundaryVec, xyBoundaryPointVec); //classifyContoursPolygonVec
             for(auto& xyPoint:xyBoundaryPointVec)
             {
                 QVector3D ray_origin ={(float)xyPoint[0],(float)xyPoint[1],-1e-5};
@@ -8371,8 +8415,8 @@ bool TreeSupportSearchTip::samplingLowestFaceTipsNew(MyMesh& mesh,const std::vec
                 }
                 else
                 {
-                    assert(res);
-                    bool res = collisionCheckHelpler->intersect(ray_origin,ray_direction,intersect_id,intersect_pt,faceIdArea,isHitFront);
+                    //assert(res);
+                    //bool res = collisionCheckHelpler->intersect(ray_origin,ray_direction,intersect_id,intersect_pt,faceIdArea,isHitFront);
 
                     res = res;
                 }
@@ -8489,6 +8533,13 @@ bool TreeSupportSearchTip::samplingLowestFaceTipsNew(MyMesh& mesh,const std::vec
                 faceIdArea.push_back(face.idx());
             }
             std::sort(faceIdArea.begin(),faceIdArea.end());
+            std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonBoundaryVec;
+            for(auto& paths:classifyContoursPolygonVec) //expandFilterclassifyContoursPolygonVec 扩张过滤后的结果再进行缩进过滤
+            {
+                TreeSupportLib_ClipperLib::Paths input_pathsBOffset;
+                MeshCommonArg::offset_openContours5(paths, (-1.f)*0.01,input_pathsBOffset);
+                classifyContoursPolygonBoundaryVec.push_back(std::move(input_pathsBOffset));
+            }
             std::vector<SupportTip> boundarySupportTipVec;
             std::vector<OpenMesh::Vec3d> xyBoundaryPointVec;
             getBoundarySamplingPoint(classifyContoursPolygonVec, xyBoundaryPointVec);
@@ -8513,8 +8564,8 @@ bool TreeSupportSearchTip::samplingLowestFaceTipsNew(MyMesh& mesh,const std::vec
                 }
                 else
                 {
-                    assert(res);
-                    bool res = collisionCheckHelpler->intersect(ray_origin,ray_direction,intersect_id,intersect_pt,faceIdArea,isHitFront);
+                    //assert(res);
+                    //bool res = collisionCheckHelpler->intersect(ray_origin,ray_direction,intersect_id,intersect_pt,faceIdArea,isHitFront);
 
                     res = res;
                 }

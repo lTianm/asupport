@@ -2338,8 +2338,9 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     bool isReinforceSingleTreeEnable = curConfig.configNew._isReinforceSingleTreeEnable;
     TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = std::min(curConfig.configOld.supportParaBar.anchorDistance,curConfig.configOld.supportParaBar.borderAnchorDistance)/3;
-    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 0.1f;//2.0f;// 0.5f;
     TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = curConfig.configOld.supportParaBar.anchorDistance/3;
+    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 0.5f;//2.0f;// 0.5f;
+
 
 
     TreeEntityList& treeEntityList = entityList.treeEntityList;
@@ -2745,8 +2746,9 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
     bool isOnlyNeedGroundTree = curConfig.configNew._isOnlyNeedGroundTree;
     TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = std::min(curConfig.configOld.supportParaBar.anchorDistance,curConfig.configOld.supportParaBar.borderAnchorDistance)/4;;
-    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 0.1f; //0.5f 和 0.1f 都会导致下巴处只有一根支撑; //2.0f;// 0.5f;  密度为 0.1时 ，支撑点采集反而变少了，调查这个原因？？
     TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = curConfig.configOld.supportParaBar.anchorDistance/3;
+    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 0.5f; //0.5f 和 0.1f 都会导致下巴处只有一根支撑; //2.0f;// 0.5f;  密度为 0.1时 ，支撑点采集反而变少了，调查这个原因？？
+
 
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     TreeEntityListImf& treeEntityListImf = supportImfOut.treeEntityList;
@@ -2757,7 +2759,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     GeomTriangles& baseTriGeoImf= supportImfOut.baseTriGeo;
 
     std::vector<SupportTip> supportTipV;
-    modelPtr->caculateTip(mesh,type,supportTipV);
+    modelPtr->caculateTipNew(mesh,type,supportTipV);
     drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);
 
     std::cout<<"supportTipV.size == "<< supportTipV.size() <<std::endl;

@@ -1484,7 +1484,7 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
             }
 
             std::vector<int>& groupTemp = (groundTreeGroup.size()==0)?oneGroup:groundTreeGroup;
-            bool isGroundGroup = (groundTreeGroup.size()==0)?false:true;
+            bool isGroundGroup = (groundTreeGroup.size()==0)?false:true; //优先归并到 落地支撑上去
             if(groupTemp.size() <2)
                 continue;
             OpenMesh::Vec3d groupCenterP(0,0,0);
@@ -1572,7 +1572,7 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
                 if((upLinkDownP[2]- verticalOffset) <  treeCenter->jointPointVec[0]->point[2])//理想归并点在 中央支撑的trunck 下方
                     continue;
                 mergePos = {treeCenter->stickNode->point[0],treeCenter->stickNode->point[1],(upLinkDownP[2]- verticalOffset) };
-                if((upLinkDownP[2]- verticalOffset) >  treeCenter->stickNode->point[2]) //理想归并点在 中央支撑的trunck 上方
+                if((upLinkDownP[2]- verticalOffset) >  treeCenter->stickNode->point[2]) //理想归并点在 中央支撑的trunck 上方，下移归并点
                 {
                     mergePos = treeCenter->stickNode->point;
                 }
@@ -1660,6 +1660,11 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
                         float verticalDis = mergePosUp[2] - mergePosTemp[2];
                         if(verticalDis < mergePosDropDis) //5,10,50
                             mergePosMap[t] = std::move(sucTreeIndexV); //记录归并位置为t 时的归并结果,sucTreeIndexV中的值对应到 mergeImfV的索引
+                        else
+                        {
+                            if(mergePosMap.size() > 0) //后续的遍历都会得到 verticalDis > mergePosDropDis 的结果，提前终止
+                                break;
+                        }
 
                     }
                     //  if(mergeTrunckNum > 3) //3根支撑合并 即可,可以尽量多的支撑，从中挑选距离最近的支撑做合并
@@ -3093,6 +3098,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
     drawHelper.writeCrossBarEntityListToModel(crossBarEntityList,origin_supportModel);
 #endif
+    end_timer("end drawConnectBranch");
 
 
 /*
@@ -3134,7 +3140,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 
 
     //const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
-    if(curConfig.configOld.supportParaBase.enabled){
+    if(curConfig.configOld.supportParaBase.enabled ){
         ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &modelPtr->modelMeshPtr->collisionCheckHelpler);
         vector<QVector3D> bottomPoints;
         for(auto& tree:m_treeConnectVec)
@@ -3172,6 +3178,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     }
     if(processManeger.finishBaseGenerate()) setStop(true);
 
+    end_timer("end supportParaBase =");
 /*
     //添加支撑也需要添加一条操作历史记录，因为存在先手动编辑，再退出，再自动添加添加支撑的操作
     OneStepRecord oneHistoryStep;
@@ -3251,7 +3258,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     }
 
     //drawHelper.testDrawPartSphere();
-
+    end_timer("end autoSupport Excute =");
     return true;
 }
 
@@ -4091,7 +4098,8 @@ bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTriIn,TreeEnti
 }
 bool TreeSupportLib::exchangeEntityImf2Topo(bool isTest,EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut)
 {
-
+    start_timer();
+    end_timer("start exchangeEntityImf2Topo = 0");
     EntityListImf supportTri = supportTriIn;
     for(TreeEntityImf& entity:supportTri.treeEntityList) //cylinder 的构建
     {
@@ -4134,6 +4142,8 @@ bool TreeSupportLib::exchangeEntityImf2Topo(bool isTest,EntityListImf& supportTr
             topoDataOut.mForest[cylinder.mCylinderId] = std::move(cylinder);
         }
     }
+    end_timer("start exchangeEntityImf2Topo = 1");
+
     for(TreeEntityImf& entity:supportTri.treeEntityList) //sphere 的构建
     {
         for(SphereEntityImf& sphere:entity.spheres)
@@ -4161,6 +4171,8 @@ bool TreeSupportLib::exchangeEntityImf2Topo(bool isTest,EntityListImf& supportTr
             }
         }
     }
+    end_timer("start exchangeEntityImf2Topo = 2");
+
     for(TreeEntityImf& entity:supportTri.treeEntityList)//建立 cone 的拓扑关系，插入深度暂时没纳入考虑
     {
         TreeEntityTopo::TreeConnect treeConnect;
@@ -4416,6 +4428,8 @@ bool TreeSupportLib::exchangeEntityImf2Topo(bool isTest,EntityListImf& supportTr
         topoDataOut.mTreeConnects[treeConnect.mTreeConnectId] = std::move(treeConnect);
 
     }
+    end_timer("start exchangeEntityImf2Topo = 3");
+
     //////////////crossbar 的数据加入新定义的结构体
     for(CrossBarEntityImf& crossEntity:supportTri.crossBarEntityList) //crossbar 的数据转换
     {
@@ -4470,6 +4484,7 @@ bool TreeSupportLib::exchangeEntityImf2Topo(bool isTest,EntityListImf& supportTr
 
 
     }
+    end_timer("start exchangeEntityImf2Topo = 4");
 
     //////////////////////////////test
     if(isTest)
@@ -4613,6 +4628,7 @@ bool TreeSupportLib::exchangeEntityImf2Topo(bool isTest,EntityListImf& supportTr
         }
 
     }
+    end_timer("start exchangeEntityImf2Topo = 5");
 
     ///////////////////颠倒顺序
     for(auto& ele:topoDataOut.mForest)
@@ -4635,6 +4651,7 @@ bool TreeSupportLib::exchangeEntityImf2Topo(bool isTest,EntityListImf& supportTr
             }
         }
     }
+    end_timer("end exchangeEntityImf2Topo =");
     return true;
 }
 

@@ -412,7 +412,7 @@ bool TreeSupportRedoUndoHelper::filterOneStepRecord(OneStepRecord& oneStepRecord
     return true;
 }
 //这种过滤后会存在数据变化类型的归并，比如 pre 是modify,
-bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& preAfterDataRecord)
+bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord2(PreAfterDataRecord& preAfterDataRecord)
 {
     int curIndex = 0;
     while(preAfterDataRecord.preData.treeRecordVec.size())
@@ -530,6 +530,464 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
             itrPre++;
         }
     }
+    return true;
+}
+
+bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord3(PreAfterDataRecord& preAfterDataRecord)
+{
+    PreAfterDataRecord preAfterDataRecordNew;
+    preAfterDataRecordNew.afterData.baseGeo = preAfterDataRecord.afterData.baseGeo;
+    preAfterDataRecordNew.preData.baseGeo = preAfterDataRecord.preData.baseGeo;
+    int curIndex = 0;
+    std::vector<bool> deleteIndexPreTreeFlagV;
+    std::vector<bool> deleteIndexPreCrossFlagV;
+    std::vector<bool> deleteIndexAfterTreeFlagV;
+    std::vector<bool> deleteIndexAfterCrossFlagV;
+    deleteIndexPreTreeFlagV.resize(preAfterDataRecord.preData.treeRecordVec.size(),false);
+    while(curIndex < preAfterDataRecord.preData.treeRecordVec.size())
+    {
+        if(deleteIndexPreTreeFlagV[curIndex])
+        {
+            curIndex++;
+            continue;
+        }
+        TreeRecord* treeRecordCur = preAfterDataRecord.preData.treeRecordVec[curIndex].first;
+        for(int i=curIndex+1;i<preAfterDataRecord.preData.treeRecordVec.size();i++)
+        {
+            int size = preAfterDataRecord.preData.treeRecordVec.size();
+            TreeRecord* treeRecordI = preAfterDataRecord.preData.treeRecordVec[i].first;
+            if(treeRecordI->treeId == treeRecordCur->treeId)
+            {
+                deleteIndexPreTreeFlagV[i] = true;
+            }
+        }
+        curIndex++;
+    }
+    curIndex = 0;
+    deleteIndexPreCrossFlagV.resize(preAfterDataRecord.preData.crossBarRecordVec.size(),false);
+    while(curIndex < preAfterDataRecord.preData.crossBarRecordVec.size())
+    {
+        if(deleteIndexPreCrossFlagV[curIndex])
+        {
+            curIndex++;
+            continue;
+        }
+        CrossBarRecord* crossBarRecordCur = preAfterDataRecord.preData.crossBarRecordVec[curIndex].first;
+        for(int i=curIndex+1;i<preAfterDataRecord.preData.crossBarRecordVec.size();i++)
+        {
+            CrossBarRecord* crossBarRecordI = preAfterDataRecord.preData.crossBarRecordVec[i].first;
+            if(crossBarRecordI->id == crossBarRecordCur->id)
+            {
+                deleteIndexPreCrossFlagV[i] = true;
+
+            }
+        }
+        curIndex++;
+
+    }
+    deleteIndexAfterTreeFlagV.resize(preAfterDataRecord.afterData.treeRecordVec.size(),false);
+    curIndex = preAfterDataRecord.afterData.treeRecordVec.size()-1;
+    while(curIndex >= 0 )
+    {
+        TreeRecord* treeRecordCur = preAfterDataRecord.afterData.treeRecordVec[curIndex].first; //随着删除
+        for(int i=curIndex-1;i>=0;i--)
+        {
+            TreeRecord* treeRecordI = preAfterDataRecord.afterData.treeRecordVec[i].first;
+            if(treeRecordI->treeId == treeRecordCur->treeId)
+            {
+                deleteIndexAfterTreeFlagV[i] = true;
+            }
+        }
+        curIndex--;
+    }
+    deleteIndexAfterCrossFlagV.resize(preAfterDataRecord.afterData.crossBarRecordVec.size(),false);
+    curIndex = preAfterDataRecord.afterData.crossBarRecordVec.size()-1;
+    while(curIndex >= 0)
+    {
+        CrossBarRecord* crossBarRecordCur = preAfterDataRecord.afterData.crossBarRecordVec[curIndex].first;
+        for(int i=curIndex-1;i>=0;i--)
+        {
+            CrossBarRecord* crossBarRecordI = preAfterDataRecord.afterData.crossBarRecordVec[i].first;
+            if(crossBarRecordCur->id == crossBarRecordI->id)
+            {
+                 deleteIndexAfterCrossFlagV[i] = true;
+            }
+        }
+        curIndex--;
+    }
+    //crossbar 在trunck拖动编辑中会不断的自动添加删除，这种中和效果的半途crossbar可以过滤掉
+    //tree的拖动原则上也会有不断地modify 操作，但在上述的首尾操作保留的处理下中间操作会被过滤掉。
+    int itrPreIndex = 0;
+    for(auto itrPre =preAfterDataRecord.preData.crossBarRecordVec.begin();itrPre != preAfterDataRecord.preData.crossBarRecordVec.end(); )
+    {
+        if(itrPre->second == OPERATOR_ADD )
+        {
+            bool isDelete = false;
+            int itrAfterIndex = 0;
+            for(auto itrAfter =preAfterDataRecord.afterData.crossBarRecordVec.begin();itrAfter != preAfterDataRecord.afterData.crossBarRecordVec.end(); )
+            {
+                if(itrPre->first->id==itrAfter->first->id && itrAfter->second == OPERATOR_DELETE )
+                {
+                    //CrossBarRecord* crossBarRecordAfter = itrAfter->first;
+                    //deleteCrossBarRecord(crossBarRecordAfter);
+                   // preAfterDataRecord.afterData.crossBarRecordVec.erase(itrAfter);
+                    deleteIndexAfterCrossFlagV[itrAfterIndex] = true;
+                    isDelete = true;
+                    break;
+                }
+                itrAfterIndex++;
+                itrAfter++;
+            }
+            if(isDelete)
+            {
+                //CrossBarRecord* crossBarRecordPre = itrPre->first;
+                //deleteCrossBarRecord(crossBarRecordPre);
+                //itrPre = preAfterDataRecord.preData.crossBarRecordVec.erase(itrPre);
+                deleteIndexPreCrossFlagV[itrPreIndex] = true;
+
+            }
+            else
+            {
+                itrPreIndex++;
+                itrPre++;
+            }
+        }
+        else
+        {
+            itrPreIndex++;
+            itrPre++;
+        }
+    }
+
+
+    for(int j=0;j<preAfterDataRecord.preData.treeRecordVec.size();j++)
+    {
+        if(deleteIndexPreTreeFlagV[j])
+        {
+            TreeRecord* treeRecordI = preAfterDataRecord.preData.treeRecordVec[j].first;
+            deleteTreeRecord(treeRecordI);
+        }
+        else
+        {
+            preAfterDataRecordNew.preData.treeRecordVec.push_back(preAfterDataRecord.preData.treeRecordVec[j]);
+        }
+    }
+    for(int j=0;j<preAfterDataRecord.preData.crossBarRecordVec.size();j++)
+    {
+        if(deleteIndexPreCrossFlagV[j])
+        {
+            CrossBarRecord* crossBarRecordI = preAfterDataRecord.preData.crossBarRecordVec[j].first;
+            deleteCrossBarRecord(crossBarRecordI);
+        }
+        else
+        {
+            preAfterDataRecordNew.preData.crossBarRecordVec.push_back(preAfterDataRecord.preData.crossBarRecordVec[j]);
+        }
+    }
+    for(int j=0;j<preAfterDataRecord.afterData.treeRecordVec.size();j++)
+    {
+        if(deleteIndexAfterTreeFlagV[j])
+        {
+            TreeRecord* treeRecordI = preAfterDataRecord.afterData.treeRecordVec[j].first;
+            deleteTreeRecord(treeRecordI);
+        }
+        else
+        {
+            preAfterDataRecordNew.afterData.treeRecordVec.push_back(preAfterDataRecord.afterData.treeRecordVec[j]);
+        }
+    }
+    for(int j=0;j<preAfterDataRecord.afterData.crossBarRecordVec.size();j++)
+    {
+        if(deleteIndexAfterCrossFlagV[j])
+        {
+            CrossBarRecord* crossBarRecordI = preAfterDataRecord.afterData.crossBarRecordVec[j].first;
+            deleteCrossBarRecord(crossBarRecordI);
+        }
+        else
+        {
+            preAfterDataRecordNew.afterData.crossBarRecordVec.push_back(preAfterDataRecord.afterData.crossBarRecordVec[j]);
+        }
+    }
+
+    preAfterDataRecord = preAfterDataRecordNew;
+    return true;
+}
+
+
+bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& preAfterDataRecord)
+{
+
+    //test
+    std::vector<std::pair<int,int>> array;
+    array.emplace_back(2,3);
+    array.emplace_back(3,4);
+    array.emplace_back(2,5);
+    array.emplace_back(2,6);
+    array.emplace_back(3,7);
+    array.emplace_back(4,8);
+    array.emplace_back(3,9);
+
+    auto sortArray = [&](std::vector<std::pair<int,int>>& array){
+        std::sort(array.begin(),array.end(),[&](std::pair<int,int>& ele1,std::pair<int,int>& ele2){
+            return ele1.first <ele2.first;
+        });
+    };
+    //array 需要是排序好的数组
+    auto findIdInArray = [&](int id,const std::vector<std::pair<int,int>>& array,std::vector<int>& indexVOut){
+        std::pair<int,int> ele(id,0);
+        auto itr = std::lower_bound(array.begin(),array.end(),ele,[&](const std::pair<int,int>& ele1,const std::pair<int,int>& ele2){
+            return ele1.first < ele2.first;
+        });
+        auto itr2 = std::upper_bound(array.begin(),array.end(),ele,[&](const std::pair<int,int>& ele1,const std::pair<int,int>& ele2){
+            return ele1.first < ele2.first;
+        }); //itr2 是最后一个 id搜索到的位置的下一个位置
+        if(itr != array.end())
+        {
+            while (itr != itr2) {
+                indexVOut.push_back(itr->second);
+                itr++;
+            }
+
+        }
+    };
+
+
+
+
+    PreAfterDataRecord preAfterDataRecordNew;
+    preAfterDataRecordNew.afterData.baseGeo = preAfterDataRecord.afterData.baseGeo;
+    preAfterDataRecordNew.preData.baseGeo = preAfterDataRecord.preData.baseGeo;
+    int curIndex = 0;
+    std::vector<bool> deleteIndexPreTreeFlagV;
+    std::vector<bool> deleteIndexPreCrossFlagV;
+    std::vector<bool> deleteIndexAfterTreeFlagV;
+    std::vector<bool> deleteIndexAfterCrossFlagV;
+
+    std::vector<std::pair<int,int>> idIndexPreTreeV;
+    std::vector<std::pair<int,int>> idIndexPreCrossV;
+    std::vector<std::pair<int,int>> idIndexAfterTreeV;
+    std::vector<std::pair<int,int>> idIndexAfterCrossV;
+    std::vector<int> indexFindV;
+
+    deleteIndexPreTreeFlagV.resize(preAfterDataRecord.preData.treeRecordVec.size(),false);
+    idIndexPreTreeV.reserve(preAfterDataRecord.preData.treeRecordVec.size());
+    for(int i =0;i<preAfterDataRecord.preData.treeRecordVec.size();i++)
+    {
+        idIndexPreTreeV.emplace_back(preAfterDataRecord.preData.treeRecordVec[i].first->treeId,i);
+    }
+    sortArray(idIndexPreTreeV);
+    while(curIndex < preAfterDataRecord.preData.treeRecordVec.size())
+    {
+        if(deleteIndexPreTreeFlagV[curIndex])
+        {
+            curIndex++;
+            continue;
+        }
+        TreeRecord* treeRecordCur = preAfterDataRecord.preData.treeRecordVec[curIndex].first;
+        indexFindV.clear();
+        findIdInArray(treeRecordCur->treeId,idIndexPreTreeV,indexFindV);
+        if(indexFindV.size() < 2) //没有重复id 的元素
+        {
+            curIndex++;
+            continue;
+        }
+        else
+        {
+            for(auto& indexTemp:indexFindV)
+            {
+                if(indexTemp != curIndex) //排除自身种子，其他元素需要删除
+                {
+                    deleteIndexPreTreeFlagV[indexTemp] = true;
+                }
+            }
+        }
+        curIndex++;
+    }
+    curIndex = 0;
+    deleteIndexPreCrossFlagV.resize(preAfterDataRecord.preData.crossBarRecordVec.size(),false);
+    idIndexPreCrossV.reserve(preAfterDataRecord.preData.crossBarRecordVec.size());
+    for(int i =0;i<preAfterDataRecord.preData.crossBarRecordVec.size();i++)
+    {
+        idIndexPreCrossV.emplace_back(preAfterDataRecord.preData.crossBarRecordVec[i].first->id,i);
+    }
+    sortArray(idIndexPreCrossV);
+    while(curIndex < preAfterDataRecord.preData.crossBarRecordVec.size())
+    {
+        if(deleteIndexPreCrossFlagV[curIndex])
+        {
+            curIndex++;
+            continue;
+        }
+        CrossBarRecord* crossBarRecordCur = preAfterDataRecord.preData.crossBarRecordVec[curIndex].first;
+        indexFindV.clear();
+        findIdInArray(crossBarRecordCur->id,idIndexPreCrossV,indexFindV);
+        if(indexFindV.size() < 2) //没有重复id 的元素
+        {
+            curIndex++;
+            continue;
+        }
+        else
+        {
+            for(auto& indexTemp:indexFindV)
+            {
+                if(indexTemp != curIndex) //排除自身种子，其他元素需要删除
+                {
+                    deleteIndexPreCrossFlagV[indexTemp] = true;
+                }
+            }
+        }
+        curIndex++;
+
+    }
+    deleteIndexAfterTreeFlagV.resize(preAfterDataRecord.afterData.treeRecordVec.size(),false);
+    curIndex = preAfterDataRecord.afterData.treeRecordVec.size()-1;
+    idIndexAfterTreeV.reserve(preAfterDataRecord.afterData.treeRecordVec.size());
+    for(int i =0;i<preAfterDataRecord.afterData.treeRecordVec.size();i++)
+    {
+        idIndexAfterTreeV.emplace_back(preAfterDataRecord.afterData.treeRecordVec[i].first->treeId,i);
+    }
+    sortArray(idIndexAfterTreeV);
+    while(curIndex >= 0 )
+    {
+        TreeRecord* treeRecordCur = preAfterDataRecord.afterData.treeRecordVec[curIndex].first; //随着删除
+        indexFindV.clear();
+        findIdInArray(treeRecordCur->treeId,idIndexAfterTreeV,indexFindV);
+        if(indexFindV.size() < 2) //没有重复id 的元素
+        {
+            curIndex--;
+            continue;
+        }
+        else
+        {
+            for(auto& indexTemp:indexFindV)
+            {
+                if(indexTemp != curIndex) //排除自身种子，其他元素需要删除
+                {
+                    deleteIndexAfterTreeFlagV[indexTemp] = true;
+                }
+            }
+        }
+        curIndex--;
+    }
+    deleteIndexAfterCrossFlagV.resize(preAfterDataRecord.afterData.crossBarRecordVec.size(),false);
+    curIndex = preAfterDataRecord.afterData.crossBarRecordVec.size()-1;
+    idIndexAfterCrossV.reserve(preAfterDataRecord.afterData.crossBarRecordVec.size());
+    for(int i =0;i<preAfterDataRecord.afterData.crossBarRecordVec.size();i++)
+    {
+        idIndexAfterCrossV.emplace_back(preAfterDataRecord.afterData.crossBarRecordVec[i].first->id,i);
+    }
+    sortArray(idIndexAfterCrossV);
+    while(curIndex >= 0)
+    {
+        CrossBarRecord* crossBarRecordCur = preAfterDataRecord.afterData.crossBarRecordVec[curIndex].first;
+        indexFindV.clear();
+        findIdInArray(crossBarRecordCur->id,idIndexAfterCrossV,indexFindV);
+        if(indexFindV.size() < 2) //没有重复id 的元素
+        {
+            curIndex--;
+            continue;
+        }
+        else
+        {
+            for(auto& indexTemp:indexFindV)
+            {
+                if(indexTemp != curIndex) //排除自身种子，其他元素需要删除
+                {
+                    deleteIndexAfterCrossFlagV[indexTemp] = true;
+                }
+            }
+        }
+        curIndex--;
+    }
+    //crossbar 在trunck拖动编辑中会不断的自动添加删除，这种中和效果的半途crossbar可以过滤掉
+    //tree的拖动原则上也会有不断地modify 操作，但在上述的首尾操作保留的处理下中间操作会被过滤掉。
+
+    int itrPreIndex = 0;
+    for(auto itrPre =preAfterDataRecord.preData.crossBarRecordVec.begin();itrPre != preAfterDataRecord.preData.crossBarRecordVec.end(); )
+    {
+        if(itrPre->second == OPERATOR_ADD )
+        {
+            bool isDelete = false;
+            int itrAfterIndex = 0;
+            indexFindV.clear();
+            findIdInArray(itrPre->first->id,idIndexAfterCrossV,indexFindV);
+            for(auto& indexTemp:indexFindV)
+            {
+                if(preAfterDataRecord.afterData.crossBarRecordVec[indexTemp].second == OPERATOR_DELETE)
+                {
+                    deleteIndexAfterCrossFlagV[indexTemp] = true;
+                    isDelete = true;
+                    break;
+                }
+            }
+            if(isDelete)
+            {
+                deleteIndexPreCrossFlagV[itrPreIndex] = true;
+            }
+            else
+            {
+                itrPreIndex++;
+                itrPre++;
+            }
+        }
+        else
+        {
+            itrPreIndex++;
+            itrPre++;
+        }
+    }
+
+
+    for(int j=0;j<preAfterDataRecord.preData.treeRecordVec.size();j++)
+    {
+        if(deleteIndexPreTreeFlagV[j])
+        {
+            TreeRecord* treeRecordI = preAfterDataRecord.preData.treeRecordVec[j].first;
+            deleteTreeRecord(treeRecordI);
+        }
+        else
+        {
+            preAfterDataRecordNew.preData.treeRecordVec.push_back(preAfterDataRecord.preData.treeRecordVec[j]);
+        }
+    }
+    for(int j=0;j<preAfterDataRecord.preData.crossBarRecordVec.size();j++)
+    {
+        if(deleteIndexPreCrossFlagV[j])
+        {
+            CrossBarRecord* crossBarRecordI = preAfterDataRecord.preData.crossBarRecordVec[j].first;
+            deleteCrossBarRecord(crossBarRecordI);
+        }
+        else
+        {
+            preAfterDataRecordNew.preData.crossBarRecordVec.push_back(preAfterDataRecord.preData.crossBarRecordVec[j]);
+        }
+    }
+    for(int j=0;j<preAfterDataRecord.afterData.treeRecordVec.size();j++)
+    {
+        if(deleteIndexAfterTreeFlagV[j])
+        {
+            TreeRecord* treeRecordI = preAfterDataRecord.afterData.treeRecordVec[j].first;
+            deleteTreeRecord(treeRecordI);
+        }
+        else
+        {
+            preAfterDataRecordNew.afterData.treeRecordVec.push_back(preAfterDataRecord.afterData.treeRecordVec[j]);
+        }
+    }
+    for(int j=0;j<preAfterDataRecord.afterData.crossBarRecordVec.size();j++)
+    {
+        if(deleteIndexAfterCrossFlagV[j])
+        {
+            CrossBarRecord* crossBarRecordI = preAfterDataRecord.afterData.crossBarRecordVec[j].first;
+            deleteCrossBarRecord(crossBarRecordI);
+        }
+        else
+        {
+            preAfterDataRecordNew.afterData.crossBarRecordVec.push_back(preAfterDataRecord.afterData.crossBarRecordVec[j]);
+        }
+    }
+
+    preAfterDataRecord = preAfterDataRecordNew;
     return true;
 }
 

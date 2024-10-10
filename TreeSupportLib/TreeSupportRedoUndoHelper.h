@@ -53,7 +53,10 @@ public:
 private:
     bool copyNodeMyToNodeRecord(NodeMy* nodeMy,std::map<int,int>& nodeMyIdToRecordIdMap,NodeRecord* nodeRecord);
     bool filterOneStepRecord(OneStepRecord& oneStepRecord);
+    bool filterPreAfterDataRecord2(PreAfterDataRecord& preAfterDataRecord);
+    bool filterPreAfterDataRecord3(PreAfterDataRecord& preAfterDataRecord);
     bool filterPreAfterDataRecord(PreAfterDataRecord& preAfterDataRecord);
+
     bool deleteTreeRecord(TreeRecord* treeRecord);
 
     bool deleteCrossBarRecord(CrossBarRecord* treeRecord);

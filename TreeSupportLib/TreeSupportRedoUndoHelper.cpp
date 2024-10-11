@@ -1290,7 +1290,231 @@ bool TreeSupportRedoUndoHelper::copyToUndoHistory(OneStepRecord& oneStepRecord)
     operatorHistoryRecord.push_back(std::move(oneStepRecordUndo));
     return true;
 }
-bool TreeSupportRedoUndoHelper::redoOneStepRecord(OneStepRecord& oneStepRecord,EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
+bool TreeSupportRedoUndoHelper::redoOneStepRecord(OneStepRecord& oneStepRecord,EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec,bool isNeedDraw)
+{
+    auto sortArray = [&](std::vector<std::pair<int,int>>& array){
+        std::sort(array.begin(),array.end(),[&](std::pair<int,int>& ele1,std::pair<int,int>& ele2){
+            return ele1.first <ele2.first;
+        });
+    };
+    //array 需要是排序好的数组
+    auto findIdInArray = [&](int id,const std::vector<std::pair<int,int>>& array,std::vector<int>& indexVOut){
+        std::pair<int,int> ele(id,0);
+        auto itr = std::lower_bound(array.begin(),array.end(),ele,[&](const std::pair<int,int>& ele1,const std::pair<int,int>& ele2){
+            return ele1.first < ele2.first;
+        });
+        auto itr2 = std::upper_bound(array.begin(),array.end(),ele,[&](const std::pair<int,int>& ele1,const std::pair<int,int>& ele2){
+            return ele1.first < ele2.first;
+        }); //itr2 是最后一个 id搜索到的位置的下一个位置
+        if(itr != array.end())
+        {
+            while (itr != itr2) {
+                indexVOut.push_back(itr->second);
+                itr++;
+            }
+
+        }
+    };
+
+    TreeEntityList& treeEntityList = entityList.treeEntityList;
+    CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
+    GeomTriangles& baseTriGeo= entityList.baseTriGeo;
+    TreeEntityListImf& treeEntityListImf = entityListImf.treeEntityList;
+    CrossBarEntityListImf& crossBarEntityListImf = entityListImf.crossBarEntityList;
+    GeomTriangles& baseTriGeoImf= entityListImf.baseTriGeo;
+
+    DataRecord& preData = oneStepRecord.PreAfterDataVecRecord[0].preData;
+    DataRecord& afterData = oneStepRecord.PreAfterDataVecRecord[0].afterData;
+    baseTriGeoImf = oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo;
+    baseTriGeo = oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo;
+    std::vector<TreeMy*> treeMyVec;
+
+    std::vector<std::pair<int,int>> idIndexAfterTreeV;
+    std::vector<std::pair<int,int>> idIndexAfterCrossV;
+    std::vector<int> indexFindV;
+    for(int i =0;i<afterData.treeRecordVec.size();i++)
+    {
+        idIndexAfterTreeV.emplace_back(afterData.treeRecordVec[i].first->treeId,i);
+    }
+    sortArray(idIndexAfterTreeV);
+    for(int i =0;i<afterData.crossBarRecordVec.size();i++)
+    {
+        idIndexAfterCrossV.emplace_back(afterData.crossBarRecordVec[i].first->id,i);
+    }
+    sortArray(idIndexAfterCrossV);
+
+
+
+    for(auto& oneChangePre :preData.treeRecordVec)
+    {
+        TreeRecord*& treeRecord = oneChangePre.first;
+        if(oneChangePre.second == DATA_DELETE) //先删除，之后也就做不了其他操作
+        {
+            //回退则删除原先中的 对应的tree 这是单纯数据上的删除
+            deleteOneTree( (*m_idToTreeMapPtr)[treeRecord->treeId]);
+            treeIdDeleteVec.push_back(treeRecord->treeId);
+        }
+        else if(oneChangePre.second ==  DATA_ADD) //add 之后的终结步可以是 delete，modify
+        {
+            indexFindV.clear();
+            findIdInArray(oneChangePre.first->treeId,idIndexAfterTreeV,indexFindV);
+            if(indexFindV.size()>0)
+            //for(auto& oneChangeAfter :afterData.treeRecordVec)
+            {
+                auto& oneChangeAfter = afterData.treeRecordVec[indexFindV[0]];
+                //if(oneChangeAfter.first->treeId == oneChangePre.first->treeId)
+                {
+                    TreeRecord*& treeRecordAfter = oneChangeAfter.first;
+                    if(oneChangeAfter.second == DATA_DELETE) //相当于空操作
+                    {
+
+                    }
+                    else if(oneChangeAfter.second == DATA_MODIFY)
+                    {
+                        TreeMy* treeMy = exchangeToTreeMyData(treeRecordAfter);
+                        TreeEntity supportTreeTri;
+                        TreeEntityImf supportTreeTriImf;
+                        DrawTreePara para;
+                        drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
+                        drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
+                        treeEntityList.push_back(std::move(supportTreeTri));
+                        treeEntityListImf.push_back(std::move(supportTreeTriImf));
+                        treeMyVec.push_back(treeMy);
+                    }
+                    else //就是一步add操作
+                    {
+                        //回退则向原先中添加 对应的tree
+                        TreeMy* treeMy = exchangeToTreeMyData(treeRecord);
+                        TreeEntity supportTreeTri;
+                        TreeEntityImf supportTreeTriImf;
+                        DrawTreePara para;
+                        drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
+                        drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
+                        treeEntityList.push_back(std::move(supportTreeTri));
+                        treeEntityListImf.push_back(std::move(supportTreeTriImf));
+                        treeMyVec.push_back(treeMy);
+                    }
+                    break;
+                }
+            }
+
+
+
+        }
+        else if(oneChangePre.second == DATA_MODIFY)
+        {
+            //先删除原先中的tree，再添加 pre中的备份的数据到原先的体系数据中
+            indexFindV.clear();
+            findIdInArray(oneChangePre.first->treeId,idIndexAfterTreeV,indexFindV);
+            if(indexFindV.size()>0)
+            //for(auto& oneChangeAfter :afterData.treeRecordVec)
+            {
+                auto& oneChangeAfter = afterData.treeRecordVec[indexFindV[0]];
+                //if(oneChangeAfter.first->treeId == oneChangePre.first->treeId) //有可能pre中的modify类型的数据在 after中没有对应，因为在发生modify之前手动编辑函数提前终止了
+                {
+                    TreeRecord*& treeRecordAfter = oneChangeAfter.first;
+                    deleteOneTree( (*m_idToTreeMapPtr)[oneChangePre.first->treeId]); //不管终结是否delete或者modify 都需要delete原先的
+                    treeIdDeleteVec.push_back(oneChangePre.first->treeId);
+                    if(oneChangeAfter.second != DATA_DELETE) //终结步也是 modify，终结步的支撑添加回场景，否则就是 delete作为终结
+                    {
+                        TreeMy* treeMy = exchangeToTreeMyData(treeRecordAfter);
+                        TreeEntity supportTreeTri;
+                        TreeEntityImf supportTreeTriImf;
+                        DrawTreePara para;
+                        drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
+                        drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
+                        treeEntityList.push_back(std::move(supportTreeTri));
+                        treeEntityListImf.push_back(std::move(supportTreeTriImf));
+                        treeMyVec.push_back(treeMy);
+                    }
+
+                    break;
+                }
+            }
+        }
+        deleteTreeRecord(treeRecord);
+    }
+    for(auto& oneChangePre :preData.crossBarRecordVec)
+    {
+        CrossBarRecord*& crossBarRecord = oneChangePre.first;
+        if(oneChangePre.second ==  DATA_DELETE)
+        {
+            //回退则删除原先中的 对应的 crossbar
+            deleteCrossBar((*m_idToCrossBarMapPtr)[crossBarRecord->id]);
+            crossBarIdDeleteVec.push_back(crossBarRecord->id);
+        }
+        else if(oneChangePre.second == DATA_ADD)
+        {
+            indexFindV.clear();
+            findIdInArray(oneChangePre.first->id,idIndexAfterCrossV,indexFindV);
+            if(indexFindV.size()>0)
+            //for(auto& oneChangeAfter :afterData.crossBarRecordVec)
+            {
+                auto& oneChangeAfter = afterData.crossBarRecordVec[indexFindV[0]];
+                //if(oneChangeAfter.first->id == oneChangePre.first->id)
+                {
+                    CrossBarRecord*& crossBarRecordAfter = oneChangeAfter.first;
+                    if(oneChangeAfter.second == DATA_DELETE) //空操作
+                    {
+
+                    }
+                    else if(oneChangeAfter.second == DATA_MODIFY)
+                    {
+                        CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecordAfter);
+                        drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf,isNeedDraw);
+                    }
+                    else if(oneChangeAfter.second == DATA_ADD)
+                    {
+                        //回退则向原先中添加 对应的 crossbar
+                        CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecord);
+                        drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf,isNeedDraw);
+                    }
+                    break;
+                }
+            }
+
+
+        }
+        else if(oneChangePre.second == DATA_MODIFY)
+        {
+            //先删除原先中的 crossbar，则添加 pre中的备份的数据到原先的体系数据中
+            indexFindV.clear();
+            findIdInArray(oneChangePre.first->id,idIndexAfterCrossV,indexFindV);
+            if(indexFindV.size()>0)
+            //for(auto& oneChangeAfter :afterData.crossBarRecordVec)
+            {
+                auto& oneChangeAfter = afterData.crossBarRecordVec[indexFindV[0]];
+                //if(oneChangeAfter.first->id == oneChangePre.first->id)
+                {
+                    CrossBarRecord*& crossBarRecordAfter = oneChangeAfter.first;
+                    deleteCrossBar( (*m_idToCrossBarMapPtr)[oneChangePre.first->id]);
+                    crossBarIdDeleteVec.push_back(oneChangePre.first->id);
+                    if(oneChangeAfter.second != DATA_DELETE) // 起始操作是 modify， 终结操作也是 modify
+                    {
+                        CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecordAfter);
+                        drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf,isNeedDraw);
+                    }
+                    break;
+                }
+            }
+        }
+        deleteCrossBarRecord(crossBarRecord);
+
+    }
+    for(auto& oneChangeAfter :afterData.crossBarRecordVec)
+    {
+        CrossBarRecord*& crossBarRecord = oneChangeAfter.first;
+        deleteCrossBarRecord(crossBarRecord);
+    }
+    for(auto& oneChangeAfter :afterData.treeRecordVec)
+    {
+        TreeRecord*& treeRecord = oneChangeAfter.first;
+        deleteTreeRecord(treeRecord);
+    }
+    return true;
+}
+
+bool TreeSupportRedoUndoHelper::redoOneStepRecordOld(OneStepRecord& oneStepRecord,EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec,bool isNeedDraw)
 {
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
@@ -1331,7 +1555,7 @@ bool TreeSupportRedoUndoHelper::redoOneStepRecord(OneStepRecord& oneStepRecord,E
                         TreeEntityImf supportTreeTriImf;
                         DrawTreePara para;
                         drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
-                        drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf);
+                        drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
                         treeEntityList.push_back(std::move(supportTreeTri));
                         treeEntityListImf.push_back(std::move(supportTreeTriImf));
                         treeMyVec.push_back(treeMy);
@@ -1344,7 +1568,7 @@ bool TreeSupportRedoUndoHelper::redoOneStepRecord(OneStepRecord& oneStepRecord,E
                         TreeEntityImf supportTreeTriImf;
                         DrawTreePara para;
                         drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
-                        drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf);
+                        drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
                         treeEntityList.push_back(std::move(supportTreeTri));
                         treeEntityListImf.push_back(std::move(supportTreeTriImf));
                         treeMyVec.push_back(treeMy);
@@ -1374,7 +1598,7 @@ bool TreeSupportRedoUndoHelper::redoOneStepRecord(OneStepRecord& oneStepRecord,E
                         TreeEntityImf supportTreeTriImf;
                         DrawTreePara para;
                         drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
-                        drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf);
+                        drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
                         treeEntityList.push_back(std::move(supportTreeTri));
                         treeEntityListImf.push_back(std::move(supportTreeTriImf));
                         treeMyVec.push_back(treeMy);
@@ -1409,13 +1633,13 @@ bool TreeSupportRedoUndoHelper::redoOneStepRecord(OneStepRecord& oneStepRecord,E
                     else if(oneChangeAfter.second == DATA_MODIFY)
                     {
                         CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecordAfter);
-                        drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf);
+                        drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf,isNeedDraw);
                     }
                     else if(oneChangeAfter.second == DATA_ADD)
                     {
                         //回退则向原先中添加 对应的 crossbar
                         CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecord);
-                        drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf);
+                        drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf,isNeedDraw);
                     }
                     break;
                 }
@@ -1436,7 +1660,7 @@ bool TreeSupportRedoUndoHelper::redoOneStepRecord(OneStepRecord& oneStepRecord,E
                     if(oneChangeAfter.second != DATA_DELETE) // 起始操作是 modify， 终结操作也是 modify
                     {
                         CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecordAfter);
-                        drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf);
+                        drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf,isNeedDraw);
                     }
                     break;
                 }
@@ -1554,8 +1778,9 @@ bool TreeSupportRedoUndoHelper::rollBackAll(EntityList& entityList,EntityListImf
 }
 
 */
-bool TreeSupportRedoUndoHelper::rollBackAll(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
+bool TreeSupportRedoUndoHelper::rollBackAll(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec,bool isNeedDraw)
 {
+
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
     GeomTriangles& baseTriGeo= entityList.baseTriGeo;
@@ -1570,13 +1795,13 @@ bool TreeSupportRedoUndoHelper::rollBackAll(EntityList& entityList,EntityListImf
     {
         OneStepRecord& preHistoryStep = operatorHistoryRecord[operatorHistoryRecord.size()-1];
         copyToRedoHistory(preHistoryStep);
-        rollBackOneStepRecord( preHistoryStep,entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);
+        rollBackOneStepRecord( preHistoryStep,entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec,isNeedDraw);
         operatorHistoryRecord.pop_back();
     }
 
     return true;
 }
-bool TreeSupportRedoUndoHelper::redoAll(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
+bool TreeSupportRedoUndoHelper::redoAll(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec,bool isNeedDraw)
 {
     if(redoHistoryRecord.size()==0)
         return false;
@@ -1584,12 +1809,195 @@ bool TreeSupportRedoUndoHelper::redoAll(EntityList& entityList,EntityListImf& en
     //filterOneStepRecord(oneStepRecord);
     //拷贝一份到重做栈中
     copyToUndoHistory( oneStepRecord);
-    redoOneStepRecord(oneStepRecord,entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);
+    redoOneStepRecord(oneStepRecord,entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec,isNeedDraw);
     redoHistoryRecord.pop_back();
     return true;
 }
+bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepRecord,EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec,bool isNeedDraw)
+{
+
+    auto sortArray = [&](std::vector<std::pair<int,int>>& array){
+        std::sort(array.begin(),array.end(),[&](std::pair<int,int>& ele1,std::pair<int,int>& ele2){
+            return ele1.first <ele2.first;
+        });
+    };
+    //array 需要是排序好的数组
+    auto findIdInArray = [&](int id,const std::vector<std::pair<int,int>>& array,std::vector<int>& indexVOut){
+        std::pair<int,int> ele(id,0);
+        auto itr = std::lower_bound(array.begin(),array.end(),ele,[&](const std::pair<int,int>& ele1,const std::pair<int,int>& ele2){
+            return ele1.first < ele2.first;
+        });
+        auto itr2 = std::upper_bound(array.begin(),array.end(),ele,[&](const std::pair<int,int>& ele1,const std::pair<int,int>& ele2){
+            return ele1.first < ele2.first;
+        }); //itr2 是最后一个 id搜索到的位置的下一个位置
+        if(itr != array.end())
+        {
+            while (itr != itr2) {
+                indexVOut.push_back(itr->second);
+                itr++;
+            }
+
+        }
+    };
+
+    TreeEntityList& treeEntityList = entityList.treeEntityList;
+    CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
+    GeomTriangles& baseTriGeo= entityList.baseTriGeo;
+    TreeEntityListImf& treeEntityListImf = entityListImf.treeEntityList;
+    CrossBarEntityListImf& crossBarEntityListImf = entityListImf.crossBarEntityList;
+    GeomTriangles& baseTriGeoImf= entityListImf.baseTriGeo;
+
+    DataRecord& preData = oneStepRecord.PreAfterDataVecRecord[0].preData;
+    DataRecord& afterData = oneStepRecord.PreAfterDataVecRecord[0].afterData;
+    baseTriGeoImf = preData.baseGeo; //回退，所以用先前的底座作为新底座。
+    baseTriGeo = preData.baseGeo;
+
+    std::vector<std::pair<int,int>> idIndexAfterTreeV;
+    std::vector<std::pair<int,int>> idIndexAfterCrossV;
+    std::vector<int> indexFindV;
+    for(int i =0;i<afterData.treeRecordVec.size();i++)
+    {
+        idIndexAfterTreeV.emplace_back(afterData.treeRecordVec[i].first->treeId,i);
+    }
+    sortArray(idIndexAfterTreeV);
+    for(int i =0;i<afterData.crossBarRecordVec.size();i++)
+    {
+        idIndexAfterCrossV.emplace_back(afterData.crossBarRecordVec[i].first->id,i);
+    }
+    sortArray(idIndexAfterCrossV);
+
+
+    for(auto& oneChangePre :preData.treeRecordVec)
+    {
+        TreeRecord*& treeRecord = oneChangePre.first;
+        if(oneChangePre.second == DATA_ADD) //先添加，后修改，那么这组操作的回退就直接删除掉这根支撑即可 ，但如果是先添加后删除，那么就相当于本身什么也没做
+        {
+            indexFindV.clear();
+            findIdInArray(oneChangePre.first->treeId,idIndexAfterTreeV,indexFindV);
+            if(indexFindV.size()>0)
+            //for(auto& oneChangeAfter :afterData.treeRecordVec)
+            {
+                auto& oneChangeAfter = afterData.treeRecordVec[indexFindV[0]];
+                if(oneChangeAfter.first->treeId == oneChangePre.first->treeId)
+                {
+                    if(oneChangeAfter.second != DATA_DELETE) //一组操作中先添加，后删除，那么相当于什么也没做，空操作
+                    {
+                        //回退则删除原先中的 对应的tree 这是单纯数据上的删除
+                        deleteOneTree( (*m_idToTreeMapPtr)[treeRecord->treeId]);
+                        treeIdDeleteVec.push_back(treeRecord->treeId);
+                    }
+                    break;
+                }
+            }
+
+        }
+        else if(oneChangePre.second == DATA_DELETE)
+        {
+            //回退则向原先中添加 对应的tree
+            TreeMy* treeMy = exchangeToTreeMyData(treeRecord);
+            TreeEntity supportTreeTri;
+            TreeEntityImf supportTreeTriImf;
+            DrawTreePara para;
+            drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
+            drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
+            treeEntityList.push_back(std::move(supportTreeTri));
+            treeEntityListImf.push_back(std::move(supportTreeTriImf));
+
+
+        }
+        else if(oneChangePre.second == DATA_MODIFY)
+        {
+            //先删除原先中的tree，再添加 pre中的备份的数据到原先的体系数据中
+
+            indexFindV.clear();
+            findIdInArray(oneChangePre.first->treeId,idIndexAfterTreeV,indexFindV);
+            if(indexFindV.size()>0)
+            //for(auto& oneChangeAfter :afterData.treeRecordVec)
+            {
+                auto& oneChangeAfter = afterData.treeRecordVec[indexFindV[0]];
+                //if(oneChangeAfter.first->treeId == oneChangePre.first->treeId)
+                {
+                    if(oneChangeAfter.second != DATA_DELETE)//存在 pre： modify， after：DELETE 的情况，比如 删除归并支撑中内藏中央支撑，则先中央支撑modifu，再DELETE
+                    {
+                        deleteOneTree( (*m_idToTreeMapPtr)[oneChangeAfter.first->treeId]);
+                        treeIdDeleteVec.push_back(oneChangeAfter.first->treeId);
+                    }
+                    TreeMy* treeMy = exchangeToTreeMyData(treeRecord);
+                    TreeEntity supportTreeTri;
+                    TreeEntityImf supportTreeTriImf;
+                    DrawTreePara para;
+                    drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
+                    drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
+                    treeEntityList.push_back(std::move(supportTreeTri));
+                    treeEntityListImf.push_back(std::move(supportTreeTriImf));
+                    break;
+                }
+            }
+        }
+        deleteTreeRecord(treeRecord);
+    }
+    for(auto& oneChangePre :preData.crossBarRecordVec)
+    {
+        CrossBarRecord*& crossBarRecord = oneChangePre.first;
+        if(oneChangePre.second == DATA_ADD)
+        {
+            //回退则删除原先中的 对应的 crossbar
+            if((*m_idToCrossBarMapPtr)[crossBarRecord->id] !=NULL) // 会等于 NULL 就是一组操作中先添加，后删除，等于空操作，那么就不用处理
+            {
+                deleteCrossBar((*m_idToCrossBarMapPtr)[crossBarRecord->id]);
+                crossBarIdDeleteVec.push_back(crossBarRecord->id);
+            }
+
+        }
+        else if(oneChangePre.second == DATA_DELETE)
+        {
+            //回退则向原先中添加 对应的 crossbar
+            CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecord);
+            drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf,isNeedDraw);
+
+        }
+        else if(oneChangePre.second == DATA_MODIFY)
+        {
+            //先删除原先中的 crossbar，则添加 pre中的备份的数据到原先的体系数据中
+            indexFindV.clear();
+            findIdInArray(oneChangePre.first->id,idIndexAfterCrossV,indexFindV);
+            if(indexFindV.size()>0)
+            //for(auto& oneChangeAfter :afterData.crossBarRecordVec)
+            {
+                auto& oneChangeAfter = afterData.crossBarRecordVec[indexFindV[0]];
+                if(oneChangeAfter.first->id == oneChangePre.first->id)
+                {
+                    if((*m_idToCrossBarMapPtr)[oneChangeAfter.first->id] !=NULL)
+                    {
+                        deleteCrossBar( (*m_idToCrossBarMapPtr)[oneChangeAfter.first->id]);
+                        crossBarIdDeleteVec.push_back(oneChangeAfter.first->id);
+                    }
+                    CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecord);
+                    drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf,isNeedDraw);
+
+                    break;
+                }
+            }
+        }
+        deleteCrossBarRecord(crossBarRecord);
+
+    }
+    for(auto& oneChangeAfter :afterData.crossBarRecordVec)  //清理内存
+    {
+        CrossBarRecord*& crossBarRecord = oneChangeAfter.first;
+        deleteCrossBarRecord(crossBarRecord);
+    }
+    for(auto& oneChangeAfter :afterData.treeRecordVec)
+    {
+        TreeRecord*& treeRecord = oneChangeAfter.first;
+        deleteTreeRecord(treeRecord);
+    }
+
+    return true;
+}
+
 //oneStepRecord 关联的深度数据会深度删除，指针关联的数据会深度删除，所以用完 oneStepRecord 后，直接把它栈上删除即可
-bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepRecord,EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
+bool TreeSupportRedoUndoHelper::rollBackOneStepRecordOld(OneStepRecord& oneStepRecord,EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec,bool isNeedDraw)
 {
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
@@ -1630,7 +2038,7 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
             TreeEntityImf supportTreeTriImf;
             DrawTreePara para;
             drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
-            drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf);
+            drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
             treeEntityList.push_back(std::move(supportTreeTri));
             treeEntityListImf.push_back(std::move(supportTreeTriImf));
 
@@ -1654,7 +2062,7 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
                     TreeEntityImf supportTreeTriImf;
                     DrawTreePara para;
                     drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
-                    drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf);
+                    drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
                     treeEntityList.push_back(std::move(supportTreeTri));
                     treeEntityListImf.push_back(std::move(supportTreeTriImf));
                     break;
@@ -1680,7 +2088,7 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
          {
             //回退则向原先中添加 对应的 crossbar
             CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecord);
-            drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf);
+            drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf,isNeedDraw);
 
          }
          else if(oneChangePre.second == DATA_MODIFY)
@@ -1696,7 +2104,7 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
                         crossBarIdDeleteVec.push_back(oneChangeAfter.first->id);
                     }
                     CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecord);
-                    drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf);
+                    drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf,isNeedDraw);
 
                     break;
                 }

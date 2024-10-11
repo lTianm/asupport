@@ -205,8 +205,8 @@ private:
 
     //////////////////////////////////////////
 
-    bool executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList,EntityListImf& supportImfOut);
-    bool executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut);
+    bool executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
+    bool executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
 
        bool adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para);
     static int getID();

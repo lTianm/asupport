@@ -266,7 +266,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
     return true;
 }
 
-bool TreeSupportDrawHelper::drawConnectBranch(std::map<int,CrossBarMy*>& idToCrossBarMap, CrossBarEntityList& crossBarEntityListOut,CrossBarEntityListImf& crossBarEntityListImfOut)
+bool TreeSupportDrawHelper::drawConnectBranch(std::map<int,CrossBarMy*>& idToCrossBarMap, CrossBarEntityList& crossBarEntityListOut,CrossBarEntityListImf& crossBarEntityListImfOut,bool isNeedDraw)
 {
     for(auto& ele:idToCrossBarMap)
     {
@@ -293,7 +293,7 @@ bool TreeSupportDrawHelper::drawConnectBranch(std::map<int,CrossBarMy*>& idToCro
         const TreeSupportConfigG& configTemp = TreeSupportConfigHelper::getChildConfig(crossBar->configId);
         float crossBarR  = configTemp.configOld.supportParaBar.structure.cross.width/2;
         int port = configTemp.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
-        drawCone(crossBarR,{crossBar->startPoint[0],crossBar->startPoint[1],crossBar->startPoint[2]}, crossBarR, {crossBar->endPoint[0],crossBar->endPoint[1],crossBar->endPoint[2]},port,crossBarEntity.triGeo);
+        drawCone(crossBarR,{crossBar->startPoint[0],crossBar->startPoint[1],crossBar->startPoint[2]}, crossBarR, {crossBar->endPoint[0],crossBar->endPoint[1],crossBar->endPoint[2]},port,crossBarEntity.triGeo,isNeedDraw);
         crossBarEntityImf.startCircleR = crossBarR;
         crossBarEntityImf.endCircleR = crossBarR;
         crossBarEntityImf.mEdgeNum = port;
@@ -325,7 +325,7 @@ bool TreeSupportDrawHelper::drawConnectBranch(std::map<int,CrossBarMy*>& idToCro
     }
     return true;
 }
-bool TreeSupportDrawHelper::drawConnectBranch(CrossBarMy* crossBar, CrossBarEntityList& crossBarEntityListOut,CrossBarEntityListImf& crossBarEntityListOutImf)
+bool TreeSupportDrawHelper::drawConnectBranch(CrossBarMy* crossBar, CrossBarEntityList& crossBarEntityListOut,CrossBarEntityListImf& crossBarEntityListOutImf,bool isNeedDraw)
 {
     {
         CrossBarEntity crossBarEntity;
@@ -339,7 +339,7 @@ bool TreeSupportDrawHelper::drawConnectBranch(CrossBarMy* crossBar, CrossBarEnti
         const TreeSupportConfigG& configTemp = TreeSupportConfigHelper::getChildConfig(crossBar->configId);
         float crossBarR  = configTemp.configOld.supportParaBar.structure.cross.width/2;
         int port = configTemp.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
-        drawCone(crossBarR,{crossBar->startPoint[0],crossBar->startPoint[1],crossBar->startPoint[2]}, crossBarR, {crossBar->endPoint[0],crossBar->endPoint[1],crossBar->endPoint[2]},port,crossBarEntity.triGeo);
+        drawCone(crossBarR,{crossBar->startPoint[0],crossBar->startPoint[1],crossBar->startPoint[2]}, crossBarR, {crossBar->endPoint[0],crossBar->endPoint[1],crossBar->endPoint[2]},port,crossBarEntity.triGeo,isNeedDraw);
         crossBarEntityListOut.push_back(std::move(crossBarEntity));
         {
             CrossBarEntityImf crossBarEntityImf;

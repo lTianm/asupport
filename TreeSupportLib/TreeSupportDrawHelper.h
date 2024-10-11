@@ -39,7 +39,7 @@ public:
 
     bool drawConnectBranch(std::map<int,CrossBarMy*>& idToCrossBarMap, CrossBarEntityList& crossBarEntityListOut);
     bool drawConnectBranch(CrossBarMy* crossBar, CrossBarEntityList& crossBarEntityListOut);
-    bool drawConnectBranch(std::map<int,CrossBarMy*>& idToCrossBarMap, CrossBarEntityList& crossBarEntityListOut,CrossBarEntityListImf& crossBarEntityListImfOut);
+    bool drawConnectBranch(std::map<int,CrossBarMy*>& idToCrossBarMap, CrossBarEntityList& crossBarEntityListOut,CrossBarEntityListImf& crossBarEntityListImfOut,bool isNeedDraw=true);
 
 
     bool drawCone( float downR,OpenMesh::Vec3d downCenter,float upR,OpenMesh::Vec3d upCenter,int port,GeomTriangles& cone,bool isNeedDrawTri=true);
@@ -51,7 +51,7 @@ public:
     bool drawTreeVec(std::vector<TreeMy*>& treeVec,TreeEntityList& treeEntityList);
 
     bool testDrawPartSphere();
-    bool drawConnectBranch(CrossBarMy* crossBar, CrossBarEntityList& crossBarEntityListOut,CrossBarEntityListImf& crossBarEntityListOutImf);
+    bool drawConnectBranch(CrossBarMy* crossBar, CrossBarEntityList& crossBarEntityListOut,CrossBarEntityListImf& crossBarEntityListOutImf,bool isNeedDraw=true);
 
 private:
     bool drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d fn2,OpenMesh::Vec3d center, float radius, float angle,int port,GeomTriangles& sphere);

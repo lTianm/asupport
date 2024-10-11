@@ -767,7 +767,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
             if(isDownLinkBallContact) //下接触 顶尖球形接触
             {
                 OpenMesh::Vec3d downPoint =  tree->bottomPointVec[0]->point;//下接触的点
-                drawSphere(downPoint,downEmbedBallDiameter,sphereEnt.triGeo,isNeedDrawTri);
+                drawSphere(downPoint,downEmbedBallDiameter,sphereEnt.triGeo,isNeedDrawTri); //downEmbedBallDiameter 是直径，但实际上需要输入的是半径
 
                 sphereEnt.attribute = BottEmbedSphere;
                 sphereEnt.nodeId = -1;
@@ -1104,7 +1104,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                         coneEntImf.parentNodeCenterP = {(float)curNode->point[0],(float)curNode->point[1],(float)curNode->point[2]};
                         coneEntImf.childNodeCenterP = {(float)embedEndPoint[0],(float)embedEndPoint[1],(float)embedEndPoint[2]};
                         coneEntImf.parentNodeCircleR = supportUpLinkUpCircleR;
-                        coneEntImf.childNodeCircleR = supportUpLinkUpCircleR;
+                        coneEntImf.childNodeCircleR = upEmbedWidthInPart/2;
                         supportTreeImfOut.cones.push_back(std::move(coneEntImf));
                     }
 

@@ -296,14 +296,9 @@ bool TreeSupportHandlerHelper::oneTreeConnectByHandle(TreeMy* oneTree,std::vecto
             {
                 //connectNumMap[ele.second->mergeToTreeId]++; //统计中央支撑树的归并数量
             }
-            if(!ele.second->isMergeFrom && ele.second->isMergeTo) //归并树的中央支撑树，这个树需要纳入kd树中建立查找关系
+            else
             {
                 connectNumMap[ele.second->treeId] = ele.second->connectTreeSet.size();
-                treeVec.push_back(ele.second);
-            }
-            else if(!ele.second->isMergeFrom && !ele.second->isMergeTo) //独立的单根树
-            {
-                connectNumMap[ele.second->treeId]++;
                 treeVec.push_back(ele.second);
             }
         }

@@ -412,6 +412,7 @@ bool TreeSupportRedoUndoHelper::filterOneStepRecord(OneStepRecord& oneStepRecord
     return true;
 }
 //这种过滤后会存在数据变化类型的归并，比如 pre 是modify,
+//早期经过大量测试验证通过的写法
 bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord2(PreAfterDataRecord& preAfterDataRecord)
 {
     int curIndex = 0;
@@ -716,17 +717,6 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord3(PreAfterDataRecord& pr
 
 bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& preAfterDataRecord)
 {
-
-    //test
-    std::vector<std::pair<int,int>> array;
-    array.emplace_back(2,3);
-    array.emplace_back(3,4);
-    array.emplace_back(2,5);
-    array.emplace_back(2,6);
-    array.emplace_back(3,7);
-    array.emplace_back(4,8);
-    array.emplace_back(3,9);
-
     auto sortArray = [&](std::vector<std::pair<int,int>>& array){
         std::sort(array.begin(),array.end(),[&](std::pair<int,int>& ele1,std::pair<int,int>& ele2){
             return ele1.first <ele2.first;
@@ -750,10 +740,6 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
 
         }
     };
-
-
-
-
     PreAfterDataRecord preAfterDataRecordNew;
     preAfterDataRecordNew.afterData.baseGeo = preAfterDataRecord.afterData.baseGeo;
     preAfterDataRecordNew.preData.baseGeo = preAfterDataRecord.preData.baseGeo;
@@ -849,6 +835,11 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
     sortArray(idIndexAfterTreeV);
     while(curIndex >= 0 )
     {
+        if(deleteIndexAfterTreeFlagV[curIndex])
+        {
+            curIndex--;
+            continue;
+        }
         TreeRecord* treeRecordCur = preAfterDataRecord.afterData.treeRecordVec[curIndex].first; //随着删除
         indexFindV.clear();
         findIdInArray(treeRecordCur->treeId,idIndexAfterTreeV,indexFindV);
@@ -879,6 +870,11 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
     sortArray(idIndexAfterCrossV);
     while(curIndex >= 0)
     {
+        if(deleteIndexAfterCrossFlagV[curIndex])
+        {
+            curIndex--;
+            continue;
+        }
         CrossBarRecord* crossBarRecordCur = preAfterDataRecord.afterData.crossBarRecordVec[curIndex].first;
         indexFindV.clear();
         findIdInArray(crossBarRecordCur->id,idIndexAfterCrossV,indexFindV);
@@ -924,17 +920,9 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
             {
                 deleteIndexPreCrossFlagV[itrPreIndex] = true;
             }
-            else
-            {
-                itrPreIndex++;
-                itrPre++;
-            }
         }
-        else
-        {
-            itrPreIndex++;
-            itrPre++;
-        }
+        itrPreIndex++;
+        itrPre++;
     }
 
 

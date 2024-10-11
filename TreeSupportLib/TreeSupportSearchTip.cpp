@@ -6260,7 +6260,7 @@ void TreeSupportSearchTip::getBoundaryTip(MyMesh& mesh, std::vector<int>& faceId
             res = res;
         }
     }
-    std::cout<< "resFalsePointCnt=="<<resFalsePointCnt <<" xyBoundaryPointVec.size()=="<<xyBoundaryPointVec.size()<<std::endl;
+    //std::cout<< "resFalsePointCnt=="<<resFalsePointCnt <<" xyBoundaryPointVec.size()=="<<xyBoundaryPointVec.size()<<std::endl;
     if(resFalsePointCnt>0)
     {
         //assert(!(resFalsePointCnt>0));

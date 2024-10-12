@@ -127,7 +127,7 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
                         brunchNum++;
                 }
                 brunchNum++; //中央支撑的分叉也要统计一次
-                if(brunchNum < 10)
+                if(brunchNum < maxBranchNum)
                     mergeToTreeSearch = (*m_idToTreeMapPtr)[groundTreeTemp->mergeToTreeId];
             }
             else if(groundTreeTemp->isMergeTo) //中央支撑树
@@ -139,7 +139,7 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
                         brunchNum++;
                 }
                 brunchNum++; //中央支撑的分叉也要统计一次
-                if(brunchNum < 10)
+                if(brunchNum < maxBranchNum)
                     mergeToTreeSearch = groundTreeTemp;
             }
         }
@@ -188,7 +188,7 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
                             brunchNum++;
                     }
                     brunchNum++; //中央支撑的分叉也要统计一次
-                    if(brunchNum < 10)
+                    if(brunchNum < maxBranchNum)
                         mergeToTreeSearch = (*m_idToTreeMapPtr)[modelTreeTemp->mergeToTreeId];
                 }
                 else if(modelTreeTemp->isMergeTo) //中央支撑树
@@ -200,7 +200,7 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
                             brunchNum++;
                     }
                     brunchNum++; //中央支撑的分叉也要统计一次
-                    if(brunchNum < 10)
+                    if(brunchNum < maxBranchNum)
                         mergeToTreeSearch = modelTreeTemp;
                 }
             }

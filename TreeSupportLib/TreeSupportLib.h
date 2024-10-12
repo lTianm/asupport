@@ -234,6 +234,7 @@ private:
     bool writeModel(int index);
     bool writeSupport(int index);
     bool getCurrentTipSet(std::set<int>& tipIdSet);
+    void deleteSingleTree(TreeMy* tree);
 
 
 

@@ -3165,16 +3165,16 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
             QVector3D verticalQ(0,0,-1);
             float dotValue = Math3DHelper::dotProduct(supportTip.normnal,vertical);
             //TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToHorizontal = 75;
-            float maxLinkAngleToHorizontal = TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToHorizontal;
-
-            if(dotValue < std::cos(Math3DHelper::angleToRadian(maxLinkAngleToHorizontal))) //85
+            float maxLinkAngleToVerticalDowm = TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToHorizontal;
+            if(dotValue < std::cos(Math3DHelper::angleToRadian(maxLinkAngleToVerticalDowm))) //85
             {
                 OpenMesh::Vec3d crossDir =  Math3DHelper::crossProduct(supportTip.normnal,vertical);
                 crossDir.normalize();
                 QVector3D dir(crossDir[0],crossDir[1],crossDir[2]);
                 //float angle = (80.f/180.f)*3.1415926;
-                float angle = maxLinkAngleToHorizontal-1; // 80.0;
-                QQuaternion qua = QQuaternion::fromAxisAndAngle(dir,angle);
+                float angle = maxLinkAngleToVerticalDowm-1; // 80.0;
+                //QQuaternion qua = QQuaternion::fromAxisAndAngle(dir,angle);
+                QQuaternion qua = QQuaternion::fromAxisAndAngle(dir,-angle); //-angle 绕着dir 逆时针旋转
                 QVector3D normalNew =  qua*verticalQ;
                 supportTip.normnal = {normalNew[0],normalNew[1],normalNew[2]};
                 supportTip.normnal.normalize();

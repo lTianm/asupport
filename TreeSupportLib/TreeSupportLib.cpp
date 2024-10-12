@@ -2752,6 +2752,48 @@ void TreeSupportLib::setStop(bool isNeedStopTemp)
         processManeger.throwErrorWithSave("interup");
     }
 }
+ //删除单根支撑
+ void TreeSupportLib::deleteSingleTree(TreeMy* tree)
+ {
+     std::vector<NodeMy*> nodeVec;
+     std::set<NodeMy*> drawNodeSet;
+     drawNodeSet.insert(tree->stickNode);
+     nodeVec.push_back(tree->stickNode);
+     while(drawNodeSet.size()>0) //树的 trunck的up顶点以上的绘制，所有树都会绘制这个区域，但 这个顶点以下区域只会对单根支撑或者 合并后的中央支撑绘制
+     {
+         const auto& itr = drawNodeSet.begin();
+         NodeMy* curNode = *itr;
+         drawNodeSet.erase(itr);
+         if(curNode->attr != LEAF_NODE )
+         {
+             for(auto& childNode : curNode->childNodeList)
+             {
+                 drawNodeSet.insert(childNode);
+                 nodeVec.push_back(childNode);
+
+             }
+         }
+     }
+     for(auto& nodePtr:tree->jointPointVec)
+     {
+         m_idToNodeMap.erase(nodePtr->nodeId);
+         delete nodePtr;
+     }
+     for(auto& nodePtr:tree->bottomPointVec)
+     {
+         m_idToNodeMap.erase(nodePtr->nodeId);
+         delete nodePtr;
+     }
+     for(auto& nodePtr:nodeVec)
+     {
+         m_idToNodeMap.erase(nodePtr->nodeId);
+
+         delete nodePtr;
+     }
+     m_idToTreeMap.erase(tree->treeId);
+     delete tree;
+ }
+
 bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
 {
 
@@ -2935,7 +2977,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                             }
                             else
                             {
-                                tree->isValid = false;
+                                tree->isValid = false; //无效支撑可以考虑删除清空掉
 
                                 drawHelper.drawTree(tree,para,supportTreeTri,supportTreeImf,isNeedDraw);
                                 //drawHelper.drawTreeLine(tree, treeLinePoint);
@@ -2994,6 +3036,10 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
             if(tree->isGroundTree)
             {
                 treeVecTemp.push_back(tree);
+            }
+            else
+            {
+                deleteSingleTree(tree); // 落模型的支撑需要删除，以免影响到后续的手动支撑
             }
         }
         treeVec = treeVecTemp;

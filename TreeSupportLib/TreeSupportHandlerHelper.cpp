@@ -522,6 +522,29 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     tip.faceId = faceId;
     tip.attr = INIT_SUPPORT_TIP_ARR;
     tip.attrChild = INIT_SUPPORT_TIP_ARR;
+    { // 对手动支撑点中的面片产生的支撑方向进行调整
+        if(isnan(tip.normnal[2]) ||isnan(tip.normnal[1])|| isnan(tip.normnal[0]))
+        {
+            tip.normnal = {0,0,-1};
+        }
+        OpenMesh::Vec3d vertical(0,0,-1);
+        QVector3D verticalQ(0,0,-1);
+        float dotValue = Math3DHelper::dotProduct(tip.normnal,vertical);
+        //TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToHorizontal = 75;
+        float maxLinkAngleToVerticalDowm = TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToHorizontal;
+        if(dotValue < std::cos(Math3DHelper::angleToRadian(maxLinkAngleToVerticalDowm))) //85  //面片法向与竖直向下方向的夹角 大于 maxLinkAngleToHorizontal
+        {
+            OpenMesh::Vec3d crossDir =  Math3DHelper::crossProduct(tip.normnal,vertical);
+            crossDir.normalize();
+            QVector3D dir(crossDir[0],crossDir[1],crossDir[2]);
+            //float angle = (80.f/180.f)*3.1415926;
+            float angle = maxLinkAngleToVerticalDowm-1; // 80.0;
+            QQuaternion qua = QQuaternion::fromAxisAndAngle(dir,-angle);//-angle 绕着dir 逆时针旋转
+            QVector3D normalNew =  qua*verticalQ;
+            tip.normnal = {normalNew[0],normalNew[1],normalNew[2]};
+            tip.normnal.normalize();
+        }
+    }
     TreeMy* tree;
     bool isAdaptivePara;
     float scale;

@@ -194,7 +194,18 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
         size_t intersect_id;
         bool isHitTemp = collisionCheckHelpler->checkRayCollision(originalP,segDir, intersect_pt,intersect_id,isFront);
         if(isHitTemp && !isFront) //originalP发出的竖直向下的射线相交到模型内侧反面的面片
-            return CREATEVT_OTHER_FAILERROR;
+        {
+            OpenMesh::Vec3d fn = mesh.calc_face_normal(OpenMesh::FaceHandle(supportTip.faceId)); //不能用 supportTip中的fn，因为可能是针对面片法向作为支撑uplink方向不合理时进行方向调整过的
+            float dotValueTemp = Math3DHelper::dotProduct(segDir,fn);
+            if( std::abs(dotValueTemp) < 1e-4) //手动支撑时的锚点落在竖直面片上，竖直面片上的一个点向下做射线,
+            {
+
+            }
+            else
+            {
+                return CREATEVT_OTHER_FAILERROR;
+            }
+        }
         else if(isHitTemp) //或者相交的点距离 originalP 太近，所以 originalP 是躲在缝隙中的点
         {
             float dis = Math3DHelper::distance(intersect_pt,supportTip.point);

@@ -5,7 +5,7 @@ DEFINES += _USE_MATH_DEFINES
 DEFINES += TreeSupport_LIBRARY
 #DEFINES += _OPENMPMY
 
-DEFINES += NEED_LOG
+#DEFINES += NEED_LOG
 #DEFINES += NEED_MODELOUT
 DEFINES += NEW_LIB_VER
 CONFIG -= app_bundle
@@ -188,7 +188,7 @@ INCLUDEPATH += Utils/Bvh
 INCLUDEPATH +=  nlohmann
 
 #关闭并发可以使得每次采集获取的支撑点都相同，方便调试
-QMAKE_CXXFLAGS+=/openmp
+#QMAKE_CXXFLAGS+=/openmp
 
 macx {
 

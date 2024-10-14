@@ -2621,7 +2621,8 @@ bool TreeSupportLib::generateAddSupportRecord(EntityListImf& supportImfOut, OneS
     //OneStepRecord oneStepRecord;
     oneStepRecord.operatorType = OPERATOR_ADD;
     PreAfterDataRecord preAfterDataRecord;
-    oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
+    if(oneStepRecord.PreAfterDataVecRecord.size()==0)
+        oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
 
     for(auto& ele: supportImfOut.treeEntityList)
     {
@@ -2648,7 +2649,8 @@ bool TreeSupportLib::generateClearSupportRecord(OneStepRecord& oneStepRecord)
     //OneStepRecord oneStepRecord;
     oneStepRecord.operatorType = OPERATOR_ADD;
     PreAfterDataRecord preAfterDataRecord;
-    oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
+    if(oneStepRecord.PreAfterDataVecRecord.size()==0)
+        oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
 
     for(auto& ele: m_idToTreeMap)
     {
@@ -2977,7 +2979,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                             }
                             else
                             {
-                                tree->isValid = false; //无效支撑可以考虑删除清空掉
+                                tree->isValid = false; //无效支撑可以考虑删除清空掉 ,目前无效支撑会长期保留在 m_idToTreeMap 中，因为不会导入到撤销重做记录中
 
                                 drawHelper.drawTree(tree,para,supportTreeTri,supportTreeImf,isNeedDraw);
                                 //drawHelper.drawTreeLine(tree, treeLinePoint);

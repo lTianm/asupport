@@ -477,15 +477,15 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
         projPoints.push_back(QVector3D(p[0],p[1],0.0));
     }
 
-    boundingRectangle(projPoints, rangeBox);
+    boundingRectangle(projPoints, rangeBox); //取模型中的所有顶点集合，再取该集合的矩体，矩体内用点阵向模型做射线，射中模型的就是投影点
     int res = generateShadowPoints(rangeBox, m_modelPrjPts);
     if(!res)
         return 0;
-    convexHull(m_modelPrjPts, convex, convexIdx);
+    convexHull(m_modelPrjPts, convex, convexIdx); //计算投影点的凸包
 
     vector<pair<int,QVector3D>> concavehull;
     ConcaveHull concaveHull(m_modelPrjPts);
-    concaveHull.generateConcaveHull(m_modelPrjPts, convex, convexIdx, 0.00, concavehull);
+    concaveHull.generateConcaveHull(m_modelPrjPts, convex, convexIdx, 0.00, concavehull);//计算投影区域的凹包
 
     Polygon expand, upConcave;
     vector<vector<QVector3D>> baseHoles, upHoles;
@@ -664,7 +664,7 @@ int SupportBase::makeBaseTriangles(Polygon& polygon, vector<vector<QVector3D>>& 
         qtvert.insert(qtvert.end(), baseHoles[i].begin(), baseHoles[i].end());
     }
     vector<CDT::V2d<double>> vertices = convertToV2d(qtvert);
-    baseTriangles.vertcount = vertices.size();
+    baseTriangles.vertcount = vertices.size(); //底座定点添加
     for (int i = 0; i < baseTriangles.vertcount; ++i) {
         baseTriangles.vertices.push_back(array<float,3>{(float)vertices[i].x, (float)vertices[i].y, qtvert[i].z()});
     }
@@ -693,7 +693,7 @@ int SupportBase::makeBaseTriangles(Polygon& polygon, vector<vector<QVector3D>>& 
 //    CDT::RemoveDuplicates(vertices);
     cdt.insertVertices(vertices);
 //    cdt.eraseSuperTriangle();
-    cdt.insertEdges(edges);
+    cdt.insertEdges(edges); //外围边缘边，内部孔洞边加入 cdt
     cdt.eraseOuterTrianglesAndHoles();
 
     CDT::TriangleVec triangles = cdt.triangles;

@@ -1394,7 +1394,7 @@ bool TreeSupportRedoUndoHelper::redoOneStepRecord(OneStepRecord& oneStepRecord,E
                         treeEntityListImf.push_back(std::move(supportTreeTriImf));
                         treeMyVec.push_back(treeMy);
                     }
-                    break;
+
                 }
             }
 
@@ -1428,7 +1428,7 @@ bool TreeSupportRedoUndoHelper::redoOneStepRecord(OneStepRecord& oneStepRecord,E
                         treeMyVec.push_back(treeMy);
                     }
 
-                    break;
+
                 }
             }
         }
@@ -1469,7 +1469,7 @@ bool TreeSupportRedoUndoHelper::redoOneStepRecord(OneStepRecord& oneStepRecord,E
                         CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecord);
                         drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf,isNeedDraw);
                     }
-                    break;
+
                 }
             }
 
@@ -1494,7 +1494,7 @@ bool TreeSupportRedoUndoHelper::redoOneStepRecord(OneStepRecord& oneStepRecord,E
                         CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecordAfter);
                         drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf,isNeedDraw);
                     }
-                    break;
+
                 }
             }
         }
@@ -1883,16 +1883,17 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
                     if(oneChangeAfter.second != DATA_DELETE) //一组操作中先添加，后删除，那么相当于什么也没做，空操作
                     {
                         //回退则删除原先中的 对应的tree 这是单纯数据上的删除
+                        std::cout<<"zyl deleteOneTree "<<std::endl;
                         deleteOneTree( (*m_idToTreeMapPtr)[treeRecord->treeId]);
                         treeIdDeleteVec.push_back(treeRecord->treeId);
                     }
-                    break;
                 }
             }
 
         }
         else if(oneChangePre.second == DATA_DELETE)
         {
+
             //回退则向原先中添加 对应的tree
             TreeMy* treeMy = exchangeToTreeMyData(treeRecord);
             TreeEntity supportTreeTri;
@@ -1907,6 +1908,7 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
         }
         else if(oneChangePre.second == DATA_MODIFY)
         {
+
             //先删除原先中的tree，再添加 pre中的备份的数据到原先的体系数据中
 
             indexFindV.clear();
@@ -1930,7 +1932,7 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
                     drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
                     treeEntityList.push_back(std::move(supportTreeTri));
                     treeEntityListImf.push_back(std::move(supportTreeTriImf));
-                    break;
+
                 }
             }
         }
@@ -1975,7 +1977,7 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
                     CrossBarMy* crossBarMy = exchangeToCrossBarMyData( crossBarRecord);
                     drawHelper->drawConnectBranch(crossBarMy, crossBarEntityList,crossBarEntityListImf,isNeedDraw);
 
-                    break;
+
                 }
             }
         }

@@ -180,7 +180,7 @@ int ConcaveHull::generateConcaveHull(vector<QVector3D> points, vector<QVector3D>
         newP.z = p.z();
         _pointCloud->pts.push_back(newP);
     }
-    _kdtree->buildIndex(*_pointCloud);
+    _kdtree->buildIndex(*_pointCloud); //投影点，xoy平面上的点
 
     set<int> selectedId;
     for (auto&id : indices) {
@@ -188,7 +188,7 @@ int ConcaveHull::generateConcaveHull(vector<QVector3D> points, vector<QVector3D>
     }
 
     vector<Line> initHull;
-    for (int i = 0; i < convex.size(); ++i) {
+    for (int i = 0; i < convex.size(); ++i) { //用凸包 去初始化 凹包，由凸包向内凹陷得到凸包
         int next = (i+1)%convex.size();
         Node start(convex[i]);
         Node end(convex[next]);
@@ -199,7 +199,7 @@ int ConcaveHull::generateConcaveHull(vector<QVector3D> points, vector<QVector3D>
     bool lineSplited = false;
     do{
         vector<Line> tempLines = initHull;
-        sort(tempLines.begin(), tempLines.end(),[](Line&l1,Line&l2){
+        sort(tempLines.begin(), tempLines.end(),[](Line&l1,Line&l2){ //边长从大到小排序
             if(l1.length()>l2.length()){
                 return true;
             }
@@ -215,7 +215,7 @@ int ConcaveHull::generateConcaveHull(vector<QVector3D> points, vector<QVector3D>
             QVector3D end = splitLine.end;
 
             QVector3D mid = (start+end)/2.0;
-            vector<pair<int, QVector3D>> cands;
+            vector<pair<int, QVector3D>> cands; //splitLine 的中点进行附近点搜索
             map<int, QVector3D> neighbors = getNeighborsInRadius(points, mid, splitLine.length()/2.0);
             for (auto& p : neighbors) {
                 if(selectedId.find(p.first)!=selectedId.end()){
@@ -225,7 +225,7 @@ int ConcaveHull::generateConcaveHull(vector<QVector3D> points, vector<QVector3D>
                 QVector3D v1 = start - p.second;
                 QVector3D v2 = end - p.second;
                 double cos = QVector3D::dotProduct(v1.normalized(),v2.normalized());// / (v1.length()*v2.length());
-                if(cos-concavity<1e-6){
+                if(cos-concavity<1e-6){ //钝角加入， 搜索到的点与 splitLine 两端构成钝角的保留
                     cands.push_back(p);
                 }
             }
@@ -234,7 +234,7 @@ int ConcaveHull::generateConcaveHull(vector<QVector3D> points, vector<QVector3D>
                 continue;
             }
             sort(cands.begin(), cands.end(),[start,end](pair<int, QVector3D>&cand1, pair<int, QVector3D>&cand2){
-                QVector3D v1 = start - cand1.second;
+                QVector3D v1 = start - cand1.second; //与splitLine两端端点的 张角 从大到小排序
                 QVector3D v2 = end - cand1.second;
                 QVector3D v3 = start - cand2.second;
                 QVector3D v4 = end - cand2.second;
@@ -276,7 +276,7 @@ int ConcaveHull::generateConcaveHull(vector<QVector3D> points, vector<QVector3D>
         }
     }while(lineSplited);
 
-    concaveHull.clear();
+    concaveHull.clear(); //导出 凹包
     concaveHull.push_back(make_pair(initHull[0].tag, initHull[0].start));
     for (auto&e : initHull) {
         concaveHull.push_back(make_pair(e.tag,e.end));

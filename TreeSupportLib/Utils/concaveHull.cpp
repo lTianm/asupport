@@ -234,7 +234,7 @@ int ConcaveHull::generateConcaveHull(vector<QVector3D> points, vector<QVector3D>
                 continue;
             }
             sort(cands.begin(), cands.end(),[start,end](pair<int, QVector3D>&cand1, pair<int, QVector3D>&cand2){
-                QVector3D v1 = start - cand1.second; //与splitLine两端端点的 张角 从大到小排序
+                QVector3D v1 = start - cand1.second; //与splitLine两端端点的 张角 从大到小排序,这样可以保证找到的种子点会优先找 splitLine轻微内陷的点，不至于内陷弯曲的折角太大导致嵌入到很里面去，这样内陷后不会超越跨过某些投影点，使得找到的种子点都在外围边缘
                 QVector3D v2 = end - cand1.second;
                 QVector3D v3 = start - cand2.second;
                 QVector3D v4 = end - cand2.second;
@@ -251,7 +251,7 @@ int ConcaveHull::generateConcaveHull(vector<QVector3D> points, vector<QVector3D>
                     if(e == splitLine){
                         continue;
                     }
-                    if(e.id_e != splitLine.id_s){
+                    if(e.id_e != splitLine.id_s){ //找到的种子点即将产生的新的边（start, p.second）（p.second, end）不会和原有的假定的凹包相交
                         intersect = lineIntersect(start, p.second, e.start, e.end);
                     }
                     if(e.id_s != splitLine.id_e){
@@ -268,7 +268,7 @@ int ConcaveHull::generateConcaveHull(vector<QVector3D> points, vector<QVector3D>
                     auto iter = find(initHull.begin(), initHull.end(),splitLine);
                     iter = initHull.erase(iter);
 
-                    iter = initHull.emplace(iter,Line(start,newPoint,splitLine.id_s, p.first, splitLine.tag));
+                    iter = initHull.emplace(iter,Line(start,newPoint,splitLine.id_s, p.first, splitLine.tag)); //原先的 splitLine 向内收缩塌陷成两个line
                     initHull.emplace(iter+1,Line(newPoint,end, p.first, splitLine.id_e, splitLine.tag));
                     break;
                 }

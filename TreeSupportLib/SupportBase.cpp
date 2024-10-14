@@ -492,7 +492,7 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
     GeomTriangles tempGeo;
 
     //下底面凹包外扩
-    int result = concaveHull.expandConcaveHull(concavehull, convex, offset+0.5, expand);
+    int result = concaveHull.expandConcaveHull(concavehull, convex, offset+0.5, expand); //扩张 凹包
     concave = expand;
     if(enableHoles){
         generateBaseHoles(expand, bottomPoints, baseHoles);

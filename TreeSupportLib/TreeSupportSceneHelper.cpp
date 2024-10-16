@@ -332,6 +332,30 @@ void TreeSupportSceneHelper::parseJson(std::string jsonStr, AnycubicSupport::Tre
     std::istringstream iss(jsonStr);
     iss >> taskJson;
     treeDataOut = taskJson["TreeGroup"];
+/* //将来做字段兼容时，用下面的代码规则进行字段检测是否是新增字段，是新增字段则对 treeDataOut 中的相应变量设置初值
+    bool res2 = taskJson.contains("TreeGroup"); //true
+    bool res0 = taskJson.contains("modelConfigfId"); //false
+    bool res1 = taskJson.contains("config");//false
+    bool res4 = taskJson["TreeGroup"].contains("modelConfigfId");//true
+    bool res5 = taskJson["TreeGroup"].contains("config");//true
+    bool res6 = taskJson["TreeGroup"].contains("supportTipMap");
+    auto itr = taskJson["TreeGroup"]["supportTipMap"];
+    for(auto& ele:itr.items())
+    {
+        ele.key();
+        ele.value();
+        //566 : [61876,{"attr":1,"attrChild":1,"faceIndex":1022,"normnal":[0.2288401871919632,0.6351250410079956,-0.7377318739891052],"point":[14.81404972076416,0.08868999779224396,5.009149551391602],"tipId":61876}]
+        std::cout << ele.key() << " : " << ele.value() << "\n"; //ele.key() 566 是json库自己带入的key值。
+        //bool res9 = ele.value().contains("SupportTipImp");
+        ///bool res7 = ele.value()["SupportTipImp"].contains("faceIndex");
+        bool res10 = ele.value().back().contains("faceIndex"); //true , ele.value().back() 得到map 中的value，front位置是map 中key，
+        //bool res8 = ele.value()["SupportTipImp"].contains("faceIndex2"); //错误
+        //res9 = res9;
+        res10 = res10;
+    }
+*/
+
+
 
 }
 

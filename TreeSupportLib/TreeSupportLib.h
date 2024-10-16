@@ -194,6 +194,8 @@ public:
      bool exchangeOneTreeMoveHandleEntityImf2Topo(OneTreeMoveHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut);
      bool exchangeCrossBarEntityListImf2Topo(bool isPreview,CrossBarEntityListImf& supportTri,TreeEntityTopo& topoDataOut);
 
+     int isStopMergePosSearch( std::vector<DrawTreePara>& drawTreeParaVec,int eleFirst,std::vector<int>& eleSecond,std::vector<std::tuple<int,TreeMy*,OpenMesh::Vec3d>>& mergeImfV, OpenMesh::Vec3d centerTreeStickNodeP,OpenMesh::Vec3d centerTreeTrunkDowmNodeP,int nearestTreeIndex,float mergePosOffsetDis,int maxBranchNum);
+
 
      /////////////////////////////////////////////////////////////
 public:
@@ -212,8 +214,8 @@ private:
     static int getID();
 //    void clearTreeSupport();  //清除所有动态申请的内存
     bool mergeTree(std::vector<TreeMy*>& treeVec);
+    bool mergeTreeFast_youhua(std::vector<TreeMy*>& treeVec);
     bool mergeTreeFast(std::vector<TreeMy*>& treeVec);
-    bool mergeTreeFast2(std::vector<TreeMy*>& treeVec);
 
     bool connectTree(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap);
     bool reinforceSingleTree(MyMesh& mesh,std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap,std::vector<TreeMy*>& reinforceTreeV);

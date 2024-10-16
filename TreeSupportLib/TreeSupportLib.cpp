@@ -928,8 +928,100 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
 
 }
 
-//这个函数在release openMp 作用下哨岗模型运行这段函数运行了 24秒，需要优化性能。
-bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
+int TreeSupportLib::isStopMergePosSearch( std::vector<DrawTreePara>& drawTreeParaVec,int eleFirst,std::vector<int>& eleSecond,std::vector<std::tuple<int,TreeMy*,OpenMesh::Vec3d>>& mergeImfV, OpenMesh::Vec3d centerTreeStickNodeP,OpenMesh::Vec3d centerTreeTrunkDowmNodeP,int nearestTreeIndex,float mergePosOffsetDis,int maxBranchNum)
+{
+    int maxSizeTemp = 0;
+    //for(auto& ele:mergePosMap)//找出各种关节点合并成功合并支撑数最多的情况,这种查找会从各个合并点自上而下检查，得到一个最多的合并方案
+    {
+        //if(eleSecond.size() >maxSizeTemp)
+        {
+            //if(maxSizeTemp > maxBranchNum) //自上而下查找最适合的归并位置，最多就到这个数量就行，合适的位置已经有了
+              //  break;
+            OpenMesh::Vec3d mergePosTemp = std::get<2>(mergeImfV[ eleFirst] );
+            if(std::abs(centerTreeStickNodeP[0]-mergePosTemp[0])<1e-6 && std::abs(centerTreeStickNodeP[1]-mergePosTemp[1])<1e-6  && std::abs(centerTreeStickNodeP[2]-mergePosTemp[2])<1e-6 )
+            {
+                //可能存在周边树的理想归并点在中央树的trunck 上方，然后归并点下移到 中央树trunck 的上方点。
+                int treeIndexTemp = std::get<0>(mergeImfV[eleFirst]);
+                if(treeIndexTemp != nearestTreeIndex)
+                {
+                    //非中央支撑treeIndexTemp引起的归并位置点，该位置点刚好是中央支撑的sticknode位置（trunckUp位置），
+                    TreeMy* & treeTemp = std::get<1>(mergeImfV[eleFirst]); //此处只是判断了 嫁接点对应的序号ele.first的tree不会出现粗支撑嫁接到细支撑的情况，一个归并点上还有其他的支撑，
+                    //其他支撑可能出现粗支撑嫁接到细支撑上，这个问题需要解决？？？？？???
+                    DrawTreePara& paraTemp = drawTreeParaVec[eleFirst];
+                    DrawTreePara& paraCenter = drawTreeParaVec[nearestTreeIndex];
+                    if(paraTemp.trunckUpCircleR > paraCenter.trunckUpCircleR) //不允许粗支撑合并到细支撑， ele.first 这个位置的归并作废，但逻辑中并没有过滤该粗支撑合并到细中央支撑的其他位置？？？
+                    { //周边树的更粗的树枝嫁接到 中央支撑树的trunck上
+                        return -1;  //无效搜索
+                    }
+                    else
+                    { //treeIndexTemp树引起的归并点在 中央支撑的sticknode位置，虽然treeIndexTemp不会出现粗合并到细的问题，但与该treeIndexTemp一并归并到该位置的其他树中可能出现这个问题，所以并没有完全解决粗合并到细的问题？？？？
+
+                        maxSizeTemp = (int)eleSecond.size(); //ele.first 合并位置处的 支撑数量
+                        //key = eleFirst;
+                        if(maxSizeTemp > maxBranchNum)
+                        {
+                            return 1; //可以停止搜做
+                        }
+                        else
+                            return 0; //继续搜索
+                    }
+                }
+                else//mergeImfV[ ele.first] 对应到的就是中央支撑树的对自身的归并信息，太多细节上的处理耦合到了正常的逻辑流程，导致代码难理解，需要重构逻辑
+                {
+                    //由中央支撑树对应产生的归并点，该归并点对应的支撑归并数量
+                   // maxSizeTemp = (int)eleSecond.size();
+                   // key = eleFirst;
+                    if(maxSizeTemp > maxBranchNum)
+                    {
+                        return 1;
+                    }
+                    else
+                        return 0;
+                }
+
+            }
+            else //else 情况中也存在 粗支撑嫁接到细支撑的现象，判断中只是解决了 mergeImfV[ele.first 序号的tree不会出现粗嫁接到细上
+                //但归并到这个位置的其他tree可能出现粗嫁接到细上，也需要解决？？？？，这种嫁接不是嫁接在中央支撑的trunckup位置，而是下方些的位置
+            {
+                //去除合并导致 stick 太小或者trunck 太小的问题，否则会引起树杆绘制太细小
+                float height1 =  std::abs(mergePosTemp[2]-centerTreeStickNodeP[2]);
+                float height2 =  std::abs(mergePosTemp[2]-centerTreeTrunkDowmNodeP[2]);
+               // if(height1 < mergePosOffsetDis || height2 < mergePosOffsetDis) //归并点位置距离中央支撑的trunckUp或者 trunckDown位置太近，舍弃
+                if( height2 < mergePosOffsetDis) //height1 无所谓，因为中央支撑树的 sticknode会下拉到mergePos 位置
+                {
+                    return -1;
+                }
+                else
+                {
+
+                    int indextemp = eleFirst;
+                    TreeMy* & treeTemp = std::get<1>(mergeImfV[eleFirst]);
+                    DrawTreePara& paraTemp = drawTreeParaVec[eleFirst];
+                    DrawTreePara& paraCenter = drawTreeParaVec[nearestTreeIndex];
+                    int treeTempId = treeTemp->treeId;
+                    if(paraTemp.trunckUpCircleR > paraCenter.trunckUpCircleR)//不让粗支撑合并到细支撑
+                    {
+                        //treeIndexTemp树引起的归并点，虽然treeIndexTemp不会出现粗合并到细的问题，但与该treeIndexTemp一并归并到该位置的其他树中可能出现这个问题，所以并没有完全解决粗合并到细的问题？？？？
+                        return -1;
+                    }
+                    else
+                    {
+                        //maxSizeTemp = (int)eleSecond.size();
+                       // key = eleFirst;
+                        if(maxSizeTemp > maxBranchNum)
+                        {
+                            return 1;
+                        }
+                        else
+                            return 0;
+                    }
+                }
+            }
+        }
+    }
+    return -1;
+}
+bool TreeSupportLib::mergeTreeFast_youhua(std::vector<TreeMy*>& treeVec)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     int checkCollPort = TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort; //此处会引起自由女生支撑缺少，在第一层位置处，后续需要鼠标点击支撑得到支撑ID 打印输出的功能。
@@ -937,8 +1029,11 @@ bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
     float supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2;
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
     int maxBranchNum = curConfig.configOld.supportParaBar.structure.bar.brunch.maxBrunchNum;
+    float mergePosDropDis = curConfig.configNew.mergePosDropDis;
     float mergeTreeSearchAroundR = TreeSupportConfigHelper::treeSupportConfig._mergeTreeSearchAroundR;
-    mergeTreeSearchAroundR *= 2;
+    float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
+    mergeTreeSearchAroundR = anchorDistance*4; //改用锚点间距的4倍距离进行搜索 , 过去是 4* 2=8，对应这锚点间距 2.0
+    float stickMinAngleToHorizontal = curConfig.configOld.supportParaBar.structure.bar.trunk.maxBranchAngle;
 
     float mergePosOffsetDis = TreeSupportConfigHelper::treeSupportConfig._mergePosOffsetDis;
 
@@ -986,6 +1081,7 @@ bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
 
 
     int cntIndex = 277;
+    //int loopCnt=0;
     for(int loopCnt=0;loopCnt<3;loopCnt++)
     {
         if(loopCnt > 0 )
@@ -1004,7 +1100,17 @@ bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
             centerP[2] = pointCloudCopy.pts[i].z;
             //kdtree.radiusSearch(pointCloudCopy.pts[i],10.f,indexDistances);
             float rSq = mergeTreeSearchAroundR*mergeTreeSearchAroundR;
-            kdtree.radiusSearch(centerP,rSq,indexDistances);
+            std::vector<std::pair<uint32_t, Scalar>> indexDistancesTemp;
+            kdtree.radiusSearch(centerP,rSq,indexDistancesTemp);
+            for(auto& ele:indexDistancesTemp) //优化此处
+            {
+                if(visitFlagVec[ele.first])
+                    continue;
+                else
+                {
+                    indexDistances.push_back(ele);
+                }
+            }
 
             /*
             std::vector<double> disVec;
@@ -1033,6 +1139,7 @@ bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
             }
 
             std::vector<int>& groupTemp = (groundTreeGroup.size()==0)?oneGroup:groundTreeGroup;
+            bool isGroundGroup = (groundTreeGroup.size()==0)?false:true; //优先归并到 落地支撑上去
             if(groupTemp.size() <2)
                 continue;
             OpenMesh::Vec3d groupCenterP(0,0,0);
@@ -1062,12 +1169,17 @@ bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
             }
             */
             float minDis = std::numeric_limits<float>::max();
-            for(int k=0;k<indexDistances.size();k++) //距离中央最近的支撑
+            for(int k=0;k<indexDistances.size();k++) //距离中央最近的支撑 ，，如果有落地支撑，此处并没有做到一定是落地支撑优先，因为可能落模型支撑是最靠近中心的？？？
             {
 
                 int treeIndex = indexDistances[k].first;
                 if(visitFlagVec[treeIndex])
                     continue;
+                if(isGroundGroup && !treeVec[treeIndex]->isGroundTree)//存在落地支撑优先的分组中落模型的支撑不作为中央支撑，也就是只要有落地支撑在分组中则一定优先落地支撑
+                {
+                        continue;
+                }
+                //没有落地支撑的分组，则计算改组中所有支撑到中心点的距离，对于有落地支撑的分组，则只计算其中的落地支撑到中心点的距离
                 float dis = Math3DHelper::distance(treeVec[treeIndex]->supportTip.point,groupCenterP);
                 if(dis < minDis )
                 {
@@ -1075,7 +1187,18 @@ bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
                     nearestTreeIndex = treeIndex;
                 }
             }
-
+            //对indexDistances 按照距离中央树的距离重新排序，越近的越优先合并，这样可以减少支撑结果中的支撑交叉现象
+            TreeMy* & treeCenter = treeVec[nearestTreeIndex];
+            std::sort(indexDistances.begin(),indexDistances.end(),[&](std::pair<uint32_t, Scalar>& ele1,std::pair<uint32_t, Scalar>& ele2)
+                      {
+                          int treeIndex1 = ele1.first;
+                          int treeIndex2 = ele2.first;
+                          TreeMy* & tree1 = treeVec[treeIndex1];
+                          TreeMy* & tree2 = treeVec[treeIndex2];
+                          float dis1 = Math3DHelper::distanceSquare(tree1->supportTip.point,treeCenter->supportTip.point);
+                          float dis2 = Math3DHelper::distanceSquare(tree2->supportTip.point,treeCenter->supportTip.point);
+                          return dis1 < dis2;
+                      });
             nearestTreeId = treeVec[nearestTreeIndex]->treeId;
             mergeImfV.clear();
             for(int k=0;k<indexDistances.size();k++)
@@ -1085,26 +1208,26 @@ bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
                 if(visitFlagVec[treeIndex])
                     continue;
                 TreeMy* & treeCur = treeVec[treeIndex];
-                TreeMy* & treeCenter = treeVec[nearestTreeIndex];
                 OpenMesh::Vec3d mergePos;
-                if(treeIndex == nearestTreeIndex)
+                //中央支撑树自己合并到自己身上
+                if(treeIndex == nearestTreeIndex)//周围树合并到中央支撑后，中央支撑的数据结构也需要做调整，改变内部的节点关系
                 {
                     mergePos = treeCenter->stickNode->point;
                     mergeImfV.emplace_back(treeIndex,treeCur,mergePos); //这个是中心支撑杆，支撑杆需要 stickNode 位置下移动
                     continue;
                 }
-                if(mergeImfV.size() > 50)// indexDistances 存在容量为 1400多的数据量，严重影响速度，限定大小，但 nearestTreeIndex 需要加入到  mergeImfV
-                //if(mergeImfV.size() > 100) //影响速度
+                //if(mergeImfV.size() > 50)// indexDistances 存在容量为 1400多的数据量，严重影响速度，限定大小，但 nearestTreeIndex 需要加入到  mergeImfV
+                   if(mergeImfV.size() > 50) //影响速度 50
                     continue;
 
 
                 OpenMesh::Vec3d upLinkDownP = treeCur->leafNodeVec[0]->pre->point;
                 float horizontalDis = Math3DHelper::distance(OpenMesh::Vec3d(upLinkDownP[0],upLinkDownP[1],0),OpenMesh::Vec3d(treeCenter->stickNode->point[0],treeCenter->stickNode->point[1],0));
-                float verticalOffset = std::tan(Math3DHelper::angleToRadian(45))*horizontalDis;
+                float verticalOffset = std::tan(Math3DHelper::angleToRadian(stickMinAngleToHorizontal))*horizontalDis;
                 if((upLinkDownP[2]- verticalOffset) <  treeCenter->jointPointVec[0]->point[2])//理想归并点在 中央支撑的trunck 下方
                     continue;
                 mergePos = {treeCenter->stickNode->point[0],treeCenter->stickNode->point[1],(upLinkDownP[2]- verticalOffset) };
-                if((upLinkDownP[2]- verticalOffset) >  treeCenter->stickNode->point[2]) //理想归并点在 中央支撑的trunck 上方
+                if((upLinkDownP[2]- verticalOffset) >  treeCenter->stickNode->point[2]) //理想归并点在 中央支撑的trunck 上方，下移归并点
                 {
                     mergePos = treeCenter->stickNode->point;
                 }
@@ -1112,17 +1235,19 @@ bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
                 float supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2;
                 float supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2;
                 float scale = treeCur->isAdaptivePara ? treeCur->upLinkScale : 1.f;
-                bool isColl =  modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeCollision(upLinkDownP, supportUpLinkDownCircleR*scale,mergePos,supportStickDownCircleR*scale,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
-                if(isColl)
-                    continue;
+                //bool isColl =  collisionCheckHelpler.checkConeCollision(upLinkDownP, supportUpLinkDownCircleR*scale,mergePos,supportStickDownCircleR*scale,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
+                //if(isColl)//上述方式的合并位置导致stick 穿模，但并不能说明向上述合并点的下方合并会引起穿模，所以此处会造成支撑合并丢失？？？？？？？？？
+                  //  continue;
+                //此处不再做穿模检测，而是后续做将归并点上方的支撑挪动到同一个归并点时再做穿模检测，这样可以让树有更多的归并机会
                 mergeImfV.emplace_back(treeIndex,treeCur,mergePos); //多条支撑的 mergePos 可能是同一个位置，所以代码中需要做这种特殊考虑，目前下述代码支持这种特殊情况
 
             }
 
-            if(mergeImfV.size() < 2) //只有当前中心支撑
+            if(mergeImfV.size() < 2) //只有当前中心支撑，所以不用做处理，保留原样
                 continue;
             //以上获取到各个周围支撑合并到中央支撑时的  合并点 位置，接下来对合并点自上而下排序
-            //mergeImfV 从上到下排列
+            //mergeImfV 从上到下排列，排序好后里面可能出现多个合并点在同一个位置上，一根树映射一个mergeImfV元素，
+            //但因为共享相同合并点的树有作为 mergeImfV的独立元素，这些元素都会被遍历到，所以终究还是能找到这个共享合并点的最多数量的合并方式，这种共享合并点通常就是中央支撑树的trunckUp点
             std::sort(mergeImfV.begin(),mergeImfV.end(),[&](std::tuple<int,TreeMy*,OpenMesh::Vec3d>& ele1,std::tuple<int,TreeMy*,OpenMesh::Vec3d>& ele2)
                       {
                           return std::get<2>(ele1)[2] > std::get<2>(ele2)[2];
@@ -1130,23 +1255,53 @@ bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
             std::map<int,std::vector<int>> mergePosMap;
 
 
+            //简化过滤mergeImfV 中的重合的归并点
+            std::vector<bool> mergeImfFlagV;
+            mergeImfFlagV.resize(mergeImfV.size(),true);
+            for(int t=0;t<mergeImfV.size();t++)
+            {
+                OpenMesh::Vec3d mergePosTemp =  std::get<2>(mergeImfV[t]); //t序号是要合并的位置，m:[0,t]是要合并到t位置的树
+                if(t<(mergeImfV.size()-1))
+                {
+                    OpenMesh::Vec3d mergePosTempNext =  std::get<2>(mergeImfV[t+1]);
+                    if(std::abs(mergePosTempNext[0]-mergePosTemp[0])<1e-6 && std::abs(mergePosTempNext[1]-mergePosTemp[1])<1e-6  && std::abs(mergePosTempNext[2]-mergePosTemp[2])<1e-6 )
+                    {
+                        //重合的归并点
+                        mergeImfFlagV[t] = false; //舍弃的归并点，因为有重合,保留下方归并点，这样让上方的tree归并到下方点。
+                    }
+
+                }
+
+            }
+
             //mergeImfV排序过，按照归并点从上到下的顺序排序
             //mergeImfV 支持上下顺序中出现同一个位置重复的归并点
-            for(int t=0;t<mergeImfV.size();t++) //找出每个关节点位置假定上方支撑都下移合并到同一个关节点，这个关节点上成功合并的支撑索引Vector
-            {
+            int maxSizeTemp = 0;
+            int key = -1; //找出最合适的归并位置 key
+            OpenMesh::Vec3d mergePosUp;
+            OpenMesh::Vec3d centerTreeStickNodeP = treeCenter->stickNode->point; //中央树的trunckUp点
+            OpenMesh::Vec3d centerTreeTrunkDowmNodeP = treeCenter->jointPointVec[0]->point;
+            //for(int t=0;t<mergeImfV.size();t++) //找出每个关节点位置假定上方支撑都下移合并到同一个关节点，这个关节点上成功合并的支撑索引Vector
+            for(int t=mergeImfV.size()-1;t<mergeImfV.size();t--)//大部分时候就是需要全遍历，再所难免，这段循环代码是影响效率的关键地方，两层循环，每个支撑点都需要做一次这个两层循环
+            {//很难高效的做到提前终止这段两层循环
+                if(!mergeImfFlagV[t])
+                    continue;
+                OpenMesh::Vec3d mergePosTemp =  std::get<2>(mergeImfV[t]); //t序号是要合并的位置，m:[0,t]是要合并到t位置的树
                 //std::vector<int> sucTreeIndexV;
                 sucTreeIndexV.clear();
                 bool isTryMergeSuc = true;
-                for(int m=0;m<=t;m++)
+                for(int m=0;m<=t;m++)//想法是中央支撑也需要当做特殊的周围树进行归并操作
                 {
                     TreeMy* & treeTemp = std::get<1>(mergeImfV[m]);
-                    OpenMesh::Vec3d mergePosTemp =  std::get<2>(mergeImfV[t]); //t序号是要合并的位置，m:[0,t]是要合并到t位置的树
+
                     OpenMesh::Vec3d upLinkDownP = treeTemp->leafNodeVec[0]->pre->point;
                     float scale = treeTemp->isAdaptivePara ? treeTemp->upLinkScale : 1.f;
                     if(nearestTreeId == treeTemp->treeId) //如果是当前中心支撑，且upLinkDownP 就是 mergePosTemp，即无需做进一步合并处理，则直接加入 sucTreeIndexV
                     {
                         //此处不能用 if(!treeTemp->isHasStick，因为这样的话每次外层循环重新一轮，即不论归并到哪个t位置，都会有 nearestTreeId == treeTemp->treeId的情况出现，然后nearestTreeId 支撑会被加入 sucTreeIndexV
                         //if(!treeTemp->isHasStick) //此处中心树可能是竖直的树，没有stick,所以 upLinkDownP，mergePosTemp是重合点，不需要计算，如果进入到 checkConeCollision，则会引起getAntiCollisionR 计算出 nan值。
+                        //对于有stick的中央支撑树对自身的归并，mergePosTemp即便是sticknode位置，紧接着下面流程的碰撞检测不会出现异常，虽然因为stick不变所以也没必要做多余的碰撞检测
+                        //此处可以修改为中央支撑的sticknode 为mergePosTemp时，保留不变，不需要做后续的碰撞检测
                         if(std::abs(upLinkDownP[0]-mergePosTemp[0])<1e-6 && std::abs(upLinkDownP[1]-mergePosTemp[1])<1e-6  && std::abs(upLinkDownP[2]-mergePosTemp[2])<1e-6 )
                         {
                             //当 归并到 t=0 位置时，nearestTreeId支撑的 upLinkDownP如果刚巧是 mergePosTemp，即nearestTreeId树没有stick,且归并点就是 upLinkDownP位置，这时会引起后续的 checkConeCollision 异常，所以此处做这个处理
@@ -1160,17 +1315,63 @@ bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
 
                     if(!isColl)
                         sucTreeIndexV.push_back(m);
-                    else if(nearestTreeId == treeTemp->treeId) //在当前归并到 t位置的尝试中，若中心支撑上下挪动 stick ，新的stick 与模型碰撞，则在这个 mergePosTemp位置不适合合并
+                    else if(nearestTreeId == treeTemp->treeId) //在当前归并到 t位置的尝试中，若中心支撑上下挪动 stick ，新的stick 与模型碰撞，则在这个 mergePosTemp位置不适合合并，中央支撑挪动出现stick穿模则直接作废当前归并位置的的整个归并
                     {
                         isTryMergeSuc = false;
                         break;
+                    }
+                    if(m==t && isColl) //t位置的支撑树是该归并点的发起树，如果这颗树都出现stick穿模了，那简单处理就作废，当然也可以有更好的保留该归并点的处理方式，比如去除t支撑树，保留该归并点？？？
+                    {
+                        //这种大不了引发t位置归并点的支撑树不存入sucTreeIndexV，但其他支撑树仍旧存入
+                        //isTryMergeSuc = false; // 这两行代码注释后引起 "if(maxSizeTemp <= 0 ) i==" ？？？？？？？？
+                       // break;
                     }
 
                 }
                 if(isTryMergeSuc)
                 {
                     int mergeTrunckNum = sucTreeIndexV.size();
-                    mergePosMap[t] = std::move(sucTreeIndexV); //记录归并位置为t 时的归并结果,sucTreeIndexV中的值对应到 mergeImfV的索引
+                    //t位置可以归并的各根树为 sucTreeIndexV，t位置与周围被归并的树序号产生一对一映射，所以上下t1,t2可能在同一个实际位置
+                    if(mergeTrunckNum > 0)
+                    {
+                        if(mergePosMap.size()==0)
+                        {
+                            mergePosUp = std::get<2>(mergeImfV[t]);
+                        }
+                        OpenMesh::Vec3d mergePosTemp = std::get<2>(mergeImfV[t]);
+                        float verticalDis = mergePosUp[2] - mergePosTemp[2];
+                        if(verticalDis < mergePosDropDis) //5,10,50
+                        {
+                            mergePosMap[t] = std::move(sucTreeIndexV); //记录归并位置为t 时的归并结果,sucTreeIndexV中的值对应到 mergeImfV的索引
+                            int statusRes = isStopMergePosSearch( drawTreeParaVec,t,mergePosMap[t],mergeImfV, centerTreeStickNodeP, centerTreeTrunkDowmNodeP,nearestTreeIndex, mergePosOffsetDis,maxBranchNum);
+                            if(statusRes==1)
+                            {
+                                maxSizeTemp = mergePosMap[t].size();
+                                key = t;
+                                break;
+                            }
+                            else if(statusRes== 0 )
+                            {
+                                int sizeTemp = mergePosMap[t].size(); //ele.first 合并位置处的 支撑数量
+                                if(sizeTemp > maxSizeTemp)
+                                {
+                                    maxSizeTemp = sizeTemp;
+                                    key = t;
+                                }
+
+                            }
+                            else //无效搜索 无效搜索需不要 删除 mergePosMap[t] ,是否会影响到其他地方
+                            {
+                                //mergePosMap.erase(t);
+                            }
+                        }
+                        else
+                        {
+                            if(mergePosMap.size() > 0) //后续的遍历都会得到 verticalDis > mergePosDropDis 的结果，提前终止,也就是不能出现归并点下落太过分的情况，不美观，这行代码之后的其他归并情况都 下落太多
+                                break;
+                        }
+
+                    }
                     //  if(mergeTrunckNum > 3) //3根支撑合并 即可,可以尽量多的支撑，从中挑选距离最近的支撑做合并
                     //    break;
                 }
@@ -1178,19 +1379,19 @@ bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
             }
             if(mergePosMap.size()==0) //中央支撑树的归并点在 mergeImfv 中也并非排 第 0 序号，导致轮到中央支撑计算归并时会因为附带其他也归并到这个位置的树也同时计算，这样上方代码中就可能出现 mergePosMap.size()==0，取消归并即可
             {
-               // visitFlagVec[nearestTreeIndex] = true; //不做设置，方便下次归并到其他中央支撑上去
+                // visitFlagVec[nearestTreeIndex] = true; //不做设置，方便下次归并到其他中央支撑上去
                 continue;
             }
-            int maxSizeTemp = 0;
-            int key = -1; //找出最合适的归并位置 key
-            TreeMy* & treeCenter = treeVec[nearestTreeIndex];
-            OpenMesh::Vec3d centerTreeStickNodeP = treeCenter->stickNode->point;
-            OpenMesh::Vec3d centerTreeTrunkDowmNodeP = treeCenter->jointPointVec[0]->point;
+            //mergePosMap归并到每个归并点上的情况统计完成，接下来求出归并数量最多的归并点
 
+
+/*
             for(auto& ele:mergePosMap)//找出各种关节点合并成功合并支撑数最多的情况,这种查找会从各个合并点自上而下检查，得到一个最多的合并方案
             {
                 if(ele.second.size() >maxSizeTemp)
                 {
+                    if(maxSizeTemp > maxBranchNum) //自上而下查找最适合的归并位置，最多就到这个数量就行，合适的位置已经有了
+                        break;
                     OpenMesh::Vec3d mergePosTemp = std::get<2>(mergeImfV[ ele.first] );
                     if(std::abs(centerTreeStickNodeP[0]-mergePosTemp[0])<1e-6 && std::abs(centerTreeStickNodeP[1]-mergePosTemp[1])<1e-6  && std::abs(centerTreeStickNodeP[2]-mergePosTemp[2])<1e-6 )
                     {
@@ -1198,32 +1399,36 @@ bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
                         int treeIndexTemp = std::get<0>(mergeImfV[ele.first]);
                         if(treeIndexTemp != nearestTreeIndex)
                         {
-                            TreeMy* & treeTemp = std::get<1>(mergeImfV[ele.first]);
+                            //非中央支撑treeIndexTemp引起的归并位置点，该位置点刚好是中央支撑的sticknode位置（trunckUp位置），
+                            TreeMy* & treeTemp = std::get<1>(mergeImfV[ele.first]); //此处只是判断了 嫁接点对应的序号ele.first的tree不会出现粗支撑嫁接到细支撑的情况，一个归并点上还有其他的支撑，
+                            //其他支撑可能出现粗支撑嫁接到细支撑上，这个问题需要解决？？？？？???
                             DrawTreePara& paraTemp = drawTreeParaVec[ele.first];
                             DrawTreePara& paraCenter = drawTreeParaVec[nearestTreeIndex];
-                            if(paraTemp.trunckUpCircleR > paraCenter.trunckUpCircleR)
-                            {
+                            if(paraTemp.trunckUpCircleR > paraCenter.trunckUpCircleR) //不允许粗支撑合并到细支撑， ele.first 这个位置的归并作废，但逻辑中并没有过滤该粗支撑合并到细中央支撑的其他位置？？？
+                            { //周边树的更粗的树枝嫁接到 中央支撑树的trunck上
                                 continue;
                             }
                             else
-                            {
-                                maxSizeTemp = ele.second.size();
+                            { //treeIndexTemp树引起的归并点在 中央支撑的sticknode位置，虽然treeIndexTemp不会出现粗合并到细的问题，但与该treeIndexTemp一并归并到该位置的其他树中可能出现这个问题，所以并没有完全解决粗合并到细的问题？？？？
+                                maxSizeTemp = (int)ele.second.size(); //ele.first 合并位置处的 支撑数量
                                 key = ele.first;
                             }
                         }
-                        else
+                        else//mergeImfV[ ele.first] 对应到的就是中央支撑树的对自身的归并信息，太多细节上的处理耦合到了正常的逻辑流程，导致代码难理解，需要重构逻辑
                         {
-                            maxSizeTemp = ele.second.size();
+                            //由中央支撑树对应产生的归并点，该归并点对应的支撑归并数量
+                            maxSizeTemp = (int)ele.second.size();
                             key = ele.first;
                         }
 
                     }
-                    else
+                    else //else 情况中也存在 粗支撑嫁接到细支撑的现象，判断中只是解决了 mergeImfV[ele.first 序号的tree不会出现粗嫁接到细上
+                        //但归并到这个位置的其他tree可能出现粗嫁接到细上，也需要解决？？？？，这种嫁接不是嫁接在中央支撑的trunckup位置，而是下方些的位置
                     {
                         //去除合并导致 stick 太小或者trunck 太小的问题，否则会引起树杆绘制太细小
                         float height1 =  std::abs(mergePosTemp[2]-centerTreeStickNodeP[2]);
                         float height2 =  std::abs(mergePosTemp[2]-centerTreeTrunkDowmNodeP[2]);
-                        if(height1 < mergePosOffsetDis || height2 < mergePosOffsetDis)
+                        if(height1 < mergePosOffsetDis || height2 < mergePosOffsetDis) //归并点位置距离中央支撑的trunckUp或者 trunckDown位置太近，舍弃
                         {
                             continue;
                         }
@@ -1235,13 +1440,14 @@ bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
                             DrawTreePara& paraTemp = drawTreeParaVec[ele.first];
                             DrawTreePara& paraCenter = drawTreeParaVec[nearestTreeIndex];
                             int treeTempId = treeTemp->treeId;
-                            if(paraTemp.trunckUpCircleR > paraCenter.trunckUpCircleR)
+                            if(paraTemp.trunckUpCircleR > paraCenter.trunckUpCircleR)//不让粗支撑合并到细支撑
                             {
+                                //treeIndexTemp树引起的归并点，虽然treeIndexTemp不会出现粗合并到细的问题，但与该treeIndexTemp一并归并到该位置的其他树中可能出现这个问题，所以并没有完全解决粗合并到细的问题？？？？
                                 continue;
                             }
                             else
                             {
-                                maxSizeTemp = ele.second.size();
+                                maxSizeTemp = (int)ele.second.size();
                                 key = ele.first;
                             }
                         }
@@ -1250,16 +1456,17 @@ bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
 
                 }
             }
-            if(maxSizeTemp <= 0 ) //这个基本不会发生，因为其中至少有中央支撑，这根支撑使得 maxSizeTemp 至少为 1
+            */
+            if(maxSizeTemp < 1 ) //这个基本不会发生，因为其中至少有中央支撑，这根支撑使得 maxSizeTemp 至少为 1
             {
-                std::cout<<"if(maxSizeTemp <= 0 ) i=="<<i <<std::endl;
+                std::cout<<"if(maxSizeTemp <= 0 ) i=="<<i<<" maxSizeTemp=="<<maxSizeTemp <<std::endl;
                 continue;
             }
             //TreeMy* & treeCenter = treeVec[nearestTreeIndex];
             OpenMesh::Vec3d supportTipCenter = treeCenter->leafNodeVec[0]->point;
-            supportTipCenter[2] = 0;
+            supportTipCenter[2] = 0; //合并到 key 这个归并点上的各个tree中，按照由近到远的方式进行先后归并，归并到允许的数量后就停止
             std::vector<int>& treeIndexNeedMergeVec = mergePosMap[key]; //treeIndexNeedMergeVec中一定存在 中心支撑,   mergePosMap[key] 最合适的归并位置信息
-
+            //treeIndexNeedMergeVec 中存在粗合并到细的可能性？？？
             std::sort(treeIndexNeedMergeVec.begin(),treeIndexNeedMergeVec.end(),[&]( int& ele1,int& ele2)
                       {//按照距离中心支撑水平距离越近越优先合并，这样可以做到底部水平方向上支撑合并后不会靠得太近
                           TreeMy* & treeEle1 = std::get<1>(mergeImfV[ ele1] );
@@ -1268,7 +1475,7 @@ bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
                           OpenMesh::Vec3d supportTip2 = treeEle2->leafNodeVec[0]->point;
                           supportTip1[2] = 0;
                           supportTip2[2] = 0;
-                          return Math3DHelper::distance(supportTip1,supportTipCenter) < Math3DHelper::distance(supportTip2,supportTipCenter);
+                          return Math3DHelper::distanceSquare(supportTip1,supportTipCenter) < Math3DHelper::distanceSquare(supportTip2,supportTipCenter);
                       });
 
             OpenMesh::Vec3d mergePos = std::get<2>(mergeImfV[ key ]);         //mergeImfV排序过，按照归并点从上到下的顺序排序，key位置映射得到最初初始化时归并点在该位置的树的信息，从中得到归并点坐标
@@ -1294,7 +1501,7 @@ bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
 
 
     std::cout<<"mergeDataVec.size== "<<mergeDataVec.size()<<std::endl;
-    #pragma omp parallel for num_threads(5) schedule(dynamic,1000)
+#pragma omp parallel for num_threads(5) schedule(dynamic,1000)
     for(int k=0;k<mergeDataVec.size();k++)
     {
 
@@ -1331,7 +1538,7 @@ bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
                         continue; //中心支撑，且 mergePos 就是原先的 upLinkDownP，这种情况不用处理
                     }
                 }
-
+                //即便当前执行的是中央支撑的自身归并，也走下面流程
                 NodeMy* link = new NodeMy();
                 link->childNodeList.push_back(treeCur->leafNodeVec[0]);
                 treeCur->leafNodeVec[0]->pre = link;
@@ -1360,7 +1567,7 @@ bool TreeSupportLib::mergeTreeFast2(std::vector<TreeMy*>& treeVec)
                     treeCur->isGroundTree = treeCenter->isGroundTree;
                 }
             }
-            if(treeIndex != mergeData.nearestTreeIndex)
+            if(treeIndex != mergeData.nearestTreeIndex) // treeIndex == mergeData.nearestTreeIndex 的isMergeFrom，isMergeTo的处理会在 此段代码中囊括
             {
                 treeCur->mergeToTreeId = treeVec[mergeData.nearestTreeIndex]->treeId;
                 treeCur->isMergeFrom = true;
@@ -1568,8 +1775,8 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
                     mergeImfV.emplace_back(treeIndex,treeCur,mergePos); //这个是中心支撑杆，支撑杆需要 stickNode 位置下移动
                     continue;
                 }
-                if(mergeImfV.size() > 50)// indexDistances 存在容量为 1400多的数据量，严重影响速度，限定大小，但 nearestTreeIndex 需要加入到  mergeImfV
-                  // if(mergeImfV.size() > 15) //影响速度 50
+                //if(mergeImfV.size() > 50)// indexDistances 存在容量为 1400多的数据量，严重影响速度，限定大小，但 nearestTreeIndex 需要加入到  mergeImfV
+                   if(mergeImfV.size() > 15) //影响速度 50 ,直接决定两层循环的循环次数
                     continue;
 
 

@@ -1394,7 +1394,9 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
     int maxBranchNum = curConfig.configOld.supportParaBar.structure.bar.brunch.maxBrunchNum;
     float mergePosDropDis = curConfig.configNew.mergePosDropDis;
     float mergeTreeSearchAroundR = TreeSupportConfigHelper::treeSupportConfig._mergeTreeSearchAroundR;
-    mergeTreeSearchAroundR *= 2;
+    float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
+    mergeTreeSearchAroundR = anchorDistance*4; //改用锚点间距的4倍距离进行搜索 , 过去是 4* 2=8，对应这锚点间距 2.0
+    float stickMinAngleToHorizontal = curConfig.configOld.supportParaBar.structure.bar.trunk.maxBranchAngle;
 
     float mergePosOffsetDis = TreeSupportConfigHelper::treeSupportConfig._mergePosOffsetDis;
 
@@ -1566,14 +1568,14 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
                     mergeImfV.emplace_back(treeIndex,treeCur,mergePos); //这个是中心支撑杆，支撑杆需要 stickNode 位置下移动
                     continue;
                 }
-                //if(mergeImfV.size() > 50)// indexDistances 存在容量为 1400多的数据量，严重影响速度，限定大小，但 nearestTreeIndex 需要加入到  mergeImfV
-                   if(mergeImfV.size() > 50) //影响速度
+                if(mergeImfV.size() > 50)// indexDistances 存在容量为 1400多的数据量，严重影响速度，限定大小，但 nearestTreeIndex 需要加入到  mergeImfV
+                  // if(mergeImfV.size() > 15) //影响速度 50
                     continue;
 
 
                 OpenMesh::Vec3d upLinkDownP = treeCur->leafNodeVec[0]->pre->point;
                 float horizontalDis = Math3DHelper::distance(OpenMesh::Vec3d(upLinkDownP[0],upLinkDownP[1],0),OpenMesh::Vec3d(treeCenter->stickNode->point[0],treeCenter->stickNode->point[1],0));
-                float verticalOffset = std::tan(Math3DHelper::angleToRadian(45))*horizontalDis;
+                float verticalOffset = std::tan(Math3DHelper::angleToRadian(stickMinAngleToHorizontal))*horizontalDis;
                 if((upLinkDownP[2]- verticalOffset) <  treeCenter->jointPointVec[0]->point[2])//理想归并点在 中央支撑的trunck 下方
                     continue;
                 mergePos = {treeCenter->stickNode->point[0],treeCenter->stickNode->point[1],(upLinkDownP[2]- verticalOffset) };
@@ -1979,6 +1981,8 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
     float crossBarR  = curConfig.configOld.supportParaBar.structure.cross.width/2;
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
     float _connectTreeSearchR = TreeSupportConfigHelper::treeSupportConfig._connectTreeSearchR;
+    float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
+    _connectTreeSearchR = anchorDistance*8; //改用锚点间距的8倍距离进行搜索
     int maxConnectNum =  TreeSupportConfigHelper::treeSupportConfig._maxConnectNum;
     std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVec;
     KdTree kdtree;
@@ -2293,6 +2297,11 @@ bool  TreeSupportLib::executeAutoSupport(AnycubicSupport::EntityList& supportTri
 }
 bool  TreeSupportLib::executeAutoSupportWithRecord(AnycubicSupport::EntityList& supportTriOut,EntityListImf& supportImfOut, OneStepRecord& oneStepRecord)
 {
+
+    // TreeSupportLib* a = new TreeSupportLib;
+    //a = nullptr;
+     //a->getCanUndoNum();
+
     if(modelPtr->modelMeshPtr->m_meshMap.find(MAIN_MESH) == modelPtr->modelMeshPtr->m_meshMap.end())
         return false;
     MyMesh& mesh = modelPtr->modelMeshPtr->m_meshMap[MAIN_MESH];

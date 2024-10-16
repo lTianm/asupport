@@ -1367,7 +1367,14 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
                 dir.normalize();
                 drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,true,para);
                 roundLineVec.clear();
-                Math3DHelper::getRoundLine(trunckUChildNodeP ,para.supportStickDownCircleR,newTrunckUpNodePos,para.supportStickUpCircleR,dir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
+                if(isUpLink)
+                {
+                    Math3DHelper::getRoundLine(trunckUChildNodeP ,para.supportUpLinkUpCircleR,newTrunckUpNodePos,para.supportUpLinkDownCircleR,dir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
+                }
+                else
+                {
+                    Math3DHelper::getRoundLine(trunckUChildNodeP ,para.supportStickDownCircleR,newTrunckUpNodePos,para.supportStickUpCircleR,dir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
+                }
 
                 // 碰撞检测
                 bool isHit = false;
@@ -1381,7 +1388,7 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
                     bool isHitTemp = false;
                     if(isUpLink)//trunck 直接连接 link 段的 碰撞检测
                     {
-                        isHitTemp = collisionCheckHelplerPtr->checkSegmentCollision(seg,isUpLink,TreeSupportConfigMy::VERTICAL,para.supportDownLinkDownCircleR, isSomeSegInModel);
+                        isHitTemp = collisionCheckHelplerPtr->checkSegmentCollision(seg,isUpLink,TreeSupportConfigMy::VERTICAL,para.supportUpLinkUpCircleR, isSomeSegInModel); // supportDownLinkDownCircleR ,   para.supportDownLinkDownCircleR控制误差范围的参数，改用 supportUpLinkUpCircleR 会更合理？？？
 
                     }
                     else //有stick 的树的stick 段的碰撞检测

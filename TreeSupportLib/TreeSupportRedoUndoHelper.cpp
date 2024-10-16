@@ -1883,7 +1883,6 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
                     if(oneChangeAfter.second != DATA_DELETE) //一组操作中先添加，后删除，那么相当于什么也没做，空操作
                     {
                         //回退则删除原先中的 对应的tree 这是单纯数据上的删除
-                        std::cout<<"zyl deleteOneTree "<<std::endl;
                         deleteOneTree( (*m_idToTreeMapPtr)[treeRecord->treeId]);
                         treeIdDeleteVec.push_back(treeRecord->treeId);
                     }

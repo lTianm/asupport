@@ -30,7 +30,7 @@ void TreeSupportSearchTip::initTreeSupportSearchTip(TreeSupportCollisionHelper* 
 {
     collisionCheckHelpler = collisionCheckHelplerTemp;
 }
-
+//局部最低点如果落在局部最低面上，那么这个局部最低点会被过滤掉，如果局部最低面是小于允许的面积阈值，那么这种区域不会作为最低面，这时最低面上的最低点会被保留
 bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV)
 {
     //分类 allFaceSet
@@ -3034,9 +3034,11 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
         }
 
         //test
+#ifdef NEED_LOG
         QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\LowestVertAroundFaceSet";
         path+=QString::number(lowestVertCnt) + ".stl";
-        //MeshCommonArg::writeOutFaceSet(mesh,lowestVertToRangeFaceMap[vertTemp],path.toStdString());
+        MeshCommonArg::writeOutFaceSet(mesh,lowestVertToRangeFaceMap[vertTemp],path.toStdString());
+#endif
         lowestVertCnt++;
 
     }

@@ -826,7 +826,7 @@ typedef struct TreeGroup_
     int baseConfig = -1;
     std::vector<std::array<float, 3>>        projectPoints;
     std::array<float, 16> invert_matrix;
-    int modelConfigfId;
+    int modelConfigfId; //这是新增的变量，可以用这个变量去做兼容，老的版本去生成场景文件导入新版本中进行检验
 } TreeGroup;
 
 

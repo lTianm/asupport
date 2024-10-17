@@ -414,7 +414,7 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
     end_timer("getSupportSceneWithUndoRedo getSupportScene 0:");
     AnycubicSupport::SupportConfigGroup config;
     getTreeGroupsOld(treeDataOut,config);
-    treeDataOut.config = config;
+    //treeDataOut.config = config;//修改成只导出该支撑对象依赖的config，没用到的不导出
     TreeEntityList& treeEntityList = supportTriOut.treeEntityList;
     CrossBarEntityList& crossBarEntityList = supportTriOut.crossBarEntityList;
     GeomTriangles& baseTriGeo= supportTriOut.baseTriGeo;
@@ -488,6 +488,30 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
         }
 
     }
+    //修改成只导出该支撑对象依赖的config，没用到的不导出
+    std::unordered_set<int> configUseSet;
+    configUseSet.insert(treeDataOut.modelConfigfId);
+    configUseSet.insert(treeDataOut.baseConfig); //存在 -1 的可能性，没有底阀时为 -1
+    for(auto& treeEle:treeDataOut.treeMap)
+    {
+        configUseSet.insert(treeEle.second.configId);
+    }
+    for(auto& crossEle:treeDataOut.crossBarMap)
+    {
+        configUseSet.insert(crossEle.second.configId);
+    }
+    AnycubicSupport::SupportConfigGroup configFilter;
+    int indexTemp = 0;
+    for(auto& configIdTemp:configUseSet)
+    {
+        if(configIdTemp !=-1)
+        {
+            indexTemp = config.idToConfigMap[configIdTemp];
+            configFilter.configsContainer.configVec.push_back(config.configsContainer.configVec[indexTemp]);
+            configFilter.idToConfigMap[configIdTemp] = configFilter.configsContainer.configVec.size()-1;
+        }
+    }
+    treeDataOut.config = configFilter;
 
     end_timer("getSupportSceneWithUndoRedo getSupportScene 4:");
 
@@ -659,7 +683,7 @@ bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,AnycubicSupport::T
         }
         treeMy->leafNodeVec.push_back(curNode);
     }
-    *m_modelConfigIdPtr = treeDataIn.modelConfigfId;
+    *m_modelConfigIdPtr = oldToNewConfigIDMap[treeDataIn.modelConfigfId];
     end_timer("setSupportScene 4 ");
 
     if(treeDataIn.baseConfig != -1){

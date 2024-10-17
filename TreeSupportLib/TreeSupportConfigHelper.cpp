@@ -138,7 +138,7 @@ bool TreeSupportConfigHelper::initConfigGroup(bool isNeedIdMap,const AnycubicSup
 
    // clearConfig();// 在 TreeSupportLib 中的构造函数中已经 清空过，并且程序中只清空一次。
     std::lock_guard<std::mutex> containLocker(configContainMutex);
-    m_configGroup.configsContainer = configGroupIn.configsContainer;
+    //m_configGroup.configsContainer = configGroupIn.configsContainer;
     int newId = 0;
     for(auto& ele:configGroupIn.idToConfigMap)
     {
@@ -146,7 +146,8 @@ bool TreeSupportConfigHelper::initConfigGroup(bool isNeedIdMap,const AnycubicSup
             newId = getID();
         else
             newId = ele.first;
-        m_configGroup.idToConfigMap[newId] = ele.second;  //使用自己内部的计数器ID
+        m_configGroup.configsContainer.configVec.push_back(configGroupIn.configsContainer.configVec[ele.second]);
+        m_configGroup.idToConfigMap[newId] = m_configGroup.configsContainer.configVec.size()-1;  //使用自己内部的计数器ID
         oldToNewConfigIDMap[ele.first] = newId;
 
     }

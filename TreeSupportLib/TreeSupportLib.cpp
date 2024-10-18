@@ -2178,6 +2178,53 @@ bool TreeSupportLib::reinforceSingleTree(MyMesh& mesh,std::vector<TreeMy*>& tree
 
     return true;
 }
+bool TreeSupportLib::isConnectCross(int centerTreeIndex,int searchIndex,std::map<int,std::vector<int>>& connectMap,std::vector<bool>& beConnectedFlagVec,KdTree& kdtree,KdTree::PointCloud& pointCloud,float connectTreeSearchR)
+{
+    float rSq = connectTreeSearchR*connectTreeSearchR; //这个值不该写死
+
+    std::vector<std::pair<uint32_t, Scalar>> indexDistancesCenter;
+    Vector centerP;
+    centerP[0] = pointCloud.pts[centerTreeIndex].x;
+    centerP[1] = pointCloud.pts[centerTreeIndex].y;
+    centerP[2] = pointCloud.pts[centerTreeIndex].z;
+    kdtree.radiusSearch(centerP,rSq,indexDistancesCenter);
+    std::vector<std::pair<uint32_t, Scalar>> indexDistancesSearch;
+    Vector searchP;
+    searchP[0] = pointCloud.pts[searchIndex].x;
+    searchP[1] = pointCloud.pts[searchIndex].y;
+    searchP[2] = pointCloud.pts[searchIndex].z;
+    kdtree.radiusSearch(searchP,rSq,indexDistancesSearch);
+    std::set<int> searchIndexSet;
+    for(auto& ele:indexDistancesCenter)
+    {
+        if(beConnectedFlagVec[ele.first] && ele.first != centerTreeIndex && ele.first != searchIndex)
+        {
+            searchIndexSet.insert(ele.first);
+        }
+    }
+    for(auto& ele:indexDistancesSearch)
+    {
+        if(beConnectedFlagVec[ele.first] && ele.first != centerTreeIndex && ele.first != searchIndex)
+        {
+            searchIndexSet.insert(ele.first);
+        }
+    }
+    for(auto& indexTempStart:searchIndexSet)
+    {
+        std::vector<int>& indexTempEndVec = connectMap[indexTempStart];
+        for(auto& indexTempEnd:indexTempEndVec)
+        {
+            QVector3D a = {(float)pointCloud.pts[centerTreeIndex].x,(float)pointCloud.pts[centerTreeIndex].y,(float)pointCloud.pts[centerTreeIndex].z};
+            QVector3D b = {(float)pointCloud.pts[searchIndex].x,(float)pointCloud.pts[searchIndex].y,(float)pointCloud.pts[searchIndex].z};
+            QVector3D c = {(float)pointCloud.pts[indexTempStart].x,(float)pointCloud.pts[indexTempStart].y,(float)pointCloud.pts[indexTempStart].z};
+            QVector3D d = {(float)pointCloud.pts[indexTempEnd].x,(float)pointCloud.pts[indexTempEnd].y,(float)pointCloud.pts[indexTempEnd].z};
+            bool isCross = Math3DHelper::lineIntersect(a,b,c,d);
+            if(isCross)
+                return true;
+        }
+    }
+    return false;
+}
 bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -2208,10 +2255,10 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
     beConnectedFlagVec.resize(pointCloud.pts.size(),false);
     connectNumVec.resize(pointCloud.pts.size(),0);
     kdtree.buildIndex(pointCloud);
-
+    std::map<int,std::vector<int>> connectMap;
     for(int i=0;i<pointCloud.pts.size();i++)
     {
-        if(beConnectedFlagVec[i])
+        if(beConnectedFlagVec[i]) //一个种子发展处的连接链条，种子这个元素对应的 beConnectedFlagVec中的状态是false，这会带来风险？？？可能种子关联的connect与 周围的connet产生交叉
             continue;
         int seedIndex = i;
         int startIndex = i;
@@ -2229,28 +2276,23 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
             OpenMesh::Vec3d centerTrunckUpP = treeVec[centerTreeIndex]->stickNode->point;
             OpenMesh::Vec3d centerTrunckDowmP = treeVec[centerTreeIndex]->jointPointVec[0]->point;
             int cnt = 0;
-
-
             for(int k=0;k<indexDistances.size();k++)
             {
 
-
+                cnt++;
                 int searchIndex = (int)indexDistances[k].first;
                 if((searchIndex == centerTreeIndex) || (searchIndex == startIndex)) //(searchIndex == startIndex) 不允许首尾连接
                 {
-                    cnt++;
                     continue;
                 }
                 if(beConnectedFlagVec[searchIndex])
                 {
-                    cnt++;
                     continue;
                 }
                 OpenMesh::Vec3d searchTrunckUpP = treeVec[searchIndex]->stickNode->point;
                 OpenMesh::Vec3d searchTrunckDowmP = treeVec[searchIndex]->jointPointVec[0]->point;
                 if( (searchTrunckUpP[2] < centerTrunckDowmP[2] )||(searchTrunckDowmP[2] > centerTrunckUpP[2] ))
                 { //位置低处 的trunck,和高处的trunck没法进行连接
-                    cnt++;
                     continue;
                 }
                 float upPosZ = std::min(centerTrunckUpP[2],searchTrunckUpP[2]);
@@ -2258,7 +2300,6 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
                 float crossBarHeight = std::tan(Math3DHelper::angleToRadian(angle))*std::sqrt(indexDistances[k].second);
                 if((upPosZ - downPosZ) < (crossBarHeight+startHeight) )
                 {//能进行连接的区间发现一层 crossbar都没法添加
-                    cnt++;
                     continue;
                 }
                 std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;
@@ -2286,23 +2327,55 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
                     }
                 }
                 if(crossBarDataVecTemp.size()>0)
-                {//准备连接下一个树的位置，不断扩散进行connnet
-                    std::copy(crossBarDataVecTemp.begin(),crossBarDataVecTemp.end(), std::back_inserter(crossBarDataVec) );
-                    beConnectedFlagVec[searchIndex] = true;
-                    seedIndex = searchIndex;
-                    isLoopGoOn = true;
-                    connectNumVec[searchIndex]++; //某根支撑trunck 进行connnect 的次数
-                    connectNumVec[centerTreeIndex]++;
-                    break;
+                {
+                    bool isConnectCrossRes = isConnectCross(centerTreeIndex,searchIndex,connectMap,beConnectedFlagVec,kdtree,pointCloud,_connectTreeSearchR);
+                    if(!isConnectCrossRes)
+                    {
+                        //准备连接下一个树的位置，不断扩散进行connnet
+                        std::copy(crossBarDataVecTemp.begin(),crossBarDataVecTemp.end(), std::back_inserter(crossBarDataVec) );
+                        beConnectedFlagVec[searchIndex] = true;
+                        //维护connectMap
+                        if(connectMap.find(centerTreeIndex) == connectMap.end())
+                        {
+                            std::vector<int> tempV;
+                            tempV.push_back(searchIndex);
+                            connectMap[centerTreeIndex] = std::move(tempV);
+                        }
+                        else
+                        {
+                            connectMap[centerTreeIndex].push_back(searchIndex);
+                        }
+                        if(connectMap.find(searchIndex) == connectMap.end())
+                        {
+                            std::vector<int> tempV;
+                            tempV.push_back(centerTreeIndex);
+                            connectMap[searchIndex] = std::move(tempV);
+                        }
+                        else
+                        {
+                            connectMap[searchIndex].push_back(centerTreeIndex);
+                        }
+
+                        seedIndex = searchIndex;
+                        isLoopGoOn = true;
+                        connectNumVec[searchIndex]++; //某根支撑trunck 进行connnect 的次数
+                        connectNumVec[centerTreeIndex]++;
+                        break;
+                    }
+                    else
+                    {
+                        //继续寻找新的connect
+                    }
+
 
                 }
                 else
                 {
-                    isLoopGoOn = false;
+                    //isLoopGoOn = false;//要么进行了connnect 连接，break当前for循环，要么没生成connnect连接，寻找新种子发展connect连接
                 }
 
             }
-            if(cnt == indexDistances.size())
+            if(cnt == indexDistances.size()) //向前延伸没办法进行connect,结束一轮connect连接，寻找新种子进行连接
                 isLoopGoOn = false;
         }
     }
@@ -2321,25 +2394,21 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
             int centerTreeIndex = i;
             OpenMesh::Vec3d centerTrunckUpP = treeVec[centerTreeIndex]->stickNode->point;
             OpenMesh::Vec3d centerTrunckDowmP = treeVec[centerTreeIndex]->jointPointVec[0]->point;
-            int cnt = 0;
             for(int k=0;k<indexDistances.size();k++)
             {
                 int searchIndex = (int)indexDistances[k].first;
                 if((searchIndex == centerTreeIndex) )
                 {
-                    cnt++;
                     continue;
                 }
                 if(connectNumVec[searchIndex] >=maxConnectNum) //一根支撑不超过 4次连接
                 {
-                    cnt++;
                     continue;
                 }
                 OpenMesh::Vec3d searchTrunckUpP = treeVec[searchIndex]->stickNode->point;
                 OpenMesh::Vec3d searchTrunckDowmP = treeVec[searchIndex]->jointPointVec[0]->point;
                 if( (searchTrunckUpP[2] < centerTrunckDowmP[2] )||(searchTrunckDowmP[2] > centerTrunckUpP[2] ))
                 {
-                    cnt++;
                     continue;
                 }
                 float upPosZ = std::min(centerTrunckUpP[2],searchTrunckUpP[2]);
@@ -2347,7 +2416,6 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
                 float crossBarHeight = std::tan(Math3DHelper::angleToRadian(angle))*std::sqrt(indexDistances[k].second);
                 if((upPosZ - downPosZ) < (crossBarHeight+startHeight) )
                 {
-                    cnt++;
                     continue;
                 }
                 std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;
@@ -2376,10 +2444,42 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
 
                 if(crossBarDataVecTemp.size()>0)
                 {
-                    std::copy(crossBarDataVecTemp.begin(),crossBarDataVecTemp.end(), std::back_inserter(crossBarDataVec) );
-                    connectNumVec[searchIndex]++;
-                    connectNumVec[centerTreeIndex]++;
-                    break;
+                    bool isConnectCrossRes = isConnectCross(centerTreeIndex,searchIndex,connectMap,beConnectedFlagVec,kdtree,pointCloud,_connectTreeSearchR);
+                    if(!isConnectCrossRes)
+                    {
+                        beConnectedFlagVec[centerTreeIndex] = true; //searchIndex 之前就已经设置过连接状态
+                        //维护connectMap
+                        if(connectMap.find(centerTreeIndex) == connectMap.end())
+                        {
+                            std::vector<int> tempV;
+                            tempV.push_back(searchIndex);
+                            connectMap[centerTreeIndex] = std::move(tempV);
+                        }
+                        else
+                        {
+                            connectMap[centerTreeIndex].push_back(searchIndex);
+                        }
+                        if(connectMap.find(searchIndex) == connectMap.end())
+                        {
+                            std::vector<int> tempV;
+                            tempV.push_back(centerTreeIndex);
+                            connectMap[searchIndex] = std::move(tempV);
+                        }
+                        else
+                        {
+                            connectMap[searchIndex].push_back(centerTreeIndex);
+                        }
+
+                        std::copy(crossBarDataVecTemp.begin(),crossBarDataVecTemp.end(), std::back_inserter(crossBarDataVec) );
+                        connectNumVec[searchIndex]++;
+                        connectNumVec[centerTreeIndex]++;
+                        break;
+                    }
+                    else
+                    {
+                        //不要进行连接，作为独立单根树
+                    }
+
                 }
             }
         }

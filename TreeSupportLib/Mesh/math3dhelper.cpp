@@ -883,6 +883,26 @@ bool Math3DHelper::getCrossPointOnFace(
     getCrossPointOnFace(exp,lineNor,p1,pCross);
     return true;
 }
+bool Math3DHelper::boundingBoxIntersect(QVector3D a, QVector3D b, QVector3D c, QVector3D d){
+    return !(std::min(a.x(),b.x()) > std::max(c.x(),d.x())||
+             std::max(a.x(),b.x()) < std::min(c.x(),d.x())||
+             std::min(a.y(),b.y()) > std::max(c.y(),d.y())||
+             std::max(a.y(),b.y()) < std::min(c.y(),d.y()));
+}
+
+bool Math3DHelper::lineSegmentCross(QVector3D a, QVector3D b, QVector3D c, QVector3D d){
+    QVector3D ad = a-d;
+    QVector3D bd = b-d;
+    QVector3D cd = c-d;
+    QVector3D v1 = crossProduct(ad.normalized(),cd.normalized());
+    QVector3D v2 = crossProduct(bd.normalized(),cd.normalized());
+    return dotProduct(v1,v2) <= 0;
+}
+
+bool Math3DHelper::lineIntersect(QVector3D a, QVector3D b, QVector3D c, QVector3D d){
+
+    return boundingBoxIntersect(a,b,c,d) && lineSegmentCross(a,b,c,d);
+}
 
 
 

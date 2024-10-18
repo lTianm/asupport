@@ -160,6 +160,13 @@ public:
         const OpenMesh::Vec3d pointOnFace, const OpenMesh::Vec3d &lineNor,
         const OpenMesh::Vec3d &p1,
         OpenMesh::Vec3d &pCross);
+
+    static bool lineIntersect(QVector3D a, QVector3D b, QVector3D c, QVector3D d);
+
+private:
+    static bool boundingBoxIntersect(QVector3D a, QVector3D b, QVector3D c, QVector3D d);
+    static bool lineSegmentCross(QVector3D a, QVector3D b, QVector3D c, QVector3D d);
+
 };
 
 #endif // MATH3DHELPER_H

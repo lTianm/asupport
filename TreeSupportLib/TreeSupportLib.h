@@ -237,6 +237,7 @@ private:
     bool writeSupport(int index);
     bool getCurrentTipSet(std::set<int>& tipIdSet);
     void deleteSingleTree(TreeMy* tree);
+    bool isConnectCross(int centerTreeIndex,int searchIndex,std::map<int,std::vector<int>>& connectMap,std::vector<bool>& beConnectedFlagVec,KdTree& kdtree,KdTree::PointCloud& pointCloud,float connectTreeSearchR);
 
 
 

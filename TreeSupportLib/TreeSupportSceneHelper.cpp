@@ -326,8 +326,14 @@ std::string TreeSupportSceneHelper::generateJson(AnycubicSupport::TreeGroup& tre
 
 
 }
-void TreeSupportSceneHelper::parseJson(std::string jsonStr, AnycubicSupport::TreeGroup& treeDataOut)
+bool TreeSupportSceneHelper::parseJson(std::string jsonStr, AnycubicSupport::TreeGroup& treeDataOut)
 {
+/*
+    std::cout<<"jsonStr=="<<jsonStr<<std::endl;
+    std::ofstream file("E:\\zyl\\modelData\\supportModelData\\outputData\\generateJsonIn.json");
+    file << jsonStr << std::endl;
+    file.close();
+*/
     json taskJson;
     std::istringstream iss(jsonStr);
     iss >> taskJson;
@@ -354,7 +360,24 @@ void TreeSupportSceneHelper::parseJson(std::string jsonStr, AnycubicSupport::Tre
         res10 = res10;
     }
 */
-
+/*
+    bool isContainModelConfigfId = taskJson.contains("modelConfigfId"); //true
+    if(!isContainModelConfigfId)
+    {
+        if(treeDataOut.treeMap.size()>0)
+            treeDataOut.modelConfigfId = treeDataOut.treeMap.begin()->second.configId;
+        else if(treeDataOut.config.idToConfigMap.size() >0)
+        {
+            treeDataOut.modelConfigfId = treeDataOut.config.idToConfigMap.begin()->first;
+        }
+        else
+        {
+            treeDataOut.modelConfigfId = -1;//无效值
+            return false;
+        }
+    }
+*/
+    return true;
 
 
 }
@@ -760,7 +783,8 @@ bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,std::string& treeD
 
     start_timer();
     AnycubicSupport::TreeGroup treeDataIn;
-    parseJson(treeDataJsonIn,treeDataIn);
+    bool parseRes = parseJson(treeDataJsonIn,treeDataIn);
+    if(!parseRes) return false;
     end_timer("setSupportScene 0 ");
     return setSupportScene( isNeedIdMap, treeDataIn, sceneOldIdToNew);
 }

@@ -66,7 +66,7 @@ private:
     bool  getTreeGroupsOld(AnycubicSupport::TreeGroup& treeDataOut,AnycubicSupport::SupportConfigGroup& config) ;
 
 
-    void parseJson(std::string jsonStr, AnycubicSupport::TreeGroup& treeDataOut);
+    bool parseJson(std::string jsonStr, AnycubicSupport::TreeGroup& treeDataOut);
     void generateJson4(AnycubicSupport::TreeGroup& treeDataOut);
 
 private:

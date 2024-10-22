@@ -26,7 +26,7 @@ public:
     static int getNodeAndTreeTempID();
     static int getTipID();
     static int getRecordID();
-
+    static bool isConfigValueChange(const TreeSupportConfigG &config);
 
 
 

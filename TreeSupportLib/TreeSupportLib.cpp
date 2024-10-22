@@ -65,11 +65,14 @@ bool TreeSupportLib::setProcessCallBack(ProgressCallbackWithReturn callbackFun)
 
 bool TreeSupportLib::initConfig(const TreeSupportConfigG &config)
 {
+    if(!TreeSupportConfigHelper::isConfigValueChange(config)) //参数设置没有发生变化，则直接返回true
+        return true;
     TreeSupportConfigMy configMy;
     setTreeSupportConfig(configMy);
    // return TreeSupportConfigHelper::initConfig(config);
    // TreeSupportConfig configTemp;
-    return TreeSupportConfigHelper::initConfig(config);
+     TreeSupportConfigHelper::initConfig(config);
+     return true;
 }
 bool  TreeSupportLib::updateConfig(const TreeSupportConfigG &config)
 {

@@ -65,7 +65,17 @@ void TreeSupportConfigHelper::resetId(){
     ms_tipId = -1;
     ms_recordId = 0;
 }
+bool TreeSupportConfigHelper::isConfigValueChange(const TreeSupportConfigG &config)
+{
+    if(m_configGroup.configsContainer.configVec.size() ==0)
+        return true;
+    const TreeSupportConfigG& curConfig = getCurConfig();
+    int res = memcmp(&config,&curConfig,sizeof(TreeSupportConfigG));
+    if(res==0)
+        return false;
+    return true;
 
+}
 //不论时恢复场景，或者空场景下进行支撑生成，都需要设置当前config
 bool  TreeSupportConfigHelper::initConfig(const TreeSupportConfigG &config)
 {

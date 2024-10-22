@@ -169,10 +169,14 @@ int SupportBase::convexHullBase(vector<QVector3D>& bottomPoints, GeomTriangles& 
     TreeSupportDrawHelper drawHelper;
 
     int result = convexHull(bottomPoints, convex);
+    if(convex.size()==0)
+        return -1;
     // MeshCommonArg::writePoints(convex,"D:\\testModels\\Log\\convex.obj");
     // removeAcutePoints(convex);
     // result = expandPolygon(convex, offset + 0.1, expand);
     offset_contours(convex, offset + 0.1, expand);
+    if(expand.size()==0)
+        return -1;
     // MeshCommonArg::writePoints(expand,"D:\\testModels\\Log\\expand.obj");
     // convex = expand;
     if(enableHoles){
@@ -255,8 +259,12 @@ int SupportBase::rectangleBase(vector<QVector3D>& bottomPoints, GeomTriangles& b
 
 //    int result = minAreaBoundingRectangle(bottomPoints, rect);
     int result = boundingRectangle(bottomPoints, rect);
+    if(rect.size()==0)
+        return -1;
     // result = expandPolygon(rect, offset, expand);
     offset_contours(rect, offset + 0.1, expand);
+    if(expand.size()==0)
+        return -1;
     // rect = expand;
     if(enableHoles){
         result = generateBaseHoles(expand, bottomPoints, baseHoles);
@@ -480,9 +488,10 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
     boundingRectangle(projPoints, rangeBox); //取模型中的所有顶点集合，再取该集合的矩体，矩体内用点阵向模型做射线，射中模型的就是投影点
     int res = generateShadowPoints(rangeBox, m_modelPrjPts);
     if(!res)
-        return 0;
+        return -1;
     convexHull(m_modelPrjPts, convex, convexIdx); //计算投影点的凸包
-
+    if(convex.size()==0)
+        return -1;
     vector<pair<int,QVector3D>> concavehull;
     ConcaveHull concaveHull(m_modelPrjPts);
     concaveHull.generateConcaveHull(m_modelPrjPts, convex, convexIdx, 0.00, concavehull);//计算投影区域的凹包
@@ -493,6 +502,8 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
 
     //下底面凹包外扩
     int result = concaveHull.expandConcaveHull(concavehull, convex, offset+0.5, expand); //扩张 凹包
+    if(expand.size()==0)
+        return -1;
     concave = expand;
     if(enableHoles){
         generateBaseHoles(expand, bottomPoints, baseHoles);

@@ -35,7 +35,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfigNew,
                                                 lowestFaceExpandOffset,
                                                 supportFaceExpandOffset,
                                                 minSupportUpLinkUpWidth,
-                                                mergePosDropDis
+                                                mergePosDropDis,
+                                                lowestFaceAnchorDistance
                                                 );
 namespace AnycubicSupport{
 
@@ -338,6 +339,31 @@ bool TreeSupportSceneHelper::parseJson(std::string jsonStr, AnycubicSupport::Tre
     std::istringstream iss(jsonStr);
     iss >> taskJson;
     treeDataOut = taskJson["TreeGroup"];
+
+    auto itr = taskJson["TreeGroup"]["config"]["configsContainer"]["configVec"];
+    bool resLowestFaceAnchorDistance = true;
+    for(auto& ele:itr.items())
+    {
+        /*
+        ele.key();
+        ele.value();
+        //566 : [61876,{"attr":1,"attrChild":1,"faceIndex":1022,"normnal":[0.2288401871919632,0.6351250410079956,-0.7377318739891052],"point":[14.81404972076416,0.08868999779224396,5.009149551391602],"tipId":61876}]
+        std::cout << ele.key() << " : " << ele.value() << "\n"; //ele.key() 566 是json库自己带入的key值。
+        std::ofstream file("E:\\zyl\\modelData\\supportModelData\\outputData\\generateJsonKeyValueIn.json");
+        file << ele.value() << std::endl;
+        file.close();
+        */
+        resLowestFaceAnchorDistance = ele.value()["configNew"].contains("lowestFaceAnchorDistance");
+        break;
+    }
+    if(!resLowestFaceAnchorDistance)
+    {
+        for(auto& ele: treeDataOut.config.configsContainer.configVec)
+        {
+            ele.configNew.lowestFaceAnchorDistance = ele.configOld.supportParaBar.anchorDistance; //兼容新增字段 lowestFaceAnchorDistance，场景文件中没有这个字段的，导入后初始值设置为 悬垂区域的锚点间距
+        }
+    }
+
 /* //将来做字段兼容时，用下面的代码规则进行字段检测是否是新增字段，是新增字段则对 treeDataOut 中的相应变量设置初值
     bool res2 = taskJson.contains("TreeGroup"); //true
     bool res0 = taskJson.contains("modelConfigfId"); //false
@@ -354,7 +380,7 @@ bool TreeSupportSceneHelper::parseJson(std::string jsonStr, AnycubicSupport::Tre
         std::cout << ele.key() << " : " << ele.value() << "\n"; //ele.key() 566 是json库自己带入的key值。
         //bool res9 = ele.value().contains("SupportTipImp");
         ///bool res7 = ele.value()["SupportTipImp"].contains("faceIndex");
-        bool res10 = ele.value().back().contains("faceIndex"); //true , ele.value().back() 得到map 中的value，front位置是map 中key，
+        bool res10 = ele.value().back().contains("faceIndex"); //true , ele.value().back() 得到自己的数据结构中的map 中的value，front位置是map 中key，
         //bool res8 = ele.value()["SupportTipImp"].contains("faceIndex2"); //错误
         //res9 = res9;
         res10 = res10;

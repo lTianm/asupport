@@ -267,7 +267,7 @@ struct  TreeSupportConfig
 
     struct SupportParaBar
     {
-        float criticalAngle = 50.f; //60.f;// 45.0f; // degree   支撑角度
+        float criticalAngle = 50.f; //60.f;// 45.0f; // degree   支撑角度  面片法向与竖直向下的夹角（也是面片与水平的夹角） 小于criticalAngle 的视为最低面
         float anchorDistance = 2.3f;//2.5f;   //锚点间距
         float borderAnchorDistance = 2.5f; //边界锚点间距
         float borderOffset = 2.0f;// 1.5f;  //悬垂面的边缘偏置 0.5

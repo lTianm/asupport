@@ -41,10 +41,7 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
     for(int i=0;i<supportLowestFaceVV.size();i++)
     {
         LowestFaceAreaDescribe& des = supportLowestFaceDesV[i];
-        //这是鲍工改动我的代码
-//        if(!des.isImpendency &&des.isOffsetDisapear) //非悬空且偏置消失的最低面不用于过滤最低点，也就是这种区域的最低点要保留下来
-//            continue;
-        //这是我写的
+        //(暂时继续不用于过滤的写法)修改这段代码，非悬空且偏置消失的最低面区域上的最低点能被这个最地面区域的自支撑线扩张撑住，所以这个区域的最低点需要过滤掉
         if(!des.isImpendency &&des.isOffsetDisapear) //非悬空且偏置消失的最低面不用于过滤最低点，也就是这种区域的最低点要保留下来
             continue;
         std::vector<OpenMesh::FaceHandle>& faceV = supportLowestFaceVV[i];
@@ -2206,7 +2203,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
             std::vector<TreeSupportLib_ClipperLib::Paths> expandFilterclassifyContoursPolygonVec;
             MeshCommonArg::classifyContours(remainAreaPaths,classifyContoursPolygonVec);
             bool isOffsetDisapear = false;
-            if(remainAreaPaths.size() > 0) //能缩进成功的则作为最低面，缩进消失的是否保持其中的局部最低点，这需要做悬空判断，有的局部最低面中没有最低点
+            if(remainAreaPaths.size() > 0) //能单侧扩张保留的则作为最低面，单侧扩张消失的是否保持其中的局部最低点，这需要做悬空判断，有的局部最低面中没有最低点
             {
                 // supportLowestFaceVV.emplace_back(isImpendency,isOffsetDisapear,area,offsetPaths);
                 supportLowestFaceVV.emplace_back(area);
@@ -2227,7 +2224,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
             cntTemp++;
 
 
-///*
+#ifdef NEED_LOG
             {
                 std::vector<QVector3D> pointVec;
                 std::vector<QVector3D> pointxyVec;
@@ -2580,7 +2577,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
                 }
              }
         }
-//*/
+#endif
 
 
 

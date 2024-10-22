@@ -3126,8 +3126,7 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
     float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
-    float lowestFaceAnchorDistance = TreeSupportConfigHelper::treeSupportConfig.lowestFaceAnchorDistance;
-    lowestFaceAnchorDistance = curConfig.configOld.supportParaBar.anchorDistance /2; //局部最低面的密度参照 悬垂面密度
+    float lowestFaceAnchorDistance = curConfig.configNew.lowestFaceAnchorDistance;
     combineAllAreaTip(
             mesh,
              supportFaceTipV,
@@ -3157,8 +3156,8 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
             OpenMesh::Vec3d vertical(0,0,-1);
             QVector3D verticalQ(0,0,-1);
             float dotValue = Math3DHelper::dotProduct(supportTip.normnal,vertical);
-            //TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToHorizontal = 75;
-            float maxLinkAngleToVerticalDowm = TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToHorizontal;
+            //TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToVerticalDowm = 75;
+            float maxLinkAngleToVerticalDowm = TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToVerticalDowm;
             if(dotValue < std::cos(Math3DHelper::angleToRadian(maxLinkAngleToVerticalDowm))) //85
             {
                 OpenMesh::Vec3d crossDir =  Math3DHelper::crossProduct(supportTip.normnal,vertical);
@@ -3645,8 +3644,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
     float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
-    float lowestFaceAnchorDistance = TreeSupportConfigHelper::treeSupportConfig.lowestFaceAnchorDistance;
-    lowestFaceAnchorDistance = curConfig.configOld.supportParaBar.anchorDistance /2; //局部最低面的密度参照 悬垂面密度
+    float lowestFaceAnchorDistance = curConfig.configNew.lowestFaceAnchorDistance;
 
 
     //std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
@@ -3983,8 +3981,8 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
             OpenMesh::Vec3d vertical(0,0,-1);
             QVector3D verticalQ(0,0,-1);
             float dotValue = Math3DHelper::dotProduct(supportTip.normnal,vertical);
-            //TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToHorizontal = 75;
-            float maxLinkAngleToHorizontal = TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToHorizontal;
+            //TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToVerticalDowm = 75;
+            float maxLinkAngleToHorizontal = TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToVerticalDowm;
 
             if(dotValue < std::cos(Math3DHelper::angleToRadian(maxLinkAngleToHorizontal))) //85
             {
@@ -4022,8 +4020,7 @@ bool TreeSupportSearchTip::addNewTips(MyMesh& mesh,VertLineFaceRelation& spaceRe
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
     float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
-    float lowestFaceAnchorDistance = TreeSupportConfigHelper::treeSupportConfig.lowestFaceAnchorDistance;
-    lowestFaceAnchorDistance = curConfig.configOld.supportParaBar.anchorDistance /2; //局部最低面的密度参照 悬垂面密度
+    float lowestFaceAnchorDistance = curConfig.configNew.lowestFaceAnchorDistance;
 
 
     SupportTipComparatorWithRelation::updateSpaceRelation(spaceRelation);
@@ -6921,8 +6918,7 @@ bool TreeSupportSearchTip::samplingLowestFaceTips(MyMesh& mesh,const std::vector
     //if(supportLowestFaceDes.isOffsetDisapear)
        // return true;
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float lowestFaceAnchorDistance = TreeSupportConfigHelper::treeSupportConfig.lowestFaceAnchorDistance;
-    lowestFaceAnchorDistance = curConfig.configOld.supportParaBar.anchorDistance /2; //局部最低面的密度参照 悬垂面密度
+    float lowestFaceAnchorDistance = curConfig.configNew.lowestFaceAnchorDistance;
     //float supportAreaBoundaryOffsetDis = curConfig.configNew.lowestFaceBorderOffset;
     float supportAreaBoundaryOffsetDis = curConfig.configNew.lowestFaceBorderOffset;
     float areaInsideDensity = TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity;
@@ -7171,8 +7167,7 @@ bool TreeSupportSearchTip::samplingLowestFaceTipsNew(MyMesh& mesh,const std::vec
     //if(supportLowestFaceDes.isOffsetDisapear)
        // return true;
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float lowestFaceAnchorDistance = TreeSupportConfigHelper::treeSupportConfig.lowestFaceAnchorDistance;
-    lowestFaceAnchorDistance = curConfig.configOld.supportParaBar.anchorDistance /2; //局部最低面的密度参照 悬垂面密度
+    float lowestFaceAnchorDistance = curConfig.configNew.lowestFaceAnchorDistance;
     //float supportAreaBoundaryOffsetDis = curConfig.configNew.lowestFaceBorderOffset;
     float supportAreaBoundaryOffsetDis = curConfig.configNew.lowestFaceBorderOffset;
     float areaInsideDensity = TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity;

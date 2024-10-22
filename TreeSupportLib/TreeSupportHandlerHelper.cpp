@@ -530,8 +530,8 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
         OpenMesh::Vec3d vertical(0,0,-1);
         QVector3D verticalQ(0,0,-1);
         float dotValue = Math3DHelper::dotProduct(tip.normnal,vertical);
-        //TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToHorizontal = 75;
-        float maxLinkAngleToVerticalDowm = TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToHorizontal;
+        //TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToVerticalDowm = 75;
+        float maxLinkAngleToVerticalDowm = TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToVerticalDowm;
         if(dotValue < std::cos(Math3DHelper::angleToRadian(maxLinkAngleToVerticalDowm))) //85  //面片法向与竖直向下方向的夹角 大于 maxLinkAngleToHorizontal
         {
             OpenMesh::Vec3d crossDir =  Math3DHelper::crossProduct(tip.normnal,vertical);

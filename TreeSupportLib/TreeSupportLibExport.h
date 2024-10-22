@@ -62,7 +62,6 @@ typedef struct _TreeSupportConfigMy
      //float _downLinkMaxDegrees = 45.f; //OP  底部link 相对垂线方向的最大倾斜角度
      float _bottomLinkSearchUnit = 0.2f; // 探测底部link时的不断收缩的step步伐值
 
-     float lowestFaceAnchorDistance = 3.f; //最低面区域的锚点间距
      float _lowestFaceAngle = 5; //最低面的倾斜角度
 
      float _coneCollErrorScal = 1; //计算误差的设置
@@ -80,7 +79,7 @@ typedef struct _TreeSupportConfigMy
      float filterNoImdepencyLineSpacing = 4.f; // 4.f //支撑线的端点距离阈值，用于过滤靠太近的支撑线,距离小于这个阈值时支撑线会产生排斥过滤，这个值越大被过滤掉的支撑线就越多，扩张过滤的效果就越差。
      float filterNoImdepencyLineLen = 4.f;//4.f 支撑线的长度阈值，大于这个长度的直接保留用于扩张过滤
      float searchLinkVerticalError = 0.5f; //探测uplink 时，link的linkDown位置可能距离下方的模型表面太近，导致后期生成主干trunck时会太短，甚至linkdown 位置刚好就落在下方的模型表面上，所以需要给出linkdown位置距离下方模型表面距离的误差，误差范围内则也认为触碰到模型
-     float _maxLinkAngleToHorizontal = 75.f; //link 和水平方向的最大夹角。  修改为： _maxLinkAngleToVerticalDowm 与竖直向下方向的最大夹角
+     float _maxLinkAngleToVerticalDowm = 75.f; //link 与竖直向下方向的最大夹角
      int   _maxConnectNum = 3;    //主干之间的交叉杆连接，一根主干最多与 _maxConnectNum 根主干连接
      enum ConnectTipTypeMy
      {
@@ -118,7 +117,7 @@ typedef struct _TreeSupportConfigNew
      float supportFaceExpandOffset = 2.0f;// 1.5f;  //悬垂面的支撑线扩张过滤偏置 0.5
      float minSupportUpLinkUpWidth = 0.3f; //上方和下方link 的衔接模型位置处的最小宽度,因为存在自适应缩小，所以最小也不能比这个值小。
      float mergePosDropDis = 5.f;//归并点下落的最大间距，超出这个距离探测到的归并点会无效，这样支撑的归并位置会更靠近上端。
-
+    float lowestFaceAnchorDistance = 3.f; //最低面区域的锚点间距
 
 }TreeSupportConfigNew;
 

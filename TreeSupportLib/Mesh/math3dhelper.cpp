@@ -904,6 +904,22 @@ bool Math3DHelper::lineIntersect(QVector3D a, QVector3D b, QVector3D c, QVector3
     return boundingBoxIntersect(a,b,c,d) && lineSegmentCross(a,b,c,d);
 }
 
+bool Math3DHelper::lineIntersectWithError(QVector3D a, QVector3D b, QVector3D c, QVector3D d,float r){
+
+    r += 0.5;
+    QVector3D dir = a-b;
+    dir.normalize();
+    QVector3D verticalDir = {dir[1],-dir[0],0};
+    QVector3D c1 = c+r*verticalDir;
+    QVector3D c2 = c-r*verticalDir;
+    QVector3D d1 = d+r*verticalDir;
+    QVector3D d2 = d-r*verticalDir;
+    float res1 = boundingBoxIntersect(a,b,c1,d1) && lineSegmentCross(a,b,c1,d1);
+    float res2 = boundingBoxIntersect(a,b,c2,d2) && lineSegmentCross(a,b,c2,d2);
+    float res3 = boundingBoxIntersect(a,b,c1,c2) && lineSegmentCross(a,b,c1,c2);
+    float res4 = boundingBoxIntersect(a,b,d1,d2) && lineSegmentCross(a,b,d1,d2);
+    return res1||res2||res3||res4;
+}
 
 
 

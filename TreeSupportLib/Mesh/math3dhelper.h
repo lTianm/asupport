@@ -162,6 +162,7 @@ public:
         OpenMesh::Vec3d &pCross);
 
     static bool lineIntersect(QVector3D a, QVector3D b, QVector3D c, QVector3D d);
+    static bool lineIntersectWithError(QVector3D a, QVector3D b, QVector3D c, QVector3D d,float r);
 
 private:
     static bool boundingBoxIntersect(QVector3D a, QVector3D b, QVector3D c, QVector3D d);

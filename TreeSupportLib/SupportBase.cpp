@@ -331,22 +331,25 @@ int SupportBase::rectangleBase(vector<QVector3D>& bottomPoints, GeomTriangles& b
     return result;
 }
 
+//距离，两个中心点，各绘制两个圆，两个圆再用矩形包裹连接，然后再上下绘制缝合
 int SupportBase::minAreaBase(vector<QVector3D>& bottomPoints, GeomTriangles& baseTriangles){
     float offset = m_baseConfig.offset;
     float height = m_baseConfig.height;
     float slotAngle = m_baseConfig.slotAngle;
 
-    if(offset<1e-6 || height < 1e-6){
+    //if(offset<1e-6 || height < 1e-6){
+    if( height < 1e-6){
         return 1;
     }
 
-    float radius = 2.0;
+    float radius = 2.0 + offset;
+    //float radius =  offset;
     int edgeNum =32;
     vector<pair<QVector3D,vector<QVector3D>>> circles;
     vector<QVector3D> bounding;
 
     // 下底面圆
-    baseTriangles.vertcount = bottomPoints.size()*(edgeNum + 1);
+    baseTriangles.vertcount = bottomPoints.size()*(edgeNum + 1); //中心点是 bottomPoints[i],围绕中心点有 32个顶点，与中心点拼接三角形
     for (int i = 0; i < bottomPoints.size(); ++i) {
         bounding.clear();
         generateHoleBounding(bottomPoints[i], radius, edgeNum, bounding);
@@ -354,8 +357,8 @@ int SupportBase::minAreaBase(vector<QVector3D>& bottomPoints, GeomTriangles& bas
         for (int cnt = 0; cnt < bounding.size(); ++cnt) {
             baseTriangles.vertices.push_back(array<float,3>{bounding[cnt].x(), bounding[cnt].y(), bounding[cnt].z()});
 
-            int offset = i*(edgeNum+1);
-            int localId = (cnt+1)% (edgeNum);
+            int offset = i*(edgeNum+1); //顶点起始序号，这个是中心点bottomPoints[i]
+            int localId = (cnt+1)% (edgeNum); //offset+cnt+1,当前顶点，   offset + localId + 1 下一个顶点
             baseTriangles.faces.push_back(array<int, 3>{offset, offset+cnt+1, offset + localId + 1});
             baseTriangles.facecount++;
         }

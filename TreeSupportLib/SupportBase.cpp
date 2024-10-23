@@ -474,6 +474,119 @@ int SupportBase::minAreaBase(vector<QVector3D>& bottomPoints, GeomTriangles& bas
 
     return result;
 }
+//用聚类的方法将点进行分类，点在生成时候是按照x,y 方向 0.5 的步长进行添加的，分类后，再用range的四个端点去检测去除最外围的区域点，剩下的就是在模型的中间镂空区域的点
+void SupportBase::getHoleProjectPoints(vector<QVector3D>range, vector<QVector3D>& pointsNoCollV,std::vector<vector<QVector3D>>& pointsNoCollVV)
+{
+    float searchR = std::sqrt(0.5*0.5*2)+0.1;
+    double minx = range[0].x();
+    double maxx = range[0].x();
+    double miny = range[0].y();
+    double maxy = range[0].y();
+
+    for(int i = 1; i < range.size(); i++)
+    {
+        double x = range[i].x();
+        double y = range[i].y();
+        minx = std::min(minx,x);
+        maxx = std::max(maxx,x);
+        miny = std::min(miny, y);
+        maxy = std::max(maxy,y);
+    }
+
+
+    KdTree kdtree;
+    KdTree::PointCloud pointCloud;
+    for(int i=0;i<pointsNoCollV.size();i++)
+    {
+        KdTree::Point kdp ;
+        kdp.x = pointsNoCollV[i][0];
+        kdp.y = pointsNoCollV[i][1];
+        kdp.z = pointsNoCollV[i][2];
+        pointCloud.pts.push_back(kdp);
+    }
+    KdTree::PointCloud pointCloudCopy = pointCloud; //可以对 pointCloudCopy做随机处理
+    std::vector<bool> visitFlagVec;
+    visitFlagVec.resize(pointCloud.pts.size(),false);
+    kdtree.buildIndex(pointCloud);
+
+    int sumcnt = 0;
+    std::vector<int> groundTreeGroup;
+    std::vector<std::vector<int>> pointGroupVec;
+    for(int i=0;i<pointCloud.pts.size();i++) // 0 号点落在空白区域的最外层，不属于模型的镂空区域
+    {
+        //if(sumcnt > 10)
+        // break;
+        if(visitFlagVec[i])
+            continue;
+        visitFlagVec[i] = true;
+        std::set<int> seedSet;
+        seedSet.insert(i);
+        std::vector<int> pointGroup;
+        pointGroup.push_back(i);
+        while(seedSet.size()>0)
+        {
+            int pointIndex = *seedSet.begin();
+            seedSet.erase(seedSet.begin());
+            std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+            Vector centerP;
+            centerP[0] = pointCloudCopy.pts[pointIndex].x;
+            centerP[1] = pointCloudCopy.pts[pointIndex].y;
+            centerP[2] = pointCloudCopy.pts[pointIndex].z;
+            //kdtree.radiusSearch(pointCloudCopy.pts[i],10.f,indexDistances);
+            float rSq = searchR*searchR;
+            kdtree.radiusSearch(centerP,rSq,indexDistances);
+            for(int k=0;k<indexDistances.size();k++)
+            {
+                if(indexDistances[k].first == pointIndex)
+                    continue;
+                else
+                {
+                    if(!visitFlagVec[indexDistances[k].first])//扩散
+                    {
+                        seedSet.insert(indexDistances[k].first);
+                        pointGroup.push_back(indexDistances[k].first);
+                        visitFlagVec[indexDistances[k].first] = true;
+                    }
+                }
+            }
+        }
+        if(i>0 && pointGroup.size()>3) //太小的点集合舍弃
+        {
+            pointGroupVec.push_back(std::move(pointGroup)); //得到一类点集合
+        }
+    }
+    for(auto& group:pointGroupVec)
+    {
+        vector<QVector3D> pointV;
+        for(auto& pIndex:group)
+        {
+            pointV.push_back(pointsNoCollV[pIndex]);
+        }
+        pointsNoCollVV.push_back(std::move(pointV));
+    }
+}
+void SupportBase::getModelProjectHole(float offset, std::vector<vector<QVector3D>>& pointsNoCollVV,std::vector<vector<QVector3D>>& projectHoleV)
+{
+    for(auto& projectPoints: pointsNoCollVV)
+    {
+        vector<QVector3D>  convex, concave;
+        vector<int> convexIdx;
+        convexHull(projectPoints, convex, convexIdx); //计算投影点的凸包
+        if(convex.size()==0)
+            continue;
+        vector<pair<int,QVector3D>> concavehull;
+        ConcaveHull concaveHull(projectPoints);
+        concaveHull.generateConcaveHull(projectPoints, convex, convexIdx, 0.00, concavehull);//计算投影区域的凹包
+
+        Polygon expand;
+        vector<vector<QVector3D>> baseHoles, upHoles;
+        GeomTriangles tempGeo;
+        int result = concaveHull.expandConcaveHull(concavehull, convex, -(offset), expand); //扩张 凹包
+        if(expand.size()==0)
+            continue;
+        projectHoleV.push_back(std::move(expand));
+    }
+}
 
 int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles){
     float offset = m_baseConfig.offset;
@@ -489,7 +602,8 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
     }
 
     boundingRectangle(projPoints, rangeBox); //取模型中的所有顶点集合，再取该集合的矩体，矩体内用点阵向模型做射线，射中模型的就是投影点
-    int res = generateShadowPoints(rangeBox, m_modelPrjPts);
+    vector<QVector3D> pointsNoCollV;
+    int res = generateShadowPoints(rangeBox, m_modelPrjPts,pointsNoCollV);
     if(!res)
         return -1;
     convexHull(m_modelPrjPts, convex, convexIdx); //计算投影点的凸包
@@ -507,10 +621,16 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
     int result = concaveHull.expandConcaveHull(concavehull, convex, offset+0.5, expand); //扩张 凹包
     if(expand.size()==0)
         return -1;
+    std::vector<vector<QVector3D>> pointsNoCollVV;
+    std::vector<vector<QVector3D>> projectHoleV;
+    getHoleProjectPoints(rangeBox, pointsNoCollV, pointsNoCollVV);
+    getModelProjectHole(offset,  pointsNoCollVV,projectHoleV);
+
     concave = expand;
     if(enableHoles){
         generateBaseHoles(expand, bottomPoints, baseHoles);
     }
+    std::copy(projectHoleV.begin(),projectHoleV.end(),std::back_inserter(baseHoles));
     //下底面三角面片
     result = makeBaseTriangles(concave, baseHoles, tempGeo);
 
@@ -990,7 +1110,10 @@ int SupportBase::boundingRectangle(vector<QVector3D>& points, Polygon& polygon){
         down = min(down, y);
         up = max(up,y);
     }
-
+    left -= 10.f; //用于后期用外围矩形的四个顶点判断去除外围不在投影区域的点集
+    down -= 10.f;
+    right += 10.f;
+    up += 10.f;
     polygon.push_back(QVector3D(left, down, 0));
     polygon.push_back(QVector3D(right, down, 0));
     polygon.push_back(QVector3D(right, up, 0));
@@ -1097,17 +1220,21 @@ int SupportBase::expandPolygon(Polygon polygon, float offset, Polygon& expandPol
     return 1;
 }
 
-int SupportBase::generateShadowPoints(vector<QVector3D> rangeBox, vector<QVector3D>& points){
+int SupportBase::generateShadowPoints(vector<QVector3D> rangeBox, vector<QVector3D>& points,vector<QVector3D>& pointsNoCollV){
     if(m_collisionCheckHelpler == nullptr){
         return 0;
     }
     OpenMesh::Vec3d dir(0,0,1);
-    float step = 0.50;
+    float step = 0.50;  //步长，那么投影到xoy平面上的投影区域的厚度如果比这个薄则可能会产生错误。
     vector<OpenMesh::Vec3d> rangePointVec;
-    Math3DHelper::getRangePointVec(rangeBox, dir, step, rangePointVec);
-    for (auto&ray : rangePointVec) {
+    Math3DHelper::getRangePointVec(rangeBox, dir, step, rangePointVec); //竖直向下的方向做投影射线
+    for (auto&ray : rangePointVec) { //rangePointVec 中的 0序号的点是左下角，
         if(m_collisionCheckHelpler->checkRayCollision(ray, dir)){
             points.push_back(QVector3D(ray[0],ray[1],ray[2]));
+        }
+        else
+        {
+            pointsNoCollV.emplace_back(ray[0],ray[1],ray[2]); //0 号点会落在空白区域的最外层
         }
     }
     return 1;

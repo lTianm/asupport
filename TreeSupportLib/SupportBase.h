@@ -163,11 +163,14 @@ private:
      * @param points    投影点集
      * @return
      */
-    int generateShadowPoints(vector<QVector3D> rangeBox, vector<QVector3D>& points);
+    int generateShadowPoints(vector<QVector3D> rangeBox, vector<QVector3D>& points,vector<QVector3D>& pointsNoCollV);
 
     int removeAcutePoints(Polygon &polygon);
 
     int offset_contours(Polygon &polygon, double offsetDis, Polygon&outputs);
+    void getHoleProjectPoints(vector<QVector3D>range, vector<QVector3D>& pointsNoCollV,std::vector<vector<QVector3D>>& pointsNoCollVV);
+    void getModelProjectHole(float offset,std::vector<vector<QVector3D>>& pointsNoCollVV,std::vector<vector<QVector3D>>& projectHoleV);
+
 private:
     TreeSupportConfig::SupportParaBase m_baseConfig;
     BaseHoleConfig m_baseHoleConfig;

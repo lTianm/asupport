@@ -13,15 +13,15 @@ class GridVoxel
     bool buildVoxels2();
     int pos2VoxelIndex(QVector3D pos);
     int xLeftVoxel(int index);
-    int GridVoxel::xRightVoxel(int index);
-    int GridVoxel::yBehindVoxel(int index);
-    int GridVoxel::yFrontVoxel(int index);
-    int GridVoxel::zDownVoxel(int index);
-    int GridVoxel::zUpVoxel(int index);
-    bool GridVoxel::isXYBoundaryVoxel(int index);
-    bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut);
-    bool GridVoxel::isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& downVoxelVec);
-    bool GridVoxel::calVolume(int startVoxelIndex,int upStep,std::vector<int>& volumeVec);
+    int xRightVoxel(int index);
+    int yBehindVoxel(int index);
+    int yFrontVoxel(int index);
+    int zDownVoxel(int index);
+    int zUpVoxel(int index);
+    bool isXYBoundaryVoxel(int index);
+    bool xYGrow(int index,std::vector<int>& voxelVecOut);
+    bool isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& downVoxelVec);
+    bool calVolume(int startVoxelIndex,int upStep,std::vector<int>& volumeVec);
 
 
     OpenMesh::Vec3d boundMinP;

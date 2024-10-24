@@ -2,10 +2,11 @@
 #include "Mesh/meshDef.h"
 
 
-
+#ifdef _WIN32
 #include <windows.h> //这个头文件的引入位置有讲究，放错的顺序会头文件内部出现冲突
 #include <processthreadsapi.h>
 #include <DbgHelp.h>
+#endif
 
 
 #include "Utils/CustomUtils.h"
@@ -28,6 +29,7 @@
 #define _USE_MATH_DEFINES
 #endif
 
+
 void progressCall(int progress,int errcode, QString str)
 {
     progress = progress;
@@ -43,6 +45,7 @@ void progressCall(int progress,int errcode, QString str)
     }
 }
 
+#ifdef _WIN32
 long __stdcall callBACk(_EXCEPTION_POINTERS* excp)
 {
 
@@ -76,6 +79,7 @@ long __stdcall callBACk(_EXCEPTION_POINTERS* excp)
 
     return EXCEPTION_EXECUTE_HANDLER;
 }
+#endif
 
 int main(int argc, char* argv[])
 {
@@ -98,7 +102,7 @@ int main(int argc, char* argv[])
 
 
 
-     SetUnhandledExceptionFilter(callBACk);
+     //SetUnhandledExceptionFilter(callBACk);
 
    // TreeSupportLib* a = new TreeSupportLib;
    //a = nullptr;
@@ -199,6 +203,7 @@ int main(int argc, char* argv[])
    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\shell_08_of_sunny.stl";
 
 
+     /*
      std::vector<QVector3D> contourQ;
      MyMesh partTemplate;
      QList<GeomTriangle> originModelTemplate;
@@ -262,6 +267,8 @@ int main(int argc, char* argv[])
         lib->executeAutoSupport(supportTriImf);
         TreeEntityTopo topoDataOut;
         lib->exchangeEntityImf2Topo(supportTriImf,topoDataOut);
+
+        */
 
 /*
         AnycubicSupport::TreeGroup treeDataOut;

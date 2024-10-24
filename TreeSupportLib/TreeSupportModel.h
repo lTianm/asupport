@@ -28,7 +28,7 @@ public:
       bool  setModelWithException(const AnycubicSupport::SupportModelType &model,bool isNeedClearModel=true,bool isRecoverScene = false);
       bool  setCloneModelWithException();
       void clearMode();
-      void TreeSupportModel::clearModeFeatrue();
+      void clearModeFeatrue();
       int getModeId();
       void setStop(bool isNeedStopTemp);
       void isNeedInterupWithSave();

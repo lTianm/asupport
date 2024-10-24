@@ -169,7 +169,8 @@ private:
 
     int offset_contours(Polygon &polygon, double offsetDis, Polygon&outputs);
     void getHoleProjectPoints(vector<QVector3D>range, vector<QVector3D>& pointsNoCollV,std::vector<vector<QVector3D>>& pointsNoCollVV);
-    void getModelProjectHole(float offset,std::vector<vector<QVector3D>>& pointsNoCollVV,std::vector<vector<QVector3D>>& projectHoleV);
+    void getModelProjectHole(float offset, std::vector<vector<QVector3D>>&  pointsNoCollVV,std::vector<vector<QVector3D>>& projectHoleV);
+    void expandPolygen(vector<QVector3D>& contoursA,float offset,std::vector<QVector3D>& polyOut);
 
 private:
     TreeSupportConfig::SupportParaBase m_baseConfig;

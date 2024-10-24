@@ -276,7 +276,7 @@ int ConcaveHull::generateConcaveHull(vector<QVector3D> points, vector<QVector3D>
         }
     }while(lineSplited);
 
-    concaveHull.clear(); //导出 凹包
+    concaveHull.clear(); //导出 凹包, 0序号的点开始pushback
     concaveHull.push_back(make_pair(initHull[0].tag, initHull[0].start));
     for (auto&e : initHull) {
         concaveHull.push_back(make_pair(e.tag,e.end));

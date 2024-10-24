@@ -565,6 +565,32 @@ void SupportBase::getHoleProjectPoints(vector<QVector3D>range, vector<QVector3D>
         pointsNoCollVV.push_back(std::move(pointV));
     }
 }
+
+void SupportBase::expandPolygen(vector<QVector3D>& contoursA,float offset,std::vector<QVector3D>& polyOut)
+{
+    constexpr float kScale = 1.0e6f;
+    TreeSupportLib_ClipperLib::Paths input_pathsA;
+    {
+       TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contoursA.begin(), contoursA.end(), [&](const QVector3D &vertex) {
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        input_pathsA.push_back(std::move(input_path));
+    };
+
+    std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVec;
+    TreeSupportLib_ClipperLib::Paths input_pathsBOffset;
+    MeshCommonArg::offset_openContours5(input_pathsA, offset,input_pathsBOffset);//做完支撑线扩张过滤后，再做边缘线内缩
+    if(input_pathsBOffset.size()>0)
+    {
+
+        std::for_each(input_pathsBOffset[0].begin(), input_pathsBOffset[0].end(), [&](const TreeSupportLib_ClipperLib::IntPoint &vertex) {
+            polyOut.push_back(QVector3D(vertex.X/kScale,vertex.Y/kScale,0));
+        });
+    }
+
+}
+
 void SupportBase::getModelProjectHole(float offset, std::vector<vector<QVector3D>>& pointsNoCollVV,std::vector<vector<QVector3D>>& projectHoleV)
 {
     for(auto& projectPoints: pointsNoCollVV)
@@ -578,13 +604,31 @@ void SupportBase::getModelProjectHole(float offset, std::vector<vector<QVector3D
         ConcaveHull concaveHull(projectPoints);
         concaveHull.generateConcaveHull(projectPoints, convex, convexIdx, 0.00, concavehull);//计算投影区域的凹包
 
+        vector<QVector3D> concavehullPoly;
+        for(auto& ele:concavehull)
+        {
+            concavehullPoly.push_back(ele.second);
+        }
+        std::vector<QVector3D> polyOffset;
+        expandPolygen(concavehullPoly,-offset,polyOffset);
+        if(polyOffset.size()==0)
+            continue;
+        projectHoleV.push_back(std::move(polyOffset));
+        /*
         Polygon expand;
-        vector<vector<QVector3D>> baseHoles, upHoles;
-        GeomTriangles tempGeo;
         int result = concaveHull.expandConcaveHull(concavehull, convex, -(offset), expand); //扩张 凹包
         if(expand.size()==0)
             continue;
         projectHoleV.push_back(std::move(expand));
+*/
+    }
+
+
+    for(auto& poly:projectHoleV)
+    {
+        std::vector<QVector3D> polyOffset;
+        expandPolygen(poly,-offset,polyOffset);
+
     }
 }
 
@@ -625,6 +669,7 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
     std::vector<vector<QVector3D>> projectHoleV;
     getHoleProjectPoints(rangeBox, pointsNoCollV, pointsNoCollVV);
     getModelProjectHole(offset,  pointsNoCollVV,projectHoleV);
+
 
     concave = expand;
     if(enableHoles){

@@ -124,7 +124,7 @@ private:
      * @param baseHoles     孔洞（边缘点）
      * @return
      */
-    int generateBaseHoles(Polygon& polygon, vector<QVector3D>& bottomPoints, vector<vector<QVector3D>>& baseHoles);
+    int generateBaseHoles(Polygon& polygon, vector<QVector3D>& bottomPoints, std::vector<vector<QVector3D>>& projectHoleV,vector<vector<QVector3D>>& baseHoles);
     /**
      * @brief generateHoleCenters   生成孔洞圆心
      * @param polygon       底筏轮廓
@@ -171,6 +171,7 @@ private:
     void getHoleProjectPoints(vector<QVector3D>range, vector<QVector3D>& pointsNoCollV,std::vector<vector<QVector3D>>& pointsNoCollVV);
     void getModelProjectHole(float offset, std::vector<vector<QVector3D>>&  pointsNoCollVV,std::vector<vector<QVector3D>>& projectHoleV);
     void expandPolygen(vector<QVector3D>& contoursA,float offset,std::vector<QVector3D>& polyOut);
+    void filterBottomPoint(vector<QVector3D>& bottomPointsIn,std::vector<vector<QVector3D>>& projectHoleV,vector<QVector3D>& bottomPointsOut);
 
 private:
     TreeSupportConfig::SupportParaBase m_baseConfig;

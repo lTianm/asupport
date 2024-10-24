@@ -180,7 +180,8 @@ int SupportBase::convexHullBase(vector<QVector3D>& bottomPoints, GeomTriangles& 
     // MeshCommonArg::writePoints(expand,"D:\\testModels\\Log\\expand.obj");
     // convex = expand;
     if(enableHoles){
-        result = generateBaseHoles(expand, bottomPoints, baseHoles);
+        std::vector<vector<QVector3D>> projectHoleV;
+        result = generateBaseHoles(expand, bottomPoints, projectHoleV,baseHoles);
     }
     //下底面三角面片
     result = makeBaseTriangles(expand, baseHoles, tempGeo);
@@ -267,7 +268,8 @@ int SupportBase::rectangleBase(vector<QVector3D>& bottomPoints, GeomTriangles& b
         return -1;
     // rect = expand;
     if(enableHoles){
-        result = generateBaseHoles(expand, bottomPoints, baseHoles);
+        std::vector<vector<QVector3D>> projectHoleV;
+        result = generateBaseHoles(expand, bottomPoints, projectHoleV,baseHoles);
     }
     //下底面三角面片
     result = makeBaseTriangles(expand, baseHoles, tempGeo);
@@ -631,7 +633,42 @@ void SupportBase::getModelProjectHole(float offset, std::vector<vector<QVector3D
 
     }
 }
+void SupportBase::filterBottomPoint(vector<QVector3D>& bottomPointsIn,std::vector<vector<QVector3D>>& projectHoleV,vector<QVector3D>& bottomPointsOut)
+{
 
+    constexpr float kScale = 1.0e6f;
+    std::vector<TreeSupportLib_ClipperLib::Paths> contoursPolygonVecGroup;
+    TreeSupportLib_ClipperLib::Paths contourPolygonVec;
+    for(auto& contour:projectHoleV) //expandFilterclassifyContoursPolygonVec 扩张过滤后的结果再进行缩进过滤
+    {
+        TreeSupportLib_ClipperLib::Path path;
+        std::for_each(contour.begin(), contour.end(), [&](const QVector3D &vertex) {
+            path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        contourPolygonVec.push_back(std::move(path));
+    }
+    contoursPolygonVecGroup.push_back(std::move(contourPolygonVec));
+
+    if(projectHoleV.size()>0)
+    {
+        for_each(bottomPointsIn.begin(),bottomPointsIn.end(),[&](const QVector3D& p){
+
+            TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p[0]*kScale),static_cast<long long>(p[1]*kScale) );
+            bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(contoursPolygonVecGroup, polygonP);
+            if(!isInArea)
+            {
+                //faceSamplingPointOffetFilterV.push_back(p); //偏置过滤剩下的悬垂面支撑点
+                bottomPointsOut.push_back(p);
+            }
+        });
+    }
+    else
+    {
+        bottomPointsOut = bottomPointsIn;
+    }
+
+
+}
 int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles){
     float offset = m_baseConfig.offset;
     float height = m_baseConfig.height;
@@ -672,8 +709,9 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
 
 
     concave = expand;
+
     if(enableHoles){
-        generateBaseHoles(expand, bottomPoints, baseHoles);
+        generateBaseHoles(expand, bottomPoints,projectHoleV, baseHoles);
     }
     std::copy(projectHoleV.begin(),projectHoleV.end(),std::back_inserter(baseHoles));
     //下底面三角面片
@@ -765,7 +803,8 @@ int SupportBase::projectBase(vector<QVector3D>& bottomPoints, GeomTriangles& bas
     int result = concaveHull.expandConcaveHull(concavehull, convex, offset+0.5, expand);
     concave = expand;
     if(enableHoles){
-        generateBaseHoles(expand, bottomPoints, baseHoles);
+        std::vector<vector<QVector3D>> projectHoleV;
+        generateBaseHoles(expand, bottomPoints,projectHoleV,baseHoles);
     }
     //下底面三角面片
     result = makeBaseTriangles(concave, baseHoles, tempGeo);
@@ -1090,16 +1129,30 @@ int SupportBase::minAreaBoundingRectangle(vector<QVector3D> points, Polygon& pol
     return 1;
 }
 
-int SupportBase::generateBaseHoles(Polygon& polygon, vector<QVector3D>& bottomPoints, vector<vector<QVector3D>>& baseHoles){
-    vector<QVector3D> centers;
-    generateHoleCenters(polygon, bottomPoints, centers);
-    vector<QVector3D> bounding;
-
+int SupportBase::generateBaseHoles(Polygon& polygon, vector<QVector3D>& bottomPoints,std::vector<vector<QVector3D>>& projectHoleV, vector<vector<QVector3D>>& baseHoles){
     int edgeNum = m_baseHoleConfig.holeEdgeNum;
     float radius = m_baseHoleConfig.holeRadius;
-    for (size_t i = 0; i < centers.size(); i++)
+    vector<QVector3D> centers;
+    generateHoleCenters(polygon, bottomPoints, centers);
+
+    std::vector<vector<QVector3D>> projectHoleVExpand;
+    for(auto& contour:projectHoleV)
+    {
+        std::vector<QVector3D> polyOffset;
+        expandPolygen(contour,2*radius,polyOffset);
+        projectHoleVExpand.push_back(std::move(polyOffset));
+    }
+
+
+    vector<QVector3D> centersFilter;
+    filterBottomPoint(centers,projectHoleVExpand,centersFilter);
+
+    vector<QVector3D> bounding;
+
+
+    for (size_t i = 0; i < centersFilter.size(); i++)
     {   bounding.clear();
-        generateHoleBounding(centers[i],radius, edgeNum, bounding);
+        generateHoleBounding(centersFilter[i],radius, edgeNum, bounding);
         baseHoles.push_back(bounding);
     }
 

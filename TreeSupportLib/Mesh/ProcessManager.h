@@ -32,10 +32,17 @@ public:
     bool finishSamplingPoint();
     bool finishSupportGenerate();
     bool finishMergeTree();
+    bool connectTreeIng();
     bool finishConnectTree();
     bool finishBaseGenerate();
     bool argSucessEnd();
     bool generateSupport(int cnt,int size);
+    void setStopFlag(bool stopFlag);
+    void isNeedInterupWithSave();
+
+
+    bool tipSearchIng();
+    bool drawTreeIng();
 
 
     //void getContoursEnd();
@@ -58,6 +65,8 @@ public:
 
         processCallbackWithReturn = nullptr;
         processCallback = nullptr;
+        curProgValue = 1;
+        isNeedStop = false;
     }
 /*
 private:
@@ -70,9 +79,10 @@ private:
 public:
     ProgressCallback processCallback;
     ProgressCallbackWithReturn processCallbackWithReturn;
-
+    bool isNeedStop;
 private:
     QString suffixStr;
+    int curProgValue;
 };
 
 #endif // MODELMESHMANAGER_H

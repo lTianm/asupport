@@ -12,7 +12,7 @@
 #include <QMatrix4x4>
 #include "Utils/kdTree/KdTree.h"
 #include "TreeSupportCollisionHelper.h"
-
+#include "Mesh/ProcessManager.h"
 
 using namespace  TreeSupportDef;
 using namespace  AnycubicSupport;
@@ -323,7 +323,7 @@ public:
     bool calSpaceRelation(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> lowestLinesToRangeFaceMap,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMap,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,VertLineFaceRelation& relationOut);
 
     void clearTreeSupportTipSearch();
-    void initTreeSupportSearchTip(TreeSupportCollisionHelper* collisionCheckHelplerTemp);
+    void initTreeSupportSearchTip(ProcessManager* processManegerPtr,TreeSupportCollisionHelper* collisionCheckHelplerTemp);
 
     void boundary2DInterpolation(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<QVector2D>>& contoursOut);
 
@@ -361,6 +361,9 @@ private:
         std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV
         );
 
+private:
+    void isStopTipSearch();
+
 public:
     std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle> > m_supportFaceSMap;
     std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle> > m_lowestFaceSMap;
@@ -383,6 +386,8 @@ public:
      std::map<int,std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator>> m_supportAreaToNoDepencyBoundaryMap;
     std::map<int,std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator>> m_LowestFaceAreaToNoDepencyBoundaryMap;
 
+
+    ProcessManager* m_processManegerPtr;
 
 };
 

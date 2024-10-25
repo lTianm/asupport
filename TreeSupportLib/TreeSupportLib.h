@@ -90,7 +90,7 @@ public:
      bool  setSupportScene(std::string& treeDataIn);
      bool  setSupportScene(AnycubicSupport::TreeGroup& treeDataOut);
 
-     void  setStop(bool isNeedStopTemp);
+
 
 
      bool  executeAutoSupport(AnycubicSupport::EntityList& supportTriOut); //id - GeomTriangles 映射表，适应手动支撑;
@@ -197,6 +197,9 @@ public:
      int isStopMergePosSearch( std::vector<DrawTreePara>& drawTreeParaVec,int eleFirst,std::vector<int>& eleSecond,std::vector<std::tuple<int,TreeMy*,OpenMesh::Vec3d>>& mergeImfV, OpenMesh::Vec3d centerTreeStickNodeP,OpenMesh::Vec3d centerTreeTrunkDowmNodeP,int nearestTreeIndex,float mergePosOffsetDis,int maxBranchNum);
 
 
+
+     void  setStop(bool isNeedStopTemp){}
+
      /////////////////////////////////////////////////////////////
 public:
 private:
@@ -220,7 +223,6 @@ private:
     bool connectTree(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap);
     bool connectTree2(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap);
     bool reinforceSingleTree(MyMesh& mesh,std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap,std::vector<TreeMy*>& reinforceTreeV);
-    void isNeedInterupWithSave();
     bool  setCloneModelWithException();
     void clearTreeSupportOnly(bool isNeedRecord,OneStepRecord& oneStepRecord);
     bool getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,EntityListImf& supportTriOutImf,AnycubicSupport::TreeGroup& treeDataOut,bool isNeedDrawTri=true);
@@ -269,7 +271,6 @@ private:
    std::array<float, 16> m_invertMatrix;
    GeomTriangles curBaseGeo; //当前底座
    GeomTriangles preBaseGeo;
-   bool isNeedStop;
 
    ProgressCallback m_callbackFun;
    ProgressCallbackWithReturn m_callbackFunWithReturn;

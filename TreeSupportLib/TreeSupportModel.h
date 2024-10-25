@@ -20,7 +20,6 @@ public:
     TreeSupportModel()
     {
         modelMeshPtr = std::make_shared<TreeSupportModelMesh>();
-        isNeedStop=false;
         isFinishCaculateWhenSceneRecover = false;
         modelId = createModelID();
     };
@@ -30,8 +29,7 @@ public:
       void clearMode();
       void clearModeFeatrue();
       int getModeId();
-      void setStop(bool isNeedStopTemp);
-      void isNeedInterupWithSave();
+      void setStopFlag(bool isNeedStopTemp);
       bool  calcuModelFeatrueWithException(bool isNeedClearModelFeatrue,bool isRecoverScene);
       bool  initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,int loopCnt,int stepProgress);
       bool setProcessCallBack(ProgressCallback callbackFun);
@@ -74,7 +72,6 @@ public:
 
    OpenMesh::Vec3d boundMinP;
    OpenMesh::Vec3d boundMaxP;
-   bool isNeedStop;
    GridVoxel* m_gridVoxel; //暂时没用上
 public:
    ProcessManager processManeger; //mode 有自己独立的进度，支撑模块也有自己独立的进度，因为mode模块可以被过个支撑模块共享一份，必须做到进度独立

@@ -315,7 +315,6 @@ bool  TreeSupportLib::setCloneModelWithException()
 TreeSupportLib::TreeSupportLib()
 {
     m_modeConfigId = -1;
-    isNeedStop = false;
     m_callbackFun = NULL;
     m_callbackFunWithReturn = NULL;
     modelPtr = std::make_shared<TreeSupportModel>();
@@ -446,7 +445,6 @@ void TreeSupportLib::clearTreeSupportOnly(bool isNeedRecord,OneStepRecord& oneSt
 
     //collisionCheckHelpler.clearCollisionCheck(); //内部的bvh 构建的数据考虑不要清空，留着下次使用？？？？？
     //redoUndoHelper.clear(); //放置到场景退出时去清空，只有场景还在，这个redoundo就一直记录用户操作
-    isNeedStop = false;
 
     m_modelProjectPts.clear(); //底阀的落地点可以清空
     //m_baseConfigId = -1; //清空支撑时不要去修改底阀的配置信息，因为紧接着可以直接进入手动支撑生成底阀，配置继续沿用
@@ -1660,6 +1658,13 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
             mergeTreeSearchAroundR = mergeTreeSearchAroundR /2;
         for(int i=0;i<pointCloud.pts.size();i++)
         {
+            if(processManeger.isNeedStop)
+            {
+                continue;
+            }
+            {
+                if(processManeger.finishSamplingPoint()) processManeger.setStopFlag(true); //生成支撑的过程中随时可以关闭进度条结束支撑生成
+            }
 
             //if(sumcnt > 10)
             // break;
@@ -2009,10 +2014,22 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
     }
 
 
+    processManeger.isNeedInterupWithSave();
     std::cout<<"mergeDataVec.size== "<<mergeDataVec.size()<<std::endl;
 #pragma omp parallel for num_threads(5) schedule(dynamic,1000)
     for(int k=0;k<mergeDataVec.size();k++)
     {
+        #pragma omp critical(noConcurrentArea)
+        {
+            if(processManeger.isNeedStop)
+            {
+                continue;
+            }
+            {
+                if(processManeger.finishSamplingPoint()) processManeger.setStopFlag(true); //生成支撑的过程中随时可以关闭进度条结束支撑生成
+            }
+        }
+
 
         MergeData& mergeData = mergeDataVec[k];
         for(int i=0;i<mergeData.num;i++)//执行合并过程
@@ -2096,6 +2113,9 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
         }
 
     }
+
+    processManeger.isNeedInterupWithSave();
+
     return true;
 
 }
@@ -2520,6 +2540,14 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
     std::map<int,std::vector<int>> connectMap;
     for(int i=0;i<pointCloud.pts.size();i++)
     {
+        if(processManeger.isNeedStop)
+        {
+            continue;
+        }
+        {
+            if(processManeger.finishSamplingPoint()) processManeger.setStopFlag(true); //生成支撑的过程中随时可以关闭进度条结束支撑生成
+        }
+
         if(beConnectedFlagVec[i]) //一个种子发展处的连接链条，种子这个元素对应的 beConnectedFlagVec中的状态是false，这会带来风险？？？可能种子关联的connect与 周围的connet产生交叉
             continue;
         int seedIndex = i;
@@ -2642,8 +2670,16 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
         }
     }
 
+    processManeger.isNeedInterupWithSave();
     for(int i=0;i<connectNumVec.size();i++)
     {
+        if(processManeger.isNeedStop)
+        {
+            continue;
+        }
+        {
+            if(processManeger.connectTreeIng()) processManeger.setStopFlag(true); //生成支撑的过程中随时可以关闭进度条结束支撑生成
+        }
         if( connectNumVec[i]==0 || connectNumVec[i]==1) //被独立出来的单根支撑需要再次去补充连接
         {
             if(connectNumVec[i]==1)
@@ -2773,6 +2809,8 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
             }
         }
     }
+    processManeger.isNeedInterupWithSave();
+
     for(auto& ele:crossBarDataVec)
     {
         CrossBarMy* crossBar = new CrossBarMy();
@@ -3350,18 +3388,8 @@ bool TreeSupportLib::isShortFilter(TreeMy* tree)
     }
     return false;
 }
-void TreeSupportLib::setStop(bool isNeedStopTemp)
-{
-    isNeedStop = isNeedStopTemp;
-}
- void TreeSupportLib::isNeedInterupWithSave()
-{
-    if(isNeedStop)
-    {
-        isNeedStop = false;
-        processManeger.throwErrorWithSave("interup");
-    }
-}
+
+
  //删除单根支撑
  void TreeSupportLib::deleteSingleTree(TreeMy* tree)
  {
@@ -3411,7 +3439,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     QList<GeomTriangle> origin_supportModel;
     MeshCommonArg::meshToTri(mesh,origin_supportModel);
 #endif
-    isNeedInterupWithSave();
+    processManeger.isNeedInterupWithSave();
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     bool isReinforceSingleTreeEnable = curConfig.configNew._isReinforceSingleTreeEnable;
     bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
@@ -3462,14 +3490,16 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 
     std::cout<<"supportTipV.size 22 == "<< supportTipV.size() <<std::endl;
     start_timer();
-    bool setNeedStopFlag = false;
     #pragma omp parallel for num_threads(5) schedule(dynamic,100)
     for(int i=0;i<supportTipV.size();i++)
     {
-        if(isNeedStop)
+        #pragma omp critical(noConcurrentArea)
         {
-            setNeedStopFlag = true;
-            continue;
+            if(processManeger.isNeedStop)
+            {
+                continue;
+            }
+            if(processManeger.finishSamplingPoint()) processManeger.setStopFlag(true); //生成支撑的过程中随时可以关闭进度条结束支撑生成
         }
 
         SupportTip& supportTip = supportTipV[i];
@@ -3629,12 +3659,9 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
             }
         }
     }
-    if(setNeedStopFlag)
-    {
-        isNeedStop = false;
-        processManeger.throwErrorWithSave("interup");
-    }
-    if(processManeger.finishSupportGenerate()) setStop(true);
+    processManeger.isNeedInterupWithSave();
+
+    if(processManeger.finishSupportGenerate()) processManeger.setStopFlag(true);
 
     end_timer("ctreat tree time ===");
     start_timer();
@@ -3656,6 +3683,8 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         }
         treeVec = treeVecTemp;
     }
+    if(processManeger.finishSupportGenerate()) processManeger.setStopFlag(true);
+
     /* //link 的法向检测
     for(auto& tree:treeVec)
     {
@@ -3674,13 +3703,13 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     }
 */
 
-    isNeedInterupWithSave();
+    processManeger.isNeedInterupWithSave();
 
     mergeTreeFast(treeVec); //暂时关闭进行自测
-    isNeedInterupWithSave();
+    processManeger.isNeedInterupWithSave();
     end_timer("mergeTree  time  ===");
 
-    if(processManeger.finishMergeTree()) setStop(true);
+    if(processManeger.finishMergeTree()) processManeger.setStopFlag(true);
 
 
     modelPtr->tipSearchHelpler.calTipThickness(mesh,supportTipV);
@@ -3720,6 +3749,10 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     {
         connectTree(m_treeConnectVec,m_idToCrossBarMap); //暂时关闭，自测性能
     }
+    processManeger.finishConnectTree();
+    processManeger.isNeedInterupWithSave();
+
+
     end_timer("connectTree  time ===");
     std::vector<TreeMy*> reinforceTreeV;
     if(isReinforceSingleTreeEnable)
@@ -3730,11 +3763,19 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         std::copy(reinforceTreeV.begin(),reinforceTreeV.end(), std::back_inserter(m_reinforceTreeV) );
 
     }
-    isNeedInterupWithSave();
+    processManeger.isNeedInterupWithSave();
 
     for(auto& tree:treeVec)
     {
 
+        #pragma omp critical(noConcurrentArea)
+        {
+            if(processManeger.isNeedStop)
+            {
+                continue;
+            }
+            if(processManeger.drawTreeIng()) processManeger.setStopFlag(true); //生成支撑的过程中随时可以关闭进度条结束支撑生成
+        }
         TreeEntity supportTreeTri;
         TreeEntityImf supportTreeImf;
 
@@ -3751,7 +3792,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         treeEntityListImf.push_back(std::move(supportTreeImf));
 
     }
-    isNeedInterupWithSave();
+    processManeger.isNeedInterupWithSave();
 
 #ifdef NEED_MODELOUT
     drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
@@ -3762,7 +3803,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 
 
 
-    if(processManeger.finishMergeTree()) setStop(true);
+    if(processManeger.finishMergeTree()) processManeger.setStopFlag(true);
 
     //CrossBarEntityList crossBarEntityList;
     drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList,crossBarEntityListImf,isNeedDraw);
@@ -3848,7 +3889,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     }else{
         m_baseConfigId = -1;
     }
-    if(processManeger.finishBaseGenerate()) setStop(true);
+    if(processManeger.finishBaseGenerate()) processManeger.setStopFlag(true);
 
     end_timer("end supportParaBase =");
 /*
@@ -3921,8 +3962,8 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 */
 
 
-    isNeedInterupWithSave();
-    if(processManeger.argSucessEnd()) setStop(true);
+    processManeger.isNeedInterupWithSave();
+    if(processManeger.argSucessEnd()) processManeger.setStopFlag(true);
 
     for(int i=0;i<oneTreeHelper.m_errcodeTipIdVec.size();i++)
     {

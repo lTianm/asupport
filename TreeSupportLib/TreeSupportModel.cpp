@@ -41,21 +41,19 @@ void TreeSupportModel::clearModeFeatrue()
     m_supportTipDescV.clear();
     m_idToSupportTipMap.clear();
     m_spaceRelation.clear();
-    isNeedStop = false;
 }
 
-void TreeSupportModel::setStop(bool isNeedStopTemp)
-{
-    isNeedStop = isNeedStopTemp;
-}
+
 bool TreeSupportModel::setProcessCallBack(ProgressCallback callbackFun)
 {
     processManeger.init(callbackFun);
+    modelMeshPtr->setProcessCallBack(callbackFun);
     return true;
 }
 bool TreeSupportModel::setProcessCallBack(ProgressCallbackWithReturn callbackFun)
 {
     processManeger.init(callbackFun);
+    modelMeshPtr->setProcessCallBack(callbackFun);
     return true;
 }
 
@@ -63,7 +61,7 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
 {
     if(m_supportFaceVV.size()==0 &&m_supportEdgeVV.size()==0 && m_supportVertV.size()==0) //导入模型，直接手动支撑，再退出手动支撑直接自动支撑的追加生成模式下的逻辑
     {
-        tipSearchHelpler.initTreeSupportSearchTip(&modelMeshPtr->collisionCheckHelpler);
+        tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler);
         tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV);
     }
     std::vector<SupportTip> supportTipV; //把支撑点抽取到类中做成员变量，其他使用地方用id索引，这样设计会更合理，目前是 m_supportTipDescV 做成员变量
@@ -92,7 +90,7 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
 }
 bool  TreeSupportModel::caculateTip(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV)
 {
-    tipSearchHelpler.initTreeSupportSearchTip(&modelMeshPtr->collisionCheckHelpler);
+    tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler);
     //std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVV;
     //std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVV;
     // std::vector<OpenMesh::VertexHandle> supportVertV;
@@ -100,14 +98,14 @@ bool  TreeSupportModel::caculateTip(MyMesh& mesh,GeomTrianglesType type,std::vec
     //std::vector<LowestFaceAreaDescribe> supportLowestFaceDesV;
 
     tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV);
-    if(processManeger.finishSearchSupportArea()) setStop(true);
+    if(processManeger.finishSearchSupportArea()) processManeger.setStopFlag(true);
     std::cout<<"start sampling == " <<std::endl;
-    isNeedInterupWithSave();
+    processManeger.isNeedInterupWithSave();
     //std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
     //VertLineFaceRelation spaceRelation;
     //m_supportTipDescV 这个支撑点的描述信息在后期加支撑时不是每个点都能加上支撑，所以不能完全用这个数据去做追加支撑时的互斥处理
     tipSearchHelpler.samplingTips(mesh,false, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,m_supportTipDescV,m_spaceRelation);
-    isNeedInterupWithSave();
+    processManeger.isNeedInterupWithSave();
     for(auto supportTipItr= supportTipV.begin();supportTipItr != supportTipV.end();) //配合贴底打印的需要
     {
         if(supportTipItr->point[2] < 1e-2)
@@ -125,13 +123,13 @@ bool  TreeSupportModel::caculateTip(MyMesh& mesh,GeomTrianglesType type,std::vec
         m_idToSupportTipMap[supportTipTemp.tipId] = supportTipTemp;
     }
 
-    if(processManeger.finishSamplingPoint()) setStop(true);
+    if(processManeger.finishSamplingPoint()) processManeger.setStopFlag(true);
     return true;
 }
 
 bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV)
 {
-    tipSearchHelpler.initTreeSupportSearchTip(&modelMeshPtr->collisionCheckHelpler);
+    tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler);
     //std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVV;
     //std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVV;
     // std::vector<OpenMesh::VertexHandle> supportVertV;
@@ -139,14 +137,14 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
     //std::vector<LowestFaceAreaDescribe> supportLowestFaceDesV;
 
     tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV);
-    if(processManeger.finishSearchSupportArea()) setStop(true);
+    if(processManeger.finishSearchSupportArea()) processManeger.setStopFlag(true);
     std::cout<<"start sampling == " <<std::endl;
-    isNeedInterupWithSave();
+    processManeger.isNeedInterupWithSave();
     //std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
     //VertLineFaceRelation spaceRelation;
     //m_supportTipDescV 这个支撑点的描述信息在后期加支撑时不是每个点都能加上支撑，所以不能完全用这个数据去做追加支撑时的互斥处理
     tipSearchHelpler.samplingTipsNew(mesh,false, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,m_supportTipDescV,m_spaceRelation);
-    isNeedInterupWithSave();
+    processManeger.isNeedInterupWithSave();
     for(auto supportTipItr= supportTipV.begin();supportTipItr != supportTipV.end();) //配合贴底打印的需要
     {
         if(supportTipItr->point[2] < 1e-2)
@@ -164,12 +162,12 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
         m_idToSupportTipMap[supportTipTemp.tipId] = supportTipTemp;
     }
 
-    if(processManeger.finishSamplingPoint()) setStop(true);
+    if(processManeger.finishSamplingPoint()) processManeger.setStopFlag(true);
     return true;
 }
 bool  TreeSupportModel::setCloneModelWithException()
 {
-    if(processManeger.enterAgr()) setStop(true);
+    if(processManeger.enterAgr()) processManeger.setStopFlag(true);
     if(modelMeshPtr->m_meshMap.size()==0)
     {
         return false;
@@ -189,7 +187,7 @@ bool  TreeSupportModel::setCloneModelWithException()
 
 bool  TreeSupportModel::calcuModelFeatrueWithException(bool isNeedClearModelFeatrue,bool isRecoverScene)
 {
-    if(processManeger.enterAgr()) setStop(true);
+    if(processManeger.enterAgr()) processManeger.setStopFlag(true);
     //clearTreeSupport();  需要斟酌下这行代码过去写的用途？？？
     if(isNeedClearModelFeatrue)
         clearModeFeatrue(); //存在复杂交互时，客户单端在当前支撑对象本身存在mode 时再次设置，也很正常，当前的mode和新传入的mode坐标系不一致，比如抬升高度不一致，所以需要先清空当前的mode
@@ -197,8 +195,8 @@ bool  TreeSupportModel::calcuModelFeatrueWithException(bool isNeedClearModelFeat
     int stepProgress = 9;
     MyMesh& mesh = modelMeshPtr->m_meshMap[MAIN_MESH];
     initSupportByMesh( mesh,MAIN_MESH, loopCnt,stepProgress) ;
-    isNeedInterupWithSave();
-    if(processManeger.finishSetMode()) setStop(true);  //这个重构后会出问题？？？？？
+    processManeger.isNeedInterupWithSave();
+    if(processManeger.finishSetMode()) processManeger.setStopFlag(true);  //这个重构后会出问题？？？？？
     return true;
 }
 //这个函数成了 init的功能
@@ -206,7 +204,7 @@ bool  TreeSupportModel::setModelWithException(const AnycubicSupport::SupportMode
 {
 
 
-    if(processManeger.enterAgr()) setStop(true);
+    if(processManeger.enterAgr()) processManeger.setStopFlag(true);
     //clearTreeSupport();  需要斟酌下这行代码过去写的用途？？？
     if(isNeedClearModel)
         clearMode(); //存在复杂交互时，客户单端在当前支撑对象本身存在mode 时再次设置，也很正常，当前的mode和新传入的mode坐标系不一致，比如抬升高度不一致，所以需要先清空当前的mode
@@ -217,21 +215,14 @@ bool  TreeSupportModel::setModelWithException(const AnycubicSupport::SupportMode
     int stepProgress = (12 - 3)/modelVec.size();
     MyMesh& mesh = modelMeshPtr->m_meshMap[MAIN_MESH];
     initSupportByMesh( mesh,MAIN_MESH, loopCnt,stepProgress) ;
-    isNeedInterupWithSave();
-    if(processManeger.finishSetMode()) setStop(true);  //这个重构后会出问题？？？？？
+    processManeger.isNeedInterupWithSave();
+    if(processManeger.finishSetMode()) processManeger.setStopFlag(true);  //这个重构后会出问题？？？？？
     return true;
 }
-void TreeSupportModel::isNeedInterupWithSave()
-{
-    if(isNeedStop)
-    {
-        isNeedStop = false;
-        processManeger.throwErrorWithSave("interup");
-    }
-}
+
 bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,int loopCnt,int stepProgress)
 {
-    tipSearchHelpler.initTreeSupportSearchTip(&modelMeshPtr->collisionCheckHelpler);
+    tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler);
     MeshCommonArg::requestStatus(modelMeshPtr->m_meshMap[meshType]);
 #ifdef NEED_LOG
     MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh123.obj");
@@ -283,17 +274,19 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
         gridVoxel.buildVoxels();
         end_timer("gridVoxel time");
 */
-    isNeedInterupWithSave();
-    bool setNeedStopFlag = false;
+    processManeger.isNeedInterupWithSave();
 #pragma omp parallel for num_threads(2) schedule(dynamic,30000)
         //  #pragma omp parallel for schedule(dynamic,100)
     for(int index=0; index< mesh.n_faces();index++)
     {
 
-        if(isNeedStop)
+        if(processManeger.isNeedStop)
         {
-            setNeedStopFlag = true;
             continue;
+        }
+        #pragma omp critical(noConcurrentArea)
+        {
+             if(processManeger.setModel(3)) processManeger.setStopFlag(true);
         }
 
 
@@ -331,12 +324,10 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
         }
     }
 
-    if(setNeedStopFlag)
-    {
-        isNeedStop = false;
-        processManeger.throwErrorWithSave("interup");
-    }
-    if(processManeger.setModel(3+loopCnt*stepProgress + stepProgress)) setStop(true);
+
+    processManeger.isNeedInterupWithSave();
+
+    if(processManeger.setModel(3+loopCnt*stepProgress + stepProgress)) processManeger.setStopFlag(true);
 
     end_timer("setModel time=======");
 
@@ -348,6 +339,7 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
     MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh.obj");
     #endif
 
+    processManeger.isNeedInterupWithSave();
 
     //if(isRecoverScene)
     if(m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系

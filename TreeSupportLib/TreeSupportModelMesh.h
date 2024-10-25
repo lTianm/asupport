@@ -20,10 +20,10 @@ public:
         isNeedStop = false;
     }
     bool setModelMesh(const AnycubicSupport::SupportModelType &modelVec);
-    void isNeedInterupWithSave();
-    void setStop(bool isNeedStopTemp);
     void  setModelTriData(const AnycubicSupport::SupportModelType &modelVec);
     void clearModeMesh();
+    bool setProcessCallBack(ProgressCallback callbackFun);
+    bool setProcessCallBack(ProgressCallbackWithReturn callbackFun);
 
 
 public:

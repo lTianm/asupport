@@ -10,17 +10,16 @@
 
 
 
-void TreeSupportModelMesh::isNeedInterupWithSave()
+
+bool TreeSupportModelMesh::setProcessCallBack(ProgressCallback callbackFun)
 {
-    if(isNeedStop)
-    {
-        isNeedStop = false;
-        processManeger.throwErrorWithSave("interup");
-    }
+    processManeger.init(callbackFun);
+    return true;
 }
-void TreeSupportModelMesh::setStop(bool isNeedStopTemp)
+bool TreeSupportModelMesh::setProcessCallBack(ProgressCallbackWithReturn callbackFun)
 {
-    isNeedStop = isNeedStopTemp;
+    processManeger.init(callbackFun);
+    return true;
 }
 void TreeSupportModelMesh::clearModeMesh()
 {
@@ -73,14 +72,16 @@ bool TreeSupportModelMesh::setModelMesh(const AnycubicSupport::SupportModelType 
 */
 
         MeshCommonArg::triToMesh(model,mat,meshMain,triIndexToFaceIDMap,faceIDToTriIndexMap);
-        if(processManeger.setModel(3+loopCnt*stepProgress + stepProgress/2)) setStop(true);
-        isNeedInterupWithSave();
+        if(processManeger.setModel(3+loopCnt*stepProgress + stepProgress/2)) processManeger.setStopFlag(true);
+        processManeger.isNeedInterupWithSave();
         m_meshMatrixMap[model.meshType] = std::move(mat);
         m_triIndexToFaceIDMapS[model.meshType] = std::move(triIndexToFaceIDMap);
         m_faceIDToTriIndexMapS[model.meshType] = std::move(faceIDToTriIndexMap);
         m_meshMap[model.meshType] = std::move(meshMain);
         MyMesh& mesh = m_meshMap[model.meshType];
         collisionCheckHelpler.initCollisionCheck(mesh);
+        if(processManeger.setModel(3+loopCnt*stepProgress + stepProgress/2)) processManeger.setStopFlag(true);
+        processManeger.isNeedInterupWithSave();
     }
     return true;
 }

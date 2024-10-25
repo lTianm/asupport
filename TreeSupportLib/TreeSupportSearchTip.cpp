@@ -26,14 +26,16 @@ void TreeSupportSearchTip::clearTreeSupportTipSearch()
     m_LowestFaceAreaToNoDepencyBoundaryMap.clear();
 
 }
-void TreeSupportSearchTip::initTreeSupportSearchTip(TreeSupportCollisionHelper* collisionCheckHelplerTemp)
+void TreeSupportSearchTip::initTreeSupportSearchTip(ProcessManager* processManegerPtr,TreeSupportCollisionHelper* collisionCheckHelplerTemp)
 {
+    m_processManegerPtr = processManegerPtr;
     collisionCheckHelpler = collisionCheckHelplerTemp;
 }
 //局部最低点如果落在局部最低面上，那么这个局部最低点会被过滤掉，如果局部最低面是小于允许的面积阈值，那么这种区域不会作为最低面，这时最低面上的最低点会被保留
 bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV)
 {
     //分类 allFaceSet
+    isStopTipSearch();
     std::vector<OpenMesh::VertexHandle> supportVertVFilter;
     int groupNumInit  = LOWEST_FACE_INDEX;
     int groupNum = groupNumInit;
@@ -121,6 +123,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
         }
 
     }
+    isStopTipSearch();
 
 #pragma omp parallel for
     for(int i=0;i<supportEdgeVV.size();i++)
@@ -133,9 +136,8 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
         {
             lowestLinesToRangeFaceMap[i] = std::move(lineRangeFaceV);
         }
-
-
     }
+    isStopTipSearch();
     return true;
 }
 
@@ -164,6 +166,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
     filterLowestPoint(mesh,supportVertV, supportLowestFaceVV,supportLowestFaceDesV);
     end_timer("searchSupportArea filterLowestPoint time==");
 
+   isStopTipSearch();
 
     // supportVertV.clear();
     // supportEdgeVVV.clear();
@@ -329,7 +332,7 @@ bool TreeSupportSearchTip::findSupportFacesArea(MyMesh& mesh,std::set<OpenMesh::
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVVTemp;  //内部设置局部变量，释放set时会影响效率
     seperatorFaces(mesh,SUPPORT_FACE_INDEX,supportFaceSet,supportFaceVVTemp); //得到各个需要支撑的面片区域
-
+    isStopTipSearch();
 
     for(auto& area:supportFaceVVTemp)
     {
@@ -510,7 +513,11 @@ void TreeSupportSearchTip::searchNoSupportEdges(MyMesh& mesh,
 
 //    MeshCommonArg::writeOutFaceSet(mesh,supportFaces,"E:\\test_output\\supportFaces.stl");
 }
-
+void TreeSupportSearchTip::isStopTipSearch()
+{
+    if(m_processManegerPtr->tipSearchIng()) m_processManegerPtr->setStopFlag(true);
+    m_processManegerPtr->isNeedInterupWithSave();
+}
 bool TreeSupportSearchTip::seperatorFaces(MyMesh& mesh,int type,std::set<OpenMesh::FaceHandle> allFaceSet,std::set<std::vector<OpenMesh::FaceHandle>>& faceAreaSet)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -529,6 +536,7 @@ bool TreeSupportSearchTip::seperatorFaces(MyMesh& mesh,int type,std::set<OpenMes
     std::vector<OpenMesh::FaceHandle> oneAreaFaceVec;
     while(allFaceSet.size()>0)
     {
+        isStopTipSearch();
         auto itr = allFaceSet.begin();
         OpenMesh::FaceHandle faceSeed = *itr;
         allFaceSet.erase(itr);
@@ -876,6 +884,12 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
     #pragma omp parallel for num_threads(10) schedule(dynamic,3000)
     for(int t=0;t<allVertVec.size();t++)  //此处可以想想如何改成可独立并发，不会相互影响
     {
+        #pragma omp critical(noConcurrentArea)
+        {
+            if(m_processManegerPtr->isNeedStop)
+                continue;
+            if(m_processManegerPtr->tipSearchIng()) m_processManegerPtr->setStopFlag(true);
+        }
 
         std::set<OpenMesh::VertexHandle> nextNeighborVertSetTemp;
         std::set<OpenMesh::VertexHandle> nextNeighborVertSet;
@@ -1054,6 +1068,8 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
             }
         }
     }
+
+    isStopTipSearch();
 #ifdef NEED_LOG
     std::vector<QVector3D> lowestPointVec;
     for(auto& vertTemp:supportVertTest)
@@ -1450,6 +1466,12 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::set<OpenMesh::F
     #pragma omp parallel for num_threads(3) schedule(dynamic,10000)
     for(int i=0;i<allHfEdgeVec.size();i++) //花去 1.5 秒，时间主要消耗在这
     {
+        #pragma omp critical(noConcurrentArea)
+        {
+            if(m_processManegerPtr->isNeedStop)
+                continue;
+            if(m_processManegerPtr->tipSearchIng()) m_processManegerPtr->setStopFlag(true);
+        }
         OpenMesh::HalfedgeHandle& hfe = allHfEdgeVec[i];
         if(!mesh.status(hfe).selected())
         {
@@ -1469,6 +1491,8 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::set<OpenMesh::F
             }
         }
     }
+
+    isStopTipSearch();
     //end_timer("init hfEdgeSet");
 
     std::set<std::vector<OpenMesh::HalfedgeHandle>> supportEdgeVV;
@@ -2050,6 +2074,14 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
     int faceAreaIndex = -1;
     for(auto& area:supportLowestFaceVS)
     {
+
+        //#pragma omp critical(noConcurrentArea)
+        {
+            if(m_processManegerPtr->isNeedStop)
+                continue;
+            if(m_processManegerPtr->tipSearchIng()) m_processManegerPtr->setStopFlag(true);
+        }
+
         faceAreaIndex++;
         if(faceAreaIndex==1)
         {
@@ -2585,6 +2617,8 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
         }
     }
 
+
+    isStopTipSearch();
     return true;
 }
 
@@ -3033,6 +3067,7 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
         lowestVertCnt++;
 
     }
+    isStopTipSearch();
     end_timer("samplingLowestVertTips time");
     //test
 #ifdef NEED_LOG
@@ -3086,6 +3121,7 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
         lowestLineCnt++;
 #endif
     }
+    isStopTipSearch();
     end_timer("samplingLowestLineTips time");
 
     //test
@@ -3115,6 +3151,7 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
         tipcnt++;
         supportLowestFaceVVItr++;
     }
+    isStopTipSearch();
 //    std::cout<<"lowestOneFaceAreaTip Num:"<<tipcnt<<std::endl;
     end_timer("samplingLowestFaceTips time");
 
@@ -3174,6 +3211,7 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
             }
         }
     }
+    isStopTipSearch();
 //std::cout<<"supportTipV supportFaceTipTemp Num:"<<supportTipV.size()<<std::endl;
     end_timer("get supportTipV time");
 
@@ -3256,6 +3294,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
         supportTipWithRelationVCloud.push_back(std::move(tipRelaTemp));
         lowestPSize++;
     }
+    isStopTipSearch();
     for(int i=0;i<lowestEdgeVV.size();i++) //最低线上的点
     {
         auto& lineSetTemp = lowestEdgeVV[i];
@@ -3334,6 +3373,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
             }
         }
     }
+    isStopTipSearch();
     for(auto& vertAroundTipTemp:vertAroundTipVec)
     {
         for(auto& tipTemp:vertAroundTipTemp.second)
@@ -3353,6 +3393,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
             lowestVertAroudPSize++;
         }
     }
+    isStopTipSearch();
     for(auto& lowestLinesAroundTipTemp:lowestLinesAroundTipVec)
     {
         for(auto& tipTemp:lowestLinesAroundTipTemp.second)
@@ -3372,6 +3413,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
             lowestLineAroudPSize++;
         }
     }
+    isStopTipSearch();
     for(auto& lowestFaceAreaTipTemp:lowestFaceAreaTipVec)
     {
         for(auto& tipTemp:lowestFaceAreaTipTemp.second)
@@ -3391,6 +3433,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
             lowestFacePSize++;
         }
     }
+    isStopTipSearch();
     for(auto& supportFaceTipTemp:supportFaceTipV)  //这种简单叠加的距离比较方式会导致不在同一个区域，本无关联的支撑点，单纯因为距离靠得近导致被过滤，需要考虑解决这种问题。
     {
         for(auto& tipTemp:supportFaceTipTemp.second)
@@ -3409,6 +3452,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
             supporFacePSize++;
         }
     }
+    isStopTipSearch();
 
     KdTree kdtree;
     KdTree::PointCloud pointCloud;
@@ -3464,6 +3508,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
 
         }
     }
+    isStopTipSearch();
     for(auto& index : filterSupportTipIndexV)
     {
         SupportTip& supportTipTemp = supportTipVCloud[index];
@@ -3521,6 +3566,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
 
     }
 
+    isStopTipSearch();
 }
 
 
@@ -5284,6 +5330,12 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
 #pragma omp parallel for   //num_threads(5) schedule(dynamic,100)
     for(int faceAreaIndex=0;faceAreaIndex<supportFaceVVItrV.size();faceAreaIndex++)
     {
+        #pragma omp critical(noConcurrentArea)
+        {
+            if(m_processManegerPtr->isNeedStop)
+                continue;
+            if(m_processManegerPtr->tipSearchIng()) m_processManegerPtr->setStopFlag(true);
+        }
         if(faceAreaIndex<11 &&faceAreaIndex>9) //1 modify2
         {
             //faceAreaIndex = faceAreaIndex;
@@ -6179,6 +6231,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
 
     }
 
+    isStopTipSearch();
     end_timer("samplingSupportFaceAreasTips time");
     return true;
 }
@@ -7529,6 +7582,7 @@ bool TreeSupportSearchTip::calSpaceRelation(MyMesh& mesh, std::set<std::vector<O
             }
         }
     }
+    isStopTipSearch();
     //构建最低点，最低线与最低面的关系
     auto supportLowestFaceVVItr = supportLowestFaceVV.begin();
     int groupId=1;
@@ -7582,6 +7636,7 @@ bool TreeSupportSearchTip::calSpaceRelation(MyMesh& mesh, std::set<std::vector<O
         if(lowestLineRangeToLowestFaceGroupItrSet.size()>0)
             lowestLineToLowestFaceMap[ele.first] = std::move(lowestLineRangeToLowestFaceGroupItrSet);//一个局部最低线联通体的周围 可以与多个局部最低面相邻
     }
+    isStopTipSearch();
     for(auto& ele:oldfaceTextureMap)
     {
         mesh.set_texture_index(ele.first,ele.second);
@@ -7604,6 +7659,7 @@ bool TreeSupportSearchTip::calSpaceRelation(MyMesh& mesh, std::set<std::vector<O
         supportFaceVVItr++;
         groupId2++;
     }
+    isStopTipSearch();
     int textureTemp2 = -1;
     for(auto& ele:lowestVertToRangeFaceMap)
     {
@@ -7639,6 +7695,7 @@ bool TreeSupportSearchTip::calSpaceRelation(MyMesh& mesh, std::set<std::vector<O
         if(lowestLineRangeToSupportFaceGroupItrSet.size()>0)
             lowestLineToSupportFaceMap[ele.first] = std::move(lowestLineRangeToSupportFaceGroupItrSet);//一个局部最低线联通体的周围 可以与多个悬垂面相邻
     }
+    isStopTipSearch();
     //for(auto& lowestFaceArea: supportLowestFaceVV)
     std::vector<std::vector<OpenMesh::FaceHandle>>::iterator supportLowestFaceVVItr2 = supportLowestFaceVV.begin();
     while(supportLowestFaceVVItr2 != supportLowestFaceVV.end())
@@ -7662,6 +7719,7 @@ bool TreeSupportSearchTip::calSpaceRelation(MyMesh& mesh, std::set<std::vector<O
     {
         mesh.set_texture_index(ele.first,ele.second);
     }
+    isStopTipSearch();
 
     return true;
 }

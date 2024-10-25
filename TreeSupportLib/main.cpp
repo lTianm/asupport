@@ -81,6 +81,7 @@ long __stdcall callBACk(_EXCEPTION_POINTERS* excp)
 }
 #endif
 
+#ifdef _WIN32
 int main(int argc, char* argv[])
 {
 /*
@@ -203,7 +204,7 @@ int main(int argc, char* argv[])
    // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\secondVersionModel\\shell_08_of_sunny.stl";
 
 
-     /*
+
      std::vector<QVector3D> contourQ;
      MyMesh partTemplate;
      QList<GeomTriangle> originModelTemplate;
@@ -268,7 +269,7 @@ int main(int argc, char* argv[])
         TreeEntityTopo topoDataOut;
         lib->exchangeEntityImf2Topo(supportTriImf,topoDataOut);
 
-        */
+
 
 /*
         AnycubicSupport::TreeGroup treeDataOut;
@@ -356,3 +357,5 @@ int main(int argc, char* argv[])
 
 
 }
+
+#endif

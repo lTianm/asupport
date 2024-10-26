@@ -44,8 +44,8 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
     {
         LowestFaceAreaDescribe& des = supportLowestFaceDesV[i];
         //(暂时继续不用于过滤的写法)修改这段代码，非悬空且偏置消失的最低面区域上的最低点能被这个最地面区域的自支撑线扩张撑住，所以这个区域的最低点需要过滤掉
-        if(!des.isImpendency &&des.isOffsetDisapear) //非悬空且偏置消失的最低面不用于过滤最低点，也就是这种区域的最低点要保留下来
-            continue;
+        //if(!des.isImpendency &&des.isOffsetDisapear) //非悬空且偏置消失的最低面不用于过滤最低点，也就是这种区域的最低点要保留下来
+           // continue;
         std::vector<OpenMesh::FaceHandle>& faceV = supportLowestFaceVV[i];
         for(auto& facetemp:faceV)
         {
@@ -3605,6 +3605,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
     }
     end_timer("samplingLowestVertTips time");
     //test
+#ifdef NEED_MODELOUT
     std::vector<QVector3D> pointVec;
     std::vector<QVector3D> lowestPointVec;
     for(auto& supportTipVec:vertAroundTipVec)
@@ -3620,7 +3621,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
     MeshCommonArg::writePoints( lowestPointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert.obj");
     MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVertTipPoint.obj");
     ///////test end
-
+#endif
 
     int lowestLineCnt = 0;
     std::vector<std::pair<int,std::vector<SupportTip>>> lowestLinesAroundTipVec;
@@ -3638,6 +3639,7 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
             lowestLinesAroundTipVec.emplace_back(i,std::move(lowestLinesAroundTip));
         }
 
+    #ifdef NEED_MODELOUT
         //test
         std::set<OpenMesh::FaceHandle> lineRangeFaceSet;
         for(auto& ele:lowestLinesToRangeFaceMap[i])
@@ -3651,9 +3653,11 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
         path+=QString::number(lowestLineCnt) + ".stl";
         //MeshCommonArg::writeOutFaceSet(mesh,lineRangeFaceSet,path.toStdString());
         lowestLineCnt++;
+    #endif
     }
     end_timer("samplingLowestLineTips time");
 
+    #ifdef NEED_MODELOUT
     //test
     std::vector<QVector3D> lowestLineTipVec;
     for(auto& lowestLinesAroundTip:lowestLinesAroundTipVec)
@@ -3661,8 +3665,9 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
         for(auto& supportTip:lowestLinesAroundTip.second)
             lowestLineTipVec.emplace_back(supportTip.point[0],supportTip.point[1],supportTip.point[2]);
     }
-//    MeshCommonArg::writePoints( lowestLineTipVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestLineTipVec.obj");
+    //MeshCommonArg::writePoints( lowestLineTipVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestLineTipVec.obj");
     ///////test end
+     #endif
 
 
     std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<SupportTip>>> lowestFaceAreaTipVec;
@@ -4278,10 +4283,16 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
         MeshCommonArg::getBallRegionFacesByVertHandle(mesh,centerVert,reinforceBallR, faceInBallVecOut); //有一种情况，球体半径范围内内环朝下，中环朝上，外环再朝下，这样外环也会被搜索出来加支撑，这种情况认为是合理的。
     }
     std::vector<SupportTip> faceSamplingPointV;
+    OpenMesh::Vec3d verticalDir(0,0,-1);
     for(auto& faceTemp:faceInBallVecOut)
     {
         if(mesh.texture_index(faceTemp) == UP_FACE_INDEX)
             continue;
+        OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+        if(Math3DHelper::dotProduct(fnTemp,verticalDir) < std::cos(Math3DHelper::angleToRadian(75)) ) //大于75 度的面片不添加加强点
+        {
+            continue;
+        }
         samplingOneFaceTips(mesh,faceTemp, faceSamplingPointV);
     }
 
@@ -6918,7 +6929,7 @@ bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,std::set<std::vec
             }
         }
     }
-
+    OpenMesh::Vec3d verticalDir(0,0,-1);
     std::vector<SupportTip> faceSamplingPointV;
     SupportTipComparator::updateDistance(lowestAnchorDistance);
     std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet;
@@ -6938,8 +6949,14 @@ bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,std::set<std::vec
             if(mesh.texture_index(faceTemp) == UP_FACE_INDEX)
                 continue;
             fnTemp = mesh.calc_face_normal(faceTemp);
+            //?????这行代码的作用是什么？？？
             if(std::abs(Math3DHelper::dotProduct(fnTemp,hfDir)) > std::cos(Math3DHelper::angleToRadian(70)))//这类面片通常不在该边的两侧，而是顶点附近的面片，角度上不需要加强支撑的区域
                 continue;
+            if(Math3DHelper::dotProduct(fnTemp,verticalDir) < std::cos(Math3DHelper::angleToRadian(75)) ) //大于75 度的面片不添加加强点
+            {
+                continue;
+            }
+            faceSamplingPointV.clear();
             samplingOneFaceTips(mesh,faceTemp, faceSamplingPointV);
             for(auto& supportPTemp:faceSamplingPointV)
             {

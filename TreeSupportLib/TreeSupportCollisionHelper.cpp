@@ -184,16 +184,36 @@ bool TreeSupportCollisionHelper::checkSegmentCollisionWithError(std::pair<OpenMe
     dir = target - original;
     isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_ptQ,isHitFront);
     intersect_pt = {intersect_ptQ[0],intersect_ptQ[1],intersect_ptQ[2]};
+
+    size_t intersect_id2;
+    QVector3D intersect_ptQ2;
+    bool isHitFront2 = true;
+    bool isHit2 = m_meshBvh.intersect(target, -dir, intersect_id2, intersect_ptQ2,isHitFront2);
+
+    intersect_pt = {intersect_ptQ[0],intersect_ptQ[1],intersect_ptQ[2]};
+
     isSomeSegInModel = false;
+
+    float l1 = Math3DHelper::distance(original,intersect_ptQ);
+    float l2 = Math3DHelper::distance(target,intersect_ptQ2);
+    float l = Math3DHelper::distance(original,target);
+    if(isHit&&isHit2&&!isHitFront&&!isHitFront2) //seg两端相向做射线
+    {
+        if(l1 > l && l2 > l)
+        {
+            isSomeSegInModel = true; //判断嵌入到模型的方法 ，这种判断同时可以适应 海贼王螺旋缝隙中丢失支撑的bug
+            return true;
+        }
+    }
 
     if(isHit)
     {
         if(!isHitFront)
         {
-            isSomeSegInModel = true;
+            isSomeSegInModel = true;  //此处代码可以考虑删除？？？？
             //return true;
         }
-        if( Math3DHelper::distance(original,intersect_ptQ) < Math3DHelper::distance(original,target) ) //发生了碰撞
+        if( l1 < l ) //发生了碰撞
         {
             //海贼王模型螺旋部分添加支撑，非局部最低点的情况下，trunck 与模型的交点，交点到 trunckDown 位置的距离会下于 error，所以会保留这类支撑，螺旋位置也就能打印成功
             if(std::abs(intersect_ptQ[2]-target[2]) > error) //因为这个功能用于二次碰撞检测中的 trunck竖直部位的检测，所以只考虑垂直上的误差，针对模型 海贼王螺旋位置处的bug 修复

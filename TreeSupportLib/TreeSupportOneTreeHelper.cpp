@@ -1915,10 +1915,12 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
     }
     else
     {
+        /*  //最低性质的小柱子 也做穿模检测，后期自适应调整形态
         if(tree->isSmallPillar && (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) //局部最低性质的小柱子直接不做二次检测，悬垂区域的小柱子会做二次检测
         {
             return false;
         }
+        */
     }
 
     //if(!tree->isGroundTree) //防止竖直杆周围有垂直墙壁，在之前的寻找最高点时无法与垂直墙壁相交，存在无法避障风险，此处补充碰撞检测
@@ -1944,7 +1946,7 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
         roundLineVec.clear();
         crossLineVec.clear();
         roundLineVecWithNoErr.clear();
-        crossLineVecWithNoErr.clear();
+        crossLineVecWithNoErr.clear(); //求交线全部在roundLineVec roundLineVecWithNoErr 中
         float collR = std::max(para.trunckDowmCircleR,para.trunckUpCircleR) + antiCollision; //trunck的碰撞检测，带防碰撞距离的
         Math3DHelper::getRoundAndCrossLine(tree->stickNode->point,collR,trunckDowmCenter,collR,verticalDir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec,crossLineVec);
         float collRWithNoErr = std::max(para.trunckDowmCircleR,para.trunckUpCircleR);//trunck的碰撞检测，没有防碰撞距离的
@@ -2006,10 +2008,10 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
         isHitTemp = collisionCheckHelpler->checkSegmentCollision(seg, intersect_pt,isSomeSegInModelTemp); //底座或者downlink 的检测，为何是线段检测而不是柱体检测？？？这段的检测目的认为只要拿到新的downlink的落脚点即可以避开downlin穿模，当时参照自由女神模型中出现的downlink插入到模型内部比较深的位置
         if(isHitTemp)
         {
-            type = 1;
+            type = 1; //落模型支撑的 downlink 穿模
             if(tree->isGroundTree)
             {
-                type = 11;
+                type = 11; //落低支撑的 底座穿模，底座挨到了旁边的模型
             }
             newBottomPt = intersect_pt;
             return true;

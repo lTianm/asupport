@@ -764,6 +764,9 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     }
     preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);//即便这个数据最终没有发生 modify 也没关系，redoundo模块内部会处理好这种情况。这样做的好处是简化逻辑，不用去关心是否真的发生过修改。
 
+    qDebug()<<"deleteOneTree treeId=="<<tree->treeId<<" tipId=="<<tree->supportTip.tipId<<"tipArr=="<<tree->supportTip.attr<<"tipChildArr=="<<tree->supportTip.attrChild;
+
+
     if(trunckDownNode->nodeId == coneNodeId) //以上逻辑发现此处一定会执行
     {
 
@@ -1143,6 +1146,8 @@ bool TreeSupportHandlerHelper::moveSupportTipNodeByHandle(MoveFlag moveFlag,int 
     if(tree->isReinForceSingleTree) //单根加强支撑目前不支持uplink 的移动
         return false;
     //qDebug()<<"before treeId=="<<tree->treeId<<"treeTrunckPos:"<<tree->stickNode->point[0]<<","<<tree->stickNode->point[1]<<","<<tree->stickNode->point[2];
+
+    qDebug()<<"deleteOneTree treeId=="<<tree->treeId<<" tipId=="<<tree->supportTip.tipId<<"tipArr=="<<tree->supportTip.attr<<"tipChildArr=="<<tree->supportTip.attrChild;
 
     preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
 
@@ -1551,6 +1556,8 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
 }
 int TreeSupportHandlerHelper::deleteOneTree(TreeMy* tree,PreAfterDataRecord& preAfterDataRecord)
 {
+    qDebug()<<"deleteOneTree treeId=="<<tree->treeId<<" tipId=="<<tree->supportTip.tipId<<"tipArr=="<<tree->supportTip.attr<<"tipChildArr=="<<tree->supportTip.attrChild;
+
     int needDelHalfTreeId = -1;
     //整理与其他树之间的关联数据。归并树中的非中央支撑树与周围的树并没有形成 connect关系？？但删除了中央支撑树的 上半部分，但中央支撑树实际上还在。
     for(auto& connectTreeId:tree->connectTreeSet) //只有中央支撑树和单根树存在 connect 关系， 但是如果是在删除过程中使得中央支撑树退化成了单颗树，那么此时 connectTreeSet 会保留在暂时性的单颗树中，且这颗树是半树，紧接着会自动被删除的树

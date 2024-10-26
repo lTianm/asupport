@@ -3503,7 +3503,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         }
 
         SupportTip& supportTip = supportTipV[i];
-        if(supportTip.tipId == 35
+        if(supportTip.tipId == 30835
             )
         {
              supportTip.tipId = supportTip.tipId ;
@@ -3554,6 +3554,8 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
             }
             if(res == CREATETREE_SUC)
             {
+                if(tree->treeId==33386 )
+                    tree->treeId = tree->treeId;
                 tree->isValid = true;
                 tree->supportTip = supportTip; //成功了的支撑点存放入 tree中
                 tree->supportId = supportTip.tipId;
@@ -3602,6 +3604,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                     }
                     else if(filterType == 0) //落模型支撑误差范围内出现穿模，需要调整位置
                     {
+                        //最低性质的点尝试微调，微调不成功的，只有 最低点，最低面，最低线上的支撑继续保留，周围加强支撑照样去除不要
                         if(supportTip.attr == LOWEST_VERT_POINT ||supportTip.attr == LOWEST_LINE_POINT||supportTip.attr == LOWEST_FACE_POINT||supportTip.attr == LOWEST_VERT_AROUND_POINT||supportTip.attr == LOWEST_LINE_AROUND_POINT )
                         {
                             bool adjustRes = adjustTrunck(mesh,tree,para); //只对落模型支撑的穿模做位置
@@ -3613,18 +3616,30 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                     OpenMesh::Vec3d tipNormal = tree->leafNodeVec[0]->pre->point - tree->leafNodeVec[0]->point;
                                     tipNormal.normalize();
                                     supportTip.normnal = tipNormal;
-                                    if(!isShortFilter(tree))
+                                    if(!isShortFilter(tree)) //哪怕是最低性质的支撑，短小支撑一样需要被过滤
                                         treeVec.push_back(tree);
                                 }
                             }
                             else
                             {
-                                tree->isValid = false; //无效支撑可以考虑删除清空掉 ,目前无效支撑会长期保留在 m_idToTreeMap 中，因为不会导入到撤销重做记录中
+                                //最低点，最低线，最低面的支撑在自适应调整失败后，保留原样生效 ，周围加强点则舍弃不要了
+                                if(supportTip.attr == LOWEST_VERT_POINT ||supportTip.attr == LOWEST_LINE_POINT || supportTip.attr == LOWEST_FACE_POINT )
+                                {
+                                    #pragma omp critical(noConcurrentArea)
+                                    {
+                                        if(!isShortFilter(tree)) //哪怕是最低性质的支撑，短小支撑一样需要被过滤
+                                            treeVec.push_back(tree);
+                                    }
+                                }
+                                else
+                                {
+                                    tree->isValid = false; //无效支撑可以考虑删除清空掉 ,目前无效支撑会长期保留在 m_idToTreeMap 中，因为不会导入到撤销重做记录中
+                                    drawHelper.drawTree(tree,para,supportTreeTri,supportTreeImf,isNeedDraw);
+                                    //drawHelper.drawTreeLine(tree, treeLinePoint);
+                                    treeEntityListFilter.push_back(std::move(supportTreeTri));
+                                    treeEntityImfListFilter.push_back(std::move(supportTreeImf));
+                                }
 
-                                drawHelper.drawTree(tree,para,supportTreeTri,supportTreeImf,isNeedDraw);
-                                //drawHelper.drawTreeLine(tree, treeLinePoint);
-                                treeEntityListFilter.push_back(std::move(supportTreeTri));
-                                treeEntityImfListFilter.push_back(std::move(supportTreeImf));
                             }
                         }
                         else
@@ -4012,10 +4027,15 @@ bool TreeSupportLib::drawSupport(int index)
 ///////////////生成支撑
 
 //改函数名字，不容易理解
+//能调整成功tree中的坐标才能改变，否则保持原样
 bool TreeSupportLib::adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
 {
-    if(tree->isGroundTree)
+
+    if(tree->isGroundTree) //落地支撑不做调整吗？？？？
         return false;
+     OpenMesh::Vec3d stickNodePointOld = tree->stickNode->point;
+     OpenMesh::Vec3d jointPointOld = tree->jointPointVec[0]->point;
+     float wholeScaleOld = tree->wholeScale;
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
     int port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
@@ -4042,9 +4062,9 @@ bool TreeSupportLib::adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
             curNode = curNode->childNodeList[0];
         }
     }
-    for(float r=0.1;r<1.0f;r+=0.1)
+    for(float r=0.1;r<2.0f;r+=0.1) //r<1.0f  这个调整半径是否多少合适
     {
-        Math3DHelper::getRoundLine(tree->stickNode->point,r,trunckDowmCenter,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort,roundLineVec);
+        Math3DHelper::getRoundLine(trunckUpPoint,r,trunckDowmCenter,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort,roundLineVec);
         for(auto& seg:roundLineVec)
         {
             tree->stickNode->point = seg.first;
@@ -4056,6 +4076,9 @@ bool TreeSupportLib::adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
             {
                linkDir = seg.first - upLinkUpPos;
                linkDir.normalize();
+               if(Math3DHelper::dotProduct(linkDir,verticalDir) < std::cos(Math3DHelper::angleToRadian(75)))
+                   continue; //微调后的link 太接近水平，微调的link 倾斜角度可以放宽些 75度比如
+               //bitshop5 模型中的最低线点在自适应时出现uplink穿模但通过这个碰撞检测，需要考虑优化？？？？？
                bool isUpLinkCollision = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeDoubleCollisionWithError(upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port);
                if(!isUpLinkCollision)
                {
@@ -4066,6 +4089,9 @@ bool TreeSupportLib::adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
         }
 
     }
+    tree->stickNode->point = stickNodePointOld;
+    tree->jointPointVec[0]->point = jointPointOld; //还原回原样
+    tree->wholeScale = wholeScaleOld;
     return false;
 }
 
@@ -4812,7 +4838,6 @@ bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTriIn,TreeEnti
 bool TreeSupportLib::exchangeEntityImf2Topo(bool isTest,EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut)
 {
     start_timer();
-    end_timer("start exchangeEntityImf2Topo = 0");
     EntityListImf supportTri = supportTriIn;
     for(TreeEntityImf& entity:supportTri.treeEntityList) //cylinder 的构建
     {
@@ -4855,7 +4880,7 @@ bool TreeSupportLib::exchangeEntityImf2Topo(bool isTest,EntityListImf& supportTr
             topoDataOut.mForest[cylinder.mCylinderId] = std::move(cylinder);
         }
     }
-    end_timer("start exchangeEntityImf2Topo = 1");
+    //end_timer("start exchangeEntityImf2Topo = 1");
 
     for(TreeEntityImf& entity:supportTri.treeEntityList) //sphere 的构建
     {
@@ -4884,7 +4909,7 @@ bool TreeSupportLib::exchangeEntityImf2Topo(bool isTest,EntityListImf& supportTr
             }
         }
     }
-    end_timer("start exchangeEntityImf2Topo = 2");
+    //end_timer("start exchangeEntityImf2Topo = 2");
 
     for(TreeEntityImf& entity:supportTri.treeEntityList)//建立 cone 的拓扑关系，插入深度暂时没纳入考虑
     {
@@ -5141,7 +5166,7 @@ bool TreeSupportLib::exchangeEntityImf2Topo(bool isTest,EntityListImf& supportTr
         topoDataOut.mTreeConnects[treeConnect.mTreeConnectId] = std::move(treeConnect);
 
     }
-    end_timer("start exchangeEntityImf2Topo = 3");
+    //end_timer("start exchangeEntityImf2Topo = 3");
 
     //////////////crossbar 的数据加入新定义的结构体
     for(CrossBarEntityImf& crossEntity:supportTri.crossBarEntityList) //crossbar 的数据转换
@@ -5197,7 +5222,7 @@ bool TreeSupportLib::exchangeEntityImf2Topo(bool isTest,EntityListImf& supportTr
 
 
     }
-    end_timer("start exchangeEntityImf2Topo = 4");
+    //end_timer("start exchangeEntityImf2Topo = 4");
 
     //////////////////////////////test
     if(isTest)
@@ -5341,7 +5366,7 @@ bool TreeSupportLib::exchangeEntityImf2Topo(bool isTest,EntityListImf& supportTr
         }
 
     }
-    end_timer("start exchangeEntityImf2Topo = 5");
+    //end_timer("start exchangeEntityImf2Topo = 5");
 
     ///////////////////颠倒顺序
     for(auto& ele:topoDataOut.mForest)

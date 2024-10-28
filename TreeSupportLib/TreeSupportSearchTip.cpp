@@ -549,6 +549,7 @@ bool TreeSupportSearchTip::seperatorFaces(MyMesh& mesh,int type,std::set<OpenMes
         oneAreaFaceVec.clear();
         searchFaceSet.insert(faceSeed);
         oneAreaFaceVec.push_back(faceSeed);
+        mesh.set_texture_index(faceSeed,groupNum);//种子标识为被遍历
         while(searchFaceSet.size()>0)
         {
             auto itr = searchFaceSet.begin();

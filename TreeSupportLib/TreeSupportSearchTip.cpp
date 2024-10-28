@@ -1626,7 +1626,10 @@ bool TreeSupportSearchTip::isLowestFaceAreaImpendency(MyMesh& mesh,std::vector<s
             OpenMesh::Vec3d thirdVertP = mesh.point(thirdVert);
             OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
             OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
-            if((firstVertP[2]-thirdVertP[2])>1e-2 && (secondVertP[2]-thirdVertP[2])>1e-2) //boundaryLineResVec 中有一条边的两个端点 高于 侧边第三点，说明该边对应的面片a的另一侧有更低洼的地方，所以 a 不是悬空的，旁边有支撑面片的
+            float d1 = (firstVertP[2]-thirdVertP[2]);
+            float d2 = (secondVertP[2]-thirdVertP[2]);
+            //if((firstVertP[2]-thirdVertP[2])>1e-2 && (secondVertP[2]-thirdVertP[2])>1e-2) //boundaryLineResVec 中有一条边的两个端点 高于 侧边第三点，说明该边对应的面片a的另一侧有更低洼的地方，所以 a 不是悬空的，旁边有支撑面片的
+            if((firstVertP[2]-thirdVertP[2])>1e-5 && (secondVertP[2]-thirdVertP[2])>1e-5) //boundaryLineResVec 中有一条边的两个端点 高于 侧边第三点，说明该边对应的面片a的另一侧有更低洼的地方，所以 a 不是悬空的，旁边有支撑面片的
             {
                 return false; //不是悬空最低面
             }
@@ -1951,6 +1954,7 @@ bool TreeSupportSearchTip::getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& me
     return true;
 }
 //找出提供支撑力的边缘线，支持空心的最低面区域，不论支撑线落在空心区域内侧或者外侧都支持扩张过滤
+//有没有必要对 noImdepencyBoundaryLine 线条长度进行阈值过滤？？？
 bool TreeSupportSearchTip::getLowestFaceAreaNoImpendencyPartBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyOpenBoundaryResVecOut,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyCloseLineResVecOut,std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> >& noImdepencyCloseLinePairVecOut )
 {
     //std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyboundaryResVec;
@@ -1980,7 +1984,8 @@ bool TreeSupportSearchTip::getLowestFaceAreaNoImpendencyPartBoundary(MyMesh& mes
             OpenMesh::Vec3d thirdVertP = mesh.point(thirdVert);
             OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
             OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
-            if((firstVertP[2]-thirdVertP[2])>1e-2 && (secondVertP[2]-thirdVertP[2])>1e-2) //hf对应的面片受到了更低处的区域支撑，所以该线 hf 是非悬垂的 noImdepency
+            //可以取 1e-6, 原先写的是 1e-2, 精度改成 1e-6,因为bitshop5模型的
+            if((firstVertP[2]-thirdVertP[2])>1e-6 && (secondVertP[2]-thirdVertP[2])>1e-6) //hf对应的面片受到了更低处的区域支撑，所以该线 hf 是非悬垂的 noImdepency
             {
                  //不是悬空最低面
                 if(!lineStart)

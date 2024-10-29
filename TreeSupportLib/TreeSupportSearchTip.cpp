@@ -38,7 +38,8 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
     isStopTipSearch();
     std::vector<OpenMesh::VertexHandle> supportVertVFilter;
     int groupNumInit  = LOWEST_FACE_INDEX;
-    int groupNum = groupNumInit;
+    const int groupBelowMinAreaImpendency = LOWEST_FACE_INDEX+1; //小于阈值且悬空的
+    const int groupBelowMinAreaNoImpendency = LOWEST_FACE_INDEX+2;//小于阈值非悬空的
     std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
     for(int i=0;i<supportLowestFaceVV.size();i++)
     {
@@ -50,7 +51,12 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
         for(auto& facetemp:faceV)
         {
             faceTextrueMap[facetemp] = mesh.texture_index(facetemp);
-            mesh.set_texture_index(facetemp,groupNumInit);
+            if(!supportLowestFaceDesV[i].isBelowMinArea) // 大于阈值的最低面上，不论悬空或者非悬空都不需要最低点，需要把最低点过滤掉
+                mesh.set_texture_index(facetemp,groupNumInit);
+            else if(supportLowestFaceDesV[i].isImpendency)
+                mesh.set_texture_index(facetemp,groupBelowMinAreaImpendency);
+            else
+                mesh.set_texture_index(facetemp,groupBelowMinAreaNoImpendency);
         }
 #ifdef NEED_LOG
         //test
@@ -71,17 +77,23 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
     std::vector<OpenMesh::VertexHandle> supportVertVTemp;
     for(auto& vert:supportVertV)
     {
-        bool isOnLowestFace = false;
+        bool isNeedFilter = false;
         for(const auto& face: mesh.vf_range(vert))
         {
             if(mesh.texture_index(face)==LOWEST_FACE_INDEX)
             {
                 supportVertVFilter.push_back(vert);
-                isOnLowestFace = true;
+                isNeedFilter = true;
+                break;
+            }
+            else if(mesh.texture_index(face)==groupBelowMinAreaNoImpendency) //最低点落在小于阈值且非悬空最低面，这种也需要过滤掉，如果落在悬空的比阈值小的区域则需要保留最低点
+            {
+                supportVertVFilter.push_back(vert);
+                isNeedFilter = true;
                 break;
             }
         }
-        if(!isOnLowestFace)
+        if(!isNeedFilter)
         {
             supportVertVTemp.push_back(vert);
         }
@@ -2105,7 +2117,13 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
         {
             sumArea += mesh.calc_face_area(faceTemp);
         }
-        if(sumArea > curConfig.configNew._supportLowestFacesMinArea) //没有达到最低面面积的区域不处理，最多就是会在这个位置可能出现局部最低点，比如悬空的极小面积的局部最低面会被当作最低点处理
+        if(sumArea < curConfig.configNew._supportLowestFacesMinArea)
+        {
+            TreeSupportLib_ClipperLib::Paths remainAreaPaths;
+            supportLowestFaceVV.emplace_back(area);
+            supportLowestFaceDesV.push_back({true,isImpendency,true,remainAreaPaths});
+        }
+        else //没有达到最低面面积的区域不处理，最多就是会在这个位置可能出现局部最低点，比如悬空的极小面积的局部最低面会被当作最低点处理
         {
             // supportLowestFaceVV.push_back(area);
             std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyBoundaryCloseLineResVec;
@@ -2245,7 +2263,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
             {
                 // supportLowestFaceVV.emplace_back(isImpendency,isOffsetDisapear,area,offsetPaths);
                 supportLowestFaceVV.emplace_back(area);
-                supportLowestFaceDesV.push_back({isImpendency,isOffsetDisapear,remainAreaPaths});
+                supportLowestFaceDesV.push_back({false,isImpendency,isOffsetDisapear,remainAreaPaths});
 
             }
             else
@@ -2253,7 +2271,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
                 isOffsetDisapear  =true;
                 //supportLowestFaceVV.emplace_back(isImpendency,isOffsetDisapear,area,offsetPaths);
                 supportLowestFaceVV.emplace_back(area);
-                supportLowestFaceDesV.push_back({isImpendency,isOffsetDisapear,remainAreaPaths});
+                supportLowestFaceDesV.push_back({false,isImpendency,isOffsetDisapear,remainAreaPaths});
 
             }
 
@@ -2627,375 +2645,6 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
     isStopTipSearch();
     return true;
 }
-
-//修改为参照悬垂面处理方式前的备份
-bool TreeSupportSearchTip::findLowestFaceOld2(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& lowestFaceSet,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV)
-{
-
-    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float lowestFaceExpandOffset = curConfig.configNew.lowestFaceExpandOffset;
-    /*
-    std::set<OpenMesh::FaceHandle> allLowstFaceSet;
-    OpenMesh::Vec3d fn;
-    OpenMesh::Vec3d verticalN(0,0,-1);
-    float angleCosValue = std::cos(Math3DHelper::angleToRadian( TreeSupportConfigHelper::treeSupportConfig._lowestFaceAngle ));
-    for(auto& faceTemp:allSupportFaceSet)
-    {
-        OpenMesh::Vec3d fn = mesh.calc_face_normal(faceTemp);
-        if(Math3DHelper::dotProduct(verticalN,fn) > angleCosValue)
-        {
-            allLowstFaceSet.insert(faceTemp);
-        }
-    }
-*/
-    std::set<std::vector<OpenMesh::FaceHandle>> supportLowestFaceVS;
-    seperatorFaces(mesh,LOWEST_FACE_INDEX,lowestFaceSet,supportLowestFaceVS);
-    /*
-    for(auto& area:supportLowestFaceVS)
-    {
-        supportLowestFaceVV.push_back(area);
-    }
-*/
-    int t = -1;
-    for(auto& area:supportLowestFaceVS)
-    {
-        t++;
-        LowestFaceAreaDescribe areaDes;
-
-        std::vector<std::vector<OpenMesh::HalfedgeHandle>> boundaryLineResVec;
-        MeshCommonArg::getFaceAreaBoundary(mesh,area,boundaryLineResVec);//supportArea 可能有洞，所以会有多条轮廓线
-        bool isImpendency = isLowestFaceAreaImpendency(mesh,boundaryLineResVec); //是否悬空的性质
-        areaDes.isImpendency = isImpendency;
-        float sumArea = 0.f;
-        for(auto& faceTemp:area)
-        {
-            sumArea += mesh.calc_face_area(faceTemp);
-        }
-        if(sumArea > curConfig.configNew._supportLowestFacesMinArea) //没有达到最低面面积的区域不处理，最多就是会在这个位置可能出现局部最低点，比如悬空的极小面积的局部最低面会被当作最低点处理
-        {
-            // supportLowestFaceVV.push_back(area);
-            std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyBoundaryCloseLineResVec;
-            std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyboundaryOpenResVec;
-            std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> > noImdepencyCloseLinePairVec;
-
-            getLowestFaceAreaNoImpendencyPartBoundary(mesh, boundaryLineResVec,noImdepencyboundaryOpenResVec,noImdepencyBoundaryCloseLineResVec,noImdepencyCloseLinePairVec);
-
-
-            //  偏置，边缘加强采样功能暂时关闭。
-            std::vector<std::vector<QVector3D>> contourVec; //一个悬垂联通区域的边缘线坐标线
-            for(auto& line:boundaryLineResVec)
-            {
-                std::vector<QVector3D> contourTemp;
-                MeshCommonArg::convertHfeBoundary2Contour(mesh,true,line,contourTemp);
-                contourVec.push_back(std::move(contourTemp));
-            }
-            std::vector<std::vector<QVector3D>> noImdepencyPartContourVec; //非悬垂部分的局部轮廓线，
-            for(auto& line:noImdepencyBoundaryCloseLineResVec)
-            {
-                std::vector<QVector3D> contourTemp;
-                MeshCommonArg::convertHfeBoundary2Contour(mesh,true,line,contourTemp);
-                noImdepencyPartContourVec.push_back(std::move(contourTemp));
-            }
-
-            std::vector<std::vector<QVector2D>> offsetFilterContours;//向内偏置后，原先最外层轮廓线可能分裂成两条外层轮廓线，需要重新分组，得到嵌套关系
-            //在 xy 平面上进行偏置
-            //lowestFaceExpandOffset + TreeSupportConfigHelper::treeSupportConfig._areaRoudDensity 这是面片采样的偏置
-            TreeSupportLib_ClipperLib::Paths offsetPaths;
-            //MeshCommonArg::offset_contours(contourVec, (lowestFaceExpandOffset),offsetPaths);
-
-            MeshCommonArg::contoursADecreaseB(contourVec,noImdepencyPartContourVec,lowestFaceExpandOffset,offsetPaths);
-
-
-            std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVec;
-            MeshCommonArg::classifyContours(offsetPaths,classifyContoursPolygonVec);
-
-            bool isOffsetDisapear = false;
-            if(offsetPaths.size() > 0) //能缩进成功的则作为最低面，缩进消失的是否保持其中的局部最低点，这需要做悬空判断，有的局部最低面中没有最低点
-            {
-                // supportLowestFaceVV.emplace_back(isImpendency,isOffsetDisapear,area,offsetPaths);
-                supportLowestFaceVV.emplace_back(area);
-                supportLowestFaceDesV.push_back({isImpendency,isOffsetDisapear,offsetPaths});
-
-            }
-            else
-            {
-                isOffsetDisapear  =true;
-                //supportLowestFaceVV.emplace_back(isImpendency,isOffsetDisapear,area,offsetPaths);
-                supportLowestFaceVV.emplace_back(area);
-                supportLowestFaceDesV.push_back({isImpendency,isOffsetDisapear,offsetPaths});
-
-            }
-
-            int cntTemp = 0;
-            constexpr float kScale = 1.0e6f;
-            cntTemp++;
-
-
-            // for(auto& contoursPolygen:classifyContoursPolygonVec)
-            {
-                std::vector<QVector3D> pointVec;
-                std::vector<QVector3D> pointxyVec;
-                for(auto& line:contourVec)
-                {
-                    for(int index=0;index<line.size();index++)
-                    {
-                        QVector3D& p = line[index];
-                        pointVec.emplace_back(p[0],p[1],p[2]);
-                        OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
-                        QVector3D& pNext = line[(index+1)%line.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
-                        std::vector<QVector3D> linePointVec;
-                        Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
-                        pointVec.emplace_back(p[0],p[1],p[2]);
-                        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
-
-                        OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
-                        QVector3D& pNext2 = line[(index+1)%line.size()];
-                        OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
-                        std::vector<QVector3D> linePointVec2;
-                        Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
-                        pointxyVec.emplace_back(p[0],p[1],0);
-                        std::copy(linePointVec2.begin(),linePointVec2.end(), std::back_inserter(pointxyVec) );
-                    }
-                }
-                QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceArea_contourVec_";
-                if(isOffsetDisapear)
-                {
-                    pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceArea_disapear_contourVec_";
-                }
-                else
-                {
-                    pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceArea_contourVec_";
-                }
-                pathTemp +=QString::number(t) +"_"+ QString::number(cntTemp);
-                pathTemp += ".obj";
-                //MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
-
-                QString pathTemp1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceArea_contourVecXY_";
-                if(isOffsetDisapear)
-                {
-                    pathTemp1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceArea_disapear_contourVecXY_";
-                }
-                else
-                {
-                    pathTemp1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceArea_contourVecXY_";
-                }
-                pathTemp1 +=QString::number(t) +"_"+ QString::number(cntTemp);
-                pathTemp1 += ".obj";
-                //MeshCommonArg::writePoints( pointxyVec,pathTemp1.toStdString());
-            }
-            if(!isOffsetDisapear)
-            {
-                std::vector<QVector3D> pointVec;
-                for(auto& paths:classifyContoursPolygonVec)
-                {
-                    for(auto& path:paths)
-                    {
-                        for(int index=0;index<path.size();index++)
-                        {
-                            TreeSupportLib_ClipperLib::IntPoint& p = path[index];
-                            pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                            OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
-                            TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                            OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
-                            std::vector<QVector3D> linePointVec;
-                            Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
-                            std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
-
-
-                        }
-                    }
-                }
-                QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceArea_offsetLineGroup_";
-                pathTemp +=QString::number(t) +"_"+ QString::number(cntTemp);
-                pathTemp += ".obj";
-                //MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
-
-            }
-
-
-        }
-    }
-
-    return true;
-}
-
-bool TreeSupportSearchTip::findLowestFaceOld(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& allSupportFaceSet,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV)
-{
-
-    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float supportAreaBoundaryOffsetDis = curConfig.configOld.supportParaBar.borderOffset;
-    std::set<OpenMesh::FaceHandle> allLowstFaceSet;
-    OpenMesh::Vec3d fn;
-    OpenMesh::Vec3d verticalN(0,0,-1);
-    float angleCosValue = std::cos(Math3DHelper::angleToRadian( TreeSupportConfigHelper::treeSupportConfig._lowestFaceAngle ));
-    for(auto& faceTemp:allSupportFaceSet)
-    {
-        OpenMesh::Vec3d fn = mesh.calc_face_normal(faceTemp);
-        if(Math3DHelper::dotProduct(verticalN,fn) > angleCosValue)
-        {
-            allLowstFaceSet.insert(faceTemp);
-        }
-    }
-    std::set<std::vector<OpenMesh::FaceHandle>> supportLowestFaceVS;
-    seperatorFaces(mesh,LOWEST_FACE_INDEX,allLowstFaceSet,supportLowestFaceVS);
-    /*
-    for(auto& area:supportLowestFaceVS)
-    {
-        supportLowestFaceVV.push_back(area);
-    }
-*/
-    int t = -1;
-    for(auto& area:supportLowestFaceVS)
-    {
-        t++;
-        LowestFaceAreaDescribe areaDes;
-
-        std::vector<std::vector<OpenMesh::HalfedgeHandle>> boundaryLineResVec;
-        MeshCommonArg::getFaceAreaBoundary(mesh,area,boundaryLineResVec);//supportArea 可能有洞，所以会有多条轮廓线
-        bool isImpendency = isLowestFaceAreaImpendency(mesh,boundaryLineResVec); //是否悬空的性质
-        areaDes.isImpendency = isImpendency;
-        float sumArea = 0.f;
-        for(auto& faceTemp:area)
-        {
-            sumArea += mesh.calc_face_area(faceTemp);
-        }
-        if(sumArea > curConfig.configNew._supportLowestFacesMinArea) //没有达到最低面面积的区域不处理，最多就是会在这个位置可能出现局部最低点，比如悬空的极小面积的局部最低面会被当作最低点处理
-        {
-           // supportLowestFaceVV.push_back(area);
-
-
-               //  偏置，边缘加强采样功能暂时关闭。
-             std::vector<std::vector<QVector3D>> contourVec; //一个悬垂联通区域的边缘线坐标线
-            for(auto& line:boundaryLineResVec)
-            {
-                std::vector<QVector3D> contourTemp;
-                MeshCommonArg::convertHfeBoundary2Contour(mesh,true,line,contourTemp);
-                contourVec.push_back(std::move(contourTemp));
-            }
-            std::vector<std::vector<QVector2D>> offsetFilterContours;//向内偏置后，原先最外层轮廓线可能分裂成两条外层轮廓线，需要重新分组，得到嵌套关系
-            //在 xy 平面上进行偏置
-            //supportAreaBoundaryOffsetDis + TreeSupportConfigHelper::treeSupportConfig._areaRoudDensity 这是面片采样的偏置
-            TreeSupportLib_ClipperLib::Paths offsetPaths;
-            MeshCommonArg::offset_contours(contourVec, (-supportAreaBoundaryOffsetDis),offsetPaths);
-            std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVec;
-            MeshCommonArg::classifyContours(offsetPaths,classifyContoursPolygonVec);
-
-            bool isOffsetDisapear = false;
-            if(offsetPaths.size() > 0) //能缩进成功的则作为最低面，缩进消失的是否保持其中的局部最低点，这需要做悬空判断，有的局部最低面中没有最低点
-            {
-               // supportLowestFaceVV.emplace_back(isImpendency,isOffsetDisapear,area,offsetPaths);
-                 supportLowestFaceVV.emplace_back(area);
-                supportLowestFaceDesV.push_back({isImpendency,isOffsetDisapear,offsetPaths});
-
-            }
-            else
-            {
-                isOffsetDisapear  =true;
-                //supportLowestFaceVV.emplace_back(isImpendency,isOffsetDisapear,area,offsetPaths);
-                supportLowestFaceVV.emplace_back(area);
-                supportLowestFaceDesV.push_back({isImpendency,isOffsetDisapear,offsetPaths});
-
-            }
-
-            int cntTemp = 0;
-            constexpr float kScale = 1.0e6f;
-            cntTemp++;
-
-
-            // for(auto& contoursPolygen:classifyContoursPolygonVec)
-            {
-                std::vector<QVector3D> pointVec;
-                std::vector<QVector3D> pointxyVec;
-                for(auto& line:contourVec)
-                {
-                    for(int index=0;index<line.size();index++)
-                    {
-                        QVector3D& p = line[index];
-                        pointVec.emplace_back(p[0],p[1],p[2]);
-                        OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
-                        QVector3D& pNext = line[(index+1)%line.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
-                        std::vector<QVector3D> linePointVec;
-                        Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
-                        pointVec.emplace_back(p[0],p[1],p[2]);
-                        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
-
-                        OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
-                        QVector3D& pNext2 = line[(index+1)%line.size()];
-                        OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
-                        std::vector<QVector3D> linePointVec2;
-                        Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
-                        pointxyVec.emplace_back(p[0],p[1],0);
-                        std::copy(linePointVec2.begin(),linePointVec2.end(), std::back_inserter(pointxyVec) );
-                    }
-                }
-                QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceArea_contourVec_";
-                if(isOffsetDisapear)
-                {
-                    pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceArea_disapear_contourVec_";
-                }
-                else
-                {
-                    pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceArea_contourVec_";
-                }
-                pathTemp +=QString::number(t) +"_"+ QString::number(cntTemp);
-                pathTemp += ".obj";
-                MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
-
-                QString pathTemp1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceArea_contourVecXY_";
-                if(isOffsetDisapear)
-                {
-                    pathTemp1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceArea_disapear_contourVecXY_";
-                }
-                else
-                {
-                    pathTemp1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceArea_contourVecXY_";
-                }
-                pathTemp1 +=QString::number(t) +"_"+ QString::number(cntTemp);
-                pathTemp1 += ".obj";
-                MeshCommonArg::writePoints( pointxyVec,pathTemp1.toStdString());
-            }
-
-
-
-
-            if(!isOffsetDisapear)
-            {
-                std::vector<QVector3D> pointVec;
-                for(auto& paths:classifyContoursPolygonVec)
-                {
-                    for(auto& path:paths)
-                    {
-                        for(int index=0;index<path.size();index++)
-                        {
-                            TreeSupportLib_ClipperLib::IntPoint& p = path[index];
-                            pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                            OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
-                            TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                            OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
-                            std::vector<QVector3D> linePointVec;
-                            Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
-                            std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
-
-
-                        }
-                    }
-                }
-                QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceArea_offsetLineGroup_";
-                pathTemp +=QString::number(t) +"_"+ QString::number(cntTemp);
-                pathTemp += ".obj";
-                MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
-
-            }
-
-
-        }
-    }
-
-    return true;
-}
-
 
 bool TreeSupportSearchTip::calTipThickness(MyMesh& mesh,std::vector<SupportTip>& supportTipV)
 {
@@ -7238,6 +6887,8 @@ bool TreeSupportSearchTip::samplingLowestFaceTips(MyMesh& mesh,const std::vector
 
 bool TreeSupportSearchTip::samplingLowestFaceTipsNew(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportLowestFaceV,LowestFaceAreaDescribe& supportLowestFaceDes,std::vector<SupportTip>& lowestOneFaceAreaTip)
 {
+    if(supportLowestFaceDes.isBelowMinArea) //被最低面面积阈值过滤的区域，不用加支撑点，只是用来判断该区域的最低点是否需要被保留，悬空性质的则最低点需要被保留
+        return true;
     if(!supportLowestFaceDes.isImpendency &&supportLowestFaceDes.isOffsetDisapear)
         return true; //非悬空且缩进消失的局部最低面不做采样
     //if(supportLowestFaceDes.isOffsetDisapear)

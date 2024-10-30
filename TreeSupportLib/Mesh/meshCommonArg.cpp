@@ -3315,10 +3315,11 @@ void MeshCommonArg::classifyContours(std::vector<std::vector<PointInPolygon::Poi
         }
     }
 }
-
-bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::HalfedgeHandle halfEdeHandle,float cylinderR,std::set<OpenMesh::FaceHandle>& faceInCylinderVec)
+//圆柱相关的面片会有些在最低线的下方, 将面片高于 最低线的面片过滤掉，函数自测不正常，有必要可以再自测
+bool MeshCommonArg::getCylinderRegionFacesByHalfedgFilterHightFace(MyMesh& mesh,OpenMesh::HalfedgeHandle halfEdeHandle,float cylinderR,std::set<OpenMesh::FaceHandle>& faceInCylinderSet)
 {
     std::set<OpenMesh::FaceHandle> faceSeedSet;
+    std::set<OpenMesh::FaceHandle> faceFilterSet;
     std::set<OpenMesh::FaceHandle> faceVisitSet;
     OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(halfEdeHandle);
     OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(halfEdeHandle);
@@ -3338,11 +3339,11 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::Halfe
             //continue;
         }
         faceSeedSet.insert(faceTemp);
-        faceInCylinderVec.insert(faceTemp);
+        faceInCylinderSet.insert(faceTemp);
         mesh.status(faceTemp).set_selected(true);
         faceVisitSet.insert(faceTemp);
     }
-    for(const auto& faceTemp:mesh.vf_range(vTo))
+    for(const auto& faceTemp:mesh.vf_range(vTo)) //最低线两侧的面片肯定比最低线高，所以可以添加加强点，两侧面片向四周生长得到的面片则只要有一个顶点在最低线的下方
     {
         if(mesh.status(faceTemp).selected())
             continue;
@@ -3354,7 +3355,7 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::Halfe
             //continue;
         }
         faceSeedSet.insert(faceTemp);
-        faceInCylinderVec.insert(faceTemp);
+        faceInCylinderSet.insert(faceTemp);
         mesh.status(faceTemp).set_selected(true);
         faceVisitSet.insert(faceTemp);
     }
@@ -3376,22 +3377,256 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::Halfe
             {
                 //continue;
             }
+            OpenMesh::Vec3d lineDir = toP - fromP;
+            lineDir = lineDir.normalized();
+            OpenMesh::Vec3d veritcalFaceN = Math3DHelper::crossProduct(lineDir,verticalN);
+            veritcalFaceN = veritcalFaceN.normalized();
             for(const auto& vert:mesh.fv_range(faceTemp))
             {
                 vertP = mesh.point(vert);
                 Math3DHelper::getVerticalPoint(fromP,toP, vertP, pCross);
                 if(Math3DHelper::distance(vertP,pCross) < cylinderR)
                 {
-                    if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //落在圆柱内
+                    if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //垂点落在(fromP,toP）内，半径又下于cylinderR，所以 落在圆柱内
                     {
+
+                        OpenMesh::Vec3d verticalToLineDir = pCross - vertP;
+                        verticalToLineDir = verticalToLineDir.normalized();
+                        OpenMesh::Vec3d crossDir = Math3DHelper::crossProduct(verticalToLineDir,veritcalFaceN);
+                        crossDir = crossDir.normalized();
+
+                        float dotValueTemp = Math3DHelper::dotProduct(crossDir,lineDir);
+                        float dotValueFlag = Math3DHelper::dotProduct(verticalToLineDir,crossDir);
+                        if((dotValueFlag>0&&dotValueTemp < 0) || (dotValueFlag<0&&dotValueTemp > 0) ) //有一个顶点落在line 的下方 ,这个面片舍弃
+                        {
+                            faceFilterSet.insert(faceTemp);
+                        }
                         faceSeedSet.insert(faceTemp);
-                        faceInCylinderVec.insert(faceTemp);
+                        faceInCylinderSet.insert(faceTemp);
                         break;
                     }
                 }
 
             }
         }
+    }
+    for(auto& faceFilter:faceFilterSet)
+    {
+        faceInCylinderSet.erase(faceFilter);
+    }
+    for(auto& faceTemp:faceVisitSet)
+    {
+        mesh.status(faceTemp).set_selected(false);
+
+    }
+    return true;
+}
+
+//目标优化成：边两侧的面片不能出现反向下降
+bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::HalfedgeHandle halfEdeHandle,float cylinderR,std::set<OpenMesh::FaceHandle>& faceInCylinderSet)
+{
+    std::set<OpenMesh::FaceHandle> faceSeedSet;
+    std::set<OpenMesh::FaceHandle> faceFilterSet;
+    std::set<OpenMesh::FaceHandle> faceVisitSet;
+    OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(halfEdeHandle);
+    OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(halfEdeHandle);
+    OpenMesh::Vec3d fromP = mesh.point(vFrom);
+    OpenMesh::Vec3d toP = mesh.point(vTo);
+    OpenMesh::Vec3d verticalN(0,0,-1);
+    OpenMesh::Vec3d normalTemp;
+    for(const auto& faceTemp:mesh.vf_range(vFrom))
+    {
+        if(mesh.status(faceTemp).selected())
+            continue;
+        normalTemp = mesh.calc_face_normal(faceTemp);
+        //if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0)
+        {
+            //mesh.status(faceTemp).set_selected(true);
+            //faceVisitSet.insert(faceTemp);
+            //continue;
+        }
+        faceSeedSet.insert(faceTemp);
+        faceInCylinderSet.insert(faceTemp);
+        mesh.status(faceTemp).set_selected(true);
+        faceVisitSet.insert(faceTemp);
+    }
+    for(const auto& faceTemp:mesh.vf_range(vTo)) //最低线两侧的面片肯定比最低线高，所以可以添加加强点，两侧面片向四周生长得到的面片则只要有一个顶点在最低线的下方
+    {
+        if(mesh.status(faceTemp).selected())
+            continue;
+        normalTemp = mesh.calc_face_normal(faceTemp);
+        //if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0)
+        {
+            // mesh.status(faceTemp).set_selected(true);
+            //faceVisitSet.insert(faceTemp);
+            //continue;
+        }
+        faceSeedSet.insert(faceTemp);
+        faceInCylinderSet.insert(faceTemp);
+        mesh.status(faceTemp).set_selected(true);
+        faceVisitSet.insert(faceTemp);
+    }
+    OpenMesh::Vec3d vertP;
+    OpenMesh::Vec3d pCross;
+    while(faceSeedSet.size() > 0)
+    {
+        auto seedItr = faceSeedSet.begin();
+        OpenMesh::FaceHandle seedFace = *seedItr;
+        faceSeedSet.erase(seedItr);
+        for(const auto& faceTemp:mesh.ff_range(seedFace))
+        {
+            if(mesh.status(faceTemp).selected())
+                continue;
+            normalTemp = mesh.calc_face_normal(faceTemp);
+            mesh.status(faceTemp).set_selected(true);
+            faceVisitSet.insert(faceTemp);
+            //if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0)
+            {
+                //continue;
+            }
+            OpenMesh::Vec3d lineDir = toP - fromP;
+            lineDir = lineDir.normalized();
+            OpenMesh::Vec3d veritcalFaceN = Math3DHelper::crossProduct(lineDir,verticalN);
+            veritcalFaceN = veritcalFaceN.normalized();
+            for(const auto& vert:mesh.fv_range(faceTemp))
+            {
+                vertP = mesh.point(vert);
+                Math3DHelper::getVerticalPoint(fromP,toP, vertP, pCross);
+                if(Math3DHelper::distance(vertP,pCross) < cylinderR)
+                {
+                    if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //垂点落在(fromP,toP）内，半径又下于cylinderR，所以 落在圆柱内
+                    {
+
+                        OpenMesh::Vec3d verticalToLineDir = pCross - vertP;
+                        verticalToLineDir = verticalToLineDir.normalized();
+                        OpenMesh::Vec3d crossDir = Math3DHelper::crossProduct(verticalToLineDir,veritcalFaceN);
+                        crossDir = crossDir.normalized();
+
+                        float dotValueTemp = Math3DHelper::dotProduct(crossDir,lineDir);
+                        float dotValueFlag = Math3DHelper::dotProduct(verticalToLineDir,crossDir);
+                        if((dotValueFlag>0&&dotValueTemp < 0) || (dotValueFlag<0&&dotValueTemp > 0) ) //有一个顶点落在line 的下方 ,这个面片舍弃
+                        {
+                            faceFilterSet.insert(faceTemp);
+                        }
+                        faceSeedSet.insert(faceTemp);
+                        faceInCylinderSet.insert(faceTemp);
+                        break;
+                    }
+                }
+
+            }
+        }
+    }
+    for(auto& faceFilter:faceFilterSet)
+    {
+        faceInCylinderSet.erase(faceFilter);
+    }
+    for(auto& faceTemp:faceVisitSet)
+    {
+        mesh.status(faceTemp).set_selected(false);
+
+    }
+    return true;
+}
+
+
+bool MeshCommonArg::getCylinderRegionFacesByHalfedgOld(MyMesh& mesh,OpenMesh::HalfedgeHandle halfEdeHandle,float cylinderR,std::set<OpenMesh::FaceHandle>& faceInCylinderSet)
+{
+    std::set<OpenMesh::FaceHandle> faceSeedSet;
+    std::set<OpenMesh::FaceHandle> faceFilterSet;
+    std::set<OpenMesh::FaceHandle> faceVisitSet;
+    OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(halfEdeHandle);
+    OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(halfEdeHandle);
+    OpenMesh::Vec3d fromP = mesh.point(vFrom);
+    OpenMesh::Vec3d toP = mesh.point(vTo);
+    OpenMesh::Vec3d verticalN(0,0,-1);
+    OpenMesh::Vec3d normalTemp;
+    for(const auto& faceTemp:mesh.vf_range(vFrom))
+    {
+        if(mesh.status(faceTemp).selected())
+            continue;
+        normalTemp = mesh.calc_face_normal(faceTemp);
+        //if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0)
+        {
+            //mesh.status(faceTemp).set_selected(true);
+            //faceVisitSet.insert(faceTemp);
+            //continue;
+        }
+        faceSeedSet.insert(faceTemp);
+        faceInCylinderSet.insert(faceTemp);
+        mesh.status(faceTemp).set_selected(true);
+        faceVisitSet.insert(faceTemp);
+    }
+    for(const auto& faceTemp:mesh.vf_range(vTo)) //最低线两侧的面片肯定比最低线高，所以可以添加加强点，两侧面片向四周生长得到的面片则只要有一个顶点在最低线的下方
+    {
+        if(mesh.status(faceTemp).selected())
+            continue;
+        normalTemp = mesh.calc_face_normal(faceTemp);
+        //if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0)
+        {
+            // mesh.status(faceTemp).set_selected(true);
+            //faceVisitSet.insert(faceTemp);
+            //continue;
+        }
+        faceSeedSet.insert(faceTemp);
+        faceInCylinderSet.insert(faceTemp);
+        mesh.status(faceTemp).set_selected(true);
+        faceVisitSet.insert(faceTemp);
+    }
+    OpenMesh::Vec3d vertP;
+    OpenMesh::Vec3d pCross;
+    while(faceSeedSet.size() > 0)
+    {
+        auto seedItr = faceSeedSet.begin();
+        OpenMesh::FaceHandle seedFace = *seedItr;
+        faceSeedSet.erase(seedItr);
+        for(const auto& faceTemp:mesh.ff_range(seedFace))
+        {
+            if(mesh.status(faceTemp).selected())
+                continue;
+            normalTemp = mesh.calc_face_normal(faceTemp);
+            mesh.status(faceTemp).set_selected(true);
+            faceVisitSet.insert(faceTemp);
+            //if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0)
+            {
+                //continue;
+            }
+            OpenMesh::Vec3d lineDir = toP - fromP;
+            lineDir = lineDir.normalized();
+            OpenMesh::Vec3d veritcalFaceN = Math3DHelper::crossProduct(lineDir,verticalN);
+            veritcalFaceN = veritcalFaceN.normalized();
+            for(const auto& vert:mesh.fv_range(faceTemp))
+            {
+                vertP = mesh.point(vert);
+                Math3DHelper::getVerticalPoint(fromP,toP, vertP, pCross);
+                if(Math3DHelper::distance(vertP,pCross) < cylinderR)
+                {
+                    if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //垂点落在(fromP,toP）内，半径又下于cylinderR，所以 落在圆柱内
+                    {
+
+                        OpenMesh::Vec3d verticalToLineDir = pCross - vertP;
+                        verticalToLineDir = verticalToLineDir.normalized();
+                        OpenMesh::Vec3d crossDir = Math3DHelper::crossProduct(verticalToLineDir,veritcalFaceN);
+                        crossDir = crossDir.normalized();
+
+                        float dotValueTemp = Math3DHelper::dotProduct(crossDir,lineDir);
+                        float dotValueFlag = Math3DHelper::dotProduct(verticalToLineDir,crossDir);
+                        if((dotValueFlag>0&&dotValueTemp < 0) || (dotValueFlag<0&&dotValueTemp > 0) ) //有一个顶点落在line 的下方 ,这个面片舍弃
+                        {
+                            faceFilterSet.insert(faceTemp);
+                        }
+                        faceSeedSet.insert(faceTemp);
+                        faceInCylinderSet.insert(faceTemp);
+                        break;
+                    }
+                }
+
+            }
+        }
+    }
+    for(auto& faceFilter:faceFilterSet)
+    {
+        faceInCylinderSet.erase(faceFilter);
     }
     for(auto& faceTemp:faceVisitSet)
     {
@@ -3488,6 +3723,7 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedgFilterUpFace(MyMesh& mesh,Ope
     return true;
 }
 //只要存在某个点落在球体内的面片都会找出来，且这些面片是联通的
+//最低点的球体范围内的面片，寻找到的面片可能比最低点更低，因为加强半径设置得比较大，后续加支撑点时需要过滤掉比最低点更低的加强点
 bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec)
 {
     if (!centerVertHandle.is_valid())

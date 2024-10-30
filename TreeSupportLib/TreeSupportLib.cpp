@@ -4761,7 +4761,7 @@ bool TreeSupportLib::exchangeEntityImf2TopoForPreview(EntityListImf& supportTriI
                 topoSphere.mTreeConnectId = entity.treeId;
                 topoSphere.mPoint.mPoint = {sphere.sphereCenterP[0],sphere.sphereCenterP[1],sphere.sphereCenterP[2]};
                 topoSphere.mPoint.mNodeId = sphere.nodeId;
-                topoSphere.mPoint.mRadius = sphere.sphereCircleR/2; //这个数值应该是客户端去计算得到
+                topoSphere.mPoint.mRadius = sphere.sphereCircleR; //这个数值应该是客户端去计算得到
                 topoDataOut.mSpheres[topoSphere.mSphereId] = std::move(topoSphere);
             }
             else //插入深度的球体
@@ -4771,7 +4771,7 @@ bool TreeSupportLib::exchangeEntityImf2TopoForPreview(EntityListImf& supportTriI
                 sphere.nodeId = topoSphere.mSphereId; //必须修改下传入的值，否则后续的 sphereConnect 无法建立
                 topoSphere.mTreeConnectId = entity.treeId;
                 topoSphere.mPoint = {sphere.sphereCenterP[0],sphere.sphereCenterP[1],sphere.sphereCenterP[2]};
-                topoSphere.mPoint.mRadius = sphere.sphereCircleR/2;
+                topoSphere.mPoint.mRadius = sphere.sphereCircleR;
                 topoDataOut.mSpheres[topoSphere.mSphereId] = std::move(topoSphere);
             }
         }
@@ -4899,7 +4899,7 @@ bool TreeSupportLib::exchangeEntityImf2Topo(bool isTest,EntityListImf& supportTr
                 topoSphere.mTreeConnectId = entity.treeId;
                 topoSphere.mPoint.mPoint = {sphere.sphereCenterP[0],sphere.sphereCenterP[1],sphere.sphereCenterP[2]};
                 topoSphere.mPoint.mNodeId = sphere.nodeId;
-                topoSphere.mPoint.mRadius = sphere.sphereCircleR/2; //这个数值应该是客户端去计算得到
+                topoSphere.mPoint.mRadius = sphere.sphereCircleR; //这个数值应该是客户端去计算得到
                 topoDataOut.mSpheres[topoSphere.mSphereId] = std::move(topoSphere);
             }
             else //插入深度的球体
@@ -4909,7 +4909,7 @@ bool TreeSupportLib::exchangeEntityImf2Topo(bool isTest,EntityListImf& supportTr
                 sphere.nodeId = topoSphere.mSphereId; //必须修改下传入的值，否则后续的 sphereConnect 无法建立
                 topoSphere.mTreeConnectId = entity.treeId;
                 topoSphere.mPoint = {sphere.sphereCenterP[0],sphere.sphereCenterP[1],sphere.sphereCenterP[2]};
-                topoSphere.mPoint.mRadius = sphere.sphereCircleR/2;
+                topoSphere.mPoint.mRadius = sphere.sphereCircleR;
                 topoDataOut.mSpheres[topoSphere.mSphereId] = std::move(topoSphere);
             }
         }

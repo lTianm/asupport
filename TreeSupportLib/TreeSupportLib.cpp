@@ -2020,12 +2020,13 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
 #pragma omp parallel for num_threads(5) schedule(dynamic,1000)
     for(int k=0;k<mergeDataVec.size();k++)
     {
+        if(processManeger.isNeedStop)
+        {
+            continue;
+        }
         #pragma omp critical(noConcurrentArea)
         {
-            if(processManeger.isNeedStop)
-            {
-               // continue;
-            }
+
             {
                 if(processManeger.finishSamplingPoint()) processManeger.setStopFlag(true); //生成支撑的过程中随时可以关闭进度条结束支撑生成
             }
@@ -3494,12 +3495,13 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     #pragma omp parallel for num_threads(5) schedule(dynamic,100)
     for(int i=0;i<supportTipV.size();i++)
     {
+        if(processManeger.isNeedStop)
+        {
+            continue;
+        }
         #pragma omp critical(noConcurrentArea)
         {
-            if(processManeger.isNeedStop)
-            {
-                //continue;
-            }
+
             if(processManeger.finishSamplingPoint()) processManeger.setStopFlag(true); //生成支撑的过程中随时可以关闭进度条结束支撑生成
         }
 
@@ -3785,12 +3787,13 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     for(auto& tree:treeVec)
     {
 
+        if(processManeger.isNeedStop)
+        {
+            continue;
+        }
         #pragma omp critical(noConcurrentArea)
         {
-            if(processManeger.isNeedStop)
-            {
-                //continue;
-            }
+
             if(processManeger.drawTreeIng()) processManeger.setStopFlag(true); //生成支撑的过程中随时可以关闭进度条结束支撑生成
         }
         TreeEntity supportTreeTri;

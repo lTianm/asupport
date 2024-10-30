@@ -193,6 +193,7 @@ INCLUDEPATH +=  nlohmann
 macx {
 
 INCLUDEPATH +=EmbreeLib/includeEmbree3
+INCLUDEPATH +=openMpLib/include
 
 QMAKE_CXXFLAGS +=  -Xpreprocessor # must item
 QMAKE_CXXFLAGS +=  -fopenmp

@@ -3432,18 +3432,70 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::Halfe
     OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(halfEdeHandle);
     OpenMesh::Vec3d fromP = mesh.point(vFrom);
     OpenMesh::Vec3d toP = mesh.point(vTo);
+    OpenMesh::Vec3d lineDir = toP - fromP;
+    lineDir = lineDir.normalize();
     OpenMesh::Vec3d verticalN(0,0,-1);
     OpenMesh::Vec3d normalTemp;
+
+    OpenMesh::FaceHandle hfeFace = mesh.face_handle(halfEdeHandle);
+    OpenMesh::FaceHandle hfeOppositeFace = mesh.face_handle(mesh.opposite_halfedge_handle(halfEdeHandle) );
+    OpenMesh::Vec3d hfeFaceN = mesh.calc_face_normal(hfeFace);
+    OpenMesh::Vec3d hfeOppositeFaceN = mesh.calc_face_normal(hfeOppositeFace);
+    OpenMesh::Vec3d middleFaceN =  Math3DHelper::crossProduct(lineDir,verticalN);
+    middleFaceN = middleFaceN.normalized();
+    auto isFilterFace = [&](OpenMesh::FaceHandle faceIn)->bool{
+        OpenMesh::Vec3d centerP = mesh.calc_face_centroid(faceIn); //重心点
+        OpenMesh::Vec3d faceInN = mesh.calc_face_normal(faceIn);
+        OpenMesh::Vec3d pCross;
+        Math3DHelper::getVerticalPoint(fromP,toP, centerP, pCross); // centerP 到（fromp,toP）线的垂点
+        OpenMesh::Vec3d pVerticalToLine = pCross - centerP;
+        pVerticalToLine = pVerticalToLine.normalized();
+        float flagValue = Math3DHelper::dotProduct(pVerticalToLine,middleFaceN);//middleFaceN 竖直面的法向
+
+        OpenMesh::Vec3d dirFlag =  Math3DHelper::crossProduct(faceInN,verticalN);
+
+
+
+
+        if(std::abs(flagValue)<1e-6) //几乎水平的面片,这种面片直接认为可以在其上添加加强点，保留不过滤
+            return false;
+        else if(flagValue < 0 ) //在 middleFace 的 法向方向的一侧，这一侧与 hfeOppositeFace 做参照
+        {
+            if(hfeOppositeFaceN[2] >0) //这一侧的参照face是朝上的，不能种子扩张生长，它周围的面片无效，不用于支撑
+                return true;
+            //float sameDirfaceFalg = Math3DHelper::dotProduct(faceInN,hfeOppositeFaceN);
+           // if(sameDirfaceFalg <0) //这种夹角有待更严格的要求，夹角90 要求比较低 ,这角度不合理，只要faceInN 弯向了 hfeOppositeFaceN 就该被过滤
+             //   return true;
+            float decreaseFaceFalg = Math3DHelper::dotProduct(dirFlag,lineDir);
+            if(decreaseFaceFalg >0) //faceIn 弯向了 hfeOppositeFace，所以faceIn 上不需要添加加强点
+                return true;
+
+        }
+        else//在 middleFace 的 法向方向的 反侧
+        {
+            if(hfeFaceN[2] >0) //这一侧的参照face是朝上的，不能种子扩张生长，它周围的面片无效，不用于支撑
+                return true;
+           // float sameDirfaceFalg = Math3DHelper::dotProduct(faceInN,hfeFaceN);
+            //if(sameDirfaceFalg <0)
+             //   return true;
+            float decreaseFaceFalg = Math3DHelper::dotProduct(dirFlag,lineDir);
+            if(decreaseFaceFalg <0)
+                return true;
+
+        }
+        return false;
+
+    };
     for(const auto& faceTemp:mesh.vf_range(vFrom))
     {
         if(mesh.status(faceTemp).selected())
             continue;
         normalTemp = mesh.calc_face_normal(faceTemp);
-        //if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0)
+        if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0 || isFilterFace(faceTemp)) //面片朝上则不作为种子
         {
-            //mesh.status(faceTemp).set_selected(true);
-            //faceVisitSet.insert(faceTemp);
-            //continue;
+            mesh.status(faceTemp).set_selected(true);
+            faceVisitSet.insert(faceTemp);
+            continue;
         }
         faceSeedSet.insert(faceTemp);
         faceInCylinderSet.insert(faceTemp);
@@ -3455,11 +3507,11 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::Halfe
         if(mesh.status(faceTemp).selected())
             continue;
         normalTemp = mesh.calc_face_normal(faceTemp);
-        //if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0)
+        if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0 || isFilterFace(faceTemp)) //法向朝上的面片不要作为种子去扩张
         {
-            // mesh.status(faceTemp).set_selected(true);
-            //faceVisitSet.insert(faceTemp);
-            //continue;
+             mesh.status(faceTemp).set_selected(true);
+            faceVisitSet.insert(faceTemp);
+            continue;
         }
         faceSeedSet.insert(faceTemp);
         faceInCylinderSet.insert(faceTemp);
@@ -3480,34 +3532,27 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::Halfe
             normalTemp = mesh.calc_face_normal(faceTemp);
             mesh.status(faceTemp).set_selected(true);
             faceVisitSet.insert(faceTemp);
-            //if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0)
+            if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0) //朝上方的面片
             {
-                //continue;
+                continue;
+            }
+            if(isFilterFace(faceTemp))
+            {
+                continue;
             }
             OpenMesh::Vec3d lineDir = toP - fromP;
             lineDir = lineDir.normalized();
             OpenMesh::Vec3d veritcalFaceN = Math3DHelper::crossProduct(lineDir,verticalN);
             veritcalFaceN = veritcalFaceN.normalized();
+
             for(const auto& vert:mesh.fv_range(faceTemp))
             {
                 vertP = mesh.point(vert);
                 Math3DHelper::getVerticalPoint(fromP,toP, vertP, pCross);
                 if(Math3DHelper::distance(vertP,pCross) < cylinderR)
                 {
-                    if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //垂点落在(fromP,toP）内，半径又下于cylinderR，所以 落在圆柱内
+                    if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0 ) //垂点落在(fromP,toP）内，半径又下于cylinderR，所以 落在圆柱内
                     {
-
-                        OpenMesh::Vec3d verticalToLineDir = pCross - vertP;
-                        verticalToLineDir = verticalToLineDir.normalized();
-                        OpenMesh::Vec3d crossDir = Math3DHelper::crossProduct(verticalToLineDir,veritcalFaceN);
-                        crossDir = crossDir.normalized();
-
-                        float dotValueTemp = Math3DHelper::dotProduct(crossDir,lineDir);
-                        float dotValueFlag = Math3DHelper::dotProduct(verticalToLineDir,crossDir);
-                        if((dotValueFlag>0&&dotValueTemp < 0) || (dotValueFlag<0&&dotValueTemp > 0) ) //有一个顶点落在line 的下方 ,这个面片舍弃
-                        {
-                            faceFilterSet.insert(faceTemp);
-                        }
                         faceSeedSet.insert(faceTemp);
                         faceInCylinderSet.insert(faceTemp);
                         break;

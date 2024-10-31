@@ -3783,7 +3783,15 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
         OpenMesh::Vec3d faceEnhanceN = mesh.calc_face_normal(faceEnhanceIn);
         OpenMesh::Vec3d faceJudgeN = mesh.calc_face_normal(faceJudgeIn);
         float angleCos = Math3DHelper::dotProduct(faceEnhanceN,faceJudgeN);
-        if(angleCos > std::cos(Math3DHelper::angleToRadian(70))) //种子面片 faceEnhanceIn 生长的目标面片 faceJudgeIn 之间的夹角太大，则不去生长
+        OpenMesh::Vec3d crossDir = Math3DHelper::crossProduct(faceEnhanceN,faceJudgeN);
+        float crossDirDotVertical = Math3DHelper::dotProduct(crossDir,vertticalN);
+        /* //这种约束条件不如用 下述的 std::abs(crossDirDotVertical)进行约束更合理，而且这个约束会导致 bitshop5模型的盾牌位置没有了最低点的加强点
+        if(angleCos > std::cos(Math3DHelper::angleToRadian(80))) //种子面片 faceEnhanceIn 生长的目标面片 faceJudgeIn 之间的夹角太大，则不去生长
+        {
+            return true;
+        }
+        */
+        if(std::abs(crossDirDotVertical) > std::cos(Math3DHelper::angleToRadian(30))) //小于30 度,刻字位置会有垂直到模型表面的刻字区域的面片，这个面片有可能成为加强面片，它不能再生长到模型表面上去
         {
             return true;
         }

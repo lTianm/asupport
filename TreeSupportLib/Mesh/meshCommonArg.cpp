@@ -3778,9 +3778,34 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
     std::set<OpenMesh::FaceHandle> visiteFaceInBallSet;
     std::set<OpenMesh::VertexHandle> inBallVertSet;
     std::set<OpenMesh::VertexHandle> outBallVertSet;
+    OpenMesh::Vec3d  vertticalN(0,0,-1);
+    auto isFilterFace = [&](OpenMesh::FaceHandle faceEnhanceIn,OpenMesh::FaceHandle faceJudgeIn)->bool{
+        OpenMesh::Vec3d faceEnhanceN = mesh.calc_face_normal(faceEnhanceIn);
+        OpenMesh::Vec3d faceJudgeN = mesh.calc_face_normal(faceJudgeIn);
+        float angleCos = Math3DHelper::dotProduct(faceEnhanceN,faceJudgeN);
+        if(angleCos > std::cos(Math3DHelper::angleToRadian(70))) //种子面片 faceEnhanceIn 生长的目标面片 faceJudgeIn 之间的夹角太大，则不去生长
+        {
+            return true;
+        }
+        OpenMesh::Vec3d dir1 = Math3DHelper::crossProduct(faceEnhanceN,vertticalN);
+        dir1 = dir1.normalize();
+        OpenMesh::Vec3d dir2 = Math3DHelper::crossProduct(faceJudgeN,vertticalN);
+        dir2 = dir2.normalize();
+        float flagValue = Math3DHelper::dotProduct(dir1,dir2);
+        if(flagValue <0)
+            return true;
+        return false;
+    };
+
     inBallVertSet.insert(centerVertHandle);
     for(auto face:mesh.vf_range(centerVertHandle))
     {
+        OpenMesh::Vec3d faceN = mesh.calc_face_normal(face);
+        if(faceN[2]>0) //法向朝上的面片不作为种子
+        {
+            visiteFaceInBallSet.insert(face);
+            continue;
+        }
         faceInBallVec.insert(face);
         growFaceInBallSet.insert(face);
         visiteFaceInBallSet.insert(face);
@@ -3806,6 +3831,17 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
         {
             if(visiteFaceInBallSet.find(rangeFace) == visiteFaceInBallSet.end())
             {
+                OpenMesh::Vec3d rangeFaceN = mesh.calc_face_normal(rangeFace);
+                if(rangeFaceN[2]>0)
+                {
+                    visiteFaceInBallSet.insert(rangeFace);
+                    continue;
+                }
+                if(isFilterFace(oneFace,rangeFace)) //生长不过去的时候不要打标识，因为其他种子可能能生长过去。
+                {
+                    //visiteFaceInBallSet.insert(rangeFace);
+                    continue; //这种情况不要加入到 visiteFaceInBallSet ，因为其他种子面片说不定可以合理的生长到这个 rangeFace
+                }
                 visiteFaceInBallSet.insert(rangeFace);
                 int cntInBall = 0;
                 for(auto vert:mesh.fv_range(rangeFace)) //对面片性质分析
@@ -3848,6 +3884,7 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
                         OpenMesh::Vec3d seg2 = crossP - endP;
                         if(Math3DHelper::dotProduct(seg1,seg2) < 0)
                         {
+
                             growFaceInBallSet.insert(rangeFace);
                             faceInBallVec.insert(rangeFace);
                         }
@@ -3855,7 +3892,7 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
 
                     }
                 }
-                else  //有点落在球内的新增面片
+                else  //rangeFace有顶点落在球内的新增面片
                 {
                      growFaceInBallSet.insert(rangeFace);
                      faceInBallVec.insert(rangeFace);

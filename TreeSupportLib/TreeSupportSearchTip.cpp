@@ -898,12 +898,13 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
     #pragma omp parallel for num_threads(10) schedule(dynamic,3000)
     for(int t=0;t<allVertVec.size();t++)  //此处可以想想如何改成可独立并发，不会相互影响
     {
+        if(m_processManegerPtr->isNeedStop)
+        {
+            continue;
+        }
         #pragma omp critical(noConcurrentArea)
         {
-            if(m_processManegerPtr->isNeedStop)
-            {
-                //continue;
-            }
+
             if(m_processManegerPtr->tipSearchIng()) m_processManegerPtr->setStopFlag(true);
         }
 
@@ -982,7 +983,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                                     //假设某个点距离 centerVertP[2]  落差刚好在(centerVertP[2] + 1e-4)的下方，则该点误判为 非最低点，而它周围的点其实都比它高而不可能判定为最低点，于是这个最低点被丢失
                                     //if(neigVertP[2] < (centerVertP[2] ) )则最低面处的点都会被判定为最低点 ？？？？？？这个问题需要后续解决
                                     //if(neigVertP[2] < (centerVertP[2] + 1e-4) ) //对于面片很密集的情况下，1e-3值可能不够，1e-4 差不多  有点落在中心点下方，那么中心点就不是局部最低点
-                                    if(neigVertP[2] < (centerVertP[2]) )
+                                    if(neigVertP[2] < (centerVertP[2]) ) //(centerVertP[2]+ 1e-4)
                                     {
                                         isLowestVert = false;
                                         break;
@@ -1017,6 +1018,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
             nextNeighborVertSet = nextNeighborVertSetTemp;
             nextNeighborVertSetTempVec.push_back(nextNeighborVertSetTemp);
         }
+#ifdef NEED_MODELOUT
         if(isTest)
         {
             std::vector<QVector3D> lowestPointVec;
@@ -1036,6 +1038,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
             }
 
         }
+#endif
 
         if(isLowestVert) //不是局部最低，则遍历下一个点
         {
@@ -1482,12 +1485,12 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::set<OpenMesh::F
     #pragma omp parallel for num_threads(3) schedule(dynamic,10000)
     for(int i=0;i<allHfEdgeVec.size();i++) //花去 1.5 秒，时间主要消耗在这
     {
+        if(m_processManegerPtr->isNeedStop)
+        {
+            continue;
+        }
         #pragma omp critical(noConcurrentArea)
         {
-            if(m_processManegerPtr->isNeedStop)
-            {
-                //continue;
-            }
             if(m_processManegerPtr->tipSearchIng()) m_processManegerPtr->setStopFlag(true);
         }
         OpenMesh::HalfedgeHandle& hfe = allHfEdgeVec[i];
@@ -2098,7 +2101,6 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
     for(auto& area:supportLowestFaceVS)
     {
 
-        //#pragma omp critical(noConcurrentArea)
         {
             if(m_processManegerPtr->isNeedStop)
                 continue;
@@ -3141,7 +3143,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
         centerP[1] = pointCloud.pts[t].y;
         centerP[2] = pointCloud.pts[t].z;
         float anchorDistanceTemp = 0.f;
-        if(t<(lowestPSize+lowestEdgePSize+lowestVertAroudPSize+lowestLineAroudPSize))
+        if(t<(lowestPSize+lowestEdgePSize+lowestVertAroudPSize+lowestLineAroudPSize)) //t 序号落在局部最低性质的点序号范围内
         {
             anchorDistanceTemp = lowestAnchorDistance;
             SupportTipComparatorWithRelation::updateDistance(anchorDistanceTemp);
@@ -5001,12 +5003,12 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
 #pragma omp parallel for   //num_threads(5) schedule(dynamic,100)
     for(int faceAreaIndex=0;faceAreaIndex<supportFaceVVItrV.size();faceAreaIndex++)
     {
+        if(m_processManegerPtr->isNeedStop)
+        {
+            continue;
+        }
         #pragma omp critical(noConcurrentArea)
         {
-            if(m_processManegerPtr->isNeedStop)
-            {
-               // continue;
-            }
             if(m_processManegerPtr->tipSearchIng()) m_processManegerPtr->setStopFlag(true);
         }
         if(faceAreaIndex<11 &&faceAreaIndex>9) //1 modify2

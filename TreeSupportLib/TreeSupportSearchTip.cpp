@@ -185,7 +185,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
     // supportEdgeVVV.clear();
     // supportLowestFaceVV.clear();
 
-#ifdef NEED_LOG
+#ifdef NEED_MODELOUT
     //test
     std::set<OpenMesh::FaceHandle> supportLowestFaceSet;
     for(auto& area:supportLowestFaceVV)
@@ -196,6 +196,19 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
         }
     }
     MeshCommonArg::writeOutFaceSet(mesh,supportLowestFaceSet,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestFaceSet.stl");
+    int areaIndex = 0;
+    for(auto& area:supportLowestFaceVV)
+    {
+        areaIndex++;
+        std::set<OpenMesh::FaceHandle> supportLowestFaceSetTemp;
+        for(auto& faceTemp:area)
+        {
+            supportLowestFaceSetTemp.insert(faceTemp);
+        }
+        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestFaceSet"+QString::number(areaIndex)+ ".stl";
+        MeshCommonArg::writeOutFaceSet(mesh,supportLowestFaceSetTemp,path.toStdString());
+
+    }
     std::set<OpenMesh::FaceHandle> supportFaceSet;
     for(auto& area:supportFaceVV)
     {
@@ -6936,10 +6949,19 @@ bool TreeSupportSearchTip::samplingLowestFaceTipsNew(MyMesh& mesh,const std::vec
         */
         std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVec;
         std::vector<TreeSupportLib_ClipperLib::Paths> expandFilterclassifyContoursPolygonVec;
+        //supportLowestFaceDes.offsetPaths 这是模型区域的时针方向，是从下向上看的方向，而 classifyContours要求的是从上向下看的方向，所以做你序处理
+
+        /*
+        TreeSupportLib_ClipperLib::Paths offsetPathsOpposite = supportLowestFaceDes.offsetPaths;
+        TreeSupportLib_ClipperLib::ReversePaths(offsetPathsOpposite);
+        MeshCommonArg::classifyContours(offsetPathsOpposite,expandFilterclassifyContoursPolygonVec);
+        */
         MeshCommonArg::classifyContours(supportLowestFaceDes.offsetPaths,expandFilterclassifyContoursPolygonVec);
+
         for(auto& paths:expandFilterclassifyContoursPolygonVec)
         {
             TreeSupportLib_ClipperLib::Paths input_pathsBOffset;
+            //这个函数内部会对 paths 中的线方向进行修正，有的时针方向不对的会被纠正，保持规则区域外边缘逆时针，内边缘顺时针
             MeshCommonArg::offset_openContours5(paths, (-1.f)*supportAreaBoundaryOffsetDis,input_pathsBOffset);
             if(input_pathsBOffset.size()==0)
             {

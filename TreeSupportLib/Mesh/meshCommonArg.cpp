@@ -2370,7 +2370,7 @@ bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh:
              }
 
          }
-         boundaryLineResVec.push_back(std::move(line));  //boundaryLineResVec 中的边保证是 逆时针方向的。
+         boundaryLineResVec.push_back(std::move(line));  //boundaryLineResVec 中的边保证是 逆时针方向的。如果中空的，那么内部中空边缘为顺时针方向
          itr++;
     }
     for(auto& hfe:hfeSet) //以防万一，还是全部恢复场景
@@ -3206,9 +3206,205 @@ bool MeshCommonArg::checkPolyonPointInLineGroup(std::vector<TreeSupportLib_Clipp
     }
     return isInsideRes;
 }
+void MeshCommonArg::getPathsOrient(int& cntDeep,int pathindex,std::vector<std::vector<int>>& belongToVec,std::vector<bool>& orientV,bool& resOutsideOrient  )
+{
+    cntDeep++;
+    if(belongToVec[pathindex].size()==0)//最顶上的的为逆时针
+    {
+        resOutsideOrient = true;
+        orientV[pathindex] = true;
+        return ;
+    }
+    else
+    {
+        bool resOutsideOrientTemp;
+        getPathsOrient(cntDeep,belongToVec[pathindex][0], belongToVec,orientV,resOutsideOrientTemp);
+        resOutsideOrient = !resOutsideOrientTemp;
+        orientV[pathindex] = resOutsideOrient;
+    }
+
+}
+void MeshCommonArg::classifyContours(const TreeSupportLib_ClipperLib::Paths& contoursInput,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursVec)
+{
+    std::vector<bool> selectFlagVec;
+    selectFlagVec.resize(contoursInput.size(),false);
+
+    std::vector<bool> contoursOrientV;
+    contoursOrientV.resize(contoursInput.size(),false);
+    /*
+    for(auto& pathTemp:contoursInput)
+    {
+        bool pathDir = TreeSupportLib_ClipperLib::Orientation(pathTemp);
+
+        contoursOrientV.push_back(pathDir);
+    }
+    */
+    //获取 contoursOrientV
+    std::vector<std::vector<int>> belongToVec;
+    std::vector<std::vector<int>> belongToVecCopy;
+    belongToVec.resize(contoursInput.size());
+    std::vector<std::vector<int>> hasVec;
+    hasVec.resize(contoursInput.size());
+    for(int i=0;i<contoursInput.size();i++)
+    {
+        for(int j=0;j<contoursInput.size();j++)
+        {
+            if(i==j)
+                continue;
+            int pointIndexFind = 0;
+            int cntFind=0;
+            for(int pointIndex=0;pointIndex<contoursInput[j].size();pointIndex++) //从J 中找一个点不在 i曲线中 ，可能J 中所有的点都在i 中，完全包含于 的关系
+            {
+                if(std::find(contoursInput[i].begin(),contoursInput[i].end(),contoursInput[j][pointIndex]) != contoursInput[i].end()) //有相同的点，不能用交点去做判断
+                {
+                    cntFind++;
+                    continue;
+                }
+                else
+                {
+                    pointIndexFind = pointIndex;
+                    break;
+                }
+            }
+            bool res = false;
+            if(cntFind==contoursInput[j].size()) //j 的所有点遍历发现都在 i中
+            {
+                if(contoursInput[j].size() < contoursInput[i].size()) //j 完全包含于 i 中
+                {
+                    res = true;//j 包含于 i 中
+                }
+                else
+                {
+                    res = res;
+                    //j 与 i 相同，完全相同，这是个极端异常情况，会导致后续的递归死循环，需要特殊考虑是否会发生
+                }
+            }
+            else
+            {
+                res =TreeSupportLib_ClipperLib::PointInPolygon(contoursInput[j][pointIndexFind],contoursInput[i]); //j被 i曲线包含
+            }
+            if(res)
+            {
+                belongToVec[j].push_back(i);
+                hasVec[i].push_back(j);
+            }
+        }
+    }
+    belongToVecCopy = belongToVec;
+    //过滤 belongToVec，让一个元素只被紧挨着的上一层包含
+    for(int k=0;k<belongToVec.size();k++)
+    {
+        if(belongToVec[k].size()>1) // k 被 多个曲线包含
+        {
+            std:: vector<int> needDelete;
+            for(auto& belongToEle:belongToVec[k]) //被包含于的所有的曲线，进行遍历
+            {
+                for(auto& hasEle:hasVec[belongToEle])
+                {
+                    if(hasEle==k) //k 被 belongToEle 包含， belongToEle 包含了 k ，这是必然的
+                    {
+                        continue;
+                    }
+                    else if(std::find(belongToVec[k].begin(),belongToVec[k].end(),hasEle) != belongToVec[k].end())
+                    {
+                       // k 与 belongToEle 之间还存在中间的过度曲线，并不是紧挨着的包含关系，所以这种包含关系需要断开
+                        needDelete.push_back(belongToEle);
+                    }
+                }
+            }
+            for(int deleleEle:needDelete)
+            {
+                belongToVec[k].erase(std::find(belongToVec[k].begin(),belongToVec[k].end(),deleleEle));
+                hasVec[deleleEle].erase(std::find(hasVec[deleleEle].begin(),hasVec[deleleEle].end(),k));
+            }
+        }
+    }
+    for(int i=0;i<contoursInput.size();i++)
+    {
+        int j=i;
+        j= belongToVec[i].size();
+        if(belongToVec[i].size()==0)//最顶上的的为逆时针
+        {
+            j=j;
+        }
+    }
+
+    if(belongToVec.size()==14 )
+    {
+        if(belongToVec[7].size()>0 && belongToVec[12].size()>0)
+        {
+            if(belongToVec[7][0] == 12 && belongToVec[12][0]==7)
+            {
+                belongToVec[7][0] = belongToVec[7][0];
+            }
+        }
+    }
+
+    int cntDeep = 0;
+    for(int i=0;i<contoursInput.size();i++)
+    {
+        bool resOutsideOrient;
+        getPathsOrient(cntDeep,i,belongToVec,contoursOrientV,resOutsideOrient  );
+    }
+
+    for(int i=0;i<contoursInput.size();i++)
+    {
+        TreeSupportLib_ClipperLib::Paths polylineGroup;
+        int cnt = 0;
+        //因为最多两层嵌套，所以完成过嵌套分类的可以跳过
+        if(selectFlagVec[i])
+            continue;
+        for(int j=0;j<contoursInput.size();j++)
+        {
+            if(i==j)
+                continue;
+            if(selectFlagVec[j])
+                continue;
+            if(contoursOrientV[j]) // if(contoursOrientV[j])//逆时针方向的path是悬垂区域的外边缘，contoursInput中可以有多处悬垂区域的外边缘
+                continue;
+            //bool res =TreeSupportLib_ClipperLib::PointInPolygon(contoursInput[j][0],contoursInput[i]);
+            bool res = false;
+            if(std::find(belongToVecCopy[j].begin(),belongToVecCopy[j].end(),i) != belongToVecCopy[j].end())
+                res = true;
+            if(res)
+            {
+                if(cnt==0)
+                {
+                    selectFlagVec[i] = true;
+                    polylineGroup.push_back(contoursInput[i]);
+                }
+                selectFlagVec[j] = true;
+                polylineGroup.push_back(contoursInput[j]);
+                cnt++;
+            }
+
+
+        }
+        if(polylineGroup.size() >0)
+            classifyContoursVec.push_back(std::move(polylineGroup));
+        else if(polylineGroup.size()==0 && contoursOrientV[i]) //&& contoursOrientV[i]
+        {
+            selectFlagVec[i] = true;
+            polylineGroup.push_back(contoursInput[i]);
+            classifyContoursVec.push_back(std::move(polylineGroup));
+
+        }
+    }
+    for(int k=0;k<selectFlagVec .size();k++)
+    {
+        if(!selectFlagVec[k])
+        {
+            TreeSupportLib_ClipperLib::Paths  polylineGroup;
+            polylineGroup.push_back(contoursInput[k]);
+            classifyContoursVec.push_back(std::move(polylineGroup));
+        }
+    }
+}
 
 //分组存在逻辑问题
-void MeshCommonArg::classifyContours(const TreeSupportLib_ClipperLib::Paths& contoursInput,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursVec)
+//输入的 contoursInput 需要保持外边缘 逆时针，内边缘顺时针规则，否则会出错
+//但实际中因为 clip库中有时会内部自动调用 orient函数进行path的方向修正，导致paths的方向错乱不可控，不方便确定传入 classifyContours的paths何时应该进行逆转方向，所以需要该函数分组时与 方向无关
+void MeshCommonArg::classifyContoursNeedPathsDir(const TreeSupportLib_ClipperLib::Paths& contoursInput,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursVec)
 {
     std::vector<bool> selectFlagVec;
     selectFlagVec.resize(contoursInput.size(),false);
@@ -3217,6 +3413,7 @@ void MeshCommonArg::classifyContours(const TreeSupportLib_ClipperLib::Paths& con
     for(auto& pathTemp:contoursInput)
     {
         bool pathDir = TreeSupportLib_ClipperLib::Orientation(pathTemp);
+
         contoursOrientV.push_back(pathDir);
     }
     for(int i=0;i<contoursInput.size();i++)
@@ -3232,7 +3429,7 @@ void MeshCommonArg::classifyContours(const TreeSupportLib_ClipperLib::Paths& con
                 continue;
             if(selectFlagVec[j])
                 continue;
-            if(contoursOrientV[j])//逆时针方向的path是悬垂区域的外边缘，contoursInput中可以有多处悬垂区域的外边缘
+            if(contoursOrientV[j]) // if(contoursOrientV[j])//逆时针方向的path是悬垂区域的外边缘，contoursInput中可以有多处悬垂区域的外边缘
                 continue;
             bool res =TreeSupportLib_ClipperLib::PointInPolygon(contoursInput[j][0],contoursInput[i]);
             if(res)
@@ -3251,7 +3448,7 @@ void MeshCommonArg::classifyContours(const TreeSupportLib_ClipperLib::Paths& con
         }
         if(polylineGroup.size() >0)
             classifyContoursVec.push_back(std::move(polylineGroup));
-        else if(polylineGroup.size()==0 && contoursOrientV[i])
+        else if(polylineGroup.size()==0 && contoursOrientV[i]) //&& contoursOrientV[i]
         {
             selectFlagVec[i] = true;
             polylineGroup.push_back(contoursInput[i]);

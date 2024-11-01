@@ -188,6 +188,8 @@ public:
     static bool contoursADecreaseOpenB(std::vector<std::vector<QVector3D>> &contoursA,std::vector<std::vector<QVector3D>> &contoursB,float offsetDis,TreeSupportLib_ClipperLib::Paths& clip_pathsBOffset,TreeSupportLib_ClipperLib::Paths& output_paths);
 
     static void classifyContours(const TreeSupportLib_ClipperLib::Paths& contoursInput,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursVec);
+
+    static void classifyContoursNeedPathsDir(const TreeSupportLib_ClipperLib::Paths& contoursInput,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursVec);
     static void classifyContours(std::vector<std::vector<PointInPolygon::Point>>& contoursInput,std::vector<std::vector<std::vector<PointInPolygon::Point>>>& classifyContoursVec);
     static void exchangeContourFromQvec2PolygonPoint(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<PointInPolygon::Point>>& contoursOutput);
     static bool checkPolyonPointInLineGroup(std::vector<std::vector<std::vector<PointInPolygon::Point>>>& classifyContoursPolygonVec,PointInPolygon::Point polygonP);
@@ -214,6 +216,7 @@ private:
     static bool findCollapseFaceByMinArea(MyMesh& mesh,double criticalArea, std::priority_queue<FaceAreaEle, std::vector<FaceAreaEle>, FaceAreaEleCmpVec>& min_heap, std::set<OpenMesh::FaceHandle>& regionFaceSet,FaceAreaEle& eleMinOut,OpenMesh::HalfedgeHandle& collapseEdgeOut,OpenMesh::VertexHandle noMoveVert=OpenMesh::VertexHandle());
     static bool findCollapseFaceByEdgeFactor(MyMesh& mesh,double criticalArea, std::priority_queue<FacToEdgeFactorEle, std::vector<FacToEdgeFactorEle>, EdgeFactorEleCmpVec>& min_heap, std::set<OpenMesh::FaceHandle>& regionFaceSet,FacToEdgeFactorEle& eleMinOut,OpenMesh::HalfedgeHandle& collapseEdgeOut,OpenMesh::VertexHandle noMoveVert=OpenMesh::VertexHandle());
     static bool findCollapseFaceByMinArea2(MyMesh& mesh,double criticalArea,int areaFactor,double criticalEdgeFactor,double criticalEdgeLength, std::priority_queue<FaceAreaEle, std::vector<FaceAreaEle>, FaceAreaEleCmpVec>& min_heap, std::set<OpenMesh::FaceHandle>& regionFaceSet,FaceAreaEle& eleMinOut,OpenMesh::HalfedgeHandle& collapseEdgeOut,OpenMesh::VertexHandle noMoveVert);
+    static void getPathsOrient(int& cntDeep,int pathindex,std::vector<std::vector<int>>& belongToVec,std::vector<bool>& orientV,bool& resOutsideOrient  );
 
 
 

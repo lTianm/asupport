@@ -2893,6 +2893,7 @@ bool TreeSupportLib::executeAgainAutoSupportClick(const AnycubicSupport::Support
 }
 bool TreeSupportLib::removeTreeSupportClick()
 {
+    initHelper(); //可能导入场景后直接就删除所有支撑，这时候会因为 redoundoeScene 没有初始化而崩溃
     OneStepRecord oneStepRecord;
     clearTreeSupportOnly(true,oneStepRecord);
     if(!oneStepRecord.isEmpty())

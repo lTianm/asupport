@@ -45,6 +45,15 @@ void  TreeSupportModelMesh::setModelTriData(const AnycubicSupport::SupportModelT
         m_modelVec.push_back(std::move(temp));
     }
 }
+bool TreeSupportModelMesh::isStopMeshSet()
+{
+    if(processManeger.setModelIng())
+    {
+        processManeger.setStopFlag(true);
+        return true;
+    }
+    return false;
+}
 bool TreeSupportModelMesh::setModelMesh(const AnycubicSupport::SupportModelType &modelVec)
 {
     collisionCheckHelpler.clearCollisionCheck();

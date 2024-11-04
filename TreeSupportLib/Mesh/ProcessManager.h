@@ -26,6 +26,7 @@ public:
 
     bool enterAgr();
     bool createMesh();
+    bool setModelIng();
     bool setModel(int progressValue);
 
     bool finishSetMode();

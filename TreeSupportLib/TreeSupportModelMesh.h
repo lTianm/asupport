@@ -24,6 +24,8 @@ public:
     void clearModeMesh();
     bool setProcessCallBack(ProgressCallback callbackFun);
     bool setProcessCallBack(ProgressCallbackWithReturn callbackFun);
+private:
+    bool isStopMeshSet();
 
 
 public:

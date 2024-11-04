@@ -52,6 +52,16 @@ bool ProcessManager::enterAgr()
     }
     return false;//没有点击取消按钮
 }
+bool ProcessManager::setModelIng()
+{
+    if(processCallback)
+        processCallback(curProgValue,0 ,suffixStr);
+    else if(processCallbackWithReturn)
+    {
+        return processCallbackWithReturn(curProgValue,0 ,suffixStr); //true为点击了取消按钮
+    }
+    return false;//没有点击取消按钮
+}
 bool ProcessManager::setModel(int progressValue) //3 到 15的值
 {
     curProgValue = progressValue;

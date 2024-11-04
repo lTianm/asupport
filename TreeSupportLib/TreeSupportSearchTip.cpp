@@ -2020,6 +2020,7 @@ bool TreeSupportSearchTip::getLowestFaceAreaNoImpendencyPartBoundary(MyMesh& mes
             OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
             //可以取 1e-6, 原先写的是 1e-2, 精度改成 1e-6,因为bitshop5模型的
             if((firstVertP[2]-thirdVertP[2])>1e-6 && (secondVertP[2]-thirdVertP[2])>1e-6) //hf对应的面片受到了更低处的区域支撑，所以该线 hf 是非悬垂的 noImdepency
+            //if((firstVertP[2]-thirdVertP[2])>1e-2 && (secondVertP[2]-thirdVertP[2])>1e-2)
             {
                  //不是悬空最低面
                 if(!lineStart)

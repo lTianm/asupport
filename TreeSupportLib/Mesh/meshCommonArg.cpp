@@ -3275,7 +3275,7 @@ void MeshCommonArg::classifyContours(const TreeSupportLib_ClipperLib::Paths& con
                 }
                 else
                 {
-                    res = res;
+                    res = true;
                     //j 与 i 相同，完全相同，这是个极端异常情况，会导致后续的递归死循环，需要特殊考虑是否会发生
                 }
             }
@@ -3285,8 +3285,12 @@ void MeshCommonArg::classifyContours(const TreeSupportLib_ClipperLib::Paths& con
             }
             if(res)
             {
-                belongToVec[j].push_back(i);
-                hasVec[i].push_back(j);
+                if(std::find(belongToVec[i].begin(),belongToVec[i].end(),j) != belongToVec[i].end()) //i 被包含于 j,那么不能再  j 包含于 i，否则后续的递归会死循环
+                {
+                    belongToVec[j].push_back(i);
+                    hasVec[i].push_back(j);
+                }
+
             }
         }
     }

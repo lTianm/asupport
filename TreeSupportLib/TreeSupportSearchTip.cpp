@@ -7256,8 +7256,10 @@ bool TreeSupportSearchTip::calSpaceRelation(MyMesh& mesh, std::set<std::vector<O
 
     std::map<OpenMesh::VertexHandle,int >& lowestVertToLowestLineMap = relationOut.lowestVertToLowestLineMap;
     std::map<OpenMesh::VertexHandle,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> >& lowestVertToLowestFaceMap= relationOut.lowestVertToLowestFaceMap;
+    std::map<OpenMesh::VertexHandle,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> >& lowestVertToLowestFaceStrictMap= relationOut.lowestVertToLowestFaceStrictMap;
     std::map<int,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> >& lowestLineToLowestFaceMap= relationOut.lowestLineToLowestFaceMap;
     std::map<OpenMesh::VertexHandle,std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> >& lowestVertToSupportFaceMap= relationOut.lowestVertToSupportFaceMap;
+    std::map<OpenMesh::VertexHandle,std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> >& lowestVertToSupportFaceStrictMap= relationOut.lowestVertToSupportFaceStrictMap;
     std::map<int,std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> >& lowestLineToSupportFaceMap= relationOut.lowestLineToSupportFaceMap;
     std::map<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> ,ItrCmp>& lowestFaceToSupportFaceMap= relationOut.lowestFaceToSupportFaceMap;
 
@@ -7311,6 +7313,8 @@ bool TreeSupportSearchTip::calSpaceRelation(MyMesh& mesh, std::set<std::vector<O
     for(auto& ele:lowestVertToRangeFaceMap)
     {
         std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> lowestVertRangeToLowestFaceGroupItrSet;
+        std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> lowestVertRangeToLowestFaceGroupStrictItrSet;
+
         for(auto& faceTemp:ele.second) //最低点的球体范围内衔接有 最低面，则认为该最低点邻接最低面，但实际中最低面有着与最低点同等的重要性，都不允许悬空加不上支撑，所以做空间排它性时不要对它们之间做排他处理。
         {
             textureTemp = mesh.texture_index(faceTemp);
@@ -7321,6 +7325,17 @@ bool TreeSupportSearchTip::calSpaceRelation(MyMesh& mesh, std::set<std::vector<O
         }
         if(lowestVertRangeToLowestFaceGroupItrSet.size()>0)
             lowestVertToLowestFaceMap[ele.first] = std::move(lowestVertRangeToLowestFaceGroupItrSet); //一个局部最低点周围 可以与多个局部最低面相邻
+        for(auto faceTemp:mesh.vf_range(ele.first)) //严格的最低点与 最低面的关系
+        {
+            textureTemp = mesh.texture_index(faceTemp);
+            if(textureTemp > GROUP_NUM_RELEATION_INIT)
+            {
+                lowestVertRangeToLowestFaceGroupStrictItrSet.push_back(idToLowestFaceVVItrMap[textureTemp - GROUP_NUM_RELEATION_INIT] );
+            }
+        }
+        if(lowestVertRangeToLowestFaceGroupStrictItrSet.size()>0)
+            lowestVertToLowestFaceStrictMap[ele.first] = std::move(lowestVertRangeToLowestFaceGroupStrictItrSet); //一个局部最低点周围 可以与多个局部最低面相邻
+
 
     }
     for(auto& ele:lowestLinesToRangeFaceMap)
@@ -7370,6 +7385,8 @@ bool TreeSupportSearchTip::calSpaceRelation(MyMesh& mesh, std::set<std::vector<O
     for(auto& ele:lowestVertToRangeFaceMap)
     {
         std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> lowestVertRangeToSupportFaceGroupItrSet;
+        std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> lowestVertRangeToSupportFaceGroupStrictItrSet;
+
         for(auto& faceTemp:ele.second)
         {
             textureTemp = mesh.texture_index(faceTemp);
@@ -7380,6 +7397,17 @@ bool TreeSupportSearchTip::calSpaceRelation(MyMesh& mesh, std::set<std::vector<O
         }
         if(lowestVertRangeToSupportFaceGroupItrSet.size()>0)
             lowestVertToSupportFaceMap[ele.first] = std::move(lowestVertRangeToSupportFaceGroupItrSet); //一个局部最低点周围 可以与多个悬垂面相邻
+
+        for(auto faceTemp:mesh.vf_range(ele.first)) //严格的最低点与 最低面的关系
+        {
+            textureTemp = mesh.texture_index(faceTemp);
+            if(textureTemp > GROUP_NUM_RELEATION_INIT)
+            {
+                lowestVertRangeToSupportFaceGroupStrictItrSet.push_back(idToSupportFaceVVItrMap[textureTemp - GROUP_NUM_RELEATION_INIT] );
+            }
+        }
+        if(lowestVertRangeToSupportFaceGroupStrictItrSet.size()>0)
+            lowestVertToSupportFaceStrictMap[ele.first] = std::move(lowestVertRangeToSupportFaceGroupStrictItrSet); //一个局部最低点周围 可以与多个局部最低面相邻
 
     }
     for(auto& ele:lowestLinesToRangeFaceMap)

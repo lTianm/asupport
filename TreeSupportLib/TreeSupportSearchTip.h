@@ -121,10 +121,17 @@ public:
                     }
                     else
                     {
+                        /*
                         if(relation.lowestVertToLowestFaceMap.find(eleLower.lowestVertH) != relation.lowestVertToLowestFaceMap.end() && relation.lowestVertToLowestFaceMap.find(eleHigher.lowestVertH) != relation.lowestVertToLowestFaceMap.end())
                         {
                             //局部最低点或最低点的加强点来自于相同的最低面，那么此时因为距离太近也需要过滤掉
                             if(relation.lowestVertToLowestFaceMap[eleLower.lowestVertH] == relation.lowestVertToLowestFaceMap[eleHigher.lowestVertH])
+                                return true;
+                        }*/
+                        if(relation.lowestVertToLowestFaceStrictMap.find(eleLower.lowestVertH) != relation.lowestVertToLowestFaceStrictMap.end() && relation.lowestVertToLowestFaceStrictMap.find(eleHigher.lowestVertH) != relation.lowestVertToLowestFaceStrictMap.end())
+                        {
+                            //局部最低点或最低点的加强点来自于相同的最低面，那么此时因为距离太近也需要过滤掉
+                            if(relation.lowestVertToLowestFaceStrictMap[eleLower.lowestVertH] == relation.lowestVertToLowestFaceStrictMap[eleHigher.lowestVertH])
                                 return true;
                         }
                         if(relation.lowestVertToLowestLineMap.find(eleLower.lowestVertH) != relation.lowestVertToLowestLineMap.end() && relation.lowestVertToLowestLineMap.find(eleHigher.lowestVertH) != relation.lowestVertToLowestLineMap.end())
@@ -133,6 +140,7 @@ public:
                             if(relation.lowestVertToLowestLineMap[eleLower.lowestVertH] == relation.lowestVertToLowestLineMap[eleHigher.lowestVertH])
                                 return true;
                         }
+                        /*
                         if(relation.lowestVertToSupportFaceMap.find(eleLower.lowestVertH) != relation.lowestVertToSupportFaceMap.end() && relation.lowestVertToSupportFaceMap.find(eleHigher.lowestVertH) != relation.lowestVertToSupportFaceMap.end())
                         {
                              //局部最低点或最低点的加强点来自于相同的悬垂面，那么此时因为距离太近也需要过滤掉
@@ -143,9 +151,22 @@ public:
                                     return true;
                                 }
                             }
-
-
                         }
+                        */
+                        if(relation.lowestVertToSupportFaceStrictMap.find(eleLower.lowestVertH) != relation.lowestVertToSupportFaceStrictMap.end() && relation.lowestVertToSupportFaceStrictMap.find(eleHigher.lowestVertH) != relation.lowestVertToSupportFaceStrictMap.end())
+                        {
+                            //局部最低点或最低点的加强点来自于相同的悬垂面，那么此时因为距离太近也需要过滤掉
+                            for(auto itrTemp:relation.lowestVertToSupportFaceStrictMap[eleLower.lowestVertH])
+                            {
+                                if(std::find(relation.lowestVertToSupportFaceStrictMap[eleHigher.lowestVertH].begin(),relation.lowestVertToSupportFaceStrictMap[eleHigher.lowestVertH].end(),itrTemp) != relation.lowestVertToSupportFaceStrictMap[eleHigher.lowestVertH].end() )
+                                {
+                                    return true;
+                                }
+                            }
+                        }
+
+
+
                     }
                 }
                 else if(eleLower.atrr == LOWEST_LINE_POINT || eleLower.atrr == LOWEST_LINE_AROUND_POINT)

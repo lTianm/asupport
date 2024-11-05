@@ -124,18 +124,23 @@ struct SceneOldIdToNew{
 
     typedef struct _VertLineFaceRelation
     {
+        //有没有必要提供 最低线与 最低面 悬垂面 的严格的空间关系，类似于 最低点提供的严格空间关系？？？
         std::map<OpenMesh::VertexHandle,int > lowestVertToLowestLineMap;
-        std::map<OpenMesh::VertexHandle,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> > lowestVertToLowestFaceMap;
+        std::map<OpenMesh::VertexHandle,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> > lowestVertToLowestFaceMap;//最低点的加强区域与最低的关系
+        std::map<OpenMesh::VertexHandle,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> > lowestVertToLowestFaceStrictMap;//最低点的加强区域与最低的关系
         std::map<int,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> > lowestLineToLowestFaceMap;
-        std::map<OpenMesh::VertexHandle,std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> > lowestVertToSupportFaceMap; //一个局部最低点周围可以相邻很多悬垂面区域
+        std::map<OpenMesh::VertexHandle,std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> > lowestVertToSupportFaceMap; //最低点的加强区域与悬垂面的关系,  一个局部最低点周围可以相邻很多悬垂面区域
+        std::map<OpenMesh::VertexHandle,std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> > lowestVertToSupportFaceStrictMap;
         std::map<int,std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> > lowestLineToSupportFaceMap;
         std::map<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator>,ItrCmp > lowestFaceToSupportFaceMap;
         void clear()
         {
             lowestVertToLowestLineMap.clear();
             lowestVertToLowestFaceMap.clear();
+            lowestVertToLowestFaceStrictMap.clear();
             lowestLineToLowestFaceMap.clear();
             lowestVertToSupportFaceMap.clear();
+            lowestVertToSupportFaceStrictMap.clear();
             lowestLineToSupportFaceMap.clear();
             lowestFaceToSupportFaceMap.clear();
 

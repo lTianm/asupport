@@ -51,14 +51,14 @@ void TreeSupportLib::setTreeSupportConfig(TreeSupportConfigMy config)
 bool TreeSupportLib::setProcessCallBack(ProgressCallback callbackFun)
 {
     processManeger.init(callbackFun);
-    modelPtr->processManeger.init(callbackFun);
+    modelPtr->setProcessCallBack(callbackFun);
     m_callbackFun = callbackFun;
     return true;
 }
 bool TreeSupportLib::setProcessCallBack(ProgressCallbackWithReturn callbackFun)
 {
     processManeger.init(callbackFun);
-    modelPtr->processManeger.init(callbackFun);
+    modelPtr->setProcessCallBack(callbackFun);
     m_callbackFunWithReturn = callbackFun;
 
     return true;
@@ -186,7 +186,7 @@ bool  TreeSupportLib::setModelRecoverScene(const AnycubicSupport::SupportModelTy
 }
 bool  TreeSupportLib::calcuModelFeatrueWithException(bool isNeedClearModelFeatrue,bool isRecoverScene)
 {
-    modelPtr->processManeger.init(m_callbackFun,m_callbackFunWithReturn);
+    modelPtr->setProcessCallBack(m_callbackFun,m_callbackFunWithReturn);
     try {
         bool res = modelPtr->calcuModelFeatrueWithException(isNeedClearModelFeatrue,isRecoverScene);
         if(res)
@@ -258,7 +258,7 @@ bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &m
             modelPtr->modelConfigId = m_modeConfigId;
         }
     }
-    modelPtr->processManeger.init(m_callbackFun,m_callbackFunWithReturn);
+    modelPtr->setProcessCallBack(m_callbackFun,m_callbackFunWithReturn);
     try {
         bool res = modelPtr->setModelWithException(modelVec,isNeedClearModel,isRecoverScene);
         if(res)
@@ -274,7 +274,7 @@ bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &m
         }
         return res;
     } catch (...) {
-        //clearTreeSupport();
+        //clearTreeSupport(); //每次setmode时会重新新建一个model，原先老的model由智能指针负责释放
         //modelPtr->clearMode(); //model 实现了共享机制，不要再轻易去手动清空，会影响到其他支撑对象
         return false;
     }

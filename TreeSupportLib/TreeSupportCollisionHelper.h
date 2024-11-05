@@ -51,7 +51,7 @@ public:
 
     bool checkRayGroupCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir,float r);
 
-    void initCollisionCheck( MyMesh& mesh);
+    void initCollisionCheck( MyMesh& mesh,std::function<bool()> isStopFun=NULL);
     void clearCollisionCheck();
 
     bool intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,const std::vector<int>& faceArea,bool& isHitFront) const;

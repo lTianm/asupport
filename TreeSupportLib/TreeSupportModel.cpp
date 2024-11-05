@@ -56,6 +56,12 @@ bool TreeSupportModel::setProcessCallBack(ProgressCallbackWithReturn callbackFun
     modelMeshPtr->setProcessCallBack(callbackFun);
     return true;
 }
+bool TreeSupportModel::setProcessCallBack(ProgressCallback callbackFunOld,ProgressCallbackWithReturn callbackFun)
+{
+    setProcessCallBack(callbackFunOld);
+    setProcessCallBack(callbackFun);
+    return true;
+}
 
 bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::vector<SupportTip>& supportTipVFilter)
 {

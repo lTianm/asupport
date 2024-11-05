@@ -34,6 +34,8 @@ public:
       bool  initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,int loopCnt,int stepProgress);
       bool setProcessCallBack(ProgressCallback callbackFun);
       bool setProcessCallBack(ProgressCallbackWithReturn callbackFun);
+      bool setProcessCallBack(ProgressCallback callbackFunOld,ProgressCallbackWithReturn callbackFun);
+
       bool  caculateTip(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV);
       bool  caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV);
       bool  caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::vector<SupportTip>& supportTipV);

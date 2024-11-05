@@ -3,9 +3,9 @@
 #include "TreeSupportConfigHelper.h"
 
 
-void TreeSupportCollisionHelper::initCollisionCheck( MyMesh& mesh)
+void TreeSupportCollisionHelper::initCollisionCheck( MyMesh& mesh,std::function<bool()> isStopFun)
 {
-    m_meshBvh.build(mesh);
+    m_meshBvh.build(mesh,isStopFun);
 }
 void TreeSupportCollisionHelper::clearCollisionCheck()
 {

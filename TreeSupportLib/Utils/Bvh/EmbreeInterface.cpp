@@ -33,7 +33,7 @@ void EmbreeInterface::build(const QList<GeomTriangle> &triList)
 }
 
 //mesh 中的面片id  与 射线求交库中的faceindex 是 一致的数值
-void EmbreeInterface::build(const MyMesh &mesh)
+void EmbreeInterface::build(const MyMesh &mesh,std::function<bool()> isStopFun)
 {
 
 
@@ -66,6 +66,10 @@ void EmbreeInterface::build(const MyMesh &mesh)
     #pragma omp parallel for num_threads(2) schedule(dynamic,30000)
     for ( int i = 0; i < vertNum; i++)
     {
+        if(isStopFun != NULL && isStopFun())
+        {
+            continue;
+        }
         OpenMesh::VertexHandle vert = mesh.vertex_handle(i);
         OpenMesh::Vec3d p = mesh.point(vert);
         #pragma omp critical(noConcurrentArea)
@@ -81,6 +85,11 @@ void EmbreeInterface::build(const MyMesh &mesh)
 #pragma omp parallel for num_threads(2) schedule(dynamic,30000)
     for ( int i = 0; i < (int)mesh.n_faces(); i++) //mesh 中的面片id  与 射线求交库中的faceindex 是 一致的数值
     {
+
+        if(isStopFun != NULL && isStopFun())
+        {
+            continue;
+        }
         auto f_h = mesh.face_handle(i);
         //std::vector<int> faceVertV;
         int cnt = 0;

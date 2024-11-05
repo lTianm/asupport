@@ -494,7 +494,7 @@ bool MeshCommonArg::GeomTrianglesPtrToGeomTriangle(const AnycubicSupport::GeomTr
     return true;
 }
 //调试发现 并没有达到多好的并发提速效果
-bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,QMatrix4x4& mat,MyMesh& mesh,std::map<int,int>& triIndexToFaceIDMap,std::map<int,int>& faceIDToTriIndexMap,IsStopFun isStopFun)
+bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,QMatrix4x4& mat,MyMesh& mesh,std::map<int,int>& triIndexToFaceIDMap,std::map<int,int>& faceIDToTriIndexMap,std::function<bool()> isStopFun)
 {
     start_timer();
     std::vector<OpenMesh::VertexHandle> vhVec;
@@ -502,8 +502,11 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
     #pragma omp parallel for num_threads(2) schedule(dynamic,10000)
     for(int vertIndexTemp=0;vertIndexTemp<meshTri.vertsCount;vertIndexTemp++)
     {
+
         if(isStopFun != NULL && isStopFun())
+        {
             continue;
+        }
         QVector4D q(meshTri.vertsPtr[vertIndexTemp*3+0], meshTri.vertsPtr[vertIndexTemp*3+1], meshTri.vertsPtr[vertIndexTemp*3+2],0);
         q = mat*q;
         OpenMesh::Vec3d p(q[0], q[1],q[2]);
@@ -519,6 +522,8 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
     #pragma omp parallel for num_threads(2) schedule(dynamic,10000)
     for (int faceCnt=0;faceCnt<meshTri.faceCount;faceCnt++) // part_supportsVec 转成 part_supportsMesh
     {
+        if(isStopFun != NULL && isStopFun())
+            continue;
         std::vector<OpenMesh::VertexHandle> vhs;
         for (int i = 0; i < 3; ++i)
         {

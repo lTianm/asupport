@@ -47,11 +47,17 @@ void  TreeSupportModelMesh::setModelTriData(const AnycubicSupport::SupportModelT
 }
 bool TreeSupportModelMesh::isStopMeshSet()
 {
-    if(processManeger.setModelIng())
+    if(!processManeger.isNeedStop)
     {
-        processManeger.setStopFlag(true);
-        return true;
+        if(processManeger.setModelIng())
+        {
+            processManeger.setStopFlag(true);
+            return true;
+        }
     }
+    else
+        return true;
+
     return false;
 }
 bool TreeSupportModelMesh::setModelMesh(const AnycubicSupport::SupportModelType &modelVec)
@@ -79,8 +85,8 @@ bool TreeSupportModelMesh::setModelMesh(const AnycubicSupport::SupportModelType 
                           meshMatrix[8],meshMatrix[9],meshMatrix[10],meshMatrix[11],
                           meshMatrix[12],meshMatrix[13],meshMatrix[14],meshMatrix[15]};
 */
-
-        MeshCommonArg::triToMesh(model,mat,meshMain,triIndexToFaceIDMap,faceIDToTriIndexMap);
+        auto boundFunc = std::bind(&TreeSupportModelMesh::isStopMeshSet, this);
+        MeshCommonArg::triToMesh(model,mat,meshMain,triIndexToFaceIDMap,faceIDToTriIndexMap,boundFunc);
         if(processManeger.setModel(3+loopCnt*stepProgress + stepProgress/2)) processManeger.setStopFlag(true);
         processManeger.isNeedInterupWithSave();
         m_meshMatrixMap[model.meshType] = std::move(mat);
@@ -88,7 +94,7 @@ bool TreeSupportModelMesh::setModelMesh(const AnycubicSupport::SupportModelType 
         m_faceIDToTriIndexMapS[model.meshType] = std::move(faceIDToTriIndexMap);
         m_meshMap[model.meshType] = std::move(meshMain);
         MyMesh& mesh = m_meshMap[model.meshType];
-        collisionCheckHelpler.initCollisionCheck(mesh);
+        collisionCheckHelpler.initCollisionCheck(mesh,boundFunc);
         if(processManeger.setModel(3+loopCnt*stepProgress + stepProgress/2)) processManeger.setStopFlag(true);
         processManeger.isNeedInterupWithSave();
     }

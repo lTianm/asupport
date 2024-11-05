@@ -60,7 +60,7 @@ public:
     }
 
     void build(const QList<GeomTriangle> &triList);
-    void build(const MyMesh &mesh);
+    void build(const MyMesh &mesh,std::function<bool()> isStopFun=NULL);
 
     bool intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,const std::vector<int>& faceArea,bool& isHitFront=_isHitFront) const;
     bool intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt) const;

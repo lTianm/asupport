@@ -4659,8 +4659,8 @@ bool TreeSupportLib::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVer
     for(int i=1;i<10;i++)
     {
         std::vector<int> volumeVec;
-        bool res = m_gridVoxel->calVolume(lowestVoxelIndex,i*step,volumeVec);
-        if(!res) //探测结束，因为非法
+        bool res = m_gridVoxel->calVolume(lowestVoxelIndex,i*step,volumeVec);//从最低点往上增长，一次增长 step步伐高度，得到体素 volumVec
+        if(!res) //探测结束，因为非法，遇到了探测区域出现下方分叉
         {
             isLegal = false;
             break;
@@ -4670,9 +4670,9 @@ bool TreeSupportLib::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVer
             float zPlane = lowestVertP[2] + i*stepH;
             float supportArea;
             float maxDegreeDownArea;
-            calAreaBelowHorizontalLine( mesh, lowestVert,zPlane,supportArea,maxDegreeDownArea);
-            float pressureValue = volumeVec.size()/(supportArea+maxDegreeDownAreaSum);
-            if(pressureValue < PRESSURE_THRESHOLD)
+            calAreaBelowHorizontalLine( mesh, lowestVert,zPlane,supportArea,maxDegreeDownArea);//计算增长所到平面之处以下的面片
+            float pressureValue = volumeVec.size()/(supportArea+maxDegreeDownAreaSum); //maxDegreeDownAreaSum上一次补充添加支撑的面积，如果探测发现压强过大则这个面积会更新成新区域的面积    可以考虑修改为 投影面积
+            if(pressureValue < PRESSURE_THRESHOLD)//连续三次的增长没有超出压强阈值，那么就不属于盾牌类型
             {
                 lessThresholdCnt++;
                 if(lessThresholdCnt>3) //连续三次在阈值范围内, 探测可以结束
@@ -4683,12 +4683,12 @@ bool TreeSupportLib::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVer
             else
             {
                 float pressureValueUpdate = volumeVec.size()/(supportArea+maxDegreeDownArea);
-                if(pressureValueUpdate > PRESSURE_THRESHOLD)
+                if(pressureValueUpdate > PRESSURE_THRESHOLD)//增长遇到多个下部分支的情况
                 {
                     isLegal = false;
                     break;// 违法的情况
                 }
-                else
+                else // 原先老的支撑区域（supportArea+maxDegreeDownAreaSum）导致压强太大，用增长后的新支撑区域（supportArea+maxDegreeDownArea）可以让压强变小，那么加强区域就需要更新
                 {
                     lessThresholdCnt = 0;
                     dunPaiMaxH = i;

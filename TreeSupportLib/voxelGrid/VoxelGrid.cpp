@@ -559,6 +559,7 @@ bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut)
 }
 bool GridVoxel::isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& downVoxelVec)
 {
+    //探测得到的上一层 upVoxelVec， 若upVoxelVec存在体素所对应的下一个层元素不在 downVoxelVec 中，则说明这个探测的模型区域出现下方分叉
     for(auto& upVoxelIndex:upVoxelVec)
     {
         int zDownVoxelIndex = zDownVoxel(upVoxelIndex);
@@ -569,7 +570,7 @@ bool GridVoxel::isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& down
     }
     return true;
 }
-//upStep 上增加 upStep 步骤
+//upStep ，  向上增加 upStep 步骤
 bool GridVoxel::calVolume(int startVoxelIndex,int upStep,std::vector<int>& volumeVec)
 {
     //std::vector<int> volumeVec;
@@ -580,12 +581,12 @@ bool GridVoxel::calVolume(int startVoxelIndex,int upStep,std::vector<int>& volum
     for(int i=1;i<=upStep;i++)
     {
         bool isUpSucess = false;
-        for(auto downOneVoxel:downVoxelVec)
+        for(auto downOneVoxel:downVoxelVec) //最上方的一层，从中找到一个种子探测得到再上一层upVoxelVec
         {
-            int upOneVoxelTemp = zUpVoxel(downOneVoxel);
+            int upOneVoxelTemp = zUpVoxel(downOneVoxel);//种子向上方增长
             if(upOneVoxelTemp>=0)
             {
-                xYGrow(upOneVoxelTemp,upVoxelVec);
+                xYGrow(upOneVoxelTemp,upVoxelVec); //向上增长成功后再水平方向生长
                 if(isLegalZGrow(upVoxelVec,downVoxelVec))
                 {
                     std::copy(upVoxelVec.begin(),upVoxelVec.end(),back_inserter(volumeVec));
@@ -593,6 +594,10 @@ bool GridVoxel::calVolume(int startVoxelIndex,int upStep,std::vector<int>& volum
                     upVoxelVec.clear();
                     isUpSucess = true;
                     break;
+                }
+                else
+                {
+                    break; //探测到非法的向上增长，也就是该区域出现分叉
                 }
             }
         }

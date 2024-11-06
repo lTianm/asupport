@@ -3965,7 +3965,7 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
         if(mesh.texture_index(faceTemp) == UP_FACE_INDEX)
             continue;
         OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
-        if(Math3DHelper::dotProduct(fnTemp,verticalDir) < std::cos(Math3DHelper::angleToRadian(75)) ) //大于75 度的面片不添加加强点
+        if(Math3DHelper::dotProduct(fnTemp,verticalDir) < std::cos(Math3DHelper::angleToRadian(60)) ) //大于75 度的面片不添加加强点
         {
             continue;
         }
@@ -6630,7 +6630,7 @@ bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,std::set<std::vec
             //?????这行代码的作用是什么？？？
             if(std::abs(Math3DHelper::dotProduct(fnTemp,hfDir)) > std::cos(Math3DHelper::angleToRadian(70)))//这类面片通常不在该边的两侧，而是顶点附近的面片，角度上不需要加强支撑的区域
                 continue;
-            if(Math3DHelper::dotProduct(fnTemp,verticalDir) < std::cos(Math3DHelper::angleToRadian(75)) ) //大于75 度的面片不添加加强点
+            if(Math3DHelper::dotProduct(fnTemp,verticalDir) < std::cos(Math3DHelper::angleToRadian(60)) ) //大于75 度的面片不添加加强点
             {
                 continue;
             }

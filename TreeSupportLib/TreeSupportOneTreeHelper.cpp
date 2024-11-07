@@ -85,10 +85,12 @@ bool TreeSupportOneTreeHelper::reinforceSingleTree(MyMesh& mesh,TreeMy* treeIn,T
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float reinforceSingleTreeMaxHorizontalDis = curConfig.configNew.reinforceSingleTreeMaxHorizontalDis;
+    float reinforceSingleTreeMaxHorizontalDisInit = reinforceSingleTreeMaxHorizontalDis;
     float supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth/2;
     float trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2;
     float trunckDownCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2;
-
+    float reinforceSingleTreeHorizontalDisMin = std::max(trunckUpCircleR,trunckDownCircleR)+0.2;
+    float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
     TreeSupportConfigMy::ConnectTipTypeMy connectType = TreeSupportConfigMy::VERTICAL;
 
 
@@ -99,33 +101,47 @@ bool TreeSupportOneTreeHelper::reinforceSingleTree(MyMesh& mesh,TreeMy* treeIn,T
     OpenMesh::Vec3d downDir(0,0,-1);
     OpenMesh::Vec3d groundP(0,0,0);
 
-    OpenMesh::Vec3d trunckUpPDown = treeInTrunckUpP + downDir*reinforceSingleTreeMaxHorizontalDis;
-    std::vector<OpenMesh::Vec3d> roundPointVec;
-    Math3DHelper::getRoundPointVec(trunckUpPDown,downDir,reinforceSingleTreeMaxHorizontalDis,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort, roundPointVec);
-    OpenMesh::Vec3d reinforceTreeStickNodeP;
-
     bool isFindSuc = false;
-    for(int i=0;i<roundPointVec.size();i++)
+    OpenMesh::Vec3d reinforceTreeStickNodeP;
+    for(int k=0;k<3;k++)
     {
-        OpenMesh::Vec3d& reinforceTreeStickNodePTemp = roundPointVec[i];
-        bool isSomeSegInModel;
-        bool isReinforceTreeLinkHit = collisionCheckHelpler->checkConeCollision(treeInTrunckUpP, supportUpLinkUpCircleR,reinforceTreeStickNodePTemp,trunckUpCircleR,true,connectType,0.001,6,isSomeSegInModel);
-        if(isReinforceTreeLinkHit)
-            continue;
-        groundP = reinforceTreeStickNodePTemp;
-        groundP[2] = 0;
-        bool isReinforceTreeTrunckHit = collisionCheckHelpler->checkConeCollision(reinforceTreeStickNodePTemp, trunckUpCircleR,groundP,trunckDownCircleR,true,connectType,0.001,6,isSomeSegInModel);
-        if(isReinforceTreeTrunckHit)
+        if(k>0)
+        {
+            reinforceSingleTreeMaxHorizontalDis *= 0.5;
+            reinforceSingleTreeMaxHorizontalDis  = std::max(reinforceSingleTreeHorizontalDisMin, reinforceSingleTreeMaxHorizontalDis);
+        }
+        OpenMesh::Vec3d trunckUpPDown = treeInTrunckUpP + downDir*reinforceSingleTreeMaxHorizontalDisInit; //treeInTrunckUpP位置下降一定距离作为坚强支撑的trunckUp高度位置
+        std::vector<OpenMesh::Vec3d> roundPointVec;
+        Math3DHelper::getRoundPointVec(trunckUpPDown,downDir,reinforceSingleTreeMaxHorizontalDis,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort, roundPointVec);
+        for(int i=0;i<roundPointVec.size();i++)
+        {
+            OpenMesh::Vec3d& reinforceTreeStickNodePTemp = roundPointVec[i];
+            bool isSomeSegInModel;
+            bool isReinforceTreeLinkHit = collisionCheckHelpler->checkConeCollision(treeInTrunckUpP, supportUpLinkUpCircleR,reinforceTreeStickNodePTemp,trunckUpCircleR,true,connectType,antiCollision,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,isSomeSegInModel);
+            if(isReinforceTreeLinkHit)
+                continue;
+            groundP = reinforceTreeStickNodePTemp;
+            groundP[2] = 0;
+            bool isReinforceTreeTrunckHit = collisionCheckHelpler->checkConeCollision(reinforceTreeStickNodePTemp, trunckUpCircleR,groundP,trunckDownCircleR,false,connectType,antiCollision,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,isSomeSegInModel);
+            if(isReinforceTreeTrunckHit)
+                continue;
+            else
+            {
+                reinforceTreeStickNodeP = reinforceTreeStickNodePTemp;
+                isFindSuc = true;
+                break;
+            }
+        }
+        if(!isFindSuc)
             continue;
         else
-        {
-            reinforceTreeStickNodeP = reinforceTreeStickNodePTemp;
-            isFindSuc = true;
             break;
-        }
     }
     if(!isFindSuc)
         return false;
+
+
+
     OriginalTreeDataMy treeData;
     SupportTip supportTip;
     OpenMesh::Vec3d trunckDownPointTemp(0,0,0);

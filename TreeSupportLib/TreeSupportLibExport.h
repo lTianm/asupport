@@ -270,7 +270,7 @@ struct  TreeSupportConfig
         float anchorDistance = 2.3f;//2.5f;   //锚点间距
         float borderAnchorDistance = 2.5f; //边界锚点间距
         float borderOffset = 2.0f;// 1.5f;  //悬垂面的边缘偏置 0.5
-        float noSupportOffset = 0.5;// 0.001f;//0.5f; //2.0f; //无支撑偏置
+        float noSupportOffset = 0.5;// 0.001f;//0.5f; //2.0f; //无支撑偏置 防止碰撞距离
 
         bool  reinforceLowestPts = true; //是否加强最低点区域
         float lowestAnchorDistance = 1.2f;//1.5f //最低点区域锚点间距

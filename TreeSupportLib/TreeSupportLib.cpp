@@ -3636,7 +3636,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                 float treeShrinkScale = curConfig.configNew._treeShrinkScale;
                                 if(tree->wholeScale>treeShrinkScale) //没有发生过缩小的则缩小一次，尝试缩小后再寻找合适的挪动位置
                                 {
-                                    tree->wholeScale = treeShrinkScale;
+                                    tree->wholeScale *= treeShrinkScale;
                                     tree->upLinkScale = upLinkScale;
                                     DrawTreePara para;
                                     drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);

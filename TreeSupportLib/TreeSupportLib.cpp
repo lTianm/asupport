@@ -3033,7 +3033,8 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     std::vector<TreeMy*> treeVec;
     std::vector<QVector3D> treeLinePoint;
 
-
+    std::vector<int> avoidFaceIdV;
+    modelPtr->modelMeshPtr->getAvoidFaceIdVec(m_avoidFaceIndexV,avoidFaceIdV);
 #pragma omp parallel for num_threads(5) schedule(dynamic,100)
     for(int i=0;i<supportTipVFilter.size();i++)
     {
@@ -3043,6 +3044,10 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
         {
             supportTip.tipId = supportTip.tipId ;
         }
+
+        if(std::binary_search(avoidFaceIdV.begin(),avoidFaceIdV.end(),supportTip.faceId))
+            continue; //支撑点落在需要避开的支撑区域
+
         TreeMy* tree;
         //if(i==1) continue;
         {

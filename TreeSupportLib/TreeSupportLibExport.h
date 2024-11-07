@@ -924,7 +924,7 @@ public:
     virtual bool exchangeOneTreeCreateHandleEntityImf2Topo(bool isPreview,OneTreeCreateHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut)=0;
     virtual bool exchangeOneTreeMoveHandleEntityImf2Topo(OneTreeMoveHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut)=0;
     virtual bool exchangeCrossBarEntityListImf2Topo(bool isPreview, CrossBarEntityListImf& supportTri,TreeEntityTopo& topoDataOut)=0;
-
+    virtual void setAvoidArea(const std::vector<int>& faceIndexV)=0;
     virtual bool  executeAutoSupport(EntityListImf& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
     virtual bool executeAutoAddSupport(EntityListImf& entityList) = 0;
     virtual bool addTreeByHandle(bool isPreview,QVector3D point, int faceIndex, GeomTrianglesType meshType, OneTreeCreateHandleEntityImf& supportTreeTriOut) = 0; //id - GeomTriangles 映射表;  因为同一个操作对象中有主体，内壳，刻字标签，三份数据在TreeSupportLib需要靠 meshType区分

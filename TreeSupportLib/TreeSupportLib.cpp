@@ -3437,11 +3437,12 @@ bool TreeSupportLib::isShortFilter(TreeMy* tree)
  }
 void TreeSupportLib::setAvoidArea(const std::vector<int>& faceIndexV)
 {
-    avoidFaceIndexV = faceIndexV;
+    m_avoidFaceIndexV = faceIndexV;
 
 }
 bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
 {
+
 
 #ifdef NEED_MODELOUT
     QList<GeomTriangle> origin_supportModel;
@@ -3498,6 +3499,8 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 
     std::cout<<"supportTipV.size 22 == "<< supportTipV.size() <<std::endl;
     start_timer();
+    std::vector<int> avoidFaceIdV;
+    modelPtr->modelMeshPtr->getAvoidFaceIdVec(m_avoidFaceIndexV,avoidFaceIdV);
     #pragma omp parallel for num_threads(5) schedule(dynamic,100)
     for(int i=0;i<supportTipV.size();i++)
     {
@@ -3512,6 +3515,9 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         }
 
         SupportTip& supportTip = supportTipV[i];
+        if(std::binary_search(avoidFaceIdV.begin(),avoidFaceIdV.end(),supportTip.faceId))
+            continue; //支撑点落在需要避开的支撑区域
+
         if(supportTip.tipId == 30835
             )
         {

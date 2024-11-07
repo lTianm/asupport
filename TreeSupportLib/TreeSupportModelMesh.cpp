@@ -60,6 +60,22 @@ bool TreeSupportModelMesh::isStopMeshSet()
 
     return false;
 }
+void TreeSupportModelMesh::getAvoidFaceIdVec(std::vector<int>& faceIndexVecIn,std::vector<int>& faceIdVecOut)
+{
+    if(m_triIndexToFaceIDMapS.find(MAIN_MESH) != m_triIndexToFaceIDMapS.end())
+    {
+        for(auto& faceIndexTemp:faceIndexVecIn)
+        {
+            auto itr = m_triIndexToFaceIDMapS[MAIN_MESH].find(faceIndexTemp);
+            if(itr != m_triIndexToFaceIDMapS[MAIN_MESH].end())
+            {
+                faceIdVecOut.push_back(itr->second);
+            }
+        }
+    }
+    std::sort(faceIdVecOut.begin(),faceIdVecOut.end());
+
+}
 bool TreeSupportModelMesh::setModelMesh(const AnycubicSupport::SupportModelType &modelVec)
 {
     collisionCheckHelpler.clearCollisionCheck();

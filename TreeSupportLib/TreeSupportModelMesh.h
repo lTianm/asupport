@@ -19,6 +19,7 @@ public:
         isExchangeTriToMesh = false;
         isNeedStop = false;
     }
+    void getAvoidFaceIdVec(std::vector<int>& faceIndexVecIn,std::vector<int>& faceIdVecOut);
     bool setModelMesh(const AnycubicSupport::SupportModelType &modelVec);
     void  setModelTriData(const AnycubicSupport::SupportModelType &modelVec);
     void clearModeMesh();

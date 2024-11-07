@@ -2881,11 +2881,12 @@ bool TreeSupportLib::executeAgainAutoSupportClick(const AnycubicSupport::Support
     //modelPtr->clearMode(); //model 实现了共享机制，不要再轻易去手动清空，会影响到其他支撑对象
     bool setModelSuc = setModel(modelVec);
     bool res = false;
-    if(setModelSuc)
+    if(setModelSuc) //setModelSuc 为false 时，return res 为返回 false
     {
         bool executeAutoSupportSuc = executeAutoSupportWithRecord(supportTriOut,supportTriOutImf,oneStepRecord);
         res = executeAutoSupportSuc;
     }
+
     oneStepRecord.PreAfterDataVecRecord[0].preData.baseGeo = preBaseGeoTemp;
     oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo = curBaseGeo;
     redoUndoHelper.pushOneStepToHistory(oneStepRecord);
@@ -3434,7 +3435,11 @@ bool TreeSupportLib::isShortFilter(TreeMy* tree)
      m_idToTreeMap.erase(tree->treeId);
      delete tree;
  }
+void TreeSupportLib::setAvoidArea(const std::vector<int>& faceIndexV)
+{
+    avoidFaceIndexV = faceIndexV;
 
+}
 bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
 {
 
@@ -3586,7 +3591,10 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                         if(!isShortFilter(tree))
                         {
                             treeVec.push_back(tree);
-
+                        }
+                        else
+                        {
+                            deleteSingleTree(tree);
                         }
                     }
                 }
@@ -3604,6 +3612,10 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                             supportTip.normnal = tipNormal;
                             if(!isShortFilter(tree))
                                 treeVec.push_back(tree);
+                            else
+                            {
+                                deleteSingleTree(tree);
+                            }
                         }
                     }
                     else if(filterType == 0) //落模型支撑误差范围内出现穿模，需要调整位置
@@ -3622,6 +3634,10 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                     supportTip.normnal = tipNormal;
                                     if(!isShortFilter(tree)) //哪怕是最低性质的支撑，短小支撑一样需要被过滤
                                         treeVec.push_back(tree);
+                                    else
+                                    {
+                                        deleteSingleTree(tree);
+                                    }
                                 }
                             }
                             else
@@ -3633,6 +3649,10 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                     {
                                         if(!isShortFilter(tree)) //哪怕是最低性质的支撑，短小支撑一样需要被过滤
                                             treeVec.push_back(tree);
+                                        else
+                                        {
+                                            deleteSingleTree(tree);
+                                        }
                                     }
                                 }
                                 else
@@ -3642,6 +3662,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                     //drawHelper.drawTreeLine(tree, treeLinePoint);
                                     treeEntityListFilter.push_back(std::move(supportTreeTri));
                                     treeEntityImfListFilter.push_back(std::move(supportTreeImf));
+                                    deleteSingleTree(tree);
                                 }
 
                             }
@@ -3654,6 +3675,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                             //drawHelper.drawTreeLine(tree, treeLinePoint);
                             treeEntityListFilter.push_back(std::move(supportTreeTri));
                             treeEntityImfListFilter.push_back(std::move(supportTreeImf));
+                            deleteSingleTree(tree);
 
                         }
                     }
@@ -3664,6 +3686,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                         //drawHelper.drawTreeLine(tree, treeLinePoint);
                         treeEntityListFilter.push_back(std::move(supportTreeTri));
                         treeEntityImfListFilter.push_back(std::move(supportTreeImf));
+                        deleteSingleTree(tree);
 
                     }
                 }

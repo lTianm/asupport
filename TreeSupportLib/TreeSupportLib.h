@@ -209,6 +209,7 @@ private:
     bool  executeAutoSupportWithRecord(AnycubicSupport::EntityList& supportTriOut,EntityListImf& supportImfOut, OneStepRecord& oneStepRecord);
 
     //////////////////////////////////////////
+    void setAvoidArea(const std::vector<int>& faceIndexV);
 
     bool executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
     bool executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
@@ -284,6 +285,8 @@ private:
    static int ms_supportId ;
    static std::mutex supportIdMutex;
    int m_supportId;
+
+   std::vector<int> avoidFaceIndexV;//用 vectorTemp去存放 faceid，对 vectgorTemp 排序，之后再查找就会快速。这样释放起来也比set快速。
 
 
 public:

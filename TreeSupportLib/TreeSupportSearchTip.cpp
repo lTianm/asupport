@@ -6627,8 +6627,7 @@ bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,std::set<std::vec
             if(mesh.texture_index(faceTemp) == UP_FACE_INDEX)
                 continue;
             fnTemp = mesh.calc_face_normal(faceTemp);
-            //?????这行代码的作用是什么？？？
-            if(std::abs(Math3DHelper::dotProduct(fnTemp,hfDir)) > std::cos(Math3DHelper::angleToRadian(70)))//这类面片通常不在该边的两侧，而是顶点附近的面片，角度上不需要加强支撑的区域
+            if(std::abs(Math3DHelper::dotProduct(fnTemp,hfDir)) > std::cos(Math3DHelper::angleToRadian(70)))//这类面片不在该边的两侧，两侧面片的法向垂直hfDir，而是顶点附近的面片，角度上不需要加强支撑的区域
                 continue;
             if(Math3DHelper::dotProduct(fnTemp,verticalDir) < std::cos(Math3DHelper::angleToRadian(60)) ) //大于75 度的面片不添加加强点
             {

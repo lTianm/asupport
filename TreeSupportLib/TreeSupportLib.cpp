@@ -3518,7 +3518,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         if(std::binary_search(avoidFaceIdV.begin(),avoidFaceIdV.end(),supportTip.faceId))
             continue; //支撑点落在需要避开的支撑区域
 
-        if(supportTip.tipId == 30835
+        if(supportTip.tipId == 8162
             )
         {
              supportTip.tipId = supportTip.tipId ;
@@ -3624,12 +3624,27 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                             }
                         }
                     }
-                    else if(filterType == 0) //落模型支撑误差范围内出现穿模，需要调整位置
+                    else if(filterType == 0 || filterType == 2 ) //落模型支撑误差范围内出现穿模，需要调整位置
                     {
                         //最低性质的点尝试微调，微调不成功的，只有 最低点，最低面，最低线上的支撑继续保留，周围加强支撑照样去除不要
                         if(supportTip.attr == LOWEST_VERT_POINT ||supportTip.attr == LOWEST_LINE_POINT||supportTip.attr == LOWEST_FACE_POINT||supportTip.attr == LOWEST_VERT_AROUND_POINT||supportTip.attr == LOWEST_LINE_AROUND_POINT )
                         {
                             bool adjustRes = adjustTrunck(mesh,tree,para); //只对落模型支撑的穿模做位置
+                            if(!adjustRes)
+                            {
+                                //缩小支撑后再尝试调整位置
+                                float treeShrinkScale = curConfig.configNew._treeShrinkScale;
+                                if(tree->wholeScale>treeShrinkScale) //没有发生过缩小的则缩小一次，尝试缩小后再寻找合适的挪动位置
+                                {
+                                    tree->wholeScale = treeShrinkScale;
+                                    tree->upLinkScale = upLinkScale;
+                                    DrawTreePara para;
+                                    drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
+                                    adjustRes = adjustTrunck(mesh,tree,para);
+                                }
+
+
+                            }
                             if(adjustRes)
                             {
                                 #pragma omp critical(noConcurrentArea)

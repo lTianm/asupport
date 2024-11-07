@@ -567,6 +567,7 @@ bool Math3DHelper::getRoundLine(OpenMesh::Vec3d centerP1,float circleR1,OpenMesh
     }
     return true;
 }
+//判断 cone 是否有穿模，这种对向点连接线的方式，对于从cone的上下端部穿模一点点进来可能判断失败，因为对向线会在上下形成射线空隙
 bool Math3DHelper::getRoundAndCrossLine(OpenMesh::Vec3d centerP1,float circleR1,OpenMesh::Vec3d centerP2,float circleR2,OpenMesh::Vec3d dir,int port,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& roundLineVec,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& crossLineVec)
 {
     std::vector<OpenMesh::Vec3d> roundPointVec1;

@@ -1872,6 +1872,7 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
+    float treeHeight = tree->leafNodeVec[0]->point[2] - tree->bottomPointVec[0]->point[2];
     if(isDecreaseAntiCollision)
     {
         antiCollision = 0.1;
@@ -1980,6 +1981,17 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
                 if(isHitTemp)//因为模型有退化的情况，所以不能用默认的参数设置去做碰撞检测
                 {
                     type = 12; //落地支撑，且不带防碰撞的trunck 检测出现穿模
+                    return true;
+                }
+            }
+        }
+        if(treeHeight>2.0f && !tree->isGroundTree) //短小支撑可能是落在海贼王的缝隙中，treeHeight <2.f 的情况则不用做这种无防撞距离的穿模检测
+        {
+            for (auto& seg : roundLineVecWithNoErr) {
+                isHitTemp = collisionCheckHelpler->checkSegmentCollisionWithError(seg,1e-4, intersect_pt,isSomeSegInModelTemp);
+                if(isHitTemp)
+                {
+                    type = 2; //落模型支撑，且不带防碰撞的trunck 检测出现穿模
                     return true;
                 }
             }

@@ -390,7 +390,7 @@ private:
     bool filterNoImdepencyCurContour(std::vector<std::vector<QVector3D>> &contoursBIn,std::vector<std::vector<QVector3D>>& noImdepencyContourVec,std::vector<int>& validContoursBIndexV );
     bool filterNoImdepencyCurContourOld(std::vector<std::vector<QVector3D>> &contoursBIn,std::vector<std::vector<QVector3D>>& noImdepencyContourVec,std::vector<int>& validContoursBIndexV );
     bool getBoundarySamplingPoint(std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<OpenMesh::Vec3d>& pointVec);
-    void getBoundaryTip(MyMesh& mesh, std::vector<int>& faceIdArea,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec, std::vector<SupportTip>& boundarySupportTipVecOut);
+    void getBoundaryTip(MyMesh& mesh, std::vector<int>& faceIdArea,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec, std::vector<SupportTip>& boundarySupportTipVecOut,int faceAreaIndexTest,int cntTempTest,int typeTest);
     bool filterAreaTips(std::vector<SupportTip>& boundarySupportTipVec,std::vector<SupportTip>& faceSamplingPointV,float kdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<SupportTip>& areaFliterTipOut);
     void combineAllAreaTip(
         MyMesh& mesh,

@@ -185,7 +185,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
     // supportEdgeVVV.clear();
     // supportLowestFaceVV.clear();
 
-#ifdef NEED_MODELOUT
+#ifdef NEED_SUPPORTFACE_MODELOUT
     //test
     std::set<OpenMesh::FaceHandle> supportLowestFaceSet;
     for(auto& area:supportLowestFaceVV)
@@ -199,7 +199,6 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
     int areaIndex = 0;
     for(auto& area:supportLowestFaceVV)
     {
-        areaIndex++;
         std::set<OpenMesh::FaceHandle> supportLowestFaceSetTemp;
         for(auto& faceTemp:area)
         {
@@ -207,6 +206,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
         }
         QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestFaceSet"+QString::number(areaIndex)+ ".stl";
         MeshCommonArg::writeOutFaceSet(mesh,supportLowestFaceSetTemp,path.toStdString());
+        areaIndex++;
 
     }
     std::set<OpenMesh::FaceHandle> supportFaceSet;
@@ -218,6 +218,20 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
         }
     }
     MeshCommonArg::writeOutFaceSet(mesh,supportFaceSet,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportFaceSet.stl");
+    areaIndex = 0;
+    for(auto& area:supportFaceVV)
+    {
+
+        std::set<OpenMesh::FaceHandle> supportFaceSetTemp;
+        for(auto& faceTemp:area)
+        {
+            supportFaceSetTemp.insert(faceTemp);
+        }
+        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportFaceSet"+QString::number(areaIndex)+ ".stl";
+        MeshCommonArg::writeOutFaceSet(mesh,supportFaceSetTemp,path.toStdString());
+        areaIndex++;
+    }
+
     std::vector<QVector3D> pointVec;
     for(auto& vertTemp:supportVertV)
     {
@@ -4032,7 +4046,7 @@ bool TreeSupportSearchTip::getBoundarySamplingPoint(std::vector<TreeSupportLib_C
             for(int i=0;i<path.size();i++)
             {
                 OpenMesh::Vec3d& pCur = path[i];
-                OpenMesh::Vec3d& pNext = path[i];
+                OpenMesh::Vec3d& pNext = path[(i+1)%path.size()];
                 std::vector<OpenMesh::Vec3d> linePointVec;
                 Math3DHelper::getLinePoint(pCur,pNext,linePointVec);
                 std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(contour) );
@@ -5352,7 +5366,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
         constexpr float kScale = 1.0e6f;
         cntTemp++;
 
-/*
+#ifdef NEED_SUPPORTFACE_CONTOUR_MODELOUT
         // for(auto& contoursPolygen:classifyContoursPolygonVec) // 悬垂区域边缘线
         {
             std::vector<QVector3D> pointVec;
@@ -5831,7 +5845,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                 }
              }
         }
-*/
+#endif
 
 
         std::vector<SupportTip> faceSamplingPointOffetFilterV;
@@ -5873,19 +5887,31 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
         }
         std::sort(faceIdArea.begin(),faceIdArea.end());
         std::vector<SupportTip> boundarySupportTipVec;
-        getBoundaryTip(mesh,faceIdArea,classifyContoursPolygonVec,boundarySupportTipVec);
+        if(faceAreaIndex==0)
+            faceAreaIndex = faceAreaIndex;
+        getBoundaryTip(mesh,faceIdArea,classifyContoursPolygonVec,boundarySupportTipVec,faceAreaIndex,cntTemp,0);
         filterAreaTips(boundarySupportTipVec,faceSamplingPointV,anchorDistance,classifyContoursPolygonVec,oneAreaTip);
 
-        /*
+#ifdef NEED_SUPPORTFACE_CONTOUR_MODELOUT
+        std::vector<QVector3D> pointInAreaVec;
+        for(auto& tipTemp:oneAreaTip)
+        {
+            pointInAreaVec.push_back(QVector3D(tipTemp.point[0],tipTemp.point[1],tipTemp.point[2]));
+        }
+        std::vector<QVector3D> boundarySupportTipQPVec;
+        for(auto& tipTemp:boundarySupportTipVec)
+        {
+            boundarySupportTipQPVec.push_back(QVector3D(tipTemp.point[0],tipTemp.point[1],tipTemp.point[2]));
+        }
         QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\pointVecInsideArea_";
         pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp);
         pathTemp += ".obj";
-        MeshCommonArg::writePoints( pointVecInsideArea,pathTemp.toStdString());
-        pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\pointVecOutsideArea_";
+        MeshCommonArg::writePoints( pointInAreaVec,pathTemp.toStdString());
+        pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\pointVecBoundarySupportTipQPVec";
         pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp);
         pathTemp += ".obj";
-        MeshCommonArg::writePoints( pointVecOutsideArea,pathTemp.toStdString());
-*/
+        MeshCommonArg::writePoints( boundarySupportTipQPVec,pathTemp.toStdString());
+#endif
         /*
          //supportAreaBoundaryOffsetDis 这是边缘采样的偏置，得到边缘轮廓线在 xy平面上的投影，从投影线向悬垂区域做射线，得到悬垂区域的内缩轮廓点
          std::vector<std::vector<QVector2D>> offsetBoundaryContours;
@@ -5933,7 +5959,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
     return true;
 }
 
-void TreeSupportSearchTip::getBoundaryTip(MyMesh& mesh, std::vector<int>& faceIdArea,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec, std::vector<SupportTip>& boundarySupportTipVecOut)
+void TreeSupportSearchTip::getBoundaryTip(MyMesh& mesh, std::vector<int>& faceIdArea,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec, std::vector<SupportTip>& boundarySupportTipVecOut,int faceAreaIndexTest,int cntTempTest,int typeTest)
 {
 
     std::sort(faceIdArea.begin(),faceIdArea.end());
@@ -5941,14 +5967,14 @@ void TreeSupportSearchTip::getBoundaryTip(MyMesh& mesh, std::vector<int>& faceId
     for(auto& paths:classifyContoursPolygonVec) //expandFilterclassifyContoursPolygonVec 扩张过滤后的结果再进行缩进过滤
     {
         TreeSupportLib_ClipperLib::Paths input_pathsBOffset;
-        MeshCommonArg::offset_openContours5(paths, (-1.f)*0.01,input_pathsBOffset);
+        MeshCommonArg::offset_openContours5(paths, (-1.f)*0.01,input_pathsBOffset); //*0.01
         //std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVecTemp;
         //MeshCommonArg::classifyContours(input_pathsBOffset,classifyContoursPolygonVecTemp);
         //std::copy(classifyContoursPolygonVecTemp.begin(),classifyContoursPolygonVecTemp.end(),std::back_inserter(classifyContoursPolygonBoundaryVec));
 
         classifyContoursPolygonBoundaryVec.push_back(std::move(input_pathsBOffset));
     }
-    std::vector<OpenMesh::Vec3d> xyBoundaryPointVec;
+    std::vector<OpenMesh::Vec3d> xyBoundaryPointVec;//边缘上进行采样
     getBoundarySamplingPoint(classifyContoursPolygonBoundaryVec, xyBoundaryPointVec); //classifyContoursPolygonVec
     if(xyBoundaryPointVec.size()<1)
     {
@@ -5969,7 +5995,7 @@ void TreeSupportSearchTip::getBoundaryTip(MyMesh& mesh, std::vector<int>& faceId
     int resFalsePointCnt = 0;
     int resFalsePointIndex = 0;
     std::vector<int> resFalsePointIndexVec;
-    for(auto& xyPoint:xyBoundaryPointVec)
+    for(auto& xyPoint:xyBoundaryPointVec)//采样到的点在 xoy 平面上向上做射线
     {
         resFalsePointIndex++;
         QVector3D ray_origin ={(float)xyPoint[0],(float)xyPoint[1],-1e-5};
@@ -6005,6 +6031,47 @@ void TreeSupportSearchTip::getBoundaryTip(MyMesh& mesh, std::vector<int>& faceId
     {
         //assert(!(resFalsePointCnt>0));
     }
+
+    if(typeTest == 0)//悬垂面的边缘类型
+    {
+        std::vector<QVector3D> xyBoundaryPointQPVec;
+        for(auto& tipTemp:xyBoundaryPointVec)
+        {
+            xyBoundaryPointQPVec.push_back(QVector3D(tipTemp[0],tipTemp[1],tipTemp[2]));
+        }
+        QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\pointVecXyBoundaryPointQPVec_";
+        pathTemp +=QString::number(faceAreaIndexTest) +"_"+ QString::number(cntTempTest);
+        pathTemp += ".obj";
+        MeshCommonArg::writePoints( xyBoundaryPointQPVec,pathTemp.toStdString());
+        constexpr float kScale = 1.0e6f;
+
+        {
+            std::vector<QVector3D> pointVec;
+            for(auto& paths:classifyContoursPolygonBoundaryVec) //减去自支撑线单侧扩张区域后，再做内缩偏置后的结果
+            {
+                for(auto& path:paths)
+                {
+                    for(int index=0;index<path.size();index++)
+                    {
+                        TreeSupportLib_ClipperLib::IntPoint& p = path[index];
+                        pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
+                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
+                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        std::vector<QVector3D> linePointVec;
+                        Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
+                        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
+                    }
+                }
+            }
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\pointVecXyBoundaryClassifyContoursPolygonBoundaryVec_";
+            pathTemp +=QString::number(faceAreaIndexTest) +"_"+ QString::number(cntTempTest);
+            pathTemp += ".obj";
+            MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+
+        }
+    }
+
 }
 
 bool TreeSupportSearchTip::filterNoImdepencyCurContourOld(std::vector<std::vector<QVector3D>> &contoursBIn,std::vector<std::vector<QVector3D>>& noImdepencyContourVec,std::vector<int>& validContoursBIndexV )
@@ -7123,7 +7190,7 @@ bool TreeSupportSearchTip::samplingLowestFaceTipsNew(MyMesh& mesh,const std::vec
             }
             std::sort(faceIdArea.begin(),faceIdArea.end());
             std::vector<SupportTip> boundarySupportTipVec;
-            getBoundaryTip(mesh,faceIdArea,classifyContoursPolygonVec,boundarySupportTipVec);
+            getBoundaryTip(mesh,faceIdArea,classifyContoursPolygonVec,boundarySupportTipVec,0,cntTemp,1);
             filterAreaTips(boundarySupportTipVec,faceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec,lowestOneFaceAreaTip);
 
         }
@@ -7182,7 +7249,7 @@ bool TreeSupportSearchTip::samplingLowestFaceTipsNew(MyMesh& mesh,const std::vec
             }
             std::sort(faceIdArea.begin(),faceIdArea.end());
             std::vector<SupportTip> boundarySupportTipVec;
-            getBoundaryTip(mesh,faceIdArea,classifyContoursPolygonVec,boundarySupportTipVec);
+            getBoundaryTip(mesh,faceIdArea,classifyContoursPolygonVec,boundarySupportTipVec,0,cntTemp,1);
             filterAreaTips(boundarySupportTipVec,faceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec,lowestOneFaceAreaTip);
         }
 /*

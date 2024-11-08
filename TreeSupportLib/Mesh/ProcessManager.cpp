@@ -217,7 +217,7 @@ void ProcessManager::isNeedInterupWithSave()
 
 bool ProcessManager::tipSearchIng()
 {
-    curProgValue = 25;
+    //curProgValue = 25;
     if(processCallback)
         processCallback(curProgValue,0 ,"tipSearchIng");
     else if(processCallbackWithReturn)
@@ -229,12 +229,23 @@ bool ProcessManager::tipSearchIng()
 
 bool ProcessManager::drawTreeIng()
 {
-    curProgValue = 25;
+    //curProgValue = 25;
     if(processCallback)
         processCallback(curProgValue,0 ,"drawTreeIng");
     else if(processCallbackWithReturn)
     {
         return processCallbackWithReturn(curProgValue,0 ,"drawTreeIng"); //true为点击了取消按钮
+    }
+    return false;//没有点击取消按钮
+}
+bool ProcessManager::reinforceTreeIng()
+{
+    //curProgValue = 25;
+    if(processCallback)
+        processCallback(curProgValue,0 ,"reinforceTreeIng");
+    else if(processCallbackWithReturn)
+    {
+        return processCallbackWithReturn(curProgValue,0 ,"reinforceTreeIng"); //true为点击了取消按钮
     }
     return false;//没有点击取消按钮
 }

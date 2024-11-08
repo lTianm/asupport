@@ -44,6 +44,7 @@ public:
 
     bool tipSearchIng();
     bool drawTreeIng();
+    bool reinforceTreeIng();
 
 
     //void getContoursEnd();

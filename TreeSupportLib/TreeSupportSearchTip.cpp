@@ -3759,6 +3759,13 @@ bool TreeSupportSearchTip::addNewTips(MyMesh& mesh,VertLineFaceRelation& spaceRe
     }
     for(auto& tip:newSupportTipDescV)
     {
+        if(m_processManegerPtr->isNeedStop)
+        {
+            break;
+        }
+        {
+            if(m_processManegerPtr->tipSearchIng()) m_processManegerPtr->setStopFlag(true);
+        }
         if(tip.first.atrr == LOWEST_VERT_POINT)
         {
             SupportTipComparatorWithRelation::updateDistance(lowestAnchorDistance);
@@ -3832,6 +3839,7 @@ bool TreeSupportSearchTip::addNewTips(MyMesh& mesh,VertLineFaceRelation& spaceRe
             }
         }
     }
+    isStopTipSearch();
     return true;
 }
 //面片支撑点的初步采样，顶点会作为采样点。

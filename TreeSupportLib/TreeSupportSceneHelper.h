@@ -46,10 +46,12 @@ public:
         //m_invertMat = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
      }
 
+    bool getSupportScene(AnycubicSupport::TreeGroup& treeDataOut);
     bool getSupportScene(std::string& treeDataJsonOut,EntityListImf& supportTriOutImf);
     bool getSupportScene(std::string& treeDataOut,EntityList& supportTriOut) ;
     bool getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,EntityListImf& supportTriOutImf,AnycubicSupport::TreeGroup& treeDataOut, bool isNeedDrawTri=true);
 
+    bool  setSupportScene(AnycubicSupport::TreeGroup& treeDataIn);
     bool  setSupportScene(bool isNeedIdMap,std::string& treeDataIn,SceneOldIdToNew& sceneOldIdToNew);
     bool  setSupportScene(bool isNeedIdMap,AnycubicSupport::TreeGroup& treeDataIn,SceneOldIdToNew& sceneOldIdToNew);
     std::string generateJson(AnycubicSupport::TreeGroup& treeDataOut);

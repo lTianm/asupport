@@ -2996,7 +2996,11 @@ bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
     MyMesh& mesh = modelPtr->modelMeshPtr->m_meshMap[MAIN_MESH];
     EntityList entityList;
     OneStepRecord oneStepRecord;
+    AnycubicSupport::TreeGroup treeDataPre;
+    supportSceneHelper.getSupportScene(treeDataPre);
+
     try {
+
 #ifdef NEED_MODELOUT
         bool res = executeAutoAddSupport(mesh, MAIN_MESH,entityList,supportImf);
 #else
@@ -3011,8 +3015,10 @@ bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
         return res;
     } catch (...) {
         std::cout<<" exception isNeedInterupWithSave"<<std::endl;
-        OneStepRecord oneStepRecord;
-        //clearTreeSupportOnly(false,oneStepRecord);//需要修改为清除追加的支撑 ,如何回退半途生成的数据，局部还原，还是先清空原先场景，用原先的场景还原，场景还原是最简单彻底的操作
+        OneStepRecord oneStepRecord;//追加的支撑点需要去除
+        clearTreeSupportOnly(false,oneStepRecord);//需要修改为清除追加的支撑 ,如何回退半途生成的数据，局部还原，还是先清空原先场景，用原先的场景还原，场景还原是最简单彻底的操作
+        supportSceneHelper.setSupportScene(treeDataPre);  //数据还原回去，注意支撑点被全部清空后再还原，数据还原要充分回到原先一模一样的状态
+
         return false;
     }
 

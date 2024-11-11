@@ -710,9 +710,9 @@ bool TreeSupportSceneHelper::setSupportScene(AnycubicSupport::TreeGroup& treeDat
             treeMy->connectTreeSet.insert(connectTreeIdOld);
         }
         //treeMy->supportTip = supportTipMapTemp[oldToNewTreeIDMap[treeIn.second.supportTipId]]; //此处为何是空？？？？
-        if(!treeMy->isReinForceSingleTree)
+        //if(!treeMy->isReinForceSingleTree)
              treeMy->supportTip = (*m_idToSupportTipMapPtr)[treeIn.second.supportTipId]; //此处为何是空？？？？
-        else
+       // else
         {
 
         }

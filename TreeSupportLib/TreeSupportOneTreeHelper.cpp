@@ -158,7 +158,7 @@ bool TreeSupportOneTreeHelper::reinforceSingleTree(MyMesh& mesh,TreeMy* treeIn,T
     reinforceTree->supportTip.normnal = reinforceTreeStickNodeP - treeInTrunckUpP;
     reinforceTree->supportTip.normnal.normalized();
     reinforceTree->supportTip.tipId = TreeSupportConfigHelper::getTipID();
-    //reinforceTree->supportId = reinforceTree->supportTip.tipId;
+    //reinforceTree->supportId = reinforceTree->supportTip.tipId; //单根加强支撑暂时不考虑把末端点加入到 全局的支撑点Map 中
     connectReinforceTree(mesh,treeIn,reinforceTree,crossBarDataVec);
 
 

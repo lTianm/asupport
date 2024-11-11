@@ -650,6 +650,7 @@ bool TreeSupportSceneHelper::setSupportScene(AnycubicSupport::TreeGroup& treeDat
         newId = treeIn.first;
         (*m_idToTreeMapPtr)[newId] = treeMy;
     }
+    /*
     for(const auto& supportTipIn:treeDataIn.supportTipMap) //单根过长支撑加强没做特殊考虑
     {
         newId = supportTipIn.first;
@@ -662,6 +663,7 @@ bool TreeSupportSceneHelper::setSupportScene(AnycubicSupport::TreeGroup& treeDat
         SupportTipTemp.normnal = {supportTipIn.second.normnal[0],supportTipIn.second.normnal[1],supportTipIn.second.normnal[2]};
         (*m_idToSupportTipMapPtr)[SupportTipTemp.tipId] = std::move(SupportTipTemp);
     }
+    */
 
     for(const auto& crossIn:treeDataIn.crossBarMap) //crossbar
     {
@@ -710,11 +712,11 @@ bool TreeSupportSceneHelper::setSupportScene(AnycubicSupport::TreeGroup& treeDat
             treeMy->connectTreeSet.insert(connectTreeIdOld);
         }
         //treeMy->supportTip = supportTipMapTemp[oldToNewTreeIDMap[treeIn.second.supportTipId]]; //此处为何是空？？？？
-        //if(!treeMy->isReinForceSingleTree)
+        if(!treeMy->isReinForceSingleTree)
              treeMy->supportTip = (*m_idToSupportTipMapPtr)[treeIn.second.supportTipId]; //此处为何是空？？？？
-       // else
+        else
         {
-
+            //加强支撑的锚点信息是否可以去除不要？？
         }
 
         for(auto& nodeEle: treeIn.second.nodeMap)
@@ -932,7 +934,12 @@ bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,AnycubicSupport::T
             treeMy->connectTreeSet.insert(oldToNewTreeIDMap[connectTreeIdOld]);
         }
         //treeMy->supportTip = supportTipMapTemp[oldToNewTreeIDMap[treeIn.second.supportTipId]]; //此处为何是空？？？？
-        treeMy->supportTip = (*m_idToSupportTipMapPtr)[oldToNewSupportTipIDMap[treeIn.second.supportTipId]]; //此处为何是空？？？？
+        //if(!treeMy->isReinForceSingleTree)
+            treeMy->supportTip = (*m_idToSupportTipMapPtr)[oldToNewSupportTipIDMap[treeIn.second.supportTipId]]; //此处为何是空？？？？
+        //else //单根支撑加强
+        {
+
+        }
 
         for(auto& nodeEle: treeIn.second.nodeMap)
         {
@@ -1113,7 +1120,7 @@ bool  TreeSupportSceneHelper::getTreeGroupsOld(AnycubicSupport::TreeGroup& treeD
         treeTemp.connectTreeSet = treeMyEle.second->connectTreeSet;
         treeTemp.upEmbedDistanceInPart = treeMyEle.second->upEmbedDistanceInPart;
 
-        treeTemp.supportTipId = treeMyEle.second->supportTip.tipId;
+        treeTemp.supportTipId = treeMyEle.second->supportTip.tipId; //单根加强支撑的tipid 照常赋值，但恢复场景时，不能使用tipid去索引supportTip 数据，暂时没有做到这种单根加强支撑的tip和正常的tip的数据统一
         if(!treeMyEle.second->isReinForceSingleTree) //单根过长支撑的锚点不是真的锚点
         {
             SupportTipImp supportTipTemp;

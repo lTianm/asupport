@@ -14,6 +14,11 @@ using namespace  TreeSupportDef;
 using namespace  AnycubicSupport;
 
 
+struct SupportTipScene{
+    std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
+    std::map<int,SupportTip> idToSupportTipMap;
+};
+
 class  TreeSupportModel
 {
 public:
@@ -39,6 +44,17 @@ public:
       bool  caculateTip(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV);
       bool  caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV);
       bool  caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::vector<SupportTip>& supportTipV);
+      void  getSupportTipScene(SupportTipScene& supportTipSceneOut)
+      {
+          supportTipSceneOut.idToSupportTipMap = m_idToSupportTipMap;
+          supportTipSceneOut.supportTipDescV = m_supportTipDescV;
+      }
+      void  setSupportTipScene(SupportTipScene& supportTipSceneIn)
+      {
+          m_idToSupportTipMap = supportTipSceneIn.idToSupportTipMap;
+          m_supportTipDescV = supportTipSceneIn.supportTipDescV;
+      }
+
 
 
       static int createModelID();

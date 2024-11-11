@@ -2998,6 +2998,8 @@ bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
     OneStepRecord oneStepRecord;
     AnycubicSupport::TreeGroup treeDataPre;
     supportSceneHelper.getSupportScene(treeDataPre);
+    SupportTipScene supportTipScenePre;
+    modelPtr->getSupportTipScene(supportTipScenePre);
 
     try {
 
@@ -3017,6 +3019,7 @@ bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
         std::cout<<" exception isNeedInterupWithSave"<<std::endl;
         OneStepRecord oneStepRecord;//追加的支撑点需要去除
         clearTreeSupportOnly(false,oneStepRecord);//需要修改为清除追加的支撑 ,如何回退半途生成的数据，局部还原，还是先清空原先场景，用原先的场景还原，场景还原是最简单彻底的操作
+        modelPtr->setSupportTipScene(supportTipScenePre);
         supportSceneHelper.setSupportScene(treeDataPre);  //数据还原回去，注意支撑点被全部清空后再还原，数据还原要充分回到原先一模一样的状态
 
         return false;
@@ -4036,7 +4039,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     }else{
         m_baseConfigId = -1;
     }
-    if(processManeger.finishBaseGenerate()) processManeger.setStopFlag(true);
+    //if(processManeger.finishBaseGenerate()) processManeger.setStopFlag(true); //底阀都生成完了，再回退就没意义了
 
     end_timer("end supportParaBase =");
 /*
@@ -4109,8 +4112,8 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 */
 
 
-    processManeger.isNeedInterupWithSave();
-    if(processManeger.argSucessEnd()) processManeger.setStopFlag(true);
+    //processManeger.isNeedInterupWithSave();
+    //if(processManeger.argSucessEnd()) processManeger.setStopFlag(true);
 
     for(int i=0;i<oneTreeHelper.m_errcodeTipIdVec.size();i++)
     {

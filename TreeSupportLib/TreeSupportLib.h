@@ -98,6 +98,7 @@ public:
      bool  removeTreeSupportClick();
 
      bool executeAutoAddSupport(EntityList& entityList);
+     bool executeAutoAddSupport(EntityListImf& entityList);
 
      bool  setModel(const AnycubicSupport::SupportModelType &model,bool isRecoverScene = false);
      bool  setModelRecoverScene(const AnycubicSupport::SupportModelType &modelVec);
@@ -205,7 +206,6 @@ public:
 private:
     //////////////////////新增返回骨架的接口
     bool  executeAutoSupport(AnycubicSupport::EntityList& supportTriOut,EntityListImf& supportImfOut);  //id - GeomTriangles 映射表，适应手动支撑;
-    bool executeAutoAddSupport(EntityListImf& entityList);
     bool  executeAutoSupportWithRecord(AnycubicSupport::EntityList& supportTriOut,EntityListImf& supportImfOut, OneStepRecord& oneStepRecord);
 
     //////////////////////////////////////////
@@ -226,6 +226,8 @@ private:
     bool reinforceSingleTree(MyMesh& mesh,std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap,std::vector<TreeMy*>& reinforceTreeV);
     bool  setCloneModelWithException();
     void clearTreeSupportOnly(bool isNeedRecord,OneStepRecord& oneStepRecord);
+    void clearTreeSupportOnlyWithNoRecord();
+
     bool getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,EntityListImf& supportTriOutImf,AnycubicSupport::TreeGroup& treeDataOut,bool isNeedDrawTri=true);
     bool exchangeEntityImf2TopoForPreview(EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut);
     bool exchangeEntityImf2Topo(bool isTest, EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut);

@@ -413,7 +413,11 @@ void TreeSupportLib::cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibE
     shareSupportMeshData( sourceTreeSupportLibObjIn);
 
 }
-
+void TreeSupportLib::clearTreeSupportOnlyWithNoRecord()
+{
+    OneStepRecord oneStepRecord;
+    clearTreeSupportOnly(false, oneStepRecord);
+}
 void TreeSupportLib::clearTreeSupportOnly(bool isNeedRecord,OneStepRecord& oneStepRecord)
 {
     if(isNeedRecord)
@@ -2907,7 +2911,7 @@ bool TreeSupportLib::executeAgainAutoSupportClick(const AnycubicSupport::Support
 
     oneStepRecord.PreAfterDataVecRecord[0].preData.baseGeo = preBaseGeoTemp;
     oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo = curBaseGeo;
-    redoUndoHelper.pushOneStepToHistory(oneStepRecord);
+    redoUndoHelper.pushOneStepToHistory(oneStepRecord); //如果生成支撑过程中被中途取消，则生成过程不会有记录内容，但生成之前的清空操作会有操作记录内容
     return res;
 }
 bool TreeSupportLib::removeTreeSupportClick()
@@ -2976,8 +2980,7 @@ bool  TreeSupportLib::executeAutoSupportWithRecord(AnycubicSupport::EntityList& 
         return res;
     } catch (...) {
         std::cout<<" exception isNeedInterupWithSave"<<std::endl;
-        OneStepRecord oneStepRecord;
-        clearTreeSupportOnly(false,oneStepRecord);
+        clearTreeSupportOnlyWithNoRecord();
         return false;
     }
     return true;
@@ -3010,15 +3013,16 @@ bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
 #endif
         if(res) //执行成功才生成记录
         {
-            #ifdef NEW_LIB_VER
-                generateAddSupportRecord(supportImf,oneStepRecord);
-            #endif
+        #ifdef NEW_LIB_VER
+            OneStepRecord oneStepRecord;
+            generateAddSupportRecord(supportImf,oneStepRecord);
+            redoUndoHelper.pushOneStepToHistory(oneStepRecord);
+        #endif
         }
         return res;
     } catch (...) {
         std::cout<<" exception isNeedInterupWithSave"<<std::endl;
-        OneStepRecord oneStepRecord;//追加的支撑点需要去除
-        clearTreeSupportOnly(false,oneStepRecord);//需要修改为清除追加的支撑 ,如何回退半途生成的数据，局部还原，还是先清空原先场景，用原先的场景还原，场景还原是最简单彻底的操作
+        clearTreeSupportOnlyWithNoRecord();
         modelPtr->setSupportTipScene(supportTipScenePre);
         supportSceneHelper.setSupportScene(treeDataPre);  //数据还原回去，注意支撑点被全部清空后再还原，数据还原要充分回到原先一模一样的状态
 
@@ -3237,8 +3241,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
 
     end_timer("executeAutoAddSupport merge tree ===");
 
-    //test
-#ifdef NEED_MODELOUT
+
     for(auto& tree:treeVec)
     {
         TreeEntity supportTreeTri;
@@ -3256,6 +3259,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
         treeEntityListImf.push_back(std::move(supportTreeTriImf));
 
     }
+#ifdef NEED_MODELOUT
     drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_add.obj");
 #endif
 
@@ -3338,12 +3342,13 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     preBaseGeo = curBaseGeo;
     curBaseGeo = baseTriGeoImf;
 
+    /* 由调用此函数的外面去选择性是否推入一条操作记录，因为如果是中途停止运行的情况是不用生成一条记录的
 #ifdef NEW_LIB_VER
     OneStepRecord oneStepRecord;
     generateAddSupportRecord(supportImfOut,oneStepRecord);
     redoUndoHelper.pushOneStepToHistory(oneStepRecord);
 #endif
-
+*/
     //drawHelper.writeSupportBase(baseTriGeo,"E:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity_add.obj");
 
 

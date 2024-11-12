@@ -376,9 +376,6 @@ public:
     void boundary2DInterpolation(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<QVector2D>>& contoursOut);
 
     bool calTipThickness(MyMesh& mesh,std::vector<SupportTip>& supportTipV);
-    // edit by bhx
-    void searchNoSupportEdges(MyMesh& mesh, GeomTrianglesType type, std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVV, std::vector<vector<QVector3D>> &edgeLines);
-    void searchNoSupportEdges(MyMesh& mesh, GeomTrianglesType type, std::vector<OpenMesh::FaceHandle> supportFaces, std::vector<vector<QVector3D>> &edgeLines, int t);
 private:
     bool isLowestFaceAreaImpendency(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec);
     bool getLowestFaceAreaNoImpendencyPartBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyboundaryResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyCloseLineResVecOut,std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle> >>& noImdepencyCloseLinePairVecOut);
@@ -411,6 +408,7 @@ private:
 
 private:
     void isStopTipSearch();
+
 
 public:
     std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle> > m_supportFaceSMap;

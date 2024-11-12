@@ -73,8 +73,9 @@ inline bool pointInTriangleMyXy(std::vector<OpenMesh::Vec3d>& polyPts, float x, 
 }
 
 //boundMinPTemp ,boundMaxPTemp 模型实际的边框，映射成 带有体素效果的边框 boundMinP  boundMaxP
-GridVoxel::GridVoxel(MyMesh& meshTemp,   OpenMesh::Vec3d boundMinPTemp,OpenMesh::Vec3d boundMaxPTemp):mesh(meshTemp)
+void GridVoxel::init(MyMesh* meshPtrTemp,   OpenMesh::Vec3d boundMinPTemp,OpenMesh::Vec3d boundMaxPTemp)
 {
+    meshPtr = meshPtrTemp;
     gridH = 1.f;
     boundMinP[0] = boundMinPTemp[0] - gridH; //如此体素网格不会死死地贴近模型表面，模型表面外围至少会有一个空的格子
     boundMinP[1] = boundMinPTemp[1] - gridH;
@@ -104,18 +105,18 @@ bool GridVoxel::buildVoxels2()
         return false;        //内存分配不足
 
     //if(fCount <= 0) return false;
-    for(auto f = 0; f < mesh.n_faces(); f++){
+    for(auto f = 0; f < meshPtr->n_faces(); f++){
         //if(mCancelFunc()) return false;
         //mProgressFunc(29.0f*f/fCount);
 
 
-        OpenMesh::FaceHandle face = mesh.face_handle(f);
+        OpenMesh::FaceHandle face = meshPtr->face_handle(f);
         OpenMesh::Vec3d triBoundMinP(1e8,1e8,1e8);
         OpenMesh::Vec3d triboundMaxP(-1e8,-1e8,-1e8);
         std::vector<OpenMesh::Vec3d> triVertV;
-        for(const auto& vert:mesh.fv_range(face))
+        for(const auto& vert:meshPtr->fv_range(face))
         {
-            OpenMesh::Vec3d p =  mesh.point(vert);
+            OpenMesh::Vec3d p =  meshPtr->point(vert);
             if(p[0] < triBoundMinP[0])
                 triBoundMinP[0] = p[0];
             if(p[1] < triBoundMinP[1])
@@ -130,7 +131,7 @@ bool GridVoxel::buildVoxels2()
                 triboundMaxP[2] = p[2];
             triVertV.push_back(p);
         }
-        OpenMesh::Vec3d fn = mesh.calc_face_normal(face);
+        OpenMesh::Vec3d fn = meshPtr->calc_face_normal(face);
         float triD = -Math3DHelper::dotProduct(triVertV[0],fn) ;
 
         int fromZi = std::floor(( triBoundMinP[2] - boundMinP[2])/gridH ); //此处注意索引问题
@@ -207,18 +208,18 @@ bool GridVoxel::buildVoxels()
         return false;        //内存分配不足
 
     //if(fCount <= 0) return false;
-    for(auto f = 0; f < mesh.n_faces(); f++){//得到模型的边框大小，每个格子的宽度gridH，从而得到包围模型的矩体被分割的等分数，从 fromZi 到 toZi 是模型所占据的部分
+    for(auto f = 0; f < meshPtr->n_faces(); f++){//得到模型的边框大小，每个格子的宽度gridH，从而得到包围模型的矩体被分割的等分数，从 fromZi 到 toZi 是模型所占据的部分
         //if(mCancelFunc()) return false;
         //mProgressFunc(29.0f*f/fCount);
 
 
-        OpenMesh::FaceHandle face = mesh.face_handle(f);
+        OpenMesh::FaceHandle face = meshPtr->face_handle(f);
         OpenMesh::Vec3d triBoundMinP(1e8,1e8,1e8);
         OpenMesh::Vec3d triboundMaxP(-1e8,-1e8,-1e8);
         std::vector<OpenMesh::Vec3d> triVertV;
-        for(const auto& vert:mesh.fv_range(face))
+        for(const auto& vert:meshPtr->fv_range(face))
         {
-            OpenMesh::Vec3d p =  mesh.point(vert);
+            OpenMesh::Vec3d p =  meshPtr->point(vert);
             if(p[0] < triBoundMinP[0])
                 triBoundMinP[0] = p[0];
             if(p[1] < triBoundMinP[1])
@@ -233,7 +234,7 @@ bool GridVoxel::buildVoxels()
                 triboundMaxP[2] = p[2];
             triVertV.push_back(p);
         }
-        OpenMesh::Vec3d fn = mesh.calc_face_normal(face);
+        OpenMesh::Vec3d fn = meshPtr->calc_face_normal(face);
         float triD = -Math3DHelper::dotProduct(triVertV[0],fn) ;//点到面片的距离
 
         int fromZi = std::floor(( triBoundMinP[2] - boundMinP[2])/gridH ); //此处注意索引问题

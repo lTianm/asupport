@@ -54,6 +54,9 @@ public:
           m_idToSupportTipMap = supportTipSceneIn.idToSupportTipMap;
           m_supportTipDescV = supportTipSceneIn.supportTipDescV;
       }
+      bool calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,float zPlane,float& areaOut,float& maxDegreeDownAreaOut);
+      bool isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert);
+
 
 
 
@@ -90,7 +93,7 @@ public:
 
    OpenMesh::Vec3d boundMinP;
    OpenMesh::Vec3d boundMaxP;
-   GridVoxel* m_gridVoxel; //暂时没用上
+   GridVoxel m_gridVoxel; //暂时没用上
 public:
    ProcessManager processManeger; //mode 有自己独立的进度，支撑模块也有自己独立的进度，因为mode模块可以被过个支撑模块共享一份，必须做到进度独立
    TreeSupportSearchTip tipSearchHelpler;

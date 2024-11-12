@@ -602,6 +602,12 @@ struct EntityList{
     TreeEntityList treeEntityList;
     CrossBarEntityList crossBarEntityList;
     GeomTriangles    baseTriGeo;
+    void clear()
+    {
+        treeEntityList.clear();
+        crossBarEntityList.clear();
+        baseTriGeo.clear();
+    }
 };
 //手动创建一根支撑，连带生成crossbar，底阀需要最终确定后再更新
 struct OneTreeCreateHandleEntity{

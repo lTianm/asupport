@@ -104,6 +104,8 @@ bool  TreeSupportModel::caculateTip(MyMesh& mesh,GeomTrianglesType type,std::vec
     //std::vector<LowestFaceAreaDescribe> supportLowestFaceDesV;
 
     tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV);
+
+
     if(processManeger.finishSearchSupportArea()) processManeger.setStopFlag(true);
     std::cout<<"start sampling == " <<std::endl;
     processManeger.isNeedInterupWithSave();
@@ -149,6 +151,24 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
     //std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
     //VertLineFaceRelation spaceRelation;
     //m_supportTipDescV 这个支撑点的描述信息在后期加支撑时不是每个点都能加上支撑，所以不能完全用这个数据去做追加支撑时的互斥处理
+
+#ifdef NEED_DUNPAI
+
+    //盾牌类型识别
+    {
+    std:vector<OpenMesh::VertexHandle> dunPaiVec;
+        for(auto& lowestVert: m_supportVertV)
+        {
+            bool isDunPaiRes = isDunPaiClass(mesh,lowestVert);
+            if(isDunPaiRes)
+            {
+                dunPaiVec.push_back(lowestVert);
+            }
+        }
+    }
+#endif
+
+
     tipSearchHelpler.samplingTipsNew(mesh,false, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,m_supportTipDescV,m_spaceRelation);
     processManeger.isNeedInterupWithSave();
     for(auto supportTipItr= supportTipV.begin();supportTipItr != supportTipV.end();) //配合贴底打印的需要
@@ -247,7 +267,7 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
     //schedule(dynamic,30000) 一个线程一次执行取 循环次数索引值30000个，这30000个索引值执行时会在同一次线程中
     int n =         mesh.n_faces();
     cout <<"nnnn== "<<n<<std::endl;
-    /*
+#ifdef NEED_DUNPAI
         OpenMesh::Vec3d boundMinPTemp(1e8,1e8,1e8);
         OpenMesh::Vec3d boundMaxPTemp(-1e8,-1e8,-1e8);
 #pragma omp parallel for num_threads(2) schedule(dynamic,30000)
@@ -276,10 +296,12 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
         boundMinP = boundMinPTemp;
         boundMaxP = boundMaxPTemp;
         start_timer();
-        GridVoxel gridVoxel( mesh, boundMinP,boundMaxP);
-        gridVoxel.buildVoxels();
+        m_gridVoxel.init(&mesh,boundMinP,boundMaxP);
+        m_gridVoxel.buildVoxels();
         end_timer("gridVoxel time");
-*/
+
+#endif
+
     processManeger.isNeedInterupWithSave();
 #pragma omp parallel for num_threads(2) schedule(dynamic,30000)
         //  #pragma omp parallel for schedule(dynamic,100)
@@ -608,6 +630,161 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type)
         {
 
         }
+    }
+    return true;
+}
+bool TreeSupportModel::calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,float zPlane,float& areaOut,float& maxDegreeDownAreaOut)
+{
+    std::vector<OpenMesh::FaceHandle> areaFaceInnerV;
+    std::vector<OpenMesh::FaceHandle> areaFaceBoundaryV;
+    MeshCommonArg::findAreaBelowHorizontalLine(mesh,lowestVert,zPlane,areaFaceInnerV,areaFaceBoundaryV);
+    std::vector<OpenMesh::Vec3d> downZPlanePVec;
+    std::vector<OpenMesh::Vec3d> upZPlanePVec;
+    float boundaryAreaSum = 0;
+    float InnerAreaSum = 0;
+    for(auto faceTemp: areaFaceBoundaryV)
+    {
+        if(mesh.texture_index(faceTemp)==SUPPORT_FACE_INDEX || mesh.texture_index(faceTemp)==MAX_DEGREE_DOWN_INDEX )
+        {
+            for(auto vert:mesh.fv_range(faceTemp))
+            {
+                OpenMesh::Vec3d vertP = mesh.point(vert);
+                if(vertP[2] > zPlane)
+                {
+                    upZPlanePVec.push_back(vertP);
+                }
+                else
+                {
+                    downZPlanePVec.push_back(vertP);
+                }
+            }
+            if(upZPlanePVec.size()>1)//两个点在平面上方，取平面下方的面积
+            {
+                OpenMesh::Vec3d fNor(0,0,1);
+                OpenMesh::Vec3d pointOnFace(0,0,zPlane);
+                OpenMesh::Vec3d lineNor = upZPlanePVec[0] - downZPlanePVec[0];
+                lineNor.normalized();
+                OpenMesh::Vec3d p = upZPlanePVec[0];
+                OpenMesh::Vec3d pCross;
+                Math3DHelper::getCrossPointOnFace(fNor,pointOnFace,lineNor,p,pCross);
+                OpenMesh::Vec3d lineNor1 = upZPlanePVec[1] - downZPlanePVec[0];
+                lineNor1.normalized();
+                OpenMesh::Vec3d p1 = upZPlanePVec[1];
+                OpenMesh::Vec3d pCross1;
+                Math3DHelper::getCrossPointOnFace(fNor,pointOnFace,lineNor1,p1,pCross1);
+                float area = std::abs(Math3DHelper::calTriangleArea(downZPlanePVec[0],pCross,pCross1));
+                if( mesh.texture_index(faceTemp)==MAX_DEGREE_DOWN_INDEX)
+                {
+                    maxDegreeDownAreaOut += area;
+                }
+                else
+                {
+                    boundaryAreaSum += area;
+
+                }
+            }
+            else  //一个点在面片上方，取下方多边形面积
+            {
+                OpenMesh::Vec3d fNor(0,0,1);
+                OpenMesh::Vec3d pointOnFace(0,0,zPlane);
+                OpenMesh::Vec3d lineNor = upZPlanePVec[0] - downZPlanePVec[0];
+                lineNor.normalized();
+                OpenMesh::Vec3d p = upZPlanePVec[0];
+                OpenMesh::Vec3d pCross;
+                Math3DHelper::getCrossPointOnFace(fNor,pointOnFace,lineNor,p,pCross);
+                OpenMesh::Vec3d lineNor1 = upZPlanePVec[0] - downZPlanePVec[1];
+                lineNor1.normalized();
+                OpenMesh::Vec3d p1 = upZPlanePVec[0];
+                OpenMesh::Vec3d pCross1;
+                Math3DHelper::getCrossPointOnFace(fNor,pointOnFace,lineNor1,p1,pCross1);
+                float areaBig = std::abs(Math3DHelper::calTriangleArea(downZPlanePVec[0],downZPlanePVec[1],upZPlanePVec[0]));
+                float areaUp = std::abs(Math3DHelper::calTriangleArea(upZPlanePVec[0],pCross,pCross1));
+                float area = areaBig - areaUp;
+                if( mesh.texture_index(faceTemp)==MAX_DEGREE_DOWN_INDEX)
+                {
+                    maxDegreeDownAreaOut += area;
+                }
+                else
+                {
+                    boundaryAreaSum += area;
+                }
+            }
+
+        }
+        else if( mesh.texture_index(faceTemp)==LOWEST_FACE_INDEX) //很难出现这种情况
+        {
+            boundaryAreaSum += mesh.calc_face_area(faceTemp);
+        }
+    }
+    for(auto faceTemp: areaFaceBoundaryV)
+    {
+        if(mesh.texture_index(faceTemp)==SUPPORT_FACE_INDEX || mesh.texture_index(faceTemp)==LOWEST_FACE_INDEX)
+        {
+            InnerAreaSum += mesh.calc_face_area(faceTemp);
+        }
+    }
+    areaOut = boundaryAreaSum + InnerAreaSum;
+    return true;
+}
+bool TreeSupportModel::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert)
+{
+    const float PRESSURE_THRESHOLD = 2;
+    OpenMesh::Vec3d lowestVertP = mesh.point(lowestVert);
+    int lowestVoxelIndex = m_gridVoxel.pos2VoxelIndex(QVector3D(lowestVertP[0],lowestVertP[1],lowestVertP[2]));
+    int step = 4;
+    float stepH = step*m_gridVoxel.gridH;
+    int lessThresholdCnt = 0;
+    float maxDegreeDownAreaSum = 0;
+    bool isDunpai = false;
+    bool isLegal = true; //默认合法
+    int dunPaiMaxH = 0;
+    for(int i=1;i<10;i++)
+    {
+        std::vector<int> volumeVec;
+        bool res = m_gridVoxel.calVolume(lowestVoxelIndex,i*step,volumeVec);//从最低点往上增长，一次增长 step步伐高度，得到体素 volumVec
+        if(!res) //探测结束，因为非法，遇到了探测区域出现下方分叉
+        {
+            isLegal = false;
+            break;
+        }
+        else
+        {
+            float zPlane = lowestVertP[2] + i*stepH;
+            float supportArea;
+            float maxDegreeDownArea;
+            calAreaBelowHorizontalLine( mesh, lowestVert,zPlane,supportArea,maxDegreeDownArea);//计算增长所到平面之处以下的面片
+            float pressureValue = volumeVec.size()/(supportArea+maxDegreeDownAreaSum); //maxDegreeDownAreaSum上一次补充添加支撑的面积，如果探测发现压强过大则这个面积会更新成新区域的面积    可以考虑修改为 投影面积
+            if(pressureValue < PRESSURE_THRESHOLD)//连续三次的增长没有超出压强阈值，那么就不属于盾牌类型
+            {
+                lessThresholdCnt++;
+                if(lessThresholdCnt>3) //连续三次在阈值范围内, 探测可以结束
+                    break;
+                else
+                    continue; //小于阈值的继续向上增长
+            }
+            else
+            {
+                float pressureValueUpdate = volumeVec.size()/(supportArea+maxDegreeDownArea);
+                if(pressureValueUpdate > PRESSURE_THRESHOLD)//增长遇到多个下部分支的情况
+                {
+                    isLegal = false;
+                    break;// 违法的情况
+                }
+                else // 原先老的支撑区域（supportArea+maxDegreeDownAreaSum）导致压强太大，用增长后的新支撑区域（supportArea+maxDegreeDownArea）可以让压强变小，那么加强区域就需要更新
+                {
+                    lessThresholdCnt = 0;
+                    dunPaiMaxH = i;
+                    isDunpai = true;
+                    maxDegreeDownAreaSum = maxDegreeDownArea; //下次计算压强时需要把 maxDegreeDownAreaSum 面积纳入计算
+                }
+
+            }
+        }
+    }
+
+    if(isLegal && isDunpai) //这种情况才需要补充插入支撑点
+    {
+
     }
     return true;
 }

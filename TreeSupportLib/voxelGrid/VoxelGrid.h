@@ -8,7 +8,8 @@
 class GridVoxel
 {
  public:
-    GridVoxel(MyMesh& mesh,   OpenMesh::Vec3d boundMinPTemp,OpenMesh::Vec3d boundMaxPTemp);
+    void init(MyMesh* meshPtrTemp,   OpenMesh::Vec3d boundMinPTemp,OpenMesh::Vec3d boundMaxPTemp);
+
     bool buildVoxels();
     bool buildVoxels2();
     int pos2VoxelIndex(QVector3D pos);
@@ -30,7 +31,7 @@ class GridVoxel
     int ySize;
     int zSize;
     float gridH;
-    MyMesh& mesh;
+    MyMesh* meshPtr;
     std::vector<unsigned char> m_voxels;
 
 };

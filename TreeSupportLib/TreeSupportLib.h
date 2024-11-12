@@ -187,9 +187,7 @@ public:
 
 
 
-     bool calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,float zPlane,float& areaOut,float& maxDegreeDownAreaOut);
-     bool isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert);
-     //////////////////////////////////////////////////////////////
+    //////////////////////////////////////////////////////////////
      bool exchangeEntityImf2Topo(EntityListImf& supportTri,TreeEntityTopo& topoDataOut);
      bool exchangeOneTreeCreateHandleEntityImf2Topo(bool isPreview,OneTreeCreateHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut);
      bool exchangeOneTreeMoveHandleEntityImf2Topo(OneTreeMoveHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut);
@@ -278,7 +276,6 @@ private:
    ProgressCallback m_callbackFun;
    ProgressCallbackWithReturn m_callbackFunWithReturn;
 
-   GridVoxel* m_gridVoxel;
    OpenMesh::Vec3d boundMinP;
    OpenMesh::Vec3d boundMaxP;
 

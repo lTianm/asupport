@@ -4156,7 +4156,7 @@ bool MeshCommonArg::findAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHan
             for(auto vertTemp:mesh.fv_range(faceTemp))
             {
                 OpenMesh::Vec3d vertP = mesh.point(vertTemp);
-                if((lowestVertP[2] - vertP[2]) > 1e-5)
+                if((lowestVertP[2] - vertP[2]) > 1e-5)//有面片顶点比最低点更低的情况，这种面片不考虑，不属于盾牌类模型的情景
                 {
                     isLegalFace = false;
                     break;
@@ -4166,9 +4166,9 @@ bool MeshCommonArg::findAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHan
                     upZPlaneCnt++;
                 }
             }
-            if(upZPlaneCnt>=3)
+            if(upZPlaneCnt>=3)//面片全部在界面上方
                 isLegalFace = false;
-            if(!isLegalFace)
+            if(!isLegalFace)//最低点和截面之间的面片
             {
                 mesh.status(faceTemp).set_selected(true);
                 visitFaceSet.insert(faceTemp);

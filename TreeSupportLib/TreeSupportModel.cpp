@@ -726,9 +726,10 @@ bool TreeSupportModel::calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexH
     areaOut = boundaryAreaSum + InnerAreaSum;
     return true;
 }
+
 bool TreeSupportModel::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert)
 {
-    const float PRESSURE_THRESHOLD = 2;
+    const float PRESSURE_THRESHOLD = 2*1e6;
     OpenMesh::Vec3d lowestVertP = mesh.point(lowestVert);
     int lowestVoxelIndex = m_gridVoxel.pos2VoxelIndex(QVector3D(lowestVertP[0],lowestVertP[1],lowestVertP[2]));
     int step = 4;
@@ -753,12 +754,17 @@ bool TreeSupportModel::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestV
             float supportArea;
             float maxDegreeDownArea;
             calAreaBelowHorizontalLine( mesh, lowestVert,zPlane,supportArea,maxDegreeDownArea);//计算增长所到平面之处以下的面片
+
+            supportArea = std::max(supportArea,0.2f*0.2f); //最低点有个自己的作用面积，最低点处的加强半径作区域作为作用面积
             float pressureValue = volumeVec.size()/(supportArea+maxDegreeDownAreaSum); //maxDegreeDownAreaSum上一次补充添加支撑的面积，如果探测发现压强过大则这个面积会更新成新区域的面积    可以考虑修改为 投影面积
+            std::cout<<"supportArea:"<<supportArea<<" maxDegreeDownAreaSum:"<<maxDegreeDownAreaSum<<" volumeVec.size:"<<volumeVec.size()<<" pressureValue:"<<pressureValue<<std::endl;
             if(pressureValue < PRESSURE_THRESHOLD)//连续三次的增长没有超出压强阈值，那么就不属于盾牌类型
             {
                 lessThresholdCnt++;
                 if(lessThresholdCnt>3) //连续三次在阈值范围内, 探测可以结束
-                    break;
+                {
+                    //break;//暂时注释
+                }
                 else
                     continue; //小于阈值的继续向上增长
             }

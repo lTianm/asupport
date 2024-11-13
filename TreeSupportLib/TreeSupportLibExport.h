@@ -808,6 +808,12 @@ struct EntityListImf{
     TreeEntityListImf treeEntityList;
     CrossBarEntityListImf crossBarEntityList;
     GeomTriangles    baseTriGeo;
+    void clear()
+    {
+        treeEntityList.clear();
+        crossBarEntityList.clear();
+        baseTriGeo.clear();
+    }
 };
 
 struct OneTreeCreateHandleEntityImf{

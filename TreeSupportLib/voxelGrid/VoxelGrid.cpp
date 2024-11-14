@@ -504,6 +504,7 @@ int GridVoxel::zUpVoxel(int index)
     int zi = index/(xSize*ySize); //此处注意索引问题
     int yi = (index-(xSize*ySize)*zi)/(xSize);
     int xi = index-(xSize*ySize)*zi - yi*xSize ;
+
     if(zi < (zSize-1))
     {
         zi +=1;
@@ -564,13 +565,202 @@ bool GridVoxel::isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& down
     for(auto& upVoxelIndex:upVoxelVec)
     {
         int zDownVoxelIndex = zDownVoxel(upVoxelIndex);
-        if(m_voxels[zDownVoxelIndex]==1 && !isXYBoundaryVoxel(zDownVoxelIndex) && std::find(downVoxelVec.begin(),downVoxelVec.end(),zDownVoxelIndex)== downVoxelVec.end())
+        bool isBoundaryVox = isXYBoundaryVoxel(zDownVoxelIndex);
+        if(m_voxels[zDownVoxelIndex]==1 && !isBoundaryVox && std::find(downVoxelVec.begin(),downVoxelVec.end(),zDownVoxelIndex)== downVoxelVec.end())
         {
             return false;
         }
     }
     return true;
 }
+QVector3D GridVoxel::voxelIndex2Pos(int index)
+{
+    int zi = index/(xSize*ySize); //此处注意索引问题
+    int yi = (index-(xSize*ySize)*zi)/(xSize);
+    int xi = index-(xSize*ySize)*zi - yi*xSize ;
+    if(xi >= xSize || xi <0)
+        return QVector3D(0,0,0);
+    if(yi >= ySize || yi <0)
+        return QVector3D(0,0,0);
+    if(zi >= zSize || zi <0)
+        return QVector3D(0,0,0);
+    float x = xi*gridH + 0.5f*gridH;
+    float y = yi*gridH + 0.5f*gridH;
+    float z = zi*gridH + 0.5f*gridH;
+    return QVector3D(x,y,z);
+
+}
+void  GridVoxel::testGridVoxel(int startVoxelIndex)
+{
+   int up1Index = zUpVoxel(startVoxelIndex);
+    int up2Index = zUpVoxel(up1Index);
+   int up3Index = zUpVoxel(up2Index);
+    int up4Index = zUpVoxel(up3Index);
+   std::vector<int> upIndexV;
+    upIndexV.push_back(up1Index);
+    upIndexV.push_back(up2Index);
+    upIndexV.push_back(up3Index);
+    upIndexV.push_back(up4Index);
+
+
+    int left4_1 = xLeftVoxel(up4Index);
+    int left4_2 = xLeftVoxel(left4_1);
+    int left4_3 = xLeftVoxel(left4_2);
+    int left4_4 = xLeftVoxel(left4_3);
+    std::vector<int> leftIndexV;
+    leftIndexV.push_back(left4_1);
+    leftIndexV.push_back(left4_2);
+    leftIndexV.push_back(left4_3);
+    leftIndexV.push_back(left4_4);
+
+
+    int right4_1 = xRightVoxel(up4Index);
+    int right4_2 = xRightVoxel(right4_1);
+    int right4_3 = xRightVoxel(right4_2);
+    int right4_4 = xRightVoxel(right4_3);
+    std::vector<int> rightIndexV;
+    rightIndexV.push_back(right4_1);
+    rightIndexV.push_back(right4_2);
+    rightIndexV.push_back(right4_3);
+    rightIndexV.push_back(right4_4);
+
+
+    int dowm4_1 = zDownVoxel(up4Index);
+    int dowm4_2 = zDownVoxel(dowm4_1);
+    int dowm4_3 = zDownVoxel(dowm4_2);
+    int dowm4_4 = zDownVoxel(dowm4_3);
+    std::vector<int> downIndexV;
+    downIndexV.push_back(dowm4_1);
+    downIndexV.push_back(dowm4_2);
+    downIndexV.push_back(dowm4_3);
+    downIndexV.push_back(dowm4_4);
+
+
+    int front4_1 = yFrontVoxel(up4Index);
+    int front4_2 = yFrontVoxel(front4_1);
+    int front4_3 = yFrontVoxel(front4_2);
+    int front4_4 = yFrontVoxel(front4_3);
+    std::vector<int> frontIndexV;
+    frontIndexV.push_back(front4_1);
+    frontIndexV.push_back(front4_2);
+    frontIndexV.push_back(front4_3);
+    frontIndexV.push_back(front4_4);
+
+
+    int behind4_1 = yBehindVoxel(up4Index);
+    int behind4_2 = yBehindVoxel(behind4_1);
+    int behind4_3 = yBehindVoxel(behind4_2);
+    int behind4_4 = yBehindVoxel(behind4_3);
+    std::vector<int> behindIndexV;
+    behindIndexV.push_back(behind4_1);
+    behindIndexV.push_back(behind4_2);
+    behindIndexV.push_back(behind4_3);
+    behindIndexV.push_back(behind4_4);
+
+
+    std::vector<int> up1IndexGrowVec;
+    xYGrow(up1Index,up1IndexGrowVec);
+    std::vector<int> up2IndexGrowVec;
+    xYGrow(up2Index,up2IndexGrowVec);
+    std::vector<int> up3IndexGrowVec;
+    xYGrow(up3Index,up3IndexGrowVec);
+    std::vector<int> up4IndexGrowVec;
+    xYGrow(up4Index,up4IndexGrowVec);
+
+    std::vector<QVector3D> qPVec;
+    for(auto& index:upIndexV)
+    {
+        qPVec.push_back(voxelIndex2Pos(index));
+    }
+    QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_upIndexV"+QString::number(startVoxelIndex) +".obj" ;
+    MeshCommonArg::writePoints( qPVec,path.toStdString());
+
+    std::vector<QVector3D> qPVec1;
+    for(auto& index:leftIndexV)
+    {
+        qPVec1.push_back(voxelIndex2Pos(index));
+    }
+    QString path1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_leftIndexV"+QString::number(startVoxelIndex) +".obj" ;
+    MeshCommonArg::writePoints( qPVec1,path1.toStdString());
+
+    std::vector<QVector3D> qPVec2;
+    for(auto& index:rightIndexV)
+    {
+        qPVec2.push_back(voxelIndex2Pos(index));
+    }
+    QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_rightIndexV"+QString::number(startVoxelIndex) +".obj" ;
+    MeshCommonArg::writePoints( qPVec2,path2.toStdString());
+
+    std::vector<QVector3D> qPVec3;
+    for(auto& index:downIndexV)
+    {
+        qPVec3.push_back(voxelIndex2Pos(index));
+    }
+    QString path3 = "E:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_downIndexV"+QString::number(startVoxelIndex) +".obj" ;
+    MeshCommonArg::writePoints( qPVec3,path3.toStdString());
+
+    std::vector<QVector3D> qPVec4;
+    for(auto& index:frontIndexV)
+    {
+        qPVec4.push_back(voxelIndex2Pos(index));
+    }
+    QString path4 = "E:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_frontIndexV"+QString::number(startVoxelIndex) +".obj" ;
+    MeshCommonArg::writePoints( qPVec4,path4.toStdString());
+
+    std::vector<QVector3D> qPVec5;
+    for(auto& index:behindIndexV)
+    {
+        qPVec5.push_back(voxelIndex2Pos(index));
+    }
+    QString path5 = "E:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_behindIndexV"+QString::number(startVoxelIndex) +".obj" ;
+    MeshCommonArg::writePoints( qPVec5,path5.toStdString());
+
+    std::vector<QVector3D> qPVec6;
+    for(auto& index:up1IndexGrowVec)
+    {
+        qPVec6.push_back(voxelIndex2Pos(index));
+    }
+    QString path6 = "E:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_up1IndexGrowVec"+QString::number(startVoxelIndex) +".obj" ;
+    MeshCommonArg::writePoints( qPVec6,path6.toStdString());
+
+    std::vector<QVector3D> qPVec7;
+    for(auto& index:up2IndexGrowVec)
+    {
+        qPVec7.push_back(voxelIndex2Pos(index));
+    }
+    QString path7 = "E:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_up2IndexGrowVec"+QString::number(startVoxelIndex) +".obj" ;
+    MeshCommonArg::writePoints( qPVec7,path7.toStdString());
+
+    std::vector<QVector3D> qPVec8;
+    for(auto& index:up3IndexGrowVec)
+    {
+        qPVec8.push_back(voxelIndex2Pos(index));
+    }
+    QString path8 = "E:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_up3IndexGrowVec"+QString::number(startVoxelIndex) +".obj" ;
+    MeshCommonArg::writePoints( qPVec8,path8.toStdString());
+
+    std::vector<QVector3D> qPVec9;
+    for(auto& index:up4IndexGrowVec)
+    {
+        qPVec9.push_back(voxelIndex2Pos(index));
+    }
+    QString path9 = "E:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_up4IndexGrowVec"+QString::number(startVoxelIndex) +".obj" ;
+    MeshCommonArg::writePoints( qPVec9,path9.toStdString());
+
+
+    std::vector<QVector3D> qPVec10;
+    {
+        qPVec10.push_back(voxelIndex2Pos(startVoxelIndex));
+    }
+    QString path10 = "E:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_startVoxelIndex"+QString::number(startVoxelIndex) +".obj" ;
+    MeshCommonArg::writePoints( qPVec10,path10.toStdString());
+
+
+
+
+
+}
+
 //upStep ，  向上增加 upStep 步骤
 bool GridVoxel::calVolume(int startVoxelIndex,int upStep,std::vector<int>& volumeVec)
 {

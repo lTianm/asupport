@@ -54,7 +54,7 @@ public:
           m_idToSupportTipMap = supportTipSceneIn.idToSupportTipMap;
           m_supportTipDescV = supportTipSceneIn.supportTipDescV;
       }
-      bool calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,float zPlane,float& areaOut,float& maxDegreeDownAreaOut);
+      bool calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,int lowestVertIndex,int i,float zPlane,float& areaOut,float& maxDegreeDownAreaOut);
       bool isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert);
 
 

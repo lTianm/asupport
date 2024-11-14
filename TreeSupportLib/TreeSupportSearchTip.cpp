@@ -185,6 +185,16 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
     // supportEdgeVVV.clear();
     // supportLowestFaceVV.clear();
 
+#ifdef NEED_DUNPAI_TEST
+   std::vector<QVector3D> pointVec;
+   for(auto& vertTemp:supportVertV)
+   {
+       OpenMesh::Vec3d p = mesh.point(vertTemp);
+       pointVec.emplace_back(p[0],p[1],p[2]);
+   }
+   MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestPoint.obj");
+#endif
+
 #ifdef NEED_SUPPORTFACE_MODELOUT
     //test
     std::set<OpenMesh::FaceHandle> supportLowestFaceSet;

@@ -366,6 +366,9 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
     #ifdef NEED_MODELOUT
     MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh.obj");
     #endif
+    #ifdef NEED_DUNPAI_TEST
+    MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh.obj");
+    #endif
 
     processManeger.isNeedInterupWithSave();
 
@@ -633,23 +636,29 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type)
     }
     return true;
 }
-bool TreeSupportModel::calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,float zPlane,float& areaOut,float& maxDegreeDownAreaOut)
+bool TreeSupportModel::calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,int lowestVertIndex,int i,float zPlane,float& areaOut,float& maxDegreeDownAreaOut)
 {
     std::vector<OpenMesh::FaceHandle> areaFaceInnerV;
-    std::vector<OpenMesh::FaceHandle> areaFaceBoundaryV;
+    std::vector<OpenMesh::FaceHandle> areaFaceBoundaryV;//得到最低点和截面之间的面片，areaFaceInnerV 是截面以下的面片， areaFaceBoundaryV 是被截面截到的边缘面片
     MeshCommonArg::findAreaBelowHorizontalLine(mesh,lowestVert,zPlane,areaFaceInnerV,areaFaceBoundaryV);
+    {
+        QString path =  "E:\\zyl\\modelData\\supportModelData\\outputData\\AreaBelowHorizontal_Inner"+QString::number(lowestVertIndex)+"_"+QString::number(i)+ ".obj";
+        MeshCommonArg::writeOutFaceSet(mesh,areaFaceInnerV, path.toStdString());
+        QString path2 =  "E:\\zyl\\modelData\\supportModelData\\outputData\\AreaBelowHorizontal_boundary"+QString::number(lowestVertIndex)+"_"+QString::number(i)+ ".obj";
+        MeshCommonArg::writeOutFaceSet(mesh,areaFaceBoundaryV, path2.toStdString());
+    }
     std::vector<OpenMesh::Vec3d> downZPlanePVec;
     std::vector<OpenMesh::Vec3d> upZPlanePVec;
     float boundaryAreaSum = 0;
     float InnerAreaSum = 0;
-    for(auto faceTemp: areaFaceBoundaryV)
+    for(auto faceTemp: areaFaceBoundaryV) //界面截取到的边缘面片的法向朝下的面片面积
     {
         if(mesh.texture_index(faceTemp)==SUPPORT_FACE_INDEX || mesh.texture_index(faceTemp)==MAX_DEGREE_DOWN_INDEX )
         {
             for(auto vert:mesh.fv_range(faceTemp))
             {
                 OpenMesh::Vec3d vertP = mesh.point(vert);
-                if(vertP[2] > zPlane)
+                if(vertP[2] > zPlane)//面片在截面上方的顶点
                 {
                     upZPlanePVec.push_back(vertP);
                 }
@@ -666,16 +675,16 @@ bool TreeSupportModel::calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexH
                 lineNor.normalized();
                 OpenMesh::Vec3d p = upZPlanePVec[0];
                 OpenMesh::Vec3d pCross;
-                Math3DHelper::getCrossPointOnFace(fNor,pointOnFace,lineNor,p,pCross);
+                Math3DHelper::getCrossPointOnFace(fNor,pointOnFace,lineNor,p,pCross);//得到面片一条边与截面的交点
                 OpenMesh::Vec3d lineNor1 = upZPlanePVec[1] - downZPlanePVec[0];
                 lineNor1.normalized();
                 OpenMesh::Vec3d p1 = upZPlanePVec[1];
                 OpenMesh::Vec3d pCross1;
-                Math3DHelper::getCrossPointOnFace(fNor,pointOnFace,lineNor1,p1,pCross1);
-                float area = std::abs(Math3DHelper::calTriangleArea(downZPlanePVec[0],pCross,pCross1));
+                Math3DHelper::getCrossPointOnFace(fNor,pointOnFace,lineNor1,p1,pCross1); //另一条边与截面的交点
+                float area = std::abs(Math3DHelper::calTriangleArea(downZPlanePVec[0],pCross,pCross1)); //面片在截面下方的面积
                 if( mesh.texture_index(faceTemp)==MAX_DEGREE_DOWN_INDEX)
                 {
-                    maxDegreeDownAreaOut += area;
+                    maxDegreeDownAreaOut += area; //超出悬垂面角度的朝下的面片
                 }
                 else
                 {
@@ -698,8 +707,8 @@ bool TreeSupportModel::calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexH
                 OpenMesh::Vec3d pCross1;
                 Math3DHelper::getCrossPointOnFace(fNor,pointOnFace,lineNor1,p1,pCross1);
                 float areaBig = std::abs(Math3DHelper::calTriangleArea(downZPlanePVec[0],downZPlanePVec[1],upZPlanePVec[0]));
-                float areaUp = std::abs(Math3DHelper::calTriangleArea(upZPlanePVec[0],pCross,pCross1));
-                float area = areaBig - areaUp;
+                float areaUp = std::abs(Math3DHelper::calTriangleArea(upZPlanePVec[0],pCross,pCross1));//三角面片在截面上方的面积
+                float area = areaBig - areaUp;//界面下方的面积
                 if( mesh.texture_index(faceTemp)==MAX_DEGREE_DOWN_INDEX)
                 {
                     maxDegreeDownAreaOut += area;
@@ -716,19 +725,25 @@ bool TreeSupportModel::calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexH
             boundaryAreaSum += mesh.calc_face_area(faceTemp);
         }
     }
-    for(auto faceTemp: areaFaceBoundaryV)
+    for(auto faceTemp: areaFaceInnerV) //
     {
         if(mesh.texture_index(faceTemp)==SUPPORT_FACE_INDEX || mesh.texture_index(faceTemp)==LOWEST_FACE_INDEX)
         {
             InnerAreaSum += mesh.calc_face_area(faceTemp);
         }
+        else if(mesh.texture_index(faceTemp)== MAX_DEGREE_DOWN_INDEX)
+        {
+            maxDegreeDownAreaOut += mesh.calc_face_area(faceTemp);
+        }
     }
-    areaOut = boundaryAreaSum + InnerAreaSum;
+    areaOut = boundaryAreaSum + InnerAreaSum; // InnerAreaSum包含了大于悬垂角度的朝下面片的面积
     return true;
 }
 
 bool TreeSupportModel::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert)
 {
+    static int lowestVertIndex = 0;
+    lowestVertIndex++;
     const float PRESSURE_THRESHOLD = 2*1e6;
     OpenMesh::Vec3d lowestVertP = mesh.point(lowestVert);
     int lowestVoxelIndex = m_gridVoxel.pos2VoxelIndex(QVector3D(lowestVertP[0],lowestVertP[1],lowestVertP[2]));
@@ -739,6 +754,12 @@ bool TreeSupportModel::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestV
     bool isDunpai = false;
     bool isLegal = true; //默认合法
     int dunPaiMaxH = 0;
+    if(lowestVertIndex == 1)
+    {
+        lowestVertIndex = lowestVertIndex;
+    }
+    if(lowestVertIndex == 5)
+        m_gridVoxel.testGridVoxel(lowestVoxelIndex);
     for(int i=1;i<10;i++)
     {
         std::vector<int> volumeVec;
@@ -752,10 +773,10 @@ bool TreeSupportModel::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestV
         {
             float zPlane = lowestVertP[2] + i*stepH;
             float supportArea;
-            float maxDegreeDownArea;
-            calAreaBelowHorizontalLine( mesh, lowestVert,zPlane,supportArea,maxDegreeDownArea);//计算增长所到平面之处以下的面片
+            float maxDegreeDownArea;// supportArea 是截面下方的 悬垂区域面积, maxDegreeDownArea 是截面下方的大于悬垂面角度的朝下的面片
+            calAreaBelowHorizontalLine( mesh, lowestVert,lowestVertIndex,i, zPlane,supportArea,maxDegreeDownArea);//计算增长所到平面之处以下的面片
 
-            supportArea = std::max(supportArea,0.2f*0.2f); //最低点有个自己的作用面积，最低点处的加强半径作区域作为作用面积
+            supportArea = std::max(supportArea,2.f*2.f); //最低点有个自己的作用面积，最低点处的加强半径作区域作为作用面积
             float pressureValue = volumeVec.size()/(supportArea+maxDegreeDownAreaSum); //maxDegreeDownAreaSum上一次补充添加支撑的面积，如果探测发现压强过大则这个面积会更新成新区域的面积    可以考虑修改为 投影面积
             std::cout<<"supportArea:"<<supportArea<<" maxDegreeDownAreaSum:"<<maxDegreeDownAreaSum<<" volumeVec.size:"<<volumeVec.size()<<" pressureValue:"<<pressureValue<<std::endl;
             if(pressureValue < PRESSURE_THRESHOLD)//连续三次的增长没有超出压强阈值，那么就不属于盾牌类型

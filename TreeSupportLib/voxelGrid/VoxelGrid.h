@@ -23,8 +23,11 @@ class GridVoxel
     bool xYGrow(int index,std::vector<int>& voxelVecOut);
     bool isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& downVoxelVec);
     bool calVolume(int startVoxelIndex,int upStep,std::vector<int>& volumeVec);
+    QVector3D voxelIndex2Pos(int index);
 
 
+    void  testGridVoxel(int startVoxelIndex);
+public:
     OpenMesh::Vec3d boundMinP;
     OpenMesh::Vec3d boundMaxP;
     int xSize;

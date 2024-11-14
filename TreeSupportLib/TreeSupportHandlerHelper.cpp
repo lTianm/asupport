@@ -290,6 +290,8 @@ bool TreeSupportHandlerHelper::oneTreeConnectByHandle(TreeMy* oneTree,std::vecto
     {
         if(ele.second == NULL)
             continue;
+        if(ele.second->isReinForceSingleTree)
+            continue; //暂时不支持与单根支撑加强支撑做 connnet连接
         if(ele.second->isValid && ele.second->treeId != oneTree->treeId) //oneTree创建时已经加入到了 idToTreeMap 中
         {
             if(ele.second->isMergeFrom && !ele.second->isMergeTo)//归并树中的mergefrom树
@@ -740,6 +742,8 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     TreeMy* tree = (*m_idToTreeMapPtr)[treeId];
     if(tree == nullptr)
         return false;
+    if(tree->isReinForceSingleTree)
+        return false; //单根加强支撑的挪动暂时关闭，因为会影响到正常的逻辑，比如这种支撑移动会和其他支撑产生cross连接，后期可以考虑统一兼容这种特殊逻辑
     //qDebug()<<"before treeId=="<<tree->treeId<<"treeTrunckPos:"<<tree->stickNode->point[0]<<","<<tree->stickNode->point[1]<<","<<tree->stickNode->point[2];
 
     int configId = tree->configId;
@@ -1254,6 +1258,8 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
     TreeMy* tree = (*m_idToTreeMapPtr)[treeId];
     if(tree == nullptr)
         return false;
+    if(tree->isReinForceSingleTree) //单根加强支撑目前不支持移动
+        return false;
     NodeMy* trunckDownNode = tree->jointPointVec[0];
     NodeMy* trunckUpNode = tree->stickNode;
     std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
@@ -1562,10 +1568,18 @@ int TreeSupportHandlerHelper::deleteOneTree(TreeMy* tree,PreAfterDataRecord& pre
     //整理与其他树之间的关联数据。归并树中的非中央支撑树与周围的树并没有形成 connect关系？？但删除了中央支撑树的 上半部分，但中央支撑树实际上还在。
     for(auto& connectTreeId:tree->connectTreeSet) //只有中央支撑树和单根树存在 connect 关系， 但是如果是在删除过程中使得中央支撑树退化成了单颗树，那么此时 connectTreeSet 会保留在暂时性的单颗树中，且这颗树是半树，紧接着会自动被删除的树
     {
-        TreeMy* connectTree = (*m_idToTreeMapPtr)[connectTreeId];
-        preAfterDataRecord.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(connectTree),DATA_MODIFY);
-        connectTree->connectTreeSet.erase(tree->treeId);
-        preAfterDataRecord.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(connectTree),DATA_MODIFY);
+        if(m_idToTreeMapPtr->find(connectTreeId) != m_idToTreeMapPtr->end())
+        {//在实际测试中，luthos模型导入自动支撑后，进入手动支撑直接删除某个特定位置的支撑，会进入到此处的异常情况，但随后又没有再出现，偶发性，在生成支撑的过程中去监测数据却又正常，之后就一直正常，暂时不知道原因，只好先加上这条数据异常处理逻辑
+            TreeMy* connectTree = (*m_idToTreeMapPtr)[connectTreeId];
+            preAfterDataRecord.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(connectTree),DATA_MODIFY);
+            connectTree->connectTreeSet.erase(tree->treeId);
+            preAfterDataRecord.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(connectTree),DATA_MODIFY);
+        }
+        else
+        {
+            int i = connectTreeId;
+            i++;
+        }
     }
     if(tree->isMergeFrom && !tree->isMergeTo) //中央支撑树退化成单颗树，这个中央支撑树可能是半树，也可能是完成的树，半树就需要随后使用者继续删除
     {
@@ -1754,7 +1768,49 @@ bool TreeSupportHandlerHelper::delTreeByHandle(const std::vector<int>& coneNodeI
     oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterRecord));
     redoUndoHelperPtr->pushBackOneStep(oneStepRecord);
 
+    //////test
+    /*
+    std::cout<<"deleteTreeVec:";
+    for(auto& ele:deleteTreeVec)
+    {
+        std::cout<<ele<<"  ";
+    }
+    std::cout<<std::endl;
+    std::cout<<"deleteUpHalfCenterTreeVecOut:";
+    for(auto& ele:deleteTreeVec)
+    {
+        std::cout<<ele<<"  ";
+    }
+    std::cout<<std::endl;
+    std::cout<<"deletePartTreeVecOut:";
+    for(auto& ele:deletePartTreeVecOut)
+    {
+        std::cout<<ele.treeId<<"  ";
+    }
+    std::cout<<std::endl;
+    */
+
     return true;
+}
+void TreeSupportHandlerHelper::testConnectData() //先采用临时解决方案，解决崩溃connet中的支撑id在数据缓存中找不到的现象，做数据是否存在的检测处理，后续再探究为何connet中会出现这种数据异常？？？
+{
+    return;
+    for(auto& ele:(*m_idToTreeMapPtr))
+    {
+        for(auto& connectTreeId:ele.second->connectTreeSet) //只有中央支撑树和单根树存在 connect 关系， 但是如果是在删除过程中使得中央支撑树退化成了单颗树，那么此时 connectTreeSet 会保留在暂时性的单颗树中，且这颗树是半树，紧接着会自动被删除的树
+        {            if(m_idToTreeMapPtr->find(connectTreeId) != m_idToTreeMapPtr->end())
+            {
+            }
+            else
+            {
+                std::cout<<"zylzyzlzylzyltestConnectData"<<std::endl;
+                int i = connectTreeId;
+                i++;
+                i++;
+            }
+        }
+    }
+
 }
 //合并树状态下，可能删除的是一个分叉，其余情况删除的是整颗树，或者整颗归并树
 //deleteUpHalfCenterTreeVecOut 中央支撑的上半部分
@@ -1839,6 +1895,7 @@ bool TreeSupportHandlerHelper::delTreeByHandle(int coneDownNodeId,std::vector<in
         deleteUpHalfCenterTreeVecOut.push_back(treeId);
         tree->isHalfTree = true;
         preAfterDataRecord.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
+        testConnectData();
         return true;
     }
     //删除crossbar  删除归并树或者单根树，则关联的 crossbar需要删除,且需要更新 connect关系
@@ -1876,7 +1933,7 @@ bool TreeSupportHandlerHelper::delTreeByHandle(int coneDownNodeId,std::vector<in
         {
             (*m_idToCrossBarMapPtr).erase(crossDeleId);
         }
-
+        testConnectData();
         //更新 connect
         preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
         for(auto& rangeTreeId:rangeTree)
@@ -1888,7 +1945,7 @@ bool TreeSupportHandlerHelper::delTreeByHandle(int coneDownNodeId,std::vector<in
             tree->connectTreeSet.erase(rangeTreeId);
         }
         preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
-
+        testConnectData();
 
     }
 
@@ -1912,18 +1969,22 @@ bool TreeSupportHandlerHelper::delTreeByHandle(int coneDownNodeId,std::vector<in
             deleteTreeVecOut.push_back(treeIdTemp);
             (*m_idToSupportTipMapPtr).erase(tree->supportTip.tipId); // 删除的树中如果有单根加强树该如何处理？？？？
             deleteOneTree(treeTemp,preAfterDataRecord);
+            testConnectData();
         }
+
 
     }
     else // 不是删除整颗归并树，则要么是归并树的分叉树枝，要么是单根支撑树
     {// 删除归并树的分支时，主干如果是半树则可能在删除最后一个分支时需要删除中央半树, 这种特殊逻辑在上述代码中会转换为删除中央支撑树的trunck部分引起的归并树删除
         deleteTreeVecOut.push_back(tree->treeId);
         int needDelHalfTreeId = deleteOneTree(tree,preAfterDataRecord);
+        testConnectData();
         if(needDelHalfTreeId > 0) //逻辑上讲，不可能再跑如这个区域，这种情况已经转换为 if(isDeleteMergeTree){}的处理情况
         {
             TreeMy* needDelHalfTree = (*m_idToTreeMapPtr)[needDelHalfTreeId];
             deleteOneTree(needDelHalfTree,preAfterDataRecord);
             deleteDownHalfCenterTreeVecOut.push_back(needDelHalfTreeId);
+            testConnectData();
         }
     }
     return true;

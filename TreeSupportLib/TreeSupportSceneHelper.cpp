@@ -929,7 +929,7 @@ bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,AnycubicSupport::T
         treeMy->isReinForceSingleTree = treeIn.second.isReinForceSingleTree;
         treeMy->lowestCrossBarH = treeIn.second.lowestCrossBarH;
         treeMy->heighestCrossBarH = treeIn.second.heighestCrossBarH;
-        for(auto& connectTreeIdOld:treeIn.second.connectTreeSet)
+        for(auto& connectTreeIdOld:treeIn.second.connectTreeSet) //由于存在异常，导致可能connectTreeSet中的treeid并不在 oldToNewTreeIDMap 中？？？？
         {
             treeMy->connectTreeSet.insert(oldToNewTreeIDMap[connectTreeIdOld]);
         }

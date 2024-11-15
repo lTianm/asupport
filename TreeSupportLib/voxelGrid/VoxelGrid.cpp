@@ -548,10 +548,10 @@ bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut)
         auto itrSeed = seedSet.begin();
         int seedIndex = *itrSeed;
         seedSet.erase(itrSeed);
-        int leftIndex = xLeftVoxel(index);
-        int rightIndex = xRightVoxel(index);
-        int yfrontIndex = yFrontVoxel(index);
-        int yBehindIndex = yBehindVoxel(index);
+        int leftIndex = xLeftVoxel(seedIndex);
+        int rightIndex = xRightVoxel(seedIndex);
+        int yfrontIndex = yFrontVoxel(seedIndex);
+        int yBehindIndex = yBehindVoxel(seedIndex);
         if(leftIndex >=0 && m_voxels[leftIndex]==1 && visitSet.find(leftIndex)==visitSet.end())
         {
             seedSet.insert(leftIndex);
@@ -589,7 +589,10 @@ bool GridVoxel::isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& down
     for(auto& upVoxelIndex:upVoxelVec)
     {
         int zDownVoxelIndex = zDownVoxel(upVoxelIndex);
-        bool isBoundaryVox = isXYBoundaryVoxel(zDownVoxelIndex);
+        if(zDownVoxelIndex <0)
+            continue;
+        bool isBoundaryVox = isXYBoundaryVoxel(zDownVoxelIndex);//逻辑上讲不需要这种边缘检测，边缘体素的下方点即便是另一个基础结构，一样是非法增长，而且薄壁模型一层的体素可能都是边缘点
+        isBoundaryVox = false;//临时注释？？
         if(m_voxels[zDownVoxelIndex]==1 && !isBoundaryVox && std::find(downVoxelVec.begin(),downVoxelVec.end(),zDownVoxelIndex)== downVoxelVec.end())
         {
             return false;

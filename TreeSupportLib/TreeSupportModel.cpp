@@ -758,11 +758,11 @@ bool TreeSupportModel::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestV
     {
         lowestVertIndex = lowestVertIndex;
     }
-    if(lowestVertIndex == 5)
-        m_gridVoxel.testGridVoxel(lowestVoxelIndex);
+    //if(lowestVertIndex == 5)
+        //m_gridVoxel.testGridVoxel(lowestVoxelIndex);
     for(int i=1;i<10;i++)
     {
-        break;
+        //break;
         std::vector<int> volumeVec;
         bool res = m_gridVoxel.calVolume(lowestVoxelIndex,i*step,volumeVec);//从最低点往上增长，一次增长 step步伐高度，得到体素 volumVec
         if(!res) //探测结束，因为非法，遇到了探测区域出现下方分叉

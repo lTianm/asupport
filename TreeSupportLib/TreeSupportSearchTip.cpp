@@ -5731,8 +5731,8 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
         }
         std::sort(faceIdArea.begin(),faceIdArea.end());
         std::vector<SupportTip> boundarySupportTipVec;
-        if(faceAreaIndex==0)
-            faceAreaIndex = faceAreaIndex;
+        //if(faceAreaIndex==0)
+           // faceAreaIndex = faceAreaIndex;
         getBoundaryTip(mesh,faceIdArea,classifyContoursPolygonVec,boundarySupportTipVec,faceAreaIndex,cntTemp,0);
         filterAreaTips(boundarySupportTipVec,faceSamplingPointV,anchorDistance,classifyContoursPolygonVec,oneAreaTip);
 

@@ -13,6 +13,7 @@ class GridVoxel
     bool buildVoxels();
     bool buildVoxels2();
     int pos2VoxelIndex(QVector3D pos);
+    QVector3D voxelIndex2Pos(int index);
     int xLeftVoxel(int index);
     int xRightVoxel(int index);
     int yBehindVoxel(int index);
@@ -23,7 +24,6 @@ class GridVoxel
     bool xYGrow(int index,std::vector<int>& voxelVecOut);
     bool isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& downVoxelVec);
     bool calVolume(int startVoxelIndex,int upStep,std::vector<int>& volumeVec);
-    QVector3D voxelIndex2Pos(int index);
 
 
     void  testGridVoxel(int startVoxelIndex);

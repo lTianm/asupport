@@ -287,6 +287,7 @@ private:
 
    std::vector<int> m_avoidFaceIndexV;//用 vectorTemp去存放 faceid，对 vectgorTemp 排序，之后再查找就会快速。这样释放起来也比set快速。
 
+   std::mutex m_supportLibMutex;
 
 public:
    static std::vector<std::shared_ptr<TreeSupportLib>> treeSupportLibPtrVec;

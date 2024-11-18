@@ -2572,9 +2572,12 @@ bool TreeSupportSearchTip::calTipThickness(MyMesh& mesh,std::vector<SupportTip>&
 bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSampling, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::vector<SupportTip>& supportTipV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV,VertLineFaceRelation& spaceRelation)
 {
 
+    std::cout<<"samplingTipsNew 1 == " <<std::endl;
     std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> supportFaceTipV;
     //samplingSupportFaceAreasTipsFast_BHX(mesh, supportFaceVV,supportFaceTipV);
     samplingSupportFaceAreasTipsFastNew(mesh, supportFaceVV,supportFaceTipV);
+    std::cout<<"samplingTipsNew 1.5 == " <<std::endl;
+
     std::vector<std::pair<OpenMesh::VertexHandle,std::vector<SupportTip>> > vertAroundTipVec;
     std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMap;
     int lowestVertCnt = 0;
@@ -2601,6 +2604,8 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
         lowestVertCnt++;
 
     }
+    std::cout<<"samplingTipsNew 2 == " <<std::endl;
+
     isStopTipSearch();
     end_timer("samplingLowestVertTips time");
     //test
@@ -2655,6 +2660,8 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
         lowestLineCnt++;
 #endif
     }
+    std::cout<<"samplingTipsNew 3 == " <<std::endl;
+
     isStopTipSearch();
     end_timer("samplingLowestLineTips time");
 
@@ -2685,6 +2692,8 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
         tipcnt++;
         supportLowestFaceVVItr++;
     }
+    std::cout<<"samplingTipsNew 4 == " <<std::endl;
+
     isStopTipSearch();
 //    std::cout<<"lowestOneFaceAreaTip Num:"<<tipcnt<<std::endl;
     end_timer("samplingLowestFaceTips time");
@@ -2692,6 +2701,8 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
     //VertLineFaceRelation spaceRelation;
     calSpaceRelation(mesh,supportFaceVV,lowestEdgeVV, lowestLinesToRangeFaceMap, lowestVertV, lowestVertToRangeFaceMap, supportLowestFaceVV,spaceRelation);
     end_timer("calSpaceRelation time");
+
+    std::cout<<"samplingTipsNew 5 == " <<std::endl;
 
     //std::vector<SupportTip> supportTipV;
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -2714,6 +2725,8 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
              supportTipV,
              supportTipDescV
             );
+
+    std::cout<<"samplingTipsNew 6 == " <<std::endl;
 
     for(auto& supportTip:supportTipV)
     {
@@ -2748,6 +2761,8 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
     isStopTipSearch();
 //std::cout<<"supportTipV supportFaceTipTemp Num:"<<supportTipV.size()<<std::endl;
     end_timer("get supportTipV time");
+
+    std::cout<<"samplingTipsNew 7 == " <<std::endl;
 
     //test
 #ifdef NEED_LOG
@@ -4869,6 +4884,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
     constexpr float kScale = 1.0e6f;
     //  for_each(supportFaceVV.begin(),supportFaceVV.end(),[&]( const std::vector<OpenMesh::FaceHandle>& supportArea){ //每次处理一个悬垂面联通区域
 
+    //SupportTipComparator::updateDistance(anchorDistance);
     std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> supportFaceVVItrV;
     auto supportFaceVVItrTemp = supportFaceVV.begin();
     while(supportFaceVVItrTemp != supportFaceVV.end())
@@ -4879,10 +4895,14 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
 
     //auto supportFaceVVItr = supportFaceVV.begin();
     //while(supportFaceVVItr != supportFaceVV.end())
+
     start_timer();
+    std::cout<<"samplingSupportFaceAreasTipsFastNew 1 == " <<std::endl;
+
 #pragma omp parallel for   //num_threads(5) schedule(dynamic,100)
     for(int faceAreaIndex=0;faceAreaIndex<supportFaceVVItrV.size();faceAreaIndex++)
     {
+
         if(m_processManegerPtr->isNeedStop)
         {
             continue;
@@ -4891,6 +4911,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
         {
             if(m_processManegerPtr->tipSearchIng()) m_processManegerPtr->setStopFlag(true);
         }
+
         if(faceAreaIndex<11 &&faceAreaIndex>9) //1 modify2
         {
             //faceAreaIndex = faceAreaIndex;
@@ -5205,6 +5226,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
         }
 
 
+        std::cout<<"samplingSupportFaceAreasTipsFastNew 2 == " <<std::endl;
 
         int cntTemp = 0;
         constexpr float kScale = 1.0e6f;
@@ -5691,6 +5713,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
         }
 #endif
 
+        std::cout<<"samplingSupportFaceAreasTipsFastNew 3 == " <<std::endl;
 
         std::vector<SupportTip> faceSamplingPointOffetFilterV;
         faceSamplingPointOffetFilterV.reserve(faceSamplingPointV.size());
@@ -5733,8 +5756,15 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
         std::vector<SupportTip> boundarySupportTipVec;
         //if(faceAreaIndex==0)
            // faceAreaIndex = faceAreaIndex;
+
+        std::cout<<"samplingSupportFaceAreasTipsFastNew 4 == " <<std::endl;
+
         getBoundaryTip(mesh,faceIdArea,classifyContoursPolygonVec,boundarySupportTipVec,faceAreaIndex,cntTemp,0);
+
+        std::cout<<"samplingSupportFaceAreasTipsFastNew 5 == " <<std::endl;
+
         filterAreaTips(boundarySupportTipVec,faceSamplingPointV,anchorDistance,classifyContoursPolygonVec,oneAreaTip);
+        std::cout<<"samplingSupportFaceAreasTipsFastNew 6 == " <<std::endl;
 
 #ifdef NEED_SUPPORTFACE_CONTOUR_MODELOUT
         std::vector<QVector3D> pointInAreaVec;
@@ -5797,6 +5827,8 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
         }
 
     }
+
+    std::cout<<"samplingSupportFaceAreasTipsFastNew 7 == " <<std::endl;
 
     isStopTipSearch();
     end_timer("samplingSupportFaceAreasTips time");
@@ -5876,7 +5908,8 @@ void TreeSupportSearchTip::getBoundaryTip(MyMesh& mesh, std::vector<int>& faceId
         //assert(!(resFalsePointCnt>0));
     }
 
-    if(typeTest == 0)//悬垂面的边缘类型
+    if(false && typeTest == 0)
+    //if(typeTest == 0)//悬垂面的边缘类型, 调试发现就这个地方并发时引起崩溃
     {
         std::vector<QVector3D> xyBoundaryPointQPVec;
         for(auto& tipTemp:xyBoundaryPointVec)
@@ -5886,7 +5919,7 @@ void TreeSupportSearchTip::getBoundaryTip(MyMesh& mesh, std::vector<int>& faceId
         QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\pointVecXyBoundaryPointQPVec_";
         pathTemp +=QString::number(faceAreaIndexTest) +"_"+ QString::number(cntTempTest);
         pathTemp += ".obj";
-        MeshCommonArg::writePoints( xyBoundaryPointQPVec,pathTemp.toStdString());
+        //MeshCommonArg::writePoints( xyBoundaryPointQPVec,pathTemp.toStdString());//写文件这种操作不支持并发是吗？？？？
         constexpr float kScale = 1.0e6f;
 
         {
@@ -5911,7 +5944,7 @@ void TreeSupportSearchTip::getBoundaryTip(MyMesh& mesh, std::vector<int>& faceId
             QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\pointVecXyBoundaryClassifyContoursPolygonBoundaryVec_";
             pathTemp +=QString::number(faceAreaIndexTest) +"_"+ QString::number(cntTempTest);
             pathTemp += ".obj";
-            MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+           // MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
 
         }
     }
@@ -7115,6 +7148,7 @@ bool TreeSupportSearchTip::filterAreaTips(std::vector<SupportTip>& boundarySuppo
     KdTree kdtree;
     KdTree::PointCloud pointCloud;
     //先保证边缘一定有支撑点
+    std::cout<<"filterAreaTips 1 == " <<std::endl;
     for_each(boundarySupportTipVec.begin(),boundarySupportTipVec.end(),[&](const SupportTip& p){
         KdTree::Point kdp ;
         kdp.x = p.point[0];
@@ -7122,6 +7156,8 @@ bool TreeSupportSearchTip::filterAreaTips(std::vector<SupportTip>& boundarySuppo
         kdp.z = p.point[2];
         pointCloud.pts.push_back(kdp);
     });
+    std::cout<<"filterAreaTips 2 == " <<std::endl;
+
     for_each(faceSamplingPointV.begin(),faceSamplingPointV.end(),[&](const SupportTip& p){
         KdTree::Point kdp ;
         kdp.x = p.point[0];
@@ -7129,6 +7165,8 @@ bool TreeSupportSearchTip::filterAreaTips(std::vector<SupportTip>& boundarySuppo
         kdp.z = p.point[2];
         pointCloud.pts.push_back(kdp);
     });
+    std::cout<<"filterAreaTips 3 == " <<std::endl;
+
     kdtree.buildIndex(pointCloud);
     std::vector<bool> selectFlagV(pointCloud.pts.size(),false);//插值密度自动设置成 锚点间距的一半即可。
     std::vector<int> filterSupportTipIndexV; //需要插入边缘点，这样才能提速，六月芒星，插值密度是0.1 ，60秒生成支撑点。
@@ -7151,6 +7189,7 @@ bool TreeSupportSearchTip::filterAreaTips(std::vector<SupportTip>& boundarySuppo
             selectFlagV[j.first] = true;
         }
     }
+    std::cout<<"filterAreaTips 4 == " <<std::endl;
 
    for(auto& supportTipIndex:filterSupportTipIndexV)
     {
@@ -7163,6 +7202,8 @@ bool TreeSupportSearchTip::filterAreaTips(std::vector<SupportTip>& boundarySuppo
             areaFliterTipOut.push_back(p);
         }
     }
+   std::cout<<"filterAreaTips 5 == " <<std::endl;
+
     return true;
 }
 //找出的支撑线是网状的，一个探测种子半边可以反向探测，每次探测到的线都是独立的线，所以这些独立线之间可能有公共的点。

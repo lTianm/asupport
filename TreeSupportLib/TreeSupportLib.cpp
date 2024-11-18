@@ -1578,8 +1578,11 @@ bool TreeSupportLib::mergeTreeFast_youhua(std::vector<TreeMy*>& treeVec)
                 treeCur->mergeToTreeId = treeVec[mergeData.nearestTreeIndex]->treeId;
                 treeCur->isMergeFrom = true;
                 treeCur->isMergeTo= false;
-                treeVec[mergeData.nearestTreeIndex]->isMergeFrom = false;
-                treeVec[mergeData.nearestTreeIndex]->isMergeTo = true;
+                #pragma omp critical(noConcurrentArea)
+                {
+                    treeVec[mergeData.nearestTreeIndex]->isMergeFrom = false;
+                    treeVec[mergeData.nearestTreeIndex]->isMergeTo = true;
+                }
             }
 
             OpenMesh::Vec3d p1 = treeCur->stickNode->point;
@@ -1593,6 +1596,8 @@ bool TreeSupportLib::mergeTreeFast_youhua(std::vector<TreeMy*>& treeVec)
         }
 
     }
+
+    std::cout<<"mergeDataVec.size end== "<<std::endl;
     return true;
 
 }
@@ -2040,9 +2045,11 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
         MergeData& mergeData = mergeDataVec[k];
         for(int i=0;i<mergeData.num;i++)//执行合并过程
         {
-            TreeMy* & treeCur = std::get<1>(mergeData.mergeImfV[ mergeData.treeIndexNeedMergeVec[i] ]);
+            //TreeMy* & treeCur;
+            TreeMy*  treeCur = std::get<1>(mergeData.mergeImfV[ mergeData.treeIndexNeedMergeVec[i] ]);
             int treeIndex =  std::get<0>(mergeData.mergeImfV[ mergeData.treeIndexNeedMergeVec[i] ]);
-            TreeMy* & treeCenter = treeVec[mergeData.nearestTreeIndex];
+            //TreeMy* & treeCenter
+            TreeMy*  treeCenter = treeVec[mergeData.nearestTreeIndex];
 
             if(treeCur->isHasStick)
             {
@@ -2104,8 +2111,11 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
                 treeCur->mergeToTreeId = treeVec[mergeData.nearestTreeIndex]->treeId;
                 treeCur->isMergeFrom = true;
                 treeCur->isMergeTo= false;
-                treeVec[mergeData.nearestTreeIndex]->isMergeFrom = false;
-                treeVec[mergeData.nearestTreeIndex]->isMergeTo = true;
+                #pragma omp critical(noConcurrentArea)
+                {
+                    treeVec[mergeData.nearestTreeIndex]->isMergeFrom = false;
+                    treeVec[mergeData.nearestTreeIndex]->isMergeTo = true;
+                }
             }
 
             OpenMesh::Vec3d p1 = treeCur->stickNode->point;
@@ -2119,6 +2129,7 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
         }
 
     }
+    std::cout<<"mergeDataVec.size== end "<<std::endl;
 
     processManeger.isNeedInterupWithSave();
 
@@ -3119,11 +3130,11 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
             if(processManeger.finishSamplingPoint()) processManeger.setStopFlag(true); //生成支撑的过程中随时可以关闭进度条结束支撑生成
         }
 
-        SupportTip& supportTip = supportTipVFilter[i];
+        SupportTip& supportTip = supportTipVFilter[i]; // supportTip 是全局资源，注意并发的锁机制，和不小心的修改
         if(supportTip.tipId == 7 || supportTip.tipId == 9 ||supportTip.tipId == 11||supportTip.tipId == 13
             )
         {
-            supportTip.tipId = supportTip.tipId ;
+            //supportTip.tipId = supportTip.tipId ;
         }
 
         if(std::binary_search(avoidFaceIdV.begin(),avoidFaceIdV.end(),supportTip.faceId))
@@ -3139,7 +3150,11 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
             float scale = 1.f;
             float upLinkScale = 1.f;
             bool isDecreaseAntiCollision = false;
-            int res = oneTreeHelper.createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+            int res = -1;
+            #pragma omp critical(noConcurrentArea)
+            {
+             res = oneTreeHelper.createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+            }
             // int res = oneTreeHelper.createOneTree_old(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
             if(res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑
             {
@@ -3149,7 +3164,10 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
                     scale = 1.f;
                     upLinkScale = 1.f;
                     isDecreaseAntiCollision = true;
+                    #pragma omp critical(noConcurrentArea)
+                    {
                     res = oneTreeHelper.createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                    }
                 }
             }
             if(res == CREATETREE_SUC)
@@ -3171,9 +3189,24 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
                 checkRes = oneTreeHelper.checkVerticalTrunckCollision(mesh,isDecreaseAntiCollision,tree, para,filterType,newBottomPt) ;
                 if( !checkRes)
                 {
-#pragma omp critical(noConcurrentArea)
+                   // #pragma omp critical(noConcurrentArea)
                     {
-                        treeVec.push_back(tree);
+                       // treeVec.push_back(tree);
+                    }
+
+                    if(!isShortFilter(tree))
+                    {
+                        #pragma omp critical(noConcurrentArea)
+                        {
+                            treeVec.push_back(tree);
+                        }
+                    }
+                    else
+                    {
+                        #pragma omp critical(noConcurrentArea)
+                        {
+                        deleteSingleTree(tree);
+                        }
                     }
                 }
                 else{
@@ -3182,9 +3215,23 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
                     {
                         tree->bottomPointVec[0]->point = newBottomPt;
                         tree->treeAttr = RETROGRADE;
-#pragma omp critical(noConcurrentArea)
+                        //#pragma omp critical(noConcurrentArea)
                         {
-                            treeVec.push_back(tree);
+                            //treeVec.push_back(tree);
+                        }
+                        if(!isShortFilter(tree))
+                        {
+                            #pragma omp critical(noConcurrentArea)
+                            {
+                                treeVec.push_back(tree);
+                            }
+                        }
+                        else
+                        {
+                            #pragma omp critical(noConcurrentArea)
+                            {
+                            deleteSingleTree(tree);
+                            }
                         }
                     }
                     else
@@ -3194,9 +3241,23 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
                             bool adjustRes = adjustTrunck(mesh,tree,para);
                             if(adjustRes)
                             {
-                                #pragma omp critical(noConcurrentArea)
+                                //#pragma omp critical(noConcurrentArea)
                                 {
-                                    treeVec.push_back(tree);
+                                    //treeVec.push_back(tree);
+                                }
+                                if(!isShortFilter(tree))
+                                {
+                                    #pragma omp critical(noConcurrentArea)
+                                    {
+                                        treeVec.push_back(tree);
+                                    }
+                                }
+                                else
+                                {
+                                    #pragma omp critical(noConcurrentArea)
+                                    {
+                                    deleteSingleTree(tree);
+                                    }
                                 }
                             }
                             else
@@ -3205,8 +3266,11 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
 
                                 drawHelper.drawTree(tree,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
                                 //drawHelper.drawTreeLine(tree, treeLinePoint);
-                                treeEntityListFilter.push_back(std::move(supportTreeTri));
-                                treeEntityListFilterImf.push_back(std::move(supportTreeTriImf));
+                                #pragma omp critical(noConcurrentArea)
+                                {
+                                    treeEntityListFilter.push_back(std::move(supportTreeTri));
+                                    treeEntityListFilterImf.push_back(std::move(supportTreeTriImf));
+                                }
 
                             }
                         }
@@ -3216,8 +3280,11 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
 
                             drawHelper.drawTree(tree,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
                             //drawHelper.drawTreeLine(tree, treeLinePoint);
-                            treeEntityListFilter.push_back(std::move(supportTreeTri));
-                            treeEntityListFilterImf.push_back(std::move(supportTreeTriImf));
+                            #pragma omp critical(noConcurrentArea)
+                            {
+                                treeEntityListFilter.push_back(std::move(supportTreeTri));
+                                treeEntityListFilterImf.push_back(std::move(supportTreeTriImf));
+                            }
 
                         }
                     }
@@ -3508,24 +3575,28 @@ bool TreeSupportLib::isShortFilter(TreeMy* tree)
              }
          }
      }
-     for(auto& nodePtr:tree->jointPointVec)
-     {
-         m_idToNodeMap.erase(nodePtr->nodeId);
-         delete nodePtr;
-     }
-     for(auto& nodePtr:tree->bottomPointVec)
-     {
-         m_idToNodeMap.erase(nodePtr->nodeId);
-         delete nodePtr;
-     }
-     for(auto& nodePtr:nodeVec)
-     {
-         m_idToNodeMap.erase(nodePtr->nodeId);
+    {
+         std::lock_guard<std::mutex> locker(m_supportLibMutex);
 
-         delete nodePtr;
+         for(auto& nodePtr:tree->jointPointVec)
+         {
+             m_idToNodeMap.erase(nodePtr->nodeId);
+             delete nodePtr;
+         }
+         for(auto& nodePtr:tree->bottomPointVec)
+         {
+             m_idToNodeMap.erase(nodePtr->nodeId);
+             delete nodePtr;
+         }
+         for(auto& nodePtr:nodeVec)
+         {
+             m_idToNodeMap.erase(nodePtr->nodeId);
+
+             delete nodePtr;
+         }
+         m_idToTreeMap.erase(tree->treeId);
+         delete tree;
      }
-     m_idToTreeMap.erase(tree->treeId);
-     delete tree;
  }
 void TreeSupportLib::setAvoidArea(const std::vector<int>& faceIndexV)
 {
@@ -3605,15 +3676,15 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 
             if(processManeger.finishSamplingPoint()) processManeger.setStopFlag(true); //生成支撑的过程中随时可以关闭进度条结束支撑生成
         }
-
-        SupportTip& supportTip = supportTipV[i];
+        //资源抢占引发的崩溃也是偶发的，甚至极其偶发的，一定要在代码编写中谨慎对待对并发而言的全局资源
+        SupportTip& supportTip = supportTipV[i]; //supportTip 作为全局资源，在传入子函数时需要参数用 const限制，防止并发处理中，子函数对 全局资源不小心做修改
         if(std::binary_search(avoidFaceIdV.begin(),avoidFaceIdV.end(),supportTip.faceId))
             continue; //支撑点落在需要避开的支撑区域
 
         if(supportTip.tipId == 8162
             )
         {
-             supportTip.tipId = supportTip.tipId ;
+             //supportTip.tipId = supportTip.tipId ; 会引起并发崩溃
         }
         OpenMesh::Vec3d centerVertP =supportTip.point;
         //OpenMesh::Vec3d testP1(-1.93635,3.08296,10.3); //boy1模型鞋子位置的最低点bug坐标
@@ -3638,16 +3709,19 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 
         TreeMy* tree;
         //if(i==1) continue;
-        cnt++;
         {
             TreeEntity supportTreeTri;
             TreeEntityImf supportTreeImf;
             bool isAdaptivePara = false;
             float scale = 1.f;
             float upLinkScale = 1.f;
-            bool isDecreaseAntiCollision = false;
-            int res = oneTreeHelper.createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-           // int res = oneTreeHelper.createOneTree_old(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+            bool isDecreaseAntiCollision = false;// 这种create 一旦成功，涉及到向全局map 中添加数据，这种是否涉及抢占资源
+            int res;
+            #pragma omp critical(noConcurrentArea)
+            {
+            res = oneTreeHelper.createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+            }
+            // int res = oneTreeHelper.createOneTree_old(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
             if(res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑
             {
                 if(supportTip.attr == LOWEST_VERT_POINT || supportTip.attr == LOWEST_FACE_POINT || supportTip.attr == LOWEST_LINE_POINT)
@@ -3656,7 +3730,10 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                      scale = 1.f;
                      upLinkScale = 1.f;
                      isDecreaseAntiCollision = true;
+                    #pragma omp critical(noConcurrentArea)
+                    {
                      res = oneTreeHelper.createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                     }
                 }
             }
             if(res == CREATETREE_SUC)
@@ -3671,7 +3748,6 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                 tree->upLinkScale = upLinkScale;
                 //treeVec.push_back(tree);
 
-                cntsuc++;
                 DrawTreePara para;
                 drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
 
@@ -3681,20 +3757,28 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                 checkRes = oneTreeHelper.checkVerticalTrunckCollision(mesh,isDecreaseAntiCollision,tree, para,filterType,newBottomPt) ;
                 if( !checkRes)//没有穿模，包括落模型支撑在误差范围内的穿模也时允许的，被认为是没有穿模
                 {
-                    #pragma omp critical(noConcurrentArea)
-                    {
+
                         OpenMesh::Vec3d tipNormal = tree->leafNodeVec[0]->pre->point - tree->leafNodeVec[0]->point;
                         tipNormal.normalize();
-                        supportTip.normnal = tipNormal;
+                        #pragma omp critical(noConcurrentArea)
+                        {
+                        supportTip.normnal = tipNormal; //supportTip 是全局资源，并发需要加锁
+                        }
                         if(!isShortFilter(tree))
                         {
-                            treeVec.push_back(tree);
+                            #pragma omp critical(noConcurrentArea)
+                            {
+                                treeVec.push_back(tree);
+                            }
                         }
                         else
                         {
+                            #pragma omp critical(noConcurrentArea)
+                            {
                             deleteSingleTree(tree);
+                            }
                         }
-                    }
+
                 }
                 else{
 
@@ -3702,17 +3786,28 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                     {
                         tree->bottomPointVec[0]->point = newBottomPt;
                         tree->treeAttr = RETROGRADE;
-                        #pragma omp critical(noConcurrentArea)
+                        //#pragma omp critical(noConcurrentArea)
                         {
 
                             OpenMesh::Vec3d tipNormal = tree->leafNodeVec[0]->pre->point - tree->leafNodeVec[0]->point;
                             tipNormal.normalize();
+                            #pragma omp critical(noConcurrentArea)
+                            {
                             supportTip.normnal = tipNormal;
+                            }
                             if(!isShortFilter(tree))
+                            {
+                                #pragma omp critical(noConcurrentArea)
+                                {
                                 treeVec.push_back(tree);
+                                }
+                            }
                             else
                             {
+                                #pragma omp critical(noConcurrentArea)
+                                {
                                 deleteSingleTree(tree);
+                                }
                             }
                         }
                     }
@@ -3721,7 +3816,11 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                         //最低性质的点尝试微调，微调不成功的，只有 最低点，最低面，最低线上的支撑继续保留，周围加强支撑照样去除不要
                         if(supportTip.attr == LOWEST_VERT_POINT ||supportTip.attr == LOWEST_LINE_POINT||supportTip.attr == LOWEST_FACE_POINT||supportTip.attr == LOWEST_VERT_AROUND_POINT||supportTip.attr == LOWEST_LINE_AROUND_POINT )
                         {
-                            bool adjustRes = adjustTrunck(mesh,tree,para); //只对落模型支撑的穿模做位置
+                            bool adjustRes;
+                            //#pragma omp critical(noConcurrentArea)
+                            {
+                              adjustRes = adjustTrunck(mesh,tree,para); //只对落模型支撑的穿模做位置
+                            }
                             if(!adjustRes)
                             {
                                 //缩小支撑后再尝试调整位置
@@ -3732,24 +3831,38 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                     tree->upLinkScale = upLinkScale;
                                     DrawTreePara para;
                                     drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
+                                    //#pragma omp critical(noConcurrentArea)
+                                    {
                                     adjustRes = adjustTrunck(mesh,tree,para);
+                                    }
                                 }
 
 
                             }
                             if(adjustRes)
                             {
-                                #pragma omp critical(noConcurrentArea)
+                                //#pragma omp critical(noConcurrentArea)
                                 {
 
                                     OpenMesh::Vec3d tipNormal = tree->leafNodeVec[0]->pre->point - tree->leafNodeVec[0]->point;
                                     tipNormal.normalize();
+                                    #pragma omp critical(noConcurrentArea)
+                                    {
                                     supportTip.normnal = tipNormal;
+                                    }
                                     if(!isShortFilter(tree)) //哪怕是最低性质的支撑，短小支撑一样需要被过滤
+                                    {
+                                        #pragma omp critical(noConcurrentArea)
+                                        {
                                         treeVec.push_back(tree);
+                                        }
+                                    }
                                     else
                                     {
+                                        #pragma omp critical(noConcurrentArea)
+                                        {
                                         deleteSingleTree(tree);
+                                        }
                                     }
                                 }
                             }
@@ -3758,13 +3871,21 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                 //最低点，最低线，最低面的支撑在自适应调整失败后，保留原样生效 ，周围加强点则舍弃不要了
                                 if(supportTip.attr == LOWEST_VERT_POINT ||supportTip.attr == LOWEST_LINE_POINT || supportTip.attr == LOWEST_FACE_POINT )
                                 {
-                                    #pragma omp critical(noConcurrentArea)
+                                    //#pragma omp critical(noConcurrentArea)
                                     {
                                         if(!isShortFilter(tree)) //哪怕是最低性质的支撑，短小支撑一样需要被过滤
+                                        {
+                                            #pragma omp critical(noConcurrentArea)
+                                            {
                                             treeVec.push_back(tree);
+                                            }
+                                        }
                                         else
                                         {
+                                            #pragma omp critical(noConcurrentArea)
+                                            {
                                             deleteSingleTree(tree);
+                                            }
                                         }
                                     }
                                 }
@@ -3773,9 +3894,15 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                     tree->isValid = false; //无效支撑可以考虑删除清空掉 ,目前无效支撑会长期保留在 m_idToTreeMap 中，因为不会导入到撤销重做记录中
                                     drawHelper.drawTree(tree,para,supportTreeTri,supportTreeImf,isNeedDraw);
                                     //drawHelper.drawTreeLine(tree, treeLinePoint);
-                                    treeEntityListFilter.push_back(std::move(supportTreeTri));
-                                    treeEntityImfListFilter.push_back(std::move(supportTreeImf));
-                                    deleteSingleTree(tree);
+                                    #pragma omp critical(noConcurrentArea)
+                                    {
+                                        treeEntityListFilter.push_back(std::move(supportTreeTri));
+                                        treeEntityImfListFilter.push_back(std::move(supportTreeImf));
+                                    }
+                                    #pragma omp critical(noConcurrentArea)
+                                    {
+                                     deleteSingleTree(tree);
+                                    }
                                 }
 
                             }
@@ -3786,9 +3913,16 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 
                             drawHelper.drawTree(tree,para,supportTreeTri,supportTreeImf,isNeedDraw);
                             //drawHelper.drawTreeLine(tree, treeLinePoint);
-                            treeEntityListFilter.push_back(std::move(supportTreeTri));
-                            treeEntityImfListFilter.push_back(std::move(supportTreeImf));
+                            #pragma omp critical(noConcurrentArea)
+                            {
+                                treeEntityListFilter.push_back(std::move(supportTreeTri));
+                                treeEntityImfListFilter.push_back(std::move(supportTreeImf));
+                            }
+                            #pragma omp critical(noConcurrentArea)
+                            {
                             deleteSingleTree(tree);
+                            }
+
 
                         }
                     }
@@ -3797,9 +3931,15 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                         tree->isValid = false;
                         drawHelper.drawTree(tree,para,supportTreeTri,supportTreeImf,isNeedDraw);
                         //drawHelper.drawTreeLine(tree, treeLinePoint);
-                        treeEntityListFilter.push_back(std::move(supportTreeTri));
-                        treeEntityImfListFilter.push_back(std::move(supportTreeImf));
+                        #pragma omp critical(noConcurrentArea)
+                        {
+                            treeEntityListFilter.push_back(std::move(supportTreeTri));
+                            treeEntityImfListFilter.push_back(std::move(supportTreeImf));
+                        }
+                        #pragma omp critical(noConcurrentArea)
+                        {
                         deleteSingleTree(tree);
+                        }
 
                     }
                 }
@@ -3833,10 +3973,16 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
             }
             else
             {
+                //#pragma omp critical(noConcurrentArea) //此处不再处于并发状态下
+                {
                 deleteSingleTree(tree); // 落模型的支撑需要删除，以免影响到后续的手动支撑
+                }
             }
         }
+        //#pragma omp critical(noConcurrentArea)
+        {
         treeVec = treeVecTemp;
+        }
     }
     if(processManeger.finishSupportGenerate()) processManeger.setStopFlag(true);
 
@@ -3863,12 +4009,14 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     mergeTreeFast(treeVec); //暂时关闭进行自测
     processManeger.isNeedInterupWithSave();
     end_timer("mergeTree  time  ===");
+    std::cout<<"mergeTree  time  === "<<std::endl;
 
     if(processManeger.finishMergeTree()) processManeger.setStopFlag(true);
 
 
     modelPtr->tipSearchHelpler.calTipThickness(mesh,supportTipV);
 
+    std::cout<<"tipSearchHelpler.calTipThickness  === "<<std::endl;
 
 
     //std::vector<TreeMy*> treeConnectVec;
@@ -3899,14 +4047,19 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     drawHelper.writeTreeEntityList(treeEntityListTest,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeEntityListTest.obj");
 */
 
+    std::cout<<"tipSearchHelpler.calTipThickness  ===222 "<<std::endl;
+
     start_timer();
     if(crossBarEnable)
     {
         connectTree(m_treeConnectVec,m_idToCrossBarMap); //暂时关闭，自测性能
+        std::cout<<"connectTree=== "<<std::endl;
+
     }
     processManeger.finishConnectTree();
     processManeger.isNeedInterupWithSave();
 
+    std::cout<<"connectTree=== end "<<std::endl;
 
     end_timer("connectTree  time ===");
     std::vector<TreeMy*> reinforceTreeV;
@@ -3914,12 +4067,15 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     {
 
         reinforceSingleTree(mesh,m_treeConnectVec,m_idToCrossBarMap,reinforceTreeV);
+        std::cout<<"reinforceSingleTree===  "<<std::endl;
+
         std::copy(reinforceTreeV.begin(),reinforceTreeV.end(), std::back_inserter(treeVec) );
         std::copy(reinforceTreeV.begin(),reinforceTreeV.end(), std::back_inserter(m_reinforceTreeV) );
 
     }
     processManeger.isNeedInterupWithSave();
 
+    std::cout<<"reinforceSingleTree=== end "<<std::endl;
 
     for(auto& tree:treeVec)
     {
@@ -3928,7 +4084,6 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         {
             continue;
         }
-        #pragma omp critical(noConcurrentArea)
         {
 
             if(processManeger.drawTreeIng()) processManeger.setStopFlag(true); //生成支撑的过程中随时可以关闭进度条结束支撑生成
@@ -3949,6 +4104,8 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         treeEntityListImf.push_back(std::move(supportTreeImf));
 
     }
+    std::cout<<"reinforceSingleTree=== drawHelper.drawTree "<<std::endl;
+
     processManeger.isNeedInterupWithSave();
 
 #ifdef NEED_MODELOUT
@@ -3970,6 +4127,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 #endif
     end_timer("end drawConnectBranch");
 
+    std::cout<<"end drawConnectBranch "<<std::endl;
 
 /*
     //手动支撑自测：
@@ -4047,6 +4205,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         m_baseConfigId = -1;
     }
     //if(processManeger.finishBaseGenerate()) processManeger.setStopFlag(true); //底阀都生成完了，再回退就没意义了
+    std::cout<<"end supportParaBase "<<std::endl;
 
     end_timer("end supportParaBase =");
 /*

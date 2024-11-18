@@ -164,7 +164,8 @@ bool TreeSupportOneTreeHelper::reinforceSingleTree(MyMesh& mesh,TreeMy* treeIn,T
 
     return true;
 }
-int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiCollision,SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave)
+// const 在并发逻辑中很有用，可以防止子函数中对变量修改而引起并发多线程竞争修改同一个变量
+int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiCollision,const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float maxLinkAngleToHorizontal = TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToVerticalDowm;
@@ -1528,7 +1529,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
 }
 
 //从 upLinkUpP 位置直接生成竖直向下的支撑，
-bool TreeSupportOneTreeHelper::getOriginalTreeDataBeforeLinkCal( SupportTip& supportTip,OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint, bool isGround, bool isVertical,OriginalTreeDataMy& treeData)
+bool TreeSupportOneTreeHelper::getOriginalTreeDataBeforeLinkCal(const SupportTip& supportTip,OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint, bool isGround, bool isVertical,OriginalTreeDataMy& treeData)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float supportUpLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length;
@@ -1636,7 +1637,7 @@ bool TreeSupportOneTreeHelper::getOriginalTreeDataBeforeLinkCal( SupportTip& sup
 
 // 垂直的杆子，则传入的数据中trunckDownPoint 是无效的，这个需要根据平台连接的高度去计算得到
 // isVertical true时
-bool TreeSupportOneTreeHelper::getOriginalTreeDataAfterLinkCal(SupportTip& supportTip, OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d upLinkDownP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint,bool isGround, bool isVertical,OriginalTreeDataMy& treeData)
+bool TreeSupportOneTreeHelper::getOriginalTreeDataAfterLinkCal(const SupportTip& supportTip, OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d upLinkDownP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint,bool isGround, bool isVertical,OriginalTreeDataMy& treeData)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float supportUpLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length;

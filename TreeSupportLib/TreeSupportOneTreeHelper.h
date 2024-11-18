@@ -29,6 +29,7 @@ public:
     bool reinforceSingleTree(MyMesh& mesh,TreeMy* treeIn,TreeMy*& reinforceTree,std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>>& crossBarDataVec);
 private:
     bool connectReinforceTree(MyMesh& mesh,TreeMy* treeIn,TreeMy* reinforceTree,std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>>& crossBarDataVec);
+    void testIdNode();
 
 public:
     std::vector<QVector3D> m_CreateTreeFail_errorCode3_PointVec;

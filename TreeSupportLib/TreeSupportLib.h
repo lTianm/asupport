@@ -208,6 +208,7 @@ private:
 
     //////////////////////////////////////////
     void setAvoidArea(const std::vector<int>& faceIndexV);
+    void testIdNode();
 
     bool executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
     bool executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw=true);

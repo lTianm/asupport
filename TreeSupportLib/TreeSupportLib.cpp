@@ -3605,7 +3605,7 @@ void TreeSupportLib::setAvoidArea(const std::vector<int>& faceIndexV)
 }
 void TreeSupportLib::testIdNode()
 {
-    return ;
+   // return ;
     for(auto& treeTempTEle:m_idToTreeMap)
     {
         {
@@ -3727,6 +3727,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     #pragma omp parallel for num_threads(5) schedule(dynamic,100)
     for(int i=0;i<supportTipV.size();i++)
     {
+        testIdNode();
         if(processManeger.isNeedStop)
         {
             continue;
@@ -3777,7 +3778,8 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
             float upLinkScale = 1.f;
             bool isDecreaseAntiCollision = false;// 这种create 一旦成功，涉及到向全局map 中添加数据，这种是否涉及抢占资源
             int res;
-            //#pragma omp critical(noConcurrentArea)
+            testIdNode();
+            //#pragma omp critical(noConcurrentArea) //注释会崩溃
             {
             res = oneTreeHelper.createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
             }
@@ -3833,7 +3835,6 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                 }
             }
 
-            if(res == CREATETREE_SUC)
             {
                 testIdNode();
             }
@@ -3851,7 +3852,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                     {
                      res = oneTreeHelper.createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
                      }
-                     if(false)
+                     //if(true)
                      {
                          //test
                          int s=0;
@@ -3903,10 +3904,12 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                          }
                      }
                 }
+                 testIdNode();
             }
              testIdNode();
             if(res == CREATETREE_SUC)
             {
+                testIdNode();
                 if(tree->treeId==33386 )
                     tree->treeId = tree->treeId;
                 tree->isValid = true;
@@ -4079,6 +4082,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                     }
                                      testIdNode();
                                 }
+                                testIdNode();
 
                             }
                         }
@@ -4129,6 +4133,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
             }
             testIdNode();
         }
+        testIdNode();
     }
     processManeger.isNeedInterupWithSave();
 

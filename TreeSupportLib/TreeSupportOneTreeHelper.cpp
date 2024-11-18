@@ -1742,7 +1742,7 @@ bool TreeSupportOneTreeHelper::getOriginalTreeDataAfterLinkCal(const SupportTip&
 }
 void TreeSupportOneTreeHelper::testIdNode()
 {
-    return ;
+    //return ;
     for(auto& treeTempTEle:(*m_idToTreeMapPtr) )
     {
         {
@@ -1865,16 +1865,24 @@ bool TreeSupportOneTreeHelper::allocationTreeMemory(OriginalTreeDataMy& treeData
         jointEnd->attr = TRUNCK_DOWN_NODE;
         bottom->attr = BOTTOM_TO_GROUND_NODE;
         {
+            int size1 = 0;
+            int size2 = 0;
+            int size3 = 0;
+            int size4 = 0;
+            int size5 = 0;
+            int size6 = 0;
+            int size7 = 0;
+            size1 = (*m_idToNodeMapPtr).size();
             if(isNeedSave)
             {
                 testIdNode();
                 std::lock_guard<std::mutex> locker(mutex);
-                (*m_idToNodeMapPtr)[leaf->nodeId] = leaf;
-                (*m_idToNodeMapPtr)[link->nodeId] = link;
-                (*m_idToNodeMapPtr)[jointStart->nodeId] = jointStart;
-                (*m_idToNodeMapPtr)[jointEnd->nodeId] = jointEnd;
-                (*m_idToNodeMapPtr)[bottom->nodeId] = bottom;
-                (*m_idToTreeMapPtr)[tree->treeId] = tree;
+                (*m_idToNodeMapPtr)[leaf->nodeId] = leaf;  size2 = (*m_idToNodeMapPtr).size(); testIdNode();
+                (*m_idToNodeMapPtr)[link->nodeId] = link;  size3 = (*m_idToNodeMapPtr).size(); testIdNode();
+                (*m_idToNodeMapPtr)[jointStart->nodeId] = jointStart;  size4 = (*m_idToNodeMapPtr).size(); testIdNode();
+                (*m_idToNodeMapPtr)[jointEnd->nodeId] = jointEnd;  size5 = (*m_idToNodeMapPtr).size(); testIdNode();
+                (*m_idToNodeMapPtr)[bottom->nodeId] = bottom;  size6 = (*m_idToNodeMapPtr).size(); testIdNode();
+                (*m_idToTreeMapPtr)[tree->treeId] = tree;  size7 = (*m_idToNodeMapPtr).size();
                 testIdNode();
 
             }
@@ -1937,13 +1945,19 @@ bool TreeSupportOneTreeHelper::allocationTreeMemory(OriginalTreeDataMy& treeData
             if(isNeedSave)
             {
                 testIdNode();
-
+                int size1 = 0;
+                int size2 = 0;
+                int size3 = 0;
+                int size4 = 0;
+                int size5 = 0;
+                int size6 = 0;
+                int size7 = 0;
                 std::lock_guard<std::mutex> locker(mutex);
-                (*m_idToNodeMapPtr)[leaf->nodeId] = leaf;
-                (*m_idToNodeMapPtr)[jointStart->nodeId] = jointStart;
-                (*m_idToNodeMapPtr)[jointEnd->nodeId] = jointEnd;
-                (*m_idToNodeMapPtr)[bottom->nodeId] = bottom;
-                (*m_idToTreeMapPtr)[tree->treeId] = tree;
+                (*m_idToNodeMapPtr)[leaf->nodeId] = leaf;  size2 = (*m_idToNodeMapPtr).size(); testIdNode();
+                (*m_idToNodeMapPtr)[jointStart->nodeId] = jointStart;  size3 = (*m_idToNodeMapPtr).size(); testIdNode();
+                (*m_idToNodeMapPtr)[jointEnd->nodeId] = jointEnd;  size4 = (*m_idToNodeMapPtr).size(); testIdNode();
+                (*m_idToNodeMapPtr)[bottom->nodeId] = bottom;  size5 = (*m_idToNodeMapPtr).size(); testIdNode();
+                (*m_idToTreeMapPtr)[tree->treeId] = tree;  size6 = (*m_idToNodeMapPtr).size(); testIdNode();
                 testIdNode();
 
             }

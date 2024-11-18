@@ -1740,9 +1740,70 @@ bool TreeSupportOneTreeHelper::getOriginalTreeDataAfterLinkCal(const SupportTip&
     }
     return true;
 }
+void TreeSupportOneTreeHelper::testIdNode()
+{
+    return ;
+    for(auto& treeTempTEle:(*m_idToTreeMapPtr) )
+    {
+        {
+            //test
+            int s=0;
+            TreeMy* treeTempT = treeTempTEle.second;
+            //if(res == CREATETREE_SUC)
+            {
+                if((*m_idToNodeMapPtr).find( treeTempT->bottomPointVec[0]->nodeId) == (*m_idToNodeMapPtr).end()  )
+                {
+                    s++;
+                }
+                else if((*m_idToNodeMapPtr)[treeTempT->bottomPointVec[0]->nodeId] = NULL)
+                {
+                    s++;
+                }
+                if((*m_idToNodeMapPtr).find( treeTempT->jointPointVec[0]->nodeId) == (*m_idToNodeMapPtr).end()  )
+                {
+                    s++;
+                }
+                else if((*m_idToNodeMapPtr)[treeTempT->jointPointVec[0]->nodeId] = NULL)
+                {
+                    s++;
+                }
+                if((*m_idToNodeMapPtr).find( treeTempT->stickNode->nodeId) == (*m_idToNodeMapPtr).end()  )
+                {
+                    s++;
+                }
+                else if((*m_idToNodeMapPtr)[treeTempT->stickNode->nodeId] = NULL)
+                {
+                    s++;
+                }
+                if((*m_idToNodeMapPtr).find( treeTempT->stickNode->childNodeList[0]->nodeId) == (*m_idToNodeMapPtr).end()  )
+                {
+                    s++;
+                }
+                else if((*m_idToNodeMapPtr)[treeTempT->stickNode->childNodeList[0]->nodeId] = NULL)
+                {
+                    s++;
+                }
+                if(treeTempT->isHasStick)
+                {
+                    if((*m_idToNodeMapPtr).find( treeTempT->stickNode->childNodeList[0]->childNodeList[0]->nodeId) == (*m_idToNodeMapPtr).end()  )
+                    {
+                        s++;
+                    }
+                    else if((*m_idToNodeMapPtr)[treeTempT->stickNode->childNodeList[0]->childNodeList[0]->nodeId] = NULL)
+                    {
+                        s++;
+                    }
+                }
+            }
+        }
+    }
 
+
+}
 bool TreeSupportOneTreeHelper::allocationTreeMemory(OriginalTreeDataMy& treeDataOut,TreeMy*& tree,bool isNeedSave)
 {
+    testIdNode();
+
     if(treeDataOut.isHasStick)
     {
         NodeMy* leaf = new NodeMy(); //暂时不考虑内存申请失败，失败则直接抛出异常即可
@@ -1804,15 +1865,18 @@ bool TreeSupportOneTreeHelper::allocationTreeMemory(OriginalTreeDataMy& treeData
         jointEnd->attr = TRUNCK_DOWN_NODE;
         bottom->attr = BOTTOM_TO_GROUND_NODE;
         {
-            std::lock_guard<std::mutex> locker(mutex);
             if(isNeedSave)
             {
+                testIdNode();
+                std::lock_guard<std::mutex> locker(mutex);
                 (*m_idToNodeMapPtr)[leaf->nodeId] = leaf;
                 (*m_idToNodeMapPtr)[link->nodeId] = link;
                 (*m_idToNodeMapPtr)[jointStart->nodeId] = jointStart;
                 (*m_idToNodeMapPtr)[jointEnd->nodeId] = jointEnd;
                 (*m_idToNodeMapPtr)[bottom->nodeId] = bottom;
                 (*m_idToTreeMapPtr)[tree->treeId] = tree;
+                testIdNode();
+
             }
         }
     }
@@ -1870,18 +1934,24 @@ bool TreeSupportOneTreeHelper::allocationTreeMemory(OriginalTreeDataMy& treeData
         jointEnd->attr = TRUNCK_DOWN_NODE;
         bottom->attr = BOTTOM_TO_GROUND_NODE;
         {
-            std::lock_guard<std::mutex> locker(mutex);
             if(isNeedSave)
             {
+                testIdNode();
+
+                std::lock_guard<std::mutex> locker(mutex);
                 (*m_idToNodeMapPtr)[leaf->nodeId] = leaf;
                 (*m_idToNodeMapPtr)[jointStart->nodeId] = jointStart;
                 (*m_idToNodeMapPtr)[jointEnd->nodeId] = jointEnd;
                 (*m_idToNodeMapPtr)[bottom->nodeId] = bottom;
                 (*m_idToTreeMapPtr)[tree->treeId] = tree;
+                testIdNode();
+
             }
 
         }
     }
+    testIdNode();
+
     return true;
 }
 

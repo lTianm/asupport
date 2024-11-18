@@ -3555,7 +3555,7 @@ bool TreeSupportLib::isShortFilter(TreeMy* tree)
 
  //删除单根支撑
  void TreeSupportLib::deleteSingleTree(TreeMy* tree)
- {
+ {return;
      std::vector<NodeMy*> nodeVec;
      std::set<NodeMy*> drawNodeSet;
      drawNodeSet.insert(tree->stickNode);
@@ -3601,6 +3601,66 @@ bool TreeSupportLib::isShortFilter(TreeMy* tree)
 void TreeSupportLib::setAvoidArea(const std::vector<int>& faceIndexV)
 {
     m_avoidFaceIndexV = faceIndexV;
+
+}
+void TreeSupportLib::testIdNode()
+{
+    return ;
+    for(auto& treeTempTEle:m_idToTreeMap)
+    {
+        {
+            //test
+            int s=0;
+            TreeMy* treeTempT = treeTempTEle.second;
+            //if(res == CREATETREE_SUC)
+            {
+                if(m_idToNodeMap.find( treeTempT->bottomPointVec[0]->nodeId) == m_idToNodeMap.end()  )
+                {
+                    s++;
+                }
+                else if(m_idToNodeMap[treeTempT->bottomPointVec[0]->nodeId] = NULL)
+                {
+                    s++;
+                }
+                if(m_idToNodeMap.find( treeTempT->jointPointVec[0]->nodeId) == m_idToNodeMap.end()  )
+                {
+                    s++;
+                }
+                else if(m_idToNodeMap[treeTempT->jointPointVec[0]->nodeId] = NULL)
+                {
+                    s++;
+                }
+                if(m_idToNodeMap.find( treeTempT->stickNode->nodeId) == m_idToNodeMap.end()  )
+                {
+                    s++;
+                }
+                else if(m_idToNodeMap[treeTempT->stickNode->nodeId] = NULL)
+                {
+                    s++;
+                }
+                if(m_idToNodeMap.find( treeTempT->stickNode->childNodeList[0]->nodeId) == m_idToNodeMap.end()  )
+                {
+                    s++;
+                }
+                else if(m_idToNodeMap[treeTempT->stickNode->childNodeList[0]->nodeId] = NULL)
+                {
+                    s++;
+                }
+                if(treeTempT->isHasStick)
+                {
+                    if(m_idToNodeMap.find( treeTempT->stickNode->childNodeList[0]->childNodeList[0]->nodeId) == m_idToNodeMap.end()  )
+                    {
+                        s++;
+                    }
+                    else if(m_idToNodeMap[treeTempT->stickNode->childNodeList[0]->childNodeList[0]->nodeId] = NULL)
+                    {
+                        s++;
+                    }
+                }
+            }
+        }
+    }
+
 
 }
 bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
@@ -3717,10 +3777,67 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
             float upLinkScale = 1.f;
             bool isDecreaseAntiCollision = false;// 这种create 一旦成功，涉及到向全局map 中添加数据，这种是否涉及抢占资源
             int res;
-            #pragma omp critical(noConcurrentArea)
+            //#pragma omp critical(noConcurrentArea)
             {
             res = oneTreeHelper.createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
             }
+            if(false)
+            {
+                //test
+                int s=0;
+                if(res == CREATETREE_SUC)
+                {
+                    if(m_idToNodeMap.find( tree->bottomPointVec[0]->nodeId) == m_idToNodeMap.end()  )
+                    {
+                        s++;
+                    }
+                    else if(m_idToNodeMap[tree->bottomPointVec[0]->nodeId] = NULL)
+                    {
+                        s++;
+                    }
+                    if(m_idToNodeMap.find( tree->jointPointVec[0]->nodeId) == m_idToNodeMap.end()  )
+                    {
+                        s++;
+                    }
+                    else if(m_idToNodeMap[tree->jointPointVec[0]->nodeId] = NULL)
+                    {
+                        s++;
+                    }
+                    if(m_idToNodeMap.find( tree->stickNode->nodeId) == m_idToNodeMap.end()  )
+                    {
+                        s++;
+                    }
+                    else if(m_idToNodeMap[tree->stickNode->nodeId] = NULL)
+                    {
+                        s++;
+                    }
+                    if(m_idToNodeMap.find( tree->stickNode->childNodeList[0]->nodeId) == m_idToNodeMap.end()  )
+                    {
+                        s++;
+                    }
+                    else if(m_idToNodeMap[tree->stickNode->childNodeList[0]->nodeId] = NULL)
+                    {
+                        s++;
+                    }
+                    if(tree->isHasStick)
+                    {
+                        if(m_idToNodeMap.find( tree->stickNode->childNodeList[0]->childNodeList[0]->nodeId) == m_idToNodeMap.end()  )
+                        {
+                            s++;
+                        }
+                        else if(m_idToNodeMap[tree->stickNode->childNodeList[0]->childNodeList[0]->nodeId] = NULL)
+                        {
+                            s++;
+                        }
+                    }
+                }
+            }
+
+            if(res == CREATETREE_SUC)
+            {
+                testIdNode();
+            }
+
             // int res = oneTreeHelper.createOneTree_old(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
             if(res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑
             {
@@ -3734,8 +3851,60 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                     {
                      res = oneTreeHelper.createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
                      }
+                     if(false)
+                     {
+                         //test
+                         int s=0;
+                         if(res == CREATETREE_SUC)
+                         {
+                             if(m_idToNodeMap.find( tree->bottomPointVec[0]->nodeId) == m_idToNodeMap.end()  )
+                             {
+                                 s++;
+                             }
+                             else if(m_idToNodeMap[tree->bottomPointVec[0]->nodeId] = NULL)
+                             {
+                                 s++;
+                             }
+                             if(m_idToNodeMap.find( tree->jointPointVec[0]->nodeId) == m_idToNodeMap.end()  )
+                             {
+                                 s++;
+                             }
+                             else if(m_idToNodeMap[tree->jointPointVec[0]->nodeId] = NULL)
+                             {
+                                 s++;
+                             }
+                             if(m_idToNodeMap.find( tree->stickNode->nodeId) == m_idToNodeMap.end()  )
+                             {
+                                 s++;
+                             }
+                             else if(m_idToNodeMap[tree->stickNode->nodeId] = NULL)
+                             {
+                                 s++;
+                             }
+                             if(m_idToNodeMap.find( tree->stickNode->childNodeList[0]->nodeId) == m_idToNodeMap.end()  )
+                             {
+                                 s++;
+                             }
+                             else if(m_idToNodeMap[tree->stickNode->childNodeList[0]->nodeId] = NULL)
+                             {
+                                 s++;
+                             }
+                             if(tree->isHasStick)
+                             {
+                                 if(m_idToNodeMap.find( tree->stickNode->childNodeList[0]->childNodeList[0]->nodeId) == m_idToNodeMap.end()  )
+                                 {
+                                     s++;
+                                 }
+                                 else if(m_idToNodeMap[tree->stickNode->childNodeList[0]->childNodeList[0]->nodeId] = NULL)
+                                 {
+                                     s++;
+                                 }
+                             }
+                         }
+                     }
                 }
             }
+             testIdNode();
             if(res == CREATETREE_SUC)
             {
                 if(tree->treeId==33386 )
@@ -3778,9 +3947,11 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                             deleteSingleTree(tree);
                             }
                         }
+                         testIdNode();
 
                 }
                 else{
+                     testIdNode();
 
                     if(filterType == 1) //落模型支撑的底部link中心线出现穿模，因为之前的最高点探测区域中有竖直墙壁，此处穿的就是竖直墙壁，修正底部点即可。
                     {
@@ -3810,6 +3981,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                 }
                             }
                         }
+                         testIdNode();
                     }
                     else if(filterType == 0 || filterType == 2 ) //落模型支撑误差范围内出现穿模，需要调整位置
                     {
@@ -3836,7 +4008,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                     adjustRes = adjustTrunck(mesh,tree,para);
                                     }
                                 }
-
+                             testIdNode();
 
                             }
                             if(adjustRes)
@@ -3865,6 +4037,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                         }
                                     }
                                 }
+                                 testIdNode();
                             }
                             else
                             {
@@ -3888,6 +4061,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                             }
                                         }
                                     }
+                                     testIdNode();
                                 }
                                 else
                                 {
@@ -3903,6 +4077,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                     {
                                      deleteSingleTree(tree);
                                     }
+                                     testIdNode();
                                 }
 
                             }
@@ -3922,7 +4097,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                             {
                             deleteSingleTree(tree);
                             }
-
+                         testIdNode();
 
                         }
                     }
@@ -3940,7 +4115,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                         {
                         deleteSingleTree(tree);
                         }
-
+                         testIdNode();
                     }
                 }
             }
@@ -3952,6 +4127,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                // int res = oneTreeHelper.createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
 
             }
+            testIdNode();
         }
     }
     processManeger.isNeedInterupWithSave();

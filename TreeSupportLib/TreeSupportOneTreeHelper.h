@@ -13,11 +13,11 @@
 #include "Utils/kdTree/KdTree.h"
 #include "TreeSupportConfigHelper.h"
 #include "TreeSupportCollisionHelper.h"
-
+#include <mutex>
 class TreeSupportOneTreeHelper
 {
 public:
-    void initTreeSupportOneTreeHelper(TreeSupportCollisionHelper* collisionCheckHelplerTemp,std::map<int,TreeMy*>* m_idToTreeMapPtr,std::map<int,NodeMy*>* idToNodeMapPtr);
+    void initTreeSupportOneTreeHelper(TreeSupportCollisionHelper* collisionCheckHelplerTemp,std::map<int,TreeMy*>* m_idToTreeMapPtr,std::map<int,NodeMy*>* idToNodeMapPtr,std::map<int,NodeMy*>* idToNodeMapLibTestPtr);
     int createOneTree(MyMesh& mesh,bool isDecreaseAntiCollision, const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave = true);
     bool createDownLink(MyMesh& mesh,bool isDecreaseAntiCollision,OpenMesh::Vec3d trunckDownP,float trunckLen,bool& isAdaptivePara,float& scale,OpenMesh::Vec3d& bottomP);
     int createVerticalTrunck(MyMesh& mesh,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale);
@@ -37,9 +37,30 @@ public:
     std::vector<std::pair<int,int>> m_errcodeTipIdVec;
     TreeSupportCollisionHelper* collisionCheckHelpler;
     std::map<int,NodeMy*>* m_idToNodeMapPtr;
+    std::map<int,NodeMy*> m_idToNodeMapTest;
+    std::map<int,NodeMy*> m_idToNodeMapTest2;
+    std::map<int,NodeMy*>* m_idToNodeMapLibTestPtr;
+
     std::map<int,TreeMy*>* m_idToTreeMapPtr;
 
     std::mutex mutex;
+
+
+    int size1 = 0;
+    int size2 = 0;
+    int size3 = 0;
+    int size4 = 0;
+    int size5 = 0;
+    int size6 = 0;
+    int size7 = 0;
+
+    int size21 = 0;
+    int size22 = 0;
+    int size23 = 0;
+    int size24 = 0;
+    int size25 = 0;
+    int size26 = 0;
+    int size27 = 0;
 
 };
 

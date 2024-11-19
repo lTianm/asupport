@@ -109,7 +109,8 @@ void  TreeSupportLib::setModelTriData(const AnycubicSupport::SupportModelType &m
 }
 void TreeSupportLib::initHelper()
 {
-    oneTreeHelper.initTreeSupportOneTreeHelper(&modelPtr->modelMeshPtr->collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap);
+    oneTreeHelper.initTreeSupportOneTreeHelper(&modelPtr->modelMeshPtr->collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap,&m_idToNodeMapLibTest);
+
     redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
     handlerSupportHelper.initTreeSupportHandlerHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                       &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
@@ -117,6 +118,8 @@ void TreeSupportLib::initHelper()
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                   &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
                                                   &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_baseConfigId,&m_invertMatrix,&m_modeConfigId);
+
+
     drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);
 }
 //之前设置过modeldata 进来，只是没有构造 mesh及支撑面片，此处进行计算。使用创建treesupport对象时默认自带的model对象,这个对象会恢复场景时携带支撑点信息，不用新创建，也不用清空model
@@ -573,10 +576,13 @@ bool TreeSupportLib::pushOperatorToHistory(GeomTriangles& baseTriGeoNewOut)
 {
     MyMesh& mesh = modelPtr->modelMeshPtr->m_meshMap[MAIN_MESH];
     generateBase( mesh,baseTriGeoNewOut);
-    redoUndoHelper.pushOperatorToHistory(curBaseGeo,baseTriGeoNewOut);
-    preBaseGeo = curBaseGeo;
-    curBaseGeo = baseTriGeoNewOut;
-    return true;
+    bool res = redoUndoHelper.pushOperatorToHistory(curBaseGeo,baseTriGeoNewOut);
+    if(res)
+    {
+        preBaseGeo = curBaseGeo;
+        curBaseGeo = baseTriGeoNewOut;
+    }
+    return res;
 }
 
 bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
@@ -3555,7 +3561,8 @@ bool TreeSupportLib::isShortFilter(TreeMy* tree)
 
  //删除单根支撑
  void TreeSupportLib::deleteSingleTree(TreeMy* tree)
- {return;
+ {
+     //return;
      std::vector<NodeMy*> nodeVec;
      std::set<NodeMy*> drawNodeSet;
      drawNodeSet.insert(tree->stickNode);
@@ -3605,7 +3612,7 @@ void TreeSupportLib::setAvoidArea(const std::vector<int>& faceIndexV)
 }
 void TreeSupportLib::testIdNode()
 {
-   // return ;
+    return ;
     for(auto& treeTempTEle:m_idToTreeMap)
     {
         {
@@ -3618,7 +3625,7 @@ void TreeSupportLib::testIdNode()
                 {
                     s++;
                 }
-                else if(m_idToNodeMap[treeTempT->bottomPointVec[0]->nodeId] = NULL)
+                else if(m_idToNodeMap[treeTempT->bottomPointVec[0]->nodeId] == NULL)
                 {
                     s++;
                 }
@@ -3626,7 +3633,7 @@ void TreeSupportLib::testIdNode()
                 {
                     s++;
                 }
-                else if(m_idToNodeMap[treeTempT->jointPointVec[0]->nodeId] = NULL)
+                else if(m_idToNodeMap[treeTempT->jointPointVec[0]->nodeId] == NULL)
                 {
                     s++;
                 }
@@ -3634,7 +3641,7 @@ void TreeSupportLib::testIdNode()
                 {
                     s++;
                 }
-                else if(m_idToNodeMap[treeTempT->stickNode->nodeId] = NULL)
+                else if(m_idToNodeMap[treeTempT->stickNode->nodeId] == NULL)
                 {
                     s++;
                 }
@@ -3642,7 +3649,7 @@ void TreeSupportLib::testIdNode()
                 {
                     s++;
                 }
-                else if(m_idToNodeMap[treeTempT->stickNode->childNodeList[0]->nodeId] = NULL)
+                else if(m_idToNodeMap[treeTempT->stickNode->childNodeList[0]->nodeId] == NULL)
                 {
                     s++;
                 }
@@ -3652,7 +3659,7 @@ void TreeSupportLib::testIdNode()
                     {
                         s++;
                     }
-                    else if(m_idToNodeMap[treeTempT->stickNode->childNodeList[0]->childNodeList[0]->nodeId] = NULL)
+                    else if(m_idToNodeMap[treeTempT->stickNode->childNodeList[0]->childNodeList[0]->nodeId] == NULL)
                     {
                         s++;
                     }
@@ -3779,11 +3786,12 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
             bool isDecreaseAntiCollision = false;// 这种create 一旦成功，涉及到向全局map 中添加数据，这种是否涉及抢占资源
             int res;
             testIdNode();
-            //#pragma omp critical(noConcurrentArea) //注释会崩溃
+            #pragma omp critical(noConcurrentArea) //注释会崩溃
             {
+                //std::lock_guard<std::mutex> locker(m_supportLibMutex);
             res = oneTreeHelper.createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
             }
-            if(false)
+            if(true)
             {
                 //test
                 int s=0;
@@ -3793,7 +3801,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                     {
                         s++;
                     }
-                    else if(m_idToNodeMap[tree->bottomPointVec[0]->nodeId] = NULL)
+                    else if(m_idToNodeMap[tree->bottomPointVec[0]->nodeId] == NULL)
                     {
                         s++;
                     }
@@ -3801,7 +3809,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                     {
                         s++;
                     }
-                    else if(m_idToNodeMap[tree->jointPointVec[0]->nodeId] = NULL)
+                    else if(m_idToNodeMap[tree->jointPointVec[0]->nodeId] == NULL)
                     {
                         s++;
                     }
@@ -3809,7 +3817,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                     {
                         s++;
                     }
-                    else if(m_idToNodeMap[tree->stickNode->nodeId] = NULL)
+                    else if(m_idToNodeMap[tree->stickNode->nodeId] == NULL)
                     {
                         s++;
                     }
@@ -3817,7 +3825,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                     {
                         s++;
                     }
-                    else if(m_idToNodeMap[tree->stickNode->childNodeList[0]->nodeId] = NULL)
+                    else if(m_idToNodeMap[tree->stickNode->childNodeList[0]->nodeId] == NULL)
                     {
                         s++;
                     }
@@ -3827,7 +3835,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                         {
                             s++;
                         }
-                        else if(m_idToNodeMap[tree->stickNode->childNodeList[0]->childNodeList[0]->nodeId] = NULL)
+                        else if(m_idToNodeMap[tree->stickNode->childNodeList[0]->childNodeList[0]->nodeId] == NULL)
                         {
                             s++;
                         }
@@ -3852,7 +3860,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                     {
                      res = oneTreeHelper.createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
                      }
-                     //if(true)
+                     if(true)
                      {
                          //test
                          int s=0;
@@ -3862,7 +3870,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                              {
                                  s++;
                              }
-                             else if(m_idToNodeMap[tree->bottomPointVec[0]->nodeId] = NULL)
+                             else if(m_idToNodeMap[tree->bottomPointVec[0]->nodeId] == NULL)
                              {
                                  s++;
                              }
@@ -3870,7 +3878,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                              {
                                  s++;
                              }
-                             else if(m_idToNodeMap[tree->jointPointVec[0]->nodeId] = NULL)
+                             else if(m_idToNodeMap[tree->jointPointVec[0]->nodeId] == NULL)
                              {
                                  s++;
                              }
@@ -3878,7 +3886,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                              {
                                  s++;
                              }
-                             else if(m_idToNodeMap[tree->stickNode->nodeId] = NULL)
+                             else if(m_idToNodeMap[tree->stickNode->nodeId] == NULL)
                              {
                                  s++;
                              }
@@ -3886,7 +3894,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                              {
                                  s++;
                              }
-                             else if(m_idToNodeMap[tree->stickNode->childNodeList[0]->nodeId] = NULL)
+                             else if(m_idToNodeMap[tree->stickNode->childNodeList[0]->nodeId] == NULL)
                              {
                                  s++;
                              }
@@ -3896,7 +3904,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                  {
                                      s++;
                                  }
-                                 else if(m_idToNodeMap[tree->stickNode->childNodeList[0]->childNodeList[0]->nodeId] = NULL)
+                                 else if(m_idToNodeMap[tree->stickNode->childNodeList[0]->childNodeList[0]->nodeId] == NULL)
                                  {
                                      s++;
                                  }

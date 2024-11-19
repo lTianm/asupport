@@ -1,13 +1,14 @@
 #include "TreeSupportOneTreeHelper.h"
 #include "TreeSupportConfigHelper.h"
+#include <QMutexLocker>
 
-
-void TreeSupportOneTreeHelper::initTreeSupportOneTreeHelper(TreeSupportCollisionHelper* collisionCheckHelplerTemp,std::map<int,TreeMy*>* idToTreeMapPtr,std::map<int,NodeMy*>* idToNodeMapPtr,std::map<int,NodeMy*>* idToNodeMapLibTestPtr)
+void TreeSupportOneTreeHelper::initTreeSupportOneTreeHelper(TreeSupportCollisionHelper* collisionCheckHelplerTemp,std::map<int,TreeMy*>* idToTreeMapPtr,std::map<int,NodeMy*>* idToNodeMapPtr,std::map<int,NodeMy*>* idToNodeMapLibTestPtr,std::mutex* supportLibMutexPtr)
 {
     collisionCheckHelpler = collisionCheckHelplerTemp;
     m_idToNodeMapPtr = idToNodeMapPtr;
     m_idToTreeMapPtr = idToTreeMapPtr;
     m_idToNodeMapLibTestPtr = idToNodeMapLibTestPtr;
+    m_supportLibMutexPtr = supportLibMutexPtr;
 }
 
 bool TreeSupportOneTreeHelper::connectReinforceTree(MyMesh& mesh,TreeMy* treeIn,TreeMy* reinforceTree,std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>>& crossBarDataVec)
@@ -1743,8 +1744,11 @@ bool TreeSupportOneTreeHelper::getOriginalTreeDataAfterLinkCal(const SupportTip&
 }
 void TreeSupportOneTreeHelper::testIdNode()
 {
-    return ;
+    //return ;
+    std::lock_guard<std::mutex> locker(*m_supportLibMutexPtr);
     int s=0;
+    int size = (*m_idToNodeMapPtr).size();
+    int sizeUpdate = size;
     for(auto& nodeEle:(*m_idToNodeMapPtr))
     {
         if(nodeEle.second == nullptr)
@@ -1767,6 +1771,11 @@ void TreeSupportOneTreeHelper::testIdNode()
                 {
                     s++;
                 }
+                sizeUpdate = (*m_idToNodeMapPtr).size();
+                if(sizeUpdate != size)
+                {
+                    size = size;
+                }
                 if((*m_idToNodeMapPtr).find( treeTempT->jointPointVec[0]->nodeId) == (*m_idToNodeMapPtr).end()  )
                 {
                     s++;
@@ -1774,6 +1783,11 @@ void TreeSupportOneTreeHelper::testIdNode()
                 else if((*m_idToNodeMapPtr)[treeTempT->jointPointVec[0]->nodeId] == NULL)
                 {
                     s++;
+                }
+                sizeUpdate = (*m_idToNodeMapPtr).size();
+                if(sizeUpdate != size)
+                {
+                    size = size;
                 }
                 if((*m_idToNodeMapPtr).find( treeTempT->stickNode->nodeId) == (*m_idToNodeMapPtr).end()  )
                 {
@@ -1783,6 +1797,11 @@ void TreeSupportOneTreeHelper::testIdNode()
                 {
                     s++;
                 }
+                sizeUpdate = (*m_idToNodeMapPtr).size();
+                if(sizeUpdate != size)
+                {
+                    size = size;
+                }
                 if((*m_idToNodeMapPtr).find( treeTempT->stickNode->childNodeList[0]->nodeId) == (*m_idToNodeMapPtr).end()  )
                 {
                     s++;
@@ -1790,6 +1809,11 @@ void TreeSupportOneTreeHelper::testIdNode()
                 else if((*m_idToNodeMapPtr)[treeTempT->stickNode->childNodeList[0]->nodeId] == NULL)
                 {
                     s++;
+                }
+                sizeUpdate = (*m_idToNodeMapPtr).size();
+                if(sizeUpdate != size)
+                {
+                    size = size;
                 }
                 if(treeTempT->isHasStick)
                 {
@@ -1800,6 +1824,11 @@ void TreeSupportOneTreeHelper::testIdNode()
                     else if((*m_idToNodeMapPtr)[treeTempT->stickNode->childNodeList[0]->childNodeList[0]->nodeId] == NULL)
                     {
                         s++;
+                    }
+                    sizeUpdate = (*m_idToNodeMapPtr).size();
+                    if(sizeUpdate != size)
+                    {
+                        size = size;
                     }
                 }
             }
@@ -1860,6 +1889,68 @@ void TreeSupportOneTreeHelper::testIdNode()
                         s++;
                     }
                     else if((*m_idToNodeMapLibTestPtr)[treeTempT->stickNode->childNodeList[0]->childNodeList[0]->nodeId] == NULL)
+                    {
+                        s++;
+                    }
+                }
+            }
+        }
+    }
+
+
+    for(auto& nodeEle:(m_idToNodeMapTest2))
+    {
+        if(nodeEle.second == nullptr)
+            s++;
+    }
+
+    for(auto& treeTempTEle:(*m_idToTreeMapPtr) )
+    {
+        {
+            //test
+            int s=0;
+            TreeMy* treeTempT = treeTempTEle.second;
+            //if(res == CREATETREE_SUC)
+            {
+                if((m_idToNodeMapTest2).find( treeTempT->bottomPointVec[0]->nodeId) == (m_idToNodeMapTest2).end()  )
+                {
+                    s++;
+                }
+                else if((m_idToNodeMapTest2)[treeTempT->bottomPointVec[0]->nodeId] == NULL)
+                {
+                    s++;
+                }
+                if((m_idToNodeMapTest2).find( treeTempT->jointPointVec[0]->nodeId) == (m_idToNodeMapTest2).end()  )
+                {
+                    s++;
+                }
+                else if((m_idToNodeMapTest2)[treeTempT->jointPointVec[0]->nodeId] == NULL)
+                {
+                    s++;
+                }
+                if((m_idToNodeMapTest2).find( treeTempT->stickNode->nodeId) == (m_idToNodeMapTest2).end()  )
+                {
+                    s++;
+                }
+                else if((m_idToNodeMapTest2)[treeTempT->stickNode->nodeId] == NULL)
+                {
+                    s++;
+                }
+                if((m_idToNodeMapTest2).find( treeTempT->stickNode->childNodeList[0]->nodeId) == (m_idToNodeMapTest2).end()  )
+                {
+                    s++;
+                }
+                else if((m_idToNodeMapTest2)[treeTempT->stickNode->childNodeList[0]->nodeId] == NULL)
+                {
+                    s++;
+                }
+                if(treeTempT->isHasStick)
+                {
+                    if((m_idToNodeMapTest2).find( treeTempT->stickNode->childNodeList[0]->childNodeList[0]->nodeId) == (m_idToNodeMapTest2).end()  )
+                    {
+                        s++;
+                    }
+                    else if((m_idToNodeMapTest2)[treeTempT->stickNode->childNodeList[0]->childNodeList[0]->nodeId] == NULL)
                     {
                         s++;
                     }
@@ -1941,56 +2032,67 @@ bool TreeSupportOneTreeHelper::allocationTreeMemory(OriginalTreeDataMy& treeData
             {
                 testIdNode();
                 {
-                    std::lock_guard<std::mutex> locker(mutex);
+                    std::lock_guard<std::mutex> locker(*m_supportLibMutexPtr);
+                    //QMutexLocker lockerQ(&mutexQ);
                     m_idToNodeMapTest[leaf->nodeId] = leaf;
                     m_idToNodeMapTest2.insert({leaf->nodeId,leaf});
                     m_idToNodeMapPtr->insert({leaf->nodeId,leaf});
                     m_idToNodeMapLibTestPtr->insert({leaf->nodeId,leaf});
                     //(*m_idToNodeMapPtr)[leaf->nodeId] = leaf;
-                    std::cout<<"m_idToNodeMapSize=="<< (*m_idToNodeMapPtr).size()<<std::endl; size2 = (*m_idToNodeMapPtr).size();   testIdNode();
+                    std::cout<<"m_idToNodeMapSize=="<< (*m_idToNodeMapPtr).size()<<std::endl; size2 = (*m_idToNodeMapPtr).size();
                 }
+                testIdNode();
                 {
-                    std::lock_guard<std::mutex> locker(mutex);
+                    std::lock_guard<std::mutex> locker(*m_supportLibMutexPtr);
+                    //QMutexLocker lockerQ(&mutexQ);
                     m_idToNodeMapTest[link->nodeId] = link;
                     m_idToNodeMapTest2.insert({link->nodeId,link});
                     m_idToNodeMapPtr->insert({link->nodeId,link});
                     m_idToNodeMapLibTestPtr->insert({link->nodeId,link});
                    // (*m_idToNodeMapPtr)[link->nodeId] = link;
-                    std::cout<<"m_idToNodeMapSize=="<< (*m_idToNodeMapPtr).size()<<std::endl; size3 = (*m_idToNodeMapPtr).size(); testIdNode();
+                    std::cout<<"m_idToNodeMapSize=="<< (*m_idToNodeMapPtr).size()<<std::endl; size3 = (*m_idToNodeMapPtr).size();
 
                 }
+                testIdNode();
                 {
-                    std::lock_guard<std::mutex> locker(mutex);
+                    std::lock_guard<std::mutex> locker(*m_supportLibMutexPtr);
+                    //QMutexLocker lockerQ(&mutexQ);
                     m_idToNodeMapTest[jointStart->nodeId] = jointStart;
                     m_idToNodeMapTest2.insert({jointStart->nodeId,jointStart});
                     m_idToNodeMapPtr->insert({jointStart->nodeId,jointStart});
                     m_idToNodeMapLibTestPtr->insert({jointStart->nodeId,jointStart});
                     //(*m_idToNodeMapPtr)[jointStart->nodeId] = jointStart;
-                    std::cout<<"m_idToNodeMapSize=="<< (*m_idToNodeMapPtr).size()<<std::endl;   size4 = (*m_idToNodeMapPtr).size(); testIdNode();
+                    std::cout<<"m_idToNodeMapSize=="<< (*m_idToNodeMapPtr).size()<<std::endl;   size4 = (*m_idToNodeMapPtr).size();
                 }
+                testIdNode();
                 {
-                    std::lock_guard<std::mutex> locker(mutex);
+                    std::lock_guard<std::mutex> locker(*m_supportLibMutexPtr);
+                    //QMutexLocker lockerQ(&mutexQ);
                     m_idToNodeMapTest[jointEnd->nodeId] = jointEnd;
                     m_idToNodeMapTest2.insert({jointEnd->nodeId,jointEnd});
                     m_idToNodeMapPtr->insert({jointEnd->nodeId,jointEnd});
                     m_idToNodeMapLibTestPtr->insert({jointEnd->nodeId,jointEnd});
                     //(*m_idToNodeMapPtr)[jointEnd->nodeId] = jointEnd;
-                    std::cout<<"m_idToNodeMapSize=="<< (*m_idToNodeMapPtr).size()<<std::endl;   size5 = (*m_idToNodeMapPtr).size(); testIdNode();
+                    std::cout<<"m_idToNodeMapSize=="<< (*m_idToNodeMapPtr).size()<<std::endl;   size5 = (*m_idToNodeMapPtr).size();
 
                 }
+                testIdNode();
                 {
-                    std::lock_guard<std::mutex> locker(mutex);
+                    std::lock_guard<std::mutex> locker(*m_supportLibMutexPtr);
+                    //QMutexLocker lockerQ(&mutexQ);
                     m_idToNodeMapTest[bottom->nodeId] = bottom;
                     m_idToNodeMapTest2.insert({bottom->nodeId,bottom});
                     m_idToNodeMapPtr->insert({bottom->nodeId,bottom});
                     //(*m_idToNodeMapPtr)[bottom->nodeId] = bottom;
                     m_idToNodeMapLibTestPtr->insert({bottom->nodeId,bottom});
 
-                    std::cout<<"m_idToNodeMapSize=="<< (*m_idToNodeMapPtr).size()<<std::endl;  size6 = (*m_idToNodeMapPtr).size(); testIdNode();
+                    std::cout<<"m_idToNodeMapSize=="<< (*m_idToNodeMapPtr).size()<<std::endl;  size6 = (*m_idToNodeMapPtr).size();
 
                 }
+                testIdNode();
                 {
-                    std::lock_guard<std::mutex> locker(mutex);
+                    std::lock_guard<std::mutex> locker(*m_supportLibMutexPtr);
+                    //QMutexLocker lockerQ(&mutexQ);
                     (*m_idToTreeMapPtr)[tree->treeId] = tree; std::cout<<"m_idToNodeMapSize=="<< (*m_idToNodeMapPtr).size()<<std::endl;  size7 = (*m_idToNodeMapPtr).size();
 
                 }
@@ -2059,45 +2161,54 @@ bool TreeSupportOneTreeHelper::allocationTreeMemory(OriginalTreeDataMy& treeData
 
                 size21 = (*m_idToNodeMapPtr).size();
                 {
-                    std::lock_guard<std::mutex> locker(mutex);
+                    std::lock_guard<std::mutex> locker(*m_supportLibMutexPtr);
+                    //QMutexLocker lockerQ(&mutexQ);
                     m_idToNodeMapTest[leaf->nodeId] = leaf;
                     m_idToNodeMapTest2.insert({leaf->nodeId,leaf});
                     m_idToNodeMapPtr->insert({leaf->nodeId,leaf});
                     m_idToNodeMapLibTestPtr->insert({leaf->nodeId,leaf});
                     //(*m_idToNodeMapPtr)[leaf->nodeId] = leaf;
-                    std::cout<<"m_idToNodeMapSize=="<< (*m_idToNodeMapPtr).size()<<std::endl;   size22 = (*m_idToNodeMapPtr).size(); testIdNode();
+                    std::cout<<"m_idToNodeMapSize=="<< (*m_idToNodeMapPtr).size()<<std::endl;   size22 = (*m_idToNodeMapPtr).size();
 
                 }
+                testIdNode();
                 {
-                    std::lock_guard<std::mutex> locker(mutex);
+                    std::lock_guard<std::mutex> locker(*m_supportLibMutexPtr);
+                    //QMutexLocker lockerQ(&mutexQ);
                     m_idToNodeMapTest[jointStart->nodeId] = jointStart;
                     m_idToNodeMapTest2.insert({jointStart->nodeId,jointStart});
                     m_idToNodeMapPtr->insert({jointStart->nodeId,jointStart});
                     m_idToNodeMapLibTestPtr->insert({jointStart->nodeId,jointStart});
                     //(*m_idToNodeMapPtr)[jointStart->nodeId] = jointStart;
-                    std::cout<<"m_idToNodeMapSize=="<< (*m_idToNodeMapPtr).size()<<std::endl;  size23 = (*m_idToNodeMapPtr).size(); testIdNode();
+                    std::cout<<"m_idToNodeMapSize=="<< (*m_idToNodeMapPtr).size()<<std::endl;  size23 = (*m_idToNodeMapPtr).size();
                 }
+                testIdNode();
                 {
-                    std::lock_guard<std::mutex> locker(mutex);
+                    std::lock_guard<std::mutex> locker(*m_supportLibMutexPtr);
+                    //QMutexLocker lockerQ(&mutexQ);
                     m_idToNodeMapTest[jointEnd->nodeId] = jointEnd;
                     m_idToNodeMapTest2.insert({jointEnd->nodeId,jointEnd});
                     m_idToNodeMapPtr->insert({jointEnd->nodeId,jointEnd});
                     m_idToNodeMapLibTestPtr->insert({jointEnd->nodeId,jointEnd});
                     //(*m_idToNodeMapPtr)[jointEnd->nodeId] = jointEnd;
-                    std::cout<<"m_idToNodeMapSize=="<< (*m_idToNodeMapPtr).size()<<std::endl;  size24 = (*m_idToNodeMapPtr).size(); testIdNode();
+                    std::cout<<"m_idToNodeMapSize=="<< (*m_idToNodeMapPtr).size()<<std::endl;  size24 = (*m_idToNodeMapPtr).size();
                 }
+                testIdNode();
                 {
-                    std::lock_guard<std::mutex> locker(mutex);
+                    std::lock_guard<std::mutex> locker(*m_supportLibMutexPtr);
+                    //QMutexLocker lockerQ(&mutexQ);
                     m_idToNodeMapTest[bottom->nodeId] = bottom;
                     m_idToNodeMapTest2.insert({bottom->nodeId,bottom});
                     m_idToNodeMapPtr->insert({bottom->nodeId,bottom});
                     m_idToNodeMapLibTestPtr->insert({bottom->nodeId,bottom});
                    // (*m_idToNodeMapPtr)[bottom->nodeId] = bottom;
-                    std::cout<<"m_idToNodeMapSize=="<< (*m_idToNodeMapPtr).size()<<std::endl;  size25 = (*m_idToNodeMapPtr).size(); testIdNode();
+                    std::cout<<"m_idToNodeMapSize=="<< (*m_idToNodeMapPtr).size()<<std::endl;  size25 = (*m_idToNodeMapPtr).size();
                 }
+                testIdNode();
                 {
-                    std::lock_guard<std::mutex> locker(mutex);
-                    (*m_idToTreeMapPtr)[tree->treeId] = tree; std::cout<<"m_idToNodeMapSize=="<< (*m_idToNodeMapPtr).size()<<std::endl;  size26 = (*m_idToNodeMapPtr).size(); testIdNode();
+                    std::lock_guard<std::mutex> locker(*m_supportLibMutexPtr);
+                    //QMutexLocker lockerQ(&mutexQ);
+                    (*m_idToTreeMapPtr)[tree->treeId] = tree; std::cout<<"m_idToNodeMapSize=="<< (*m_idToNodeMapPtr).size()<<std::endl;  size26 = (*m_idToNodeMapPtr).size();
                 }
                 testIdNode();
 

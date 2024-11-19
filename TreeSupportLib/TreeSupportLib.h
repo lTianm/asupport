@@ -21,7 +21,7 @@
 #include "TreeSupportRedoUndoHelper.h"
 #include "voxelGrid/VoxelGrid.h"
 #include "TreeSupportModel.h"
-
+#include <QMutexLocker>
 using namespace  TreeSupportDef;
 using namespace  AnycubicSupport;
 
@@ -208,7 +208,7 @@ private:
 
     //////////////////////////////////////////
     void setAvoidArea(const std::vector<int>& faceIndexV);
-    void testIdNode();
+    void testIdNode(bool needTest = false);
 
     bool executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
     bool executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
@@ -290,6 +290,10 @@ private:
    std::vector<int> m_avoidFaceIndexV;//用 vectorTemp去存放 faceid，对 vectgorTemp 排序，之后再查找就会快速。这样释放起来也比set快速。
 
    std::mutex m_supportLibMutex;
+
+   std::mutex m_supportLibMutexTemp;
+
+   QMutex m_supportLibMutexQ;
 
 public:
    static std::vector<std::shared_ptr<TreeSupportLib>> treeSupportLibPtrVec;

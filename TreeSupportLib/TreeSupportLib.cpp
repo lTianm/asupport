@@ -109,7 +109,7 @@ void  TreeSupportLib::setModelTriData(const AnycubicSupport::SupportModelType &m
 }
 void TreeSupportLib::initHelper()
 {
-    oneTreeHelper.initTreeSupportOneTreeHelper(&modelPtr->modelMeshPtr->collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap,&m_idToNodeMapLibTest);
+    oneTreeHelper.initTreeSupportOneTreeHelper(&modelPtr->modelMeshPtr->collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap,&m_idToNodeMapLibTest,&m_supportLibMutex);
 
     redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
     handlerSupportHelper.initTreeSupportHandlerHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
@@ -3584,7 +3584,7 @@ bool TreeSupportLib::isShortFilter(TreeMy* tree)
      }
     {
          std::lock_guard<std::mutex> locker(m_supportLibMutex);
-
+         //QMutexLocker lockerQ(&m_supportLibMutexQ); //这个 delete 因为有和 ontree 中的操作排斥，所以需要用同一把锁
          for(auto& nodePtr:tree->jointPointVec)
          {
              m_idToNodeMap.erase(nodePtr->nodeId);
@@ -3610,9 +3610,20 @@ void TreeSupportLib::setAvoidArea(const std::vector<int>& faceIndexV)
     m_avoidFaceIndexV = faceIndexV;
 
 }
-void TreeSupportLib::testIdNode()
+void TreeSupportLib::testIdNode(bool needTest )
 {
-    return ;
+    //if(!needTest)
+       // return ;
+    //return ;
+    std::lock_guard<std::mutex> locker(m_supportLibMutex);
+    int size = m_idToTreeMap.size();
+    int sizeUpdate = size;
+     int s=0;
+    for(auto& nodeEle:(m_idToNodeMap))
+    {
+        if(nodeEle.second == nullptr)
+            s++;
+    }
     for(auto& treeTempTEle:m_idToTreeMap)
     {
         {
@@ -3621,6 +3632,7 @@ void TreeSupportLib::testIdNode()
             TreeMy* treeTempT = treeTempTEle.second;
             //if(res == CREATETREE_SUC)
             {
+                //std::map 的 find 不是线程安全的，并发调试中发现m_idToNodeMap 明明有这个元素，但find 就是返回查找失败，就是线程不安全引起
                 if(m_idToNodeMap.find( treeTempT->bottomPointVec[0]->nodeId) == m_idToNodeMap.end()  )
                 {
                     s++;
@@ -3628,6 +3640,11 @@ void TreeSupportLib::testIdNode()
                 else if(m_idToNodeMap[treeTempT->bottomPointVec[0]->nodeId] == NULL)
                 {
                     s++;
+                }
+                sizeUpdate = m_idToTreeMap.size();
+                if(sizeUpdate != size)
+                {
+                    size = size;
                 }
                 if(m_idToNodeMap.find( treeTempT->jointPointVec[0]->nodeId) == m_idToNodeMap.end()  )
                 {
@@ -3637,6 +3654,11 @@ void TreeSupportLib::testIdNode()
                 {
                     s++;
                 }
+                sizeUpdate = m_idToTreeMap.size();
+                if(sizeUpdate != size)
+                {
+                    size = size;
+                }
                 if(m_idToNodeMap.find( treeTempT->stickNode->nodeId) == m_idToNodeMap.end()  )
                 {
                     s++;
@@ -3645,6 +3667,11 @@ void TreeSupportLib::testIdNode()
                 {
                     s++;
                 }
+                sizeUpdate = m_idToTreeMap.size();
+                if(sizeUpdate != size)
+                {
+                    size = size;
+                }
                 if(m_idToNodeMap.find( treeTempT->stickNode->childNodeList[0]->nodeId) == m_idToNodeMap.end()  )
                 {
                     s++;
@@ -3652,6 +3679,11 @@ void TreeSupportLib::testIdNode()
                 else if(m_idToNodeMap[treeTempT->stickNode->childNodeList[0]->nodeId] == NULL)
                 {
                     s++;
+                }
+                sizeUpdate = m_idToTreeMap.size();
+                if(sizeUpdate != size)
+                {
+                    size = size;
                 }
                 if(treeTempT->isHasStick)
                 {
@@ -3662,6 +3694,11 @@ void TreeSupportLib::testIdNode()
                     else if(m_idToNodeMap[treeTempT->stickNode->childNodeList[0]->childNodeList[0]->nodeId] == NULL)
                     {
                         s++;
+                    }
+                    sizeUpdate = m_idToTreeMap.size();
+                    if(sizeUpdate != size)
+                    {
+                        size = size;
                     }
                 }
             }
@@ -3786,13 +3823,14 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
             bool isDecreaseAntiCollision = false;// 这种create 一旦成功，涉及到向全局map 中添加数据，这种是否涉及抢占资源
             int res;
             testIdNode();
-            #pragma omp critical(noConcurrentArea) //注释会崩溃
+            //#pragma omp critical(noConcurrentArea) //注释会崩溃
             {
                 //std::lock_guard<std::mutex> locker(m_supportLibMutex);
             res = oneTreeHelper.createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
             }
             if(true)
             {
+                std::lock_guard<std::mutex> locker(m_supportLibMutex);
                 //test
                 int s=0;
                 if(res == CREATETREE_SUC)
@@ -3862,6 +3900,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                      }
                      if(true)
                      {
+                         std::lock_guard<std::mutex> locker(m_supportLibMutex);
                          //test
                          int s=0;
                          if(res == CREATETREE_SUC)
@@ -4145,6 +4184,10 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     }
     processManeger.isNeedInterupWithSave();
 
+
+
+    oneTreeHelper.m_idToNodeMapSizeVec.push_back(m_idToNodeMap.size());
+    testIdNode(true);
     if(processManeger.finishSupportGenerate()) processManeger.setStopFlag(true);
 
     end_timer("ctreat tree time ===");
@@ -4252,7 +4295,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 
     end_timer("connectTree  time ===");
     std::vector<TreeMy*> reinforceTreeV;
-    if(isReinforceSingleTreeEnable)
+    if(false && isReinforceSingleTreeEnable)
     {
 
         reinforceSingleTree(mesh,m_treeConnectVec,m_idToCrossBarMap,reinforceTreeV);

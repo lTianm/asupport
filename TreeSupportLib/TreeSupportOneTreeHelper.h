@@ -14,10 +14,11 @@
 #include "TreeSupportConfigHelper.h"
 #include "TreeSupportCollisionHelper.h"
 #include <mutex>
+#include <QMutexLocker>
 class TreeSupportOneTreeHelper
 {
 public:
-    void initTreeSupportOneTreeHelper(TreeSupportCollisionHelper* collisionCheckHelplerTemp,std::map<int,TreeMy*>* m_idToTreeMapPtr,std::map<int,NodeMy*>* idToNodeMapPtr,std::map<int,NodeMy*>* idToNodeMapLibTestPtr);
+    void initTreeSupportOneTreeHelper(TreeSupportCollisionHelper* collisionCheckHelplerTemp,std::map<int,TreeMy*>* m_idToTreeMapPtr,std::map<int,NodeMy*>* idToNodeMapPtr,std::map<int,NodeMy*>* idToNodeMapLibTestPtr,std::mutex* supportLibMutexPtr);
     int createOneTree(MyMesh& mesh,bool isDecreaseAntiCollision, const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave = true);
     bool createDownLink(MyMesh& mesh,bool isDecreaseAntiCollision,OpenMesh::Vec3d trunckDownP,float trunckLen,bool& isAdaptivePara,float& scale,OpenMesh::Vec3d& bottomP);
     int createVerticalTrunck(MyMesh& mesh,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale);
@@ -40,10 +41,16 @@ public:
     std::map<int,NodeMy*> m_idToNodeMapTest;
     std::map<int,NodeMy*> m_idToNodeMapTest2;
     std::map<int,NodeMy*>* m_idToNodeMapLibTestPtr;
-
+    std::vector<int> m_idToNodeMapSizeVec;
     std::map<int,TreeMy*>* m_idToTreeMapPtr;
 
     std::mutex mutex;
+
+    std::mutex mutexTemp;
+
+    QMutex mutexQ;
+
+    std::mutex* m_supportLibMutexPtr;
 
 
     int size1 = 0;

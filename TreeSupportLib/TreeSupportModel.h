@@ -27,6 +27,7 @@ public:
         modelMeshPtr = std::make_shared<TreeSupportModelMesh>();
         isFinishCaculateWhenSceneRecover = false;
         modelId = createModelID();
+        modelConfigId = -1; //初始化一个model 对象时，默认的配置为 -1
     };
       bool  buildSpaceRelation(GeomTrianglesType type);
       bool  setModelWithException(const AnycubicSupport::SupportModelType &model,bool isNeedClearModel=true,bool isRecoverScene = false);

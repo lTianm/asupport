@@ -989,7 +989,9 @@ bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,AnycubicSupport::T
         }
         treeMy->leafNodeVec.push_back(curNode);
     }
-    *m_modelConfigIdPtr = oldToNewConfigIDMap[treeDataIn.modelConfigfId];
+    if(treeDataIn.modelConfigfId != -1){
+        *m_modelConfigIdPtr = oldToNewConfigIDMap[treeDataIn.modelConfigfId];
+    }
     end_timer("setSupportScene 4 ");
 
     if(treeDataIn.baseConfig != -1){

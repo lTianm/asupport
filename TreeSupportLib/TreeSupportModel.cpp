@@ -107,7 +107,6 @@ bool  TreeSupportModel::caculateTip(MyMesh& mesh,GeomTrianglesType type,std::vec
 
 
     if(processManeger.finishSearchSupportArea()) processManeger.setStopFlag(true);
-    std::cout<<"start sampling == " <<std::endl;
     processManeger.isNeedInterupWithSave();
     //std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
     //VertLineFaceRelation spaceRelation;
@@ -146,7 +145,6 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
 
     tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV);
     if(processManeger.finishSearchSupportArea()) processManeger.setStopFlag(true);
-    std::cout<<"start sampling == " <<std::endl;
     processManeger.isNeedInterupWithSave();
     //std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
     //VertLineFaceRelation spaceRelation;
@@ -172,8 +170,6 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
     tipSearchHelpler.samplingTipsNew(mesh,false, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,m_supportTipDescV,m_spaceRelation);
     processManeger.isNeedInterupWithSave();
 
-    std::cout<<"caculateTipNew 5 == " <<std::endl;
-
     for(auto supportTipItr= supportTipV.begin();supportTipItr != supportTipV.end();) //配合贴底打印的需要
     {
         if(supportTipItr->point[2] < 1e-2)
@@ -190,12 +186,7 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
     {
         m_idToSupportTipMap[supportTipTemp.tipId] = supportTipTemp;
     }
-    std::cout<<"caculateTipNew 6 == " <<std::endl;
-
     if(processManeger.finishSamplingPoint()) processManeger.setStopFlag(true);
-
-    std::cout<<"caculateTipNew 7 == " <<std::endl;
-
     return true;
 }
 bool  TreeSupportModel::setCloneModelWithException()

@@ -262,7 +262,6 @@ private:
    //QList<Node*> m_nodelis;  //存放节点链表
    //QList<Tree*> m_trunckList; //  存放树干列表
    std::map<int,NodeMy*> m_idToNodeMap; //通过id 快速找到对应node地址
-    std::map<int,NodeMy*> m_idToNodeMapLibTest;
    std::map<int,TreeMy*> m_idToTreeMap;
    std::map<int,CrossBarMy*> m_idToCrossBarMap;
    std::shared_ptr<TreeSupportModel> modelPtr;

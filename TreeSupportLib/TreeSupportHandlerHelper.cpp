@@ -512,7 +512,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     OpenMesh::Vec3d fn = mesh.calc_face_normal(face);
     OpenMesh::Vec3d verticalN(0,0,-1);
     double dotValue = Math3DHelper::dotProduct(fn,verticalN);
-    if(dotValue < 0)
+    if(dotValue < -0.01) // 这个数值与客户端提供的误差保持一致，以前是 <0 ,但竖直面片可能用户看着竖直，但实际上面片可能轻微朝向上方，这种误差容许
     {
         return false;
     }

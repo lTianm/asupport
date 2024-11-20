@@ -295,6 +295,7 @@ private:
 
    QMutex m_supportLibMutexQ;
 
+
 public:
    static std::vector<std::shared_ptr<TreeSupportLib>> treeSupportLibPtrVec;
 

@@ -2546,13 +2546,13 @@ bool TreeSupportSearchTip::calTipThickness(MyMesh& mesh,std::vector<SupportTip>&
         if(isHit)
         {
             float thickness = Math3DHelper::distance(supportTip.point,{intersect_pt[0],intersect_pt[1],intersect_pt[2]});
-            if(thickness < thickNessThinValue)
+            if(thickness < thickNessThinValue) //thickness 薄片位置的厚度
             {
                 m_tipThicknessMap[supportTip.tipId] = std::pair<bool,float>(true,thickness);
             }
             else
             {
-                m_tipThicknessMap[supportTip.tipId] = std::pair<bool,float>(false,thickness);
+                m_tipThicknessMap[supportTip.tipId] = std::pair<bool,float>(false,thickness); //非薄片位置的厚度
 
             }
         }

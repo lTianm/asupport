@@ -17,6 +17,7 @@ using namespace  AnycubicSupport;
 struct SupportTipScene{
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
     std::map<int,SupportTip> idToSupportTipMap;
+    std::map<int,std::pair<bool,float>> tipThicknessMap;
 };
 
 class  TreeSupportModel
@@ -49,11 +50,14 @@ public:
       {
           supportTipSceneOut.idToSupportTipMap = m_idToSupportTipMap;
           supportTipSceneOut.supportTipDescV = m_supportTipDescV;
+          supportTipSceneOut.tipThicknessMap = tipSearchHelpler.m_tipThicknessMap;
+
       }
       void  setSupportTipScene(SupportTipScene& supportTipSceneIn)
       {
           m_idToSupportTipMap = supportTipSceneIn.idToSupportTipMap;
           m_supportTipDescV = supportTipSceneIn.supportTipDescV;
+          tipSearchHelpler.m_tipThicknessMap = supportTipSceneIn.tipThicknessMap;
       }
       bool calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,int lowestVertIndex,int i,float zPlane,float& areaOut,float& maxDegreeDownAreaOut);
       bool isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert);

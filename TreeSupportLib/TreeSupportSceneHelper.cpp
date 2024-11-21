@@ -90,7 +90,9 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(Tree,
                                                 supportTipId,
                                                 connectTreeSet,
                                                 upEmbedDistanceInPart,
-                                                isHalfTree);
+                                                isHalfTree
+                                                );
+                                                //tipThickNess
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(CrossBar,
                                                 id,
@@ -718,6 +720,9 @@ bool TreeSupportSceneHelper::setSupportScene(AnycubicSupport::TreeGroup& treeDat
         {
             //加强支撑的锚点信息是否可以去除不要？？
         }
+        treeMy->upEmbedDistanceInPart = treeIn.second.upEmbedDistanceInPart;
+        treeMy->isHalfTree = treeIn.second.isHalfTree;
+        //treeMy->tipThickNess = treeIn.second.tipThickNess;
 
         for(auto& nodeEle: treeIn.second.nodeMap)
         {
@@ -940,6 +945,10 @@ bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,AnycubicSupport::T
         {
 
         }
+        treeMy->upEmbedDistanceInPart = treeIn.second.upEmbedDistanceInPart;
+        treeMy->isHalfTree = treeIn.second.isHalfTree;
+        //treeMy->tipThickNess = treeIn.second.tipThickNess;
+
 
         for(auto& nodeEle: treeIn.second.nodeMap)
         {
@@ -1121,6 +1130,9 @@ bool  TreeSupportSceneHelper::getTreeGroupsOld(AnycubicSupport::TreeGroup& treeD
         treeTemp.heighestCrossBarH = treeMyEle.second->heighestCrossBarH;
         treeTemp.connectTreeSet = treeMyEle.second->connectTreeSet;
         treeTemp.upEmbedDistanceInPart = treeMyEle.second->upEmbedDistanceInPart;
+        treeTemp.isHalfTree = treeMyEle.second->isHalfTree;
+        //treeTemp.tipThickNess = treeMyEle.second->tipThickNess;
+
 
         treeTemp.supportTipId = treeMyEle.second->supportTip.tipId; //单根加强支撑的tipid 照常赋值，但恢复场景时，不能使用tipid去索引supportTip 数据，暂时没有做到这种单根加强支撑的tip和正常的tip的数据统一
         if(!treeMyEle.second->isReinForceSingleTree) //单根过长支撑的锚点不是真的锚点

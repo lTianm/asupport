@@ -114,7 +114,7 @@ void TreeSupportLib::initHelper()
     redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
     handlerSupportHelper.initTreeSupportHandlerHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                       &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                      &drawHelper,&modelPtr->modelMeshPtr->collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper);
+                                                      &drawHelper,&modelPtr->modelMeshPtr->collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper,&modelPtr->tipSearchHelpler);
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                   &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
                                                   &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_baseConfigId,&m_invertMatrix,&m_modeConfigId);
@@ -3295,6 +3295,19 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     end_timer("executeAutoAddSupport create tree ===");
     testIdNode();
 
+
+    modelPtr->tipSearchHelpler.calTipThickness(mesh,supportTipVFilter);
+    /*
+    for(auto& treeTemp:treeVec) //设置 tree的插入深度， 单根加强支撑并没有去计算插入深度，而是使用TreeMy 中默认的插入深度 0.2
+    {
+        if(modelPtr->tipSearchHelpler.m_tipThicknessMap.find(treeTemp->supportId) != modelPtr->tipSearchHelpler.m_tipThicknessMap.end())
+        {
+            treeTemp->tipThickNess = modelPtr->tipSearchHelpler.m_tipThicknessMap[treeTemp->supportId].second;
+        }
+    }
+    */
+
+
     mergeTreeFast(treeVec);
 
     if(processManeger.finishMergeTree()) processManeger.setStopFlag(true);
@@ -4093,8 +4106,15 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 
 
     modelPtr->tipSearchHelpler.calTipThickness(mesh,supportTipV);
-
-
+    /*
+    for(auto& treeTempEle:m_idToTreeMap) //设置 tree的插入深度
+    {
+        if(modelPtr->tipSearchHelpler.m_tipThicknessMap.find(treeTempEle.second->supportId) != modelPtr->tipSearchHelpler.m_tipThicknessMap.end())
+        {
+            treeTempEle.second->tipThickNess = modelPtr->tipSearchHelpler.m_tipThicknessMap[treeTempEle.second->supportId].second;
+        }
+    }
+    */
 
     //std::vector<TreeMy*> treeConnectVec;
     for(auto& tree:treeVec)

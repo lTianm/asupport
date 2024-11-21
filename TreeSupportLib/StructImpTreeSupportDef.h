@@ -211,6 +211,7 @@ struct SceneOldIdToNew{
         float upEmbedDistanceInPart; //与模型做支撑衔接模型的插入深度因为涉及到与模型表面的求交计算薄片厚度，所以这个值需要保存，这样场景恢复时不需要依赖模型重新计算。
 
         bool isHalfTree; //在手动编辑中可能删除主干上的分支，此时中央树并没有删除，只是显示tree的下半部分，这个在绘制时也需要注意，只能绘制下半部分，stick，link 不能绘制。
+        //float tipThickNess; //支撑锚点所在位置的薄片厚度，按理这个数据不需要保存到文件，因为支撑已经有了upEmbedDistanceInPart，   新增支撑锚点的插入深度，这个数值因为会影响到整个tree的绘制，不应该放置在 supportTip结构体 中，不能简单从表面上的从属关系将其放入 supportTip
     public:
         TreeMy()
         {
@@ -226,6 +227,7 @@ struct SceneOldIdToNew{
             heighestCrossBarH = -std::numeric_limits<float>::max();
             upEmbedDistanceInPart = 0.5;
             isHalfTree = false;
+            //tipThickNess = 0.2;
         }
     };
 

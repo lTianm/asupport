@@ -562,8 +562,12 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
         tree->isAdaptivePara = isAdaptivePara;
         tree->wholeScale = scale;
         tree->upLinkScale = upLinkScale;
-
-
+        if(!isPreview) //不是预览模式，则计算当前点所在的模型厚度，用于计算tree的插入深度
+        {
+            std::vector<SupportTip> supportTipV;
+            supportTipV.push_back(tip);
+            m_tipSearchHelplerPtr->calTipThickness(mesh,supportTipV);
+        }
         DrawTreePara para;
         drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
         int filterType = -1;

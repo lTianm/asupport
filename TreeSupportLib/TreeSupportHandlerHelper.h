@@ -30,7 +30,9 @@ public:
                                       std::map<int,SupportTip>* idToSupportTipMapIn,
                                       TreeSupportDrawHelper* drawHelperIn,
                                       TreeSupportCollisionHelper* collisionCheckHelplerIn,
-                                      TreeSupportOneTreeHelper* oneTreeHelperIn,TreeSupportRedoUndoHelper* redoUndoHelperPtrTemp
+                                      TreeSupportOneTreeHelper* oneTreeHelperIn,TreeSupportRedoUndoHelper* redoUndoHelperPtrTemp,
+                                      TreeSupportSearchTip* tipSearchHelplerPtr
+
                              )
     {
          m_idToTreeMapPtr = (idToTreeMapIn);
@@ -43,6 +45,7 @@ public:
         collisionCheckHelplerPtr = (collisionCheckHelplerIn);
          oneTreeHelperPtr = (oneTreeHelperIn);
         redoUndoHelperPtr = redoUndoHelperPtrTemp;
+         m_tipSearchHelplerPtr = tipSearchHelplerPtr;
      }
     //手动支撑;
     bool addCrossBarByHandle(bool isPreview,int startTreeId,int endTreeId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList,CrossBarEntityListImf& crossBarEntityListImf);
@@ -89,7 +92,8 @@ private:
     TreeSupportCollisionHelper* collisionCheckHelplerPtr;
     TreeSupportOneTreeHelper* oneTreeHelperPtr;
     TreeSupportRedoUndoHelper* redoUndoHelperPtr;
-
+    TreeSupportSearchTip* tipSearchHelplerPtr;
+    TreeSupportSearchTip* m_tipSearchHelplerPtr;
     OneStepRecord oneStepRecordMove;
     PreAfterDataRecord preAfterDataRecordMove;
 

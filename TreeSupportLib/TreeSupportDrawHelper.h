@@ -56,7 +56,7 @@ public:
 private:
     bool drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d fn2,OpenMesh::Vec3d center, float radius, float angle,int port,GeomTriangles& sphere);
 
-private:
+public:
     TreeSupportSearchTip* tipSearchHelpler;
 };
 

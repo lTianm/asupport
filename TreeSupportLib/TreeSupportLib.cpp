@@ -279,6 +279,8 @@ bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &m
     } catch (...) {
         //clearTreeSupport(); //每次setmode时会重新新建一个model，原先老的model由智能指针负责释放
         //modelPtr->clearMode(); //model 实现了共享机制，不要再轻易去手动清空，会影响到其他支撑对象
+        //这行代码最好的修改方案是将插入深度这个值写入 tree中保存，跟随场景，跟随undoredo数据，否则插入深度可能因为撤销回退，导入场景这种操作难以保持前后一致。
+        drawHelper.tipSearchHelpler = nullptr;//有一种操作，用户导入模型，手动添加支撑再退出，再自动支撑，过程在 setmode时退出，这是model对象为空，用户回退时会重新绘制之前手动添加的支撑，这时的插入深度因为缺少model数据却drawer对象中继续保留了之前的 tipSearcher支撑，导致错误的以为能获取到插入深度的值。
         return false;
     }
 
@@ -3300,6 +3302,26 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
 
     end_timer("executeAutoAddSupport merge tree ===");
 
+    std::vector<TreeMy*> treeNeedConnectVec;
+    for(auto& tree:treeVec)
+    {
+        if( (!tree->isMergeFrom && tree->isMergeTo) || (!tree->isMergeFrom && !tree->isMergeTo))//归并的支撑或者未做归并的独立支撑
+        {
+            treeNeedConnectVec.push_back(tree);
+        }
+    }
+    std::map<int,CrossBarMy*> idToCrossBarMap;
+    connectTree(treeNeedConnectVec,idToCrossBarMap);
+    std::vector<TreeMy*> reinforceTreeV;
+    if(isReinforceSingleTreeEnable)
+    {
+        bool reinforceSuc = reinforceSingleTree(mesh,treeNeedConnectVec,idToCrossBarMap,reinforceTreeV);
+        if(reinforceSuc)
+        {
+            std::copy(reinforceTreeV.begin(),reinforceTreeV.end(), std::back_inserter(treeVec) );
+            //std::copy(reinforceTreeV.begin(),reinforceTreeV.end(), std::back_inserter(m_reinforceTreeV) );
+        }
+    }
 
     for(auto& tree:treeVec)
     {
@@ -3322,27 +3344,6 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_add.obj");
 #endif
 
-
-    std::vector<TreeMy*> treeNeedConnectVec;
-    for(auto& tree:treeVec)
-    {
-        if( (!tree->isMergeFrom && tree->isMergeTo) || (!tree->isMergeFrom && !tree->isMergeTo))//归并的支撑或者未做归并的独立支撑
-        {
-            treeNeedConnectVec.push_back(tree);
-        }
-    }
-    std::map<int,CrossBarMy*> idToCrossBarMap;
-    connectTree(treeNeedConnectVec,idToCrossBarMap);
-    std::vector<TreeMy*> reinforceTreeV;
-    if(isReinforceSingleTreeEnable)
-    {
-        bool reinforceSuc = reinforceSingleTree(mesh,treeNeedConnectVec,m_idToCrossBarMap,reinforceTreeV);
-        if(reinforceSuc)
-        {
-            std::copy(reinforceTreeV.begin(),reinforceTreeV.end(), std::back_inserter(treeVec) );
-            std::copy(reinforceTreeV.begin(),reinforceTreeV.end(), std::back_inserter(m_reinforceTreeV) );
-        }
-    }
     //connect， reinforce 里面有退出中断机制，后续的底阀生成因为不到一秒就不加入这种机制
     drawHelper.drawConnectBranch(idToCrossBarMap, crossBarEntityList,crossBarEntityListImf,isNeedDraw);
     for(auto& ele:idToCrossBarMap)
@@ -3360,7 +3361,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     {
         TreeMy* tree = ele.second;
         if(tree ==NULL) continue;
-        if( (!tree->isMergeFrom && tree->isMergeTo) || (!tree->isMergeFrom && !tree->isMergeTo))//归并的支撑或者未做归并的独立支撑
+        if(!tree->isReinForceSingleTree && ( (!tree->isMergeFrom && tree->isMergeTo) || (!tree->isMergeFrom && !tree->isMergeTo) ) )//归并的支撑或者未做归并的独立支撑
         {
             m_treeConnectVec.push_back(tree);
         }

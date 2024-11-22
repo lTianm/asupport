@@ -20,6 +20,7 @@ CONFIG += c++17
 
 
 
+
 win32{
     CONFIG(debug, debug|release){
         TARGET = TreeSupportLibd
@@ -195,9 +196,16 @@ INCLUDEPATH += Utils/Bvh
 INCLUDEPATH +=  nlohmann
 
 #关闭并发可以使得每次采集获取的支撑点都相同，方便调试
-QMAKE_CXXFLAGS+=/openmp
+
 
 macx {
+
+#mac debug info
+QMAKE_CXXFLAGS_RELEASE += /Zi
+QMAKE_CXXFLAGS_RELEASE += /Od
+QMAKE_LFLAGS_RELEASE += /DEBUG
+QMAKE_CXXFLAGS_RELEASE = $$QMAKE_CFLAGS_RELEASE_WITH_DEBUGINFO
+QMAKE_LFLAGS_RELEASE = $$QMAKE_LFLAGS_RELEASE_WITH_DEBUGINFO
 
 INCLUDEPATH +=EmbreeLib/includeEmbree3
 INCLUDEPATH +=openMpLib/include
@@ -221,10 +229,13 @@ INCLUDEPATH +=lib/lib_macs/include
         message(mac debug)
         #target.path = /home/allen/qtprojects/MR/Moonray-development/AutoPlace/lib
     }
+    #DESTDIR=/Users/rnd/soda/AnycubicPhotonWorkshop/package/mac/mac_release/AnycubicPhotonWorkshop.app/Contents/Frameworks/plugins
 }
 
 
 win32{
+
+QMAKE_CXXFLAGS+=/openmp
 
 INCLUDEPATH +=lib/lib_windows/include
 INCLUDEPATH +=EmbreeLib/includeEmbree3

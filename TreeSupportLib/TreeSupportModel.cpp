@@ -71,14 +71,14 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
         tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV);
     }
     std::vector<SupportTip> supportTipV; //把支撑点抽取到类中做成员变量，其他使用地方用id索引，这样设计会更合理，目前是 m_supportTipDescV 做成员变量
-    std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
+    std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV; //新的锚点间距重新计算得到的描述信息
     VertLineFaceRelation spaceRelation;
     tipSearchHelpler.samplingTipsNew(mesh,true, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,supportTipDescV,spaceRelation); //spaceRelation 与m_spaceRelatio 有着相同的数据
 
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescVTemp;
     for(auto& ele:m_supportTipDescV)
     {
-        if(tipIdSetIn.find(ele.second.tipId) != tipIdSetIn.end())
+        if(tipIdSetIn.find(ele.second.tipId) != tipIdSetIn.end()) //得到当下现存的支撑锚点信息
         {
             m_supportTipDescVTemp.push_back(ele);
         }
@@ -150,18 +150,31 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
     //VertLineFaceRelation spaceRelation;
     //m_supportTipDescV 这个支撑点的描述信息在后期加支撑时不是每个点都能加上支撑，所以不能完全用这个数据去做追加支撑时的互斥处理
 
+#ifdef NEED_DUNPAI_TEST
+    for(int i=0;i<m_supportVertV.size();i++)
+    {
+        auto& vertTemp = m_supportVertV[i];
+        std::vector<QVector3D> pointVec;
+        OpenMesh::Vec3d p = mesh.point(vertTemp);
+        pointVec.emplace_back(p[0],p[1],p[2]);
+        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestPoint_"+QString::number(i) +".obj";
+        MeshCommonArg::writePoints( pointVec,path.toStdString());
+    }
+#endif
 #ifdef NEED_DUNPAI
 
     //盾牌类型识别
     {
     std:vector<OpenMesh::VertexHandle> dunPaiVec;
+        int lowestVertCntIndex = 0;
         for(auto& lowestVert: m_supportVertV)
         {
-            bool isDunPaiRes = isDunPaiClass(mesh,lowestVert);
+            bool isDunPaiRes = isDunPaiClass(mesh,lowestVert,lowestVertCntIndex);
             if(isDunPaiRes)
             {
                 dunPaiVec.push_back(lowestVert);
             }
+            lowestVertCntIndex++;
         }
     }
 #endif
@@ -639,6 +652,7 @@ bool TreeSupportModel::calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexH
     std::vector<OpenMesh::FaceHandle> areaFaceInnerV;
     std::vector<OpenMesh::FaceHandle> areaFaceBoundaryV;//得到最低点和截面之间的面片，areaFaceInnerV 是截面以下的面片， areaFaceBoundaryV 是被截面截到的边缘面片
     MeshCommonArg::findAreaBelowHorizontalLine(mesh,lowestVert,zPlane,areaFaceInnerV,areaFaceBoundaryV);
+    if(false)
     {
         QString path =  "E:\\zyl\\modelData\\supportModelData\\outputData\\AreaBelowHorizontal_Inner"+QString::number(lowestVertIndex)+"_"+QString::number(i)+ ".obj";
         MeshCommonArg::writeOutFaceSet(mesh,areaFaceInnerV, path.toStdString());
@@ -738,7 +752,7 @@ bool TreeSupportModel::calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexH
     return true;
 }
 
-bool TreeSupportModel::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert)
+bool TreeSupportModel::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,int vertCntIndex)
 {
     static int lowestVertIndex = 0;
     lowestVertIndex++;
@@ -748,7 +762,7 @@ bool TreeSupportModel::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestV
     int step = 4;
     float stepH = step*m_gridVoxel.gridH;
     int lessThresholdCnt = 0;
-    float maxDegreeDownAreaSum = 0;
+    float maxDegreeDownAreaPre = 0;
     bool isDunpai = false;
     bool isLegal = true; //默认合法
     int dunPaiMaxH = 0;
@@ -763,7 +777,12 @@ bool TreeSupportModel::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestV
         //break;
         std::vector<int> volumeVec;
         bool res = m_gridVoxel.calVolume(lowestVoxelIndex,i*step,volumeVec);//从最低点往上增长，一次增长 step步伐高度，得到体素 volumVec
-        if(!res) //探测结束，因为非法，遇到了探测区域出现下方分叉
+        if(res)
+            std::cout<<"vertCntIndex:"<<vertCntIndex<<" i:"<<i<<"res: true"<<" volumeVec.size:"<<volumeVec.size()<<std::endl;
+        else
+            std::cout<<"vertCntIndex:"<<vertCntIndex<<" i:"<<i<<"res: false"<<" volumeVec.size:"<<volumeVec.size()<<std::endl;
+
+        if(!res) //探测结束，因为非法，遇到了探测区域出现下方分叉,此处需要优化，如果分叉之处只是轻微分叉可以继续上涨
         {
             isLegal = false;
             break;
@@ -776,14 +795,14 @@ bool TreeSupportModel::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestV
             calAreaBelowHorizontalLine( mesh, lowestVert,lowestVertIndex,i, zPlane,supportArea,maxDegreeDownArea);//计算增长所到平面之处以下的面片
 
             supportArea = std::max(supportArea,2.f*2.f); //最低点有个自己的作用面积，最低点处的加强半径作区域作为作用面积
-            float pressureValue = volumeVec.size()/(supportArea+maxDegreeDownAreaSum); //maxDegreeDownAreaSum上一次补充添加支撑的面积，如果探测发现压强过大则这个面积会更新成新区域的面积    可以考虑修改为 投影面积
-            std::cout<<"supportArea:"<<supportArea<<" maxDegreeDownAreaSum:"<<maxDegreeDownAreaSum<<" volumeVec.size:"<<volumeVec.size()<<" pressureValue:"<<pressureValue<<std::endl;
+            float pressureValue = volumeVec.size()/(supportArea+maxDegreeDownAreaPre); //maxDegreeDownAreaSum上一次补充添加支撑的面积，如果探测发现压强过大则这个面积会更新成新区域的面积    可以考虑修改为 投影面积
+            std::cout<<"supportArea:"<<supportArea<<" maxDegreeDownAreaSum:"<<maxDegreeDownAreaPre<<" volumeVec.size:"<<volumeVec.size()<<" pressureValue:"<<pressureValue<<std::endl;
             if(pressureValue < PRESSURE_THRESHOLD)//连续三次的增长没有超出压强阈值，那么就不属于盾牌类型
             {
                 lessThresholdCnt++;
-                if(lessThresholdCnt>3) //连续三次在阈值范围内, 探测可以结束
+                if(lessThresholdCnt>3) //连续三次在阈值范围内, 探测可以结束,
                 {
-                    //break;//暂时注释
+                   // break;//暂时注释
                 }
                 else
                     continue; //小于阈值的继续向上增长
@@ -791,27 +810,27 @@ bool TreeSupportModel::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestV
             else
             {
                 float pressureValueUpdate = volumeVec.size()/(supportArea+maxDegreeDownArea);
-                if(pressureValueUpdate > PRESSURE_THRESHOLD)//增长遇到多个下部分支的情况
-                {
+                //if(pressureValueUpdate > PRESSURE_THRESHOLD)//增长遇到多个下部分支的情况
+                {//
                     isLegal = false;
-                    break;// 违法的情况
+                   // break;// 违法的情况
                 }
-                else // 原先老的支撑区域（supportArea+maxDegreeDownAreaSum）导致压强太大，用增长后的新支撑区域（supportArea+maxDegreeDownArea）可以让压强变小，那么加强区域就需要更新
+               // else // 原先老的支撑区域（supportArea+maxDegreeDownAreaSum）导致压强太大，用增长后的新支撑区域（supportArea+maxDegreeDownArea）可以让压强变小，那么加强区域就需要更新
                 {
                     lessThresholdCnt = 0;
                     dunPaiMaxH = i;
                     isDunpai = true;
-                    maxDegreeDownAreaSum = maxDegreeDownArea; //下次计算压强时需要把 maxDegreeDownAreaSum 面积纳入计算
+                    maxDegreeDownAreaPre = maxDegreeDownArea; //下次计算压强时需要把 maxDegreeDownAreaSum 面积纳入计算
                 }
 
             }
         }
     }
 
-    if(isLegal && isDunpai) //这种情况才需要补充插入支撑点
+    if( isDunpai) //找到了盾牌区域
     {
-
+        return true;
     }
-    return true;
+    return false;
 }
 

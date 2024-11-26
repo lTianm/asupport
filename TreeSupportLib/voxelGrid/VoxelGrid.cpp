@@ -76,7 +76,7 @@ inline bool pointInTriangleMyXy(std::vector<OpenMesh::Vec3d>& polyPts, float x, 
 void GridVoxel::init(MyMesh* meshPtrTemp,   OpenMesh::Vec3d boundMinPTemp,OpenMesh::Vec3d boundMaxPTemp)
 {
     meshPtr = meshPtrTemp;
-    gridH = 1.f;
+    gridH = 1.f;//1.f;
     boundMinP[0] = boundMinPTemp[0] - gridH; //如此体素网格不会死死地贴近模型表面，模型表面外围至少会有一个空的格子
     boundMinP[1] = boundMinPTemp[1] - gridH;
     boundMinP[2] = boundMinPTemp[2] - gridH; //方便射线求交时的进入穿出不至于在边缘面片产生错误
@@ -235,7 +235,7 @@ bool GridVoxel::buildVoxels()
             triVertV.push_back(p);
         }
         OpenMesh::Vec3d fn = meshPtr->calc_face_normal(face);
-        float triD = -Math3DHelper::dotProduct(triVertV[0],fn) ;//点到面片的距离
+        float triD = -Math3DHelper::dotProduct(triVertV[0],fn) ;//原点（0,0,0）到面片的距离
 
         int fromZi = std::floor(( triBoundMinP[2] - boundMinP[2])/gridH ); //此处注意索引问题
         int toZi = std::floor(( triboundMaxP[2] - boundMinP[2])/gridH );
@@ -271,14 +271,17 @@ bool GridVoxel::buildVoxels()
                 for(auto xi = fromXi; xi <= toXi; xi++){
                     float xv = boundMinP[0] + gridH * (xi + 0.5);
                     if(pointInTriangleMyXz(triVertV, xv, zv)){ //面片占据的体素区域，取 XZ一侧，将面片投影到 XZ，判断体素中心点是否落在面片内，落内部则出现射线相交
+                        // （xv,crossY,zv）是射线交face 的交点，这个交点到法向的投影也就是 原点到 face的有向距离
                         float crossY = -(fn[0] * xv + fn[2] * zv + triD) / fn[1];   //点到面片距离 triD = fn[0] * xv + fn[2] * zv+ crossY*fn[1]    //TODO: bug triangle.normal[0]==0的情况
                         int yi = std::floor((crossY - boundMinP[1]) / gridH );
                         const char upValue = (char)-1;
                         const char downValue = (char)1;
                         //int index = zi* xSize*ySize + xi * ySize + yi;
                         int index = zi* xSize*ySize + yi * xSize + xi; //voxelsXz数组中线性存放三维信息 ，一个面有xSize*ySize元素 ，一条线有 xSize个元素
-                        char tempValue = (fn[1] > 0 ? upValue : downValue);//穿入模型是1 downValue ，穿出模型是 upValue -1
+                        char tempValue = (fn[1] > 0 ? upValue : downValue);// fn[1] > 0 面片法向朝上，射线从底部发出，所以是穿出模型， 穿入模型是1 downValue ，穿出模型是 upValue -1
                         voxelsXz[index] = (char)(voxelsXz[index]) + tempValue; //穿入穿出 1和-1 会发生抵消
+                        //当前面片占据的像素，传入则为 1， 穿出则为 -1，问题： 在一个体素内，出现模型的薄片，有射线进入与穿出，这种体素该如何设置？？
+                        //或者一个体素内出现两个面片，两个面片是不关联的，射线先出，再进另一个面片
                     }//if pointInTriangle
                 }//for yi
             }//for zi
@@ -342,7 +345,7 @@ bool GridVoxel::buildVoxels()
                 openCountXz += svoxelXz;
                 if (openCountXz > 0) //穿入模型
                     voxelXz = (unsigned char)1;
-                else //穿入穿出中和抵消，或者起初没有穿入，穿出的那个体素设置为 0
+                else //穿入为1， 穿入后没遇到穿出前也为1 ，遇到穿出时立即中和抵消改为 0， 或者一直没有经历穿入穿出的空白区域的体素设置为 0
                     voxelXz = (unsigned char)0;
 
             }//for xi
@@ -797,6 +800,8 @@ bool GridVoxel::calVolume(int startVoxelIndex,int upStep,std::vector<int>& volum
     volumeVec.push_back(startVoxelIndex);
     std::vector<int> downVoxelVec;
     std::vector<int> upVoxelVec;
+    std::vector<int> startVoxelGrowXyVec;
+    xYGrow(startVoxelIndex,startVoxelGrowXyVec);//水平生长时存在两个相邻体素，但在模型角度看来是没有黏连的，只是靠得近，需要处理好这种逻辑。
     downVoxelVec.push_back(startVoxelIndex);
     for(int i=1;i<=upStep;i++)
     {
@@ -807,7 +812,16 @@ bool GridVoxel::calVolume(int startVoxelIndex,int upStep,std::vector<int>& volum
             if(upOneVoxelTemp>=0)
             {
                 xYGrow(upOneVoxelTemp,upVoxelVec); //向上增长成功后再水平方向生长
-                if(isLegalZGrow(upVoxelVec,downVoxelVec))
+                bool isLegal = true;
+                if(i==1)
+                {
+                    isLegal = isLegalZGrow(upVoxelVec,startVoxelGrowXyVec); //最低点所在层，最低点体素旁边会有其他体素，这些体素可能与最低点体素在模型层面无拓扑关联，但体素却挨着，这会带来误差。
+                }
+                else
+                {
+                    isLegal = isLegalZGrow(upVoxelVec,downVoxelVec);
+                }
+                if(isLegal)
                 {
                     std::copy(upVoxelVec.begin(),upVoxelVec.end(),back_inserter(volumeVec));
                     downVoxelVec = upVoxelVec;

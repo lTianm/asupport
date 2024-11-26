@@ -60,7 +60,7 @@ public:
           tipSearchHelpler.m_tipThicknessMap = supportTipSceneIn.tipThicknessMap;
       }
       bool calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,int lowestVertIndex,int i,float zPlane,float& areaOut,float& maxDegreeDownAreaOut);
-      bool isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert);
+      bool isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,int vertCntIndex);
 
 
 

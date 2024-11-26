@@ -169,7 +169,6 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
         int lowestVertCntIndex = 0;
         for(auto& lowestVert: m_supportVertV)
         {
-            break;
             bool isDunPaiRes = isDunPaiClass(mesh,lowestVert,lowestVertCntIndex);
             if(isDunPaiRes)
             {
@@ -775,7 +774,6 @@ bool TreeSupportModel::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestV
         //m_gridVoxel.testGridVoxel(lowestVoxelIndex);
     for(int i=1;i<10;i++)
     {
-        //break;
         std::vector<int> volumeVec;
         bool res = m_gridVoxel.calVolume(lowestVoxelIndex,i*step,volumeVec);//从最低点往上增长，一次增长 step步伐高度，得到体素 volumVec
         if(res)

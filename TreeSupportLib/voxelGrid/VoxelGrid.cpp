@@ -201,9 +201,9 @@ bool GridVoxel::buildVoxels()
     m_voxels.reserve(voxelCount);
     m_voxels.resize(voxelCount,0);
     m_voxelsInfo.resize(voxelCount);
-    std::vector<unsigned char> voxelsXz = m_voxels;
-    std::vector<unsigned char> voxelsXy = m_voxels; //这三个容器中的体素按照相同的坐标对应关系存放
-    std::vector<unsigned char> voxelsYz = m_voxels;
+    voxelsXz = m_voxels;
+    voxelsXy = m_voxels; //这三个容器中的体素按照相同的坐标对应关系存放
+    voxelsYz = m_voxels;
 
     if(m_voxels.size() < voxelCount)
         return false;        //内存分配不足
@@ -626,7 +626,7 @@ int GridVoxel::xLeftVoxel(int index)
     {
         xi -=1;
         int leftIndex = zi* xSize*ySize + yi * xSize + xi;
-        if(m_voxels[leftIndex]==1)
+        if(m_voxels[leftIndex]>0)
             return leftIndex;
     }
     return -1;
@@ -642,7 +642,7 @@ int GridVoxel::xRightVoxel(int index)
     {
         xi +=1;
         int rightIndex = zi* xSize*ySize + yi * xSize + xi;
-        if(m_voxels[rightIndex]==1)
+        if(m_voxels[rightIndex]>0)
             return rightIndex;
     }
     return -1;
@@ -658,7 +658,7 @@ int GridVoxel::yBehindVoxel(int index)
     {
         yi -=1;
         int behindIndex = zi* xSize*ySize + yi * xSize + xi;
-        if(m_voxels[behindIndex]==1)
+        if(m_voxels[behindIndex]>0)
             return behindIndex;
     }
     return -1;
@@ -674,7 +674,7 @@ int GridVoxel::yFrontVoxel(int index)
     {
         yi +=1;
         int frontIndex = zi* xSize*ySize + yi * xSize + xi;
-        if(m_voxels[frontIndex]==1)
+        if(m_voxels[frontIndex]>0)
             return frontIndex;
     }
     return -1;
@@ -690,7 +690,7 @@ int GridVoxel::zDownVoxel(int index)
     {
         zi -=1;
         int downIndex = zi* xSize*ySize + yi * xSize + xi;
-        if(m_voxels[downIndex]==1)
+        if(m_voxels[downIndex]>0)
             return downIndex;
     }
     return -1;
@@ -707,7 +707,7 @@ int GridVoxel::zUpVoxel(int index)
     {
         zi +=1;
         int upIndex = zi* xSize*ySize + yi * xSize + xi;
-        if(m_voxels[upIndex]==1)
+        if(m_voxels[upIndex]>0)
             return upIndex;
     }
     return -1;
@@ -728,30 +728,34 @@ bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut)
         int rightIndex = xRightVoxel(seedIndex);
         int yfrontIndex = yFrontVoxel(seedIndex);
         int yBehindIndex = yBehindVoxel(seedIndex);
-        if(leftIndex >=0 && m_voxels[leftIndex]==1 && visitSet.find(leftIndex)==visitSet.end())
+        if(leftIndex >=0 && voxelsYz[leftIndex]>=1 && visitSet.find(leftIndex)==visitSet.end())
         {
-            seedSet.insert(leftIndex);
+            if(voxelsYz[leftIndex]==1)
+                seedSet.insert(leftIndex);
             visitSet.insert(leftIndex);
             voxelVecOut.push_back(leftIndex);
 
         }
-        if(rightIndex >=0 && m_voxels[rightIndex]==1 && visitSet.find(rightIndex)==visitSet.end())
+        if(rightIndex >=0 && voxelsYz[rightIndex]>=1 && visitSet.find(rightIndex)==visitSet.end())
         {
-            seedSet.insert(rightIndex);
+            if(voxelsYz[rightIndex]==1)
+                seedSet.insert(rightIndex);
             visitSet.insert(rightIndex);
             voxelVecOut.push_back(rightIndex);
 
         }
-        if(yfrontIndex >=0 && m_voxels[yfrontIndex]==1 && visitSet.find(yfrontIndex)==visitSet.end())
+        if(yfrontIndex >=0 && voxelsXz[yfrontIndex]>=1 && visitSet.find(yfrontIndex)==visitSet.end())
         {
-            seedSet.insert(yfrontIndex);
+            if(voxelsXz[yfrontIndex]==1)
+                seedSet.insert(yfrontIndex);
             visitSet.insert(yfrontIndex);
             voxelVecOut.push_back(yfrontIndex);
 
         }
-        if(yBehindIndex >=0 && m_voxels[yBehindIndex]==1 && visitSet.find(yBehindIndex)==visitSet.end())
+        if(yBehindIndex >=0 && voxelsXz[yBehindIndex]>=1 && visitSet.find(yBehindIndex)==visitSet.end())
         {
-            seedSet.insert(yBehindIndex);
+            if(voxelsXz[yBehindIndex]==1)
+                seedSet.insert(yBehindIndex);
             visitSet.insert(yBehindIndex);
             voxelVecOut.push_back(yBehindIndex);
 

@@ -200,9 +200,10 @@ bool GridVoxel::buildVoxels()
     long long voxelCount = xSize * ySize * zSize;
     m_voxels.reserve(voxelCount);
     m_voxels.resize(voxelCount,0);
+    m_voxelsInfo.resize(voxelCount);
     std::vector<unsigned char> voxelsXz = m_voxels;
     std::vector<unsigned char> voxelsXy = m_voxels; //这三个容器中的体素按照相同的坐标对应关系存放
-
+    std::vector<unsigned char> voxelsYz = m_voxels;
 
     if(m_voxels.size() < voxelCount)
         return false;        //内存分配不足
@@ -244,8 +245,8 @@ bool GridVoxel::buildVoxels()
         int fromXi = std::floor(( triBoundMinP[0] - boundMinP[0])/gridH ) ;
         int toXi = std::floor(( triboundMaxP[0] - boundMinP[0])/gridH );
 
-/*
-        if(std::abs(fn[0]) > 1e-6)
+
+        if(std::abs(fn[0]) > 1e-3) //之前被注释
         {
             for(auto zi = fromZi; zi <= toZi; zi++){
                 float zv = boundMinP[2] + gridH * (zi + 0.5);
@@ -258,18 +259,22 @@ bool GridVoxel::buildVoxels()
                         const char downValue = (char)1;
                         int index = zi* xSize*ySize + yi * xSize + xi;
                         char tempValue = (fn[0] > 0 ? upValue : downValue);//穿入模型是1 ，穿出模型是 -1
-                        voxelsYz[index] = (char)(voxelsYz[index]) + tempValue;
+                        if(tempValue > 0 )
+                            m_voxelsInfo[index].xOutCnt++; //穿出
+                        else
+                            m_voxelsInfo[index].xInCnt++;//穿入
+                        //voxelsYz[index] = (char)(voxelsYz[index]) + tempValue;
                     }//if pointInTriangle
                 }//for yi
             }//for zi
-        } */
+        }
 
-        if(std::abs(fn[1]) > 1e-3)
+        if(std::abs(fn[1]) > 1e-3) //射线 是从 负 向 正的方向投射
         {
             for(auto zi = fromZi; zi <= toZi; zi++){
                 float zv = boundMinP[2] + gridH * (zi + 0.5);
                 for(auto xi = fromXi; xi <= toXi; xi++){
-                    float xv = boundMinP[0] + gridH * (xi + 0.5);
+                    float xv = boundMinP[0] + gridH * (xi + 0.5); //穿过体素中心的射线
                     if(pointInTriangleMyXz(triVertV, xv, zv)){ //面片占据的体素区域，取 XZ一侧，将面片投影到 XZ，判断体素中心点是否落在面片内，落内部则出现射线相交
                         // （xv,crossY,zv）是射线交face 的交点，这个交点到法向的投影也就是 原点到 face的有向距离
                         float crossY = -(fn[0] * xv + fn[2] * zv + triD) / fn[1];   //点到面片距离 triD = fn[0] * xv + fn[2] * zv+ crossY*fn[1]    //TODO: bug triangle.normal[0]==0的情况
@@ -279,15 +284,21 @@ bool GridVoxel::buildVoxels()
                         //int index = zi* xSize*ySize + xi * ySize + yi;
                         int index = zi* xSize*ySize + yi * xSize + xi; //voxelsXz数组中线性存放三维信息 ，一个面有xSize*ySize元素 ，一条线有 xSize个元素
                         char tempValue = (fn[1] > 0 ? upValue : downValue);// fn[1] > 0 面片法向朝上，射线从底部发出，所以是穿出模型， 穿入模型是1 downValue ，穿出模型是 upValue -1
-                        voxelsXz[index] = (char)(voxelsXz[index]) + tempValue; //穿入穿出 1和-1 会发生抵消
+                        if(tempValue > 0 )
+                            m_voxelsInfo[index].yOutCnt++; //穿出
+                        else
+                            m_voxelsInfo[index].yInCnt++;//穿入
+
+                        //voxelsXz[index] = (char)(voxelsXz[index]) + tempValue; //穿入穿出 1和-1 会发生抵消
                         //当前面片占据的像素，传入则为 1， 穿出则为 -1，问题： 在一个体素内，出现模型的薄片，有射线进入与穿出，这种体素该如何设置？？
                         //或者一个体素内出现两个面片，两个面片是不关联的，射线先出，再进另一个面片
+                        //目前这个写法 在同一个体素内先传入后穿出，或者先穿出 后穿入 都当做 voxelsXz[index] 0 值
                     }//if pointInTriangle
                 }//for yi
             }//for zi
         }
-/*
-        if(std::abs(fn[2]) > 1e-6)//破坏了穿入穿出的前后关系，平行射线的面片如何处理？？
+
+        if(std::abs(fn[2]) > 1e-3)//之前被注释  //破坏了穿入穿出的前后关系，平行射线的面片如何处理？？
         {
             for(auto xi = fromXi; xi <= toXi; xi++){
                 float xv = boundMinP[0] + gridH * (xi + 0.5);
@@ -300,39 +311,93 @@ bool GridVoxel::buildVoxels()
                         const char downValue = (char)1;
                         int index = zi* xSize*ySize + yi * xSize + xi;
                         char tempValue = (fn[2] > 0 ? upValue : downValue);//穿入模型是1 ，穿出模型是 -1
-                        voxelsXy[index] = (char)(voxelsXy[index]) + tempValue;
+                        if(tempValue > 0 )
+                            m_voxelsInfo[index].zOutCnt++; //穿出
+                        else
+                            m_voxelsInfo[index].zInCnt++;//穿入
+                        //voxelsXy[index] = (char)(voxelsXy[index]) + tempValue;
                     }//if pointInTriangle
                 }//for yi
             }//for zi
         }
-*/
+
 
 
 
     }//for f
 
-    /*
+
     for(auto zi = 0; zi < zSize; zi++){
         //if(mCancelFunc()) return false;
         // mProgressFunc(29.0f + 4.0f*zi/voxelSize[2]);
         for(auto yi = 0; yi < ySize; yi++){
-            int openCount  = 0;
+            int openCountYz  = 0;
 
             for(auto xi = 0; xi < xSize; xi++){
                 int index = zi* xSize*ySize + yi * xSize + xi;
-                unsigned char &voxel = voxelsYz[index];
+                unsigned char &voxelYz = voxelsYz[index];
+                if(openCountYz==0)
+                {
+                    if(m_voxelsInfo[index].xInCnt >0) //这种一个体素有进有出的情况一定是  先进后出
+                    {
+                        if(m_voxelsInfo[index].xOutCnt > 0) //交叉点
+                        {
+                            if(m_voxelsInfo[index].xInCnt > m_voxelsInfo[index].xOutCnt)
+                            {
+                                voxelYz = (unsigned char)3; //进 》 出
+                                openCountYz  =1;
+                            }
+                            else if(m_voxelsInfo[index].xInCnt == m_voxelsInfo[index].xOutCnt )//
+                            {
+                                voxelYz = (unsigned char)4; //进 == 出
+                                openCountYz  = 0;
+                            }
+                        }
+                        else
+                        {
+                            voxelYz = (unsigned char)1; //进入
+                            openCountYz  =1;
+                        }
+                    }
+                }
+                else //openCountYz==1 //之前是进入的状态
+                {
+                    if(m_voxelsInfo[index].xOutCnt >0) //这种一个体素有进有出的情况一定是  先进后出
+                    {
+                        if(m_voxelsInfo[index].xInCnt > 0) //交叉点
+                        {
+                            if(m_voxelsInfo[index].xOutCnt > m_voxelsInfo[index].xInCnt)
+                            {
+                                voxelYz = (unsigned char)5; //进 < 出
+                                openCountYz  =0;
+                            }
+                            else if(m_voxelsInfo[index].xInCnt == m_voxelsInfo[index].xOutCnt )//
+                            {
+                                voxelYz = (unsigned char)4; //进 == 出
+                                openCountYz  = 1; //又射进了模型新的地方
+                            }
+                        }
+                        else
+                        {
+                            voxelYz = (unsigned char)0; //射出
+                            openCountYz  =0;
+                        }
+                    }
+                }
+
+                /*
                 char svoxel = (char)voxel;
                 openCount += svoxel;
                 if (openCount > 0) //穿入模型
                     voxel = (unsigned char)1;
                 else //穿入穿出中和抵消，或者起初没有穿入，穿出的那个体素设置为 0
                     voxel = (unsigned char)0;
-
+                */
 
             }//for xi
         }//for yi
     }//for zi
-*/
+
     for(auto xi = 0; xi < xSize; xi++){
         //if(mCancelFunc()) return false;
         // mProgressFunc(29.0f + 4.0f*zi/voxelSize[2]);
@@ -341,17 +406,67 @@ bool GridVoxel::buildVoxels()
             for(auto yi = 0; yi < ySize; yi++){
                 int index = zi* xSize*ySize + yi * xSize + xi;
                 unsigned char &voxelXz = voxelsXz[index];
+                if(openCountXz==0)
+                {
+                    if(m_voxelsInfo[index].yInCnt >0) //这种一个体素有进有出的情况一定是  先进后出
+                    {
+                        if(m_voxelsInfo[index].yOutCnt > 0) //交叉点
+                        {
+                            if(m_voxelsInfo[index].yInCnt > m_voxelsInfo[index].yOutCnt)
+                            {
+                                voxelXz = (unsigned char)3; //进 》 出
+                                openCountXz  =1;
+                            }
+                            else if(m_voxelsInfo[index].yInCnt == m_voxelsInfo[index].yOutCnt )//
+                            {
+                                voxelXz = (unsigned char)4; //进 == 出
+                                openCountXz  = 0;
+                            }
+                        }
+                        else
+                        {
+                            voxelXz = (unsigned char)1; //进入
+                            openCountXz  =1;
+                        }
+                    }
+                }
+                else //openCountXz==1 //之前是进入的状态
+                {
+                    if(m_voxelsInfo[index].yOutCnt >0) //这种一个体素有进有出的情况一定是  先进后出
+                    {
+                        if(m_voxelsInfo[index].yInCnt > 0) //交叉点
+                        {
+                            if(m_voxelsInfo[index].yOutCnt > m_voxelsInfo[index].yInCnt)
+                            {
+                                voxelXz = (unsigned char)5; //进 < 出
+                                openCountXz  =0;
+                            }
+                            else if(m_voxelsInfo[index].yInCnt == m_voxelsInfo[index].yOutCnt )//
+                            {
+                                voxelXz = (unsigned char)4; //进 == 出
+                                openCountXz  = 1; //又射进了模型新的地方
+                            }
+                        }
+                        else
+                        {
+                            voxelXz = (unsigned char)0; //射出
+                            openCountXz  =0;
+                        }
+                    }
+                }
+                /*
                 char svoxelXz = (char)voxelXz;
                 openCountXz += svoxelXz;
                 if (openCountXz > 0) //穿入模型
                     voxelXz = (unsigned char)1;
                 else //穿入为1， 穿入后没遇到穿出前也为1 ，遇到穿出时立即中和抵消改为 0， 或者一直没有经历穿入穿出的空白区域的体素设置为 0
                     voxelXz = (unsigned char)0;
+                */
 
             }//for xi
         }//for yi
     }//for zi
-    /*
+
     for(auto xi = 0; xi < xSize; xi++){
         //if(mCancelFunc()) return false;
         // mProgressFunc(29.0f + 4.0f*zi/voxelSize[2]);
@@ -362,16 +477,68 @@ bool GridVoxel::buildVoxels()
 
 
                 unsigned char &voxelXy = voxelsXy[index];
+                if(openCountXy==0)
+                {
+                    if(m_voxelsInfo[index].zInCnt >0) //这种一个体素有进有出的情况一定是  先进后出
+                    {
+                        if(m_voxelsInfo[index].zOutCnt > 0) //交叉点
+                        {
+                            if(m_voxelsInfo[index].zInCnt > m_voxelsInfo[index].zOutCnt)
+                            {
+                                voxelXy = (unsigned char)3; //进 》 出
+                                openCountXy  =1;
+                            }
+                            else if(m_voxelsInfo[index].zInCnt == m_voxelsInfo[index].zOutCnt )//
+                            {
+                                voxelXy = (unsigned char)4; //进 == 出
+                                openCountXy  = 0;
+                            }
+                        }
+                        else
+                        {
+                            voxelXy = (unsigned char)1; //进入
+                            openCountXy  =1;
+                        }
+                    }
+                }
+                else //openCountXy==1 //之前是进入的状态
+                {
+                    if(m_voxelsInfo[index].zOutCnt >0) //这种一个体素有进有出的情况一定是  先进后出
+                    {
+                        if(m_voxelsInfo[index].zInCnt > 0) //交叉点
+                        {
+                            if(m_voxelsInfo[index].zOutCnt > m_voxelsInfo[index].zInCnt)
+                            {
+                                voxelXy = (unsigned char)5; //进 < 出
+                                openCountXy  =0;
+                            }
+                            else if(m_voxelsInfo[index].zInCnt == m_voxelsInfo[index].zOutCnt )//
+                            {
+                                voxelXy = (unsigned char)4; //进 == 出
+                                openCountXy  = 1; //又射进了模型新的地方
+                            }
+                        }
+                        else
+                        {
+                            voxelXy = (unsigned char)0; //射出
+                            openCountXy  =0;
+                        }
+                    }
+                }
+
+
+                /*
                 char svoxelXy = (char)voxelXy;
                 openCountXy += svoxelXy;
                 if (openCountXy > 0) //穿入模型
                     voxelXy = (unsigned char)1;
                 else //穿入穿出中和抵消，或者起初没有穿入，穿出的那个体素设置为 0
                     voxelXy = (unsigned char)0;
+                */
             }//for xi
         }//for yi
     }//for zi
-*/
+
 
 
     for(auto zi = 0; zi < zSize; zi++){ //综合三个方向做体素化得到的结果
@@ -393,13 +560,15 @@ bool GridVoxel::buildVoxels()
         }
     }
 
+    m_voxels = voxelsXz;
+
 
 
     //test
     std::vector<QVector3D> pointVec;
     for(int i=0;i<m_voxels.size();i++)
     {
-        if(m_voxels[i] == (unsigned char)1)
+        if(m_voxels[i] >= (unsigned char)1)
         {
             int zi = i/(xSize*ySize) ;
             int yi = (i-xSize*ySize*zi)/xSize ;
@@ -423,6 +592,10 @@ int GridVoxel::pos2VoxelIndex(QVector3D pos)
 }
 bool GridVoxel::isXYBoundaryVoxel(int index)
 {
+    if(m_voxels[index]>1 )
+    {
+        return true;
+    }
     if(m_voxels[index]==0)
         return false; //不在模型上的体素没有边缘判断这种说法
     int zi = index/(xSize*ySize); //此处注意索引问题
@@ -437,8 +610,8 @@ bool GridVoxel::isXYBoundaryVoxel(int index)
     {
         return true;
     }
-    if(m_voxels[leftIndex]==0 ||m_voxels[rightIndex]==0 ||m_voxels[yfrontIndex]==0 ||m_voxels[yBehindIndex]==0 )
-        return true;
+    //if(m_voxels[leftIndex]>1 ||m_voxels[rightIndex]>1 ||m_voxels[yfrontIndex]>1 ||m_voxels[yBehindIndex]>1 )
+       // return true;
     return false;
 
 }

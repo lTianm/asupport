@@ -7,6 +7,26 @@
 ///////////////////////////////
 class GridVoxel
 {
+    struct VoxelRayInfo
+    {
+        int xInCnt;
+        int xOutCnt;
+        int yInCnt;
+        int yOutCnt;
+        int zInCnt;
+        int zOutCnt;
+        VoxelRayInfo()
+        {
+            xInCnt = 0;
+            xOutCnt = 0;
+            yInCnt = 0;
+            yOutCnt = 0;
+            zInCnt = 0;
+            zOutCnt = 0;
+
+        }
+    };
+
  public:
     void init(MyMesh* meshPtrTemp,   OpenMesh::Vec3d boundMinPTemp,OpenMesh::Vec3d boundMaxPTemp);
 
@@ -36,6 +56,11 @@ public:
     float gridH;
     MyMesh* meshPtr;
     std::vector<unsigned char> m_voxels;
+    std::vector<unsigned char> voxelsXz;
+    std::vector<unsigned char> voxelsXy;
+    std::vector<unsigned char> voxelsYz;
+    std::vector<VoxelRayInfo> m_voxelsInfo;
+
 
 };
 

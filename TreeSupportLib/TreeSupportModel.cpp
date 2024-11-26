@@ -169,6 +169,7 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
         int lowestVertCntIndex = 0;
         for(auto& lowestVert: m_supportVertV)
         {
+            break;
             bool isDunPaiRes = isDunPaiClass(mesh,lowestVert,lowestVertCntIndex);
             if(isDunPaiRes)
             {

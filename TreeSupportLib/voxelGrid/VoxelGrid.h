@@ -50,7 +50,7 @@ class GridVoxel
 public:
     OpenMesh::Vec3d boundMinP;
     OpenMesh::Vec3d boundMaxP;
-    int xSize;
+    int xSize; //模型的最左下端是 体素（0,0,0）位置
     int ySize;
     int zSize;
     float gridH;

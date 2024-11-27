@@ -766,7 +766,7 @@ bool TreeSupportModel::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestV
     bool isDunpai = false;
     bool isLegal = true; //默认合法
     int dunPaiMaxH = 0;
-    if(lowestVertIndex == 1)
+    if(lowestVertIndex == 4)
     {
         lowestVertIndex = lowestVertIndex;
     }

@@ -258,8 +258,12 @@ bool GridVoxel::buildVoxels()
                         const char upValue = (char)-1;
                         const char downValue = (char)1;
                         int index = zi* xSize*ySize + yi * xSize + xi;
+                        if(index==12356)
+                            index = index;
+                        if(index==12366)
+                            index = index;
                         char tempValue = (fn[0] > 0 ? upValue : downValue);//穿入模型是1 ，穿出模型是 -1
-                        if(tempValue > 0 )
+                        if(tempValue < 0 )
                             m_voxelsInfo[index].xOutCnt++; //穿出
                         else
                             m_voxelsInfo[index].xInCnt++;//穿入
@@ -283,8 +287,13 @@ bool GridVoxel::buildVoxels()
                         const char downValue = (char)1;
                         //int index = zi* xSize*ySize + xi * ySize + yi;
                         int index = zi* xSize*ySize + yi * xSize + xi; //voxelsXz数组中线性存放三维信息 ，一个面有xSize*ySize元素 ，一条线有 xSize个元素
+                        if(index==12356) // 2序号最低点
+                            index = index;
+                        if(index==12366)
+                            index = index;
                         char tempValue = (fn[1] > 0 ? upValue : downValue);// fn[1] > 0 面片法向朝上，射线从底部发出，所以是穿出模型， 穿入模型是1 downValue ，穿出模型是 upValue -1
-                        if(tempValue > 0 )
+
+                        if(tempValue < 0 )
                             m_voxelsInfo[index].yOutCnt++; //穿出
                         else
                             m_voxelsInfo[index].yInCnt++;//穿入
@@ -310,8 +319,12 @@ bool GridVoxel::buildVoxels()
                         const char upValue = (char)-1;
                         const char downValue = (char)1;
                         int index = zi* xSize*ySize + yi * xSize + xi;
+                        if(index==12356)
+                            index = index;
+                        if(index==12366)
+                            index = index;
                         char tempValue = (fn[2] > 0 ? upValue : downValue);//穿入模型是1 ，穿出模型是 -1
-                        if(tempValue > 0 )
+                        if(tempValue < 0 )
                             m_voxelsInfo[index].zOutCnt++; //穿出
                         else
                             m_voxelsInfo[index].zInCnt++;//穿入
@@ -352,6 +365,10 @@ bool GridVoxel::buildVoxels()
                                 voxelYz = (unsigned char)4; //进 == 出
                                 openCountYz  = 0;
                             }
+                            else
+                            {
+                                //不会发生的情况
+                            }
                         }
                         else
                         {
@@ -376,12 +393,21 @@ bool GridVoxel::buildVoxels()
                                 voxelYz = (unsigned char)4; //进 == 出
                                 openCountYz  = 1; //又射进了模型新的地方
                             }
+                            else
+                            {
+                                //不会发生的情况
+                            }
                         }
                         else
                         {
                             voxelYz = (unsigned char)0; //射出
                             openCountYz  =0;
                         }
+                    }
+                    else
+                    {
+                        voxelYz = (unsigned char)1; //延续1
+                        openCountYz  =1;
                     }
                 }
 
@@ -403,9 +429,16 @@ bool GridVoxel::buildVoxels()
         // mProgressFunc(29.0f + 4.0f*zi/voxelSize[2]);
         for(auto zi = 0; zi < zSize; zi++){
             int openCountXz  = 0;
+            std::vector<VoxelRayInfo> voxelsLineInfo;
+            for(auto yi = 0; yi < ySize; yi++){
+                int index = zi* xSize*ySize + yi * xSize + xi;
+                VoxelRayInfo& voxelRayInfo = m_voxelsInfo[index];
+                voxelsLineInfo.push_back(voxelRayInfo);
+            }
             for(auto yi = 0; yi < ySize; yi++){
                 int index = zi* xSize*ySize + yi * xSize + xi;
                 unsigned char &voxelXz = voxelsXz[index];
+                VoxelRayInfo& voxelRayInfo = m_voxelsInfo[index];
                 if(openCountXz==0)
                 {
                     if(m_voxelsInfo[index].yInCnt >0) //这种一个体素有进有出的情况一定是  先进后出
@@ -422,12 +455,22 @@ bool GridVoxel::buildVoxels()
                                 voxelXz = (unsigned char)4; //进 == 出
                                 openCountXz  = 0;
                             }
+                            else //m_voxelsInfo[index].yInCnt < m_voxelsInfo[index].yOutCnt
+                            {
+                                voxelXz = (unsigned char)5; //进 < 出 //这种情况原理上是不会发生的
+                                openCountXz  = 0 ;
+                            }
                         }
                         else
                         {
                             voxelXz = (unsigned char)1; //进入
                             openCountXz  =1;
                         }
+                    }
+                    else //此时体素继续保持为 0
+                    {
+                        voxelXz = (unsigned char)0; //进入
+                        openCountXz  = 0;
                     }
                 }
                 else //openCountXz==1 //之前是进入的状态
@@ -446,6 +489,11 @@ bool GridVoxel::buildVoxels()
                                 voxelXz = (unsigned char)4; //进 == 出
                                 openCountXz  = 1; //又射进了模型新的地方
                             }
+                            else // m_voxelsInfo[index].yOutCnt < m_voxelsInfo[index].yInCnt
+                            {
+                                voxelXz = (unsigned char)3; // 出 < 进  原理上不会发生到这步
+                                openCountXz  = 1;
+                            }
                         }
                         else
                         {
@@ -453,7 +501,13 @@ bool GridVoxel::buildVoxels()
                             openCountXz  =0;
                         }
                     }
+                    else
+                    {
+                        voxelXz = (unsigned char)1; //延续体素为 1
+                        openCountXz  = 1;
+                    }
                 }
+
                 /*
                 char svoxelXz = (char)voxelXz;
                 openCountXz += svoxelXz;
@@ -493,6 +547,10 @@ bool GridVoxel::buildVoxels()
                                 voxelXy = (unsigned char)4; //进 == 出
                                 openCountXy  = 0;
                             }
+                            else
+                            {
+                                //不会发生的情况
+                            }
                         }
                         else
                         {
@@ -517,12 +575,21 @@ bool GridVoxel::buildVoxels()
                                 voxelXy = (unsigned char)4; //进 == 出
                                 openCountXy  = 1; //又射进了模型新的地方
                             }
+                            else
+                            {
+                                //不会发生的情况
+                            }
                         }
                         else
                         {
                             voxelXy = (unsigned char)0; //射出
                             openCountXy  =0;
                         }
+                    }
+                    else
+                    {
+                        voxelXy = (unsigned char)1; //延续1
+                        openCountXy  =1;
                     }
                 }
 
@@ -579,6 +646,48 @@ bool GridVoxel::buildVoxels()
     }
     MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
 
+    std::vector<QVector3D> pointVoxelsXzVec;
+    for(int i=0;i<voxelsXz.size();i++)
+    {
+        if(voxelsXz[i] >= (unsigned char)1)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVoxelsXzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+
+    }
+    MeshCommonArg::writePoints( pointVoxelsXzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec.obj");
+
+    std::vector<QVector3D> pointVoxelsXyVec;
+    for(int i=0;i<voxelsXy.size();i++)
+    {
+        if(voxelsXy[i] >= (unsigned char)1)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVoxelsXyVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+
+    }
+    MeshCommonArg::writePoints( pointVoxelsXyVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec.obj");
+
+    std::vector<QVector3D> pointVoxelsYzVec;
+    for(int i=0;i<voxelsYz.size();i++)
+    {
+        if(voxelsYz[i] >= (unsigned char)1)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVoxelsYzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+
+    }
+    MeshCommonArg::writePoints( pointVoxelsYzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec.obj");
+
     return true;
 }
 
@@ -615,6 +724,7 @@ bool GridVoxel::isXYBoundaryVoxel(int index)
     return false;
 
 }
+// x 减 1
 int GridVoxel::xLeftVoxel(int index)
 {
     if(index < 0 || index >= m_voxels.size())
@@ -647,6 +757,7 @@ int GridVoxel::xRightVoxel(int index)
     }
     return -1;
 }
+// y 减去 1
 int GridVoxel::yBehindVoxel(int index)
 {
     if(index < 0 || index >= m_voxels.size())
@@ -679,6 +790,7 @@ int GridVoxel::yFrontVoxel(int index)
     }
     return -1;
 }
+//z 减去 1
 int GridVoxel::zDownVoxel(int index)
 {
     if(index < 0 || index >= m_voxels.size())
@@ -728,41 +840,95 @@ bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut)
         int rightIndex = xRightVoxel(seedIndex);
         int yfrontIndex = yFrontVoxel(seedIndex);
         int yBehindIndex = yBehindVoxel(seedIndex);
+        unsigned char valueLeft;
+        unsigned char valueRight;
+        unsigned char valueFront;
+        unsigned char valueBehind;
+        unsigned char valueSeedIndexYZ;
+        unsigned char valueSeedIndexXZ;
+        if(leftIndex >=0)
+            valueLeft = voxelsYz[leftIndex];
+        if(rightIndex >=0)
+            valueRight = voxelsYz[rightIndex];
+        if(yfrontIndex >=0)
+            valueFront = voxelsXz[yfrontIndex];
+        if(yBehindIndex >=0)
+            valueBehind = voxelsXz[yBehindIndex];
+
+        if(seedIndex >=0)
+            valueSeedIndexYZ = voxelsYz[seedIndex];
+        if(seedIndex >=0)
+            valueSeedIndexXZ = voxelsXz[seedIndex];
+
         if(leftIndex >=0 && voxelsYz[leftIndex]>=1 && visitSet.find(leftIndex)==visitSet.end())
         {
-            if(voxelsYz[leftIndex]==1)
-                seedSet.insert(leftIndex);
-            visitSet.insert(leftIndex);
-            voxelVecOut.push_back(leftIndex);
+            if(voxelsYz[seedIndex] > (unsigned char)1) //体素    目前是 3,4,5    3：射线 出小于 进，4 出等于进，5 出大于进，  后期需要考虑优化成 出==进  分为 先进后出， 先出后进
+            {
+
+            }
+            else
+            {
+                if(voxelsYz[leftIndex]==(unsigned char)1)
+                    seedSet.insert(leftIndex);
+                visitSet.insert(leftIndex);
+                voxelVecOut.push_back(leftIndex);
+            }
+
 
         }
-        if(rightIndex >=0 && voxelsYz[rightIndex]>=1 && visitSet.find(rightIndex)==visitSet.end())
+        if(rightIndex >=0 && voxelsYz[rightIndex]>=(unsigned char)1 && visitSet.find(rightIndex)==visitSet.end())
         {
-            if(voxelsYz[rightIndex]==1)
-                seedSet.insert(rightIndex);
-            visitSet.insert(rightIndex);
-            voxelVecOut.push_back(rightIndex);
+            if(voxelsYz[seedIndex] > (unsigned char)1) //体素
+            {
+
+            }
+            else
+            {
+                if(voxelsYz[rightIndex]==(unsigned char)1)
+                    seedSet.insert(rightIndex);
+                visitSet.insert(rightIndex);
+                voxelVecOut.push_back(rightIndex);
+            }
+
 
         }
-        if(yfrontIndex >=0 && voxelsXz[yfrontIndex]>=1 && visitSet.find(yfrontIndex)==visitSet.end())
+        if(yfrontIndex >=0 && voxelsXz[yfrontIndex]>=(unsigned char)1 && visitSet.find(yfrontIndex)==visitSet.end())
         {
-            if(voxelsXz[yfrontIndex]==1)
-                seedSet.insert(yfrontIndex);
-            visitSet.insert(yfrontIndex);
-            voxelVecOut.push_back(yfrontIndex);
+            if(voxelsXz[seedIndex] > (unsigned char)1) //体素
+            {
+
+            }
+            else
+            {
+                if(voxelsXz[yfrontIndex]==(unsigned char)1)
+                    seedSet.insert(yfrontIndex);
+                visitSet.insert(yfrontIndex);
+                voxelVecOut.push_back(yfrontIndex);
+            }
+
 
         }
-        if(yBehindIndex >=0 && voxelsXz[yBehindIndex]>=1 && visitSet.find(yBehindIndex)==visitSet.end())
+        if(yBehindIndex >=0 && voxelsXz[yBehindIndex]>=(unsigned char)1 && visitSet.find(yBehindIndex)==visitSet.end())
         {
-            if(voxelsXz[yBehindIndex]==1)
-                seedSet.insert(yBehindIndex);
-            visitSet.insert(yBehindIndex);
-            voxelVecOut.push_back(yBehindIndex);
+            if(voxelsXz[seedIndex] > (unsigned char)1) //体素
+            {
+
+            }
+            else
+            {
+                if(voxelsXz[yBehindIndex]==(unsigned char)1)
+                    seedSet.insert(yBehindIndex);
+                visitSet.insert(yBehindIndex);
+                voxelVecOut.push_back(yBehindIndex);
+            }
+
 
         }
     }
     return true;
 }
+//只要 upVoxelVec的下方存在体素不属于  前一层 downVoxelVec中，则认为遇到了分叉，暂且不考虑这个分叉所占的xyGrow 中的面积比例
+//优化时可以将这个比例做下容许误差。
 bool GridVoxel::isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& downVoxelVec)
 {
     //探测得到的上一层 upVoxelVec， 若upVoxelVec存在体素所对应的下一个层元素不在 downVoxelVec 中，则说明这个探测的模型区域出现下方分叉

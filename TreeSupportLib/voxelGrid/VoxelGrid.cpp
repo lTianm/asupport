@@ -828,6 +828,10 @@ bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut,int vertCntIndex)
 {
     static int xYGrowCnt = 0;
     xYGrowCnt++;
+    if(xYGrowCnt==8 || xYGrowCnt==9 || xYGrowCnt==10)
+    {
+        xYGrowCnt = xYGrowCnt;
+    }
     //std::vector<int> voxelVec;
     std::set<int> seedSet;
     std::set<int> visitSet;
@@ -862,7 +866,7 @@ bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut,int vertCntIndex)
         if(seedIndex >=0)
             valueSeedIndexXZ = voxelsXz[seedIndex];
 
-        if(leftIndex >=0 && voxelsYz[leftIndex]>=1 && visitSet.find(leftIndex)==visitSet.end())
+        if(leftIndex >=0 && voxelsYz[leftIndex]>=(unsigned char)1 && visitSet.find(leftIndex)==visitSet.end())
         {
             if(voxelsYz[seedIndex] > (unsigned char)1) //体素    目前是 3,4,5    3：射线 出小于 进，4 出等于进，5 出大于进，  后期需要考虑优化成 出==进  分为 先进后出， 先出后进
             {
@@ -930,9 +934,9 @@ bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut,int vertCntIndex)
 
     //test
     std::vector<QVector3D> pointVec;
-    for(int i=0;i<voxelVecOut.size();i++)
+    for(int j=0;j<voxelVecOut.size();j++)
     {
-        if(voxelVecOut[i] >= (unsigned char)1)
+        int i = voxelVecOut[j]; //voxelVecOut[i] 是 index体素序号值
         {
             int zi = i/(xSize*ySize) ;
             int yi = (i-xSize*ySize*zi)/xSize ;
@@ -958,7 +962,11 @@ bool GridVoxel::isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& down
             continue;
         bool isBoundaryVox = isXYBoundaryVoxel(zDownVoxelIndex);//逻辑上讲不需要这种边缘检测，边缘体素的下方点即便是另一个基础结构，一样是非法增长，而且薄壁模型一层的体素可能都是边缘点
         isBoundaryVox = false;//临时注释？？
-        if(m_voxels[zDownVoxelIndex]==1 && !isBoundaryVox && std::find(downVoxelVec.begin(),downVoxelVec.end(),zDownVoxelIndex)== downVoxelVec.end())
+        unsigned char value1 = m_voxels[zDownVoxelIndex];
+        unsigned char value2 = voxelsXz[zDownVoxelIndex];
+        unsigned char value3 = voxelsXy[zDownVoxelIndex];
+        unsigned char value4 = voxelsYz[zDownVoxelIndex];
+        if(m_voxels[zDownVoxelIndex]== (unsigned char)1 && !isBoundaryVox && std::find(downVoxelVec.begin(),downVoxelVec.end(),zDownVoxelIndex)== downVoxelVec.end())
         {
             return false;
         }

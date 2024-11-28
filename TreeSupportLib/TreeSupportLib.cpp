@@ -3553,6 +3553,10 @@ bool TreeSupportLib::isShortFilter(TreeMy* tree)
     {
         return true;
     }
+    if(height < 0.05 && tree->isGroundTree) //  0.01 没法过滤The_Little_Prince_and_the_Fox_original底座贴底的支撑， 落平台上的很短的支撑，考虑到贴底打印的过滤效果，将其过滤掉。
+    {
+        return true;
+    }
     return false;
 }
 

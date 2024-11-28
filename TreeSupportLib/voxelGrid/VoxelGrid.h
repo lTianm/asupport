@@ -41,9 +41,9 @@ class GridVoxel
     int zDownVoxel(int index);
     int zUpVoxel(int index);
     bool isXYBoundaryVoxel(int index);
-    bool xYGrow(int index,std::vector<int>& voxelVecOut);
+    bool xYGrow(int index,std::vector<int>& voxelVecOut,int vertCntIndex = -1);
     bool isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& downVoxelVec);
-    bool calVolume(int startVoxelIndex,int upStep,std::vector<int>& volumeVec);
+    bool calVolume(int startVoxelIndex,int upStep,std::vector<int>& volumeVec,int vertCntIndex);
 
 
     void  testGridVoxel(int startVoxelIndex);

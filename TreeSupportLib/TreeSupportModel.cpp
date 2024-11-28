@@ -261,7 +261,7 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
 {
     tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler);
     MeshCommonArg::requestStatus(modelMeshPtr->m_meshMap[meshType]);
-#ifdef NEED_LOG
+#ifdef NEED_MODELOUT
     MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh123.obj");
 #endif
 
@@ -775,7 +775,7 @@ bool TreeSupportModel::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestV
     for(int i=1;i<10;i++)
     {
         std::vector<int> volumeVec;
-        bool res = m_gridVoxel.calVolume(lowestVoxelIndex,i*step,volumeVec);//从最低点往上增长，一次增长 step步伐高度，得到体素 volumVec
+        bool res = m_gridVoxel.calVolume(lowestVoxelIndex,i*step,volumeVec,vertCntIndex);//从最低点往上增长，一次增长 step步伐高度，得到体素 volumVec
         if(res)
             std::cout<<"vertCntIndex:"<<vertCntIndex<<" i:"<<i<<"res: true"<<" volumeVec.size:"<<volumeVec.size()<<std::endl;
         else

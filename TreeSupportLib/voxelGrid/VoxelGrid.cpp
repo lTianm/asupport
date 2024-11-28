@@ -824,8 +824,10 @@ int GridVoxel::zUpVoxel(int index)
     }
     return -1;
 }
-bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut)
+bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut,int vertCntIndex)
 {
+    static int xYGrowCnt = 0;
+    xYGrowCnt++;
     //std::vector<int> voxelVec;
     std::set<int> seedSet;
     std::set<int> visitSet;
@@ -925,6 +927,23 @@ bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut)
 
         }
     }
+
+    //test
+    std::vector<QVector3D> pointVec;
+    for(int i=0;i<voxelVecOut.size();i++)
+    {
+        if(voxelVecOut[i] >= (unsigned char)1)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+
+    }
+    QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\xyGrow_"+QString::number(vertCntIndex)+"_"+QString::number(xYGrowCnt) +".obj";
+    MeshCommonArg::writePoints( pointVec,path.toStdString());
+
     return true;
 }
 //只要 upVoxelVec的下方存在体素不属于  前一层 downVoxelVec中，则认为遇到了分叉，暂且不考虑这个分叉所占的xyGrow 中的面积比例
@@ -1137,14 +1156,14 @@ void  GridVoxel::testGridVoxel(int startVoxelIndex)
 }
 
 //upStep ，  向上增加 upStep 步骤
-bool GridVoxel::calVolume(int startVoxelIndex,int upStep,std::vector<int>& volumeVec)
+bool GridVoxel::calVolume(int startVoxelIndex,int upStep,std::vector<int>& volumeVec,int vertCntIndex)
 {
     //std::vector<int> volumeVec;
     volumeVec.push_back(startVoxelIndex);
     std::vector<int> downVoxelVec;
     std::vector<int> upVoxelVec;
     std::vector<int> startVoxelGrowXyVec;
-    xYGrow(startVoxelIndex,startVoxelGrowXyVec);//水平生长时存在两个相邻体素，但在模型角度看来是没有黏连的，只是靠得近，需要处理好这种逻辑。
+    xYGrow(startVoxelIndex,startVoxelGrowXyVec,vertCntIndex);//水平生长时存在两个相邻体素，但在模型角度看来是没有黏连的，只是靠得近，需要处理好这种逻辑。
     downVoxelVec.push_back(startVoxelIndex);
     for(int i=1;i<=upStep;i++)
     {
@@ -1154,7 +1173,7 @@ bool GridVoxel::calVolume(int startVoxelIndex,int upStep,std::vector<int>& volum
             int upOneVoxelTemp = zUpVoxel(downOneVoxel);//种子向上方增长
             if(upOneVoxelTemp>=0)
             {
-                xYGrow(upOneVoxelTemp,upVoxelVec); //向上增长成功后再水平方向生长
+                xYGrow(upOneVoxelTemp,upVoxelVec,vertCntIndex); //向上增长成功后再水平方向生长
                 bool isLegal = true;
                 if(i==1)
                 {

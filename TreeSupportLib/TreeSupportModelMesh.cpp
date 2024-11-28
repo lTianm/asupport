@@ -62,6 +62,8 @@ bool TreeSupportModelMesh::isStopMeshSet()
 }
 void TreeSupportModelMesh::getAvoidFaceIdVec(std::vector<int>& faceIndexVecIn,std::vector<int>& faceIdVecOut)
 {
+    static int avoidFaceAreaCnt = 0;
+    avoidFaceAreaCnt++;
     if(m_triIndexToFaceIDMapS.find(MAIN_MESH) != m_triIndexToFaceIDMapS.end())
     {
         for(auto& faceIndexTemp:faceIndexVecIn)
@@ -75,6 +77,15 @@ void TreeSupportModelMesh::getAvoidFaceIdVec(std::vector<int>& faceIndexVecIn,st
     }
     std::sort(faceIdVecOut.begin(),faceIdVecOut.end());
 
+#ifdef NEED_MODELOUT
+    std::vector<OpenMesh::FaceHandle> faceVec;
+    for(auto& faceId: faceIdVecOut)
+    {
+        faceVec.push_back(OpenMesh::FaceHandle(faceId));
+    }
+    QString path =  "E:\\zyl\\modelData\\supportModelData\\outputData\\avoidFaceArea_"+QString::number(avoidFaceAreaCnt)+".obj";
+    MeshCommonArg::writeOutFaceSet(m_meshMap[MAIN_MESH],faceVec,path.toStdString());
+#endif
 }
 bool TreeSupportModelMesh::setModelMesh(const AnycubicSupport::SupportModelType &modelVec)
 {

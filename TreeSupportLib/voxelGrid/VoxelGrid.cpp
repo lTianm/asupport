@@ -659,6 +659,63 @@ bool GridVoxel::buildVoxels()
 
     }
     MeshCommonArg::writePoints( pointVoxelsXzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec.obj");
+    pointVoxelsXzVec.clear();
+    for(int i=0;i<voxelsXz.size();i++)
+    {
+        if(voxelsXz[i] == (unsigned char)1)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVoxelsXzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+
+    }
+    MeshCommonArg::writePoints( pointVoxelsXzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec_1.obj");
+    pointVoxelsXzVec.clear();
+    for(int i=0;i<voxelsXz.size();i++)
+    {
+        if(voxelsXz[i] == (unsigned char)3)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVoxelsXzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+
+    }
+    MeshCommonArg::writePoints( pointVoxelsXzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec_3.obj");
+    pointVoxelsXzVec.clear();
+    for(int i=0;i<voxelsXz.size();i++)
+    {
+        if(voxelsXz[i] == (unsigned char)4)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVoxelsXzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+
+    }
+    MeshCommonArg::writePoints( pointVoxelsXzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec_4.obj");
+    pointVoxelsXzVec.clear();
+    for(int i=0;i<voxelsXz.size();i++)
+    {
+        if(voxelsXz[i] == (unsigned char)5)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVoxelsXzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+
+    }
+    MeshCommonArg::writePoints( pointVoxelsXzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec_5.obj");
+
+
+
+
+
 
     std::vector<QVector3D> pointVoxelsXyVec;
     for(int i=0;i<voxelsXy.size();i++)
@@ -673,6 +730,57 @@ bool GridVoxel::buildVoxels()
 
     }
     MeshCommonArg::writePoints( pointVoxelsXyVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec.obj");
+    pointVoxelsXyVec.clear();
+    for(int i=0;i<voxelsXy.size();i++)
+    {
+        if(voxelsXy[i] == (unsigned char)1)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVoxelsXyVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+    }
+    MeshCommonArg::writePoints( pointVoxelsXyVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec_1.obj");
+    pointVoxelsXyVec.clear();
+    for(int i=0;i<voxelsXy.size();i++)
+    {
+        if(voxelsXy[i] == (unsigned char)3)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVoxelsXyVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+    }
+    MeshCommonArg::writePoints( pointVoxelsXyVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec_3.obj");
+    pointVoxelsXyVec.clear();
+    for(int i=0;i<voxelsXy.size();i++)
+    {
+        if(voxelsXy[i] == (unsigned char)4)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVoxelsXyVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+    }
+    MeshCommonArg::writePoints( pointVoxelsXyVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec_4.obj");
+    for(int i=0;i<voxelsXy.size();i++)
+    {
+        if(voxelsXy[i] == (unsigned char)5)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVoxelsXyVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+    }
+    MeshCommonArg::writePoints( pointVoxelsXyVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec_5.obj");
+
+
+
+
 
     std::vector<QVector3D> pointVoxelsYzVec;
     for(int i=0;i<voxelsYz.size();i++)
@@ -686,7 +794,46 @@ bool GridVoxel::buildVoxels()
         }
 
     }
-    MeshCommonArg::writePoints( pointVoxelsYzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec.obj");
+    MeshCommonArg::writePoints( pointVoxelsYzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_1.obj");
+    pointVoxelsYzVec.clear();
+    for(int i=0;i<voxelsYz.size();i++)
+    {
+        if(voxelsYz[i] >= (unsigned char)3)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVoxelsYzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+
+    }
+    MeshCommonArg::writePoints( pointVoxelsYzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_3.obj");
+    pointVoxelsYzVec.clear();
+    for(int i=0;i<voxelsYz.size();i++)
+    {
+        if(voxelsYz[i] >= (unsigned char)4)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVoxelsYzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+
+    }
+    MeshCommonArg::writePoints( pointVoxelsYzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_4.obj");
+    pointVoxelsYzVec.clear();
+    for(int i=0;i<voxelsYz.size();i++)
+    {
+        if(voxelsYz[i] >= (unsigned char)5)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVoxelsYzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+
+    }
+    MeshCommonArg::writePoints( pointVoxelsYzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_5.obj");
 
     return true;
 }
@@ -966,8 +1113,15 @@ bool GridVoxel::isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& down
         unsigned char value2 = voxelsXz[zDownVoxelIndex];
         unsigned char value3 = voxelsXy[zDownVoxelIndex];
         unsigned char value4 = voxelsYz[zDownVoxelIndex];
-        if(m_voxels[zDownVoxelIndex]== (unsigned char)1 && !isBoundaryVox && std::find(downVoxelVec.begin(),downVoxelVec.end(),zDownVoxelIndex)== downVoxelVec.end())
+        if(voxelsXy[zDownVoxelIndex] >= (unsigned char)1 && !isBoundaryVox && std::find(downVoxelVec.begin(),downVoxelVec.end(),zDownVoxelIndex)== downVoxelVec.end())
         {
+            int xLeft = xLeftVoxel(zDownVoxelIndex);
+            int yBehind = yBehindVoxel(zDownVoxelIndex);
+            if(xLeft >=0 && voxelsYz[xLeft] == (unsigned char)1)
+                continue;
+            if(yBehind >=0 && voxelsXz[yBehind] == (unsigned char)1)
+                continue;
+
             return false;
         }
     }

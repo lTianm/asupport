@@ -400,7 +400,7 @@ bool GridVoxel::buildVoxels()
                         }
                         else
                         {
-                            voxelYz = (unsigned char)0; //射出
+                            voxelYz = (unsigned char)2; //射出
                             openCountYz  =0;
                         }
                     }
@@ -469,7 +469,7 @@ bool GridVoxel::buildVoxels()
                     }
                     else //此时体素继续保持为 0
                     {
-                        voxelXz = (unsigned char)0; //进入
+                        voxelXz = (unsigned char)2; //进入
                         openCountXz  = 0;
                     }
                 }
@@ -497,7 +497,7 @@ bool GridVoxel::buildVoxels()
                         }
                         else
                         {
-                            voxelXz = (unsigned char)0; //射出
+                            voxelXz = (unsigned char)2; //射出
                             openCountXz  =0;
                         }
                     }
@@ -582,7 +582,7 @@ bool GridVoxel::buildVoxels()
                         }
                         else
                         {
-                            voxelXy = (unsigned char)0; //射出
+                            voxelXy = (unsigned char)2; //射出
                             openCountXy  =0;
                         }
                     }
@@ -675,6 +675,19 @@ bool GridVoxel::buildVoxels()
     pointVoxelsXzVec.clear();
     for(int i=0;i<voxelsXz.size();i++)
     {
+        if(voxelsXz[i] == (unsigned char)2)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVoxelsXzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+
+    }
+    MeshCommonArg::writePoints( pointVoxelsXzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec_2.obj");
+    pointVoxelsXzVec.clear();
+    for(int i=0;i<voxelsXz.size();i++)
+    {
         if(voxelsXz[i] == (unsigned char)3)
         {
             int zi = i/(xSize*ySize) ;
@@ -745,6 +758,18 @@ bool GridVoxel::buildVoxels()
     pointVoxelsXyVec.clear();
     for(int i=0;i<voxelsXy.size();i++)
     {
+        if(voxelsXy[i] == (unsigned char)2)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVoxelsXyVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+    }
+    MeshCommonArg::writePoints( pointVoxelsXyVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec_2.obj");
+    pointVoxelsXyVec.clear();
+    for(int i=0;i<voxelsXy.size();i++)
+    {
         if(voxelsXy[i] == (unsigned char)3)
         {
             int zi = i/(xSize*ySize) ;
@@ -795,6 +820,20 @@ bool GridVoxel::buildVoxels()
 
     }
     MeshCommonArg::writePoints( pointVoxelsYzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_1.obj");
+    pointVoxelsYzVec.clear();
+    for(int i=0;i<voxelsYz.size();i++)
+    {
+        if(voxelsYz[i] >= (unsigned char)2)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVoxelsYzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+
+    }
+    MeshCommonArg::writePoints( pointVoxelsYzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_2.obj");
+
     pointVoxelsYzVec.clear();
     for(int i=0;i<voxelsYz.size();i++)
     {
@@ -979,6 +1018,23 @@ bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut,int vertCntIndex)
     {
         xYGrowCnt = xYGrowCnt;
     }
+    if(false)
+    { //此处可以写出 zi 层面的所有体素情况，但没必要，因为体素化时已经输出了全局的体素化信息，用全局的数据去分析即可
+        //if(index < 0 || index >= m_voxels.size())
+            //return QVector3D(0,0,0);
+        int zi = index/(xSize*ySize); //此处注意索引问题
+        int yi = (index-(xSize*ySize)*zi)/(xSize);
+        int xi = index-(xSize*ySize)*zi - yi*xSize ;
+        for(int x=0;x<xSize;x++)
+        {
+            for(int y=0;y<ySize;y++) //遍历第 zi  层面的所有体素
+            {
+                int indexTemp = zi* xSize*ySize + y * xSize + x;
+                //if()
+            }
+        }
+
+    }
     //std::vector<int> voxelVec;
     std::set<int> seedSet;
     std::set<int> visitSet;
@@ -1015,65 +1071,124 @@ bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut,int vertCntIndex)
 
         if(leftIndex >=0 && voxelsYz[leftIndex]>=(unsigned char)1 && visitSet.find(leftIndex)==visitSet.end())
         {
-            if(voxelsYz[seedIndex] > (unsigned char)1) //体素    目前是 3,4,5    3：射线 出小于 进，4 出等于进，5 出大于进，  后期需要考虑优化成 出==进  分为 先进后出， 先出后进
-            {
-
-            }
-            else
+            if(voxelsYz[seedIndex] == (unsigned char)2) //体素    目前是2， 3,4,5    3：射线 出小于 进，4 出等于进，5 出大于进，  后期需要考虑优化成 出==进  分为 先进后出， 先出后进
             {
                 if(voxelsYz[leftIndex]==(unsigned char)1)
                     seedSet.insert(leftIndex);
                 visitSet.insert(leftIndex);
                 voxelVecOut.push_back(leftIndex);
             }
+            else if(voxelsYz[seedIndex] == (unsigned char)3)
+            {
+
+            }
+            else if(voxelsYz[seedIndex] == (unsigned char)4)
+            {
+
+            }
+            else if(voxelsYz[seedIndex] == (unsigned char)5)
+            {
+
+            }
+            else //种子为 1的体素周围的 非0 体素都需要纳入体积，但纳入作为新种子后，后续这个种子不一定能膨胀生长
+            {
+                if(voxelsYz[leftIndex]==(unsigned char)1)
+                    seedSet.insert(leftIndex);
+
+                visitSet.insert(leftIndex);
+                voxelVecOut.push_back(leftIndex); //纳入体积引起稍微的压强误差是没有关系的，不要影响种子就行
+            }
 
 
         }
         if(rightIndex >=0 && voxelsYz[rightIndex]>=(unsigned char)1 && visitSet.find(rightIndex)==visitSet.end())
         {
-            if(voxelsYz[seedIndex] > (unsigned char)1) //体素
+            if(voxelsYz[seedIndex] == (unsigned char)2) //体素    目前是2， 3,4,5    3：射线 出小于 进，4 出等于进，5 出大于进，  后期需要考虑优化成 出==进  分为 先进后出， 先出后进
             {
 
             }
-            else
+            else if(voxelsYz[seedIndex] == (unsigned char)3)
             {
-                if(voxelsYz[rightIndex]==(unsigned char)1)
+
+            }
+            else if(voxelsYz[seedIndex] == (unsigned char)4)
+            {
+
+            }
+            else if(voxelsYz[seedIndex] == (unsigned char)5)
+            {
+
+            }
+            else //种子为 1的体素周围的 非0 体素都需要纳入体积，但纳入作为新种子后，后续这个种子不一定能膨胀生长
+            {
+                if(voxelsYz[rightIndex]==(unsigned char)1 || voxelsYz[rightIndex]==(unsigned char)2) //此处 5值，出大于进的右侧体素没有考虑进来，逻辑上可能有风险
                     seedSet.insert(rightIndex);
+
                 visitSet.insert(rightIndex);
-                voxelVecOut.push_back(rightIndex);
+                voxelVecOut.push_back(rightIndex); //纳入体积引起稍微的压强误差是没有关系的，不要影响种子就行
             }
 
 
         }
         if(yfrontIndex >=0 && voxelsXz[yfrontIndex]>=(unsigned char)1 && visitSet.find(yfrontIndex)==visitSet.end())
         {
-            if(voxelsXz[seedIndex] > (unsigned char)1) //体素
+            if(voxelsXz[seedIndex] == (unsigned char)2) //体素    目前是2， 3,4,5    3：射线 出小于 进，4 出等于进，5 出大于进，  后期需要考虑优化成 出==进  分为 先进后出， 先出后进
             {
 
             }
-            else
+            else if(voxelsXz[seedIndex] == (unsigned char)3)
             {
-                if(voxelsXz[yfrontIndex]==(unsigned char)1)
+
+            }
+            else if(voxelsXz[seedIndex] == (unsigned char)4)
+            {
+
+            }
+            else if(voxelsXz[seedIndex] == (unsigned char)5)
+            {
+
+            }
+            else //种子为 1的体素周围的 非0 体素都需要纳入体积，但纳入作为新种子后，后续这个种子不一定能膨胀生长
+            {
+                if(voxelsXz[yfrontIndex]==(unsigned char)1 || voxelsXz[yfrontIndex]==(unsigned char)2) //此处 5值，出大于进的右侧体素没有考虑进来，逻辑上可能有风险
                     seedSet.insert(yfrontIndex);
+
                 visitSet.insert(yfrontIndex);
-                voxelVecOut.push_back(yfrontIndex);
+                voxelVecOut.push_back(yfrontIndex); //纳入体积引起稍微的压强误差是没有关系的，不要影响种子就行
             }
 
 
         }
         if(yBehindIndex >=0 && voxelsXz[yBehindIndex]>=(unsigned char)1 && visitSet.find(yBehindIndex)==visitSet.end())
         {
-            if(voxelsXz[seedIndex] > (unsigned char)1) //体素
-            {
-
-            }
-            else
+            if(voxelsXz[seedIndex] == (unsigned char)2) //体素    目前是2， 3,4,5    3：射线 出小于 进，4 出等于进，5 出大于进，  后期需要考虑优化成 出==进  分为 先进后出， 先出后进
             {
                 if(voxelsXz[yBehindIndex]==(unsigned char)1)
                     seedSet.insert(yBehindIndex);
                 visitSet.insert(yBehindIndex);
                 voxelVecOut.push_back(yBehindIndex);
             }
+            else if(voxelsXz[seedIndex] == (unsigned char)3)
+            {
+
+            }
+            else if(voxelsXz[seedIndex] == (unsigned char)4)
+            {
+
+            }
+            else if(voxelsXz[seedIndex] == (unsigned char)5)
+            {
+
+            }
+            else //种子为 1的体素周围的 非0 体素都需要纳入体积，但纳入作为新种子后，后续这个种子不一定能膨胀生长
+            {
+                if(voxelsXz[yBehindIndex]==(unsigned char)1)
+                    seedSet.insert(yBehindIndex);
+
+                visitSet.insert(yBehindIndex);
+                voxelVecOut.push_back(yBehindIndex); //纳入体积引起稍微的压强误差是没有关系的，不要影响种子就行
+            }
+
 
 
         }
@@ -1115,12 +1230,14 @@ bool GridVoxel::isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& down
         unsigned char value4 = voxelsYz[zDownVoxelIndex];
         if(voxelsXy[zDownVoxelIndex] >= (unsigned char)1 && !isBoundaryVox && std::find(downVoxelVec.begin(),downVoxelVec.end(),zDownVoxelIndex)== downVoxelVec.end())
         {
+            /*
             int xLeft = xLeftVoxel(zDownVoxelIndex);
             int yBehind = yBehindVoxel(zDownVoxelIndex);
             if(xLeft >=0 && voxelsYz[xLeft] == (unsigned char)1)
                 continue;
             if(yBehind >=0 && voxelsXz[yBehind] == (unsigned char)1)
                 continue;
+            */
 
             return false;
         }

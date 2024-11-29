@@ -3,7 +3,7 @@
 #include <QVector3D>
 #include <QString>
 
-#include "StructImpTreeSupportDef.h"
+//#include "StructImpTreeSupportDef.h"
 #include "TreeSupportLibExport.h"
 #include "Utils/clipper.hpp"
 #include <QList>

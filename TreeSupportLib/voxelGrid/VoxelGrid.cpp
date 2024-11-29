@@ -376,6 +376,10 @@ bool GridVoxel::buildVoxels()
                             openCountYz  =1;
                         }
                     }
+                    else
+                    {
+
+                    }
                 }
                 else //openCountYz==1 //之前是进入的状态
                 {
@@ -469,8 +473,8 @@ bool GridVoxel::buildVoxels()
                     }
                     else //此时体素继续保持为 0
                     {
-                        voxelXz = (unsigned char)2; //进入
-                        openCountXz  = 0;
+                        //voxelXz = (unsigned char)0;
+                        //openCountXz  = 0;
                     }
                 }
                 else //openCountXz==1 //之前是进入的状态
@@ -557,6 +561,10 @@ bool GridVoxel::buildVoxels()
                             voxelXy = (unsigned char)1; //进入
                             openCountXy  =1;
                         }
+                    }
+                    else
+                    {
+
                     }
                 }
                 else //openCountXy==1 //之前是进入的状态
@@ -810,7 +818,7 @@ bool GridVoxel::buildVoxels()
     std::vector<QVector3D> pointVoxelsYzVec;
     for(int i=0;i<voxelsYz.size();i++)
     {
-        if(voxelsYz[i] >= (unsigned char)1)
+        if(voxelsYz[i] == (unsigned char)1)
         {
             int zi = i/(xSize*ySize) ;
             int yi = (i-xSize*ySize*zi)/xSize ;
@@ -823,7 +831,7 @@ bool GridVoxel::buildVoxels()
     pointVoxelsYzVec.clear();
     for(int i=0;i<voxelsYz.size();i++)
     {
-        if(voxelsYz[i] >= (unsigned char)2)
+        if(voxelsYz[i] == (unsigned char)2)
         {
             int zi = i/(xSize*ySize) ;
             int yi = (i-xSize*ySize*zi)/xSize ;
@@ -837,7 +845,7 @@ bool GridVoxel::buildVoxels()
     pointVoxelsYzVec.clear();
     for(int i=0;i<voxelsYz.size();i++)
     {
-        if(voxelsYz[i] >= (unsigned char)3)
+        if(voxelsYz[i] == (unsigned char)3)
         {
             int zi = i/(xSize*ySize) ;
             int yi = (i-xSize*ySize*zi)/xSize ;
@@ -850,7 +858,7 @@ bool GridVoxel::buildVoxels()
     pointVoxelsYzVec.clear();
     for(int i=0;i<voxelsYz.size();i++)
     {
-        if(voxelsYz[i] >= (unsigned char)4)
+        if(voxelsYz[i] == (unsigned char)4)
         {
             int zi = i/(xSize*ySize) ;
             int yi = (i-xSize*ySize*zi)/xSize ;
@@ -863,7 +871,7 @@ bool GridVoxel::buildVoxels()
     pointVoxelsYzVec.clear();
     for(int i=0;i<voxelsYz.size();i++)
     {
-        if(voxelsYz[i] >= (unsigned char)5)
+        if(voxelsYz[i] == (unsigned char)5)
         {
             int zi = i/(xSize*ySize) ;
             int yi = (i-xSize*ySize*zi)/xSize ;
@@ -1090,6 +1098,10 @@ bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut,int vertCntIndex)
             {
 
             }
+            else if(voxelsYz[seedIndex] <= (unsigned char)0)
+            {
+
+            }
             else //种子为 1的体素周围的 非0 体素都需要纳入体积，但纳入作为新种子后，后续这个种子不一定能膨胀生长
             {
                 if(voxelsYz[leftIndex]==(unsigned char)1)
@@ -1116,6 +1128,10 @@ bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut,int vertCntIndex)
 
             }
             else if(voxelsYz[seedIndex] == (unsigned char)5)
+            {
+
+            }
+            else if(voxelsYz[seedIndex] <= (unsigned char)0)
             {
 
             }
@@ -1148,6 +1164,10 @@ bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut,int vertCntIndex)
             {
 
             }
+            else if(voxelsXz[seedIndex] <= (unsigned char)0)
+            {
+
+            }
             else //种子为 1的体素周围的 非0 体素都需要纳入体积，但纳入作为新种子后，后续这个种子不一定能膨胀生长
             {
                 if(voxelsXz[yfrontIndex]==(unsigned char)1 || voxelsXz[yfrontIndex]==(unsigned char)2) //此处 5值，出大于进的右侧体素没有考虑进来，逻辑上可能有风险
@@ -1177,6 +1197,10 @@ bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut,int vertCntIndex)
 
             }
             else if(voxelsXz[seedIndex] == (unsigned char)5)
+            {
+
+            }
+            else if(voxelsXz[seedIndex] <= (unsigned char)0)
             {
 
             }

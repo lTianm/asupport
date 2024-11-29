@@ -921,7 +921,7 @@ bool GridVoxel::isXYBoundaryVoxel(int index)
 // x 减 1
 int GridVoxel::xLeftVoxel(int index)
 {
-    if(index < 0 || index >= m_voxels.size())
+    if(index < 0 || index >= voxelsYz.size())
         return -1;
     int zi = index/(xSize*ySize); //此处注意索引问题
     int yi = (index-(xSize*ySize)*zi)/(xSize);
@@ -930,14 +930,14 @@ int GridVoxel::xLeftVoxel(int index)
     {
         xi -=1;
         int leftIndex = zi* xSize*ySize + yi * xSize + xi;
-        if(m_voxels[leftIndex]>0)
+        if(voxelsYz[leftIndex]>0)
             return leftIndex;
     }
     return -1;
 }
 int GridVoxel::xRightVoxel(int index)
 {
-    if(index < 0 || index >= m_voxels.size())
+    if(index < 0 || index >= voxelsYz.size())
         return -1;
     int zi = index/(xSize*ySize); //此处注意索引问题
     int yi = (index-(xSize*ySize)*zi)/(xSize);
@@ -946,7 +946,7 @@ int GridVoxel::xRightVoxel(int index)
     {
         xi +=1;
         int rightIndex = zi* xSize*ySize + yi * xSize + xi;
-        if(m_voxels[rightIndex]>0)
+        if(voxelsYz[rightIndex]>0)
             return rightIndex;
     }
     return -1;
@@ -954,7 +954,7 @@ int GridVoxel::xRightVoxel(int index)
 // y 减去 1
 int GridVoxel::yBehindVoxel(int index)
 {
-    if(index < 0 || index >= m_voxels.size())
+    if(index < 0 || index >= voxelsXz.size())
         return -1;
     int zi = index/(xSize*ySize); //此处注意索引问题
     int yi = (index-(xSize*ySize)*zi)/(xSize);
@@ -963,14 +963,14 @@ int GridVoxel::yBehindVoxel(int index)
     {
         yi -=1;
         int behindIndex = zi* xSize*ySize + yi * xSize + xi;
-        if(m_voxels[behindIndex]>0)
+        if(voxelsXz[behindIndex]>0)
             return behindIndex;
     }
     return -1;
 }
 int GridVoxel::yFrontVoxel(int index)
 {
-    if(index < 0 || index >= m_voxels.size())
+    if(index < 0 || index >= voxelsXz.size())
         return -1;
     int zi = index/(xSize*ySize); //此处注意索引问题
     int yi = (index-(xSize*ySize)*zi)/(xSize);
@@ -979,7 +979,7 @@ int GridVoxel::yFrontVoxel(int index)
     {
         yi +=1;
         int frontIndex = zi* xSize*ySize + yi * xSize + xi;
-        if(m_voxels[frontIndex]>0)
+        if(voxelsXz[frontIndex]>0)
             return frontIndex;
     }
     return -1;
@@ -987,7 +987,7 @@ int GridVoxel::yFrontVoxel(int index)
 //z 减去 1
 int GridVoxel::zDownVoxel(int index)
 {
-    if(index < 0 || index >= m_voxels.size())
+    if(index < 0 || index >= voxelsXy.size())
         return -1;
     int zi = index/(xSize*ySize); //此处注意索引问题
     int yi = (index-(xSize*ySize)*zi)/(xSize);
@@ -996,14 +996,14 @@ int GridVoxel::zDownVoxel(int index)
     {
         zi -=1;
         int downIndex = zi* xSize*ySize + yi * xSize + xi;
-        if(m_voxels[downIndex]>0)
+        if(voxelsXy[downIndex]>0)
             return downIndex;
     }
     return -1;
 }
 int GridVoxel::zUpVoxel(int index)
 {
-    if(index < 0 || index >= m_voxels.size())
+    if(index < 0 || index >= voxelsXy.size())
         return -1;
     int zi = index/(xSize*ySize); //此处注意索引问题
     int yi = (index-(xSize*ySize)*zi)/(xSize);
@@ -1013,7 +1013,7 @@ int GridVoxel::zUpVoxel(int index)
     {
         zi +=1;
         int upIndex = zi* xSize*ySize + yi * xSize + xi;
-        if(m_voxels[upIndex]>0)
+        if(voxelsXy[upIndex]>0)
             return upIndex;
     }
     return -1;

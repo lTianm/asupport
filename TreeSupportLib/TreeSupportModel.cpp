@@ -160,6 +160,17 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
         QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestPoint_"+QString::number(i) +".obj";
         MeshCommonArg::writePoints( pointVec,path.toStdString());
     }
+    for(int i=0;i<m_supportVertV.size();i++)
+    {
+        auto& vertTemp = m_supportVertV[i];
+        std::vector<QVector3D> pointVec;
+        OpenMesh::Vec3d p = mesh.point(vertTemp);
+        int lowestVoxelIndex = m_gridVoxel.pos2VoxelIndex(QVector3D(p[0],p[1],p[2]));
+        QVector3D lowestVoxelPos = m_gridVoxel.voxelIndex2Pos(lowestVoxelIndex);
+        pointVec.emplace_back(lowestVoxelPos[0],lowestVoxelPos[1],lowestVoxelPos[2]);
+        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestPointVoxelPos_"+QString::number(i) +".obj";
+        MeshCommonArg::writePoints( pointVec,path.toStdString());
+    }
 #endif
 #ifdef NEED_DUNPAI
 

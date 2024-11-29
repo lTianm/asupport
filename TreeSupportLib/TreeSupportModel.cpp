@@ -169,10 +169,17 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
         int lowestVertCntIndex = 0;
         for(auto& lowestVert: m_supportVertV)
         {
-            bool isDunPaiRes = isDunPaiClass(mesh,lowestVert,lowestVertCntIndex);
+            std::vector<OpenMesh::FaceHandle> areaFaceV;
+            float zPlaneH;
+            bool isDunPaiRes = isDunPaiClass(mesh,lowestVert,lowestVertCntIndex,areaFaceV,zPlaneH);
             if(isDunPaiRes)
             {
                 dunPaiVec.push_back(lowestVert);
+                if(true)
+                {
+                    QString path =  "E:\\zyl\\modelData\\supportModelData\\outputData\\dunpaiArea_"+QString::number(lowestVertCntIndex)+ ".obj";
+                    MeshCommonArg::writeOutFaceSet(mesh,areaFaceV, path.toStdString());
+                }
             }
             lowestVertCntIndex++;
         }
@@ -647,11 +654,13 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type)
     }
     return true;
 }
-bool TreeSupportModel::calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,int lowestVertIndex,int i,float zPlane,float& areaOut,float& maxDegreeDownAreaOut)
+bool TreeSupportModel::calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,int lowestVertIndex,int i,float zPlane,float& areaOut,float& maxDegreeDownAreaOut,std::vector<OpenMesh::FaceHandle>& areaFaceVOut)
 {
     std::vector<OpenMesh::FaceHandle> areaFaceInnerV;
     std::vector<OpenMesh::FaceHandle> areaFaceBoundaryV;//得到最低点和截面之间的面片，areaFaceInnerV 是截面以下的面片， areaFaceBoundaryV 是被截面截到的边缘面片
     MeshCommonArg::findAreaBelowHorizontalLine(mesh,lowestVert,zPlane,areaFaceInnerV,areaFaceBoundaryV);
+    std::copy(areaFaceInnerV.begin(),areaFaceInnerV.end(),std::back_inserter( areaFaceVOut));
+    std::copy(areaFaceBoundaryV.begin(),areaFaceBoundaryV.end(),std::back_inserter( areaFaceVOut));
     if(false)
     {
         QString path =  "E:\\zyl\\modelData\\supportModelData\\outputData\\AreaBelowHorizontal_Inner"+QString::number(lowestVertIndex)+"_"+QString::number(i)+ ".obj";
@@ -752,13 +761,14 @@ bool TreeSupportModel::calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexH
     return true;
 }
 
-bool TreeSupportModel::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,int vertCntIndex)
+bool TreeSupportModel::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,int vertCntIndex,std::vector<OpenMesh::FaceHandle>& areaFaceVOut,float& zPlaneHOut)
 {
     static int lowestVertIndex = 0;
     lowestVertIndex++;
-    const float PRESSURE_THRESHOLD = 2*1e6;
+    const float PRESSURE_THRESHOLD = 100.f;
     OpenMesh::Vec3d lowestVertP = mesh.point(lowestVert);
     int lowestVoxelIndex = m_gridVoxel.pos2VoxelIndex(QVector3D(lowestVertP[0],lowestVertP[1],lowestVertP[2]));
+    QVector3D lowestVoxelPos = m_gridVoxel.voxelIndex2Pos(lowestVoxelIndex);
     int step = 4;
     float stepH = step*m_gridVoxel.gridH;
     int lessThresholdCnt = 0;
@@ -783,45 +793,50 @@ bool TreeSupportModel::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestV
 
         if(!res) //探测结束，因为非法，遇到了探测区域出现下方分叉,此处需要优化，如果分叉之处只是轻微分叉可以继续上涨
         {
-            isLegal = false;
+            //isLegal = false;
             break;
         }
         else
         {
-            float zPlane = lowestVertP[2] + i*stepH;
+            //float zPlane = lowestVertP[2] + i*stepH; // stepH = step*m_gridVoxel.gridH;
+            float zPlane = lowestVoxelPos[2] + i*stepH;
             float supportArea;
             float maxDegreeDownArea;// supportArea 是截面下方的 悬垂区域面积, maxDegreeDownArea 是截面下方的大于悬垂面角度的朝下的面片
-            calAreaBelowHorizontalLine( mesh, lowestVert,lowestVertIndex,i, zPlane,supportArea,maxDegreeDownArea);//计算增长所到平面之处以下的面片
+            std::vector<OpenMesh::FaceHandle> areaFaceVTemp;
+            calAreaBelowHorizontalLine( mesh, lowestVert,lowestVertIndex,i, zPlane,supportArea,maxDegreeDownArea,areaFaceVTemp);//计算增长所到平面之处以下的面片
 
             supportArea = std::max(supportArea,2.f*2.f); //最低点有个自己的作用面积，最低点处的加强半径作区域作为作用面积
+            //maxDegreeDownAreaPre 一定要之前检测已经识别到底部部分盾牌区域，这个区域中的  axDegreeDownArea 会被加上支撑，面积才需要利用起来
             float pressureValue = volumeVec.size()/(supportArea+maxDegreeDownAreaPre); //maxDegreeDownAreaSum上一次补充添加支撑的面积，如果探测发现压强过大则这个面积会更新成新区域的面积    可以考虑修改为 投影面积
             std::cout<<"supportArea:"<<supportArea<<" maxDegreeDownAreaSum:"<<maxDegreeDownAreaPre<<" volumeVec.size:"<<volumeVec.size()<<" pressureValue:"<<pressureValue<<std::endl;
-            if(pressureValue < PRESSURE_THRESHOLD)//连续三次的增长没有超出压强阈值，那么就不属于盾牌类型
+            if(isDunpai) //如果已经识别到了盾牌，那么之后连续三次遍历都在压强阈值内，那么就不再向上增长遍历
             {
-                lessThresholdCnt++;
-                if(lessThresholdCnt>3) //连续三次在阈值范围内, 探测可以结束,
+                if(pressureValue < PRESSURE_THRESHOLD)//连续三次的增长没有超出压强阈值，那么就不属于盾牌类型
                 {
-                   // break;//暂时注释
+                    lessThresholdCnt++;
+                    if(lessThresholdCnt>3) //连续三次在阈值范围内, 探测可以结束,
+                    {
+                         break;//暂时注释
+                    }
+                    else
+                        continue; //小于阈值的继续向上增长
                 }
-                else
-                    continue; //小于阈值的继续向上增长
             }
             else
             {
-                float pressureValueUpdate = volumeVec.size()/(supportArea+maxDegreeDownArea);
-                //if(pressureValueUpdate > PRESSURE_THRESHOLD)//增长遇到多个下部分支的情况
-                {//
-                    isLegal = false;
-                   // break;// 违法的情况
+                if(pressureValue < PRESSURE_THRESHOLD)
+                {
+                   //继续向上增长
                 }
-               // else // 原先老的支撑区域（supportArea+maxDegreeDownAreaSum）导致压强太大，用增长后的新支撑区域（supportArea+maxDegreeDownArea）可以让压强变小，那么加强区域就需要更新
+                else
                 {
                     lessThresholdCnt = 0;
                     dunPaiMaxH = i;
                     isDunpai = true;
                     maxDegreeDownAreaPre = maxDegreeDownArea; //下次计算压强时需要把 maxDegreeDownAreaSum 面积纳入计算
+                    areaFaceVOut = areaFaceVTemp;//找到的盾牌区域
+                    zPlaneHOut = zPlane;
                 }
-
             }
         }
     }

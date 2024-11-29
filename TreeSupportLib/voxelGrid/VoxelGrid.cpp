@@ -1492,7 +1492,7 @@ bool GridVoxel::calVolume(int startVoxelIndex,int upStep,std::vector<int>& volum
                     downVoxelVec = upVoxelVec;
                     upVoxelVec.clear();
                     isUpSucess = true;
-                    break;
+                    break; //再去向上增长
                 }
                 else
                 {

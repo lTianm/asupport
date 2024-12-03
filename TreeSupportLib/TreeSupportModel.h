@@ -29,6 +29,7 @@ public:
         isFinishCaculateWhenSceneRecover = false;
         modelId = createModelID();
         modelConfigId = -1; //初始化一个model 对象时，默认的配置为 -1
+        isDoSearchFeatureAgainWhenAddTree = false;
     };
       bool  buildSpaceRelation(GeomTrianglesType type);
       bool  setModelWithException(const AnycubicSupport::SupportModelType &model,bool isNeedClearModel=true,bool isRecoverScene = false);
@@ -106,6 +107,7 @@ public:
    static std::mutex modelIdMutex;
 
    int modelConfigId;
+   bool isDoSearchFeatureAgainWhenAddTree;
 
    //std::vector<float>     m_triVertsVec;
    //std::vector<int>     m_triFaceVec;

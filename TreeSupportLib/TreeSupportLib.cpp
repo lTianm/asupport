@@ -3018,6 +3018,7 @@ bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
     supportSceneHelper.getSupportScene(treeDataPre);
     SupportTipScene supportTipScenePre;
     modelPtr->getSupportTipScene(supportTipScenePre);
+    modelPtr->isDoSearchFeatureAgainWhenAddTree = false;
 
     try {
 
@@ -3038,7 +3039,10 @@ bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
         return res;
     } catch (...) {
         clearTreeSupportOnlyWithNoRecord();
-        modelPtr->clearModeByCancelAddTree();
+        if(modelPtr->isDoSearchFeatureAgainWhenAddTree) //只有追加支撑时确实重新计算过特征信息，那么半路取消追加支撑时才进行数据清空回退
+        { //不要轻易清空model信息，因为过去的锚点描述信息依赖的 最低面，悬垂面等迭代器信息是依赖  model 的特征的。清空后过去的锚点信息中的描述信息将失效，所以只有不存在过去的锚点信息时才能做这种清空操作。
+            modelPtr->clearModeByCancelAddTree();
+        }
         modelPtr->setSupportTipScene(supportTipScenePre);
         supportSceneHelper.setSupportScene(treeDataPre);  //数据还原回去，注意支撑点被全部清空后再还原，数据还原要充分回到原先一模一样的状态
         return false;

@@ -311,7 +311,6 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
         /*
         if(upLinkDowmP[2] < 0 || upLinkDowmP[2] < trunckUpCircleR*2) //退化成垂直向下的柱子，关节位置会放置球体，球体半径通常要求等于 trunckUpCircleR
         {
-            std::cout<<"zyl   if(upLinkDowmP[2] < 0 || upLinkDowmP[2] < trunckUpCircleR*2" <<std::endl;
             //add code
             //退化成竖直的支撑杆
             OpenMesh::Vec3d trunckDownPoint;

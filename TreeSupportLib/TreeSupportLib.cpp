@@ -1473,7 +1473,6 @@ bool TreeSupportLib::mergeTreeFast_youhua(std::vector<TreeMy*>& treeVec)
             */
             if(maxSizeTemp < 1 ) //这个基本不会发生，因为其中至少有中央支撑，这根支撑使得 maxSizeTemp 至少为 1
             {
-                std::cout<<"if(maxSizeTemp <= 0 ) i=="<<i<<" maxSizeTemp=="<<maxSizeTemp <<std::endl;
                 continue;
             }
             //TreeMy* & treeCenter = treeVec[nearestTreeIndex];
@@ -1990,7 +1989,6 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
             }
             if(maxSizeTemp < 1 ) //这个基本不会发生，因为其中至少有中央支撑，这根支撑使得 maxSizeTemp 至少为 1
             {
-                std::cout<<"if(maxSizeTemp <= 0 ) i=="<<i<<" maxSizeTemp=="<<maxSizeTemp <<std::endl;
                 continue;
             }
             //TreeMy* & treeCenter = treeVec[nearestTreeIndex];
@@ -3006,7 +3004,6 @@ bool  TreeSupportLib::executeAutoSupportWithRecord(AnycubicSupport::EntityList& 
 bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
 {
 
-
     // TreeSupportLib* a = new TreeSupportLib;
     //a = nullptr;
      //a->getCanUndoNum();
@@ -3031,6 +3028,7 @@ bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
 #endif
         if(res) //执行成功才生成记录
         {
+
         #ifdef NEW_LIB_VER
             OneStepRecord oneStepRecord;
             generateAddSupportRecord(supportImf,oneStepRecord);
@@ -3040,9 +3038,9 @@ bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
         return res;
     } catch (...) {
         clearTreeSupportOnlyWithNoRecord();
+        modelPtr->clearModeByCancelAddTree();
         modelPtr->setSupportTipScene(supportTipScenePre);
         supportSceneHelper.setSupportScene(treeDataPre);  //数据还原回去，注意支撑点被全部清空后再还原，数据还原要充分回到原先一模一样的状态
-
         return false;
     }
 

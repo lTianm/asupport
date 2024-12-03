@@ -1801,10 +1801,6 @@ void TreeSupportHandlerHelper::testConnectData() //先采用临时解决方案�
             }
             else
             {
-                std::cout<<"zylzyzlzylzyltestConnectData"<<std::endl;
-                int i = connectTreeId;
-                i++;
-                i++;
             }
         }
     }

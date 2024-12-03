@@ -2931,7 +2931,6 @@ void MeshCommonArg::offset_openContours3(std::vector<std::vector<QVector3D>> &co
             offset_paths.push_back(output_paths[0]);
         else
         {
-            std::cout<< "offset_openContours3 output_paths.size()==0" <<std::endl;
         }
 
     }

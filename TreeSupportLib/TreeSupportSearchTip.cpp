@@ -9,6 +9,11 @@ float SupportTipComparator::_distance = 0.f;
 VertLineFaceRelation SupportTipComparatorWithRelation::relation;
 float SupportTipComparatorWithRelation::_distance = 0.f;
 
+void TreeSupportSearchTip::clearTreeSupportTipSearchByCancelAddTree()
+{
+    m_supportAreaToNoDepencyBoundaryMap.clear();
+    m_LowestFaceAreaToNoDepencyBoundaryMap.clear();
+}
 void TreeSupportSearchTip::clearTreeSupportTipSearch()
 {
     m_supportFaceSMap.clear();
@@ -119,7 +124,7 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
     return true;
 }
 
-bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType type,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMap,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMap)
+bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType type,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMapOut,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapOut)
 {
     searchSupportArea( mesh,  type, supportFaceVV, supportEdgeVV, supportVertV, supportLowestFaceVV, supportLowestFaceDesV);
 
@@ -132,7 +137,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
         searchLowestVertAroundFaces(mesh, vertTemp,faceInBallVec);
 #pragma omp critical(noConcurrentArea)
         {
-            lowestVertToRangeFaceMap[vertTemp] = std::move(faceInBallVec);
+            lowestVertToRangeFaceMapOut[vertTemp] = std::move(faceInBallVec);
         }
 
     }
@@ -147,7 +152,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
         searchLowestLineAroundFaces(mesh,lineSetTemp,lineRangeFaceV);
 #pragma omp critical(noConcurrentArea)
         {
-            lowestLinesToRangeFaceMap[i] = std::move(lineRangeFaceV);
+            lowestLinesToRangeFaceMapOut[i] = std::move(lineRangeFaceV);
         }
     }
     isStopTipSearch();
@@ -166,7 +171,6 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
     findLowestVertFast(mesh, m_bigDegreeDownFaceSMap[type],m_supportFaceSMap[type],m_lowestFaceSMap[type],supportVertV);
     //std::vector<OpenMesh::VertexHandle> supportVertV2;
     //findLowestVert(mesh, m_bigDegreeDownFaceSMap[type],m_supportFaceSMap[type],supportVertV2);
-    //std::cout<<"size1 size2=="<< supportVertV.size() <<"  "<<supportVertV2.size()<<std::endl;
     end_timer("searchSupportArea findLowestVert time==");
     findSupportLineFast(mesh,m_bigDegreeDownFaceSMap[type], m_supportFaceSMap[type],m_lowestFaceSMap[type],supportEdgeVVV);
     std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVVV2;
@@ -2751,7 +2755,6 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
         }
     }
     isStopTipSearch();
-//std::cout<<"supportTipV supportFaceTipTemp Num:"<<supportTipV.size()<<std::endl;
     end_timer("get supportTipV time");
 
 
@@ -3224,7 +3227,6 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
         tipcnt++;
         supportLowestFaceVVItr++;
     }
-//    std::cout<<"lowestOneFaceAreaTip Num:"<<tipcnt<<std::endl;
     end_timer("samplingLowestFaceTips time");
 
     //VertLineFaceRelation spaceRelation;
@@ -3267,7 +3269,6 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
                 m_lowestVertSupportPointV.emplace_back(QVector3D((float)supportTipTemp.point[0],(float)supportTipTemp.point[1],(float)supportTipTemp.point[2]),supportTipTemp.tipId);
         }
     }
-//    std::cout<<"supportTipV lowestVertV Num:"<<supportTipV.size()<<std::endl;
     for(int i=0;i<lowestEdgeVV.size();i++) //最低线上的点
     {
         auto& lineSetTemp = lowestEdgeVV[i];
@@ -3434,7 +3435,6 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
 
         }*/
     }
-//    std::cout<<"supportTipV lowestEdgeVV Num:"<<supportTipV.size()<<std::endl;
     for(auto& vertAroundTipTemp:vertAroundTipVec)
     {
         for(auto& tipTemp:vertAroundTipTemp.second)
@@ -3464,7 +3464,6 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
 
         }
     }
-//std::cout<<"supportTipV vertAroundTipTemp Num:"<<supportTipV.size()<<std::endl;
     for(auto& lowestLinesAroundTipTemp:lowestLinesAroundTipVec)
     {
         for(auto& tipTemp:lowestLinesAroundTipTemp.second)
@@ -3492,7 +3491,6 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
 
         }
     }
-//std::cout<<"supportTipV lowestLinesAroundTipTemp Num:"<<supportTipV.size()<<std::endl;
     std::vector<QVector3D> outTip;
     SupportTipComparatorWithRelation::updateDistance(lowestFaceAnchorDistance);
     for(auto& lowestFaceAreaTipTemp:lowestFaceAreaTipVec)
@@ -3532,7 +3530,6 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
         }
     }
     MeshCommonArg::writePoints( outTip,"E:\\test_output\\lowestFaceTipPoints.obj");
-//    std::cout<<"supportTipV lowestFaceAreaTipTemp Num:"<<supportTipV.size()<<std::endl;
     SupportTipComparatorWithRelation::updateDistance(anchorDistance);
     for(auto& supportFaceTipTemp:supportFaceTipV)  //这种简单叠加的距离比较方式会导致不在同一个区域，本无关联的支撑点，单纯因为距离靠得近导致被过滤，需要考虑解决这种问题。
     {
@@ -3590,7 +3587,6 @@ bool TreeSupportSearchTip::samplingTips(MyMesh& mesh,bool isNewTipsAddSampling, 
             }
         }
     }
-//std::cout<<"supportTipV supportFaceTipTemp Num:"<<supportTipV.size()<<std::endl;
     end_timer("get supportTipV time");
 
     //test
@@ -3659,6 +3655,9 @@ bool TreeSupportSearchTip::addNewTips(MyMesh& mesh,VertLineFaceRelation& spaceRe
         {
             SupportTipComparatorWithRelation::updateDistance(anchorDistance);
 
+        }
+        else
+        {
         }
         const auto& res = tempSet.insert(tip.first);
         if(res.second)
@@ -5882,7 +5881,6 @@ void TreeSupportSearchTip::getBoundaryTip(MyMesh& mesh, std::vector<int>& faceId
             res = res;
         }
     }
-    //std::cout<< "resFalsePointCnt=="<<resFalsePointCnt <<" xyBoundaryPointVec.size()=="<<xyBoundaryPointVec.size()<<std::endl;
     if(resFalsePointCnt>0)
     {
         //assert(!(resFalsePointCnt>0));

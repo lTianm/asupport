@@ -420,8 +420,6 @@ void TreeSupportSceneHelper::generateJson4(AnycubicSupport::TreeGroup& treeDataO
     std::string jsonStr = taskJson.dump();
 
     int sizejson = jsonStr.length();
-
-    std::cout << " generate json size ==" <<sizejson;
     //std::string jsonStr = taskJson.template get<std::string>(); //这是要求json中的字段全是字符
 
     json taskJson2;

@@ -35,6 +35,8 @@ public:
       bool  setCloneModelWithException();
       void clearMode();
       void clearModeFeatrue();
+      void  clearModeByCancelAddTree();
+
       int getModeId();
       void setStopFlag(bool isNeedStopTemp);
       bool  calcuModelFeatrueWithException(bool isNeedClearModelFeatrue,bool isRecoverScene);
@@ -78,9 +80,6 @@ public:
    //std::map<GeomTrianglesType, std::map<int,int>> m_faceIDToTriIndexMapS;
 
    std::shared_ptr<TreeSupportModelMesh> modelMeshPtr;
-
-
-    std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle>> m_upFaceSMap;
 
    std::set<std::vector<OpenMesh::FaceHandle>> m_supportFaceVV;
    std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> m_supportEdgeVV;

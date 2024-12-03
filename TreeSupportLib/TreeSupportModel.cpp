@@ -29,8 +29,8 @@ void TreeSupportModel::clearMode()
 }
 void TreeSupportModel::clearModeFeatrue()
 {
-    m_upFaceSMap.clear();
     tipSearchHelpler.clearTreeSupportTipSearch();
+
     m_supportFaceVV.clear();
     m_supportEdgeVV.clear();
     m_supportVertV.clear();
@@ -38,6 +38,7 @@ void TreeSupportModel::clearModeFeatrue()
     m_lowestVertToRangeFaceMap.clear();
     m_lowestLinesToRangeFaceMap.clear();
     m_supportLowestFaceDesV.clear();
+
     m_supportTipDescV.clear();
     m_idToSupportTipMap.clear();
     m_spaceRelation.clear();
@@ -63,8 +64,22 @@ bool TreeSupportModel::setProcessCallBack(ProgressCallback callbackFunOld,Progre
     return true;
 }
 
+void  TreeSupportModel::clearModeByCancelAddTree()
+{
+    m_supportFaceVV.clear();
+    m_supportEdgeVV.clear();
+    m_supportVertV.clear();
+    m_supportLowestFaceVV.clear();
+    m_supportLowestFaceDesV.clear();
+    m_lowestVertToRangeFaceMap.clear();
+    m_lowestLinesToRangeFaceMap.clear();
+    m_spaceRelation.clear();
+    tipSearchHelpler.clearTreeSupportTipSearchByCancelAddTree(); //  在追加又取消的过程中产生的临时数据该如何处理？？ 里面有追加前有效的数据，追加过程的作废的数据也遗留在里面是否问题严重？？
+}
 bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::vector<SupportTip>& supportTipVFilter)
 {
+
+    //先自动支撑立即取消，再手动支撑添加一根，再追加支撑立即取消，再追加支撑，在追加支撑取消时会计算了部分 m_supportFaceVV，m_supportEdgeVV，m_supportVertV，导致再次追加支撑时不会再计算这类数据，但保留的之前的这个数据并不完整
     if(m_supportFaceVV.size()==0 &&m_supportEdgeVV.size()==0 && m_supportVertV.size()==0) //导入模型，直接手动支撑，再退出手动支撑直接自动支撑的追加生成模式下的逻辑
     {
         tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler);
@@ -76,7 +91,7 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
     tipSearchHelpler.samplingTipsNew(mesh,true, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,supportTipDescV,spaceRelation); //spaceRelation 与m_spaceRelatio 有着相同的数据
 
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescVTemp;
-    for(auto& ele:m_supportTipDescV)
+    for(auto& ele:m_supportTipDescV) //追加支撑时再取消，可能已经有值写入了 m_supportTipDescV？？
     {
         if(tipIdSetIn.find(ele.second.tipId) != tipIdSetIn.end()) //得到当下现存的支撑锚点信息
         {
@@ -86,7 +101,6 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescVFilter;
     tipSearchHelpler.addNewTips(mesh, spaceRelation,m_supportTipDescVTemp,supportTipDescV,supportTipVFilter,supportTipDescVFilter);
     std::copy(supportTipDescVFilter.begin(),supportTipDescVFilter.end(), std::back_inserter(m_supportTipDescV) );
-
     for(auto& supportTipTemp:supportTipVFilter) //调整数据结构测是尝试性代码 ,后面可以去除 supportTipV，m_supportTipDescV数据结构
     {
         m_idToSupportTipMap[supportTipTemp.tipId] = supportTipTemp;
@@ -391,7 +405,6 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
     tipSearchHelpler.m_lowestFaceSMap[meshType] = std::move(lowestFaceS);
     tipSearchHelpler.m_supportFaceSMap[meshType] = std::move(supportFaceS);
     tipSearchHelpler.m_bigDegreeDownFaceSMap[meshType] = std::move(bigDegreeDownFaceS);
-    m_upFaceSMap[meshType] = std::move(upFaceS);
     #ifdef NEED_MODELOUT
     MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh.obj");
     #endif
@@ -780,6 +793,12 @@ bool TreeSupportModel::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestV
     OpenMesh::Vec3d lowestVertP = mesh.point(lowestVert);
     int lowestVoxelIndex = m_gridVoxel.pos2VoxelIndex(QVector3D(lowestVertP[0],lowestVertP[1],lowestVertP[2]));
     QVector3D lowestVoxelPos = m_gridVoxel.voxelIndex2Pos(lowestVoxelIndex);
+    bool isOnLeft = false;
+    bool isOnBehind = false;
+    if(lowestVertP[0] <= lowestVoxelPos[0]) //在体素左边
+        isOnLeft = true;
+    if(lowestVertP[1] <= lowestVoxelPos[1]) //在体素左边
+        isOnBehind = true;
     int step = 4;
     float stepH = step*m_gridVoxel.gridH;
     int lessThresholdCnt = 0;
@@ -787,16 +806,16 @@ bool TreeSupportModel::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestV
     bool isDunpai = false;
     bool isLegal = true; //默认合法
     int dunPaiMaxH = 0;
-    if(lowestVertIndex == 4)
+    if(vertCntIndex == 42)
     {
-        lowestVertIndex = lowestVertIndex;
+        vertCntIndex = vertCntIndex;
     }
     //if(lowestVertIndex == 5)
         //m_gridVoxel.testGridVoxel(lowestVoxelIndex);
     for(int i=1;i<10;i++)
     {
         std::vector<int> volumeVec;
-        bool res = m_gridVoxel.calVolume(lowestVoxelIndex,i*step,volumeVec,vertCntIndex);//从最低点往上增长，一次增长 step步伐高度，得到体素 volumVec
+        bool res = m_gridVoxel.calVolume(lowestVoxelIndex,isOnLeft,isOnBehind,i*step,volumeVec,vertCntIndex);//从最低点往上增长，一次增长 step步伐高度，得到体素 volumVec
         if(res)
             std::cout<<"vertCntIndex:"<<vertCntIndex<<" i:"<<i<<"res: true"<<" volumeVec.size:"<<volumeVec.size()<<std::endl;
         else

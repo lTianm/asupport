@@ -249,7 +249,7 @@ bool GridVoxel::buildVoxels()
         if(std::abs(fn[0]) > 1e-3) //之前被注释
         {
             for(auto zi = fromZi; zi <= toZi; zi++){
-                float zv = boundMinP[2] + gridH * (zi + 0.5);
+                float zv = boundMinP[2] + gridH * (zi + 0.5);//体素投影到 zy 平面上的中心点坐标
                 for(auto yi = fromYi; yi <= toYi; yi++){
                     float yv = boundMinP[1] + gridH * (yi + 0.5);
                     if(pointInTriangleMyYz(triVertV, yv, zv)){
@@ -935,6 +935,21 @@ int GridVoxel::xLeftVoxel(int index)
     }
     return -1;
 }
+int GridVoxel::xLeftVoxelForce(int index)
+{
+    if(index < 0 || index >= voxelsYz.size())
+        return -1;
+    int zi = index/(xSize*ySize); //此处注意索引问题
+    int yi = (index-(xSize*ySize)*zi)/(xSize);
+    int xi = index-(xSize*ySize)*zi - yi*xSize ;
+    if(xi>0)
+    {
+        xi -=1;
+        int leftIndex = zi* xSize*ySize + yi * xSize + xi;
+        return leftIndex;
+    }
+    return -1;
+}
 int GridVoxel::xRightVoxel(int index)
 {
     if(index < 0 || index >= voxelsYz.size())
@@ -947,6 +962,21 @@ int GridVoxel::xRightVoxel(int index)
         xi +=1;
         int rightIndex = zi* xSize*ySize + yi * xSize + xi;
         if(voxelsYz[rightIndex]>0)
+            return rightIndex;
+    }
+    return -1;
+}
+int GridVoxel::xRightVoxelForce(int index)
+{
+    if(index < 0 || index >= voxelsYz.size())
+        return -1;
+    int zi = index/(xSize*ySize); //此处注意索引问题
+    int yi = (index-(xSize*ySize)*zi)/(xSize);
+    int xi = index-(xSize*ySize)*zi - yi*xSize ;
+    if(xi < (xSize-1))
+    {
+        xi +=1;
+        int rightIndex = zi* xSize*ySize + yi * xSize + xi;
             return rightIndex;
     }
     return -1;
@@ -968,6 +998,21 @@ int GridVoxel::yBehindVoxel(int index)
     }
     return -1;
 }
+int GridVoxel::yBehindVoxelForce(int index)
+{
+    if(index < 0 || index >= voxelsXz.size())
+        return -1;
+    int zi = index/(xSize*ySize); //此处注意索引问题
+    int yi = (index-(xSize*ySize)*zi)/(xSize);
+    int xi = index-(xSize*ySize)*zi - yi*xSize ;
+    if(yi>0)
+    {
+        yi -=1;
+        int behindIndex = zi* xSize*ySize + yi * xSize + xi;
+        return behindIndex;
+    }
+    return -1;
+}
 int GridVoxel::yFrontVoxel(int index)
 {
     if(index < 0 || index >= voxelsXz.size())
@@ -981,6 +1026,21 @@ int GridVoxel::yFrontVoxel(int index)
         int frontIndex = zi* xSize*ySize + yi * xSize + xi;
         if(voxelsXz[frontIndex]>0)
             return frontIndex;
+    }
+    return -1;
+}
+int GridVoxel::yFrontVoxelForce(int index)
+{
+    if(index < 0 || index >= voxelsXz.size())
+        return -1;
+    int zi = index/(xSize*ySize); //此处注意索引问题
+    int yi = (index-(xSize*ySize)*zi)/(xSize);
+    int xi = index-(xSize*ySize)*zi - yi*xSize ;
+    if(yi < (ySize-1))
+    {
+        yi +=1;
+        int frontIndex = zi* xSize*ySize + yi * xSize + xi;
+        return frontIndex;
     }
     return -1;
 }
@@ -1015,6 +1075,22 @@ int GridVoxel::zUpVoxel(int index)
         int upIndex = zi* xSize*ySize + yi * xSize + xi;
         if(voxelsXy[upIndex]>0)
             return upIndex;
+    }
+    return -1;
+}
+int GridVoxel::zUpVoxelForce(int index)
+{
+    if(index < 0 || index >= voxelsXy.size())
+        return -1;
+    int zi = index/(xSize*ySize); //此处注意索引问题
+    int yi = (index-(xSize*ySize)*zi)/(xSize);
+    int xi = index-(xSize*ySize)*zi - yi*xSize ;
+
+    if(zi < (zSize-1))
+    {
+        zi +=1;
+        int upIndex = zi* xSize*ySize + yi * xSize + xi;
+        return upIndex;
     }
     return -1;
 }
@@ -1252,6 +1328,10 @@ bool GridVoxel::isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& down
         unsigned char value2 = voxelsXz[zDownVoxelIndex];
         unsigned char value3 = voxelsXy[zDownVoxelIndex];
         unsigned char value4 = voxelsYz[zDownVoxelIndex];
+
+        unsigned char value5 = voxelsXz[upVoxelIndex];
+        unsigned char value6 = voxelsXy[upVoxelIndex];
+        unsigned char value7 = voxelsYz[upVoxelIndex];
         if(voxelsXy[zDownVoxelIndex] >= (unsigned char)1 && !isBoundaryVox && std::find(downVoxelVec.begin(),downVoxelVec.end(),zDownVoxelIndex)== downVoxelVec.end())
         {
             /*
@@ -1457,24 +1537,109 @@ void  GridVoxel::testGridVoxel(int startVoxelIndex)
 
 
 }
+//这个最低点的周边体素寻找，需要详细考虑，找到最合理的方式？？？？
+int GridVoxel::adjustVoxelIndex(int startVoxelIndex,bool isOnLeft,bool isOnBehind)
+{
+    if(voxelsXy[startVoxelIndex]==0)
+    {
+        int upIndex = zUpVoxelForce(startVoxelIndex);
+        if(voxelsXy[upIndex]>0)
+            return upIndex;
+        if(isOnLeft)
+        {
+            int leftIndex = xLeftVoxelForce(startVoxelIndex);
+            int leftUpIndex = -1;
+            if(leftIndex>=0)
+            {
+                if(voxelsXy[leftIndex]>0)
+                    return leftIndex;
+                else
+                {
+                    leftUpIndex = zUpVoxelForce(leftIndex);
+                    if(voxelsXy[leftUpIndex]>0)
+                        return leftUpIndex;
+                }
+            }
+        }
+        else
+        {
+            int rightIndex = xRightVoxelForce(startVoxelIndex);
+            int rightUpIndex = -1;
+            if(rightIndex>=0)
+            {
+                if(voxelsXy[rightIndex]>0)
+                    return rightIndex;
+                else
+                {
+                    rightUpIndex = zUpVoxelForce(rightIndex);
+                    if(voxelsXy[rightUpIndex]>0)
+                        return rightUpIndex;
+                }
+
+            }
+
+        }
+        if(isOnBehind)
+        {
+            int behindIndex = yBehindVoxelForce(startVoxelIndex);
+            int behindUpIndex = -1;
+            if(behindIndex>=0)
+            {
+                if(voxelsXy[behindIndex]>0)
+                    return behindIndex;
+                else
+                {
+                    behindUpIndex = zUpVoxelForce(behindIndex);
+                    if(voxelsXy[behindUpIndex]>0)
+                        return behindUpIndex;
+                }
+            }
+        }
+        else
+        {
+            int frontIndex = yFrontVoxelForce(startVoxelIndex);
+            int frontUpIndex = -1;
+            if(frontIndex>=0)
+            {
+                if(voxelsXy[frontIndex]>0)
+                    return frontIndex;
+                else
+                {
+                    frontUpIndex = zUpVoxelForce(frontIndex);
+                    if(voxelsXy[frontUpIndex]>0)
+                        return frontUpIndex;
+                }
+
+            }
+
+        }
+        return -1;
+
+    }
+    return startVoxelIndex ;
+}
 
 //upStep ，  向上增加 upStep 步骤
-bool GridVoxel::calVolume(int startVoxelIndex,int upStep,std::vector<int>& volumeVec,int vertCntIndex)
+bool GridVoxel::calVolume(int startVoxelIndex,bool isOnLeft,bool isOnBehind,int upStep,std::vector<int>& volumeVec,int vertCntIndex)
 {
     //std::vector<int> volumeVec;
+    startVoxelIndex = adjustVoxelIndex(startVoxelIndex,isOnLeft,isOnBehind);
+    if(startVoxelIndex < 0)
+        return false;
+
     volumeVec.push_back(startVoxelIndex);
     std::vector<int> downVoxelVec;
     std::vector<int> upVoxelVec;
     std::vector<int> startVoxelGrowXyVec;
     xYGrow(startVoxelIndex,startVoxelGrowXyVec,vertCntIndex);//水平生长时存在两个相邻体素，但在模型角度看来是没有黏连的，只是靠得近，需要处理好这种逻辑。
-    downVoxelVec.push_back(startVoxelIndex);
+    downVoxelVec.push_back(startVoxelIndex); //startVoxelIndex 可能是 z 方向体素为 0 的体素，如何兼容这种误差？？？
     for(int i=1;i<=upStep;i++)
     {
         bool isUpSucess = false;
         for(auto downOneVoxel:downVoxelVec) //最上方的一层，从中找到一个种子探测得到再上一层upVoxelVec
         {
             int upOneVoxelTemp = zUpVoxel(downOneVoxel);//种子向上方增长
-            if(upOneVoxelTemp>=0)
+            if(upOneVoxelTemp>=0)//upOneVoxelTemp 可能是边缘点，能否兼容这类情况？？？？
             {
                 xYGrow(upOneVoxelTemp,upVoxelVec,vertCntIndex); //向上增长成功后再水平方向生长
                 bool isLegal = true;

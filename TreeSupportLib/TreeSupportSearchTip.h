@@ -89,6 +89,9 @@ public:
     static void updateDistance(float distance) {
         _distance = distance;
     }
+    static float getDistance() {
+        return _distance ;
+    }
     static void updateSpaceRelation(VertLineFaceRelation& relationTemp) {
         relation = relationTemp;
     }
@@ -371,6 +374,8 @@ public:
     bool calSpaceRelation(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> lowestLinesToRangeFaceMap,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMap,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,VertLineFaceRelation& relationOut);
 
     void clearTreeSupportTipSearch();
+    void clearTreeSupportTipSearchByCancelAddTree();
+
     void initTreeSupportSearchTip(ProcessManager* processManegerPtr,TreeSupportCollisionHelper* collisionCheckHelplerTemp);
 
     void boundary2DInterpolation(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<QVector2D>>& contoursOut);
@@ -413,17 +418,16 @@ private:
 public:
     std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle> > m_supportFaceSMap;
     std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle> > m_lowestFaceSMap;
-
     std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle>> m_bigDegreeDownFaceSMap;
+
     TreeSupportCollisionHelper* collisionCheckHelpler;
-    std::vector<std::pair<QVector3D,int>> m_lowestVertSupportPointV;
+
+    std::vector<std::pair<QVector3D,int>> m_lowestVertSupportPointV;  //这些是顶点用于输出到界面上 ，用于调试用的，用户不停地追加支撑停止再追加支撑，对这几个vector 产生的影响不去考虑。不会影响数据的有效性
     std::vector<std::pair<QVector3D,int>> m_lowestLineSupportPointV;
     std::vector<std::pair<QVector3D,int>> m_lowestVertAroundSupportPointV;
     std::vector<std::pair<QVector3D,int>> m_lowestLineAroundSupportPointV;
-
     std::vector<std::pair<QVector3D,int>> m_lowestFaceImpendencySupportPointV;
     std::vector<std::pair<QVector3D,int>> m_lowestFaceNoImpendencySupportPointV;
-
     std::vector<std::pair<QVector3D,int>> m_supportAreaSupportPointV;
 
     std::map<int,std::pair<bool,float>> m_tipThicknessMap;

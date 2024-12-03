@@ -1693,7 +1693,6 @@ bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d 
     bool isStrait = false;
     if(startZ>=(port/2-1))  // spherePort==16  if(startZ>=7)    spherePort==32  if(startZ>=15)
     {
-        //std::cout<<"drawPartSphere isStrait "<<std::endl;
         if(angle < Math3DHelper::angleToRadian(4))
         {
             isStrait = true;

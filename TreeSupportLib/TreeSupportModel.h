@@ -31,8 +31,8 @@ public:
         modelConfigId = -1; //初始化一个model 对象时，默认的配置为 -1
         isDoSearchFeatureAgainWhenAddTree = false;
     };
-      bool  buildSpaceRelation(GeomTrianglesType type);
-      bool  setModelWithException(const AnycubicSupport::SupportModelType &model,bool isNeedClearModel=true,bool isRecoverScene = false);
+      bool  buildSpaceRelation(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap);
+      bool  setModelWithException(const AnycubicSupport::SupportModelType &model,std::map<int,SupportTip>& idToSupportTipMapOut,bool isNeedClearModel=true,bool isRecoverScene = false);
       bool  setCloneModelWithException();
       void clearMode();
       void clearModeFeatrue();
@@ -41,7 +41,7 @@ public:
       int getModeId();
       void setStopFlag(bool isNeedStopTemp);
       bool  calcuModelFeatrueWithException(bool isNeedClearModelFeatrue,bool isRecoverScene);
-      bool  initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,int loopCnt,int stepProgress);
+      bool  initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,std::map<int,SupportTip>& idToSupportTipMap,int loopCnt,int stepProgress);
       bool setProcessCallBack(ProgressCallback callbackFun);
       bool setProcessCallBack(ProgressCallbackWithReturn callbackFun);
       bool setProcessCallBack(ProgressCallback callbackFunOld,ProgressCallbackWithReturn callbackFun);

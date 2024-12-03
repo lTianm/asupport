@@ -244,13 +244,23 @@ bool TreeSupportLib::writeSupport(int index)
     return true;
 
 }
+bool  TreeSupportLib::generateSupportTipFromTree(std::map<int,SupportTip>& idToSupportTipMapOut)
+{
+    for(const auto& treeTemp:m_idToTreeMap) //单根过长支撑加强没做特殊考虑
+    {
+        idToSupportTipMapOut[treeTemp.second->supportTip.tipId] = treeTemp.second->supportTip;
+    }
+    return true;
+}
 bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &modelVec,bool isNeedClearModel,bool isNeedCreateNewMode,bool isRecoverScene) //isRecoverScene 场景恢复，或者克隆后再进入手动支撑时进行的setmode都可以设置这个值为 true
 {
     //qDebug()<<" setModel this=="<<this;
+    std::map<int,SupportTip> idToSupportTipMapTemp;
     if(isNeedCreateNewMode)
     {
         modelPtr = std::make_shared<TreeSupportModel>(); //原先使用过的 model 此时会智能内存管理，需要释放则会释放
         modelPtr->modelConfigId = m_modeConfigId;
+        generateSupportTipFromTree(idToSupportTipMapTemp); //用于恢复 当前支撑拥有的锚点信息
 
     }
     else
@@ -263,7 +273,7 @@ bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &m
     }
     modelPtr->setProcessCallBack(m_callbackFun,m_callbackFunWithReturn);
     try {
-        bool res = modelPtr->setModelWithException(modelVec,isNeedClearModel,isRecoverScene);
+        bool res = modelPtr->setModelWithException(modelVec,idToSupportTipMapTemp,isNeedClearModel,isRecoverScene);
         if(res)
         {
             initHelper();

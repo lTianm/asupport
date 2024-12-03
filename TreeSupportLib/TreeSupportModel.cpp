@@ -76,6 +76,7 @@ void  TreeSupportModel::clearModeByCancelAddTree()
     m_spaceRelation.clear();
     tipSearchHelpler.clearTreeSupportTipSearchByCancelAddTree(); //  在追加又取消的过程中产生的临时数据该如何处理？？ 里面有追加前有效的数据，追加过程的作废的数据也遗留在里面是否问题严重？？
 }
+//自动支撑--》旋转--》删除支撑并重新生成--》回退到最初自动支撑的状态--》点击追加支撑（需要setmode），或者点击手动支撑再退出进行自动支撑， setmode会得到一个新的 model对象，里面的锚点信息是空的， 所以需要在 setmode 时进行锚点信息恢复
 bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::vector<SupportTip>& supportTipVFilter)
 {
 
@@ -245,10 +246,11 @@ bool  TreeSupportModel::setCloneModelWithException()
     modelMeshPtr->collisionCheckHelpler.clearCollisionCheck();
     int loopCnt = -1;
     int stepProgress = (12 - 3)/modelMeshPtr->m_meshMap.size();
+    std::map<int,SupportTip> idToSupportTipMap;
     for(auto& mesh:modelMeshPtr->m_meshMap )
     {
         loopCnt++;
-        initSupportByMesh( mesh.second,mesh.first, loopCnt,stepProgress) ;
+        initSupportByMesh( mesh.second,mesh.first,idToSupportTipMap, loopCnt,stepProgress) ;
 
     }
 
@@ -264,13 +266,14 @@ bool  TreeSupportModel::calcuModelFeatrueWithException(bool isNeedClearModelFeat
     int loopCnt = 1;
     int stepProgress = 9;
     MyMesh& mesh = modelMeshPtr->m_meshMap[MAIN_MESH];
-    initSupportByMesh( mesh,MAIN_MESH, loopCnt,stepProgress) ;
+    std::map<int,SupportTip> idToSupportTipMap;
+    initSupportByMesh( mesh,MAIN_MESH, idToSupportTipMap,loopCnt,stepProgress) ;
     processManeger.isNeedInterupWithSave();
     if(processManeger.finishSetMode()) processManeger.setStopFlag(true);  //这个重构后会出问题？？？？？
     return true;
 }
 //这个函数成了 init的功能
-bool  TreeSupportModel::setModelWithException(const AnycubicSupport::SupportModelType &modelVec,bool isNeedClearModel,bool isRecoverScene)
+bool  TreeSupportModel::setModelWithException(const AnycubicSupport::SupportModelType &modelVec,std::map<int,SupportTip>& idToSupportTipMap,bool isNeedClearModel,bool isRecoverScene)
 {
 
 
@@ -284,13 +287,13 @@ bool  TreeSupportModel::setModelWithException(const AnycubicSupport::SupportMode
     int loopCnt = 1;
     int stepProgress = (12 - 3)/modelVec.size();
     MyMesh& mesh = modelMeshPtr->m_meshMap[MAIN_MESH];
-    initSupportByMesh( mesh,MAIN_MESH, loopCnt,stepProgress) ;
+    initSupportByMesh( mesh,MAIN_MESH, idToSupportTipMap,loopCnt,stepProgress) ;
     processManeger.isNeedInterupWithSave();
     if(processManeger.finishSetMode()) processManeger.setStopFlag(true);  //这个重构后会出问题？？？？？
     return true;
 }
 
-bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,int loopCnt,int stepProgress)
+bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,std::map<int,SupportTip>& idToSupportTipMap,int loopCnt,int stepProgress)
 {
     tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler);
     MeshCommonArg::requestStatus(modelMeshPtr->m_meshMap[meshType]);
@@ -416,6 +419,7 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
     processManeger.isNeedInterupWithSave();
 
     //if(isRecoverScene)
+    // 撤销回退操作也可能会需要重新setmode,需要将锚点信息重新构建绑定到模型上，需要怎么处理？？？
     if(m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
     {
         for(auto& ele:m_idToSupportTipMap)
@@ -426,14 +430,19 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
        // {
            // ele.second->supportTip.faceId = m_triIndexToFaceIDMapS[MAIN_MESH][ele.second->supportTip.faceId];
        // }
-        buildSpaceRelation(meshType);
+        buildSpaceRelation(meshType,m_idToSupportTipMap);
+    }
+    else if(idToSupportTipMap.size() >0 )
+    {
+        m_idToSupportTipMap = idToSupportTipMap;
+        buildSpaceRelation(meshType,idToSupportTipMap);
     }
 
     return true;
 }
 
 //导入场景时，重新setmode过程中会执行 buildSpaceRelation，重新建立支撑点与空间区域的关联关系，以便追加支撑时能做去重处理
-bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type)
+bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap)
 {
 
     ///////////////////搜索支撑区域，建立空间关系
@@ -446,7 +455,7 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type)
 
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
-    for(auto& ele:m_idToSupportTipMap)
+    for(auto& ele:idToSupportTipMap)
     {
         SupportTip& tipTemp = ele.second;
         SupportTipWithRelation relationTemp;
@@ -468,7 +477,7 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type)
                 }
             }
         }
-        else if(tipTemp.attr == LOWEST_FACE_POINT)
+        else if(tipTemp.attr == LOWEST_VERT_POINT)
         {
             OpenMesh::VertexHandle vertFind;
             bool isFind = false;
@@ -497,7 +506,7 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type)
 
             }
         }
-        else if(tipTemp.attr == LOWEST_VERT_POINT)
+        else if(tipTemp.attr ==  LOWEST_FACE_POINT)
         {
             for(auto itr=m_supportLowestFaceVV.begin();itr!=m_supportLowestFaceVV.end();itr++)
             {

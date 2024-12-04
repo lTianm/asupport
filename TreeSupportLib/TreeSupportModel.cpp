@@ -98,13 +98,17 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
     {
         isDoSearchFeatureAgainWhenAddTree = true;
         tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler);
+        //tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
         tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV);
     }
-    updateSupportTipImf(idToSupportTipMapIn);
     std::vector<SupportTip> supportTipV; //把支撑点抽取到类中做成员变量，其他使用地方用id索引，这样设计会更合理，目前是 m_supportTipDescV 做成员变量
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV; //新的锚点间距重新计算得到的描述信息
     VertLineFaceRelation spaceRelation;
-    tipSearchHelpler.samplingTipsNew(mesh,true, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,supportTipDescV,spaceRelation); //spaceRelation 与m_spaceRelatio 有着相同的数据
+    //自动支撑过程中 samplingTipsNew 会生成  m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap ，新优化的代码逻辑中 在  searchSupportArea 的新增加的函数中做了
+    //为了维持和 自动支撑一样的流程，继续使用不大好的老的写法
+    tipSearchHelpler.samplingTipsNew(mesh,true, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,supportTipDescV,spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap); //spaceRelation 与m_spaceRelatio 有着相同的数据
+
+    updateSupportTipImf(idToSupportTipMapIn);
 
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescVTemp;
     for(auto& ele:m_supportTipDescV) //追加支撑时再取消，可能已经有值写入了 m_supportTipDescV？？
@@ -228,7 +232,7 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
 #endif
 
 
-    tipSearchHelpler.samplingTipsNew(mesh,false, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,m_supportTipDescV,m_spaceRelation);
+    tipSearchHelpler.samplingTipsNew(mesh,false, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,m_supportTipDescV,m_spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
     processManeger.isNeedInterupWithSave();
 
     for(auto supportTipItr= supportTipV.begin();supportTipItr != supportTipV.end();) //配合贴底打印的需要
@@ -460,12 +464,15 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
      MyMesh& mesh = modelMeshPtr->m_meshMap[type];
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig(); //有待考虑，用的是什么时候的config,撤销时这种锚点信息还原按理要用当时的config才能准确的还原锚点描述信息？？？
     float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
+    int indexCnt = 0;
     for(auto& ele:idToSupportTipMap) //并不能保证每个tip 都能成功绑定到 空间关系上，哪怕这是个正常的黏连在模型表面的支撑，所以需要注意这个逻辑，后期可以不断完善这种空间绑定
     {
+        indexCnt++;
         SupportTip& tipTemp = ele.second;
         SupportTipWithRelation relationTemp;
         if(tipTemp.attr == SUPPORT_FACE_POINT)
         {
+            bool isFind = false;
             for(auto itr=m_supportFaceVV.begin();itr!=m_supportFaceVV.end();itr++)
             {
                 if(std::find(itr->begin(),itr->end(),OpenMesh::FaceHandle(tipTemp.faceId) ) != itr->end())
@@ -475,12 +482,18 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
                     relationTemp.atrrChild = tipTemp.attrChild;
                     relationTemp.point = tipTemp.point;
                     m_supportTipDescV.emplace_back(relationTemp,tipTemp);
+                    isFind = true;
                     break;
                 }
                 else//没能绑定到支撑区域的支撑点则记录映射信息，后续该支撑点不纳入排斥作用。
                 {
-                    //没找到的情况需要处理，不在悬垂面上。需要考虑落在倾斜角很大的朝下的面片上，或者统一归为一类支撑点
+
                 }
+            }
+            if(!isFind)
+            {
+                //没找到的情况需要处理，不在悬垂面上。需要考虑落在倾斜角很大的朝下的面片上，或者统一归为一类支撑点
+                indexCnt = indexCnt;
             }
         }
         else if(tipTemp.attr == LOWEST_VERT_POINT)
@@ -510,11 +523,12 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
             }
             else
             {
-
+                 indexCnt = indexCnt;
             }
         }
         else if(tipTemp.attr ==  LOWEST_FACE_POINT)
         {
+            bool isFind = false;
             for(auto itr=m_supportLowestFaceVV.begin();itr!=m_supportLowestFaceVV.end();itr++)
             {
                 if(std::find(itr->begin(),itr->end(),OpenMesh::FaceHandle(tipTemp.faceId)) != itr->end())
@@ -524,11 +538,17 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
                     relationTemp.atrrChild = tipTemp.attrChild;
                     relationTemp.point = tipTemp.point;
                     m_supportTipDescV.emplace_back(relationTemp,tipTemp);
+                    isFind = true;
                     break;
                 }
                 else
                 {
+
                 }
+            }
+            if(!isFind)
+            {
+                indexCnt = indexCnt;
             }
         }
         else if(tipTemp.attr == LOWEST_VERT_AROUND_POINT)
@@ -562,6 +582,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
             }
             else
             {
+                indexCnt = indexCnt;
             }
         }
         else if(tipTemp.attr == LOWEST_LINE_POINT)
@@ -631,6 +652,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
                 }
                 else
                 {
+                    indexCnt = indexCnt;
                 }
             }
 
@@ -687,13 +709,13 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
             }
             else
             {
-
+                indexCnt = indexCnt;
             }
 
         }
         else // INIT_SUPPORT_TIP_ARR 手动编辑生成支撑的支撑点暂时没有绑定到空间关系中，后面需要改进。
         {
-
+            indexCnt = indexCnt;
         }
     }
     return true;

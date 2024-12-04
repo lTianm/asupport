@@ -95,6 +95,7 @@ public:
 
    //这两个关于锚点的信息，在多次撤销后重新setmode时目前会因为创建了新的model 导致被清空，从而破坏了数据的协调性。如何解决？
 
+   //认真考虑是否把这两个变量当成零时变量，否则各种场景下要维护它们实在太复杂，需要时临时提取计算得到这两个数据？？？？？
    std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescV; //动态调整支撑点位置，手动添加支撑，没有去绑定支撑点与空间的关系？？？后面需要改进
    std::map<int,SupportTip> m_idToSupportTipMap;
 

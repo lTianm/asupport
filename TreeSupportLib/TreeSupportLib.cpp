@@ -365,7 +365,7 @@ void TreeSupportLib::cloneSupportTreeData(std::shared_ptr<TreeSupportLibExport> 
     getSupportScene(treeDataJsonOut,supportTriOut);
 }
 void TreeSupportLib::cloneSupportTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn)
-{
+{// sourceTreeSupportLibObjIn的支撑数据克隆到 当前对象中
     AnycubicSupport::TreeGroup treeDataOut;
     EntityListImf supportTriOutImf;
 
@@ -393,13 +393,13 @@ void TreeSupportLib::cloneSupportMeshData(std::shared_ptr<TreeSupportLibExport> 
 }
 
 void TreeSupportLib::shareSupportMeshData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn)
-{
+{//sourceTreeSupportLibObjIn 的 模型相关数据克隆到当前对象中
     TreeSupportLib*  sourceTreeSupportLibPtr = (TreeSupportLib*)sourceTreeSupportLibObjIn.get();
-    if(m_modeConfigId==sourceTreeSupportLibPtr->m_modeConfigId)
+    if(m_modeConfigId==sourceTreeSupportLibPtr->m_modeConfigId) //可以延用sourceTreeSupportLibPtr 的模型特征，因为modelconfig 是同一套配置，不需要更新这种数据
     {
         this->modelPtr = sourceTreeSupportLibPtr->modelPtr; //共享model和model的中间数据
     }
-    else
+    else //什么场景下会走这种接口？？？
     {
         this->modelPtr->modelMeshPtr = sourceTreeSupportLibPtr->modelPtr->modelMeshPtr;//只共享model
     }
@@ -423,7 +423,7 @@ void TreeSupportLib::cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibE
 
 }
 void TreeSupportLib::cloneSupportMeshAndTreeData(std::shared_ptr<TreeSupportLibExport> sourceTreeSupportLibObjIn)
-{
+{//做克隆时，走这个接口
     cloneSupportTreeData( sourceTreeSupportLibObjIn);
     shareSupportMeshData( sourceTreeSupportLibObjIn);
 

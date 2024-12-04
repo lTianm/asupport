@@ -3119,7 +3119,9 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     std::vector<SupportTip> supportTipVFilter;
     std::set<int> tipIdSet;
     getCurrentTipSet(tipIdSet);
-    modelPtr->caculateAddNewTip(mesh,type,tipIdSet,supportTipVFilter);
+    std::map<int,SupportTip> idToSupportTipMapTemp;
+    generateSupportTipFromTree(idToSupportTipMapTemp);
+    modelPtr->caculateAddNewTip(mesh,type,tipIdSet,idToSupportTipMapTemp,supportTipVFilter);
     //drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);
     initHelper();
 

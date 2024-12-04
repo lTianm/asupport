@@ -31,7 +31,7 @@ public:
         modelConfigId = -1; //初始化一个model 对象时，默认的配置为 -1
         isDoSearchFeatureAgainWhenAddTree = false;
     };
-      bool  buildSpaceRelation(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap);
+      bool  buildSpaceRelation(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMapIn);
       bool  setModelWithException(const AnycubicSupport::SupportModelType &model,std::map<int,SupportTip>& idToSupportTipMapOut,bool isNeedClearModel=true,bool isRecoverScene = false);
       bool  setCloneModelWithException();
       void clearMode();
@@ -48,7 +48,7 @@ public:
 
       bool  caculateTip(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV);
       bool  caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV);
-      bool  caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::vector<SupportTip>& supportTipV);
+      bool  caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::vector<SupportTip>& supportTipV);
       void  getSupportTipScene(SupportTipScene& supportTipSceneOut)
       {
           supportTipSceneOut.idToSupportTipMap = m_idToSupportTipMap;
@@ -69,6 +69,9 @@ public:
 
 
       static int createModelID();
+  private:
+      bool  updateSupportTipImf(std::map<int,SupportTip>& idToSupportTipMapIn);
+      bool updateSupportTipDesc(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap);
 
 
 
@@ -90,8 +93,12 @@ public:
    std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> m_lowestLinesToRangeFaceMap;
    std::vector<LowestFaceAreaDescribe> m_supportLowestFaceDesV;
 
+   //这两个关于锚点的信息，在多次撤销后重新setmode时目前会因为创建了新的model 导致被清空，从而破坏了数据的协调性。如何解决？
+
    std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescV; //动态调整支撑点位置，手动添加支撑，没有去绑定支撑点与空间的关系？？？后面需要改进
    std::map<int,SupportTip> m_idToSupportTipMap;
+
+
    VertLineFaceRelation m_spaceRelation;
    bool isFinishCaculateWhenSceneRecover;
 

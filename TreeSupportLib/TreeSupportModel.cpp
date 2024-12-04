@@ -76,8 +76,21 @@ void  TreeSupportModel::clearModeByCancelAddTree()
     m_spaceRelation.clear();
     tipSearchHelpler.clearTreeSupportTipSearchByCancelAddTree(); //  在追加又取消的过程中产生的临时数据该如何处理？？ 里面有追加前有效的数据，追加过程的作废的数据也遗留在里面是否问题严重？？
 }
+bool  TreeSupportModel::updateSupportTipImf(std::map<int,SupportTip>& idToSupportTipMapIn)
+{
+
+    if(idToSupportTipMapIn.size() >0 )
+    {
+        m_idToSupportTipMap = idToSupportTipMapIn;
+        m_supportTipDescV.clear();
+        updateSupportTipDesc(MAIN_MESH,idToSupportTipMapIn);
+    }
+    return true;
+
+}
+//只发生在追加支撑的时候，这时候有多个场景，比如刚更新了model，锚点信息与model特征信息不匹配，需要更新锚点信息。比如之前更新了model,后面进行了回退操作导致锚点信息与model 不匹配也需要更新锚点信息，所以追加支撑前统一更新锚点信息
 //自动支撑--》旋转--》删除支撑并重新生成--》回退到最初自动支撑的状态--》点击追加支撑（需要setmode），或者点击手动支撑再退出进行自动支撑， setmode会得到一个新的 model对象，里面的锚点信息是空的， 所以需要在 setmode 时进行锚点信息恢复
-bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::vector<SupportTip>& supportTipVFilter)
+bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::vector<SupportTip>& supportTipVFilter)
 {
 
     //先自动支撑立即取消，再手动支撑添加一根，再追加支撑立即取消，再追加支撑，在追加支撑取消时会计算了部分 m_supportFaceVV，m_supportEdgeVV，m_supportVertV，导致再次追加支撑时不会再计算这类数据，但保留的之前的这个数据并不完整
@@ -87,6 +100,7 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
         tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler);
         tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV);
     }
+    updateSupportTipImf(idToSupportTipMapIn);
     std::vector<SupportTip> supportTipV; //把支撑点抽取到类中做成员变量，其他使用地方用id索引，这样设计会更合理，目前是 m_supportTipDescV 做成员变量
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV; //新的锚点间距重新计算得到的描述信息
     VertLineFaceRelation spaceRelation;
@@ -432,7 +446,7 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
        // }
         buildSpaceRelation(meshType,m_idToSupportTipMap);
     }
-    else if(idToSupportTipMap.size() >0 )
+    else if(idToSupportTipMap.size() >0 && false) //关闭这种重新构建，因为在追加支撑时会更新锚点信息。
     {
         m_idToSupportTipMap = idToSupportTipMap;
         buildSpaceRelation(meshType,idToSupportTipMap);
@@ -441,21 +455,12 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
     return true;
 }
 
-//导入场景时，重新setmode过程中会执行 buildSpaceRelation，重新建立支撑点与空间区域的关联关系，以便追加支撑时能做去重处理
-bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap)
+bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap)
 {
-
-    ///////////////////搜索支撑区域，建立空间关系
-    if(modelMeshPtr->m_meshMap.find(type) == modelMeshPtr->m_meshMap.end())
-        return false;
-    MyMesh& mesh = modelMeshPtr->m_meshMap[type];
-    tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
-    tipSearchHelpler.calSpaceRelation(mesh,m_supportFaceVV,m_supportEdgeVV, m_lowestLinesToRangeFaceMap, m_supportVertV, m_lowestVertToRangeFaceMap, m_supportLowestFaceVV,m_spaceRelation);
-    /////将支撑点关联到 支撑区域 上
-
-    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+     MyMesh& mesh = modelMeshPtr->m_meshMap[type];
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig(); //有待考虑，用的是什么时候的config,撤销时这种锚点信息还原按理要用当时的config才能准确的还原锚点描述信息？？？
     float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
-    for(auto& ele:idToSupportTipMap)
+    for(auto& ele:idToSupportTipMap) //并不能保证每个tip 都能成功绑定到 空间关系上，哪怕这是个正常的黏连在模型表面的支撑，所以需要注意这个逻辑，后期可以不断完善这种空间绑定
     {
         SupportTip& tipTemp = ele.second;
         SupportTipWithRelation relationTemp;
@@ -470,6 +475,7 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type,std::map<int,Su
                     relationTemp.atrrChild = tipTemp.attrChild;
                     relationTemp.point = tipTemp.point;
                     m_supportTipDescV.emplace_back(relationTemp,tipTemp);
+                    break;
                 }
                 else//没能绑定到支撑区域的支撑点则记录映射信息，后续该支撑点不纳入排斥作用。
                 {
@@ -490,6 +496,7 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type,std::map<int,Su
                 {
                     vertFind = vertTemp;
                     isFind = true;
+                    break;
 
                 }
             }
@@ -517,6 +524,7 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type,std::map<int,Su
                     relationTemp.atrrChild = tipTemp.attrChild;
                     relationTemp.point = tipTemp.point;
                     m_supportTipDescV.emplace_back(relationTemp,tipTemp);
+                    break;
                 }
                 else
                 {
@@ -539,6 +547,7 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type,std::map<int,Su
                     {
                         vertFind = itr->first;
                         isFind = true;
+                        break;
                     }
                 }
 
@@ -575,6 +584,7 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type,std::map<int,Su
                 {
                     hfFind = hfe;
                     isFindEdg = true;
+                    break;
                 }
             }
             if(isFindEdg)
@@ -686,6 +696,20 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type,std::map<int,Su
 
         }
     }
+    return true;
+}
+//导入场景时，重新setmode过程中会执行 buildSpaceRelation，重新建立支撑点与空间区域的关联关系，以便追加支撑时能做去重处理
+bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap)
+{
+
+    ///////////////////搜索支撑区域，建立空间关系
+    if(modelMeshPtr->m_meshMap.find(type) == modelMeshPtr->m_meshMap.end())
+        return false;
+    MyMesh& mesh = modelMeshPtr->m_meshMap[type];
+    tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
+    tipSearchHelpler.calSpaceRelation(mesh,m_supportFaceVV,m_supportEdgeVV, m_lowestLinesToRangeFaceMap, m_supportVertV, m_lowestVertToRangeFaceMap, m_supportLowestFaceVV,m_spaceRelation);
+    /////将支撑点关联到 支撑区域 上
+    updateSupportTipDesc(type,idToSupportTipMap);
     return true;
 }
 bool TreeSupportModel::calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,int lowestVertIndex,int i,float zPlane,float& areaOut,float& maxDegreeDownAreaOut,std::vector<OpenMesh::FaceHandle>& areaFaceVOut)

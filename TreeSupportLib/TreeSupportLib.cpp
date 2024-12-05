@@ -249,10 +249,13 @@ bool TreeSupportLib::writeSupport(int index)
     return true;
 
 }
+//  手动编辑不会用到 tree的 supportTip.faceid, 自动支撑也不会用到，只有追加支撑会用到，所以追加支撑时进行 这个数据的更新即可。 场景导出直接用的是 tree的 supportTip.faceIndex, 撤销重做用不到这个数据，只是简单的缓存
+//只在 追加支撑时调用，这个环节一定有 model数据
 bool  TreeSupportLib::generateSupportTipFromTree(std::map<int,SupportTip>& idToSupportTipMapOut)
 {
-    for(const auto& treeTemp:m_idToTreeMap) //单根过长支撑加强没做特殊考虑
+    for(auto& treeTemp:m_idToTreeMap) //单根过长支撑加强没做特殊考虑
     {
+        treeTemp.second->supportTip.faceId = modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][treeTemp.second->supportTip.faceIndex];
         idToSupportTipMapOut[treeTemp.second->supportTip.tipId] = treeTemp.second->supportTip;
     }
     return true;
@@ -265,7 +268,6 @@ bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &m
     {
         modelPtr = std::make_shared<TreeSupportModel>(); //原先使用过的 model 此时会智能内存管理，需要释放则会释放
         modelPtr->modelConfigId = m_modeConfigId;
-        generateSupportTipFromTree(idToSupportTipMapTemp); //用于恢复 当前支撑拥有的锚点信息
 
     }
     else
@@ -282,7 +284,7 @@ bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &m
         if(res)
         {
             initHelper();
-            updateTreeSupportTipFaceId();
+            //updateTreeSupportTipFaceId();//用于恢复 当前支撑拥有的锚点信息, 用不着干这个事情，只有追加支撑时需要用到 tree.supportTip.faceid，将其绑定到空间关系，严格讲 setmode中的 initMesh中不需要进行锚点到空间关系的绑定，因为只有追加时需要这种数据，那就追加时去更新这个数据就行
             if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
             {
                  for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射

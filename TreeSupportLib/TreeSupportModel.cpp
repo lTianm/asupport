@@ -447,6 +447,8 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
 
     //if(isRecoverScene)
     // 撤销回退操作也可能会需要重新setmode,需要将锚点信息重新构建绑定到模型上，需要怎么处理？？？
+    //setmode 不会对 当前存有的 支撑tree中的 supportTip.faceid 进行更新，手动编辑时不会用到其他tree中的supportTip.faceid,自动支撑也不会用到，只有追加时会用到，所以追加支撑时进行更新。
+    //导出场景时直接去支撑中的supportTip.faceIndex 导出，其实也就架空了 supportTip.faceid 的很多作用。
     if(m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
     // 也可能是连续撤销，模型和支撑不匹配后，重新设置进来的model
     {

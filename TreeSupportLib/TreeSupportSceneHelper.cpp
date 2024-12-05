@@ -877,8 +877,8 @@ bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,AnycubicSupport::T
         else//支撑对象没有做setmode初始化过程，不需要faceIndex 映射到 faceid，比如刚导入场景数据得到支撑数据，或者刚完成模型连同支撑的拷贝，等到进入手动支撑时再 将 faceIndex 映射到 faceid
         {
             SupportTipTemp.faceId = supportTipIn.second.faceIndex;
-            SupportTipTemp.faceIndex = supportTipIn.second.faceIndex;
         }
+        SupportTipTemp.faceIndex = supportTipIn.second.faceIndex;
         SupportTipTemp.tipId = newId;
         SupportTipTemp.point = {supportTipIn.second.point[0],supportTipIn.second.point[1],supportTipIn.second.point[2]};
         SupportTipTemp.normnal = {supportTipIn.second.normnal[0],supportTipIn.second.normnal[1],supportTipIn.second.normnal[2]};
@@ -1142,11 +1142,13 @@ bool  TreeSupportSceneHelper::getTreeGroupsOld(AnycubicSupport::TreeGroup& treeD
             supportTipTemp.tipId = treeMyEle.second->supportTip.tipId;
             if((*m_faceIDToTriIndexMapSPtr)[MAIN_MESH].size()>0)
             {
-                supportTipTemp.faceIndex = (*m_faceIDToTriIndexMapSPtr)[MAIN_MESH][treeMyEle.second->supportTip.faceId]; //faceId转化为三个顶点的坐标导出
+               // supportTipTemp.faceIndex = (*m_faceIDToTriIndexMapSPtr)[MAIN_MESH][treeMyEle.second->supportTip.faceId]; //faceId转化为三个顶点的坐标导出
+                 supportTipTemp.faceIndex = treeMyEle.second->supportTip.faceIndex; //撤销后，treeMyEle.second->supportTip 中的faceid 可能是老的faceid ，与当前的m_faceIDToTriIndexMapSPtr并不构成映射关系，所以直接用 faceindex
             }
             else //存在刚导入场景数据得到支撑数据，但还没有对模型进行setmode，或者刚克隆一个模型连同支撑，但还没有对新复制的模型进行 setmode，此时进行场景备份，或者去做拷贝。这时 supportTip.faceId 就是 faceIndex 值
             {
-                supportTipTemp.faceIndex = treeMyEle.second->supportTip.faceId;
+                //supportTipTemp.faceIndex = treeMyEle.second->supportTip.faceId;
+                supportTipTemp.faceIndex = treeMyEle.second->supportTip.faceIndex;
 
             }
             supportTipTemp.normnal = {(float)treeMyEle.second->supportTip.normnal[0],(float)treeMyEle.second->supportTip.normnal[1],(float)treeMyEle.second->supportTip.normnal[2]};

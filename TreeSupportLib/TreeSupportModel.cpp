@@ -76,6 +76,15 @@ void  TreeSupportModel::clearModeByCancelAddTree()
     m_spaceRelation.clear();
     tipSearchHelpler.clearTreeSupportTipSearchByCancelAddTree(); //  在追加又取消的过程中产生的临时数据该如何处理？？ 里面有追加前有效的数据，追加过程的作废的数据也遗留在里面是否问题严重？？
 }
+
+bool  TreeSupportModel::updateSupportTipFaceId()
+{
+    for(auto& tempTip:m_idToSupportTipMap)
+    {
+        tempTip.second.faceId = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][tempTip.second.faceIndex];
+    }
+    return true;
+}
 bool  TreeSupportModel::updateSupportTipImf(std::map<int,SupportTip>& idToSupportTipMapIn)
 {
 
@@ -97,7 +106,7 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
     if(m_supportFaceVV.size()==0 &&m_supportEdgeVV.size()==0 && m_supportVertV.size()==0) //导入模型，直接手动支撑，再退出手动支撑直接自动支撑的追加生成模式下的逻辑
     {
         isDoSearchFeatureAgainWhenAddTree = true;
-        tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler);
+        tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler,modelMeshPtr);
         //tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
         tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV);
     }
@@ -130,7 +139,7 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
 }
 bool  TreeSupportModel::caculateTip(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV)
 {
-    tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler);
+    tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler,modelMeshPtr);
     //std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVV;
     //std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVV;
     // std::vector<OpenMesh::VertexHandle> supportVertV;
@@ -170,7 +179,7 @@ bool  TreeSupportModel::caculateTip(MyMesh& mesh,GeomTrianglesType type,std::vec
 
 bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV)
 {
-    tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler);
+    tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler,modelMeshPtr);
     //std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVV;
     //std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVV;
     // std::vector<OpenMesh::VertexHandle> supportVertV;
@@ -313,7 +322,7 @@ bool  TreeSupportModel::setModelWithException(const AnycubicSupport::SupportMode
 
 bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,std::map<int,SupportTip>& idToSupportTipMap,int loopCnt,int stepProgress)
 {
-    tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler);
+    tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler,modelMeshPtr);
     MeshCommonArg::requestStatus(modelMeshPtr->m_meshMap[meshType]);
 #ifdef NEED_MODELOUT
     MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh123.obj");
@@ -439,10 +448,12 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
     //if(isRecoverScene)
     // 撤销回退操作也可能会需要重新setmode,需要将锚点信息重新构建绑定到模型上，需要怎么处理？？？
     if(m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
+    // 也可能是连续撤销，模型和支撑不匹配后，重新设置进来的model
     {
         for(auto& ele:m_idToSupportTipMap)
         {
-            ele.second.faceId = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second.faceId]; //ele.second.faceId 最初是 faceindex 值，需要调整为 faceid值
+            ele.second.faceId = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second.faceIndex];
+            //ele.second.faceId = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second.faceId]; //ele.second.faceId 最初是 faceindex 值，需要调整为 faceid值
         }
        // for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
        // {
@@ -458,7 +469,7 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
 
     return true;
 }
-
+//除了最低点 没有使用到 faceid，另外加强支撑的锚点也用不到faceid ,但为了统一，最低点支撑点信息中也附带上 faceId,相应的 需要faceindex
 bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap)
 {
      MyMesh& mesh = modelMeshPtr->m_meshMap[type];
@@ -470,12 +481,17 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
         indexCnt++;
         SupportTip& tipTemp = ele.second;
         SupportTipWithRelation relationTemp;
+        if(tipTemp.faceIndex >=0 ) //更新 idToSupportTipMap 中的faceid， 为-1 时是加强支撑的支撑点
+        {
+            tipTemp.faceId = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][tipTemp.faceIndex];
+        }
         if(tipTemp.attr == SUPPORT_FACE_POINT)
         {
             bool isFind = false;
             for(auto itr=m_supportFaceVV.begin();itr!=m_supportFaceVV.end();itr++)
             {
-                if(std::find(itr->begin(),itr->end(),OpenMesh::FaceHandle(tipTemp.faceId) ) != itr->end())
+                int tempFaceID = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][tipTemp.faceIndex];
+                if(std::find(itr->begin(),itr->end(),OpenMesh::FaceHandle(tempFaceID) ) != itr->end())
                 {
                     relationTemp.supportAreaItr = itr;
                     relationTemp.atrr = tipTemp.attr;
@@ -531,7 +547,8 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
             bool isFind = false;
             for(auto itr=m_supportLowestFaceVV.begin();itr!=m_supportLowestFaceVV.end();itr++)
             {
-                if(std::find(itr->begin(),itr->end(),OpenMesh::FaceHandle(tipTemp.faceId)) != itr->end())
+                int tempFaceID = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][tipTemp.faceIndex];
+                if(std::find(itr->begin(),itr->end(),OpenMesh::FaceHandle(tempFaceID)) != itr->end())
                 {
                     relationTemp.lowestFaceAreaItr = itr;
                     relationTemp.atrr = tipTemp.attr;
@@ -563,7 +580,8 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
                 if(dis < reinforceBallR)
                 {
                     std::set<OpenMesh::FaceHandle>& faceArea = itr->second;
-                    if(faceArea.find(OpenMesh::FaceHandle(tipTemp.faceId)) != faceArea.end())
+                    int tempFaceID = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][tipTemp.faceIndex];
+                    if(faceArea.find(OpenMesh::FaceHandle(tempFaceID)) != faceArea.end())
                     {
                         vertFind = itr->first;
                         isFind = true;
@@ -585,9 +603,10 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
                 indexCnt = indexCnt;
             }
         }
-        else if(tipTemp.attr == LOWEST_LINE_POINT)
+        else if(tipTemp.attr == LOWEST_LINE_POINT) //最低线性质的点，通过faceid 找到所在的边，再通过这个边去索引m_supportEdgeVV
         {
-            OpenMesh::FaceHandle face = mesh.face_handle(tipTemp.faceId);
+            int tempFaceID = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][tipTemp.faceIndex];
+            OpenMesh::FaceHandle face = mesh.face_handle(tempFaceID);
             OpenMesh::HalfedgeHandle hfFind;
             bool isFindEdg = false;
             for(const auto& hfe:mesh.fh_range(face))
@@ -657,7 +676,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
             }
 
         }
-        else if(tipTemp.attr == LOWEST_LINE_AROUND_POINT)
+        else if(tipTemp.attr == LOWEST_LINE_AROUND_POINT) //最低线周围点，通过tip的faceid 去搜索 m_lowestLinesToRangeFaceMap
         {
             bool isFind = false;
             int lowestLineGroupIndex = -1;
@@ -668,7 +687,8 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
                 for(auto& faceVVEle:faceVV)
                 {
                     const std::set<OpenMesh::FaceHandle>& faceS = faceVVEle.second;
-                    if(faceS.find(OpenMesh::FaceHandle(tipTemp.faceId)) != faceS.end() )
+                    int tempFaceID = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][tipTemp.faceIndex];
+                    if(faceS.find(OpenMesh::FaceHandle(tempFaceID)) != faceS.end() )
                     {
                         OpenMesh::HalfedgeHandle hf = faceVVEle.first;
                         OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(hf);

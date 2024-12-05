@@ -32,10 +32,11 @@ void TreeSupportSearchTip::clearTreeSupportTipSearch()
 
 }
 
-void TreeSupportSearchTip::initTreeSupportSearchTip(ProcessManager* processManegerPtr,TreeSupportCollisionHelper* collisionCheckHelplerTemp)
+void TreeSupportSearchTip::initTreeSupportSearchTip(ProcessManager* processManegerPtr,TreeSupportCollisionHelper* collisionCheckHelplerTemp,std::shared_ptr<TreeSupportModelMesh> modelMeshPtr)
 {
     m_processManegerPtr = processManegerPtr;
     collisionCheckHelpler = collisionCheckHelplerTemp;
+    m_modelMeshPtr = modelMeshPtr;
 }
 //局部最低点如果落在局部最低面上，那么这个局部最低点会被过滤掉，如果局部最低面是小于允许的面积阈值，那么这种区域不会作为最低面，这时最低面上的最低点会被保留
 bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV)
@@ -2820,12 +2821,13 @@ void TreeSupportSearchTip::combineAllAreaTip(
     int lowestLineAroudPSize=0;
     int lowestFacePSize = 0;
     int supporFacePSize = 0;
-    for(auto& vertTemp:lowestVertV) //最低点
+    for(auto& vertTemp:lowestVertV) //最低点 ,在此之前并没有构造过最低点的 SupportTip
     {
         SupportTip supportTipTemp;
         supportTipTemp.point = mesh.point(vertTemp);
         supportTipTemp.normnal = MeshCommonArg::calVertNormal(mesh,vertTemp);
         supportTipTemp.faceId = mesh.vf_begin(vertTemp)->idx();
+        supportTipTemp.faceIndex = m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][supportTipTemp.faceId];
         supportTipTemp.tipId = TreeSupportConfigHelper::getTipID();
         supportTipTemp.attr = LOWEST_VERT_POINT;
 
@@ -2838,7 +2840,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
         lowestPSize++;
     }
     isStopTipSearch();
-    for(int i=0;i<lowestEdgeVV.size();i++) //最低线上的点
+    for(int i=0;i<lowestEdgeVV.size();i++) //最低线上的点  ,在此之前并没有构造过最低线的 SupportTip
     {
         auto& lineSetTemp = lowestEdgeVV[i];
         for(auto& lineTemp:lineSetTemp)
@@ -2865,6 +2867,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
                     //supportTipTemp.normnal = mesh.calc_vertex_normal(vertTemp);
                     supportTipTemp.normnal = pDir; //方向有待修正？？？
                     supportTipTemp.faceId = faceTemp.idx();
+                    supportTipTemp.faceIndex = m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][supportTipTemp.faceId];
                     supportTipTemp.attr = LOWEST_LINE_POINT;
                     supportTipTemp.tipId = TreeSupportConfigHelper::getTipID();
 
@@ -2898,6 +2901,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
                         //supportTipTemp.normnal = mesh.calc_vertex_normal(vertTemp);
                         supportTipTemp.normnal = pDir; //方向有待修正？？？
                         supportTipTemp.faceId = faceTemp.idx();
+                        supportTipTemp.faceIndex = m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][supportTipTemp.faceId];
                         supportTipTemp.tipId = TreeSupportConfigHelper::getTipID();
                         supportTipTemp.attr = LOWEST_LINE_POINT;
 
@@ -2917,7 +2921,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
         }
     }
     isStopTipSearch();
-    for(auto& vertAroundTipTemp:vertAroundTipVec)
+    for(auto& vertAroundTipTemp:vertAroundTipVec) // vertAroundTipVec 中已经构建过 SupportTip的部分信息
     {
         for(auto& tipTemp:vertAroundTipTemp.second)
         {
@@ -3737,7 +3741,7 @@ bool TreeSupportSearchTip::samplingFaceTips(MyMesh& mesh, const std::vector<Open
             pTemp = mesh.point(vertTemp);
             //tipv.push_back({pTemp,normalTemp,INIT_SUPPORT_TIP_ARR});
             //tipv.emplace_back(pTemp,normalTemp,INIT_SUPPORT_TIP_ARR,faceId);
-            tipv.emplace_back(pTemp,normalTemp,INIT_SUPPORT_TIP_ARR,faceId);
+            tipv.emplace_back(pTemp,normalTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
             faceSamplingPointV.push_back(tipv[tipv.size()-1]);
         }
         double edgeLen = Math3DHelper::distance(tipv[0].point,tipv[1].point);
@@ -3759,7 +3763,7 @@ bool TreeSupportSearchTip::samplingFaceTips(MyMesh& mesh, const std::vector<Open
                 seg2P = (seg1P-tipv[2].point)*(float(j+1)/(seg2+1)) + tipv[2].point;
                 //seg2P = val11 + val01*j;
                 //faceSamplingPointV.push_back({seg2P,normalTemp,INIT_SUPPORT_TIP_ARR});
-                faceSamplingPointV.emplace_back(seg2P,normalTemp,INIT_SUPPORT_TIP_ARR,faceId);
+                faceSamplingPointV.emplace_back(seg2P,normalTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
             }
         }
     }
@@ -3780,7 +3784,7 @@ bool TreeSupportSearchTip::samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle
     {
         pTemp = mesh.point(vertTemp);
         //tipv.push_back({pTemp,normalTemp});
-        tipv.emplace_back(pTemp,normalTemp,INIT_SUPPORT_TIP_ARR,faceId);
+        tipv.emplace_back(pTemp,normalTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
         faceSamplingPointV.push_back(tipv[tipv.size()-1]);
     }
     double edgeLen = Math3DHelper::distance(tipv[0].point,tipv[1].point);
@@ -3794,7 +3798,7 @@ bool TreeSupportSearchTip::samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle
         {
             seg2P = (seg1P-tipv[2].point)*(float(j+1)/(seg2+1)) + tipv[2].point;
             //faceSamplingPointV.push_back({seg2P,normalTemp});
-            faceSamplingPointV.emplace_back(seg2P,normalTemp,INIT_SUPPORT_TIP_ARR,faceId);
+            faceSamplingPointV.emplace_back(seg2P,normalTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
 
         }
     }
@@ -5863,6 +5867,7 @@ void TreeSupportSearchTip::getBoundaryTip(MyMesh& mesh, std::vector<int>& faceId
         {
             SupportTip tipTemp;
             tipTemp.faceId = (int)intersect_id;
+            tipTemp.faceIndex = m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][(int)intersect_id];
             tipTemp.point = {intersect_pt[0],intersect_pt[1],intersect_pt[2]};
             tipTemp.attr = SUPPORT_FACE_POINT;
             tipTemp.attrChild = SUPPORT_FACE_POINT;

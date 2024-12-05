@@ -516,7 +516,8 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     tip.normnal = fn;
     tip.tipId = TreeSupportConfigHelper::getTipID();
     tip.faceId = faceId;
-    tip.attr = INIT_SUPPORT_TIP_ARR;
+    tip.faceIndex = faceIndex;
+    tip.attr = INIT_SUPPORT_TIP_ARR; //目前暂时： 手动支撑并没有绑定到空间关系，不参与追加支撑的互斥效果
     tip.attrChild = INIT_SUPPORT_TIP_ARR;
     { // 对手动支撑点中的面片产生的支撑方向进行调整
         if(isnan(tip.normnal[2]) ||isnan(tip.normnal[1])|| isnan(tip.normnal[0]))

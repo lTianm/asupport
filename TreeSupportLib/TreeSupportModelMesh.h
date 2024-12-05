@@ -4,7 +4,6 @@
 #include "StructImpTreeSupportDef.h"
 #include "TreeSupportLibExport.h"
 #include <QMatrix4x4>
-#include "TreeSupportSearchTip.h"
 #include "TreeSupportCollisionHelper.h"
 #include "Mesh/ProcessManager.h"
 #include "voxelGrid/VoxelGrid.h"

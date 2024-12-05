@@ -79,6 +79,7 @@ struct SceneOldIdToNew{
         SupportTipAttr attr;
         SupportTipAttr attrChild; //子属性
         int tipId;
+        int faceIndex; //在多次撤销操作中，重新setmodel，支撑锚点需要绑定到新的model空间关系上，但因为 mesh构建采用并发方式，faceid不规律，与构建时的faceid不一致，所以需要利用faceindex去绑定新的空间关系
 
         SupportTip(OpenMesh::Vec3d pointT,OpenMesh::Vec3d normnalT,int faceIdT,SupportTipAttr attrT)
         {
@@ -87,12 +88,23 @@ struct SceneOldIdToNew{
             faceId = faceIdT;
             attr = attrT;
         }
+        /*
         SupportTip(OpenMesh::Vec3d pointT,OpenMesh::Vec3d normnalT,SupportTipAttr attrT,int faceIdT)
         {
             point = pointT;
             normnal = normnalT;
             faceId = faceIdT;
             attr = attrT;
+        }
+        */
+
+        SupportTip(OpenMesh::Vec3d pointT,OpenMesh::Vec3d normnalT,SupportTipAttr attrT,int faceIdT,int faceIndexT)
+        {
+            point = pointT;
+            normnal = normnalT;
+            faceId = faceIdT;
+            attr = attrT;
+            faceIndex = faceIndexT;
         }
         SupportTip(OpenMesh::Vec3d pointT,OpenMesh::Vec3d normnalT,SupportTipAttr attrT)
         {

@@ -501,7 +501,7 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
     std::vector<OpenMesh::VertexHandle> vhVec;
     vhVec.resize(meshTri.vertsCount);
     //同样的模型数据传入，并发下，多次对同一个模型面片的index 会对应到 不同的faceid，导致顶点绑定到空间关系上的逻辑因为是根据 faceid去做计算，所以会导致失效
-    //zyl #pragma omp parallel for num_threads(2) schedule(dynamic,10000)
+     #pragma omp parallel for num_threads(2) schedule(dynamic,10000)
     for(int vertIndexTemp=0;vertIndexTemp<meshTri.vertsCount;vertIndexTemp++)
     {
 
@@ -521,7 +521,7 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
 
     }
     int vertIndex = -1;
-    //zyl #pragma omp parallel for num_threads(2) schedule(dynamic,10000)
+     #pragma omp parallel for num_threads(2) schedule(dynamic,10000)
     for (int faceCnt=0;faceCnt<meshTri.faceCount;faceCnt++) // part_supportsVec 转成 part_supportsMesh
     {
         if(isStopFun != NULL && isStopFun())
@@ -536,7 +536,7 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
         {
             continue;
         }
-        //zyl #pragma omp critical(noConcurrentArea)
+         #pragma omp critical(noConcurrentArea)
         {
             OpenMesh::FaceHandle face =  mesh.add_face(vhs);
             if(!face.is_valid())
@@ -551,6 +551,18 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
         }
 
     }
+    /* //测试发现并发过程中triIndex 对应的 faceid的值会随机，不并发时 triIndex==faceid , 并发机制下不会等值对应，但faceid 的最大值是 triIndexToFaceIDMap.size()-1,说明映射关系只是打乱了
+    int minFaceId = std::numeric_limits<int>::max();
+    int maxFaceId = -1;
+    for(auto& ele:triIndexToFaceIDMap)
+    {
+        if(ele.second > maxFaceId)
+            maxFaceId = ele.second;
+        if(ele.second < minFaceId)
+            minFaceId = ele.second;
+
+    }
+    */
     end_timer("MeshCommonArg::triToMesh time== ");
     return true;
 }

@@ -877,6 +877,7 @@ bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,AnycubicSupport::T
         else//支撑对象没有做setmode初始化过程，不需要faceIndex 映射到 faceid，比如刚导入场景数据得到支撑数据，或者刚完成模型连同支撑的拷贝，等到进入手动支撑时再 将 faceIndex 映射到 faceid
         {
             SupportTipTemp.faceId = supportTipIn.second.faceIndex;
+            SupportTipTemp.faceIndex = supportTipIn.second.faceIndex;
         }
         SupportTipTemp.tipId = newId;
         SupportTipTemp.point = {supportTipIn.second.point[0],supportTipIn.second.point[1],supportTipIn.second.point[2]};

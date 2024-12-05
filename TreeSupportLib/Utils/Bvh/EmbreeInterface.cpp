@@ -121,7 +121,7 @@ void EmbreeInterface::build(const MyMesh &mesh,std::function<bool()> isStopFun)
         //_triangles[i] = {faceVertV[0], faceVertV[1], faceVertV[2]};
         #pragma omp critical(noConcurrentArea)
         {
-            _triIndexToFaceHandlerMap[i] = f_h; //此处是否会需要锁机制？？
+            _triIndexToFaceHandlerMap[i] = f_h; //_triIndexToFaceHandlerMap 并发状态下，仍旧保持着  _triangles[i] 对应的faceid 是 i. BVH 中的faceindex 就是mesh的faceid
         }
     }
     /*

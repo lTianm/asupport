@@ -639,7 +639,7 @@ public:
     std::array<float, 3> point;
     std::array<float, 3> normnal;
     //std::vector<QVector3D> face3VertV; //需要兼顾最低点，线，面上的支撑点，比如最低点就不是用面片去判断与支撑区域的连接关系，这个需要进一步考虑???
-    int faceIndex; //faceIndex 是客户端传入的模型数据中的面片的id，如果支撑点是最低点最低线，则落在面片顶点或者边上，需要计算确定支撑点与支撑区域的链接关系。
+    int faceIndex; //faceIndex 是客户端传入的模型数据中的面片的 faceindex，如果支撑点是最低点最低线，则落在面片顶点或者边上，需要计算确定支撑点与支撑区域的链接关系。
     SupportTipAttr attr;
     SupportTipAttr attrChild; //子属性
     int tipId;

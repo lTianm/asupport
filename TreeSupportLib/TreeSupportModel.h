@@ -71,6 +71,7 @@ public:
       static int createModelID();
   private:
       bool  updateSupportTipImf(std::map<int,SupportTip>& idToSupportTipMapIn);
+      bool  updateSupportTipFaceId();
       bool updateSupportTipDesc(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap);
 
 

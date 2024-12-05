@@ -13,6 +13,7 @@
 #include "Utils/kdTree/KdTree.h"
 #include "TreeSupportCollisionHelper.h"
 #include "Mesh/ProcessManager.h"
+#include "TreeSupportModelMesh.h"
 
 using namespace  TreeSupportDef;
 using namespace  AnycubicSupport;
@@ -376,7 +377,7 @@ public:
     void clearTreeSupportTipSearch();
     void clearTreeSupportTipSearchByCancelAddTree();
 
-    void initTreeSupportSearchTip(ProcessManager* processManegerPtr,TreeSupportCollisionHelper* collisionCheckHelplerTemp);
+    void initTreeSupportSearchTip(ProcessManager* processManegerPtr,TreeSupportCollisionHelper* collisionCheckHelplerTemp,std::shared_ptr<TreeSupportModelMesh> modelMeshPtr);
 
     void boundary2DInterpolation(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<QVector2D>>& contoursOut);
 
@@ -438,6 +439,7 @@ public:
 
 
     ProcessManager* m_processManegerPtr;
+    std::shared_ptr<TreeSupportModelMesh> m_modelMeshPtr;
 
 };
 

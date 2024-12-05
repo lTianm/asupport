@@ -277,6 +277,7 @@ bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &m
         if(res)
         {
             initHelper();
+            updateTreeSupportTipFaceId();
             if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
             {
                  for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
@@ -3083,6 +3084,17 @@ bool TreeSupportLib::executeAutoAddSupport(EntityList& entityList)
     EntityListImf supportImf;
     return executeAutoAddSupport(mesh, MAIN_MESH,entityList,supportImf);
 }
+bool TreeSupportLib::updateTreeSupportTipFaceId()
+{
+    for(auto& ele:m_idToTreeMap)
+    {
+        if(!ele.second->isReinForceSingleTree)
+        {
+            ele.second->supportTip.faceId = modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second->supportTip.faceIndex];
+        }
+    }
+    return true;
+}
 bool TreeSupportLib::getCurrentTipSet(std::set<int>& tipIdSet)
 {
     for(auto& ele:m_idToTreeMap)
@@ -3122,6 +3134,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     std::map<int,SupportTip> idToSupportTipMapTemp;
     generateSupportTipFromTree(idToSupportTipMapTemp);
     modelPtr->caculateAddNewTip(mesh,type,tipIdSet,idToSupportTipMapTemp,supportTipVFilter);
+    updateTreeSupportTipFaceId();//更新之前的 tree中的 supportTip.faceid
     //drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);
     initHelper();
 

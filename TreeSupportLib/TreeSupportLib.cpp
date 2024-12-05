@@ -133,6 +133,10 @@ bool  TreeSupportLib::setModel()
             modelPtr->isFinishCaculateWhenSceneRecover = true;
             modelPtr->modelConfigId = m_modeConfigId;
             bool res = setModelPrivate(modelPtr->modelMeshPtr->m_modelVec,false,false,true);
+            if(res)
+            {
+                updateTreeSupportTipFaceId();
+            }
             //writeModel(m_supportId);
             //writeSupport(m_supportId);
             return res;
@@ -160,6 +164,7 @@ bool  TreeSupportLib::setModel()
                          ele.second->supportTip.faceId = modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second->supportTip.faceId];
                      }
                 }
+                updateTreeSupportTipFaceId();
             }
             return true; //此处需要返回进度值表示setmode的结束？？？？
         }
@@ -314,6 +319,7 @@ bool  TreeSupportLib::setCloneModel() //克隆操作的支撑对象进行的初�
                    ele.second->supportTip.faceId = modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second->supportTip.faceId];
                 }
             }
+            updateTreeSupportTipFaceId();
         }
         return res;
     } catch (...) {

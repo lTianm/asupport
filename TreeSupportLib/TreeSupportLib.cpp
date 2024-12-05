@@ -3018,6 +3018,19 @@ bool  TreeSupportLib::executeAutoSupportWithRecord(AnycubicSupport::EntityList& 
     }
     return true;
 }
+bool TreeSupportLib::executeAutoAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,AnycubicSupport::EntityListImf& supportTriOutImf)
+{
+
+    GeomTriangles preBaseGeoTemp = preBaseGeo;
+     AnycubicSupport::EntityList supportTriOut;
+    bool setModelSuc = setModel(modelVec);
+    bool res = false;
+    if(setModelSuc) //setModelSuc 为false 时，return res 为返回 false
+    {
+        res = executeAutoAddSupport(supportTriOutImf);
+    }
+ return res;
+}
 bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
 {
 

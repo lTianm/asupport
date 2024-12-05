@@ -99,6 +99,8 @@ public:
 
      bool executeAutoAddSupport(EntityList& entityList);
      bool executeAutoAddSupport(EntityListImf& entityList);
+     bool executeAutoAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,AnycubicSupport::EntityListImf& supportTriOutImf);
+
 
      bool  setModel(const AnycubicSupport::SupportModelType &model,bool isRecoverScene = false);
      bool  setModelRecoverScene(const AnycubicSupport::SupportModelType &modelVec);

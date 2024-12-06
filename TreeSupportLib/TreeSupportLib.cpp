@@ -2933,6 +2933,7 @@ bool TreeSupportLib::executeAgainAutoSupportClick(const AnycubicSupport::Support
     GeomTriangles preBaseGeoTemp = preBaseGeo;
      AnycubicSupport::EntityList supportTriOut;
      OneStepRecord oneStepRecord;
+     initHelper();//有可能用户导入场景文件，场景文件中有支撑，直接第一步就自动支撑，这时clearTreeSupportOnly 中会用到 redoundo,所以需要初始化
     clearTreeSupportOnly(true,oneStepRecord);
     //modelPtr->clearMode(); //model 实现了共享机制，不要再轻易去手动清空，会影响到其他支撑对象
     bool setModelSuc = setModel(modelVec);
@@ -3039,6 +3040,7 @@ bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
     // TreeSupportLib* a = new TreeSupportLib;
     //a = nullptr;
      //a->getCanUndoNum();
+    initHelper(); //防止意外，有没有可能性导入场景直接从这进入，然后引起崩溃
     GeomTriangles preBaseGeoTemp = preBaseGeo;
 
     if(modelPtr->modelMeshPtr->m_meshMap.find(MAIN_MESH) == modelPtr->modelMeshPtr->m_meshMap.end())

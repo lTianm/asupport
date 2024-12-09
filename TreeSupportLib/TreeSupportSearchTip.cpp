@@ -5224,7 +5224,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
         constexpr float kScale = 1.0e6f;
         cntTemp++;
 
-#ifdef NEED_SUPPORTFACE_CONTOUR_MODELOUT
+#ifdef NEED_SUPPORTFACE_CONTOUR_MODELOUT_SUPPORTFACE
         // for(auto& contoursPolygen:classifyContoursPolygonVec) // 悬垂区域边缘线
         {
             std::vector<QVector3D> pointVec;
@@ -6944,9 +6944,10 @@ bool TreeSupportSearchTip::samplingLowestFaceTipsNew(MyMesh& mesh,const std::vec
         constexpr float kScale = 1.0e6f;
         cntTemp++;
 
-        /*
+#ifdef NEED_SUPPORTFACE_CONTOUR_MODELOUT_LOWESTFACE
         if(false)
         {
+            /*
             // for(auto& contoursPolygen:classifyContoursPolygonVec)
             {
             std::vector<QVector3D> pointVec;
@@ -6979,11 +6980,14 @@ bool TreeSupportSearchTip::samplingLowestFaceTipsNew(MyMesh& mesh,const std::vec
             pathTemp += ".obj";
             MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
 
+
             QString pathTemp1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\contourVecXY_";
             pathTemp1 +=QString::number(0) +"_"+ QString::number(cntTemp);
             pathTemp1 += ".obj";
             MeshCommonArg::writePoints( pointxyVec,pathTemp1.toStdString());
             }
+             */
+
             {
             std::vector<QVector3D> pointVec;
             for(auto& paths:classifyContoursPolygonVec)
@@ -7010,7 +7014,7 @@ bool TreeSupportSearchTip::samplingLowestFaceTipsNew(MyMesh& mesh,const std::vec
 
             }
         }
-        */
+#endif
 
         if(!supportLowestFaceDes.isImpendency && !supportLowestFaceDes.isOffsetDisapear)//不悬空 且 缩进没消失的区域
         {

@@ -2947,6 +2947,7 @@ bool TreeSupportLib::executeAgainAutoSupportClick(const AnycubicSupport::Support
     oneStepRecord.PreAfterDataVecRecord[0].preData.baseGeo = preBaseGeoTemp;
     oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo = curBaseGeo;
     redoUndoHelper.pushOneStepToHistory(oneStepRecord); //如果生成支撑过程中被中途取消，则生成过程不会有记录内容，但生成之前的清空操作会有操作记录内容
+
     return res;
 }
 bool TreeSupportLib::removeTreeSupportClick()
@@ -5676,7 +5677,6 @@ bool TreeSupportLib::exchangeEntityImf2Topo(bool isTest,EntityListImf& supportTr
             }
         }
     }
-    end_timer("end exchangeEntityImf2Topo =");
     return true;
 }
 

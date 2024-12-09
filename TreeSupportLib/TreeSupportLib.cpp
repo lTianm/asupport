@@ -170,6 +170,12 @@ bool  TreeSupportLib::setModel()
         }
 
     }
+    else if(modelPtr.get() != nullptr && !(modelPtr->m_supportEdgeVV.empty() &&modelPtr->m_supportFaceVV.empty() &&modelPtr->m_supportLowestFaceVV.empty() && modelPtr->m_supportVertV.empty()))
+    {
+        //已经有模型的特征数据了，那么在执行setmode()  这个当前函数前已经做了比如追加支撑的操作，使得已经有模型相关数据构建了
+        return true;
+
+    }
     return false;
 }
 bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec,bool isRecoverScene)

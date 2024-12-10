@@ -523,7 +523,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
                 OpenMesh::VertexHandle vertTemp = *itr;
                 OpenMesh::Vec3d p = mesh.point(vertTemp);
                 float dis = Math3DHelper::distance(p,tipTemp.point);
-                if(dis < 1e-6)
+                if(dis < 1e-5)
                 {
                     vertFind = vertTemp;
                     isFind = true;
@@ -622,7 +622,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
                 dir1.normalize();
                 dir2.normalize();
                 float dotValue = Math3DHelper::dotProduct(dir1,dir2);
-                if(std::abs(dotValue-(-1)) < 1e-6)
+                if(std::abs(dotValue-(-1)) < 1e-5)
                 {
                     hfFind = hfe;
                     isFindEdg = true;

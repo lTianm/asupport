@@ -1094,6 +1094,7 @@ int GridVoxel::zUpVoxelForce(int index)
     }
     return -1;
 }
+//目前除了第一层的种子可能会是 3,4,5 体素值，这种情况不会进行水平生长，其他情况不会有种子为 3,4,5
 bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut,int vertCntIndex)
 {
     static int xYGrowCnt = 0;
@@ -1162,11 +1163,11 @@ bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut,int vertCntIndex)
                 visitSet.insert(leftIndex);
                 voxelVecOut.push_back(leftIndex);
             }
-            else if(voxelsYz[seedIndex] == (unsigned char)3)
+            else if(voxelsYz[seedIndex] == (unsigned char)3) // 种子若为 3,4,5 则不进行生长，但最低点所在体素是有可能处于这种 3,4,5 状态的。这种情况不去生长，直接暂定认为最低点体素所在的 xy 层面就只有这一个体素
             {
 
             }
-            else if(voxelsYz[seedIndex] == (unsigned char)4)
+            else if(voxelsYz[seedIndex] == (unsigned char)4)//有先进后出，先出后进之分
             {
 
             }
@@ -1332,7 +1333,7 @@ bool GridVoxel::isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& down
         unsigned char value5 = voxelsXz[upVoxelIndex];
         unsigned char value6 = voxelsXy[upVoxelIndex];
         unsigned char value7 = voxelsYz[upVoxelIndex];
-        if(voxelsXy[zDownVoxelIndex] >= (unsigned char)1 && !isBoundaryVox && std::find(downVoxelVec.begin(),downVoxelVec.end(),zDownVoxelIndex)== downVoxelVec.end())
+        if( ((voxelsXz[zDownVoxelIndex] == (unsigned char)1)||(voxelsYz[zDownVoxelIndex] == (unsigned char)1) ) && !isBoundaryVox && std::find(downVoxelVec.begin(),downVoxelVec.end(),zDownVoxelIndex)== downVoxelVec.end())
         {
             /*
             int xLeft = xLeftVoxel(zDownVoxelIndex);

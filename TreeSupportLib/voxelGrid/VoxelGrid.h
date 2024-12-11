@@ -65,7 +65,7 @@ public:
     float gridH;
     MyMesh* meshPtr;
     std::vector<unsigned char> m_voxels;
-    std::vector<unsigned char> voxelsXz;
+    std::vector<unsigned char> voxelsXz;  //  1：进  2：出  3：进> 出  4: 进==出（有先进后出，先出后进之分） 5:进 < 出
     std::vector<unsigned char> voxelsXy;
     std::vector<unsigned char> voxelsYz;
     std::vector<VoxelRayInfo> m_voxelsInfo;

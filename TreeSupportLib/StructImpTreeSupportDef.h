@@ -145,6 +145,11 @@ struct SceneOldIdToNew{
         std::map<OpenMesh::VertexHandle,std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> > lowestVertToSupportFaceStrictMap;
         std::map<int,std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> > lowestLineToSupportFaceMap;
         std::map<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator>,ItrCmp > lowestFaceToSupportFaceMap;
+
+        std::map<OpenMesh::VertexHandle,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> > lowestVertToDunpaiFaceMap;
+        std::map<int,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> > lowestLineToDunpaiFaceMap;
+        std::map<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator>,ItrCmp > lowestFaceToDunpaiFaceMap;
+        std::map<std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator>,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator>,ItrCmp > supportFaceToDunpaiFaceMap;
         void clear()
         {
             lowestVertToLowestLineMap.clear();
@@ -155,6 +160,11 @@ struct SceneOldIdToNew{
             lowestVertToSupportFaceStrictMap.clear();
             lowestLineToSupportFaceMap.clear();
             lowestFaceToSupportFaceMap.clear();
+
+            lowestVertToDunpaiFaceMap.clear();
+            lowestLineToDunpaiFaceMap.clear();
+            lowestFaceToDunpaiFaceMap.clear();
+            supportFaceToDunpaiFaceMap.clear();
 
         }
 

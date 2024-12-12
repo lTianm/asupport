@@ -403,13 +403,13 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
         float angleCosValue = std::cos(Math3DHelper::angleToRadian( TreeSupportConfigHelper::treeSupportConfig._lowestFaceAngle ));
 #pragma omp critical(noConcurrentArea) //取消并发的区域，相当于加锁，效率调试发现比 传统锁机制要快
         {
-            if(Math3DHelper::dotProduct(verticalN,fn) > angleCosValue)
+            if(Math3DHelper::dotProduct(verticalN,fn) > angleCosValue) //最低面
             {
                 mesh.set_texture_index(face,SUPPORT_FACE_INDEX); //标识为 1
                 lowestFaceS.insert(face);
 
             }
-            else if(dotValue > maxSupportFaceDegree)
+            else if(dotValue > maxSupportFaceDegree) // 悬垂面   ，这其中不包括最低面
             {
                 mesh.set_texture_index(face,SUPPORT_FACE_INDEX); //标识为 1 ，是需要加支撑的面片,这其中包括了局部最低面
                 supportFaceS.insert(face);

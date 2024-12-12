@@ -46,7 +46,6 @@ public:
       bool setProcessCallBack(ProgressCallbackWithReturn callbackFun);
       bool setProcessCallBack(ProgressCallback callbackFunOld,ProgressCallbackWithReturn callbackFun);
 
-      bool  caculateTip(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV);
       bool  caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV);
       bool  caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::vector<SupportTip>& supportTipV);
       void  getSupportTipScene(SupportTipScene& supportTipSceneOut)

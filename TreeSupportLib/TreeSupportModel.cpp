@@ -137,45 +137,6 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
 
     return true;
 }
-bool  TreeSupportModel::caculateTip(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV)
-{
-    tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler,modelMeshPtr);
-    //std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVV;
-    //std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVV;
-    // std::vector<OpenMesh::VertexHandle> supportVertV;
-    //std::vector<std::vector<OpenMesh::FaceHandle>> supportLowestFaceVV;
-    //std::vector<LowestFaceAreaDescribe> supportLowestFaceDesV;
-
-    tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV);
-
-
-    if(processManeger.finishSearchSupportArea()) processManeger.setStopFlag(true);
-    processManeger.isNeedInterupWithSave();
-    //std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
-    //VertLineFaceRelation spaceRelation;
-    //m_supportTipDescV 这个支撑点的描述信息在后期加支撑时不是每个点都能加上支撑，所以不能完全用这个数据去做追加支撑时的互斥处理
-    tipSearchHelpler.samplingTips(mesh,false, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,supportTipV,m_supportTipDescV,m_spaceRelation);
-    processManeger.isNeedInterupWithSave();
-    for(auto supportTipItr= supportTipV.begin();supportTipItr != supportTipV.end();) //配合贴底打印的需要
-    {
-        if(supportTipItr->point[2] < 1e-2)
-        {
-            supportTipItr = supportTipV.erase(supportTipItr);
-        }
-        else
-        {
-            supportTipItr++;
-        }
-    }
-
-    for(auto& supportTipTemp:supportTipV) //调整数据结构测是尝试性代码
-    {
-        m_idToSupportTipMap[supportTipTemp.tipId] = supportTipTemp;
-    }
-
-    if(processManeger.finishSamplingPoint()) processManeger.setStopFlag(true);
-    return true;
-}
 
 bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV)
 {
@@ -752,7 +713,7 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type,std::map<int,Su
         return false;
     MyMesh& mesh = modelMeshPtr->m_meshMap[type];
     tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
-    tipSearchHelpler.calSpaceRelation(mesh,m_supportFaceVV,m_supportEdgeVV, m_lowestLinesToRangeFaceMap, m_supportVertV, m_lowestVertToRangeFaceMap, m_supportLowestFaceVV,m_spaceRelation);
+    tipSearchHelpler.calSpaceRelation(mesh,m_supportFaceVV,m_supportEdgeVV, m_lowestLinesToRangeFaceMap, m_supportVertV, m_lowestVertToRangeFaceMap, m_supportLowestFaceVV,m_supportDunPaiFaceVV,m_spaceRelation);
     /////将支撑点关联到 支撑区域 上
     updateSupportTipDesc(type,idToSupportTipMap);
     return true;

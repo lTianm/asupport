@@ -39,6 +39,8 @@ public:
     int lowestLineGroupIndex;
     std::vector<std::vector<OpenMesh::FaceHandle>>::iterator lowestFaceAreaItr;
     std::set<std::vector<OpenMesh::FaceHandle>>::iterator supportAreaItr;
+    std::vector<std::vector<OpenMesh::FaceHandle>>::iterator dunpaiAreaItr;
+
     // } beyondEle;
 
 };
@@ -403,6 +405,7 @@ private:
         std::vector<OpenMesh::VertexHandle>& lowestVertV,
         std::vector<std::pair<OpenMesh::VertexHandle,std::vector<SupportTip>> >& vertAroundTipVec,
         std::vector<std::pair<int,std::vector<SupportTip>>>& lowestLinesAroundTipVec,
+        std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<SupportTip>>>& dunpaiAreaTipVec,
         VertLineFaceRelation& spaceRelation,
         float lowestAnchorDistance,
         float lowestFaceAnchorDistance,
@@ -430,6 +433,8 @@ public:
     std::vector<std::pair<QVector3D,int>> m_lowestFaceImpendencySupportPointV;
     std::vector<std::pair<QVector3D,int>> m_lowestFaceNoImpendencySupportPointV;
     std::vector<std::pair<QVector3D,int>> m_supportAreaSupportPointV;
+    std::vector<std::pair<QVector3D,int>> m_dunpaiSupportPointV;
+
 
     std::map<int,std::pair<bool,float>> m_tipThicknessMap;
     //一个悬垂面区域的迭代器 映射到 这个区域外边缘的非悬垂边的集合

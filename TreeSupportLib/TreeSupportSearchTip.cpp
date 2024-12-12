@@ -2702,7 +2702,7 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
     {
         std::vector<SupportTip> dunpaiOneFaceAreaTip;
         samplingDunpaiFaceTipsNew(mesh,*supportDunPaiFaceVVItr,dunpaiOneFaceAreaTip);
-        if(dunpaiOneFaceAreaTip.size() >0){
+        if(dunpaiOneFaceAreaTip.size() >0){ //是否会导致秩序错乱？？因为==0 的情况跳过去了
             dunpaiAreaTipVec.emplace_back(supportDunPaiFaceVVItr,std::move(dunpaiOneFaceAreaTip));
         }
         supportDunPaiFaceVVItr++;
@@ -2729,6 +2729,7 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
              lowestVertV,
              vertAroundTipVec,
              lowestLinesAroundTipVec,
+            dunpaiAreaTipVec,
             spaceRelation,
              lowestAnchorDistance,
              lowestFaceAnchorDistance,
@@ -2796,6 +2797,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
         std::vector<OpenMesh::VertexHandle>& lowestVertV,
         std::vector<std::pair<OpenMesh::VertexHandle,std::vector<SupportTip>> >& vertAroundTipVec,
         std::vector<std::pair<int,std::vector<SupportTip>>>& lowestLinesAroundTipVec,
+        std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<SupportTip>>>& dunpaiAreaTipVec,
         VertLineFaceRelation& spaceRelation,
         float lowestAnchorDistance,
         float lowestFaceAnchorDistance,
@@ -2824,6 +2826,13 @@ void TreeSupportSearchTip::combineAllAreaTip(
             pSize++;
         }
     }
+    for(auto& dunpaiAreaTipTemp:dunpaiAreaTipVec)
+    {
+        for(auto& tipTemp:dunpaiAreaTipTemp.second)
+        {
+            pSize++;
+        }
+    }
     supportTipVCloud.reserve(2*pSize);
     supportTipWithRelationVCloud.reserve(2*pSize); //估算出的分配内存的容量
 
@@ -2835,6 +2844,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
     int lowestLineAroudPSize=0;
     int lowestFacePSize = 0;
     int supporFacePSize = 0;
+    int dunpaiFacePSize = 0;
     for(auto& vertTemp:lowestVertV) //最低点 ,在此之前并没有构造过最低点的 SupportTip
     {
         SupportTip supportTipTemp;
@@ -3014,6 +3024,27 @@ void TreeSupportSearchTip::combineAllAreaTip(
         }
     }
     isStopTipSearch();
+    for(auto& dunpaiAreaTipTemp:dunpaiAreaTipVec)  //这种简单叠加的距离比较方式会导致不在同一个区域，本无关联的支撑点，单纯因为距离靠得近导致被过滤，需要考虑解决这种问题。
+    {
+        for(auto& tipTemp:dunpaiAreaTipTemp.second)
+        {
+
+            SupportTipWithRelation tipRelaTemp;
+            tipRelaTemp.point = tipTemp.point;
+            tipRelaTemp.atrr = DUNPAI_FACE_POINT;
+            tipRelaTemp.dunpaiAreaItr = dunpaiAreaTipTemp.first;
+
+            tipTemp.attr = DUNPAI_FACE_POINT;
+            tipTemp.tipId = TreeSupportConfigHelper::getTipID();
+            tipTemp.normnal = mesh.calc_face_normal(OpenMesh::FaceHandle(tipTemp.faceId));
+            supportTipVCloud.push_back((tipTemp));
+            supportTipWithRelationVCloud.push_back(std::move(tipRelaTemp));
+            dunpaiFacePSize++;
+        }
+    }
+    isStopTipSearch();
+
+
 
     KdTree kdtree;
     KdTree::PointCloud pointCloud;
@@ -3052,7 +3083,12 @@ void TreeSupportSearchTip::combineAllAreaTip(
             anchorDistanceTemp = lowestFaceAnchorDistance;
             SupportTipComparatorWithRelation::updateDistance(anchorDistanceTemp);
         }
-        else
+        else if(t<(lowestPSize+lowestEdgePSize+lowestVertAroudPSize+lowestLineAroudPSize+lowestFacePSize+supporFacePSize))
+        {
+            anchorDistanceTemp = anchorDistance;
+            SupportTipComparatorWithRelation::updateDistance(anchorDistanceTemp);
+        }
+        else //盾牌区域锚点
         {
             anchorDistanceTemp = anchorDistance;
             SupportTipComparatorWithRelation::updateDistance(anchorDistanceTemp);
@@ -3064,7 +3100,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
         {
             if(comp(supportTipWithRelationVCloud[j.first],supportTipWithRelationVCloud[t])) //做排斥检测  j.first==t 时会comp为true
             {
-                selectFlagV[j.first] = true;
+                selectFlagV[j.first] = true;// selectFlagV[j.first] 被过滤
             }
 
         }
@@ -3123,6 +3159,13 @@ void TreeSupportSearchTip::combineAllAreaTip(
             supportTipDescV.emplace_back(supportTipWithRelationTemp,supportTipTemp);
             if(!isNewTipsAddSampling)
                 m_supportAreaSupportPointV.emplace_back(QVector3D((float)supportTipTemp.point[0],(float)supportTipTemp.point[1],(float)supportTipTemp.point[2]),supportTipTemp.tipId);
+        }
+        else if(supportTipTemp.attr ==DUNPAI_FACE_POINT)
+        {
+            supportTipV.push_back(supportTipTemp);
+            supportTipDescV.emplace_back(supportTipWithRelationTemp,supportTipTemp);
+            if(!isNewTipsAddSampling)
+                m_dunpaiSupportPointV.emplace_back(QVector3D((float)supportTipTemp.point[0],(float)supportTipTemp.point[1],(float)supportTipTemp.point[2]),supportTipTemp.tipId);
         }
 
     }
@@ -6785,9 +6828,10 @@ bool TreeSupportSearchTip::calSpaceRelation(MyMesh& mesh, std::set<std::vector<O
     std::map<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> ,ItrCmp>& lowestFaceToSupportFaceMap= relationOut.lowestFaceToSupportFaceMap;
 
     std::map<OpenMesh::VertexHandle,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> >& lowestVertToDunpaiFaceMap= relationOut.lowestVertToDunpaiFaceMap;
+    std::map<OpenMesh::VertexHandle,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> >& lowestVertToDunpaiFaceStrictMap= relationOut.lowestVertToDunpaiFaceStrictMap;
     std::map<int,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> >& lowestLineToDunpaiFaceMap= relationOut.lowestLineToDunpaiFaceMap;
     std::map<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator>,ItrCmp >& lowestFaceToDunpaiFaceMap= relationOut.lowestFaceToDunpaiFaceMap;
-    std::map<std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator>,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator>,ItrCmp >& supportFaceToDunpaiFaceMap= relationOut.supportFaceToDunpaiFaceMap;
+    std::map<std::set<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator>,SupportFaceItrCmp >& supportFaceToDunpaiFaceMap= relationOut.supportFaceToDunpaiFaceMap;
 
     //构建局部最低点与局部最低线的空间关系
     std::vector<std::set<OpenMesh::VertexHandle>> lowestLineVertSVec;
@@ -6976,6 +7020,121 @@ bool TreeSupportSearchTip::calSpaceRelation(MyMesh& mesh, std::set<std::vector<O
         supportLowestFaceVVItr2++;
     }
     for(auto& ele:oldfaceTextureMap2)
+    {
+        mesh.set_texture_index(ele.first,ele.second);
+    }
+    isStopTipSearch();
+
+
+    ////////******************************
+    ///     //构建局部最低点，局部最低线，局部最低面 ,悬垂面 与 盾牌区域之间的空间关系
+    auto supportDunpaiFaceVVItr = supportDunPaiFaceVV.begin();
+    int groupId3=1;
+    std::map<OpenMesh::FaceHandle,int> oldfaceTextureMap3;
+    std::map<int,std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> idToSupportDunpaiFaceVVItrMap;
+    int oldTextureIndex3 = -1;
+    while(supportDunpaiFaceVVItr != supportDunPaiFaceVV.end()) //盾牌初始化
+    {
+        for(auto& faceTemp: *supportDunpaiFaceVVItr )
+        {
+            oldTextureIndex3 = mesh.texture_index(faceTemp);
+            oldfaceTextureMap3[faceTemp] = oldTextureIndex3;
+            mesh.set_texture_index(faceTemp,GROUP_NUM_RELEATION_INIT+groupId3);
+        }
+        idToSupportDunpaiFaceVVItrMap[groupId3] = supportDunpaiFaceVVItr;
+        supportDunpaiFaceVVItr++;
+        groupId3++;
+    }
+    isStopTipSearch();
+    int textureTemp3 = -1;
+    for(auto& ele:lowestVertToRangeFaceMap) // 最低点周围（或严格的最低点）  与 悬垂面 关系
+    {
+        std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> lowestVertRangeToSupportDunpaiGroupItrSet;
+        std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> lowestVertRangeToSupportDunpaiGroupStrictItrSet;
+
+        for(auto& faceTemp:ele.second)// 最低点周围  与 悬垂面 关系
+        {
+            textureTemp = mesh.texture_index(faceTemp);
+            if(textureTemp > GROUP_NUM_RELEATION_INIT)
+            {
+                lowestVertRangeToSupportDunpaiGroupItrSet.push_back(idToSupportDunpaiFaceVVItrMap[textureTemp - GROUP_NUM_RELEATION_INIT] );
+            }
+        }
+        if(lowestVertRangeToSupportDunpaiGroupItrSet.size()>0)
+            lowestVertToDunpaiFaceMap[ele.first] = std::move(lowestVertRangeToSupportDunpaiGroupItrSet); //一个局部最低点周围 可以与多个悬垂面相邻
+
+        for(auto faceTemp:mesh.vf_range(ele.first)) //严格的最低点与 悬垂区域的关系
+        {
+            textureTemp = mesh.texture_index(faceTemp);
+            if(textureTemp > GROUP_NUM_RELEATION_INIT)
+            {
+                lowestVertRangeToSupportDunpaiGroupStrictItrSet.push_back(idToSupportDunpaiFaceVVItrMap[textureTemp - GROUP_NUM_RELEATION_INIT] );
+            }
+        }
+        if(lowestVertRangeToSupportDunpaiGroupStrictItrSet.size()>0)
+            lowestVertToDunpaiFaceStrictMap[ele.first] = std::move(lowestVertRangeToSupportDunpaiGroupStrictItrSet); //一个局部最低点周围 可以与多个局部最低面相邻
+
+    }
+    for(auto& ele:lowestLinesToRangeFaceMap)// 最低线周围与 盾牌区域关系
+    {
+        std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> lowestLineRangeToSupportDunpaiGroupItrSet;
+
+        for(auto& lineRangFacePairEle:ele.second)
+        {
+            for(auto& faceTemp:lineRangFacePairEle.second)
+            {
+                textureTemp = mesh.texture_index(faceTemp);
+                if(textureTemp > GROUP_NUM_RELEATION_INIT)
+                {
+                    lowestLineRangeToSupportDunpaiGroupItrSet.push_back(idToSupportDunpaiFaceVVItrMap[textureTemp - GROUP_NUM_RELEATION_INIT] );
+
+                }
+            }
+        }
+        if(lowestLineRangeToSupportDunpaiGroupItrSet.size()>0)
+            lowestLineToDunpaiFaceMap[ele.first] = std::move(lowestLineRangeToSupportDunpaiGroupItrSet);//一个局部最低线联通体的周围 可以与多个悬垂面相邻
+    }
+    isStopTipSearch();
+    //for(auto& lowestFaceArea: supportLowestFaceVV)
+    std::vector<std::vector<OpenMesh::FaceHandle>>::iterator supportLowestFaceVVItr3 = supportLowestFaceVV.begin();
+    while(supportLowestFaceVVItr3 != supportLowestFaceVV.end()) //最低面 与 盾牌区域的关系
+    {
+        std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> lowestFaceRangeToSupportFaceGroupItrSet;
+
+        for(auto& faceTemp:*supportLowestFaceVVItr3) // 此处存在不合理，最低面的周围面片如果是 悬垂面那么才有领接关系，这段代码没有体现最低面的周围面片性质
+        {
+            textureTemp = mesh.texture_index(faceTemp); //最低面区域有面片包含于 盾牌区域，而不是考虑那种最低面边缘衔接盾牌区域的情形
+            if(textureTemp > GROUP_NUM_RELEATION_INIT)
+            {
+                lowestFaceRangeToSupportFaceGroupItrSet.push_back(idToSupportDunpaiFaceVVItrMap[textureTemp - GROUP_NUM_RELEATION_INIT] );
+
+            }
+        }
+        if(lowestFaceRangeToSupportFaceGroupItrSet.size()>0)
+            lowestFaceToDunpaiFaceMap[supportLowestFaceVVItr3] = std::move(lowestFaceRangeToSupportFaceGroupItrSet);
+        supportLowestFaceVVItr3++;
+    }
+    std::set<std::vector<OpenMesh::FaceHandle>>::iterator supportFaceVVItr3 = supportFaceVV.begin();
+    while(supportFaceVVItr3 != supportFaceVV.end()) //最低面 与 盾牌区域的关系
+    {
+        std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> supportFaceRangeToDunpaiFaceGroupItrSet;
+
+        for(auto& faceTemp:*supportFaceVVItr3)
+        {
+            textureTemp = mesh.texture_index(faceTemp); //悬垂面区域有面片包含于 盾牌区域，而不是考虑那种最低面边缘衔接盾牌区域的情形
+            if(textureTemp > GROUP_NUM_RELEATION_INIT)
+            {
+                supportFaceRangeToDunpaiFaceGroupItrSet.push_back(idToSupportDunpaiFaceVVItrMap[textureTemp - GROUP_NUM_RELEATION_INIT] );
+
+            }
+        }
+        if(supportFaceRangeToDunpaiFaceGroupItrSet.size()>0)
+            supportFaceToDunpaiFaceMap[supportFaceVVItr3] = std::move(supportFaceRangeToDunpaiFaceGroupItrSet);
+        supportFaceVVItr3++;
+    }
+
+
+    for(auto& ele:oldfaceTextureMap3)
     {
         mesh.set_texture_index(ele.first,ele.second);
     }

@@ -127,7 +127,21 @@ struct SceneOldIdToNew{
         bool operator()( const std::vector<std::vector<OpenMesh::FaceHandle>>::iterator& v0,const  std::vector<std::vector<OpenMesh::FaceHandle>>::iterator& v1 ) const
         {
             int dis = v0-v1;
-            if(dis>0)
+            if(dis>0) //两个迭代器距离为0，那么相等
+                return true;
+            return false;
+        }
+
+    };
+    class SupportFaceItrCmp
+    {
+        // FLT_MIN
+    public:
+
+        bool operator()( const std::set<std::vector<OpenMesh::FaceHandle>>::iterator& v0,const  std::set<std::vector<OpenMesh::FaceHandle>>::iterator& v1 ) const
+        {
+
+            if(v0 != v1) //只要不相等就认为 v0 > v1,相等则会两次调用都返回 false，从而认为 v0 == v1
                 return true;
             return false;
         }
@@ -147,9 +161,10 @@ struct SceneOldIdToNew{
         std::map<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator>,ItrCmp > lowestFaceToSupportFaceMap;
 
         std::map<OpenMesh::VertexHandle,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> > lowestVertToDunpaiFaceMap;
+        std::map<OpenMesh::VertexHandle,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> > lowestVertToDunpaiFaceStrictMap;
         std::map<int,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator> > lowestLineToDunpaiFaceMap;
         std::map<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator>,ItrCmp > lowestFaceToDunpaiFaceMap;
-        std::map<std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator>,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator>,ItrCmp > supportFaceToDunpaiFaceMap;
+        std::map<std::set<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator>,SupportFaceItrCmp > supportFaceToDunpaiFaceMap;
         void clear()
         {
             lowestVertToLowestLineMap.clear();
@@ -162,6 +177,7 @@ struct SceneOldIdToNew{
             lowestFaceToSupportFaceMap.clear();
 
             lowestVertToDunpaiFaceMap.clear();
+            lowestVertToDunpaiFaceStrictMap.clear();
             lowestLineToDunpaiFaceMap.clear();
             lowestFaceToDunpaiFaceMap.clear();
             supportFaceToDunpaiFaceMap.clear();

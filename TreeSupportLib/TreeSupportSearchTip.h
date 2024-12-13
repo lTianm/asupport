@@ -117,12 +117,13 @@ public:
             if( ((eleLower.atrr==LOWEST_VERT_POINT||eleLower.atrr==LOWEST_VERT_AROUND_POINT) && (eleHigher.atrr==LOWEST_VERT_POINT||eleHigher.atrr==LOWEST_VERT_AROUND_POINT) ) ||
                 ((eleLower.atrr==LOWEST_LINE_POINT||eleLower.atrr==LOWEST_LINE_AROUND_POINT) && (eleHigher.atrr==LOWEST_LINE_POINT||eleHigher.atrr==LOWEST_LINE_AROUND_POINT) ) ||
                 ((eleLower.atrr==LOWEST_FACE_POINT) && (eleHigher.atrr==LOWEST_FACE_POINT) ) ||
-                ((eleLower.atrr==SUPPORT_FACE_POINT) && (eleHigher.atrr==SUPPORT_FACE_POINT) ) )
-            {
+                ((eleLower.atrr==SUPPORT_FACE_POINT) && (eleHigher.atrr==SUPPORT_FACE_POINT) ) ||
+                ((eleLower.atrr==DUNPAI_FACE_POINT) && (eleHigher.atrr==DUNPAI_FACE_POINT) ) )
+            {//两个点同时为 最低点，或者最低线，或者最低面，或者悬垂面，或者 盾牌点
                 if(eleLower.atrr == LOWEST_VERT_POINT || eleLower.atrr == LOWEST_VERT_AROUND_POINT)
                 {
                     if(eleLower.lowestVertH == eleHigher.lowestVertH) //来自同一个局部最低点周围的点，所以需要过滤
-                    {
+                    {// 同为最低点，若靠近同一个最低点，距离小于阈值则过滤
                         return true;
                     }
                     else
@@ -178,34 +179,41 @@ public:
                 else if(eleLower.atrr == LOWEST_LINE_POINT || eleLower.atrr == LOWEST_LINE_AROUND_POINT)
                 {
                     if(eleLower.lowestLineGroupIndex == eleHigher.lowestLineGroupIndex)
-                    {
+                    { //两个点同属于相同的最低线
                         return true;
                     }
                 }
                 else if(eleLower.atrr == LOWEST_FACE_POINT)
-                {
+                {// 两个点同属于相同的最低面
                     if(eleLower.lowestFaceAreaItr == eleHigher.lowestFaceAreaItr)
                     {
                         return true;
                     }
                 }
                 else if(eleLower.atrr == SUPPORT_FACE_POINT)
-                {
+                {// 两个点同属于相同的悬垂面
                     if(eleLower.supportAreaItr == eleHigher.supportAreaItr)
+                    {
+                        return true;
+                    }
+                }
+                else if(eleLower.atrr==DUNPAI_FACE_POINT)
+                { //两个点 都属于盾牌 区域
+                    if(eleLower.dunpaiAreaItr == eleHigher.dunpaiAreaItr)
                     {
                         return true;
                     }
                 }
             }
 
-            else
+            else // 两个点的性质不同的情况下
             {
                 if(eleHigher.atrr==LOWEST_VERT_POINT || eleHigher.atrr == LOWEST_VERT_AROUND_POINT)
                 {
                     if(eleLower.atrr==LOWEST_LINE_POINT || eleLower.atrr==LOWEST_LINE_AROUND_POINT)
                     {
                         if(relation.lowestVertToLowestLineMap.find(eleHigher.lowestVertH) != relation.lowestVertToLowestLineMap.end())
-                        {
+                        { // 局部最低点eleHigher.lowestVertH 落在 最低线eleLower.lowestLineGroupIndex 上
                             if(relation.lowestVertToLowestLineMap[eleHigher.lowestVertH]==eleLower.lowestLineGroupIndex)
                                 return true;
                         }
@@ -227,18 +235,30 @@ public:
                     else if(eleLower.atrr==SUPPORT_FACE_POINT)
                     {
                         if(relation.lowestVertToSupportFaceMap.find(eleHigher.lowestVertH) != relation.lowestVertToSupportFaceMap.end())
-                        {
+                        { // 最低点  落在 悬垂面上
                             auto& setTemp = relation.lowestVertToSupportFaceMap[eleHigher.lowestVertH];
                             auto res = std::find(setTemp.begin(),setTemp.end(),eleLower.supportAreaItr);
                             if(res != setTemp.end())
                                 return true;
                         }
                     }
+                    else if(eleLower.atrr==DUNPAI_FACE_POINT)
+                    {
+                        if(relation.lowestVertToDunpaiFaceMap.find(eleHigher.lowestVertH) != relation.lowestVertToDunpaiFaceMap.end())
+                        { // 最低点  落在 盾牌区域上  最低点黏连的 盾牌区域 包含了  盾牌点所在的盾牌区域
+
+                            auto& setTemp = relation.lowestVertToDunpaiFaceMap[eleHigher.lowestVertH];
+                            auto res = std::find(setTemp.begin(),setTemp.end(),eleLower.dunpaiAreaItr);
+                            if(res != setTemp.end())
+                                return true;
+
+                        }
+                    }
                 }
                 else if(eleHigher.atrr==LOWEST_LINE_POINT || eleHigher.atrr==LOWEST_LINE_AROUND_POINT)
                 {
                     if(eleLower.atrr==LOWEST_FACE_POINT)
-                    {
+                    {// 最低线上的点  落在 最低面上，
                         if(relation.lowestLineToLowestFaceMap.find(eleHigher.lowestLineGroupIndex) != relation.lowestLineToLowestFaceMap.end())
                         {
                             auto& setTemp = relation.lowestLineToLowestFaceMap[eleHigher.lowestLineGroupIndex];
@@ -248,7 +268,7 @@ public:
                         }
                     }
                     else if(eleLower.atrr==SUPPORT_FACE_POINT)
-                    {
+                    {// 最低线上的点  落在 悬垂区域上
                         if(relation.lowestLineToSupportFaceMap.find(eleHigher.lowestLineGroupIndex) != relation.lowestLineToSupportFaceMap.end())
                         {
                             auto& setTemp = relation.lowestLineToSupportFaceMap[eleHigher.lowestLineGroupIndex];
@@ -257,15 +277,48 @@ public:
                                 return true;
                         }
                     }
+                    else if(eleLower.atrr==DUNPAI_FACE_POINT)
+                    {// 最低线上的点  落在 悬垂区域上
+                        if(relation.lowestLineToDunpaiFaceMap.find(eleHigher.lowestLineGroupIndex) != relation.lowestLineToDunpaiFaceMap.end())
+                        {
+                            auto& setTemp = relation.lowestLineToDunpaiFaceMap[eleHigher.lowestLineGroupIndex];
+                            auto res = std::find(setTemp.begin(),setTemp.end(),eleLower.dunpaiAreaItr);
+                            if(res != setTemp.end())
+                                return true;
+                        }
+                    }
                 }
                 else if(eleHigher.atrr==LOWEST_FACE_POINT)
                 {
                     if(eleLower.atrr==SUPPORT_FACE_POINT)
-                    {
+                    {// 最低面上的点  落在 悬垂区域上
                         if(relation.lowestFaceToSupportFaceMap.find(eleHigher.lowestFaceAreaItr) != relation.lowestFaceToSupportFaceMap.end())
                         {
                             auto& setTemp = relation.lowestFaceToSupportFaceMap[eleHigher.lowestFaceAreaItr];
                             auto res = std::find(setTemp.begin(),setTemp.end(),eleLower.supportAreaItr);
+                            if(res != setTemp.end())
+                                return true;
+                        }
+                    }
+                    else if(eleLower.atrr==DUNPAI_FACE_POINT)
+                    {// 最低面上的点  落在 悬垂区域上
+                        if(relation.lowestFaceToDunpaiFaceMap.find(eleHigher.lowestFaceAreaItr) != relation.lowestFaceToDunpaiFaceMap.end())
+                        {
+                            auto& setTemp = relation.lowestFaceToDunpaiFaceMap[eleHigher.lowestFaceAreaItr];
+                            auto res = std::find(setTemp.begin(),setTemp.end(),eleLower.dunpaiAreaItr);
+                            if(res != setTemp.end())
+                                return true;
+                        }
+                    }
+                }
+                else if(eleHigher.atrr==SUPPORT_FACE_POINT)
+                {
+                    if(eleLower.atrr==DUNPAI_FACE_POINT)
+                    {// 最低面上的点  落在 悬垂区域上
+                        if(relation.supportFaceToDunpaiFaceMap.find(eleHigher.supportAreaItr) != relation.supportFaceToDunpaiFaceMap.end())
+                        {
+                            auto& setTemp = relation.supportFaceToDunpaiFaceMap[eleHigher.supportAreaItr];
+                            auto res = std::find(setTemp.begin(),setTemp.end(),eleLower.dunpaiAreaItr);
                             if(res != setTemp.end())
                                 return true;
                         }

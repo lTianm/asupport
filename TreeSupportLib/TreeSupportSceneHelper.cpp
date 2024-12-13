@@ -104,6 +104,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(CrossBar,
                                                 );
 
 NLOHMANN_JSON_SERIALIZE_ENUM( SupportTipAttr, {
+                                              {DUNPAI_FACE_POINT, -5},
                                               {INIT_SUPPORT_TIP_ARR, 0},
                                               {SUPPORT_FACE_POINT, 1},
                                               {LOWEST_FACE_POINT, 2},
@@ -114,7 +115,7 @@ NLOHMANN_JSON_SERIALIZE_ENUM( SupportTipAttr, {
                                               {LOWEST_FACE_POINT_Impendency, 7},
                                               {LOWEST_FACE_POINT_NoImpendency, 8},
                                               {REINFORCE_SINGLE_TREE_SUPPORTTIP, 9},
-                                              {DUNPAI_FACE_POINT, 10},
+
                                               });//是否需要考虑兼容已经发布的版本
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(SupportTipImp,
                                                 point,

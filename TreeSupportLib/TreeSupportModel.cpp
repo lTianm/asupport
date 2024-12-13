@@ -195,7 +195,17 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
                     QString path =  "E:\\zyl\\modelData\\supportModelData\\outputData\\dunpaiArea_"+QString::number(lowestVertCntIndex)+ ".obj";
                     MeshCommonArg::writeOutFaceSet(mesh,areaFaceV, path.toStdString());
                 }
-                m_supportDunPaiFaceVV.push_back(std::move(areaFaceV));
+                std::vector<OpenMesh::FaceHandle> areaFaceVFilter;
+                for(auto& faceTemp: areaFaceV)
+                {
+                    OpenMesh::Vec3d fn = mesh.calc_face_normal(faceTemp);
+                    if(fn[2] <0)
+                    {
+                        areaFaceVFilter.push_back(faceTemp);
+                    }
+                }
+                if(areaFaceVFilter.size()>0)
+                    m_supportDunPaiFaceVV.push_back(std::move(areaFaceVFilter));
             }
             lowestVertCntIndex++;
         }

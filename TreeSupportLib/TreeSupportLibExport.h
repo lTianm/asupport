@@ -477,7 +477,8 @@ typedef struct CrossBar
 
 //支撑点相关
 enum SupportTipAttr
-{
+{ // 枚举值发布版本后不能再改取值，否则不能兼容老版本
+    DUNPAI_FACE_POINT = -5,
     INIT_SUPPORT_TIP_ARR = 0,
     SUPPORT_FACE_POINT = 1,
     LOWEST_FACE_POINT = 2,
@@ -488,7 +489,6 @@ enum SupportTipAttr
     LOWEST_FACE_POINT_Impendency = 7,
     LOWEST_FACE_POINT_NoImpendency = 8,
     REINFORCE_SINGLE_TREE_SUPPORTTIP = 9,
-    DUNPAI_FACE_POINT = 10
 
 };
 enum MoveFlag

@@ -112,7 +112,8 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
         }
         if(!groundTreeTemp->isMergeFrom && !groundTreeTemp->isMergeTo)//独立支撑
         {
-            mergeToTreeSearch = groundTreeTemp;
+            if(maxBranchNum>1) //最大允许归并数量至少要为 1，否则如果设置值是 1 ，那么不允许做归并
+                mergeToTreeSearch = groundTreeTemp;
         }
         else
         {

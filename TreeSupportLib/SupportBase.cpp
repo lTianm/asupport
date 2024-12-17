@@ -1208,10 +1208,11 @@ int SupportBase::boundingRectangle(vector<QVector3D>& points, Polygon& polygon){
         down = min(down, y);
         up = max(up,y);
     }
-    left -= 10.f; //用于后期用外围矩形的四个顶点判断去除外围不在投影区域的点集
-    down -= 10.f;
-    right += 10.f;
-    up += 10.f;
+    float  dis = 0.1f; //以前是  10.f
+    left -= dis; //用于后期用外围矩形的四个顶点判断去除外围不在投影区域的点集
+    down -= dis;
+    right += dis;
+    up += dis;
     polygon.push_back(QVector3D(left, down, 0));
     polygon.push_back(QVector3D(right, down, 0));
     polygon.push_back(QVector3D(right, up, 0));

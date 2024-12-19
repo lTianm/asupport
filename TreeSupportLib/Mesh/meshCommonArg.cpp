@@ -2398,6 +2398,33 @@ bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh:
     {
         mesh.status(hfe).set_selected(false);
     }
+    //对boundary 排序，将最外层的边缘线放置在 0 序号位置。
+    if(boundaryLineResVec.size()>1)
+    {
+        double maxArea = std::numeric_limits<double>::min();
+        int maxIndex = -1;
+        for(int i=0; i<boundaryLineResVec.size();i++)
+        {
+            auto& line = boundaryLineResVec[i];
+            std::vector<QVector3D> poly;
+            for(auto& hf:line)
+            {
+                OpenMesh::VertexHandle fromV = mesh.from_vertex_handle(hf);
+                OpenMesh::Vec3d fromVP = mesh.point(fromV);
+                poly.push_back(QVector3D(fromVP[0],fromVP[1],fromVP[2]));
+            }
+            double areaTemp = MeshCommonArg::calPolygenArea(poly);
+            if(maxArea<areaTemp)
+            {
+                maxArea = areaTemp;
+                maxIndex = i;
+            }
+        }
+        auto outsideLine = boundaryLineResVec[maxIndex];
+        boundaryLineResVec[maxIndex] = boundaryLineResVec[0];
+        boundaryLineResVec[0] = outsideLine;
+
+    }
     return true;
 }
 

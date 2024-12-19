@@ -1791,8 +1791,8 @@ bool TreeSupportSearchTip::getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& me
                 oppositeHfH.normalize();
                 OpenMesh::Vec3d vericalDowm(0,0,-1);
 
-                float upDownFlag = Math3DHelper::dotProduct(hfH,vericalDowm);//upDownFlag<0 悬垂面片在上方
-                float oppositeUpDownFlag = Math3DHelper::dotProduct(oppositeHfH,vericalDowm); //oppositeUpDownFlag>0 支撑面片在下方
+                float upDownFlag = Math3DHelper::dotProduct(hfH,vericalDowm);//upDownFlag<0 悬垂面片在上方， 两张面片沿着交线翻书一样翻开，面片内部逆时针，悬垂面在上方，hfH 是垂直面片交线的方向，该方向终止于 thirdVertP。
+                float oppositeUpDownFlag = Math3DHelper::dotProduct(oppositeHfH,vericalDowm); //oppositeUpDownFlag>0 支撑面片在下方      oppositeHfH 该方向垂直交线，终止于 oppositeThirdVert
 
 
 
@@ -2058,6 +2058,25 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
             std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> > noImdepencyCloseLinePairVec;
 
             getLowestFaceAreaNoImpendencyPartBoundary(mesh, boundaryLineResVec,noImdepencyboundaryOpenResVec,noImdepencyBoundaryCloseLineResVec,noImdepencyCloseLinePairVec);
+             //这种向下蔓延，根据蔓延效果进行过滤自支撑线的处理方法因为支撑线实在太多，导致严重影响效率，这个方法可以用于处理最低面的情况，最低面的自支撑线相对会少很多。
+
+            std::vector<int> validNoImdepencyOpenboundaryIndexV;
+            filterSelfSupportOpenContour(mesh,noImdepencyboundaryOpenResVec,validNoImdepencyOpenboundaryIndexV);
+            std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyboundaryOpenResVecTemp;
+            std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyBoundaryCloseLineResVecTemp;
+            std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> > noImdepencyCloseLinePairVecTemp;
+            for(auto& index : validNoImdepencyOpenboundaryIndexV)
+            {
+                noImdepencyboundaryOpenResVecTemp.push_back(noImdepencyboundaryOpenResVec[index]);
+                noImdepencyBoundaryCloseLineResVecTemp.push_back(noImdepencyBoundaryCloseLineResVec[index]);
+                noImdepencyCloseLinePairVecTemp.push_back(noImdepencyCloseLinePairVec[index]);
+            }
+            noImdepencyBoundaryCloseLineResVec = noImdepencyBoundaryCloseLineResVecTemp;
+            noImdepencyboundaryOpenResVec = noImdepencyboundaryOpenResVecTemp;
+            noImdepencyCloseLinePairVec = noImdepencyCloseLinePairVecTemp;
+
+            ///
+
             int outsideBoundaryIndex;
             std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyboundaryResVec;
             //局部最低面的支撑线寻找使用悬垂面区域的支撑线寻找方式,暂时不用这种方法，自由女生中很多边缘的水平最低面上加上了支撑，不合理，需要继续找原因
@@ -3522,9 +3541,135 @@ bool TreeSupportSearchTip::getBoundarySamplingPoint(std::vector<TreeSupportLib_C
     return true;
 
 }
-bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyOpenboundaryResVec)
+bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyOpenboundaryResVec,std::vector<int>& validNoImdepencyOpenboundaryIndexV)
 {
+    for(int i=0;i<noImdepencyOpenboundaryResVec.size();i++)
+    {
+        bool res = isSelfSupportOpenContour( mesh,noImdepencyOpenboundaryResVec[i]);
+        if(res)
+            validNoImdepencyOpenboundaryIndexV.push_back(i);
+    }
     return true;
+}
+bool TreeSupportSearchTip::isSelfSupportOpenContour(MyMesh& mesh,std::vector<OpenMesh::HalfedgeHandle>& noImdepencyOpenboundary)
+{
+    static int cnt = 0;
+    cnt++;
+    std::set<OpenMesh::FaceHandle> seedFaceSet;
+    std::set<OpenMesh::FaceHandle> growFaceSet;
+    std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
+
+#ifdef NEED_SUPPORTFACE_SELFSUPPORT_CONTOUR
+    {
+        std::vector<QVector3D> line;
+        MeshCommonArg::convertHfeBoundary2Contour(mesh,true,noImdepencyOpenboundary,line);
+        {
+            std::vector<QVector3D> pointVec;
+            std::vector<QVector3D> pointxyVec;
+            //auto& line = validNoImdepencyOpenContourVec[0];
+            for(int index=0;index<line.size();index++)
+            {
+                if(index==(line.size()-1)) //不是封闭的
+                    continue;
+                QVector3D& p = line[index];
+                pointVec.emplace_back(p[0],p[1],p[2]);
+                OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                QVector3D& pNext = line[(index+1)%line.size()];
+                OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                std::vector<QVector3D> linePointVec;
+                Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
+                pointVec.emplace_back(p[0],p[1],p[2]);
+                std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
+
+                OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                QVector3D& pNext2 = line[(index+1)%line.size()];
+                OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                std::vector<QVector3D> linePointVec2;
+                Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
+                pointxyVec.emplace_back(p[0],p[1],0);
+                std::copy(linePointVec2.begin(),linePointVec2.end(), std::back_inserter(pointxyVec) );
+            }
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\isSelfSupportOpenContour_NoImdepencyOpenContour_";
+            pathTemp += QString::number(cnt);
+            pathTemp += ".obj";
+            MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+        }
+    }
+#endif
+    double maxDoubleValue =  std::numeric_limits<double>::max();
+    OpenMesh::Vec3d contourMinV(0,0,maxDoubleValue);
+    for(auto& hfTemp:noImdepencyOpenboundary)
+    {
+        OpenMesh::VertexHandle fromV =  mesh.from_vertex_handle(hfTemp);
+        OpenMesh::VertexHandle toV =  mesh.to_vertex_handle(hfTemp);
+        OpenMesh::Vec3d fromVp = mesh.point(fromV);
+        OpenMesh::Vec3d toVp = mesh.point(toV);
+        if(contourMinV[2]>fromVp[2])
+            contourMinV = fromVp;
+        if(contourMinV[2]>toVp[2])
+            contourMinV = toVp;
+        OpenMesh::FaceHandle faceTemp = mesh.face_handle(hfTemp);
+        growFaceSet.insert(faceTemp);
+        mesh.status(faceTemp).set_selected(true); //拦住种子向上生长
+        OpenMesh::HalfedgeHandle hfOpposite = mesh.opposite_halfedge_handle(hfTemp);
+        OpenMesh::FaceHandle faceOpposite = mesh.face_handle(hfOpposite);
+        if(faceOpposite.is_valid()) //对象面是悬垂面的支撑面，不能这个时候设置状态，否则无法向下生长
+        {
+            //mesh.status(faceOpposite).set_selected(true);
+            seedFaceSet.insert(faceOpposite); // faceOpposite 一定能撑住 faceTemp，因为输入的line 就是自支撑线
+            growFaceSet.insert(faceOpposite);
+        }
+    }
+    OpenMesh::Vec3d growAreaMinV(0,0,maxDoubleValue);
+    bool isGrowOutThreshold = false;
+    mesh.reset_status();
+    while(seedFaceSet.size())
+    {
+        auto itr = seedFaceSet.begin();
+        OpenMesh::FaceHandle faceSeed = *itr;
+        seedFaceSet.erase(itr);
+        if(mesh.status(faceSeed).selected())
+            continue;
+        for(auto hfTemp:mesh.fh_range(faceSeed))
+        {
+            OpenMesh::HalfedgeHandle hfOppositeTemp = mesh.opposite_halfedge_handle(hfTemp);
+            OpenMesh::FaceHandle faceOppositeTemp = mesh.face_handle(hfOppositeTemp);
+            if(faceOppositeTemp.is_valid())
+            {
+                if(!mesh.status(faceOppositeTemp).selected())
+                {
+                    bool flag = isDowmSupportFace(mesh,faceSeed,hfTemp);
+                    if(flag)
+                    {
+                        seedFaceSet.insert(faceOppositeTemp);
+                        growFaceSet.insert(faceOppositeTemp);
+
+                        for(auto vTemp:mesh.fv_range(faceOppositeTemp))
+                        {
+                            OpenMesh::Vec3d vTempP = mesh.point(vTemp);
+                            if(growAreaMinV[2]>vTempP[2])
+                                growAreaMinV = vTempP;
+                        }
+                    }
+                }
+
+            }
+        }
+        //检测向下生长的 落差高度，达到阈值就退出。
+        if( (contourMinV[2] -growAreaMinV[2]) > 2.f )
+        {
+            isGrowOutThreshold = true;
+            break;
+        }
+    }
+#ifdef NEED_SUPPORTFACE_SELFSUPPORT_CONTOUR
+    QString path =  "E:\\zyl\\modelData\\supportModelData\\outputData\\isSelfSupportOpenContour_FaceDown"+QString::number(cnt)+ ".obj";
+    MeshCommonArg::writeOutFaceSet(mesh,growFaceSet, path.toStdString());
+#endif
+    if(isGrowOutThreshold)
+        return true;  //向下蔓延有足够的蔓延空间则假定为稳定的自支撑线
+
+    return false; //向下蔓延的高度不足，则认为是缺少向下蔓延的空间，则这种支撑线假定为不稳定的
 }
 //非悬空偏移减法做完后还可以再对结果做整体内缩处理，因为一个支撑能覆盖一定区域距离。
 bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV)
@@ -3598,6 +3743,28 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
 
         //NoImpendency 非悬空
         getSupportFaceAreaNoImpendencyPartBoundary(mesh,boundaryLineResVec,noImdepencyOpenboundaryResVec,oppositeNoImdepencyLineResVec,noImdepencyCloseLinePairVec);
+
+        //////////////////////////
+         //这种向下蔓延，根据蔓延效果进行过滤自支撑线的处理方法因为支撑线实在太多，导致严重影响效率，这个方法可以用于处理最低面的情况，最低面的自支撑线相对会少很多。
+        /*
+        std::vector<int> validNoImdepencyOpenboundaryIndexV;
+        filterSelfSupportOpenContour(mesh,noImdepencyOpenboundaryResVec,validNoImdepencyOpenboundaryIndexV);
+        std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyOpenboundaryResVecTemp;
+        std::vector<std::vector<OpenMesh::HalfedgeHandle>> oppositeNoImdepencyLineResVecTemp;
+        std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> > noImdepencyCloseLinePairVecTemp;
+        for(auto& index : validNoImdepencyOpenboundaryIndexV)
+        {
+            noImdepencyOpenboundaryResVecTemp.push_back(noImdepencyOpenboundaryResVec[index]);
+            oppositeNoImdepencyLineResVecTemp.push_back(oppositeNoImdepencyLineResVec[index]);
+            noImdepencyCloseLinePairVecTemp.push_back(noImdepencyCloseLinePairVec[index]);
+        }
+        oppositeNoImdepencyLineResVec = oppositeNoImdepencyLineResVecTemp;
+        noImdepencyOpenboundaryResVec = noImdepencyOpenboundaryResVecTemp;
+        noImdepencyCloseLinePairVec = noImdepencyCloseLinePairVecTemp;
+        */
+        ///
+
+
         std::vector<std::vector<QVector3D>> noImdepencyOpenContourVec; //一个悬垂联通区域的边缘线坐标线
         std::vector<bool> isLeftDirVec; //悬垂面片与 自支撑面片 构成的夹角 朝向 左侧标志，这决定了支撑线的扩张方向
         if(true|| faceAreaIndex!=2)

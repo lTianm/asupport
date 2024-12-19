@@ -3797,7 +3797,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
 
         //////////////////////////
          //这种向下蔓延，根据蔓延效果进行过滤自支撑线的处理方法因为支撑线实在太多，导致严重影响效率，这个方法可以用于处理最低面的情况，最低面的自支撑线相对会少很多。
-        /*
+        // 此处优化后发现运行速度已经足够快，也就不需要对中空区域挑选代表支撑线进行蔓延检测，直接对中空区域的所有支撑线蔓延检测，不合格的过滤掉。
         std::vector<int> validNoImdepencyOpenboundaryIndexV;
         filterSelfSupportOpenContour(mesh,noImdepencyOpenboundaryResVec,insideNoImdepencyboundaryIndexSet,validNoImdepencyOpenboundaryIndexV);
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyOpenboundaryResVecTemp;
@@ -3812,7 +3812,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
         oppositeNoImdepencyLineResVec = oppositeNoImdepencyLineResVecTemp;
         noImdepencyOpenboundaryResVec = noImdepencyOpenboundaryResVecTemp;
         noImdepencyCloseLinePairVec = noImdepencyCloseLinePairVecTemp;
-    */
+
         ///
 
 
@@ -3940,8 +3940,12 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
         //MeshCommonArg::offset_contours(contourVec, -(supportFaceExpandOffset + TreeSupportConfigHelper::treeSupportConfig._areaRoudDensity),offsetPaths);
         TreeSupportLib_ClipperLib::Paths clip_contoursBOffsetFilterPath;
         std::vector<int> validContoursBIndexV;
-        filterNoImdepencyCurContour(oppositeNoImdepencyCloseContourVec,noImdepencyOpenContourVec,validContoursBIndexV );
+        //filterNoImdepencyCurContour(oppositeNoImdepencyCloseContourVec,noImdepencyOpenContourVec,validContoursBIndexV );
         //filterNoImdepencyCurContour(noImdepencyOpenContourVec,validContoursBIndexV );
+
+        std::vector<std::vector<QVector3D>> noImdepencyContourVecCalOut;
+        filterNoImdepencyCurContourNew(noImdepencyOpenContourVec,validContoursBIndexV,noImdepencyContourVecCalOut );
+        noImdepencyOpenContourVec = noImdepencyContourVecCalOut;
         std::vector<std::vector<QVector3D>> validOppositeNoImdepencyCloseContourVec;
         std::vector<std::vector<QVector3D>> validNoImdepencyOpenContourVec;
         std::vector<bool> validIsLeftDirVec;
@@ -4983,9 +4987,11 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<Q
     KdTree::PointCloud pointCloud;
     float kdSearchR = 1.f;
     std::map<int,int> kdPointIndex2ContourMap;
+    std::map<int,QVector3D> line2middlePMap;
     int index=0;
     for(int i=0;i<noImdepencyContourVec.size();i++)
     {
+        QVector3D middleP(0,0,0);
         for_each(noImdepencyContourVec[i].begin(),noImdepencyContourVec[i].end(),[&](const QVector3D& p){
             KdTree::Point kdp ;
             kdp.x = p[0];
@@ -4994,7 +5000,10 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<Q
             pointCloud.pts.push_back(kdp);
             kdPointIndex2ContourMap[index] = i;
             index++;
+            middleP += p;
         });
+        middleP /= noImdepencyContourVec[i].size();
+        line2middlePMap[i] = middleP;
 
     }
     kdtree.buildIndex(pointCloud);
@@ -5016,8 +5025,13 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<Q
         {
             if(kdPointIndex2ContourMap[j.first] != kdPointIndex2ContourMap[t])
             {
-                filterContourIndexV.push_back(kdPointIndex2ContourMap[j.first]);//被过滤的支撑线
-                selectFlagV[kdPointIndex2ContourMap[j.first]] = true; //过滤掉 kdPointIndex2ContourMap[j.first]
+                float heightDis = std::abs( line2middlePMap[kdPointIndex2ContourMap[t]][2] - line2middlePMap[kdPointIndex2ContourMap[j.first]][2] );
+                //if(heightDis >1.f) //均值高度落差大于阈值的，进行互斥过滤，这样实现纵向上的支撑线互斥
+                {
+                    filterContourIndexV.push_back(kdPointIndex2ContourMap[j.first]);//被过滤的支撑线
+                    selectFlagV[kdPointIndex2ContourMap[j.first]] = true; //过滤掉 kdPointIndex2ContourMap[j.first]
+                }
+
 
             }
         }
@@ -5025,13 +5039,256 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<Q
     for(int i=0;i<noImdepencyContourVec.size();i++)
     {
         if(std::find(filterContourIndexV.begin(),filterContourIndexV.end(),i) == filterContourIndexV.end())
-        {
+        {//没被过滤的支撑线导出为有效
             validContoursBIndexV.push_back(i);
         }
     }
     return true;
 
 }
+
+//得到新的扩张线需要和过去的数组元素序号保持一致，方便后续流程的处理。
+bool TreeSupportSearchTip::filterNoImdepencyCurContourNew(std::vector<std::vector<QVector3D>>& noImdepencyContourVec,std::vector<int>& validContoursBIndexV , std::vector<std::vector<QVector3D>>& noImdepencyContourVecCalOut)
+{
+    /*
+    std::map<QVector3D,int> p2ContourMap;
+    for(int i=0;i<noImdepencyContourVec.size();i++)
+    {
+        for(auto& p:noImdepencyContourVec[i])
+        {
+            p2ContourMap[p] = i;
+        }
+    }
+    */
+
+    constexpr float kScale = 1.0e6f;
+    KdTree kdtree;
+    KdTree::PointCloud pointCloud;
+    float kdSearchR = 1.f;
+    std::map<int,int> kdPointIndex2ContourMap;
+    std::map<int,QVector3D> line2middlePMap;
+
+    int index=0;
+    std::vector<std::vector<KdTree::Point>> noImdepencyContourKdPVec;
+    for(int i=0;i<noImdepencyContourVec.size();i++)
+    {
+        QVector3D middleP(0,0,0);
+        std::vector<KdTree::Point> kdPLine;
+        for_each(noImdepencyContourVec[i].begin(),noImdepencyContourVec[i].end(),[&](const QVector3D& p){
+            KdTree::Point kdp ;
+            kdp.x = p[0];
+            kdp.y = p[1];
+            kdp.z = p[2];
+            pointCloud.pts.push_back(kdp);
+            kdPLine.push_back(kdp);
+            kdPointIndex2ContourMap[index] = i;
+            index++;
+            middleP += p;
+        });
+        middleP /= noImdepencyContourVec[i].size();
+        line2middlePMap[i] = middleP;
+        noImdepencyContourKdPVec.push_back(std::move(kdPLine));
+
+    }
+    kdtree.buildIndex(pointCloud);
+    std::vector<bool> selectFlagV(kdPointIndex2ContourMap.size(),false);
+    std::vector<int> filterContourIndexV; //需要插入边缘点，这样才能提速，六月芒星，插值密度是0.1 ，60秒生成支撑点。
+    for(int t=0;t<pointCloud.pts.size();t++) //这种写法对于边缘外的采样点计算效率慢，所以速度上并没有充分提升，需要在边缘优先插入点，优先进行kdtree过滤，就会优先被保留下来。
+    {
+        if(selectFlagV[t]) //被过滤了的点
+            continue;
+        std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+        Vector centerP;
+        centerP[0] =pointCloud.pts[t].x;
+        centerP[1] = pointCloud.pts[t].y;
+        centerP[2] = pointCloud.pts[t].z;
+        float rSq = kdSearchR*kdSearchR; //这个值不该写死
+        kdtree.radiusSearch(centerP,rSq,indexDistances);
+        //filterSupportTipIndexV.push_back(t);
+        for(auto& j:indexDistances)
+        {
+            if(kdPointIndex2ContourMap[j.first] != kdPointIndex2ContourMap[t]) //不属于当前线的点，标记过滤
+            {
+                {
+                    selectFlagV[j.first] = true; //过滤掉 的点
+                }
+            }
+        }
+    }
+    for(int i=0;i<noImdepencyContourVec.size();i++)
+    {
+        //计算削弱扩张效果后的支撑线
+        auto& line = noImdepencyContourVec[i];
+        int startIndex=0;
+        for(int t=0;t<i;t++)
+        {
+            startIndex += noImdepencyContourVec[t].size();
+        }
+        int endIndex = startIndex + noImdepencyContourVec[i].size() - 1;
+        //selectFlagV 中，【startIndex, endIndex 】 之间没有被过滤的点
+        int remainStart = startIndex;
+        int remainEnd = endIndex;
+        bool isFindFirstFalse = false;
+        bool isFindLastFalse = false;
+        for(int curIndex=startIndex;curIndex<=endIndex;curIndex++)
+        {
+            if(!selectFlagV[curIndex])//找出第一个 false，和紧接着它的最后一个 false,这就是剩余的线
+            {
+                if(!isFindFirstFalse)
+                {
+                    remainStart = curIndex;
+                    isFindFirstFalse = true;
+                }
+            }
+            else //遇到 true
+            {
+                if(isFindFirstFalse)
+                {
+                    remainEnd = curIndex-1;
+                    isFindLastFalse = true;
+                    break;
+                }
+            }
+        }
+        if(!isFindFirstFalse)
+        {
+            //支撑线上的点全部被过滤
+            noImdepencyContourVecCalOut.push_back(line);
+        }
+        else
+        {
+            if(!isFindLastFalse)//遇到第一个false后，后面全是 false直到末端，或者第一个false后面没有元素了
+            {
+                remainEnd = endIndex;
+                int linePStartIndex = remainStart - startIndex;
+                int linePEndIndex = remainEnd - startIndex;
+                int prePIndex = linePStartIndex -1;
+                prePIndex = (prePIndex>=0)?prePIndex:0;
+
+                float dis = Math3DHelper::distance(line[prePIndex],line[linePStartIndex]);
+                std::vector<QVector3D> lineNew;
+                if(remainStart==remainEnd) //线只有最后一个点没有被过滤
+                {
+                    if(dis > 1.f)
+                    {
+                        lineNew.push_back(line[prePIndex]);
+                        lineNew.push_back(line[linePStartIndex]);
+                        noImdepencyContourVecCalOut.push_back(lineNew);
+                        validContoursBIndexV.push_back(noImdepencyContourVecCalOut.size()-1);
+                    }
+                    else
+                    {
+                        noImdepencyContourVecCalOut.push_back(line);
+                    }
+
+                }
+                else//[remainStart,remainEnd] 没重合的首末点  ,remainEnd 是线的末尾
+                {
+                    if(dis > 1.f)
+                    {
+                        lineNew.push_back(line[prePIndex]);
+                    }
+                    else
+                    {
+                    }
+                    for(int pIndexTemp =linePStartIndex;pIndexTemp<=linePEndIndex;pIndexTemp++ )
+                    {
+                        lineNew.push_back(line[pIndexTemp]);
+                    }
+                    noImdepencyContourVecCalOut.push_back(lineNew);
+                    validContoursBIndexV.push_back(noImdepencyContourVecCalOut.size()-1);
+                }
+
+            }
+            else //正常找到了首末端，且首末端点可能发生重合,这种情况找到的 remainEnd 不可能是线的最后一个点
+            {
+                if(remainStart == remainEnd)
+                {
+                    int linePStartIndex = remainStart - startIndex;
+                    int linePEndIndex = remainEnd - startIndex;
+                    int linePEndNextIndex = linePEndIndex+1;
+                    int prePIndex = linePStartIndex -1;
+                    prePIndex = (prePIndex>=0)?prePIndex:0;
+                    linePEndNextIndex = (linePEndNextIndex>=line.size())?linePEndIndex:linePEndNextIndex;
+                    float disPre = Math3DHelper::distance(line[prePIndex],line[linePStartIndex]);
+                    float disAfter = Math3DHelper::distance(line[linePEndIndex],line[linePEndNextIndex]);
+                    std::vector<QVector3D> lineNew;
+                    if(disPre<1.f && disAfter<1.f)
+                    {
+                        noImdepencyContourVecCalOut.push_back(line); //无效支撑线
+
+                    }
+                    else
+                    {
+                        if(disPre>1.f)
+                        {
+                            lineNew.push_back(line[prePIndex]);
+                        }
+                        for(int pIndexTemp =linePStartIndex;pIndexTemp<=linePEndIndex;pIndexTemp++ )
+                        {
+                            lineNew.push_back(line[pIndexTemp]);
+                        }
+                        if(disAfter>1.f)
+                        {
+                            lineNew.push_back(line[linePEndNextIndex]);
+                        }
+                        noImdepencyContourVecCalOut.push_back(lineNew);
+                    }
+
+
+                }
+                else //正常的首末端，不重合的
+                {
+                    int linePStartIndex = remainStart - startIndex;
+                    int linePEndIndex = remainEnd - startIndex;
+                    int linePEndNextIndex = linePEndIndex+1;
+                    linePEndNextIndex = (linePEndNextIndex>=line.size())?linePEndIndex:linePEndNextIndex;
+
+                    int prePIndex = linePStartIndex -1;
+                    prePIndex = (prePIndex>=0)?prePIndex:0;
+
+                    float disPre = Math3DHelper::distance(line[prePIndex],line[linePStartIndex]);
+                    float disAfter = Math3DHelper::distance(line[linePEndIndex],line[linePEndNextIndex]);
+                    std::vector<QVector3D> lineNew;
+
+                    if(disPre>1.f)
+                    {
+                        lineNew.push_back(line[prePIndex]);
+                    }
+                    for(int pIndexTemp =linePStartIndex;pIndexTemp<=linePEndIndex;pIndexTemp++ )
+                    {
+                        lineNew.push_back(line[pIndexTemp]);
+                    }
+                    if(disAfter>1.f)
+                    {
+                        lineNew.push_back(line[linePEndNextIndex]);
+                    }
+                    noImdepencyContourVecCalOut.push_back(lineNew);
+                    validContoursBIndexV.push_back(noImdepencyContourVecCalOut.size()-1);
+
+                }
+            }
+        }
+
+    }
+
+
+
+
+
+
+
+    for(int i=0;i<noImdepencyContourVec.size();i++)
+    {
+        if(std::find(filterContourIndexV.begin(),filterContourIndexV.end(),i) == filterContourIndexV.end())
+        {//没被过滤的支撑线导出为有效
+            validContoursBIndexV.push_back(i);
+        }
+    }
+    return true;
+
+}
+
 //根据非悬空线（自支撑线）的端点之间的距离去过滤自支撑线
 bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<QVector3D>> &contoursBIn,std::vector<std::vector<QVector3D>>& noImdepencyContourVec,std::vector<int>& validContoursBIndexV )
 {

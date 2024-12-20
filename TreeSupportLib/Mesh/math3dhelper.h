@@ -40,6 +40,9 @@ public:
     static double distanceSquare(const OpenMesh::Vec3d &p1, const OpenMesh::Vec3d &p2);
     static double distanceSquare(const QVector3D &p1, const QVector3D &p2);
 
+    static double calOpenLineLen(const std::vector<QVector3D>& line);
+    static double calCloseLineLen(const std::vector<QVector3D>& line);
+
     static bool pointOnLine(const OpenMesh::Vec3d &p1,
                             const OpenMesh::Vec3d &p2,
                             const OpenMesh::Vec3d &p);

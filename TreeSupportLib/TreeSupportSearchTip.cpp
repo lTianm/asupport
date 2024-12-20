@@ -4,6 +4,7 @@
 #include "omp.h"
 #include "Utils/CustomUtils.h"
 #include <QQuaternion>
+#include "Mesh/Math3DHelper.h"
 
 float SupportTipComparator::_distance = 0.f;
 VertLineFaceRelation SupportTipComparatorWithRelation::relation;
@@ -3944,7 +3945,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
         //filterNoImdepencyCurContour(noImdepencyOpenContourVec,validContoursBIndexV );
 
         std::vector<std::vector<QVector3D>> noImdepencyContourVecCalOut;
-        filterNoImdepencyCurContourNew(noImdepencyOpenContourVec,validContoursBIndexV,noImdepencyContourVecCalOut );
+        std::vector<std::vector<QVector3D>> noImdepencyOpenContourVecForTest = noImdepencyOpenContourVec;
+        filterNoImdepencyCurContourBySortNew(noImdepencyOpenContourVec,validContoursBIndexV,noImdepencyContourVecCalOut );
+
         noImdepencyOpenContourVec = noImdepencyContourVecCalOut;
         std::vector<std::vector<QVector3D>> validOppositeNoImdepencyCloseContourVec;
         std::vector<std::vector<QVector3D>> validNoImdepencyOpenContourVec;
@@ -4145,6 +4148,78 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
             pathTemp1 +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp);
             pathTemp1 += ".obj";
             MeshCommonArg::writePoints( pointxyVec,pathTemp1.toStdString());
+        }
+        {
+            std::vector<QVector3D> pointVec;
+            std::vector<QVector3D> pointxyVec;
+            //for(auto& line:validNoImdepencyOpenContourVec) //  validNoImdepencyOpenContourVec   noImdepencyOpenContourVec
+            for(auto& line:noImdepencyOpenContourVecForTest) // 过滤剩余的自支撑线
+            {
+                //auto& line = validNoImdepencyOpenContourVec[0];
+                for(int index=0;index<line.size();index++)
+                {
+                    if(index==(line.size()-1)) //不是封闭的
+                        continue;
+                    QVector3D& p = line[index];
+                    pointVec.emplace_back(p[0],p[1],p[2]);
+                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    QVector3D& pNext = line[(index+1)%line.size()];
+                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    std::vector<QVector3D> linePointVec;
+                    Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
+                    pointVec.emplace_back(p[0],p[1],p[2]);
+                    std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
+
+                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    QVector3D& pNext2 = line[(index+1)%line.size()];
+                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    std::vector<QVector3D> linePointVec2;
+                    Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
+                    pointxyVec.emplace_back(p[0],p[1],0);
+                    std::copy(linePointVec2.begin(),linePointVec2.end(), std::back_inserter(pointxyVec) );
+                }
+            }
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\noImdepencyOpenContourVecForTest_";
+            pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp);
+            pathTemp += ".obj";
+            MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+
+        }
+        {
+            std::vector<QVector3D> pointVec;
+            std::vector<QVector3D> pointxyVec;
+            for(int i=0;i<validContoursBIndexV.size();i++)
+            {
+                auto& line = noImdepencyContourVecCalOut[validContoursBIndexV[i]];
+                //auto& line = validNoImdepencyOpenContourVec[0];
+                for(int index=0;index<line.size();index++)
+                {
+                    if(index==(line.size()-1)) //不是封闭的
+                        continue;
+                    QVector3D& p = line[index];
+                    pointVec.emplace_back(p[0],p[1],p[2]);
+                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    QVector3D& pNext = line[(index+1)%line.size()];
+                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    std::vector<QVector3D> linePointVec;
+                    Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
+                    pointVec.emplace_back(p[0],p[1],p[2]);
+                    std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
+
+                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    QVector3D& pNext2 = line[(index+1)%line.size()];
+                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    std::vector<QVector3D> linePointVec2;
+                    Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
+                    pointxyVec.emplace_back(p[0],p[1],0);
+                    std::copy(linePointVec2.begin(),linePointVec2.end(), std::back_inserter(pointxyVec) );
+                }
+            }
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\noImdepencyContourVecCalOut_";
+            pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp);
+            pathTemp += ".obj";
+            MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+
         }
         {
             std::vector<QVector3D> pointVec;
@@ -5048,6 +5123,44 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<Q
 }
 
 //得到新的扩张线需要和过去的数组元素序号保持一致，方便后续流程的处理。
+bool TreeSupportSearchTip::filterNoImdepencyCurContourBySortNew(std::vector<std::vector<QVector3D>>& noImdepencyContourVec,std::vector<int>& validContoursBIndexVOut , std::vector<std::vector<QVector3D>>& noImdepencyContourVecCalOut)
+{
+
+    std::vector<std::pair<int,double>> lineLengthVec;
+    for(int i=0;i<noImdepencyContourVec.size();i++)
+    {
+        auto& line = noImdepencyContourVec[i];
+        double length = Math3DHelper::calOpenLineLen(line);
+        lineLengthVec.emplace_back(i,length);
+    }
+
+    std::sort(lineLengthVec.begin(),lineLengthVec.end(),[&](std::pair<int,double>& ele1,std::pair<int,double>& ele2){
+            return ele1.second <  ele2.second;
+    });
+
+    std::vector<std::vector<QVector3D>> noImdepencyContourVecSort;
+    std::map<int,int> sortIndex2OldIndexMap;
+    for(int i=0; i< lineLengthVec.size();i++)
+    {
+        noImdepencyContourVecSort.push_back(noImdepencyContourVec[lineLengthVec[i].first]); //转成排序后的数组
+        sortIndex2OldIndexMap[i] = lineLengthVec[i].first;
+    }
+    std::vector<std::vector<QVector3D>> noImdepencyContourVecCalTemp;
+    std::vector<int> validContoursBIndexVTemp;
+    filterNoImdepencyCurContourNew(noImdepencyContourVecSort,validContoursBIndexVTemp, noImdepencyContourVecCalTemp);
+    noImdepencyContourVecCalOut.resize(noImdepencyContourVecCalTemp.size());
+    validContoursBIndexVOut.clear();
+    for(int i=0;i<noImdepencyContourVecCalTemp.size();i++) //排序后的支撑线计算结果映射回原先的顺序
+    {
+        noImdepencyContourVecCalOut[sortIndex2OldIndexMap[i]] = noImdepencyContourVecCalTemp[i];
+    }
+    for(auto& validIndex:validContoursBIndexVTemp)
+    {
+        validContoursBIndexVOut.push_back(sortIndex2OldIndexMap[validIndex]);
+    }
+
+    return true;
+}
 bool TreeSupportSearchTip::filterNoImdepencyCurContourNew(std::vector<std::vector<QVector3D>>& noImdepencyContourVec,std::vector<int>& validContoursBIndexV , std::vector<std::vector<QVector3D>>& noImdepencyContourVecCalOut)
 {
     /*
@@ -5070,6 +5183,8 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContourNew(std::vector<std::vecto
 
     int index=0;
     std::vector<std::vector<KdTree::Point>> noImdepencyContourKdPVec;
+    std::map<int,int> lineIndex2StartPosMap;
+    int  sizeSum = 0;
     for(int i=0;i<noImdepencyContourVec.size();i++)
     {
         QVector3D middleP(0,0,0);
@@ -5088,6 +5203,8 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContourNew(std::vector<std::vecto
         middleP /= noImdepencyContourVec[i].size();
         line2middlePMap[i] = middleP;
         noImdepencyContourKdPVec.push_back(std::move(kdPLine));
+        lineIndex2StartPosMap[i] = sizeSum;
+        sizeSum += noImdepencyContourVec[i].size();
 
     }
     kdtree.buildIndex(pointCloud);
@@ -5097,6 +5214,21 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContourNew(std::vector<std::vecto
     {
         if(selectFlagV[t]) //被过滤了的点
             continue;
+        int lineIndex = kdPointIndex2ContourMap[t];
+        int lineStart = lineIndex2StartPosMap[lineIndex];
+        int lineEnd = lineStart + noImdepencyContourVec[lineIndex].size() -1;
+        int remainPointNum = 0;
+        for(int k=lineStart;k<=lineEnd;k++)
+        {
+            if(!selectFlagV[k])
+                remainPointNum++;
+            if(remainPointNum > 1)
+                break;
+        }
+        if(remainPointNum < 2) //一条线如果只剩下一个点，那么这个点不要用于搜寻范围，而应该优先考虑被周围支撑线搜寻
+        {
+            continue;
+        }
         std::vector<std::pair<uint32_t, Scalar>> indexDistances;
         Vector centerP;
         centerP[0] =pointCloud.pts[t].x;
@@ -5207,10 +5339,10 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContourNew(std::vector<std::vecto
                     int linePStartIndex = remainStart - startIndex;
                     int linePEndIndex = remainEnd - startIndex;
                     int linePEndNextIndex = linePEndIndex+1;
-                    int prePIndex = linePStartIndex -1;
-                    prePIndex = (prePIndex>=0)?prePIndex:0;
+                    int linePrePIndex = linePStartIndex -1;
+                    linePrePIndex = (linePrePIndex>=0)?linePrePIndex:0;
                     linePEndNextIndex = (linePEndNextIndex>=line.size())?linePEndIndex:linePEndNextIndex;
-                    float disPre = Math3DHelper::distance(line[prePIndex],line[linePStartIndex]);
+                    float disPre = Math3DHelper::distance(line[linePrePIndex],line[linePStartIndex]);
                     float disAfter = Math3DHelper::distance(line[linePEndIndex],line[linePEndNextIndex]);
                     std::vector<QVector3D> lineNew;
                     if(disPre<1.f && disAfter<1.f)
@@ -5222,7 +5354,7 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContourNew(std::vector<std::vecto
                     {
                         if(disPre>1.f)
                         {
-                            lineNew.push_back(line[prePIndex]);
+                            lineNew.push_back(line[linePrePIndex]);
                         }
                         for(int pIndexTemp =linePStartIndex;pIndexTemp<=linePEndIndex;pIndexTemp++ )
                         {
@@ -5233,6 +5365,8 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContourNew(std::vector<std::vecto
                             lineNew.push_back(line[linePEndNextIndex]);
                         }
                         noImdepencyContourVecCalOut.push_back(lineNew);
+                        validContoursBIndexV.push_back(noImdepencyContourVecCalOut.size()-1);
+
                     }
 
 
@@ -5244,16 +5378,16 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContourNew(std::vector<std::vecto
                     int linePEndNextIndex = linePEndIndex+1;
                     linePEndNextIndex = (linePEndNextIndex>=line.size())?linePEndIndex:linePEndNextIndex;
 
-                    int prePIndex = linePStartIndex -1;
-                    prePIndex = (prePIndex>=0)?prePIndex:0;
+                    int linePrePIndex = linePStartIndex -1;
+                    linePrePIndex = (linePrePIndex>=0)?linePrePIndex:0;
 
-                    float disPre = Math3DHelper::distance(line[prePIndex],line[linePStartIndex]);
+                    float disPre = Math3DHelper::distance(line[linePrePIndex],line[linePStartIndex]);
                     float disAfter = Math3DHelper::distance(line[linePEndIndex],line[linePEndNextIndex]);
                     std::vector<QVector3D> lineNew;
 
                     if(disPre>1.f)
                     {
-                        lineNew.push_back(line[prePIndex]);
+                        lineNew.push_back(line[linePrePIndex]);
                     }
                     for(int pIndexTemp =linePStartIndex;pIndexTemp<=linePEndIndex;pIndexTemp++ )
                     {
@@ -5272,19 +5406,6 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContourNew(std::vector<std::vecto
 
     }
 
-
-
-
-
-
-
-    for(int i=0;i<noImdepencyContourVec.size();i++)
-    {
-        if(std::find(filterContourIndexV.begin(),filterContourIndexV.end(),i) == filterContourIndexV.end())
-        {//没被过滤的支撑线导出为有效
-            validContoursBIndexV.push_back(i);
-        }
-    }
     return true;
 
 }

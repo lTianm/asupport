@@ -2106,6 +2106,8 @@ double MeshCommonArg::calLineLen( MyMesh& mesh, const std::vector<OpenMesh::Half
     }
     return len;
 }
+
+
 //texture_index: 6,7 被此函数占用
 bool MeshCommonArg::seperatorFaces(MyMesh& mesh,std::set<OpenMesh::FaceHandle> allHoleFaceSetInput,std::vector<std::set<OpenMesh::FaceHandle>>& seperatorResVec)
 {

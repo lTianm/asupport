@@ -66,6 +66,33 @@ float Math3DHelper::distance(const OpenMesh::Vec3f &p1, const OpenMesh::Vec3f &p
            (p1[2] - p2[2]) * (p1[2] - p2[2]));
 }
 
+double Math3DHelper::calOpenLineLen( const std::vector<QVector3D>& line)
+{
+
+    if(line.size() < 2)
+        return 0;
+    double length = 0;
+    for(int i=0;i<(line.size()-1);i++)
+    {
+        length += Math3DHelper::distance(line[i],line[i+1]);
+    }
+    return length;
+
+}
+double Math3DHelper::calCloseLineLen(const std::vector<QVector3D>& line)
+{
+
+    if(line.size() < 2)
+        return 0;
+    double length = 0;
+    for(int i=0;i<(line.size()-1);i++)
+    {
+        length += Math3DHelper::distance(line[i],line[i+1]);
+    }
+    length += Math3DHelper::distance(line[line.size()-1],line[0]);
+    return length;
+}
+
 double Math3DHelper::dotProduct(const OpenMesh::Vec3d &p1, const OpenMesh::Vec3d &p2)
 {
     return p1[0] * p2[0] + p1[1] * p2[1] + p1[2] * p2[2];

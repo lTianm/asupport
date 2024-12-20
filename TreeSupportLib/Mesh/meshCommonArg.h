@@ -158,6 +158,7 @@ public:
     static bool getCrossPointInsideFaces(MyMesh& mesh,OpenMesh::VertexHandle centerVert,OpenMesh::Vec3d dir,std::set<OpenMesh::FaceHandle>& faceInBallSetTemp,OpenMesh::Vec3d& crossPoint,OpenMesh::FaceHandle& ouCrossface);
     static double calFacesArea( MyMesh& mesh, std::set<OpenMesh::FaceHandle>& faces);
     static double calLineLen( MyMesh& mesh, const std::vector<OpenMesh::HalfedgeHandle>& line);
+
     static double calPolygenArea( std::vector<QVector3D>& poly);
 
 

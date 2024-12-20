@@ -3941,14 +3941,15 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
         //MeshCommonArg::offset_contours(contourVec, -(supportFaceExpandOffset + TreeSupportConfigHelper::treeSupportConfig._areaRoudDensity),offsetPaths);
         TreeSupportLib_ClipperLib::Paths clip_contoursBOffsetFilterPath;
         std::vector<int> validContoursBIndexV;
-        //filterNoImdepencyCurContour(oppositeNoImdepencyCloseContourVec,noImdepencyOpenContourVec,validContoursBIndexV );
+       // filterNoImdepencyCurContour(oppositeNoImdepencyCloseContourVec,noImdepencyOpenContourVec,validContoursBIndexV );
         //filterNoImdepencyCurContour(noImdepencyOpenContourVec,validContoursBIndexV );
 
         std::vector<std::vector<QVector3D>> noImdepencyContourVecCalOut;
         std::vector<std::vector<QVector3D>> noImdepencyOpenContourVecForTest = noImdepencyOpenContourVec;
+        //filterNoImdepencyCurContourBySortNew     filterNoImdepencyCurContourNew
         filterNoImdepencyCurContourBySortNew(noImdepencyOpenContourVec,validContoursBIndexV,noImdepencyContourVecCalOut );
-
         noImdepencyOpenContourVec = noImdepencyContourVecCalOut;
+
         std::vector<std::vector<QVector3D>> validOppositeNoImdepencyCloseContourVec;
         std::vector<std::vector<QVector3D>> validNoImdepencyOpenContourVec;
         std::vector<bool> validIsLeftDirVec;
@@ -5177,7 +5178,10 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContourNew(std::vector<std::vecto
     constexpr float kScale = 1.0e6f;
     KdTree kdtree;
     KdTree::PointCloud pointCloud;
-    float kdSearchR = 1.f;
+    float influenceR = 1.f; // 0.5f 对赤背龙模型没什么用，很多附近的支撑线没有被纳入过滤  1.f 又会带来shaogang模型多出很多支撑，因为少了很多支撑线
+    float ignorPointDis = 1.f; //忽略前后点的阈值距离
+    float ignorHeightDis = 0.2f; //产生互斥需要一定的高度落差，如果几乎在水平面上的支撑线不要去过滤，这样减少对shaogang  模型的影响
+    float kdSearchR = influenceR;
     std::map<int,int> kdPointIndex2ContourMap;
     std::map<int,QVector3D> line2middlePMap;
 
@@ -5241,6 +5245,8 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContourNew(std::vector<std::vecto
         {
             if(kdPointIndex2ContourMap[j.first] != kdPointIndex2ContourMap[t]) //不属于当前线的点，标记过滤
             {
+                float heightDis = std::abs( line2middlePMap[kdPointIndex2ContourMap[t]][2] - line2middlePMap[kdPointIndex2ContourMap[j.first]][2] );
+                if(heightDis > ignorHeightDis) //有一定的高度落差的支撑线才进行互斥
                 {
                     selectFlagV[j.first] = true; //过滤掉 的点
                 }
@@ -5301,7 +5307,7 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContourNew(std::vector<std::vecto
                 std::vector<QVector3D> lineNew;
                 if(remainStart==remainEnd) //线只有最后一个点没有被过滤
                 {
-                    if(dis > 1.f)
+                    if(dis > ignorPointDis)
                     {
                         lineNew.push_back(line[prePIndex]);
                         lineNew.push_back(line[linePStartIndex]);
@@ -5316,7 +5322,7 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContourNew(std::vector<std::vecto
                 }
                 else//[remainStart,remainEnd] 没重合的首末点  ,remainEnd 是线的末尾
                 {
-                    if(dis > 1.f)
+                    if(dis > ignorPointDis)
                     {
                         lineNew.push_back(line[prePIndex]);
                     }
@@ -5345,14 +5351,14 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContourNew(std::vector<std::vecto
                     float disPre = Math3DHelper::distance(line[linePrePIndex],line[linePStartIndex]);
                     float disAfter = Math3DHelper::distance(line[linePEndIndex],line[linePEndNextIndex]);
                     std::vector<QVector3D> lineNew;
-                    if(disPre<1.f && disAfter<1.f)
+                    if(disPre<ignorPointDis && disAfter< ignorPointDis)
                     {
                         noImdepencyContourVecCalOut.push_back(line); //无效支撑线
 
                     }
                     else
                     {
-                        if(disPre>1.f)
+                        if(disPre>= ignorPointDis)
                         {
                             lineNew.push_back(line[linePrePIndex]);
                         }
@@ -5360,7 +5366,7 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContourNew(std::vector<std::vecto
                         {
                             lineNew.push_back(line[pIndexTemp]);
                         }
-                        if(disAfter>1.f)
+                        if(disAfter>= ignorPointDis)
                         {
                             lineNew.push_back(line[linePEndNextIndex]);
                         }
@@ -5385,7 +5391,7 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContourNew(std::vector<std::vecto
                     float disAfter = Math3DHelper::distance(line[linePEndIndex],line[linePEndNextIndex]);
                     std::vector<QVector3D> lineNew;
 
-                    if(disPre>1.f)
+                    if(disPre>= ignorPointDis)
                     {
                         lineNew.push_back(line[linePrePIndex]);
                     }
@@ -5393,7 +5399,7 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContourNew(std::vector<std::vecto
                     {
                         lineNew.push_back(line[pIndexTemp]);
                     }
-                    if(disAfter>1.f)
+                    if(disAfter>= ignorPointDis)
                     {
                         lineNew.push_back(line[linePEndNextIndex]);
                     }

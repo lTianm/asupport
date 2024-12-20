@@ -5134,9 +5134,9 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContourBySortNew(std::vector<std:
         double length = Math3DHelper::calOpenLineLen(line);
         lineLengthVec.emplace_back(i,length);
     }
-
+    //线长的 放置在前面
     std::sort(lineLengthVec.begin(),lineLengthVec.end(),[&](std::pair<int,double>& ele1,std::pair<int,double>& ele2){
-            return ele1.second <  ele2.second;
+            return ele1.second >  ele2.second;
     });
 
     std::vector<std::vector<QVector3D>> noImdepencyContourVecSort;
@@ -5159,7 +5159,25 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContourBySortNew(std::vector<std:
     {
         validContoursBIndexVOut.push_back(sortIndex2OldIndexMap[validIndex]);
     }
+    /*
+    std::cout<<"filterNoImdepencyCurContourBySortNew: ";
 
+    for(int i=0;i<noImdepencyContourVec.size();i++)
+    {
+        std::cout<<" "<<noImdepencyContourVec[i].size()<<"_"<<noImdepencyContourVecCalOut[i].size();
+    }
+     std::cout<<std::endl;
+     std::cout<<"filterNoImdepencyCurContourBySortNewLess22222222222222: ";
+
+     for(int i=0;i<noImdepencyContourVec.size();i++)
+     {
+         if(noImdepencyContourVec[i].size() > noImdepencyContourVecCalOut[i].size())
+         {
+             std::cout<<" "<<noImdepencyContourVec[i].size()<<"_"<<noImdepencyContourVecCalOut[i].size();
+         }
+     }
+    std::cout<<std::endl;
+    */
     return true;
 }
 bool TreeSupportSearchTip::filterNoImdepencyCurContourNew(std::vector<std::vector<QVector3D>>& noImdepencyContourVec,std::vector<int>& validContoursBIndexV , std::vector<std::vector<QVector3D>>& noImdepencyContourVecCalOut)

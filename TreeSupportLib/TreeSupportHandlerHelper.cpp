@@ -471,6 +471,13 @@ bool TreeSupportHandlerHelper::addCrossBarByHandle(bool isPreview,int startTreeI
     //end_timer("TreeSupportHandlerHelper::addCrossBarByHandle");
     return true;
 }
+
+bool TreeSupportHandlerHelper::calSupportTipAtrr(int faceId,SupportTipAttr attr,SupportTipAttr childAttr)
+{
+
+    return true;
+}
+
 bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, int faceIndex, GeomTrianglesType meshType, AnycubicSupport::OneTreeCreateHandleEntity& oneTreeCreateHandleEntityOut,OneTreeCreateHandleEntityImf& oneTreeCreateHandleEntityImfOut)
 {
     //start_timer();

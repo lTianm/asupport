@@ -442,8 +442,9 @@ private:
     bool getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec, int& outsideBoundaryIndex,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyboundaryResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& oppositeNoImdepencyCloseLineResVecOut);
     bool getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec, std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyboundaryResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& oppositeNoImdepencyCloseLineResVecOut,std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> >& noImdepencyCloseLinePairVecOut, std::set<int>& insideBoundaryIndexSetOut);
     bool isDowmSupportFace(MyMesh& mesh,OpenMesh::FaceHandle upFace,OpenMesh::HalfedgeHandle upFaceHf);
-    bool filterSelfSupportOpenContour(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyOpenboundaryResVec,std::set<int>& insideNoImdepencyboundaryIndexSet,std::vector<int>& validNoImdepencyOpenboundaryIndexV);
+    bool filterSelfSupportOpenContour(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyOpenboundaryResVec,std::set<int>& insideNoImdepencyboundaryIndexSet,std::vector<int>& validNoImdepencyOpenboundaryIndexV,int faceArea=-1);
     bool filterSelfSupportOpenContourForLowestFaceArea(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyOpenboundaryResVec,std::vector<int>& validNoImdepencyOpenboundaryIndexV);
+    bool isSelfSupportOpenContourByRayDetection(MyMesh& mesh,std::vector<OpenMesh::HalfedgeHandle>& noImdepencyOpenboundary,int faceArea,int noImdepencyOpenboundaryIndex);
 
 
     bool isSelfSupportOpenContour(MyMesh& mesh,std::vector<OpenMesh::HalfedgeHandle>& noImdepencyOpenboundary);

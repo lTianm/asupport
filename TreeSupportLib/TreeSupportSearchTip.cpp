@@ -3570,7 +3570,120 @@ bool TreeSupportSearchTip::getBoundarySamplingPoint(std::vector<TreeSupportLib_C
     return true;
 
 }
-bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyOpenboundaryResVec,std::set<int>& insideNoImdepencyboundaryIndexSet,std::vector<int>& validNoImdepencyOpenboundaryIndexV)
+//射线探测的方式再判断是否为 稳定的自支撑线
+bool TreeSupportSearchTip::isSelfSupportOpenContourByRayDetection(MyMesh& mesh,std::vector<OpenMesh::HalfedgeHandle>& noImdepencyOpenboundary,int faceAreaIndex,int noImdepencyOpenboundaryIndex)
+{
+    if(faceAreaIndex==96)
+        faceAreaIndex = faceAreaIndex;
+    float thresholdValue = 2.f;
+    int stableHfCnt = 0;
+    std::vector<QVector3D> pointVec;
+    std::set<OpenMesh::FaceHandle> frontFaceSet;
+    std::set<OpenMesh::FaceHandle> backFaceSet;
+    for(int i=0;i<noImdepencyOpenboundary.size();i++)
+    {
+        OpenMesh::HalfedgeHandle hf = noImdepencyOpenboundary[i];
+        OpenMesh::VertexHandle fromV = mesh.from_vertex_handle(hf);
+        OpenMesh::VertexHandle toV = mesh.to_vertex_handle(hf);
+        OpenMesh::Vec3d fromVP = mesh.point(fromV);
+        OpenMesh::Vec3d toVP = mesh.point(toV);
+        OpenMesh::Vec3d middlePTemp = (fromVP+toVP)/2;
+        OpenMesh::Vec3d hfDirTemp = toVP - fromVP;
+        QVector3D middleP(middlePTemp[0],middlePTemp[1],middlePTemp[2]);
+        QVector3D hfDir(hfDirTemp[0],hfDirTemp[1],hfDirTemp[2]);
+        QVector3D upDir(0,0,1);
+        QVector3D insideModelDir = Math3DHelper::crossProduct(upDir,hfDir);
+        insideModelDir.normalize(); //insideModelDir 方向上获取射线起点的采样点，采样的深度为 2.f
+        float length = 2.f;
+        int rayNum = 40;
+        float step = length/rayNum;
+        bool isStableHf =false;
+        for(int rayIndex=1;rayIndex<rayNum;rayIndex++) //自身当前出发点不要去探测
+        {
+            QVector3D ray_origin =middleP + insideModelDir*(step*rayIndex);
+            ray_origin[2] -= 1e-1; //向下降一点点，否则可能计算得到的交面会是自身出发点所在的面片。
+            QVector3D ray_direction(0,0,-1);
+            QVector3D ray_Updirection(0,0,1);
+            for(int t=0;t<10;t++)
+            {
+                QVector3D tempP = ray_origin + ray_direction* 0.2f*t;
+                pointVec.push_back(tempP);
+            }
+
+            size_t intersect_id;
+            QVector3D intersect_pt;
+            bool isHitFront;
+            bool res = collisionCheckHelpler->intersect(ray_origin,ray_direction,intersect_id,intersect_pt,isHitFront);
+            if(res && !isHitFront ) //自由女生模型自测中发现模型修复得不够好，导致存在射线向下打在面片法向朝上的面片上，需要兼容下这种从模型内部向下打射线打在模型正面面片上的异常情况。
+            {
+                backFaceSet.insert(OpenMesh::FaceHandle((int)intersect_id));
+
+                float dis = Math3DHelper::distance(intersect_pt,ray_origin);
+                if(dis > thresholdValue) //有一定的厚度区域则认为是稳定的支撑线
+                {
+                    isStableHf = true;
+                    break;
+                }
+                else //再或者 射线落在的区域是悬垂区域或者水平区域，因为悬垂区域或水平区域会有支撑，支撑能使得这个区域稳定
+                {
+                    int faceArr = mesh.texture_index(OpenMesh::FaceHandle(intersect_id));
+                    if(faceArr == SUPPORT_FACE_INDEX ) //此处可以进一步找到所在的悬垂区域或者最低面区域，判断这个区域的面积需要足够大，保证这个区域不会因为太小而过滤不加支撑？？？
+                    {
+                        isStableHf = true;
+                        break;
+                    }
+                }
+            }
+            else if(res) //打在正面上
+            {
+                frontFaceSet.insert(OpenMesh::FaceHandle((int)intersect_id));
+                size_t intersect_idTemp;
+                QVector3D intersect_ptTemp;
+                bool isHitFrontTemp;
+                bool resTemp = collisionCheckHelpler->intersect(ray_origin,ray_Updirection,intersect_idTemp,intersect_ptTemp,isHitFrontTemp);
+                if(resTemp && !isHitFrontTemp)
+                {
+                    //射线起点从模型内部出发，向下打在正面面片上 的情况
+                    float disTemp = Math3DHelper::distance(intersect_pt,ray_origin);
+                    if(disTemp > thresholdValue)
+                    {
+                        isStableHf = true;
+                        break;
+                    }
+
+                }
+            }
+        }
+        if(isStableHf)
+        {
+            stableHfCnt++; //稳定的边 进行计数
+        }
+    }
+    /*
+    {
+        QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\isSelfSupportOpenContourByRayDetection_";
+        pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(noImdepencyOpenboundaryIndex);
+        pathTemp += ".obj";
+        MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+
+        QString pathTemp1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\isSelfSupportOpenContourByRayDetectionFrontFace_";
+        pathTemp1 +=QString::number(faceAreaIndex) +"_"+ QString::number(noImdepencyOpenboundaryIndex);
+        pathTemp1 += ".obj";
+        MeshCommonArg::writeOutFaceSet(mesh,frontFaceSet,pathTemp1.toStdString());
+        QString pathTemp2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\isSelfSupportOpenContourByRayDetectionBackFace_";
+        pathTemp2 +=QString::number(faceAreaIndex) +"_"+ QString::number(noImdepencyOpenboundaryIndex);
+        pathTemp2 += ".obj";
+        MeshCommonArg::writeOutFaceSet(mesh,backFaceSet,pathTemp2.toStdString());
+    }
+    */
+
+
+    float scaleValue = ((float)stableHfCnt) / noImdepencyOpenboundary.size();
+    if(scaleValue> 0.4) // 稳定的半边数量所占比例满足即认为是稳定的 支撑线, 不稳定的支撑线有多大概率误判断为稳定？？取边上的顶点其实也就基本够了。
+        return true;
+    return false;
+}
+bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyOpenboundaryResVec,std::set<int>& insideNoImdepencyboundaryIndexSet,std::vector<int>& validNoImdepencyOpenboundaryIndexV,int faceAreaIndex)
 {
     for(int i=0;i<noImdepencyOpenboundaryResVec.size();i++)
     {
@@ -3579,6 +3692,14 @@ bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,std::vector
             bool res = isSelfSupportOpenContour( mesh,noImdepencyOpenboundaryResVec[i]);
             if(res)
                 validNoImdepencyOpenboundaryIndexV.push_back(i);
+            else
+            {
+                bool res2 = isSelfSupportOpenContourByRayDetection(mesh,noImdepencyOpenboundaryResVec[i],faceAreaIndex,i);
+                if(res2)
+                {
+                    validNoImdepencyOpenboundaryIndexV.push_back(i);
+                }
+            }
         }
         else
         {
@@ -3596,6 +3717,14 @@ bool TreeSupportSearchTip::filterSelfSupportOpenContourForLowestFaceArea(MyMesh&
             bool res = isSelfSupportOpenContour( mesh,noImdepencyOpenboundaryResVec[i]);
             if(res)
                 validNoImdepencyOpenboundaryIndexV.push_back(i);
+            else
+            {
+                bool res2 = isSelfSupportOpenContourByRayDetection(mesh,noImdepencyOpenboundaryResVec[i],-1,i);
+                if(res2)
+                {
+                    validNoImdepencyOpenboundaryIndexV.push_back(i);
+                }
+            }
         }
 
     }
@@ -3762,9 +3891,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
             if(m_processManegerPtr->tipSearchIng()) m_processManegerPtr->setStopFlag(true);
         }
 
-        if(faceAreaIndex<11 &&faceAreaIndex>9) //1 modify2
+        if(faceAreaIndex==96) //1 modify2
         {
-            //faceAreaIndex = faceAreaIndex;
+            faceAreaIndex = faceAreaIndex;
         }
 
         std::vector<SupportTip> oneAreaTip;
@@ -3800,7 +3929,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
          //这种向下蔓延，根据蔓延效果进行过滤自支撑线的处理方法因为支撑线实在太多，导致严重影响效率，这个方法可以用于处理最低面的情况，最低面的自支撑线相对会少很多。
         // 此处优化后发现运行速度已经足够快，也就不需要对中空区域挑选代表支撑线进行蔓延检测，直接对中空区域的所有支撑线蔓延检测，不合格的过滤掉。
         std::vector<int> validNoImdepencyOpenboundaryIndexV;
-        filterSelfSupportOpenContour(mesh,noImdepencyOpenboundaryResVec,insideNoImdepencyboundaryIndexSet,validNoImdepencyOpenboundaryIndexV);
+        filterSelfSupportOpenContour(mesh,noImdepencyOpenboundaryResVec,insideNoImdepencyboundaryIndexSet,validNoImdepencyOpenboundaryIndexV,faceAreaIndex);
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyOpenboundaryResVecTemp;
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> oppositeNoImdepencyLineResVecTemp;
         std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> > noImdepencyCloseLinePairVecTemp;
@@ -5193,11 +5322,13 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContourNew(std::vector<std::vecto
     }
     */
 
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float supportFaceExpandOffset = curConfig.configNew.supportFaceExpandOffset;
     constexpr float kScale = 1.0e6f;
     KdTree kdtree;
     KdTree::PointCloud pointCloud;
-    float influenceR = 1.f; // 0.5f 对赤背龙模型没什么用，很多附近的支撑线没有被纳入过滤  1.f 又会带来shaogang模型多出很多支撑，因为少了很多支撑线
-    float ignorPointDis = 1.f; //忽略前后点的阈值距离
+    float influenceR = supportFaceExpandOffset;// 1.f; // 0.5f 对赤背龙模型没什么用，很多附近的支撑线没有被纳入过滤  1.f 又会带来shaogang模型多出很多支撑，因为少了很多支撑线
+    float ignorPointDis = supportFaceExpandOffset; //1.f; //忽略前后点的阈值距离
     float ignorHeightDis = 0.2f; //产生互斥需要一定的高度落差，如果几乎在水平面上的支撑线不要去过滤，这样减少对shaogang  模型的影响
     float kdSearchR = influenceR;
     std::map<int,int> kdPointIndex2ContourMap;

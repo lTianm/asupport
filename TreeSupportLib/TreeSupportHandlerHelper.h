@@ -74,6 +74,7 @@ public:
     bool getTreeFeature(int treeId,TreeFeature& treeFeature);
 
 private:
+    bool calSupportTipAtrr(int faceId,SupportTipAttr attr,SupportTipAttr childAttr);
     bool oneTreeConnectByHandle(TreeMy* oneTree,std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>>& crossBarDataVecTemp);
     bool oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecord& oneStepRecord,TreeMy*& mergeToTreeSearch, bool isPreview);
     bool deleteCrossBarByHandle(std::vector<int> crossBarId, std::vector<int>& sucessDelCrossBarIdVec,PreAfterDataRecord& preAfterDataRecord);

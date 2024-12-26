@@ -4028,7 +4028,7 @@ bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,const std::
         }
 
     }
-
+#ifdef NEED_SUPPORTFACE_SELFSUPPORT_CONTOUR
     QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\filterSelfSupportOpenContour_Outside";
     pathTemp += QString::number(faceAreaIndex);
     pathTemp += ".obj";
@@ -4041,7 +4041,7 @@ bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,const std::
     pathTemp3 += QString::number(faceAreaIndex);
     pathTemp3 += ".obj";
     MeshCommonArg::writePoints( pointVecInsideCray,pathTemp3.toStdString());
-
+#endif
     return true;
 }
 //这个函数暂时部分内外边缘上的支撑线，但因为基本作废不用

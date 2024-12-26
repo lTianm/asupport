@@ -92,6 +92,12 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
     for(auto& vert:supportVertV)//小于最小面积的最低面，悬空 和 非悬空之分，非悬空的则过滤掉最低点，因为扩张过滤效果， 悬空的则保留最低点
     {
         bool isNeedFilter = false;
+        OpenMesh::Vec3d vertP = mesh.point(vert);
+        OpenMesh::Vec3d vertPTest(0.463005,0.039997,5.0);
+        if(Math3DHelper::distance(vertP,vertPTest) < 1e-2)
+        {
+            //isNeedFilter = isNeedFilter;
+        }
         for(const auto& face: mesh.vf_range(vert))
         {
             int textureIndexTemp = mesh.texture_index(face);
@@ -2092,13 +2098,11 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
             faceAreaIndex = faceAreaIndex;
         }
 
-        LowestFaceAreaDescribe areaDes;
 
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> boundaryLineResVec;
         std::vector<int> needFilterAllNoImpencyBoundarIndexV;
         MeshCommonArg::getFaceAreaBoundary(mesh,area,boundaryLineResVec,needFilterAllNoImpencyBoundarIndexV);//最低面区域的外围边缘线在 0 序号位置， supportArea 可能有洞，所以会有多条轮廓线
         bool isImpendency = isLowestFaceAreaImpendency(mesh,boundaryLineResVec); //是否悬空的性质
-        areaDes.isImpendency = isImpendency;
         float sumArea = 0.f;
         for(auto& faceTemp:area)
         {
@@ -2108,7 +2112,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
         {
             TreeSupportLib_ClipperLib::Paths remainAreaPaths;
             supportLowestFaceVV.emplace_back(area);
-            supportLowestFaceDesV.push_back({true,isImpendency,true,remainAreaPaths});
+            supportLowestFaceDesV.push_back({true,isImpendency,true,remainAreaPaths}); //此处最低面的悬空性质其实是待定的，取决于它的自支撑线是否会被过滤，若会过滤那么就是悬空的，因为存在一些不规则的自支撑线噪音产生干扰
         }
         else //没有达到最低面面积的区域不处理，最多就是会在这个位置可能出现局部最低点，比如悬空的极小面积的局部最低面会被当作最低点处理
         {
@@ -2258,6 +2262,10 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
             TreeSupportLib_ClipperLib::Paths clip_contoursBOffsetIntersectionPath ;
 
             contoursADecreaseOpenB(contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec, m_LowestFaceAreaToNoDepencyBoundaryMap[faceAreaIndex],lowestFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
+            if(validNoImdepencyOpenContourVec.empty()) //自支撑线全部被判定为无效过滤掉了，那么这个最低面区域重新修改为悬空区域
+            {
+                isImpendency = true;
+            }
             //局部最低面的周围即便有支撑面，这支撑面多少能撑住这个局部最低面的边缘一些地方，但为了简化逻辑，不做这种考虑，悬垂面区域的处理已经搞得很复杂，但不做
             //这种逻辑考虑则类似于自由女神那种模型的水平边缘就会加上支撑，这会不合理。
 
@@ -4237,7 +4245,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
 
         if(faceAreaIndex==96) //1 modify2
         {
-            faceAreaIndex = faceAreaIndex;
+            //faceAreaIndex = faceAreaIndex;
         }
 
         std::vector<SupportTip> oneAreaTip;

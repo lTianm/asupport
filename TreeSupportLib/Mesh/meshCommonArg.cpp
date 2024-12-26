@@ -2326,7 +2326,7 @@ bool MeshCommonArg::findFaceSetBoundary(MyMesh& mesh,std::set<OpenMesh::FaceHand
 
 
 //得到联通面片集合的轮廓线，联通区域内可能有环洞，所以有多条轮廓,边界线的方向是沿着faceArea的面片逆时针方向
-bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& faceArea,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec)
+bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& faceArea,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec,std::vector<int>& needFilterAllNoImpencyBoundarIndexV)
 {
     std::vector<OpenMesh::HalfedgeHandle> hfeSet;
      std::vector<OpenMesh::HalfedgeHandle> hfeBoundarySet;
@@ -2405,6 +2405,7 @@ bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh:
     {
         double maxArea = std::numeric_limits<double>::min();
         int maxIndex = -1;
+        std::map<int,float> boundaryIndex2AreaMap;
         for(int i=0; i<boundaryLineResVec.size();i++)
         {
             auto& line = boundaryLineResVec[i];
@@ -2421,10 +2422,24 @@ bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh:
                 maxArea = areaTemp;
                 maxIndex = i;
             }
+            boundaryIndex2AreaMap[i] = areaTemp;
+
         }
         auto outsideLine = boundaryLineResVec[maxIndex];
         boundaryLineResVec[maxIndex] = boundaryLineResVec[0];
         boundaryLineResVec[0] = outsideLine;
+        float areaTemp = boundaryIndex2AreaMap[maxIndex];
+        boundaryIndex2AreaMap[maxIndex] = boundaryIndex2AreaMap[0];
+        boundaryIndex2AreaMap[0] = areaTemp;
+        for(int i=1;i<boundaryLineResVec.size();i++) //boundaryLineResVec 至少有两个，0 序号是最外层的
+        {
+            if(boundaryIndex2AreaMap[i] < 2.f) //这种小面积的中空区域直接过滤上面的所有自支撑线
+            {
+                needFilterAllNoImpencyBoundarIndexV.push_back(i);
+            }
+        }
+
+
 
     }
     return true;

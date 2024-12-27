@@ -87,6 +87,7 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
 #endif
 
     }
+
     std::vector<OpenMesh::VertexHandle> supportVertVTemp;
     std::vector<bool> flagV(supportLowestFaceVV.size(),false);
     for(auto& vert:supportVertV)//小于最小面积的最低面，悬空 和 非悬空之分，非悬空的则过滤掉最低点，因为扩张过滤效果， 悬空的则保留最低点

@@ -3853,9 +3853,10 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         //OpenMesh::Vec3d testP2(-2.92584,3.80802,10.2989);//boy1模型鞋子位置的最低点bug坐标
 
         //OpenMesh::Vec3d testP1(-23.8062,-7.29975,30.2937);
-        OpenMesh::Vec3d testP1(-21.4138,-12.2846,29.2245);
+        OpenMesh::Vec3d testP1(4.859001,3.804001,40.035995);
         OpenMesh::Vec3d testP2(-23.1568,-1.92982,30.1515);
         bool isTest = false;
+
         if(Math3DHelper::distance(centerVertP,testP1) < 0.01)
         {
             testP1 = testP1;
@@ -3919,6 +3920,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                 OpenMesh::Vec3d newBottomPt;
                 bool checkRes = false;
                 checkRes = oneTreeHelper.checkVerticalTrunckCollision(mesh,isDecreaseAntiCollision,tree, para,filterType,newBottomPt) ;
+                //checkRes = false; //放开可以取消二次检测，得到所有支撑
                 if( !checkRes)//没有穿模，包括落模型支撑在误差范围内的穿模也时允许的，被认为是没有穿模
                 {
 
@@ -3946,7 +3948,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                 }
                 else{
                      testIdNode();
-
+                    //落平台的支撑不会出现二次检测穿模，除非前后用的检测的圆分割段数值不同，这会引起误差，导致最初生成时不穿模，二次检测时穿模，有遇到过这个bug.
                     if(filterType == 1) //落模型支撑的底部link中心线出现穿模，因为之前的最高点探测区域中有竖直墙壁，此处穿的就是竖直墙壁，修正底部点即可。
                     {
                         tree->bottomPointVec[0]->point = newBottomPt;

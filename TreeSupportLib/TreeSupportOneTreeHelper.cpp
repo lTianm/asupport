@@ -187,6 +187,8 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
     float treeDownBaseHeight = curConfig.configOld.supportParaBar.structure.connect.platform.height ;
     AnycubicSupport::TreeSupportConfig::ConnectTipType tipType = curConfig.configOld.supportParaBar.structure.connect.top.tipType;
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
+    //antiCollision += 0.1;// 支撑生成完后还会做二次碰撞检测，但前后两次检测使用到的圆的分割段可能参数值不大一样，所以用于碰撞检测的线会多少有些不一样，
+    //所以可以考虑加大些误差保证后期的二次检测能通过，但这样会影响支撑生成，所以最好也还需要做到前后用于碰撞检测的圆分割段数保持一致。以免二次碰撞检测因为这样的误差导致支撑被过滤,也可以二次检测不通过时挪动支撑
     if(isDecreaseAntiCollision)
         antiCollision = 0.1;
     float biggerStickWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth,curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth);
@@ -2127,6 +2129,8 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
     float treeHeight = tree->leafNodeVec[0]->point[2] - tree->bottomPointVec[0]->point[2];
+    int checkCollPort = TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort; //用于碰撞检测的圆分割没有做到统一，这样会有误差上引起的错误
+    int stickSearchPort = TreeSupportConfigHelper::treeSupportConfig._stickSearchPort;
     if(isDecreaseAntiCollision)
     {
         antiCollision = 0.1;
@@ -2203,9 +2207,10 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
         roundLineVecWithNoErr.clear();
         crossLineVecWithNoErr.clear(); //求交线全部在roundLineVec roundLineVecWithNoErr 中
         float collR = std::max(para.trunckDowmCircleR,para.trunckUpCircleR) + antiCollision; //trunck的碰撞检测，带防碰撞距离的
-        Math3DHelper::getRoundAndCrossLine(tree->stickNode->point,collR,trunckDowmCenter,collR,verticalDir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec,crossLineVec);
+        //Math3DHelper::getRoundAndCrossLine(tree->stickNode->point,collR,trunckDowmCenter,collR,verticalDir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec,crossLineVec);
+        Math3DHelper::getRoundAndCrossLine(tree->stickNode->point,collR,trunckDowmCenter,collR,verticalDir,checkCollPort,roundLineVec,crossLineVec);
         float collRWithNoErr = std::max(para.trunckDowmCircleR,para.trunckUpCircleR);//trunck的碰撞检测，没有防碰撞距离的
-        Math3DHelper::getRoundAndCrossLine(tree->stickNode->point,collRWithNoErr,trunckDowmCenter,collRWithNoErr,verticalDir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVecWithNoErr,crossLineVecWithNoErr);
+        Math3DHelper::getRoundAndCrossLine(tree->stickNode->point,collRWithNoErr,trunckDowmCenter,collRWithNoErr,verticalDir,checkCollPort,roundLineVecWithNoErr,crossLineVecWithNoErr);
 
         //test
         /*

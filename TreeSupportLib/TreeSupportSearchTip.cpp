@@ -92,12 +92,6 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
     for(auto& vert:supportVertV)//小于最小面积的最低面，悬空 和 非悬空之分，非悬空的则过滤掉最低点，因为扩张过滤效果， 悬空的则保留最低点
     {
         bool isNeedFilter = false;
-        OpenMesh::Vec3d vertP = mesh.point(vert);
-        OpenMesh::Vec3d vertPTest(0.463005,0.039997,5.0);
-        if(Math3DHelper::distance(vertP,vertPTest) < 1e-2)
-        {
-            //isNeedFilter = isNeedFilter;
-        }
         for(const auto& face: mesh.vf_range(vert))
         {
             int textureIndexTemp = mesh.texture_index(face);
@@ -1007,10 +1001,15 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
     }
     MeshCommonArg::writePoints( lowestPointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_findTest.obj");
     std::vector<QVector3D> lowestPointVec2;
-    for(auto& vertTemp:supportVertVOut)
+    for(int indexTemp=0;indexTemp <supportVertVOut.size();indexTemp++)
     {
+        auto& vertTemp = supportVertVOut[indexTemp];
         OpenMesh::Vec3d point = mesh.point(vertTemp);
         lowestPointVec2.emplace_back(point[0],point[1],point[2]);
+        std::vector<QVector3D> lowestPointVecTemp;
+        lowestPointVecTemp.emplace_back(point[0],point[1],point[2]);
+        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_findOut_"+QString::number(indexTemp)+".obj" ;
+        MeshCommonArg::writePoints( lowestPointVecTemp,path.toStdString());
     }
     MeshCommonArg::writePoints( lowestPointVec2,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_findOut.obj");
 #endif
@@ -2110,6 +2109,8 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
         }
         if(sumArea < curConfig.configNew._supportLowestFacesMinArea)
         {
+            //最低面是否悬空的的判断因为考虑到噪音干扰，可能导致本来是悬空的最低面被误判为非悬空的，但这个区域的面积又小于最低阈值，这样在后续的过滤最低点时会因为非悬空而去除上面的最低点，
+            //如此就会引起这个区域没有支撑,要么改进是否悬空的判断方法，兼容噪音的处理，要么将最低面阈值设置很小很小，相当于去除这个参数的使用，这样也能避免这种bug.
             TreeSupportLib_ClipperLib::Paths remainAreaPaths;
             supportLowestFaceVV.emplace_back(area);
             supportLowestFaceDesV.push_back({true,isImpendency,true,remainAreaPaths}); //此处最低面的悬空性质其实是待定的，取决于它的自支撑线是否会被过滤，若会过滤那么就是悬空的，因为存在一些不规则的自支撑线噪音产生干扰

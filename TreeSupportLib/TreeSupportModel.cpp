@@ -443,6 +443,106 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
 
     return true;
 }
+
+bool TreeSupportModel::calSupportTipAtrr(MyMesh& mesh,int faceId,SupportTip& tipInOut)
+{
+    //假定的是鼠标点击无论如何也不可能刚好点击到最低点或最低线上，只会落在它们的周围
+    OpenMesh::FaceHandle faceSearch(faceId);
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
+
+    if(tipInOut.attr==INIT_SUPPORT_TIP_ARR && tipInOut.attrChild==INIT_SUPPORT_TIP_ARR) //手动支撑产生的锚点，更新绑定到空间关系上的属性
+    {
+        for(auto& ele:m_lowestVertToRangeFaceMap)
+        {
+            for(auto& face:ele.second)
+            {
+                if(faceSearch == face)
+                {
+
+                    OpenMesh::VertexHandle vertTemp = ele.first;
+                    OpenMesh::Vec3d p = mesh.point(vertTemp);
+                    float dis = Math3DHelper::distance(p,tipInOut.point);
+                    if(dis < reinforceBallR)
+                    {
+                        tipInOut.attr = LOWEST_VERT_AROUND_POINT;
+                        tipInOut.attrChild = LOWEST_VERT_AROUND_POINT;
+                        return true;
+                    }
+
+
+                }
+            }
+        }
+
+        for(auto& ele:m_lowestLinesToRangeFaceMap)
+        {
+            for(auto& vecEle:ele.second) //ele.second: std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>
+            {
+                for(auto& face:vecEle.second) //vecEle.second  std::set<OpenMesh::FaceHandle>
+                {
+                    if(faceSearch == face)
+                    {
+
+
+                        OpenMesh::HalfedgeHandle hf = vecEle.first;
+                        OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(hf);
+                        OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(hf);
+
+                        OpenMesh::Vec3d fromP = mesh.point(vFrom);
+                        OpenMesh::Vec3d toP = mesh.point(vTo);
+                        OpenMesh::Vec3d hfDir = toP - fromP;
+                        hfDir.normalize();
+                        OpenMesh::Vec3d pCross;
+                        OpenMesh::Vec3d fnTemp;
+                        Math3DHelper::getVerticalPoint(fromP,toP, tipInOut.point, pCross);
+                        if(Math3DHelper::distance(tipInOut.point,pCross) < reinforceBallR)
+                        {
+                            if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //落在圆柱内
+                            {
+                                tipInOut.attr = LOWEST_LINE_AROUND_POINT;
+                                tipInOut.attrChild = LOWEST_LINE_AROUND_POINT;
+                                return true;
+                            }
+                        }
+
+
+                    }
+                }
+
+            }
+        }
+        for(auto& eleVec:m_supportLowestFaceVV)
+        {
+            for(auto& face:eleVec)
+            {
+                if(faceSearch == face)
+                {
+                    tipInOut.attr = LOWEST_FACE_POINT;
+                    tipInOut.attrChild = LOWEST_FACE_POINT_NoImpendency; //默认非悬空最低面
+                    return true;
+                }
+            }
+        }
+        for(auto& eleVec:m_supportFaceVV)
+        {
+            for(auto& face:eleVec)
+            {
+                if(faceSearch == face)
+                {
+                    tipInOut.attr = SUPPORT_FACE_POINT;
+                    tipInOut.attrChild = SUPPORT_FACE_POINT;
+                    return true;
+                }
+            }
+        }
+    }
+
+    tipInOut.attr = INIT_SUPPORT_TIP_ARR;
+    tipInOut.attrChild = INIT_SUPPORT_TIP_ARR;
+    return false;
+}
+
 //除了最低点 没有使用到 faceid，另外加强支撑的锚点也用不到faceid ,但为了统一，最低点支撑点信息中也附带上 faceId,相应的 需要faceindex
 bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap)
 {
@@ -458,6 +558,10 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
         if(tipTemp.faceIndex >=0 ) //更新 idToSupportTipMap 中的faceid， 为-1 时是加强支撑的支撑点
         {
             tipTemp.faceId = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][tipTemp.faceIndex];
+        }
+        if(tipTemp.faceIndex >=0 ) //手动支撑中会有属性值更新绑定到空间关系的过程
+        {
+            calSupportTipAtrr(mesh,tipTemp.faceId,tipTemp);
         }
         if(tipTemp.attr == SUPPORT_FACE_POINT)
         {
@@ -594,7 +698,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
                 dir1.normalize();
                 dir2.normalize();
                 float dotValue = Math3DHelper::dotProduct(dir1,dir2);
-                if(std::abs(dotValue-(-1)) < 1e-5)
+                if(std::abs(dotValue-(-1)) < 1e-5) //支撑点落在最低边上
                 {
                     hfFind = hfe;
                     isFindEdg = true;
@@ -615,7 +719,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
                     for( auto& hfVEle: hfVS)
                     {
                         bool isBreak1 = false;
-                        for(auto& hf:hfVEle)
+                        for(auto& hf:hfVEle) //通过上述找到的最低边去计算对应的索引
                         {
                             if(hf==hfFind)
                             {

@@ -7,7 +7,7 @@
 #include "TreeSupportDrawHelper.h"
 #include "TreeSupportOneTreeHelper.h"
 #include "TreeSupportRedoUndoHelper.h"
-
+#include "TreeSupportModel.h"
 
 
 using namespace  TreeSupportDef;
@@ -31,7 +31,8 @@ public:
                                       TreeSupportDrawHelper* drawHelperIn,
                                       TreeSupportCollisionHelper* collisionCheckHelplerIn,
                                       TreeSupportOneTreeHelper* oneTreeHelperIn,TreeSupportRedoUndoHelper* redoUndoHelperPtrTemp,
-                                      TreeSupportSearchTip* tipSearchHelplerPtr
+                                      TreeSupportSearchTip* tipSearchHelplerPtr,
+                                      std::shared_ptr<TreeSupportModel> modelPtr
 
                              )
     {
@@ -46,6 +47,7 @@ public:
          oneTreeHelperPtr = (oneTreeHelperIn);
         redoUndoHelperPtr = redoUndoHelperPtrTemp;
          m_tipSearchHelplerPtr = tipSearchHelplerPtr;
+        m_modelPtr = modelPtr;
      }
     //手动支撑;
     bool addCrossBarByHandle(bool isPreview,int startTreeId,int endTreeId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList,CrossBarEntityListImf& crossBarEntityListImf);
@@ -74,7 +76,7 @@ public:
     bool getTreeFeature(int treeId,TreeFeature& treeFeature);
 
 private:
-    bool calSupportTipAtrr(int faceId,SupportTipAttr attr,SupportTipAttr childAttr);
+    bool calSupportTipAtrr(int faceId,SupportTipAttr& attr,SupportTipAttr& childAttr);
     bool oneTreeConnectByHandle(TreeMy* oneTree,std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>>& crossBarDataVecTemp);
     bool oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecord& oneStepRecord,TreeMy*& mergeToTreeSearch, bool isPreview);
     bool deleteCrossBarByHandle(std::vector<int> crossBarId, std::vector<int>& sucessDelCrossBarIdVec,PreAfterDataRecord& preAfterDataRecord);
@@ -93,8 +95,8 @@ private:
     TreeSupportCollisionHelper* collisionCheckHelplerPtr;
     TreeSupportOneTreeHelper* oneTreeHelperPtr;
     TreeSupportRedoUndoHelper* redoUndoHelperPtr;
-    TreeSupportSearchTip* tipSearchHelplerPtr;
     TreeSupportSearchTip* m_tipSearchHelplerPtr;
+    std::shared_ptr<TreeSupportModel> m_modelPtr;
     OneStepRecord oneStepRecordMove;
     PreAfterDataRecord preAfterDataRecordMove;
 

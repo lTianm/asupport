@@ -72,6 +72,7 @@ public:
       bool  updateSupportTipImf(std::map<int,SupportTip>& idToSupportTipMapIn);
       bool  updateSupportTipFaceId();
       bool updateSupportTipDesc(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap);
+      bool calSupportTipAtrr(MyMesh& mesh,int faceId,SupportTip& tipInOut);
 
 
 

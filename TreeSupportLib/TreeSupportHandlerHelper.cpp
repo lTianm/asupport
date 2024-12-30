@@ -472,10 +472,65 @@ bool TreeSupportHandlerHelper::addCrossBarByHandle(bool isPreview,int startTreeI
     return true;
 }
 
-bool TreeSupportHandlerHelper::calSupportTipAtrr(int faceId,SupportTipAttr attr,SupportTipAttr childAttr)
+bool TreeSupportHandlerHelper::calSupportTipAtrr(int faceId,SupportTipAttr& attr,SupportTipAttr& childAttr)
 {
+    //假定的是鼠标点击无论如何也不可能刚好点击到最低点或最低线上，只会落在它们的周围
+    OpenMesh::FaceHandle faceSearch(faceId);
+    for(auto& faceSet:m_modelPtr->m_lowestVertToRangeFaceMap)
+    {
+        for(auto& face:faceSet.second)
+        {
+            if(faceSearch == face)
+            {
+                attr = LOWEST_VERT_AROUND_POINT;
+                childAttr = LOWEST_VERT_AROUND_POINT;
+                return true;
+            }
+        }
+    }
+    for(auto& ele:m_modelPtr->m_lowestLinesToRangeFaceMap)
+    {
+        for(auto& vecEle:ele.second)
+        {
+            for(auto& face:vecEle.second)
+            {
+                if(faceSearch == face)
+                {
+                    attr = LOWEST_LINE_AROUND_POINT;
+                    childAttr = LOWEST_LINE_AROUND_POINT;
+                    return true;
+                }
+            }
 
-    return true;
+        }
+    }
+    for(auto& eleVec:m_modelPtr->m_supportLowestFaceVV)
+    {
+        for(auto& face:eleVec)
+        {
+            if(faceSearch == face)
+            {
+                attr = LOWEST_FACE_POINT;
+                childAttr = LOWEST_FACE_POINT_NoImpendency; //默认非悬空最低面
+                return true;
+            }
+        }
+    }
+    for(auto& eleVec:m_modelPtr->m_supportFaceVV)
+    {
+        for(auto& face:eleVec)
+        {
+            if(faceSearch == face)
+            {
+                attr = SUPPORT_FACE_POINT;
+                childAttr = SUPPORT_FACE_POINT;
+                return true;
+            }
+        }
+    }
+    attr = INIT_SUPPORT_TIP_ARR;
+    childAttr = INIT_SUPPORT_TIP_ARR;
+    return false;
 }
 
 bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, int faceIndex, GeomTrianglesType meshType, AnycubicSupport::OneTreeCreateHandleEntity& oneTreeCreateHandleEntityOut,OneTreeCreateHandleEntityImf& oneTreeCreateHandleEntityImfOut)
@@ -528,6 +583,9 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     tip.faceIndex = faceIndex;
     tip.attr = INIT_SUPPORT_TIP_ARR; //目前暂时： 手动支撑并没有绑定到空间关系，不参与追加支撑的互斥效果
     tip.attrChild = INIT_SUPPORT_TIP_ARR;
+    //if(!isPreview) //导入模型直接进入手动编辑，发现model中发现没有计算得到特征数据，考虑把这个手动支撑绑定到空间关系中的过程放到追加支撑过程中去做
+       // calSupportTipAtrr(tip.faceId,tip.attr,tip.attrChild);
+
     { // 对手动支撑点中的面片产生的支撑方向进行调整
         if(isnan(tip.normnal[2]) ||isnan(tip.normnal[1])|| isnan(tip.normnal[0]))
         {

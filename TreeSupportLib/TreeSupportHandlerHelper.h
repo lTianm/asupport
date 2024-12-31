@@ -36,15 +36,15 @@ public:
 
                              )
     {
-         m_idToTreeMapPtr = (idToTreeMapIn);
-        m_idToNodeMapPtr = (idToNodeMapIn);
-         m_idToCrossBarMapPtr = (idToCrossBarMapIn);
-        m_triIndexToFaceIDMapSPtr = (triIndexToFaceIDMapSIn);
-         m_meshMapPtr = (meshMapIn);
-        m_idToSupportTipMapPtr = (idToSupportTipMapIn);
-         drawHelperPtr = (drawHelperIn);
-        collisionCheckHelplerPtr = (collisionCheckHelplerIn);
-         oneTreeHelperPtr = (oneTreeHelperIn);
+         m_idToTreeMapPtr = idToTreeMapIn;
+        m_idToNodeMapPtr = idToNodeMapIn;
+         m_idToCrossBarMapPtr = idToCrossBarMapIn;
+        m_triIndexToFaceIDMapSPtr = triIndexToFaceIDMapSIn;
+         m_meshMapPtr = meshMapIn;
+        m_idToSupportTipMapPtr = idToSupportTipMapIn;
+         drawHelperPtr = drawHelperIn;
+        collisionCheckHelplerPtr = collisionCheckHelplerIn;
+         oneTreeHelperPtr = oneTreeHelperIn;
         redoUndoHelperPtr = redoUndoHelperPtrTemp;
          m_tipSearchHelplerPtr = tipSearchHelplerPtr;
         m_modelPtr = modelPtr;

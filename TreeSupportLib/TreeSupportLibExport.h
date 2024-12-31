@@ -201,7 +201,7 @@ struct  TreeSupportConfig
         bool  enabled = true;
         float	height = 0.5; //1.0;
         float	radius = 2.f;//1.0; //半径,  修改成直径的意义，这个是和产品经理沟通过的。
-        float	slotAngle = 45; //90 倾斜角
+        float	slotAngle = 45; //90 倾斜角  与水平方向的夹角
     } ;
 
     struct Connection

@@ -2434,7 +2434,8 @@ bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh:
         for(int i=1;i<boundaryLineResVec.size();i++) //boundaryLineResVec 至少有两个，0 序号是最外层的
         {
             if(boundaryIndex2AreaMap[i] < 2.f) //这种小面积的中空区域直接过滤上面的所有自支撑线
-            {
+            { //调试韶钢 对比发现 2.f 和 0.5f 并没有相差几根支撑，0.5f 就多出了两根支撑的样子。
+                //多少小的碎片区域才值得被过滤，存在中空区域虽然面积小，但是确实支撑线是稳定的，比如韶钢模型，表面坑坑洼洼不规则，强行过滤会造成很多中空的支撑线被过滤，导致支撑变多。
                 needFilterAllNoImpencyBoundarIndexV.push_back(i);
             }
         }

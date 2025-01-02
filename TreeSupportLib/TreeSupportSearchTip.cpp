@@ -39,16 +39,117 @@ void TreeSupportSearchTip::initTreeSupportSearchTip(ProcessManager* processManeg
     collisionCheckHelpler = collisionCheckHelplerTemp;
     m_modelMeshPtr = modelMeshPtr;
 }
+
 //局部最低点如果落在局部最低面上，那么这个局部最低点会被过滤掉，如果局部最低面是小于允许的面积阈值，那么这种区域不会作为最低面，这时最低面上的最低点会被保留
-bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV)
+bool TreeSupportSearchTip::filterLowestPointOld(MyMesh& mesh,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::vector<OpenMesh::VertexHandle>& supportVertVFilterOut)
+{
+    //分类 allFaceSet
+    isStopTipSearch();
+    std::vector<OpenMesh::VertexHandle> supportVertVFilter;
+    int groupNumInit  = LOWEST_FACE_INDEX;
+    const int groupBelowMinAreaImpendency = LOWEST_FACE_INDEX+1+100000; //小于阈值且悬空的
+    const int groupBelowMinAreaNoImpendency = LOWEST_FACE_INDEX+2+100000;//小于阈值非悬空的
+    std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
+    for(int i=0;i<supportLowestFaceVV.size();i++)
+    {
+        LowestFaceAreaDescribe& des = supportLowestFaceDesV[i];
+        //(暂时继续不用于过滤的写法)修改这段代码，非悬空且偏置消失的最低面区域上的最低点能被这个最地面区域的自支撑线扩张撑住，所以这个区域的最低点需要过滤掉
+        //if(!des.isImpendency &&des.isOffsetDisapear) //非悬空且偏置消失的最低面不用于过滤最低点，也就是这种区域的最低点要保留下来
+           // continue;
+        std::vector<OpenMesh::FaceHandle>& faceV = supportLowestFaceVV[i];
+        for(auto& facetemp:faceV)
+        {
+            faceTextrueMap[facetemp] = mesh.texture_index(facetemp);
+            if(!supportLowestFaceDesV[i].isBelowMinArea) // 大于阈值的最低面上，不论悬空或者非悬空都不需要最低点，需要把最低点过滤掉
+                mesh.set_texture_index(facetemp,groupNumInit);
+            else if(supportLowestFaceDesV[i].isImpendency)
+                mesh.set_texture_index(facetemp,groupBelowMinAreaImpendency);
+            else
+                mesh.set_texture_index(facetemp,groupBelowMinAreaNoImpendency);
+        }
+#ifdef NEED_LOG
+        //test
+        //test
+        std::set<OpenMesh::FaceHandle> supportLowestFaceSet;
+        for(auto& face:faceV)
+        {
+
+           supportLowestFaceSet.insert(face);
+
+        }
+        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestFaceSet_area_";
+        path+=QString::number(i) + ".stl";
+        //MeshCommonArg::writeOutFaceSet(mesh,supportLowestFaceSet,path.toStdString());
+#endif
+
+    }
+    std::vector<OpenMesh::VertexHandle> supportVertVTemp;
+    int cnt1=0;
+    int cnt2=0;
+    int cnt3=0;
+    int cnt4=0;
+    int cnt5=0;
+    for(auto& vert:supportVertV)
+    {
+        bool isNeedFilter = false;
+        for(const auto& face: mesh.vf_range(vert))
+        {
+            if(mesh.texture_index(face)==groupNumInit)
+            {
+                cnt1++;
+                supportVertVFilter.push_back(vert);
+                isNeedFilter = true;
+                break;
+            }
+            else if(mesh.texture_index(face)==groupBelowMinAreaNoImpendency) //最低点落在小于阈值且非悬空最低面，这种也需要过滤掉，如果落在悬空的比阈值小的区域则需要保留最低点
+            {
+                cnt2++;
+                supportVertVFilter.push_back(vert);
+                isNeedFilter = true;
+                break;
+            }
+            else if(mesh.texture_index(face)==groupBelowMinAreaImpendency)
+            {
+                cnt3++;
+            }
+        }
+        if(!isNeedFilter)
+        {
+            supportVertVTemp.push_back(vert);
+        }
+    }
+    //supportVertV = supportVertVTemp;
+    supportVertVFilterOut = supportVertVTemp;
+    for(auto& facetemp:faceTextrueMap)
+    {
+        mesh.set_texture_index(facetemp.first,facetemp.second);
+    }
+
+#ifdef NEED_LOG
+
+    std::vector<QVector3D> lowestPointVec;
+    for(auto& vertTemp:supportVertVFilter)
+    {
+        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        lowestPointVec.emplace_back(point[0],point[1],point[2]);
+    }
+    MeshCommonArg::writePoints( lowestPointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_filterTest.obj");
+#endif
+
+    return true;
+}
+
+//为何这个函数会带来比较多支撑的增加，按理不至于如此？？？
+//局部最低点如果落在局部最低面上，那么这个局部最低点会被过滤掉，如果局部最低面是小于允许的面积阈值，那么这种区域不会作为最低面，这时最低面上的最低点会被保留
+bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::vector<OpenMesh::VertexHandle>& supportVertVFilterOut)
 {
     //分类 allFaceSet
     isStopTipSearch();
     std::vector<OpenMesh::VertexHandle> supportVertVFilter;
     int increaseIndexNum =  supportLowestFaceVV.size();
     int groupNumInit  = LOWEST_FACE_INDEX;
-    const int groupBelowMinAreaImpendency = LOWEST_FACE_INDEX+1; //小于阈值且悬空的
-    const int groupBelowMinAreaNoImpendency = LOWEST_FACE_INDEX+increaseIndexNum+1;//小于阈值非悬空的
+    const int groupBelowMinAreaImpendency = LOWEST_FACE_INDEX+1+1000000; //小于阈值且悬空的
+    const int groupBelowMinAreaNoImpendency = LOWEST_FACE_INDEX+increaseIndexNum+1+1000000;//小于阈值非悬空的
     std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
     for(int i=0;i<supportLowestFaceVV.size();i++)
     {
@@ -90,48 +191,111 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
 
     std::vector<OpenMesh::VertexHandle> supportVertVTemp;
     std::vector<bool> flagV(supportLowestFaceVV.size(),false);
+    int cnt1=0;
+    int cnt2=0;
+    int cnt3=0;
+    int cnt4=0;
+    int cnt5=0;
     for(auto& vert:supportVertV)//小于最小面积的最低面，悬空 和 非悬空之分，非悬空的则过滤掉最低点，因为扩张过滤效果， 悬空的则保留最低点
     {
         bool isNeedFilter = false;
+        int textureType = -1;
         for(const auto& face: mesh.vf_range(vert))
         {
             int textureIndexTemp = mesh.texture_index(face);
-            if(textureIndexTemp== groupNumInit) //这是面积大于最低阈值的悬垂面，这个区域的最低点需要过滤
+            if(textureIndexTemp==groupNumInit)
             {
-                supportVertVFilter.push_back(vert);
-                isNeedFilter = true;
-                break;
-            }
-            else if( textureIndexTemp >= groupBelowMinAreaNoImpendency) //最低点落在小于阈值且非悬空最低面，这种也需要过滤掉，如果落在悬空的比阈值小的区域则需要保留最低点
-            {
-                supportVertVFilter.push_back(vert);
-                isNeedFilter = true;
-                break;
-            }
-            else if(textureIndexTemp >= groupBelowMinAreaImpendency) //悬空最低面且小于最小面积阈值的点，只能保留一个
-            {
-
-                int indexTemp = textureIndexTemp - groupBelowMinAreaImpendency;
-                if(flagV[indexTemp]) //这个区域已经添加过一个最低点了，只需要一个最低点，所以过滤掉
+                if(textureType >= groupBelowMinAreaImpendency )//只要点的周围有 LOWEST_FACE_INDEX 则优先使用这个属性
                 {
-                    supportVertVFilter.push_back(vert);
-                    isNeedFilter = true;
-                    break;
+                    textureType = groupNumInit;
                 }
                 else
                 {
-                    flagV[indexTemp] = true;
-                    break;
+                    textureType = textureIndexTemp;
+                }
+            }
+            else if(  textureIndexTemp>= groupBelowMinAreaImpendency && textureIndexTemp < groupBelowMinAreaNoImpendency) // 之前探测到悬空，后面探测到非悬空，则修改为非悬空，若之前探测到非悬空，后面探测到悬空则继续保持非悬空
+            {
+                if(textureType >= groupBelowMinAreaNoImpendency)//之前探测到的是非悬空
+                {
+                    textureType = textureType; //继续保持非悬空
+                }
+                else if(textureType==groupNumInit)
+                {
+                    textureType = textureType; //继续保持为 LOWEST_FACE_INDEX
+                }
+                else
+                {
+                    textureType = textureIndexTemp;
+                }
+            }
+            else if( textureIndexTemp >= groupBelowMinAreaNoImpendency ) // 新探测的是 非悬空
+            {
+                if(textureType==groupNumInit )
+                {
+                    textureType = textureType;
+                }
+                else if( textureType>= groupBelowMinAreaImpendency && textureType < groupBelowMinAreaNoImpendency)
+                { //之前探测到的是 悬空
+                    textureType = textureIndexTemp;
+                }
+                else
+                {
+                    textureType = textureIndexTemp;
+                }
+            }
+            else // textureIndexTemp 为 悬垂，或者超出悬垂角度
+            {
+                if(textureType==groupNumInit || ( textureType>groupBelowMinAreaImpendency))
+                {
+                    textureType = textureType;
+                }
+                else
+                {
+                    textureType = textureIndexTemp;
                 }
 
             }
         }
+
+        if(textureType== groupNumInit) //这是面积大于最低阈值的悬垂面，这个区域的最低点需要过滤
+        {
+            cnt1++;
+            supportVertVFilter.push_back(vert);
+            isNeedFilter = true;
+        }
+        else if( textureType >= groupBelowMinAreaNoImpendency) //最低点落在小于阈值且非悬空最低面，这种也需要过滤掉，如果落在悬空的比阈值小的区域则需要保留最低点
+        {
+            cnt2++;
+            supportVertVFilter.push_back(vert);
+            isNeedFilter = true;
+        }
+        else if(textureType >= groupBelowMinAreaImpendency) //悬空最低面且小于最小面积阈值的点，只能保留一个
+        {
+            cnt3++;
+            int indexTemp = textureType - groupBelowMinAreaImpendency;
+            if(flagV[indexTemp]) //这个区域已经添加过一个最低点了，只需要一个最低点，所以过滤掉
+            {
+                cnt5++;
+                supportVertVFilter.push_back(vert);
+                isNeedFilter = true;
+            }
+            else
+            {
+                cnt4++;
+                flagV[indexTemp] = true;
+            }
+
+        }
+
         if(!isNeedFilter)
         {
             supportVertVTemp.push_back(vert);
         }
     }
-    supportVertV = supportVertVTemp;
+    //supportVertV = supportVertVTemp;
+    supportVertVFilterOut = supportVertVTemp;
+
     for(auto& facetemp:faceTextrueMap)
     {
         mesh.set_texture_index(facetemp.first,facetemp.second);
@@ -207,7 +371,9 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
     //findLowestFace_BHX(mesh,m_lowestFaceSMap[type], supportLowestFaceVV,supportLowestFaceDesV);
     findLowestFace(mesh,m_lowestFaceSMap[type], supportLowestFaceVV,supportLowestFaceDesV);
     end_timer("searchSupportArea findLowestFace time==");
-    filterLowestPoint(mesh,supportVertV, supportLowestFaceVV,supportLowestFaceDesV);
+    std::vector<OpenMesh::VertexHandle> supportVertVTemp1;
+    filterLowestPoint(mesh,supportVertV, supportLowestFaceVV,supportLowestFaceDesV,supportVertVTemp1);
+    supportVertV = supportVertVTemp1;
     end_timer("searchSupportArea filterLowestPoint time==");
 
    isStopTipSearch();
@@ -1791,7 +1957,7 @@ bool TreeSupportSearchTip::getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& me
     {
         if(std::find(needFilterAllNoImpencyBoundarIndexVIn.begin(),needFilterAllNoImpencyBoundarIndexVIn.end(),lineIndex) != needFilterAllNoImpencyBoundarIndexVIn.end())
         {
-            continue; //这种边缘线上的所有自支撑线都不需要寻找，全部过滤
+            continue; //这种碎片式的中空区域的边缘线上的所有自支撑线都不需要寻找，全部过滤
         }
         auto& line = boundaryLineResVec[lineIndex];
         {
@@ -2124,9 +2290,11 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
             std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> > noImdepencyCloseLinePairVec;
             std::set<int> insideNoImdepencyboundaryIndexSet;
             getLowestFaceAreaNoImpendencyPartBoundary(mesh, boundaryLineResVec,noImdepencyboundaryOpenResVec,noImdepencyBoundaryCloseLineResVec,noImdepencyCloseLinePairVec,insideNoImdepencyboundaryIndexSet);
-             //这种向下蔓延，根据蔓延效果进行过滤自支撑线的处理方法因为支撑线实在太多，导致严重影响效率，这个方法可以用于处理最低面的情况，最低面的自支撑线相对会少很多。
 
 
+            //////////
+
+            //这种向下蔓延，根据蔓延效果进行过滤自支撑线的处理方法因为支撑线实在太多，导致严重影响效率，这个方法可以用于处理最低面的情况，最低面的自支撑线相对会少很多。
             std::vector<int> validNoImdepencyOpenboundaryIndexV;
             //filterSelfSupportOpenContourForLowestFaceArea(mesh,noImdepencyboundaryOpenResVec,validNoImdepencyOpenboundaryIndexV);
             filterSelfSupportOpenContour(mesh,area,noImdepencyboundaryOpenResVec,insideNoImdepencyboundaryIndexSet,validNoImdepencyOpenboundaryIndexV);
@@ -4281,6 +4449,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
         getSupportFaceAreaNoImpendencyPartBoundary(mesh,boundaryLineResVec,needFilterAllNoImpencyBoundarIndexV,noImdepencyOpenboundaryResVec,oppositeNoImdepencyLineResVec,noImdepencyCloseLinePairVec,insideNoImdepencyboundaryIndexSet);
 
         //////////////////////////
+
          //这种向下蔓延，根据蔓延效果进行过滤自支撑线的处理方法因为支撑线实在太多，导致严重影响效率，这个方法可以用于处理最低面的情况，最低面的自支撑线相对会少很多。
         // 此处优化后发现运行速度已经足够快，也就不需要对中空区域挑选代表支撑线进行蔓延检测，直接对中空区域的所有支撑线蔓延检测，不合格的过滤掉。
         std::vector<int> validNoImdepencyOpenboundaryIndexV;
@@ -5610,7 +5779,14 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<Q
 //得到新的扩张线需要和过去的数组元素序号保持一致，方便后续流程的处理。
 bool TreeSupportSearchTip::filterNoImdepencyCurContourBySortNew(std::vector<std::vector<QVector3D>>& noImdepencyContourVec,std::vector<int>& validContoursBIndexVOut , std::vector<std::vector<QVector3D>>& noImdepencyContourVecCalOut)
 {
-
+/*
+    noImdepencyContourVecCalOut = noImdepencyContourVec;
+    for(int i=0;i<noImdepencyContourVec.size();i++)
+    {
+        validContoursBIndexVOut.push_back(i);
+    }
+    return true;
+*/
     std::vector<std::pair<int,double>> lineLengthVec;
     for(int i=0;i<noImdepencyContourVec.size();i++)
     {
@@ -5679,6 +5855,7 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContourNew(std::vector<std::vecto
 
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float supportFaceExpandOffset = curConfig.configNew.supportFaceExpandOffset;
+    //supportFaceExpandOffset = 0.01f;
     constexpr float kScale = 1.0e6f;
     KdTree kdtree;
     KdTree::PointCloud pointCloud;

@@ -315,9 +315,9 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
     return true;
 }
 
-bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType type,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMapOut,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapOut)
+bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType type,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMapOut,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapOut,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetOut,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetOut)
 {
-    searchSupportArea( mesh,  type, supportFaceVV, supportEdgeVV, supportVertV, supportLowestFaceVV, supportLowestFaceDesV);
+    searchSupportArea( mesh,  type, supportFaceVV, supportEdgeVV, supportVertV, supportLowestFaceVV, supportLowestFaceDesV,belowMinAreaSupportFaceSetOut,belowMinAreaLowestFaceSetOut);
 
     for(int t=0;t<supportVertV.size();t++)
     //for(auto& vertTemp:lowestVertV)
@@ -350,14 +350,14 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
     return true;
 }
 
-bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType type,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV)
+bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType type,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetOut,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetOut)
 {
 
 
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
 
     start_timer();
-    findSupportFacesArea(mesh,m_supportFaceSMap[type],supportFaceVV); //得到各个需要支撑的面片区域
+    findSupportFacesArea(mesh,m_supportFaceSMap[type],supportFaceVV,belowMinAreaSupportFaceSetOut); //得到各个需要支撑的面片区域
     end_timer("searchSupportArea seperatorFaces time==");
     findLowestVertFast(mesh, m_bigDegreeDownFaceSMap[type],m_supportFaceSMap[type],m_lowestFaceSMap[type],supportVertV);
     //std::vector<OpenMesh::VertexHandle> supportVertV2;
@@ -369,7 +369,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
 
     end_timer("searchSupportArea findSupportLine time==");
     //findLowestFace_BHX(mesh,m_lowestFaceSMap[type], supportLowestFaceVV,supportLowestFaceDesV);
-    findLowestFace(mesh,m_lowestFaceSMap[type], supportLowestFaceVV,supportLowestFaceDesV);
+    findLowestFace(mesh,m_lowestFaceSMap[type], belowMinAreaSupportFaceSetOut,supportLowestFaceVV,supportLowestFaceDesV,belowMinAreaLowestFaceSetOut);
     end_timer("searchSupportArea findLowestFace time==");
     std::vector<OpenMesh::VertexHandle> supportVertVTemp1;
     filterLowestPoint(mesh,supportVertV, supportLowestFaceVV,supportLowestFaceDesV,supportVertVTemp1);
@@ -574,7 +574,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
     return true;
 }
 
-bool TreeSupportSearchTip::findSupportFacesArea(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV)
+bool TreeSupportSearchTip::findSupportFacesArea(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetOut)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVVTemp;  //内部设置局部变量，释放set时会影响效率
@@ -590,6 +590,13 @@ bool TreeSupportSearchTip::findSupportFacesArea(MyMesh& mesh,std::set<OpenMesh::
         }
         if(sumArea > curConfig.configNew._supportFacesMinArea)
             supportFaceVV.insert(area);
+        else
+        {
+            for(auto& faceTemp:area)
+            {
+                belowMinAreaSupportFaceSetOut.insert(faceTemp);
+            }
+        }
     }
     return true;
 }
@@ -2219,7 +2226,7 @@ bool TreeSupportSearchTip::getLowestFaceAreaNoImpendencyPartBoundary(MyMesh& mes
     return true;
 }
 
-bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& lowestFaceSet,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV)
+bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& lowestFaceSet,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV, std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetOut)
 {
 
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -2249,6 +2256,24 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
     }
 */
     int faceAreaIndex = -1;
+    std::vector<double> areaVec;
+    for(auto& area:supportLowestFaceVS)
+    {
+        float sumArea = 0.f;
+        for(auto& faceTemp:area)
+        {
+            sumArea += mesh.calc_face_area(faceTemp);
+        }
+        areaVec.push_back(sumArea);
+        if(sumArea < curConfig.configNew._supportLowestFacesMinArea)
+        {
+            for(auto& faceTemp:area) //把低于最低面积区域被过滤的区域汇总
+            {
+                belowMinAreaLowestFaceSetOut.insert(faceTemp);
+            }
+
+        }
+    }
     for(auto& area:supportLowestFaceVS)
     {
 
@@ -2297,7 +2322,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
             //这种向下蔓延，根据蔓延效果进行过滤自支撑线的处理方法因为支撑线实在太多，导致严重影响效率，这个方法可以用于处理最低面的情况，最低面的自支撑线相对会少很多。
             std::vector<int> validNoImdepencyOpenboundaryIndexV;
             //filterSelfSupportOpenContourForLowestFaceArea(mesh,noImdepencyboundaryOpenResVec,validNoImdepencyOpenboundaryIndexV);
-            filterSelfSupportOpenContour(mesh,area,noImdepencyboundaryOpenResVec,insideNoImdepencyboundaryIndexSet,validNoImdepencyOpenboundaryIndexV);
+            filterSelfSupportOpenContour(mesh,area,belowMinAreaSupportFaceSetIn,belowMinAreaLowestFaceSetOut,noImdepencyboundaryOpenResVec,insideNoImdepencyboundaryIndexSet,validNoImdepencyOpenboundaryIndexV);
 
             std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyboundaryOpenResVecTemp;
             std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyBoundaryCloseLineResVecTemp;
@@ -2877,11 +2902,11 @@ bool TreeSupportSearchTip::calTipThickness(MyMesh& mesh,std::vector<SupportTip>&
 //需要建立最低点，最低线，最低面，悬垂面之间的关联关系，在做set插入过程的点距离比较时，只有有关联关系的点才做距离比较，这样的过滤才有意义，不在一组中的点挨得再近也无关。
 //对悬垂面的面片的textureIndex 设置特殊值，将分组信息加入其中，这样其他最低点，最低线，最低面就知道自己属于哪一组，同理操作点，线，最低面之间的关联关系的建立。
 // std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> lowestLinesToRangeFaceMap中的int 是 lowestEdgeVV中的index
-bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSampling, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportDunPaiFaceVV,std::vector<SupportTip>& supportTipV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV,VertLineFaceRelation& spaceRelation,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMapOut,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapOut)
+bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSampling, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportDunPaiFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<SupportTip>& supportTipV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV,VertLineFaceRelation& spaceRelation,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMapOut,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapOut)
 {
 
     std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> supportFaceTipV;
-    samplingSupportFaceAreasTipsFastNew(mesh, supportFaceVV,supportFaceTipV);
+    samplingSupportFaceAreasTipsFastNew(mesh, supportFaceVV,belowMinAreaSupportFaceSetIn,belowMinAreaLowestFaceSetIn,supportFaceTipV);
 
     std::vector<std::pair<OpenMesh::VertexHandle,std::vector<SupportTip>> > vertAroundTipVec;
     //std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMap;
@@ -2988,7 +3013,7 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
     {
         std::vector<SupportTip> lowestOneFaceAreaTip;
         //samplingLowestFaceTips_BHX(mesh,*supportLowestFaceVVItr,supportLowestFaceDesV[supportLowestFaceVVItr-supportLowestFaceVV.begin()],lowestOneFaceAreaTip, tipcnt);
-        samplingLowestFaceTipsNew(mesh,*supportLowestFaceVVItr,supportLowestFaceDesV[supportLowestFaceVVItr-supportLowestFaceVV.begin()],lowestOneFaceAreaTip);
+        samplingLowestFaceTipsNew(mesh,belowMinAreaLowestFaceSetIn,*supportLowestFaceVVItr,supportLowestFaceDesV[supportLowestFaceVVItr-supportLowestFaceVV.begin()],lowestOneFaceAreaTip);
         if(lowestOneFaceAreaTip.size() >0){
             lowestFaceAreaTipVec.emplace_back(supportLowestFaceVVItr,std::move(lowestOneFaceAreaTip));
         }
@@ -3783,15 +3808,18 @@ bool TreeSupportSearchTip::getBoundarySamplingPoint(std::vector<TreeSupportLib_C
 
 }
 //射线探测的方式再判断是否为 稳定的自支撑线 isInsideSelfSupportOpenContourByRayDetection
-bool TreeSupportSearchTip::isInsideSelfSupportOpenContourByRayDetection(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportArea,std::vector<OpenMesh::HalfedgeHandle>& noImdepencyOpenboundary,int faceAreaIndex,int noImdepencyOpenboundaryIndex)
+//中空内壁的支撑线判断稳定性，支撑线段中点向模型内部垂直该线段方向进行采样偏置，偏置的点向下向上做射线，探测内部环境以判断是否线段稳定
+bool TreeSupportSearchTip::isInsideSelfSupportOpenContourByRayDetection(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportArea,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<OpenMesh::HalfedgeHandle>& noImdepencyOpenboundary,int faceAreaIndex,int noImdepencyOpenboundaryIndex)
 {
     if(faceAreaIndex==96)
         faceAreaIndex = faceAreaIndex;
-    float thresholdValue = 2.f;
+    float thresholdValue = 2.f; // 0.2f; //2.f;
     int stableHfCnt = 0;
     std::vector<QVector3D> pointVec;
     std::set<OpenMesh::FaceHandle> frontFaceSet;
     std::set<OpenMesh::FaceHandle> backFaceSet;
+    double wholeLen = MeshCommonArg::calLineLen( mesh, noImdepencyOpenboundary);
+    double stableLenSum = 0.f;
     for(int i=0;i<noImdepencyOpenboundary.size();i++)
     {
         OpenMesh::HalfedgeHandle hf = noImdepencyOpenboundary[i];
@@ -3806,7 +3834,7 @@ bool TreeSupportSearchTip::isInsideSelfSupportOpenContourByRayDetection(MyMesh& 
         QVector3D upDir(0,0,1);
         QVector3D insideModelDir = Math3DHelper::crossProduct(upDir,hfDir);
         insideModelDir.normalize(); //insideModelDir 方向上获取射线起点的采样点，采样的深度为 2.f
-        float length = 2.f;
+        float length = 4.f;
         int rayNum = 40;
         float step = length/rayNum;
         bool isStableHf =false;
@@ -3827,7 +3855,7 @@ bool TreeSupportSearchTip::isInsideSelfSupportOpenContourByRayDetection(MyMesh& 
             bool isHitFront;
             bool res = collisionCheckHelpler->intersect(ray_origin,ray_direction,intersect_id,intersect_pt,isHitFront);
             // （magic_2_full_figure 甲壳虫模型的四肢做例子）内环支撑线更需要考虑这种情况，因为有时候中空区域在悬垂区域偏上的位置，这是蔓延结束后返回false，紧接着会补充射线探测，射线探测则可能探测到悬垂区域比较深的位置。
-            if(res)
+            if(res) //内环支撑线可能探测延伸到中空区域对岸，打到自己当前的悬垂区域，这种情况发生之前如果还没有判断为稳定支撑线则直接判定为非稳定，结束探测
             {
                 OpenMesh::FaceHandle faceIntersect(intersect_id);
 
@@ -3838,7 +3866,7 @@ bool TreeSupportSearchTip::isInsideSelfSupportOpenContourByRayDetection(MyMesh& 
                 }
             }
 
-            if(res && !isHitFront ) //自由女生模型自测中发现模型修复得不够好，导致存在射线向下打在面片法向朝上的面片上，需要兼容下这种从模型内部向下打射线打在模型正面面片上的异常情况。
+            if(res && !isHitFront ) // 向下打在面片背面，计算高度，超出阈值的则说明这段厚度足以提供该支撑线的稳定性
             {
                 backFaceSet.insert(OpenMesh::FaceHandle((int)intersect_id));
 
@@ -3850,28 +3878,36 @@ bool TreeSupportSearchTip::isInsideSelfSupportOpenContourByRayDetection(MyMesh& 
                 }
                 else //再或者 射线落在的区域是悬垂区域或者水平区域，因为悬垂区域或水平区域会有支撑，支撑能使得这个区域稳定
                 {
-                    /* 面片的属性不代表这个面片就会是悬垂区域或者最低面区域，因为还涉及到过滤面片，过滤最小面积区域，这样会容易造成细节上的错误
+                    // 面片的属性不代表这个面片就会是悬垂区域或者最低面区域，因为还涉及到过滤面片，过滤最小面积区域，这样会容易造成细节上的错误
                      //特别对于中空区域，不要宁可不指望落在最低区域去提供这种扩张，也不能因此带来bug。
-                    int faceArr = mesh.texture_index(OpenMesh::FaceHandle(intersect_id));
-                    if(faceArr == SUPPORT_FACE_INDEX ) //此处可以进一步找到所在的悬垂区域或者最低面区域，判断这个区域的面积需要足够大，保证这个区域不会因为太小而过滤不加支撑？？？
+                    OpenMesh::FaceHandle intersectFace(intersect_id);
+                    int faceArr = mesh.texture_index(intersectFace);
+                    if(faceArr == SUPPORT_FACE_INDEX || faceArr == LOWEST_FACE_INDEX) //此处可以进一步找到所在的悬垂区域或者最低面区域，判断这个区域的面积需要足够大，保证这个区域不会因为太小而过滤不加支撑？？？
                     {
-                        isStableHf = true;
-                        break;
+                        if(belowMinAreaSupportFaceSetIn.find(intersectFace) ==belowMinAreaSupportFaceSetIn.end() &&
+                                belowMinAreaLowestFaceSetIn.find(intersectFace) ==belowMinAreaLowestFaceSetIn.end() )
+                        {
+                            //实际调试韶钢模型中发现最低面上的中空内壁支撑线模块只有一次进入这个逻辑产生了支撑线判定为稳定，所以这类情况对最低面中空区域的内壁支撑线基本不起作用
+                            //射线打到中空区域的 其他最低面，悬垂面，且该区域不是被过滤的最小面积区域，那么那么这个区域可以提供稳定支撑力量
+                            isStableHf = true;
+                            break;
+                        }
+
                     }
-                    */
+
                 }
             }
-            else if(res) //打在正面上
+            else if(res) //打在正面上 //自由女生模型自测中发现模型修复得不够好，导致存在射线向下打在面片法向朝上的面片上，需要兼容下这种从模型内部向下打射线打在模型正面面片上的异常情况。
             {
                 frontFaceSet.insert(OpenMesh::FaceHandle((int)intersect_id));
                 size_t intersect_idTemp;
                 QVector3D intersect_ptTemp;
                 bool isHitFrontTemp;
                 bool resTemp = collisionCheckHelpler->intersect(ray_origin,ray_Updirection,intersect_idTemp,intersect_ptTemp,isHitFrontTemp);
-                if(resTemp && !isHitFrontTemp)
+                if(resTemp && !isHitFrontTemp)//向上打到面片背面 也能说明这个射线起始点在模型内部
                 {
                     //射线起点从模型内部出发，向下打在正面面片上 的情况
-                    float disTemp = Math3DHelper::distance(intersect_pt,ray_origin);
+                    float disTemp = Math3DHelper::distance(intersect_pt,ray_origin);//起点与向下打射线的交点
                     if(disTemp > thresholdValue) //探测得到的距离值最长的值 也还是 太短 的情况下，这个内环支撑线认为是不稳定的。
                     {
                         isStableHf = true;
@@ -3887,6 +3923,7 @@ bool TreeSupportSearchTip::isInsideSelfSupportOpenContourByRayDetection(MyMesh& 
         if(isStableHf)
         {
             stableHfCnt++; //稳定的边 进行计数
+            stableLenSum += mesh.calc_edge_length(hf);
         }
     }
     /*
@@ -3909,20 +3946,24 @@ bool TreeSupportSearchTip::isInsideSelfSupportOpenContourByRayDetection(MyMesh& 
 
 
     float scaleValue = ((float)stableHfCnt) / noImdepencyOpenboundary.size();
+    scaleValue = stableLenSum / wholeLen;
+    //韶钢模型调参修改成 0.2, 发现几乎对支撑数量没有影响
     if(scaleValue> 0.4) // 稳定的半边数量所占比例满足即认为是稳定的 支撑线, 不稳定的支撑线有多大概率误判断为稳定？？取边上的顶点其实也就基本够了。
         return true;
     return false;
 }
 
-bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportArea,std::vector<OpenMesh::HalfedgeHandle>& noImdepencyOpenboundary,int faceAreaIndex,int noImdepencyOpenboundaryIndex)
+bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportArea,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<OpenMesh::HalfedgeHandle>& noImdepencyOpenboundary,int faceAreaIndex,int noImdepencyOpenboundaryIndex)
 {
     if(faceAreaIndex==96)
         faceAreaIndex = faceAreaIndex;
-    float thresholdValue = 2.f;
+    float thresholdValue = 2.f;//0.2f; //1.f; //0.2f; // 2.f;
     int stableHfCnt = 0;
     std::vector<QVector3D> pointVec;
     std::set<OpenMesh::FaceHandle> frontFaceSet;
     std::set<OpenMesh::FaceHandle> backFaceSet;
+    double wholeLen = MeshCommonArg::calLineLen( mesh, noImdepencyOpenboundary);
+    double stableLenSum = 0.f;
     for(int i=0;i<noImdepencyOpenboundary.size();i++)
     {
         OpenMesh::HalfedgeHandle hf = noImdepencyOpenboundary[i];
@@ -3957,7 +3998,7 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh&
             QVector3D intersect_pt;
             bool isHitFront;
             bool res = collisionCheckHelpler->intersect(ray_origin,ray_direction,intersect_id,intersect_pt,isHitFront);
-            //在不规则的外边缘上，这种探测横跨到弯曲的自身悬垂区域会很正常
+            //在不规则的外边缘上，这种探测横跨到弯曲的自身悬垂区域会很正常，不需要像内侧支撑线那样做这种判断
             /*
             if(res)
             {
@@ -3984,14 +4025,27 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh&
                 }
                 else //再或者 射线落在的区域是悬垂区域或者水平区域，因为悬垂区域或水平区域会有支撑，支撑能使得这个区域稳定
                 {
-                    /* //将探测宽度延伸到 4.f， 指望着出现一个探测足够深的地方，若这样的地方都没有，就认为是不稳定的支撑线，不要报这种极端的希望，否则返回容易引入bug
+                     //将探测宽度延伸到 4.f， 指望着出现一个探测足够深的地方，若这样的地方都没有，就认为是不稳定的支撑线，不要报这种极端的希望，否则返回容易引入bug
                     int faceArr = mesh.texture_index(OpenMesh::FaceHandle(intersect_id));
-                    if(faceArr == SUPPORT_FACE_INDEX ) //此处可以进一步找到所在的悬垂区域或者最低面区域，判断这个区域的面积需要足够大，保证这个区域不会因为太小而过滤不加支撑？？？
-                    {
-                        isStableHf = true;
-                        break;
+                    OpenMesh::FaceHandle intersectFace(intersect_id);
+                    if(faceArr == SUPPORT_FACE_INDEX || faceArr == LOWEST_FACE_INDEX) //此处可以进一步找到所在的悬垂区域或者最低面区域，判断这个区域的面积需要足够大，保证这个区域不会因为太小而过滤不加支撑？？？
+                    { //悬垂区域也可能是被过滤的那种
+                        if(belowMinAreaSupportFaceSetIn.find(intersectFace) ==belowMinAreaSupportFaceSetIn.end() &&
+                                belowMinAreaLowestFaceSetIn.find(intersectFace) ==belowMinAreaLowestFaceSetIn.end() )
+                        {//没有落在被过滤的区域，且也没有落在自己当前的支撑区域，那就说明周围有让当前支撑线稳定的区域
+                            if(std::find(supportArea.begin(),supportArea.end(),intersectFace) == supportArea.end() )
+                            {
+                                //外环支撑线的向模型内部探测过程中，如果探测到落在非当前被探测区域的  悬垂或最低面区域，则认为这个被探测相交的区域有稳定性，能提供稳定的支撑效果。
+                                isStableHf = true;
+                                break;
+                            }
+                            //实际调试韶钢模型中发现最低面上的中空内壁支撑线模块只有一次进入这个逻辑产生了支撑线判定为稳定，所以这类情况对最低面中空区域的内壁支撑线基本不起作用
+                            //射线打到中空区域的 其他最低面，悬垂面，且该区域不是被过滤的最小面积区域，那么那么这个区域可以提供稳定支撑力量
+                            //isStableHf = true;
+                           // break;
+                        }
                     }
-                    */
+
                 }
             }
             else if(res) //打在正面上
@@ -4013,7 +4067,7 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh&
                 }
                 else
                 {
-                    //break; //已经穿出到模型外部去了,可以当次探测了
+                    //break; //已经穿出到模型外部去了,可以停止当次探测了
                 }
 
             }
@@ -4022,6 +4076,7 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh&
         if(isStableHf)
         {
             stableHfCnt++; //稳定的边 进行计数
+            stableLenSum += mesh.calc_edge_length(hf);
         }
     }
     /*
@@ -4044,12 +4099,15 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh&
 
 
     float scaleValue = ((float)stableHfCnt) / noImdepencyOpenboundary.size();
+    scaleValue = stableLenSum / wholeLen;
     if(scaleValue> 0.4) // 稳定的半边数量所占比例满足即认为是稳定的 支撑线, 不稳定的支撑线有多大概率误判断为稳定？？取边上的顶点其实也就基本够了。
         return true;
     return false;
 }
 
-bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportArea,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyOpenboundaryResVec,std::set<int>& insideNoImdepencyboundaryIndexSet,std::vector<int>& validNoImdepencyOpenboundaryIndexV,int faceAreaIndex)
+//这个目前会被悬垂区域和 最低面区域共同使用，需要审视逻辑？？
+//悬垂区域这个函数执行并不会增多太多支撑，但最低面区域执行会增多很多支撑，调查最低面的情况
+bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportArea,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyOpenboundaryResVec,std::set<int>& insideNoImdepencyboundaryIndexSet,std::vector<int>& validNoImdepencyOpenboundaryIndexV,int faceAreaIndex)
 {
     std::vector<QVector3D> pointVecOutside;
     std::vector<QVector3D> pointVecInsideManyan;
@@ -4063,7 +4121,7 @@ bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,const std::
             bool res = isSelfSupportOpenContour( mesh,supportArea,noImdepencyOpenboundaryResVec[i],faceAreaIndex,i); //封闭退出的类型增加，若封闭退出则不需要补充探测？？？？
             if(res)
             {
-                validNoImdepencyOpenboundaryIndexV.push_back(i);
+                validNoImdepencyOpenboundaryIndexV.push_back(i); //向下蔓延有一定距离，所以是有效支撑线
 #ifdef NEED_SUPPORTFACE_SELFSUPPORT_CONTOUR
 
                 {//外侧支撑线打印
@@ -4102,12 +4160,7 @@ bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,const std::
             else
             {
 
-                bool res2 = isInsideSelfSupportOpenContourByRayDetection(mesh,supportArea,noImdepencyOpenboundaryResVec[i],faceAreaIndex,i);
-                if(faceAreaIndex==2 && res2)
-                {
-                    bool res3 = isInsideSelfSupportOpenContourByRayDetection(mesh,supportArea,noImdepencyOpenboundaryResVec[i],faceAreaIndex,i);
-                    res3 = res3;
-                }
+                bool res2 = isInsideSelfSupportOpenContourByRayDetection(mesh,supportArea,belowMinAreaSupportFaceSetIn,belowMinAreaLowestFaceSetIn,noImdepencyOpenboundaryResVec[i],faceAreaIndex,i);
                 if(res2)
                 {
                     validNoImdepencyOpenboundaryIndexV.push_back(i);
@@ -4188,7 +4241,7 @@ bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,const std::
 #endif
 
             //外边缘也不是一定就是稳定支撑线
-            bool res2 = isOutsideSelfSupportOpenContourByRayDetection(mesh,supportArea,noImdepencyOpenboundaryResVec[i],faceAreaIndex,i);
+            bool res2 = isOutsideSelfSupportOpenContourByRayDetection(mesh,supportArea,belowMinAreaSupportFaceSetIn,belowMinAreaLowestFaceSetIn,noImdepencyOpenboundaryResVec[i],faceAreaIndex,i);
             if(res2)
             {
                 validNoImdepencyOpenboundaryIndexV.push_back(i);
@@ -4217,6 +4270,8 @@ bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,const std::
 //这个函数暂时部分内外边缘上的支撑线，但因为基本作废不用
 bool TreeSupportSearchTip::filterSelfSupportOpenContourForLowestFaceArea(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& faceArea,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyOpenboundaryResVec,std::vector<int>& validNoImdepencyOpenboundaryIndexV)
 {
+    std::set<OpenMesh::FaceHandle> belowMinAreaSupportFaceSetIn;
+    std::set<OpenMesh::FaceHandle> belowMinAreaLowestFaceSetIn;
     for(int i=0;i<noImdepencyOpenboundaryResVec.size();i++)
     {
         {
@@ -4225,7 +4280,7 @@ bool TreeSupportSearchTip::filterSelfSupportOpenContourForLowestFaceArea(MyMesh&
                 validNoImdepencyOpenboundaryIndexV.push_back(i);
             else
             {
-                bool res2 = isInsideSelfSupportOpenContourByRayDetection(mesh,faceArea,noImdepencyOpenboundaryResVec[i],-1,i);
+                bool res2 = isInsideSelfSupportOpenContourByRayDetection(mesh,faceArea,belowMinAreaSupportFaceSetIn,belowMinAreaLowestFaceSetIn,noImdepencyOpenboundaryResVec[i],-1,i);
                 if(res2)
                 {
                     validNoImdepencyOpenboundaryIndexV.push_back(i);
@@ -4371,10 +4426,10 @@ bool TreeSupportSearchTip::isSelfSupportOpenContour(MyMesh& mesh,const std::vect
     if(isGrowOutThreshold)
         return true;  //向下蔓延有足够的蔓延空间则假定为稳定的自支撑线
 
-    return false; //向下蔓延的高度不足，则认为是缺少向下蔓延的空间，则这种支撑线假定为不稳定的
+    return false; //向下蔓延的高度不足，则认为是缺少向下蔓延的空间，则这种支撑线假定为不稳定的,但是韶钢模型的顶部旗帜位置，因为旗帜高度不足，厚度不足，会引起很多本该生效的支撑线被过滤
 }
 //非悬空偏移减法做完后还可以再对结果做整体内缩处理，因为一个支撑能覆盖一定区域距离。
-bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV)
+bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV)
 {
 
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -4453,7 +4508,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
          //这种向下蔓延，根据蔓延效果进行过滤自支撑线的处理方法因为支撑线实在太多，导致严重影响效率，这个方法可以用于处理最低面的情况，最低面的自支撑线相对会少很多。
         // 此处优化后发现运行速度已经足够快，也就不需要对中空区域挑选代表支撑线进行蔓延检测，直接对中空区域的所有支撑线蔓延检测，不合格的过滤掉。
         std::vector<int> validNoImdepencyOpenboundaryIndexV;
-        filterSelfSupportOpenContour(mesh,supportArea,noImdepencyOpenboundaryResVec,insideNoImdepencyboundaryIndexSet,validNoImdepencyOpenboundaryIndexV,faceAreaIndex);
+        filterSelfSupportOpenContour(mesh,supportArea,belowMinAreaSupportFaceSetIn,belowMinAreaLowestFaceSetIn,noImdepencyOpenboundaryResVec,insideNoImdepencyboundaryIndexSet,validNoImdepencyOpenboundaryIndexV,faceAreaIndex);
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyOpenboundaryResVecTemp;
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> oppositeNoImdepencyLineResVecTemp;
         std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> > noImdepencyCloseLinePairVecTemp;
@@ -6909,7 +6964,7 @@ bool TreeSupportSearchTip::samplingDunpaiFaceTipsNew(MyMesh& mesh,const std::vec
     return true;
 }
 
-bool TreeSupportSearchTip::samplingLowestFaceTipsNew(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportLowestFaceV,LowestFaceAreaDescribe& supportLowestFaceDes,std::vector<SupportTip>& lowestOneFaceAreaTip)
+bool TreeSupportSearchTip::samplingLowestFaceTipsNew(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,const std::vector<OpenMesh::FaceHandle>& supportLowestFaceV,LowestFaceAreaDescribe& supportLowestFaceDes,std::vector<SupportTip>& lowestOneFaceAreaTip)
 {
     if(supportLowestFaceDes.isBelowMinArea) //被最低面面积阈值过滤的区域，不用加支撑点，只是用来判断该区域的最低点是否需要被保留，悬空性质的则最低点需要被保留
         return true;

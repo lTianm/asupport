@@ -95,6 +95,9 @@ public:
    std::vector<LowestFaceAreaDescribe> m_supportLowestFaceDesV;
    std::vector<std::vector<OpenMesh::FaceHandle>> m_supportDunPaiFaceVV;
 
+   std::set<OpenMesh::FaceHandle> m_belowMinAreaSupportFaceSet;
+   std::set<OpenMesh::FaceHandle> m_belowMinAreaLowestFaceSet;
+
 
    //这两个关于锚点的信息，在多次撤销后重新setmode时目前会因为创建了新的model 导致被清空，从而破坏了数据的协调性。如何解决？
 

@@ -3352,8 +3352,8 @@ void MeshCommonArg::classifyContours(const TreeSupportLib_ClipperLib::Paths& con
             {
                 if(std::find(belongToVec[i].begin(),belongToVec[i].end(),j) == belongToVec[i].end()) //i 被包含于 j,那么不能再  j 包含于 i，否则后续的递归会死循环
                 {
-                    belongToVec[j].push_back(i);
-                    hasVec[i].push_back(j);
+                    belongToVec[j].push_back(i);//j曲线包含于 i曲线
+                    hasVec[i].push_back(j); //i曲线包含 j曲线
                 }
 
             }
@@ -3363,12 +3363,14 @@ void MeshCommonArg::classifyContours(const TreeSupportLib_ClipperLib::Paths& con
     //过滤 belongToVec，让一个元素只被紧挨着的上一层包含
     for(int k=0;k<belongToVec.size();k++)
     {
+        if(k==81)
+            k=k;
         if(belongToVec[k].size()>1) // k 被 多个曲线包含
         {
             std:: vector<int> needDelete;
-            for(auto& belongToEle:belongToVec[k]) //被包含于的所有的曲线，进行遍历
+            for(auto& belongToEle:belongToVec[k]) //k包含于的所有的曲线，进行遍历
             {
-                for(auto& hasEle:hasVec[belongToEle])
+                for(auto& hasEle:hasVec[belongToEle])//hasVec[belongToEle] 可能是最外层的曲线，这个循环可能导致 needDelete.push_back(belongToEle);重复执行多次
                 {
                     if(hasEle==k) //k 被 belongToEle 包含， belongToEle 包含了 k ，这是必然的
                     {
@@ -3376,35 +3378,25 @@ void MeshCommonArg::classifyContours(const TreeSupportLib_ClipperLib::Paths& con
                     }
                     else if(std::find(belongToVec[k].begin(),belongToVec[k].end(),hasEle) != belongToVec[k].end())
                     {
+                        // hasVec包含哪些  和 belongToVec被包含于 的交集就是中间过渡的包含曲线
                        // k 与 belongToEle 之间还存在中间的过度曲线，并不是紧挨着的包含关系，所以这种包含关系需要断开
                         needDelete.push_back(belongToEle);
                     }
                 }
             }
-            for(int deleleEle:needDelete)
+            for(int m=0;m<needDelete.size();m++) //needDelete 可能在上述循环中加入了多个重复的元素
             {
-                belongToVec[k].erase(std::find(belongToVec[k].begin(),belongToVec[k].end(),deleleEle));
-                hasVec[deleleEle].erase(std::find(hasVec[deleleEle].begin(),hasVec[deleleEle].end(),k));
-            }
-        }
-    }
-    for(int i=0;i<contoursInput.size();i++)
-    {
-        int j=i;
-        j= belongToVec[i].size();
-        if(belongToVec[i].size()==0)//最顶上的的为逆时针
-        {
-            j=j;
-        }
-    }
-
-    if(belongToVec.size()==14 )
-    {
-        if(belongToVec[7].size()>0 && belongToVec[12].size()>0)
-        {
-            if(belongToVec[7][0] == 12 && belongToVec[12][0]==7)
-            {
-                belongToVec[7][0] = belongToVec[7][0];
+                int deleleEle = needDelete[m];
+                auto itr1 = std::find(belongToVec[k].begin(),belongToVec[k].end(),deleleEle);
+                if(itr1 != belongToVec[k].end())
+                {
+                    belongToVec[k].erase(itr1);
+                }
+                auto itr2 = std::find(hasVec[deleleEle].begin(),hasVec[deleleEle].end(),k);
+                if(itr2 != hasVec[deleleEle].end())
+                {
+                    hasVec[deleleEle].erase(itr2);
+                }
             }
         }
     }

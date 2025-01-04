@@ -5842,6 +5842,7 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContourBySortNew(std::vector<std:
     }
     return true;
 */
+
     std::vector<std::pair<int,double>> lineLengthVec;
     for(int i=0;i<noImdepencyContourVec.size();i++)
     {

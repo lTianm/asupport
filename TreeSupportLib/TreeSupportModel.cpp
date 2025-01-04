@@ -543,9 +543,7 @@ bool TreeSupportModel::calSupportTipAtrr(MyMesh& mesh,int faceId,SupportTip& tip
         }
     }
 
-    tipInOut.attr = INIT_SUPPORT_TIP_ARR;
-    tipInOut.attrChild = INIT_SUPPORT_TIP_ARR;
-    return false;
+    return true;
 }
 
 //除了最低点 没有使用到 faceid，另外加强支撑的锚点也用不到faceid ,但为了统一，最低点支撑点信息中也附带上 faceId,相应的 需要faceindex

@@ -872,7 +872,7 @@ bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,AnycubicSupport::T
         SupportTip SupportTipTemp;
         SupportTipTemp.attr = supportTipIn.second.attr;
         SupportTipTemp.attrChild = supportTipIn.second.attrChild;//???m_triIndexToFaceIDMapSPtr如果支撑对象此刻还没有设置模型进入，此map中为空，这种情况可以使用老的faceIndex值，等初始化 m_triIndexToFaceIDMapSPtr后再更换新值
-        if((*m_triIndexToFaceIDMapSPtr)[MAIN_MESH].size()>0) //支撑对象完成了setmode初始化过程，需要faceIndex 映射到 faceid
+        if((*m_triIndexToFaceIDMapSPtr).size()>0 && (*m_triIndexToFaceIDMapSPtr)[MAIN_MESH].size()>0) //支撑对象完成了setmode初始化过程，需要faceIndex 映射到 faceid
         {
             SupportTipTemp.faceId = (*m_triIndexToFaceIDMapSPtr)[MAIN_MESH][supportTipIn.second.faceIndex]; //??根据顶点去做射线求交找出面片id
         }
@@ -1142,7 +1142,7 @@ bool  TreeSupportSceneHelper::getTreeGroupsOld(AnycubicSupport::TreeGroup& treeD
             supportTipTemp.attr = treeMyEle.second->supportTip.attr;
             supportTipTemp.attrChild = treeMyEle.second->supportTip.attrChild;
             supportTipTemp.tipId = treeMyEle.second->supportTip.tipId;
-            if((*m_faceIDToTriIndexMapSPtr)[MAIN_MESH].size()>0)
+            if((*m_faceIDToTriIndexMapSPtr).size()>0 && (*m_faceIDToTriIndexMapSPtr)[MAIN_MESH].size()>0)
             {
                // supportTipTemp.faceIndex = (*m_faceIDToTriIndexMapSPtr)[MAIN_MESH][treeMyEle.second->supportTip.faceId]; //faceId转化为三个顶点的坐标导出
                  supportTipTemp.faceIndex = treeMyEle.second->supportTip.faceIndex; //撤销后，treeMyEle.second->supportTip 中的faceid 可能是老的faceid ，与当前的m_faceIDToTriIndexMapSPtr并不构成映射关系，所以直接用 faceindex

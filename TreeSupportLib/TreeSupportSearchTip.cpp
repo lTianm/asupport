@@ -949,7 +949,173 @@ bool TreeSupportSearchTip::findLowestVert(MyMesh& mesh, std::set<OpenMesh::FaceH
 
 bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::set<OpenMesh::FaceHandle>& lowestFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut)
 {
+    std::vector<OpenMesh::VertexHandle> supportVertTest;
 
+    std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
+    std::vector<OpenMesh::VertexHandle> allVertVec;
+    std::set<OpenMesh::VertexHandle> allVertSet;
+    for(const auto& face:bigDegreeDownFaceSet)
+    {
+        for(const auto& vert: mesh.fv_range(face))
+        {
+            allVertSet.insert(vert);
+        }
+    }
+    for(const auto& face:supportFaceSet)
+    {
+        for(const auto& vert: mesh.fv_range(face))
+        {
+            allVertSet.insert(vert);
+        }
+    }
+    for(const auto& face:lowestFaceSet)
+    {
+        for(const auto& vert: mesh.fv_range(face))
+        {
+            allVertSet.insert(vert);
+        }
+    }
+    for(auto& vert:allVertSet)
+    {
+        allVertVec.push_back(vert);
+    }
+    #pragma omp parallel for num_threads(10) schedule(dynamic,3000)
+    for(int t=0;t<allVertVec.size();t++)  //此处可以想想如何改成可独立并发，不会相互影响
+    {
+        if(m_processManegerPtr->isNeedStop)
+        {
+            continue;
+        }
+        #pragma omp critical(noConcurrentArea)
+        {
+
+            if(m_processManegerPtr->tipSearchIng()) m_processManegerPtr->setStopFlag(true);
+        }
+
+        OpenMesh::VertexHandle vert =  allVertVec[t];
+        int neighborNum = TreeSupportConfigHelper::treeSupportConfig._neighborSearchNum;
+        float neighborSearchR = TreeSupportConfigHelper::treeSupportConfig._neighborSearchR;
+        neighborSearchR = 2.f;// 2.f; // 0.2f; 在 neighborSearchR 的极小范围内，周围点都比当前点高，那么当前点就是最低点，以前这个参数是 2.f，后面 孙悟空.stl 模型发现有更细微的最低点，所以将半径进一步缩小
+
+
+        OpenMesh::Vec3d centerVertP = mesh.point(vert);
+        OpenMesh::Vec3d testP1(5.35994,7.45139,59.8343);
+        bool isTest = false;
+        if(Math3DHelper::distance(centerVertP,testP1) < 0.1f)
+        {
+            testP1 = testP1;
+            isTest = true;
+        }
+
+        std::set<OpenMesh::VertexHandle> horizontalBoundaryGrowVertSet;
+        std::set<OpenMesh::VertexHandle> allHorizontalGrowVertSet;
+        horizontalBoundaryGrowVertSet.insert(vert);
+        allHorizontalGrowVertSet.insert(vert);
+        //继续水平方向生长，尝试寻找能支撑住 vertp 的更低点
+        bool isLowestVertGetSupportFindNew = false;
+        for(int i=0; i<neighborNum;i++)
+        {
+            std::set<OpenMesh::VertexHandle> nextHorizontalGrowVertSetTemp;
+            for(auto& vertSeedTemp:horizontalBoundaryGrowVertSet)//最外层的水平方向生长边缘的点
+            {
+                OpenMesh::Vec3d vertSeedTempP = mesh.point(vertSeedTemp);
+                double disTemp = Math3DHelper::distance(vertSeedTempP,centerVertP);
+                if(disTemp > neighborSearchR)//距离中心点太远了，可以不用再继续生长了
+                {
+
+                }
+                else
+                {
+                    for(const auto& vertRangeTemp:mesh.vv_range(vertSeedTemp))
+                    {
+                        if(allHorizontalGrowVertSet.find(vertRangeTemp)!=allHorizontalGrowVertSet.end())
+                        {
+                            continue;
+                        }
+                        else
+                        {
+                            OpenMesh::Vec3d vertRangeTempP = mesh.point(vertRangeTemp);
+                            if(vertRangeTempP[2]>centerVertP[2] && std::abs(vertRangeTempP[2]-centerVertP[2]) < 5*1e-2)
+                            {
+                                nextHorizontalGrowVertSetTemp.insert(vertRangeTemp);
+                                allHorizontalGrowVertSet.insert(vertRangeTemp);
+                            }
+                            else if(vertRangeTempP[2] < centerVertP[2])
+                            {
+                                // vertRangeTempP 能支撑住 当前的 centerVert,centerVert 不是最低点
+                                isLowestVertGetSupportFindNew = true;
+                                break;
+                            }
+                            else
+                            {
+                                // vertRangeTempP 在  centerVertP之上，停止这个种子点的继续扩张，不要纳入下一次的扩张边缘即可
+                            }
+                        }
+                    }
+                    if(isLowestVertGetSupportFindNew)
+                        break;
+
+                }
+            }
+            if(isLowestVertGetSupportFindNew)
+                break;
+            //还没找到支撑centerVert的点，所以继续水平扩张
+            horizontalBoundaryGrowVertSet = nextHorizontalGrowVertSetTemp; //下一次的扩张边缘,nextHorizontalGrowVertSetTemp 可以为空，则不会再继续扩张
+
+
+        }
+        if(isLowestVertGetSupportFindNew) //如果上述方法一直扩张，在水平方向扩张，扩张最大允许半径是 2.f，都没有找到一个更低点，那么这个centerVert点就是最低点
+        {
+            continue; //结束当前点，当前点不是最低点
+        }
+
+        if(!isLowestVertGetSupportFindNew)
+        {
+            #pragma omp critical(noConcurrentArea)
+            {
+                supportVertTest.push_back(vert);
+            }
+            OpenMesh::Vec3d vertN = MeshCommonArg::calVertNormalByAvgAngle(mesh,vert);
+            //if(vertN[2] < 0 ) //存在顶点平均法向向上的最低点，比如头发末端位置，一些尖端顶点的领域面片向上，一些向下，平均可能就向上。但探测的顶点本身就是取朝向下的面片进行探测，所以不会去取到一大片向上的面片区域中的凹陷点，不用担心这种情况
+            {
+                //局部最低面可以是cad软件绘制出来的最低点，可以做到与周围点的z轴坐标完全一样，这种情况也需要考虑，其上会有很多最低点，这时 sumVeritcalDis/NeighborVertNum 几乎可以认为就是 0，
+                //这种情况得到的最低点在最地面上会有很多，若最低面大于最小面积阈值则最低点全部过滤，若最低面小于阈值，则悬空的则保留最低点（这种情况中的最低点保留一个即可，其他点去除），非悬空的则过滤最低点。
+                bool isFilter = false;
+                {
+                    OpenMesh::Vec3d vertP = mesh.point(vert);
+                    OpenMesh::Vec3d segDir(0,0,-1);
+                    OpenMesh::Vec3d originalP = vertP + segDir*1e-3 ;
+                    segDir.normalize();
+                    bool isFront = false;
+                    OpenMesh::Vec3d intersect_pt;
+                    size_t intersect_id;
+                    bool isHitTemp = collisionCheckHelpler->checkRayCollision(originalP,segDir, intersect_pt,intersect_id,isFront);
+                    //射中模型内部，这种点不作为最低点，这会导致有些模型有缝隙的，射线刚好从缝隙射入模型内部，而射线的起点原本是局部最低点，如此最低点会丢失
+                    //最好的逻辑是顶点周围面片朝内，或者朝外的几何关系判断。
+                    if(isHitTemp && !isFront)
+                        isFilter = true;
+                    else if(isHitTemp)
+                    {
+                        float dis = Math3DHelper::distance(intersect_pt,vertP);//夹在缝隙中的最低点
+                        if(dis < 1e-1)
+                            isFilter = true;
+
+                    }
+                }
+                if(!isFilter)
+                {
+                    #pragma omp critical(noConcurrentArea)
+                    {
+                        supportVertVOut.push_back(vert);
+                    }
+                }
+
+            }
+
+        }
+
+    }
+    return true;
 }
 //结合领域，球体半径，周围面积，综合起来判断是否是最低点
 bool TreeSupportSearchTip::findLowestVertFastOld1(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::set<OpenMesh::FaceHandle>& lowestFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut)

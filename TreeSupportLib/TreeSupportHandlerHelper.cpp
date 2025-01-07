@@ -802,6 +802,9 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     TreeMy* tree = (*m_idToTreeMapPtr)[treeId];
     if(tree == nullptr)
         return false;
+    //qDebug()<<"moveTreeConeNodeByHandle: "<<"moveFlag=="<<moveFlag<<"newPos= "<<tree->supportTip.point[0]<<" "<<tree->supportTip.point[1]<<" "<<tree->supportTip.point[2]<<" treeId=="<<treeId<<" tipId=="<<tree->supportTip.tipId;
+    //qDebug()<<"moveTreeConeNodeByHandle: "<<"moveFlag=="<<moveFlag<<"leafNode= "<<tree->leafNodeVec[0]->point[0]<<" "<<tree->leafNodeVec[0]->point[1]<<" "<<tree->leafNodeVec[0]->point[2]<<" treeId=="<<treeId<<" tipId=="<<tree->supportTip.tipId<<" attr=="<<tree->supportTip.attr<<" attrChild=="<<tree->supportTip.attrChild;
+
     if(tree->isReinForceSingleTree)
         return false; //单根加强支撑的挪动暂时关闭，因为会影响到正常的逻辑，比如这种支撑移动会和其他支撑产生cross连接，后期可以考虑统一兼容这种特殊逻辑
 
@@ -1310,6 +1313,7 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
     TreeMy* tree = (*m_idToTreeMapPtr)[treeId];
     if(tree == nullptr)
         return false;
+
     if(tree->isReinForceSingleTree) //单根加强支撑目前不支持移动
         return false;
     NodeMy* trunckDownNode = tree->jointPointVec[0];

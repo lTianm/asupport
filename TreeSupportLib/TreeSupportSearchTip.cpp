@@ -1115,6 +1115,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
         }
 
     }
+    isStopTipSearch();
     return true;
 }
 //结合领域，球体半径，周围面积，综合起来判断是否是最低点

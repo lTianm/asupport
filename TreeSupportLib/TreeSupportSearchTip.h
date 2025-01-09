@@ -141,12 +141,16 @@ public:
                             if(relation.lowestVertToLowestFaceStrictMap[eleLower.lowestVertH] == relation.lowestVertToLowestFaceStrictMap[eleHigher.lowestVertH])
                                 return true;
                         }
-                        if(relation.lowestVertToLowestLineMap.find(eleLower.lowestVertH) != relation.lowestVertToLowestLineMap.end() && relation.lowestVertToLowestLineMap.find(eleHigher.lowestVertH) != relation.lowestVertToLowestLineMap.end())
+                        if( !((eleLower.atrr==LOWEST_VERT_POINT)&&(eleHigher.atrr==LOWEST_VERT_POINT)) )
                         {
-                            //局部最低点或最低点的加强点来自于相同的最低线，那么此时因为距离太近也需要过滤掉
-                            if(relation.lowestVertToLowestLineMap[eleLower.lowestVertH] == relation.lowestVertToLowestLineMap[eleHigher.lowestVertH])
-                                return true;
+                            if(relation.lowestVertToLowestLineMap.find(eleLower.lowestVertH) != relation.lowestVertToLowestLineMap.end() && relation.lowestVertToLowestLineMap.find(eleHigher.lowestVertH) != relation.lowestVertToLowestLineMap.end())
+                            {
+                                //局部最低点或最低点的加强点来自于相同的最低线，那么此时因为距离太近也需要过滤掉
+                                if(relation.lowestVertToLowestLineMap[eleLower.lowestVertH] == relation.lowestVertToLowestLineMap[eleHigher.lowestVertH])
+                                    return true;
+                            }
                         }
+
                         /*
                         if(relation.lowestVertToSupportFaceMap.find(eleLower.lowestVertH) != relation.lowestVertToSupportFaceMap.end() && relation.lowestVertToSupportFaceMap.find(eleHigher.lowestVertH) != relation.lowestVertToSupportFaceMap.end())
                         {
@@ -160,17 +164,22 @@ public:
                             }
                         }
                         */
-                        if(relation.lowestVertToSupportFaceStrictMap.find(eleLower.lowestVertH) != relation.lowestVertToSupportFaceStrictMap.end() && relation.lowestVertToSupportFaceStrictMap.find(eleHigher.lowestVertH) != relation.lowestVertToSupportFaceStrictMap.end())
-                        {
-                            //局部最低点或最低点的加强点来自于相同的悬垂面，那么此时因为距离太近也需要过滤掉
-                            for(auto itrTemp:relation.lowestVertToSupportFaceStrictMap[eleLower.lowestVertH])
+                        if( !((eleLower.atrr==LOWEST_VERT_POINT)&&(eleHigher.atrr==LOWEST_VERT_POINT)) )
+                        {//在两个点不同时为 最低点时，可以进行以下过滤，同时为最低点时则需要保留，虽然两个最低点挨得很近也需要保留
+                            if(relation.lowestVertToSupportFaceStrictMap.find(eleLower.lowestVertH) != relation.lowestVertToSupportFaceStrictMap.end() && relation.lowestVertToSupportFaceStrictMap.find(eleHigher.lowestVertH) != relation.lowestVertToSupportFaceStrictMap.end())
                             {
-                                if(std::find(relation.lowestVertToSupportFaceStrictMap[eleHigher.lowestVertH].begin(),relation.lowestVertToSupportFaceStrictMap[eleHigher.lowestVertH].end(),itrTemp) != relation.lowestVertToSupportFaceStrictMap[eleHigher.lowestVertH].end() )
+                                //局部最低点或最低点的加强点来自于相同的悬垂面，那么此时因为距离太近也需要过滤掉
+                                //
+                                for(auto itrTemp:relation.lowestVertToSupportFaceStrictMap[eleLower.lowestVertH])
                                 {
-                                    return true;
+                                    if(std::find(relation.lowestVertToSupportFaceStrictMap[eleHigher.lowestVertH].begin(),relation.lowestVertToSupportFaceStrictMap[eleHigher.lowestVertH].end(),itrTemp) != relation.lowestVertToSupportFaceStrictMap[eleHigher.lowestVertH].end() )
+                                    {
+                                        return true;
+                                    }
                                 }
                             }
                         }
+
 
 
 

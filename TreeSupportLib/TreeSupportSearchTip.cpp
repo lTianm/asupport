@@ -994,17 +994,18 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
 
         OpenMesh::VertexHandle vert =  allVertVec[t];
         int neighborNum = TreeSupportConfigHelper::treeSupportConfig._neighborSearchNum;
+        //neighborNum = 20;
         float neighborSearchR = TreeSupportConfigHelper::treeSupportConfig._neighborSearchR;
-        neighborSearchR = 2.f;// 2.f; // 0.2f; 在 neighborSearchR 的极小范围内，周围点都比当前点高，那么当前点就是最低点，以前这个参数是 2.f，后面 孙悟空.stl 模型发现有更细微的最低点，所以将半径进一步缩小
+        //neighborSearchR = 2.f;// 2.f; // 0.2f; 在 neighborSearchR 的极小范围内，周围点都比当前点高，那么当前点就是最低点，以前这个参数是 2.f，后面 孙悟空.stl 模型发现有更细微的最低点，所以将半径进一步缩小
 
 
         OpenMesh::Vec3d centerVertP = mesh.point(vert);
-        OpenMesh::Vec3d testP1(5.35994,7.45139,59.8343);
+        OpenMesh::Vec3d testP1(25.012962f, 1.612942f, 125.474144f);
         bool isTest = false;
-        if(Math3DHelper::distance(centerVertP,testP1) < 0.1f)
+        if(Math3DHelper::distance(centerVertP,testP1) < 0.01f)
         {
-            testP1 = testP1;
-            isTest = true;
+            //testP1 = testP1;
+            //isTest = true;
         }
 
         std::set<OpenMesh::VertexHandle> horizontalBoundaryGrowVertSet;
@@ -1035,7 +1036,9 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                         else
                         {
                             OpenMesh::Vec3d vertRangeTempP = mesh.point(vertRangeTemp);
-                            if(vertRangeTempP[2]>centerVertP[2] && std::abs(vertRangeTempP[2]-centerVertP[2]) < 5*1e-2)
+                            //刺背龙模型牙齿位置，10*1e-2 会导致丢失一个最低点，但 5*1e-2 又太精确会导致增加很多最低点
+                            //chiguotianwang  模型 5*1e-2会引起大量最低点出现，10*1e-2 会相对好很多
+                            if(vertRangeTempP[2]>centerVertP[2] && std::abs(vertRangeTempP[2]-centerVertP[2]) < 10*1e-2)
                             {
                                 nextHorizontalGrowVertSetTemp.insert(vertRangeTemp);
                                 allHorizontalGrowVertSet.insert(vertRangeTemp);
@@ -1063,6 +1066,21 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
             horizontalBoundaryGrowVertSet = nextHorizontalGrowVertSetTemp; //下一次的扩张边缘,nextHorizontalGrowVertSetTemp 可以为空，则不会再继续扩张
 
 
+        }
+        if(isTest)
+        {
+            #ifdef NEED_LOG
+               std::vector<QVector3D> lowestPointVec2;
+                for(auto& vertTemp : allHorizontalGrowVertSet)
+                {
+                    OpenMesh::Vec3d point = mesh.point(vertTemp);
+                    lowestPointVec2.emplace_back(point[0],point[1],point[2]);
+                    std::vector<QVector3D> lowestPointVecTemp;
+                    lowestPointVecTemp.emplace_back(point[0],point[1],point[2]);
+                }
+                MeshCommonArg::writePoints( lowestPointVec2,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_findOutManyanSearch.obj");
+            #endif
+            isTest = false;
         }
         if(isLowestVertGetSupportFindNew) //如果上述方法一直扩张，在水平方向扩张，扩张最大允许半径是 2.f，都没有找到一个更低点，那么这个centerVert点就是最低点
         {
@@ -1116,6 +1134,30 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
 
     }
     isStopTipSearch();
+
+#ifdef NEED_LOG
+    std::vector<QVector3D> lowestPointVec;
+    for(auto& vertTemp:supportVertTest)
+    {
+        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        lowestPointVec.emplace_back(point[0],point[1],point[2]);
+    }
+    MeshCommonArg::writePoints( lowestPointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_findTest.obj");
+    std::vector<QVector3D> lowestPointVec2;
+    for(int indexTemp=0;indexTemp <supportVertVOut.size();indexTemp++)
+    {
+        auto& vertTemp = supportVertVOut[indexTemp];
+        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        lowestPointVec2.emplace_back(point[0],point[1],point[2]);
+        std::vector<QVector3D> lowestPointVecTemp;
+        lowestPointVecTemp.emplace_back(point[0],point[1],point[2]);
+        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_findOut_"+QString::number(indexTemp)+".obj" ;
+        MeshCommonArg::writePoints( lowestPointVecTemp,path.toStdString());
+    }
+    MeshCommonArg::writePoints( lowestPointVec2,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_findOut.obj");
+#endif
+
+
     return true;
 }
 //结合领域，球体半径，周围面积，综合起来判断是否是最低点
@@ -1189,11 +1231,6 @@ bool TreeSupportSearchTip::findLowestVertFastOld1(MyMesh& mesh, std::set<OpenMes
         if(Math3DHelper::distance(centerVertP,testP1) < 0.01)
         {
             testP1 = testP1;
-            isTest = true;
-        }
-        if(Math3DHelper::distance(centerVertP,testP2) < 0.01)
-        {
-            testP2 = testP2;
             isTest = true;
         }
 

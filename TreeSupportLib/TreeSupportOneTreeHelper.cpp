@@ -1257,7 +1257,15 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
     while(true) //应对竖直的面片区域，通过不断的水涨船高计算得到竖直墙壁上的最高点。
     {
         bool isFindNewHighestTemp = false;
-        for (auto r = downLinkMaxRolationR; r > 0; r -= TreeSupportConfigHelper::treeSupportConfig._bottomLinkSearchUnit) { //通过半径的不断收缩，圆柱光线与模型不断求交，找到下方交点最高处的位置
+        for (auto r = downLinkMaxRolationR+TreeSupportConfigHelper::treeSupportConfig._bottomLinkSearchUnit; r > 0; ) { //通过半径的不断收缩，圆柱光线与模型不断求交，找到下方交点最高处的位置
+            if(r>2*TreeSupportConfigHelper::treeSupportConfig._bottomLinkSearchUnit)
+            {
+                r -= TreeSupportConfigHelper::treeSupportConfig._bottomLinkSearchUnit;
+            }
+            else
+            {
+                r -= 0.02f; //细节位置进行细微的变化，这样可以解决海贼王旗帜的缝隙位置的因为探测到错误的最高点而引起穿模的问题，同时细节宽度才进行细微探测可以不至于严重耽误速速
+            }
             roundLineVec.clear();
             crossLineVec.clear();
             Math3DHelper::getRoundLine(trunckUpPoint,r,straightBottom,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);

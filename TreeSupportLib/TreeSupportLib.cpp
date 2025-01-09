@@ -3854,20 +3854,19 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         if(std::binary_search(avoidFaceIdV.begin(),avoidFaceIdV.end(),supportTip.faceId))
             continue; //支撑点落在需要避开的支撑区域
 
-        if(supportTip.tipId == 8162
+        if(supportTip.tipId == 105940 || supportTip.tipId == 105953
             )
         {
-             //supportTip.tipId = supportTip.tipId ; 会引起并发崩溃
+            // supportTip.tipId = supportTip.tipId ; //会引起并发崩溃
         }
         OpenMesh::Vec3d centerVertP =supportTip.point;
         //OpenMesh::Vec3d testP1(-1.93635,3.08296,10.3); //boy1模型鞋子位置的最低点bug坐标
         //OpenMesh::Vec3d testP2(-2.92584,3.80802,10.2989);//boy1模型鞋子位置的最低点bug坐标
 
         //OpenMesh::Vec3d testP1(-23.8062,-7.29975,30.2937);
-        OpenMesh::Vec3d testP1(4.859001,3.804001,40.035995);
+        OpenMesh::Vec3d testP1(25.112644, 2.062984, 125.368507);
         OpenMesh::Vec3d testP2(-23.1568,-1.92982,30.1515);
         bool isTest = false;
-
         if(Math3DHelper::distance(centerVertP,testP1) < 0.01)
         {
             testP1 = testP1;
@@ -3994,7 +3993,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                             bool adjustRes;
                             //#pragma omp critical(noConcurrentArea)
                             {
-                              adjustRes = adjustTrunck(mesh,tree,para); //只对落模型支撑的穿模做位置
+                              adjustRes = adjustTrunck(mesh,tree,para); //只对落模型支撑的穿模做位置 ,
                             }
                             if(!adjustRes)
                             {
@@ -4014,7 +4013,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                              testIdNode();
 
                             }
-                            if(adjustRes)
+                            if(adjustRes) //最低性质的点也可能微调失败，仍旧会穿模，海贼王模型中确实出现了这种情况
                             {
                                 //#pragma omp critical(noConcurrentArea)
                                 {
@@ -4046,6 +4045,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                 {
                                     //#pragma omp critical(noConcurrentArea)
                                     {
+                                        //最低性质的点，调整还是无法避免穿模，那么仍旧照常添加
                                         if(!isShortFilter(tree)) //哪怕是最低性质的支撑，短小支撑一样需要被过滤
                                         {
                                             #pragma omp critical(noConcurrentArea)

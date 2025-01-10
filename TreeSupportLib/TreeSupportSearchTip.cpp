@@ -1120,6 +1120,35 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
 
                     }
                 }
+                if(!isFilter)//上述竖直方向缝隙的判断过滤没有被过滤，再水平方向进行过滤检测
+                {
+                    OpenMesh::Vec3d vertP = mesh.point(vert);
+                    OpenMesh::Vec3d segDir(0,0,-1);
+                    OpenMesh::Vec3d originalP = vertP + segDir*1e-3 ;
+                    float circleR = 1.f;
+                    int port = 360;
+                    std::vector<OpenMesh::Vec3d> roundPointVec;
+                    Math3DHelper::getRoundPointVec(vertP,segDir,circleR,port,roundPointVec);
+                    for(auto& pTemp:roundPointVec)
+                    {
+                        OpenMesh::Vec3d dirTemp = pTemp - vertP;
+                        dirTemp.normalized();
+                        bool isFront = false;
+                        OpenMesh::Vec3d intersect_pt;
+                        size_t intersect_id;
+                        bool isHitTemp = collisionCheckHelpler->checkRayCollision(originalP,dirTemp, intersect_pt,intersect_id,isFront);
+                        if(isHitTemp)
+                        {
+                            float dis = Math3DHelper::distance(intersect_pt,vertP);//夹在缝隙中的最低点
+                            if(dis < 0.05f) //水平方向靠模型表面太近，过滤
+                            {
+                                isFilter = true;
+                                break;
+                            }
+                        }
+                    }
+
+                }
                 if(!isFilter)
                 {
                     #pragma omp critical(noConcurrentArea)

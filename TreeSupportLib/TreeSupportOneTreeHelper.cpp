@@ -1574,7 +1574,9 @@ bool TreeSupportOneTreeHelper::getOriginalTreeDataBeforeLinkCal(const SupportTip
             treeData.upLinkUpP = upLinkUpP;
             if(Math3DHelper::distance(treeData.bottomP,treeData.trunckDowmP) < (supportDownLinkLength-0.01))
             {
-                treeData.treeAttr = RETROGRADE;
+                //落地面支撑没有downlink，不需要与 supportDownLinkLength 做比较
+                //解决 车底电控箱.STL 模型对于落地手动支撑出现退化现象的bug 解决
+                //treeData.treeAttr = RETROGRADE;
             }
         }
         else
@@ -1683,7 +1685,9 @@ bool TreeSupportOneTreeHelper::getOriginalTreeDataAfterLinkCal(const SupportTip&
             treeData.upLinkUpP = upLinkUpP;
             if(Math3DHelper::distance(treeData.bottomP,treeData.trunckDowmP) < (supportDownLinkLength-0.01))
             {
-                treeData.treeAttr = RETROGRADE;
+                //落地面支撑没有downlink，不需要与 supportDownLinkLength 做比较
+                //解决 车底电控箱.STL 模型对于落地手动支撑出现退化现象的bug 解决
+                //treeData.treeAttr = RETROGRADE;
             }
         }
         else

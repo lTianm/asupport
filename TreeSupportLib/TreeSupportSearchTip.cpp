@@ -4398,6 +4398,11 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
     bool reinforceLowestPtsFlag = curConfig.configOld.supportParaBar.reinforceLowestPts;
     //std::set<OpenMesh::FaceHandle> faceInBallVecOut;
     OpenMesh::Vec3d centerVertP = mesh.point(centerVert);
+    OpenMesh::Vec3d testP(25.5815 ,  -22.161,   25.9186);
+    if(Math3DHelper::distance(centerVertP,testP)<0.01) //splider 触角位置的调试
+    {
+        testP = testP;
+    }
     if(reinforceLowestPtsFlag)
     {
         MeshCommonArg::getBallRegionFacesByVertHandle(mesh,centerVert,reinforceBallR, faceInBallVecOut); //有一种情况，球体半径范围内内环朝下，中环朝上，外环再朝下，这样外环也会被搜索出来加支撑，这种情况认为是合理的。

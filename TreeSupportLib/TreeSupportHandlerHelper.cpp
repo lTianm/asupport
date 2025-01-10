@@ -545,7 +545,10 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     oneStepRecord.operatorType = OPERATOR_ADD;
     PreAfterDataRecord preAfterDataRecord;
     oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
-
+    if(!isPreview)
+    {
+        isPreview = isPreview;
+    }
     if((*m_triIndexToFaceIDMapSPtr).find(meshType) == (*m_triIndexToFaceIDMapSPtr).end())
     {
         return false;

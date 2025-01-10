@@ -113,14 +113,14 @@ bool TreeSupportCollisionHelper::checkUplinkCollisionWithError(OpenMesh::Vec3d c
     uplinkDir.normalize();
     if(uplinkLen < connectLen)
     {
-        float antiCollisionConnect = 0.5;
+        float antiCollisionConnect = std::min(0.5f,antiCollision); //如果设置的避障距离比 0.5还小，那么就用设置的距离
         return checkConeDoubleCollisionWithError(centerp1,  r1, centerp2, r2, isUplink,connectType, antiCollisionConnect, port, heightError);
     }
     else
     {
         OpenMesh::Vec3d centerMiddle = centerp1 + connectLen*uplinkDir;
         float rMiddle = (connectLen/uplinkLen)*r2 + ((uplinkLen-connectLen)/uplinkLen)*r1;
-        float antiCollisionConnect = 0.5;
+        float antiCollisionConnect = std::min(0.5f,antiCollision);
         bool res1 = checkConeDoubleCollisionWithError(centerp1,  r1, centerMiddle, rMiddle, isUplink,connectType, antiCollisionConnect, port, heightError);
         bool res2 = checkConeDoubleCollisionWithError(centerMiddle,  rMiddle, centerp2, r2, isUplink,connectType, antiCollision, port, heightError);
         if(res1 || res2)

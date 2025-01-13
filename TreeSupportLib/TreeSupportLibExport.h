@@ -119,6 +119,8 @@ typedef struct _TreeSupportConfigNew
      float mergePosDropDis = 5.f;//归并点下落的最大间距，超出这个距离探测到的归并点会无效，这样支撑的归并位置会更靠近上端。
     float lowestFaceAnchorDistance = 3.f; //最低面区域的锚点间距
 
+     float lowestPointSearchHorizontalError = 0.1f; //局部最低点探测是，竖直方向的精度， 周围点在探测点上方且高度差小于 lowestPointSearchHorizontalError 则视为同一个水平面上的点
+
 }TreeSupportConfigNew;
 
 

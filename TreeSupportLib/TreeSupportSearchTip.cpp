@@ -949,6 +949,8 @@ bool TreeSupportSearchTip::findLowestVert(MyMesh& mesh, std::set<OpenMesh::FaceH
 
 bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::set<OpenMesh::FaceHandle>& lowestFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut)
 {
+
+             const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     std::vector<OpenMesh::VertexHandle> supportVertTest;
 
     std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
@@ -996,6 +998,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
         int neighborNum = TreeSupportConfigHelper::treeSupportConfig._neighborSearchNum;
         //neighborNum = 20;
         float neighborSearchR = TreeSupportConfigHelper::treeSupportConfig._neighborSearchR;
+        neighborSearchR = curConfig.configNew.lowestPointSearchHorizontalError;
         //neighborSearchR = 2.f;// 2.f; // 0.2f; 在 neighborSearchR 的极小范围内，周围点都比当前点高，那么当前点就是最低点，以前这个参数是 2.f，后面 孙悟空.stl 模型发现有更细微的最低点，所以将半径进一步缩小
 
 

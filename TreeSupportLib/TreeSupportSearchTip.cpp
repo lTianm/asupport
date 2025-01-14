@@ -998,7 +998,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
         int neighborNum = TreeSupportConfigHelper::treeSupportConfig._neighborSearchNum;
         //neighborNum = 20;
         float neighborSearchR = TreeSupportConfigHelper::treeSupportConfig._neighborSearchR;
-        neighborSearchR = curConfig.configNew.lowestPointSearchHorizontalError;
+        float lowestPointSearchHorizontalError = curConfig.configNew.lowestPointSearchHorizontalError;
         //neighborSearchR = 2.f;// 2.f; // 0.2f; 在 neighborSearchR 的极小范围内，周围点都比当前点高，那么当前点就是最低点，以前这个参数是 2.f，后面 孙悟空.stl 模型发现有更细微的最低点，所以将半径进一步缩小
 
 
@@ -1041,7 +1041,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                             OpenMesh::Vec3d vertRangeTempP = mesh.point(vertRangeTemp);
                             //刺背龙模型牙齿位置，10*1e-2 会导致丢失一个最低点，但 5*1e-2 又太精确会导致增加很多最低点
                             //chiguotianwang  模型 5*1e-2会引起大量最低点出现，10*1e-2 会相对好很多
-                            if(vertRangeTempP[2]>centerVertP[2] && std::abs(vertRangeTempP[2]-centerVertP[2]) < 10*1e-2)
+                            if(vertRangeTempP[2]>centerVertP[2] && std::abs(vertRangeTempP[2]-centerVertP[2]) < lowestPointSearchHorizontalError)
                             {
                                 nextHorizontalGrowVertSetTemp.insert(vertRangeTemp);
                                 allHorizontalGrowVertSet.insert(vertRangeTemp);

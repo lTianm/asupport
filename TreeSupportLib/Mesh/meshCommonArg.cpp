@@ -4037,6 +4037,7 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
     std::set<OpenMesh::VertexHandle> inBallVertSet;
     std::set<OpenMesh::VertexHandle> outBallVertSet;
     OpenMesh::Vec3d  vertticalN(0,0,-1);
+    //faceJudgeIn 的法向是朝下的
     auto isFilterFace = [&](OpenMesh::FaceHandle faceEnhanceIn,OpenMesh::FaceHandle faceJudgeIn)->bool{
         OpenMesh::Vec3d faceEnhanceN = mesh.calc_face_normal(faceEnhanceIn);
         OpenMesh::Vec3d faceJudgeN = mesh.calc_face_normal(faceJudgeIn);
@@ -4058,8 +4059,10 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
         OpenMesh::Vec3d dir2 = Math3DHelper::crossProduct(faceJudgeN,vertticalN);
         dir2 = dir2.normalize();
         float flagValue = Math3DHelper::dotProduct(dir1,dir2);
-        if(flagValue <0)
-            return true;
+        if(flagValue <0) //调试了很多模型，弱化这个约束条件并没有发现支撑有明显某个地方增多的情况，所以考虑注释这个约束条件
+        {
+            //return true;
+        }
         return false;
     };
 

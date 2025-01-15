@@ -164,7 +164,7 @@ public:
                             }
                         }
                         */
-                        if( !((eleLower.atrr==LOWEST_VERT_POINT)&&(eleHigher.atrr==LOWEST_VERT_POINT)) )
+                        //if( !((eleLower.atrr==LOWEST_VERT_POINT)&&(eleHigher.atrr==LOWEST_VERT_POINT)) ) //忘了是哪个模型（可能是刺背龙模型）的什么bug导致增加了这行代码，但加上这行代码后又会导致 bitshop5 模型腰部出现大量同一个最低面区域的最密集最低点，暂时考虑将这行代码注释，
                         {//在两个点不同时为 最低点时，可以进行以下过滤，同时为最低点时则需要保留，虽然两个最低点挨得很近也需要保留
                             if(relation.lowestVertToSupportFaceStrictMap.find(eleLower.lowestVertH) != relation.lowestVertToSupportFaceStrictMap.end() && relation.lowestVertToSupportFaceStrictMap.find(eleHigher.lowestVertH) != relation.lowestVertToSupportFaceStrictMap.end())
                             {
@@ -179,9 +179,6 @@ public:
                                 }
                             }
                         }
-
-
-
 
                     }
                 }

@@ -2152,7 +2152,8 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
         std::vector<OpenMesh::Vec3d> pointAroundVerticalVec;
         OpenMesh::Vec3d verticalDownP(0,0,-1);
         OpenMesh::Vec3d tipPoint = tree->supportTip.point + 1e-3*verticalDownP;
-        OpenMesh::Vec3d tipPointDown = tipPoint+ 0.1*verticalDownP;
+        float lengthShort = 0.02f; //0.1f //修改缝隙的参数阈值，解决 Klee_torso.stl 模型头发位置最低点的支撑在此处被过滤的问题
+        OpenMesh::Vec3d tipPointDown = tipPoint+ lengthShort*verticalDownP;
         /*
         bool isFront = false;
         OpenMesh::Vec3d intersect_pt;
@@ -2180,7 +2181,8 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
         }
 */
         bool isSomeSegInModel = false;
-        bool isColl = collisionCheckHelpler->checkConeCollisionWithError(tipPoint,  0.2,tipPointDown, 0.2, false,TreeSupportConfigMy::VERTICAL,0, TreeSupportConfigHelper::treeSupportConfig._stickSearchPort, isSomeSegInModel,0);
+        float widthError = 0.05f; //修改缝隙的参数阈值，解决 Klee_torso.stl 模型头发位置最低点的支撑在此处被过滤的问题
+        bool isColl = collisionCheckHelpler->checkConeCollisionWithError(tipPoint,  widthError,tipPointDown, widthError, false,TreeSupportConfigMy::VERTICAL,0, TreeSupportConfigHelper::treeSupportConfig._stickSearchPort, isSomeSegInModel,0);
         if(isColl)//躲在缝隙中的最低点支撑，舍弃，不是缝隙中的则即便穿模也保留，但这不是最佳处理效果，最好是可以挪动，或者重新生成tree并让最低点的uplink探测误差加大。
             return true;
     }

@@ -1211,6 +1211,8 @@ bool TreeSupportHandlerHelper::moveSupportTipNodeByHandle(MoveFlag moveFlag,int 
 
     //qDebug()<<"deleteOneTree treeId=="<<tree->treeId<<" tipId=="<<tree->supportTip.tipId<<"tipArr=="<<tree->supportTip.attr<<"tipChildArr=="<<tree->supportTip.attrChild;
 
+    //qDebug()<<"moveSupportTipNodeByHandle: "<<"moveFlag=="<<moveFlag<<"leafNode= "<<tree->leafNodeVec[0]->point[0]<<" "<<tree->leafNodeVec[0]->point[1]<<" "<<tree->leafNodeVec[0]->point[2]<<" treeId=="<<treeId<<" tipId=="<<tree->supportTip.tipId<<" attr=="<<tree->supportTip.attr<<" attrChild=="<<tree->supportTip.attrChild;
+
     preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
 
     //单纯的改变m_idToSupportTipMapPtr中支撑点的坐标，并没有同步修改支撑点所在的面片信息，同时撤销重做中也没有去做这块的数据备份与同步，支撑点的移动涉及一个大面积的修改？？？？？？？？？

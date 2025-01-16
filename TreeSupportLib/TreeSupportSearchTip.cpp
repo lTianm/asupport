@@ -201,6 +201,15 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
     int cnt5=0;
     for(auto& vert:supportVertV)//小于最小面积的最低面，悬空 和 非悬空之分，非悬空的则过滤掉最低点，因为扩张过滤效果， 悬空的则保留最低点
     {
+        /*
+        OpenMesh::Vec3d vertPTemp = mesh.point(vert);
+        OpenMesh::Vec3d testP(0.782455, 30.471783, 19.385429);
+        if(Math3DHelper::distance(vertPTemp,testP) < 0.01)
+        {
+            testP = testP;
+            testP[2] = testP[2];
+        }
+        */
         bool isNeedFilter = false;
         int textureType = -1;
         for(const auto& face: mesh.vf_range(vert)) //计算顶点的面片属性
@@ -950,7 +959,7 @@ bool TreeSupportSearchTip::findLowestVert(MyMesh& mesh, std::set<OpenMesh::FaceH
 bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::set<OpenMesh::FaceHandle>& lowestFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut)
 {
 
-             const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     std::vector<OpenMesh::VertexHandle> supportVertTest;
 
     std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
@@ -999,6 +1008,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
         //neighborNum = 20;
         float neighborSearchR = TreeSupportConfigHelper::treeSupportConfig._neighborSearchR;
         float lowestPointSearchHorizontalError = curConfig.configNew.lowestPointSearchHorizontalError;
+        //lowestPointSearchHorizontalError = 0.05f; // Klee_torso.stl 模型对 0.05可以找到充足的最低点，但 0.1 会丢失细节最低点
         //neighborSearchR = 2.f;// 2.f; // 0.2f; 在 neighborSearchR 的极小范围内，周围点都比当前点高，那么当前点就是最低点，以前这个参数是 2.f，后面 孙悟空.stl 模型发现有更细微的最低点，所以将半径进一步缩小
 
 
@@ -1114,7 +1124,9 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                     //射中模型内部，这种点不作为最低点，这会导致有些模型有缝隙的，射线刚好从缝隙射入模型内部，而射线的起点原本是局部最低点，如此最低点会丢失
                     //最好的逻辑是顶点周围面片朝内，或者朝外的几何关系判断。
                     if(isHitTemp && !isFront)
+                    {
                         isFilter = true;
+                    }
                     else if(isHitTemp)
                     {
                         float dis = Math3DHelper::distance(intersect_pt,vertP);//夹在缝隙中的最低点
@@ -1142,7 +1154,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                         bool isHitTemp = collisionCheckHelpler->checkRayCollision(originalP,dirTemp, intersect_pt,intersect_id,isFront);
                         if(isHitTemp)
                         {
-                            float dis = Math3DHelper::distance(intersect_pt,vertP);//夹在缝隙中的最低点
+                            float dis = Math3DHelper::distance(intersect_pt,vertP);
                             if(dis < 0.05f) //水平方向靠模型表面太近，过滤
                             {
                                 isFilter = true;
@@ -2963,6 +2975,9 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
         }
         if(sumArea < curConfig.configNew._supportLowestFacesMinArea)
         {
+            //有一些很细小狭长的最低面，最低面边缘（若处于短的宽位置，而不是长位置）支撑线若是稳定的，那么目前逻辑会把整个最低面上的最低点过滤，但实际膨胀自支撑线又覆盖不到最低点位置，导致物理上需要保留的最低点被过滤掉了。
+            //比如 spider_丢失最低点 模型背部盔甲位置
+            //可以考虑 避开那种狭长的  最低面区域
             TreeSupportLib_ClipperLib::Paths remainAreaPaths;
             if(isImpendency)
             {
@@ -4627,7 +4642,7 @@ bool TreeSupportSearchTip::isInsideSelfSupportOpenContourByRayDetection(MyMesh& 
                 }
                 else
                 {
-                   // break; //已经穿出到模型外部去了,可以当次探测了  ,晚些考虑这个问题
+                   // break; //已经穿出到模型外部去了,可以结束当次探测了  ,晚些考虑这个问题
                 }
             }
         }

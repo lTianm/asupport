@@ -3864,7 +3864,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         //OpenMesh::Vec3d testP2(-2.92584,3.80802,10.2989);//boy1模型鞋子位置的最低点bug坐标
 
         //OpenMesh::Vec3d testP1(-23.8062,-7.29975,30.2937);
-        OpenMesh::Vec3d testP1(25.112644, 2.062984, 125.368507);
+        OpenMesh::Vec3d testP1(3.352291, -4.210020, 11.796806);
         OpenMesh::Vec3d testP2(-23.1568,-1.92982,30.1515);
         bool isTest = false;
         if(Math3DHelper::distance(centerVertP,testP1) < 0.01)

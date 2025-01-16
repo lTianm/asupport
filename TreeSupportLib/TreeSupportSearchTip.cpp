@@ -4791,9 +4791,11 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh&
                         break;
                     }
                 }
-                else
+                else // resTemp false  或者 resTemp==true && isHitFrontTemp
                 {
-                    //break; //已经穿出到模型外部去了,可以停止当次探测了
+                    break; //已经穿出到模型外部去了,可以停止当次探测了,,  spider_丢失最低点 模型的背部盔甲丢失了最低点支撑，最低面小于最小面积。
+                    //探测到模型外面并不能说明当前支撑线段就不稳定，但至少在探测执行到这行代码之前没有被判定为稳定，否则就会退出for循环
+                    //spider_丢失最低点 因为这个模型才放开的 break;,之前是注释掉的，这行代码放开最多就是原先稳定的自支撑线被修改为不稳定自支撑线，从而被过滤取消自支撑作用，这样最多就是多一些支撑。
                 }
 
             }

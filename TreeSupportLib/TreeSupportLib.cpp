@@ -3865,7 +3865,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 
         //OpenMesh::Vec3d testP1(-23.8062,-7.29975,30.2937);
         OpenMesh::Vec3d testP1(3.352291, -4.210020, 11.796806);
-        OpenMesh::Vec3d testP2(-23.1568,-1.92982,30.1515);
+        OpenMesh::Vec3d testP2(25.112644, 2.062984, 125.368507); //刺背龙右边牙齿  v 25.112644 2.062984 125.368507
         bool isTest = false;
         if(Math3DHelper::distance(centerVertP,testP1) < 0.01)
         {

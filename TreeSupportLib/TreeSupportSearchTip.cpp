@@ -1008,7 +1008,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
         //neighborNum = 20;
         float neighborSearchR = TreeSupportConfigHelper::treeSupportConfig._neighborSearchR;
         float lowestPointSearchHorizontalError = curConfig.configNew.lowestPointSearchHorizontalError;
-        //lowestPointSearchHorizontalError = 0.05f; // Klee_torso.stl 模型对 0.05可以找到充足的最低点，但 0.1 会丢失细节最低点
+        lowestPointSearchHorizontalError = 0.1f; // Klee_torso.stl 模型对 0.05可以找到充足的最低点，但 0.1 会丢失细节最低点
         //neighborSearchR = 2.f;// 2.f; // 0.2f; 在 neighborSearchR 的极小范围内，周围点都比当前点高，那么当前点就是最低点，以前这个参数是 2.f，后面 孙悟空.stl 模型发现有更细微的最低点，所以将半径进一步缩小
 
 
@@ -1051,10 +1051,21 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                             OpenMesh::Vec3d vertRangeTempP = mesh.point(vertRangeTemp);
                             //刺背龙模型牙齿位置，10*1e-2 会导致丢失一个最低点，但 5*1e-2 又太精确会导致增加很多最低点
                             //chiguotianwang  模型 5*1e-2会引起大量最低点出现，10*1e-2 会相对好很多
-                            if(vertRangeTempP[2]>centerVertP[2] && std::abs(vertRangeTempP[2]-centerVertP[2]) < lowestPointSearchHorizontalError)
+                            float heightDis = vertRangeTempP[2]-centerVertP[2];
+                            if(vertRangeTempP[2]>centerVertP[2] && std::abs(heightDis) < lowestPointSearchHorizontalError)
                             {
-                                nextHorizontalGrowVertSetTemp.insert(vertRangeTemp);
-                                allHorizontalGrowVertSet.insert(vertRangeTemp);
+                                /*
+                                if(std::abs(heightDis) > 0.5f*lowestPointSearchHorizontalError && Math3DHelper::distance(centerVertP,vertRangeTempP) > heightDis/(std::sin(Math3DHelper::angleToRadian(60))))
+                                {
+                                    //45度认为是陡峭的
+                                    //遇到高度落差高于 0.5f*lowestPointSearchHorizontalError 且比较陡峭的点，则认为是曲率比较大的最低点，这种最低点虽然和周围高度落差不大，但比较陡峭，所以也保留作为最低点，这时候这个方向就不要向前继续生长比如 Klee_torso.stl中花束位置
+                                }
+                                else*/
+                                {
+                                    nextHorizontalGrowVertSetTemp.insert(vertRangeTemp);
+                                    allHorizontalGrowVertSet.insert(vertRangeTemp);
+                                }
+
                             }
                             else if(vertRangeTempP[2] < centerVertP[2])
                             {
@@ -2931,7 +2942,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
 */
     int faceAreaIndex = -1;
     std::vector<double> areaVec;
-    for(auto& area:supportLowestFaceVS)
+    for(auto& area:supportLowestFaceVS) //与后文做了重复计算，后期需要优化这段效率，减少重复计算
     {
         float sumArea = 0.f;
         for(auto& faceTemp:area)
@@ -2939,7 +2950,19 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
             sumArea += mesh.calc_face_area(faceTemp);
         }
         areaVec.push_back(sumArea);
-        if(sumArea < curConfig.configNew._supportLowestFacesMinArea)
+        /*
+        bool isBelowAreaTooLong = false;
+        std::vector<std::vector<OpenMesh::HalfedgeHandle>> boundaryLineResVec;
+        std::vector<int> needFilterAllNoImpencyBoundarIndexV;
+        MeshCommonArg::getFaceAreaBoundary(mesh,area,boundaryLineResVec,needFilterAllNoImpencyBoundarIndexV);
+        if(sumArea < curConfig.configNew._supportLowestFacesMinArea) //取最外层边缘线判断形状，长条形状的则不舍弃，当做普通最低面区域
+        {
+            isBelowAreaTooLong = MeshCommonArg::isCloseBoundaryTooLong(mesh,boundaryLineResVec[0],sumArea);
+        }
+
+        if(sumArea < curConfig.configNew._supportLowestFacesMinArea && !isBelowAreaTooLong) //小于最小面积，且非长条形
+        */
+        if(sumArea < curConfig.configNew._supportLowestFacesMinArea )
         {
             for(auto& faceTemp:area) //把低于最低面积区域被过滤的区域汇总
             {
@@ -2973,7 +2996,16 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
         {
             sumArea += mesh.calc_face_area(faceTemp);
         }
+        //  //尝试后，无法用最低面的形状去去除这种低于最小值的最低面区域，韶钢模型会多出很多细小支撑，最终继续沿用最小面积参数过滤的功能，考虑更合理的提升自支撑线稳定性的判断方法，判断出错则非稳定的判断为了稳定的，则可能带来支撑被过度过滤，比如丢失最低点
+        /*
+        bool isBelowAreaTooLong = false;
         if(sumArea < curConfig.configNew._supportLowestFacesMinArea)
+        {
+            isBelowAreaTooLong = MeshCommonArg::isCloseBoundaryTooLong(mesh,boundaryLineResVec[0],sumArea);
+        }
+        if(sumArea < curConfig.configNew._supportLowestFacesMinArea && !isBelowAreaTooLong)
+        */
+        if(sumArea < curConfig.configNew._supportLowestFacesMinArea )
         {
             //有一些很细小狭长的最低面，最低面边缘（若处于短的宽位置，而不是长位置）支撑线若是稳定的，那么目前逻辑会把整个最低面上的最低点过滤，但实际膨胀自支撑线又覆盖不到最低点位置，导致物理上需要保留的最低点被过滤掉了。
             //比如 spider_丢失最低点 模型背部盔甲位置
@@ -4702,7 +4734,7 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh&
         QVector3D middleP(middlePTemp[0],middlePTemp[1],middlePTemp[2]);
         QVector3D hfDir(hfDirTemp[0],hfDirTemp[1],hfDirTemp[2]);
         QVector3D upDir(0,0,1);
-        QVector3D insideModelDir = Math3DHelper::crossProduct(upDir,hfDir);
+        QVector3D insideModelDir = Math3DHelper::crossProduct(upDir,hfDir); //insideModelDir 水平方向，朝模型内部一侧方向
         insideModelDir.normalize(); //insideModelDir 方向上获取射线起点的采样点，采样的深度为 2.f
         float length = 4.f; //外围支撑线探测周围远些，但需要连续在模型内部探测，这样解决韶钢模型探测范围不足导致增加很多支撑的问题。
         int rayNum = 40;
@@ -4711,7 +4743,7 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh&
         for(int rayIndex=1;rayIndex<rayNum;rayIndex++) //自身当前出发点不要去探测
         {
             QVector3D ray_origin =middleP + insideModelDir*(step*rayIndex);
-            ray_origin[2] -= 1e-1; //向下降一点点，否则可能计算得到的交面会是自身出发点所在的面片。
+            ray_origin[2] -= 1e-2; //向下降一点点，否则可能计算得到的交面会是自身出发点所在的面片。
             QVector3D ray_direction(0,0,-1);
             QVector3D ray_Updirection(0,0,1);
             for(int t=0;t<10;t++)
@@ -4793,7 +4825,18 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh&
                 }
                 else // resTemp false  或者 resTemp==true && isHitFrontTemp
                 {
-                    break; //已经穿出到模型外部去了,可以停止当次探测了,,  spider_丢失最低点 模型的背部盔甲丢失了最低点支撑，最低面小于最小面积。
+
+                    // splider_丢失最低点 模型可以在这个地方优化，但会影响到韶钢模型，准确原因将来可以继续深度调查，目前采取方案是 对最低面小于最小面积值时的形状做约束，长条形的则当成普通最低面处理，另外也可以考虑不再使用最低面的最小面积值这个变量
+                    float disTemp = Math3DHelper::distance(intersect_pt,ray_origin);
+                    //if(disTemp > 0.1f && rayIndex<rayNum/2)//0.1f   2*1e-2 // 上述有 ray_origin[2] -= 1e-2; ,如果ray_origin 向上打射线的交点 超出 2*1e-2 则遇到了不能支撑ray_origin 位置的区域，所以这段支撑线段不稳定
+                    if(disTemp > 0.1f)
+                    {
+                        //这个细节逻辑暂时只考虑外侧自支撑线，内侧暂时不考虑
+                        // rayIndex<rayNum/2 超出 rayNum/2  则认为这么远的距离会存在中间某个地方会加上支撑提供稳定性
+                        break;
+                    }
+                    //放开 break 会导致 韶钢模型增多支撑
+                   // break; //已经穿出到模型外部去了,可以停止当次探测了,,  spider_丢失最低点 模型的背部盔甲丢失了最低点支撑，最低面小于最小面积。
                     //探测到模型外面并不能说明当前支撑线段就不稳定，但至少在探测执行到这行代码之前没有被判定为稳定，否则就会退出for循环
                     //spider_丢失最低点 因为这个模型才放开的 break;,之前是注释掉的，这行代码放开最多就是原先稳定的自支撑线被修改为不稳定自支撑线，从而被过滤取消自支撑作用，这样最多就是多一些支撑。
                 }

@@ -2324,6 +2324,27 @@ bool MeshCommonArg::findFaceSetBoundary(MyMesh& mesh,std::set<OpenMesh::FaceHand
 
 }
 
+bool MeshCommonArg::isCloseBoundaryTooLong(MyMesh& mesh,std::vector<OpenMesh::HalfedgeHandle>& boundaryLine,float areaThreshold)
+{
+    OpenMesh::Vec3d vertAvgP(0,0,0);
+    float disThreshold = std::sqrt(areaThreshold/3.1415926f)*2;
+    for(auto& hf:boundaryLine)
+    {
+        OpenMesh::VertexHandle vertTemp = mesh.from_vertex_handle(hf);
+        OpenMesh::Vec3d vertTempP = mesh.point(vertTemp);
+        vertAvgP += vertTempP;
+    }
+    vertAvgP /= boundaryLine.size();
+    for(auto& hf:boundaryLine)
+    {
+        OpenMesh::VertexHandle vertTemp = mesh.from_vertex_handle(hf);
+        OpenMesh::Vec3d vertTempP = mesh.point(vertTemp);
+        float dis = Math3DHelper::distance(vertTempP,vertAvgP);
+        if(dis > disThreshold)
+            return true; //长条形的
+    }
+    return false;
+}
 
 //得到联通面片集合的轮廓线，联通区域内可能有环洞，所以有多条轮廓,边界线的方向是沿着faceArea的面片逆时针方向
 bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& faceArea,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec,std::vector<int>& needFilterAllNoImpencyBoundarIndexV)

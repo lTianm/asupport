@@ -150,6 +150,7 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
             OpenMesh::Vec3d upLinkDownP = oneTree->leafNodeVec[0]->pre->point;
             OpenMesh::Vec3d mergePosTemp = mergeToTreeSearch->stickNode->point;
             float scale = oneTree->isAdaptivePara ? oneTree->upLinkScale : 1.f;
+            checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
             bool isColl = collisionCheckHelplerPtr->checkConeCollision(upLinkDownP, supportUpLinkDownCircleR*scale,mergePosTemp,supportStickDownCircleR*scale,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
             if(isColl)
             {
@@ -211,6 +212,7 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
                 OpenMesh::Vec3d upLinkDownP = oneTree->leafNodeVec[0]->pre->point;
                 OpenMesh::Vec3d mergePosTemp = mergeToTreeSearch->stickNode->point;
                 float scale = oneTree->isAdaptivePara ? oneTree->upLinkScale : 1.f;
+                checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                 bool isColl = collisionCheckHelplerPtr->checkConeCollision(upLinkDownP, supportUpLinkDownCircleR*scale,mergePosTemp,supportStickDownCircleR*scale,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
                 if(isColl)
                 {
@@ -384,6 +386,7 @@ bool TreeSupportHandlerHelper::oneTreeConnectByHandle(TreeMy* oneTree,std::vecto
             }
             for(auto& line:crossLineVec)
             {
+                checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                 bool isColl = collisionCheckHelplerPtr->checkConeCollision(line.first, crossBarR,line.second,crossBarR,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
                 if(!isColl)
                 {

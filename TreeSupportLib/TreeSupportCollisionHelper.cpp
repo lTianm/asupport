@@ -46,6 +46,7 @@ bool TreeSupportCollisionHelper::checkConeCollisionWithError(OpenMesh::Vec3d cen
     std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;
     OpenMesh::Vec3d coneDir = centerp2 - centerp1;
     coneDir = coneDir.normalized();
+    port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
     Math3DHelper::getRoundAndCrossLine(centerp1,r1+increaseR,centerp2,r2+increaseR,coneDir, port,roundLineVec,crossLineVec);
     /*
     std::vector<QVector3D> pointVec;
@@ -88,6 +89,7 @@ bool TreeSupportCollisionHelper::checkConeCollision(OpenMesh::Vec3d centerp1, fl
     std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;
     OpenMesh::Vec3d coneDir = centerp2 - centerp1;
     coneDir = coneDir.normalized();
+    port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
     Math3DHelper::getRoundAndCrossLine(centerp1,r1+increaseR,centerp2,r2+increaseR,coneDir, port,roundLineVec,crossLineVec);
 
     bool isConeCollision = checkSegmentGroupCollision(roundLineVec,firstInsectError,isSomeSegInModel);
@@ -523,7 +525,8 @@ bool TreeSupportCollisionHelper::checkRayGroupCollision(OpenMesh::Vec3d original
         return true;
     }
     std::vector<OpenMesh::Vec3d> pointAroundDirVec; //pointAroundVerticalVec 与
-    Math3DHelper::getRoundPointVec(originalPoint,dir, r , TreeSupportConfigHelper::treeSupportConfig._stickSearchPort ,pointAroundDirVec);
+    //Math3DHelper::getRoundPointVec(originalPoint,dir, r , TreeSupportConfigHelper::treeSupportConfig._stickSearchPort ,pointAroundDirVec);
+    Math3DHelper::getRoundPointVec(originalPoint,dir, r , TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum ,pointAroundDirVec);
     for(auto& pOrig:pointAroundDirVec)
     {
         if(checkRayCollision(pOrig,dir))

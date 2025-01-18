@@ -81,6 +81,7 @@ typedef struct _TreeSupportConfigMy
      float searchLinkVerticalError = 0.5f; //探测uplink 时，link的linkDown位置可能距离下方的模型表面太近，导致后期生成主干trunck时会太短，甚至linkdown 位置刚好就落在下方的模型表面上，所以需要给出linkdown位置距离下方模型表面距离的误差，误差范围内则也认为触碰到模型
      float _maxLinkAngleToVerticalDowm = 75.f; //link 与竖直向下方向的最大夹角
      int   _maxConnectNum = 3;    //主干之间的交叉杆连接，一根主干最多与 _maxConnectNum 根主干连接
+     int _unionCollideCheckNum = 10; //所有的碰撞检测统一为一个参数，逻辑上的参数和界面显示的分割参数独立对待
      enum ConnectTipTypeMy
      {
          VERTICAL = 0, //竖直向下

@@ -4029,6 +4029,14 @@ void TreeSupportSearchTip::combineAllAreaTip(
     {
         for(auto& tipTemp:vertAroundTipTemp.second)
         {
+            OpenMesh::Vec3d pointTest2(5.0317792,5.095228,12.0775966);
+            OpenMesh::Vec3d pointTest3(3.836616,6.07748,12.62417);
+            float disTest1 = Math3DHelper::distance( tipTemp.point ,pointTest2);
+            float disTest2 = Math3DHelper::distance( tipTemp.point ,pointTest3);
+            if(disTest1 <0.1f)
+                disTest1 = disTest1;
+            if(disTest2 <0.1f)
+                disTest2 = disTest2;
             SupportTipWithRelation tipRelaTemp;
             tipRelaTemp.point = tipTemp.point;
             tipRelaTemp.atrr = LOWEST_VERT_AROUND_POINT;
@@ -4138,7 +4146,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
     });
     kdtree.buildIndex(pointCloud);
     std::vector<bool> selectFlagV(pointCloud.pts.size(),false);
-    std::vector<int> filterSupportTipIndexV;
+    std::set<int> filterSupportTipIndexV;
     SupportTipComparatorWithRelation::updateSpaceRelation(spaceRelation);
     SupportTipComparatorWithRelation::updateDistance(lowestAnchorDistance);
     SupportTipComparatorWithRelation comp;
@@ -4175,14 +4183,34 @@ void TreeSupportSearchTip::combineAllAreaTip(
         }
         float rSq = anchorDistanceTemp*anchorDistanceTemp; //这个值不该写死
         kdtree.radiusSearch(centerP,rSq,indexDistances);
-        filterSupportTipIndexV.push_back(t);
+        std::vector<int> selectIndexTempV;
+        bool isFilterCurCenterP = false;
         for(auto& j:indexDistances)
         {
-            if(comp(supportTipWithRelationVCloud[j.first],supportTipWithRelationVCloud[t])) //做排斥检测  j.first==t 时会comp为true
+            if(j.first != t && comp(supportTipWithRelationVCloud[j.first],supportTipWithRelationVCloud[t])) //做排斥检测  j.first==t 时会comp为true 会把当前中心点给过滤掉
             {
-                selectFlagV[j.first] = true;// selectFlagV[j.first] 被过滤
+                if(filterSupportTipIndexV.find(j.first) != filterSupportTipIndexV.end())
+                {//过滤过程遇到当前点被周围已经确定的固定点过滤的情况
+                    isFilterCurCenterP = true;
+                    break;
+                }
+                else
+                {
+                    selectIndexTempV.push_back(j.first);
+                }
             }
-
+        }
+        if(isFilterCurCenterP)
+        {
+            selectFlagV[t] = true;
+        }
+        else
+        {
+            filterSupportTipIndexV.insert(t); //剩余点
+            for(auto& indexTemp:selectIndexTempV)
+            {
+                 selectFlagV[indexTemp] = true;// selectFlagV[j.first] 被过滤
+            }
         }
     }
     isStopTipSearch();
@@ -4419,7 +4447,7 @@ bool TreeSupportSearchTip::samplingFaceTips(MyMesh& mesh, const std::vector<Open
     return true;
 }
 
-bool TreeSupportSearchTip::samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle face, std::vector<SupportTip>& faceSamplingPointV)
+bool TreeSupportSearchTip::samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle face, float samplingDensity,std::vector<SupportTip>& faceSamplingPointV)
 {
     std::vector<SupportTip> tipv; //存放面片顶点
     OpenMesh::Vec3d pTemp;
@@ -4436,12 +4464,14 @@ bool TreeSupportSearchTip::samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle
         faceSamplingPointV.push_back(tipv[tipv.size()-1]);
     }
     double edgeLen = Math3DHelper::distance(tipv[0].point,tipv[1].point);
-    int seg1 = std::ceil(edgeLen/TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity);
+    //int seg1 = std::ceil(edgeLen/TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity);
+    int seg1 = std::ceil(edgeLen/samplingDensity);
     for(int i=0;i<seg1;i++) //面片内部插点
     {
         seg1P = (tipv[1].point-tipv[0].point)*(float(i+1)/(seg1+1)) + tipv[0].point;
         double seg1pToV2Len = Math3DHelper::distance(tipv[2].point,seg1P);
-        int seg2 = std::ceil(seg1pToV2Len/TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity);
+        //int seg2 = std::ceil(seg1pToV2Len/TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity);
+        int seg2 = std::ceil(seg1pToV2Len/samplingDensity);
         for(int j=0;j<seg2;j++)
         {
             seg2P = (seg1P-tipv[2].point)*(float(j+1)/(seg2+1)) + tipv[2].point;
@@ -4477,7 +4507,9 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
     bool reinforceLowestPtsFlag = curConfig.configOld.supportParaBar.reinforceLowestPts;
     //std::set<OpenMesh::FaceHandle> faceInBallVecOut;
     OpenMesh::Vec3d centerVertP = mesh.point(centerVert);
-    OpenMesh::Vec3d testP(25.5815 ,  -22.161,   25.9186);
+    //OpenMesh::Vec3d testP(25.5815 ,  -22.161,   25.9186);//splider 触角位置
+    OpenMesh::Vec3d testP(5.03065,   5.03912,   12.0669);
+
     if(Math3DHelper::distance(centerVertP,testP)<0.01) //splider 触角位置的调试
     {
         testP = testP;
@@ -4497,7 +4529,7 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
         {
             continue;
         }
-        samplingOneFaceTips(mesh,faceTemp, faceSamplingPointV);
+        samplingOneFaceTips(mesh,faceTemp,0.1f, faceSamplingPointV);
     }
 
     unsigned seed = std::chrono::system_clock::now ().time_since_epoch ().count ();
@@ -4505,6 +4537,9 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
 
     SupportTipComparator::updateDistance(lowestAnchorDistance);
     std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet;
+
+    SupportTip supportCenterTip(centerVertP,OpenMesh::Vec3d(0,0,0),INIT_SUPPORT_TIP_ARR,-1,-1);
+    tempSet.insert(supportCenterTip); //暂时存入当前最低点，用于加强点的互斥
 
     for(auto& supportPTemp: faceSamplingPointV)
     {
@@ -7384,7 +7419,28 @@ bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,std::set<std::vec
     OpenMesh::Vec3d verticalDir(0,0,-1);
     std::vector<SupportTip> faceSamplingPointV;
     SupportTipComparator::updateDistance(lowestAnchorDistance);
-    std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet;
+    std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet; // tempSet 需要先放入最低线上的点，这样才能与加强点保持距离
+    if(reinforceLowestLine) //初始化 tempSet
+    {
+        SupportTipComparator::updateDistance(0.001f);
+        for(auto& line:supportEdgeVV)
+        {
+            for(auto& hfe:line)
+            {
+                OpenMesh::Vec3d pTemp = mesh.point(mesh.from_vertex_handle(hfe));
+                SupportTip supportTipTemp(pTemp,OpenMesh::Vec3d(0,0,0),INIT_SUPPORT_TIP_ARR,-1,-1);
+                tempSet.insert(supportTipTemp); //暂时存入当前最低线的点，用于加强点的互斥
+            }
+            if(line.size()>0)
+            {
+                OpenMesh::Vec3d pTemp = mesh.point(mesh.to_vertex_handle(line[line.size()-1]));
+                SupportTip supportTipTemp(pTemp,OpenMesh::Vec3d(0,0,0),INIT_SUPPORT_TIP_ARR,-1,-1);
+                tempSet.insert(supportTipTemp);
+            }
+
+        }
+        SupportTipComparator::updateDistance(lowestAnchorDistance);
+    }
     for(auto& aroundFaceSetP:lineRangeFaceVOut)
     {
         OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(aroundFaceSetP.first);
@@ -7408,7 +7464,7 @@ bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,std::set<std::vec
                 continue;
             }
             faceSamplingPointV.clear();
-            samplingOneFaceTips(mesh,faceTemp, faceSamplingPointV);
+            samplingOneFaceTips(mesh,faceTemp, 0.1f,faceSamplingPointV);
             for(auto& supportPTemp:faceSamplingPointV)
             {
                 Math3DHelper::getVerticalPoint(fromP,toP, supportPTemp.point, pCross);

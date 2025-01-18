@@ -100,7 +100,24 @@ public:
     }
     bool operator()(const SupportTipWithRelation& ele1,const SupportTipWithRelation& ele2) const
     {
-
+        /*
+        OpenMesh::Vec3d pointCenter1(5.03065,5.03912,12.0669);
+        OpenMesh::Vec3d pointTest2(3.522027,6.279874,12.761656);
+        float disTest1 = Math3DHelper::distance( ele1.point ,pointCenter1);
+        float disTest3 = Math3DHelper::distance( ele1.point ,pointTest2);
+        float disTest2 = Math3DHelper::distance( ele2.point ,pointTest2);
+        float disTest4 = Math3DHelper::distance( ele2.point ,pointCenter1);
+        if(disTest1 < 1e-3)
+            disTest1 = disTest1;
+        if(disTest2 < 1e-3)
+            disTest2 = disTest2;
+        if(disTest3 < 1e-3)
+            disTest2 = disTest2;
+        if(disTest4 < 1e-3)
+            disTest2 = disTest2;
+        if(disTest1 < 1e-3 && disTest2 < 1e-3)
+            disTest1 = disTest1;
+*/
         float dis = Math3DHelper::distance( ele1.point ,ele2.point);
         if(dis < 1e-3)
             return true; //靠太近直接过滤
@@ -420,7 +437,7 @@ public:
     bool samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSampling, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapIn,std::vector<std::vector<OpenMesh::FaceHandle>>& m_supportDunPaiFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<SupportTip>& supportTipV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV,VertLineFaceRelation& spaceRelation,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMapOut,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapOut);
 
     bool samplingFaceTips(MyMesh& mesh, const std::vector<OpenMesh::FaceHandle>& supportArea, std::vector<SupportTip>& faceSamplingPointV);
-    bool samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle face, std::vector<SupportTip>& faceSamplingPointV);
+    bool samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle face,float samplingDensity, std::vector<SupportTip>& faceSamplingPointV);
 
     bool searchLowestVertAroundFaces(MyMesh& mesh,OpenMesh::VertexHandle centerVert,std::set<OpenMesh::FaceHandle>& faceInBallVecOut);
 

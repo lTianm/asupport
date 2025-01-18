@@ -771,6 +771,7 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
             float supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2;
             float supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2;
             float scale = treeCur->isAdaptivePara ? treeCur->upLinkScale : 1.f;
+            checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
             bool isColl = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeCollision(upLinkDownP, supportUpLinkDownCircleR*scale,mergePos,supportStickDownCircleR*scale,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
             if(isColl)
                 continue;
@@ -807,6 +808,7 @@ bool TreeSupportLib::mergeTree(std::vector<TreeMy*>& treeVec)
                     }
                    // scale = treeTemp->isAdaptivePara ? treeTemp->wholeScale : 1.f;
                 }
+                checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                 bool isColl = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeCollision(upLinkDownP, supportUpLinkDownCircleR*scale,mergePosTemp,supportStickDownCircleR*scale,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
                 if(!isColl)
                     sucTreeIndexV.push_back(m);
@@ -1350,6 +1352,7 @@ bool TreeSupportLib::mergeTreeFast_youhua(std::vector<TreeMy*>& treeVec)
                         // scale = treeTemp->isAdaptivePara ? treeTemp->wholeScale : 1.f;
                     }
                     //归并位置t>0时，nearestTreeId如果没有stick,那么会把 （upLinkDownP，mergePosTemp）变成 stick
+                    checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                     bool isColl = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeCollision(upLinkDownP, supportUpLinkDownCircleR*scale,mergePosTemp,supportStickDownCircleR*scale,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
 
                     if(!isColl)
@@ -1891,6 +1894,7 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
                         }
                         // scale = treeTemp->isAdaptivePara ? treeTemp->wholeScale : 1.f;
                     }
+                    checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                     //归并位置t>0时，nearestTreeId如果没有stick,那么会把 （upLinkDownP，mergePosTemp）变成 stick
                     bool isColl = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeCollision(upLinkDownP, supportUpLinkDownCircleR*scale,mergePosTemp,supportStickDownCircleR*scale,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
 
@@ -2366,6 +2370,7 @@ bool TreeSupportLib::connectTree2(std::vector<TreeMy*>& treeVec,std::map<int,Cro
                 }
                 for(auto& line:crossLineVec)
                 {//没有触碰模型的crossbar加入保存
+                    checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                     bool isColl = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeCollision(line.first, crossBarR,line.second,crossBarR,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
                     if(!isColl)
                     {
@@ -2454,6 +2459,7 @@ bool TreeSupportLib::connectTree2(std::vector<TreeMy*>& treeVec,std::map<int,Cro
                 }
                 for(auto& line:crossLineVec)
                 {
+                    checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                     bool isColl = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeCollision(line.first, crossBarR,line.second,crossBarR,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
                     if(!isColl)
                     {
@@ -2674,6 +2680,7 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
                 }
                 for(auto& line:crossLineVec)
                 {//没有触碰模型的crossbar加入保存
+                    checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                     bool isColl = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeCollision(line.first, crossBarR,line.second,crossBarR,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
                     if(!isColl)
                     {
@@ -2809,6 +2816,7 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
                 }
                 for(auto& line:crossLineVec)
                 {
+                    checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                     bool isColl = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeCollision(line.first, crossBarR,line.second,crossBarR,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
                     if(!isColl)
                     {
@@ -3866,8 +3874,9 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         //OpenMesh::Vec3d testP1(-23.8062,-7.29975,30.2937);
         OpenMesh::Vec3d testP1(3.352291, -4.210020, 11.796806);
         OpenMesh::Vec3d testP2(25.112644, 2.062984, 125.368507); //刺背龙右边牙齿  v 25.112644 2.062984 125.368507
+        OpenMesh::Vec3d testP3(3.522027,6.279874,12.761656); // head.stl 模型局部最低点的加强点丢失的测试
         bool isTest = false;
-        if(Math3DHelper::distance(centerVertP,testP1) < 0.01)
+        if(Math3DHelper::distance(centerVertP,testP3) < 0.01)
         {
             testP1 = testP1;
             isTest = true;
@@ -3931,6 +3940,8 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                 bool checkRes = false;
                 checkRes = oneTreeHelper.checkVerticalTrunckCollision(mesh,isDecreaseAntiCollision,tree, para,filterType,newBottomPt) ;
                 //checkRes = false; //放开可以取消二次检测，得到所有支撑
+                //if(isTest)
+                  //  checkRes = false;
                 if( !checkRes)//没有穿模，包括落模型支撑在误差范围内的穿模也时允许的，被认为是没有穿模
                 {
 
@@ -4528,7 +4539,8 @@ bool TreeSupportLib::adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
     }
     for(float r=0.1;r<2.0f;r+=0.1) //r<1.0f  这个调整半径是否多少合适
     {
-        Math3DHelper::getRoundLine(trunckUpPoint,r,trunckDowmCenter,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort,roundLineVec);
+        //Math3DHelper::getRoundLine(trunckUpPoint,r,trunckDowmCenter,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort,roundLineVec);
+        Math3DHelper::getRoundLine(trunckUpPoint,r,trunckDowmCenter,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,roundLineVec);
         for(auto& seg:roundLineVec)
         {
             tree->stickNode->point = seg.first;
@@ -4543,6 +4555,7 @@ bool TreeSupportLib::adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
                if(Math3DHelper::dotProduct(linkDir,verticalDir) < std::cos(Math3DHelper::angleToRadian(75)))
                    continue; //微调后的link 太接近水平，微调的link 倾斜角度可以放宽些 75度比如
                //bitshop5 模型中的最低线点在自适应时出现uplink穿模但通过这个碰撞检测，需要考虑优化？？？？？
+               port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                bool isUpLinkCollision = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeDoubleCollisionWithError(upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port);
                if(!isUpLinkCollision)
                {

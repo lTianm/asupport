@@ -1067,7 +1067,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                                 }
 
                             }
-                            else if(vertRangeTempP[2] < centerVertP[2])
+                            else if(vertRangeTempP[2] < centerVertP[2]) //vertRangeTempP[2] <= centerVertP[2] bitshop5 模型腰部缝隙位置，取等号会不再出现最低点密集集中的现象，但这种做法不合理，因为存在最低面上的所有点的z轴坐标相等的情况，所以只能在后期做点综合处理时过滤这部分的最低点
                             {
                                 // vertRangeTempP 能支撑住 当前的 centerVert,centerVert 不是最低点
                                 isLowestVertGetSupportFindNew = true;
@@ -4154,6 +4154,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
     Vector centerP;
     for(int t=0;t<pointCloud.pts.size();t++)
     {
+
         if(selectFlagV[t])
             continue;
         indexDistances.clear();

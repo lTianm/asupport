@@ -3875,6 +3875,8 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         OpenMesh::Vec3d testP1(3.352291, -4.210020, 11.796806);
         OpenMesh::Vec3d testP2(25.112644, 2.062984, 125.368507); //刺背龙右边牙齿  v 25.112644 2.062984 125.368507
         OpenMesh::Vec3d testP3(3.522027,6.279874,12.761656); // head.stl 模型局部最低点的加强点丢失的测试
+        OpenMesh::Vec3d testP4(25.012962, 1.612942, 125.474144); //刺背龙  左边
+        OpenMesh::Vec3d testP5(25.112644, 2.062984, 125.368507); //刺背龙  右边
         bool isTest = false;
         if(Math3DHelper::distance(centerVertP,testP3) < 0.01)
         {
@@ -3882,6 +3884,11 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
             isTest = true;
         }
         if(Math3DHelper::distance(centerVertP,testP2) < 0.01)
+        {
+            testP2 = testP2;
+            isTest = true;
+        }
+        if(Math3DHelper::distance(centerVertP,testP4) < 0.01)
         {
             testP2 = testP2;
             isTest = true;

@@ -103,10 +103,12 @@ public:
         /*
         OpenMesh::Vec3d pointCenter1(5.03065,5.03912,12.0669);
         OpenMesh::Vec3d pointTest2(3.522027,6.279874,12.761656);
-        float disTest1 = Math3DHelper::distance( ele1.point ,pointCenter1);
-        float disTest3 = Math3DHelper::distance( ele1.point ,pointTest2);
-        float disTest2 = Math3DHelper::distance( ele2.point ,pointTest2);
-        float disTest4 = Math3DHelper::distance( ele2.point ,pointCenter1);
+        OpenMesh::Vec3d testP4(25.012962, 1.612942, 125.474144); //刺背龙  左边
+        OpenMesh::Vec3d testP5(25.112644, 2.062984, 125.368507); //刺背龙  右边
+        float disTest1 = Math3DHelper::distance( ele1.point ,testP4);
+        float disTest3 = Math3DHelper::distance( ele1.point ,testP5);
+        float disTest2 = Math3DHelper::distance( ele2.point ,testP4);
+        float disTest4 = Math3DHelper::distance( ele2.point ,testP5);
         if(disTest1 < 1e-3)
             disTest1 = disTest1;
         if(disTest2 < 1e-3)
@@ -117,7 +119,7 @@ public:
             disTest2 = disTest2;
         if(disTest1 < 1e-3 && disTest2 < 1e-3)
             disTest1 = disTest1;
-*/
+        */
         float dis = Math3DHelper::distance( ele1.point ,ele2.point);
         if(dis < 1e-3)
             return true; //靠太近直接过滤
@@ -158,7 +160,7 @@ public:
                             if(relation.lowestVertToLowestFaceStrictMap[eleLower.lowestVertH] == relation.lowestVertToLowestFaceStrictMap[eleHigher.lowestVertH])
                                 return true;
                         }
-                        if( !((eleLower.atrr==LOWEST_VERT_POINT)&&(eleHigher.atrr==LOWEST_VERT_POINT)) )
+                        if( !((eleLower.atrr==LOWEST_VERT_POINT)&&(eleHigher.atrr==LOWEST_VERT_POINT))  || ((eleLower.atrr==LOWEST_VERT_POINT)&&(eleHigher.atrr==LOWEST_VERT_POINT) && dis<1.f && std::abs(ele1.point[2]-ele2.point[2])<0.1f) ) // 存在完全水平的最低线，上面也会有很多最低点，这些最低点可以密集并列，就像bitshop5模型腰部缝隙密集最低点的相同原理
                         {
                             if(relation.lowestVertToLowestLineMap.find(eleLower.lowestVertH) != relation.lowestVertToLowestLineMap.end() && relation.lowestVertToLowestLineMap.find(eleHigher.lowestVertH) != relation.lowestVertToLowestLineMap.end())
                             {
@@ -181,7 +183,7 @@ public:
                             }
                         }
                         */
-                       // if( !((eleLower.atrr==LOWEST_VERT_POINT)&&(eleHigher.atrr==LOWEST_VERT_POINT)) ) //刺背龙模型口中的门牙右边牙齿，注释这行代码会最低点被过滤，但加上这行代码后又会导致 bitshop5 模型腰部出现大量同一个最低面区域的最密集最低点，暂时考虑将这行代码注释，
+                        if( !((eleLower.atrr==LOWEST_VERT_POINT)&&(eleHigher.atrr==LOWEST_VERT_POINT)) || ((eleLower.atrr==LOWEST_VERT_POINT)&&(eleHigher.atrr==LOWEST_VERT_POINT) && dis<1.f && std::abs(ele1.point[2]-ele2.point[2])<0.1f) ) //刺背龙模型口中的门牙右边牙齿，注释这行代码会最低点被过滤，但加上这行代码后又会导致 bitshop5 模型腰部出现大量同一个最低面区域的最密集最低点，bitshop5模型腰部缝隙中的密集最低点有个特点就是z轴值完全相等。
                         {//在两个点不同时为 最低点时，可以进行以下过滤，同时为最低点时则需要保留，虽然两个最低点挨得很近也需要保留
                             if(relation.lowestVertToSupportFaceStrictMap.find(eleLower.lowestVertH) != relation.lowestVertToSupportFaceStrictMap.end() && relation.lowestVertToSupportFaceStrictMap.find(eleHigher.lowestVertH) != relation.lowestVertToSupportFaceStrictMap.end())
                             {

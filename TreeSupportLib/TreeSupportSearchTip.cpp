@@ -1014,6 +1014,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
 
         OpenMesh::Vec3d centerVertP = mesh.point(vert);
         OpenMesh::Vec3d testP1(25.012962f, 1.612942f, 125.474144f);
+        OpenMesh::Vec3d testP2(18.802700, -0.131758, 120.624138); //刺背龙牙齿侧面最低点
         bool isTest = false;
         if(Math3DHelper::distance(centerVertP,testP1) < 0.01f)
         {
@@ -1054,13 +1055,13 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                             float heightDis = vertRangeTempP[2]-centerVertP[2];
                             if(vertRangeTempP[2]>centerVertP[2] && std::abs(heightDis) < lowestPointSearchHorizontalError)
                             {
-                                /*
+
                                 if(std::abs(heightDis) > 0.5f*lowestPointSearchHorizontalError && Math3DHelper::distance(centerVertP,vertRangeTempP) > heightDis/(std::sin(Math3DHelper::angleToRadian(60))))
                                 {
                                     //45度认为是陡峭的
                                     //遇到高度落差高于 0.5f*lowestPointSearchHorizontalError 且比较陡峭的点，则认为是曲率比较大的最低点，这种最低点虽然和周围高度落差不大，但比较陡峭，所以也保留作为最低点，这时候这个方向就不要向前继续生长比如 Klee_torso.stl中花束位置
                                 }
-                                else*/
+                                else
                                 {
                                     nextHorizontalGrowVertSetTemp.insert(vertRangeTemp);
                                     allHorizontalGrowVertSet.insert(vertRangeTemp);

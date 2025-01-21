@@ -19,18 +19,32 @@ using namespace TreeSupportLib_ClipperLib;
 bool MeshCommonArg::isOpenWriteFile = true;
 //openmesh 中自带的 calc_vertex_normal 函数存在问题，要么计算得到的法向为（0，0，0），要么是（nan，nan，nan）,踩过这个坑，也可能这个函数要正确运行需要做些预处理工作。
 //提出提供自己写的方法,calc_vertex_normal 即便放开了 request_vertex_normal权限，计算的结果一样是错误的
+
 OpenMesh::Vec3d MeshCommonArg::calVertNormal(MyMesh& mesh,OpenMesh::VertexHandle vert)
 {
-    OpenMesh::Vec3d fnSum;
+    OpenMesh::Vec3d fnSum(0,0,0); //初始化为
     for(const auto& face:mesh.vf_range(vert))
     {
         OpenMesh::Vec3d fn =  mesh.calc_face_normal(face);
-        fnSum += fn;
+        if(isnan(fn[0])|| isnan(fn[1]) || isnan(fn[2]))//加入这种异常处理，以最低点
+        {
+        }
+        else if(fn[2]>0) //面片法向朝上的也不纳入计算
+        {}
+        else
+        {
+            fnSum += fn;
+        }
+    }
+    if(Math3DHelper::distance(fnSum,OpenMesh::Vec3d(0,0,0)) < 1e-3)
+    {
+        fnSum = OpenMesh::Vec3d(0,0,-1);
     }
     fnSum.normalize();
     return std::move(fnSum);
 }
 //顶点周围面片对应的角的度数作为权重
+//存在计算出的法向为 nan值的异常可能性，需要补充做这种排除处理
 OpenMesh::Vec3d MeshCommonArg::calVertNormalByAvgAngle(MyMesh& mesh,OpenMesh::VertexHandle vert)
 {
     OpenMesh::Vec3d fnSum(0,0,0);

@@ -4347,7 +4347,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 
 
 
-
+    //若 bottomPoints 中存在点的坐标值有 nan  值，则生成底阀会失败，高达模型遇到过这种情况
     //const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     if(curConfig.configOld.supportParaBase.enabled ){
         ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &modelPtr->modelMeshPtr->collisionCheckHelpler);

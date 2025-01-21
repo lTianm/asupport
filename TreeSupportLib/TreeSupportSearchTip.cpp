@@ -3836,6 +3836,7 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
             float maxLinkAngleToVerticalDowm = TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToVerticalDowm;
             if(dotValue < std::cos(Math3DHelper::angleToRadian(maxLinkAngleToVerticalDowm))) //85
             {
+                 //高达模型 出现了 supportTip.normnal==（0,0,1） dotValue==-1  OpenMesh::Vec3d crossDir =  Math3DHelper::crossProduct(supportTip.normnal,vertical);  值为 nan  的异常
                 OpenMesh::Vec3d crossDir =  Math3DHelper::crossProduct(supportTip.normnal,vertical);
                 crossDir.normalize();
                 QVector3D dir(crossDir[0],crossDir[1],crossDir[2]);
@@ -3844,6 +3845,10 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
                 //QQuaternion qua = QQuaternion::fromAxisAndAngle(dir,angle);
                 QQuaternion qua = QQuaternion::fromAxisAndAngle(dir,-angle); //-angle 绕着dir 逆时针旋转
                 QVector3D normalNew =  qua*verticalQ;
+                if(isnan(normalNew[2]) ||isnan(normalNew[1])|| isnan(normalNew[0]))
+                {
+                    supportTip.normnal = supportTip.normnal;
+                }
                 supportTip.normnal = {normalNew[0],normalNew[1],normalNew[2]};
                 supportTip.normnal.normalize();
                 angle = angle;

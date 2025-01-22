@@ -7411,7 +7411,7 @@ bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,std::set<std::vec
     float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
     bool reinforceLowestLine = curConfig.configNew.reinforceLowestLine;
     //std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> lineRangeFaceVOut;
-    if(reinforceLowestLine)
+    //if(reinforceLowestLine) //加强关闭只是关闭加强点采样，加强区域还是要识别出来用于与 悬垂区域最低区域点的互斥效果
     {
         for(auto& line:supportEdgeVV)
         {
@@ -7449,49 +7449,53 @@ bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,std::set<std::vec
         }
         SupportTipComparator::updateDistance(lowestAnchorDistance);
     }
-    for(auto& aroundFaceSetP:lineRangeFaceVOut)
+    if(reinforceLowestLine)
     {
-        OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(aroundFaceSetP.first);
-        OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(aroundFaceSetP.first);
-
-        OpenMesh::Vec3d fromP = mesh.point(vFrom);
-        OpenMesh::Vec3d toP = mesh.point(vTo);
-        OpenMesh::Vec3d hfDir = toP - fromP;
-        hfDir.normalize();
-        OpenMesh::Vec3d pCross;
-        OpenMesh::Vec3d fnTemp;
-        for(auto& faceTemp:aroundFaceSetP.second)
+        for(auto& aroundFaceSetP:lineRangeFaceVOut)
         {
-            if(mesh.texture_index(faceTemp) == UP_FACE_INDEX)
-                continue;
-            fnTemp = mesh.calc_face_normal(faceTemp);
-            if(std::abs(Math3DHelper::dotProduct(fnTemp,hfDir)) > std::cos(Math3DHelper::angleToRadian(70)))//这类面片不在该边的两侧，两侧面片的法向垂直hfDir，而是顶点附近的面片，角度上不需要加强支撑的区域
-                continue;
-            if(Math3DHelper::dotProduct(fnTemp,verticalDir) < std::cos(Math3DHelper::angleToRadian(60)) ) //大于75 度的面片不添加加强点
+            OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(aroundFaceSetP.first);
+            OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(aroundFaceSetP.first);
+
+            OpenMesh::Vec3d fromP = mesh.point(vFrom);
+            OpenMesh::Vec3d toP = mesh.point(vTo);
+            OpenMesh::Vec3d hfDir = toP - fromP;
+            hfDir.normalize();
+            OpenMesh::Vec3d pCross;
+            OpenMesh::Vec3d fnTemp;
+            for(auto& faceTemp:aroundFaceSetP.second)
             {
-                continue;
-            }
-            faceSamplingPointV.clear();
-            samplingOneFaceTips(mesh,faceTemp, 0.1f,faceSamplingPointV);
-            for(auto& supportPTemp:faceSamplingPointV)
-            {
-                Math3DHelper::getVerticalPoint(fromP,toP, supportPTemp.point, pCross);
-                if(Math3DHelper::distance(supportPTemp.point,pCross) < reinforceBallR)
+                if(mesh.texture_index(faceTemp) == UP_FACE_INDEX)
+                    continue;
+                fnTemp = mesh.calc_face_normal(faceTemp);
+                if(std::abs(Math3DHelper::dotProduct(fnTemp,hfDir)) > std::cos(Math3DHelper::angleToRadian(70)))//这类面片不在该边的两侧，两侧面片的法向垂直hfDir，而是顶点附近的面片，角度上不需要加强支撑的区域
+                    continue;
+                if(Math3DHelper::dotProduct(fnTemp,verticalDir) < std::cos(Math3DHelper::angleToRadian(60)) ) //大于75 度的面片不添加加强点
                 {
-                    if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //落在圆柱内
+                    continue;
+                }
+                faceSamplingPointV.clear();
+                samplingOneFaceTips(mesh,faceTemp, 0.1f,faceSamplingPointV);
+                for(auto& supportPTemp:faceSamplingPointV)
+                {
+                    Math3DHelper::getVerticalPoint(fromP,toP, supportPTemp.point, pCross);
+                    if(Math3DHelper::distance(supportPTemp.point,pCross) < reinforceBallR)
                     {
-                        const auto& res = tempSet.insert(supportPTemp);
-                        if(res.second)
+                        if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //落在圆柱内
                         {
-                            lowestLinesAroundTip.push_back(supportPTemp);
+                            const auto& res = tempSet.insert(supportPTemp);
+                            if(res.second)
+                            {
+                                lowestLinesAroundTip.push_back(supportPTemp);
+                            }
                         }
                     }
                 }
-            }
 
+            }
         }
+
     }
-    unsigned seed = std::chrono::system_clock::now ().time_since_epoch ().count ();
+   unsigned seed = std::chrono::system_clock::now ().time_since_epoch ().count ();
     //std::shuffle(lowestLinesAroundTip.begin(), lowestLinesAroundTip.end(), std::default_random_engine (seed)); //因为需要在最低线的两侧均匀插入支撑点，所以需要打乱，这样后续存入set时才可以随机存入。
 
     return true;
@@ -8433,15 +8437,22 @@ bool TreeSupportSearchTip::calSpaceRelation(MyMesh& mesh, std::set<std::vector<O
     while(supportLowestFaceVVItr2 != supportLowestFaceVV.end())
     {
         std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> lowestFaceRangeToSupportFaceGroupItrSet;
-
-        for(auto& faceTemp:*supportLowestFaceVVItr2) // 此处存在不合理，最低面的周围面片如果是 悬垂面那么才有领接关系，这段代码没有体现最低面的周围面片性质
+        std::set<int> idToSupportFaceVVItrMapKeySet;
+        for(auto& faceTemp:*supportLowestFaceVVItr2) //最低面区域邻接面片区域
         {
-            textureTemp = mesh.texture_index(faceTemp);
-            if(textureTemp > GROUP_NUM_RELEATION_INIT)
+            for(const auto& fRange:mesh.ff_range(faceTemp))
             {
-                lowestFaceRangeToSupportFaceGroupItrSet.push_back(idToSupportFaceVVItrMap[textureTemp - GROUP_NUM_RELEATION_INIT] );
-
+                textureTemp = mesh.texture_index(fRange);
+                if(textureTemp > GROUP_NUM_RELEATION_INIT)
+                {
+                    idToSupportFaceVVItrMapKeySet.insert(textureTemp - GROUP_NUM_RELEATION_INIT);
+                }
             }
+
+        }
+        for(auto& indexTemp:idToSupportFaceVVItrMapKeySet)
+        {
+            lowestFaceRangeToSupportFaceGroupItrSet.push_back(idToSupportFaceVVItrMap[indexTemp] );
         }
         if(lowestFaceRangeToSupportFaceGroupItrSet.size()>0)
             lowestFaceToSupportFaceMap[supportLowestFaceVVItr2] = std::move(lowestFaceRangeToSupportFaceGroupItrSet);

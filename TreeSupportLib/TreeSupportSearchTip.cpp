@@ -1057,6 +1057,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                             {
 
                                 //增加这个0.5 --1.0 之间的陡峭点作为最低点，对韶钢模型的影响需要评估，会引入新增多少不必要的最低点。
+                                //调试中发现 韶钢模型确实多出了些支撑，最低点敏感引起的，如何进一步考虑新增的最低点是否可省略？？？
                                 if(std::abs(heightDis) > 0.5f*lowestPointSearchHorizontalError && Math3DHelper::distance(centerVertP,vertRangeTempP) > heightDis/(std::sin(Math3DHelper::angleToRadian(60))))
                                 {
                                     //45度认为是陡峭的

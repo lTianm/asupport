@@ -106,27 +106,10 @@ public:
         OpenMesh::Vec3d testP4(25.012962, 1.612942, 125.474144); //刺背龙  左边
         OpenMesh::Vec3d testP5(25.112644, 2.062984, 125.368507); //刺背龙  右边
         OpenMesh::Vec3d testP6(20.505314, 2.734534, 120.422424); //刺背龙侧边牙齿
-        OpenMesh::Vec3d testP7(-5.37313,-9.06308,5.29102); //高达模型手指位置，简化支撑测试  悬垂点 需要检查这组数据中 最低点的  lowestVertToSupportFaceMap 中的数据为空，调查原因？？？
-        OpenMesh::Vec3d testP8(-4.51495,-9.05308,5); // 高达模型手指位置，简化支撑测试  最低点
-        OpenMesh::Vec3d testP9(-4.81374,-7.26517,5.39172 ); //最低面性质点
-        OpenMesh::Vec3d testP10( -5.96888,-7.26517,5.39624); //悬垂区域性质点
-         OpenMesh::Vec3d testP11(-9.1603,   -9.08567,   9.99999 );//Blastoise_Head 底部最低点
-         OpenMesh::Vec3d testP12(-9.4172,   -8.89279,   9.99999 );//Blastoise_Head 底部最低点
-        float disTest1 = Math3DHelper::distance( ele1.point ,testP7);
-        float disTest3 = Math3DHelper::distance( ele1.point ,testP8);
-        float disTest2 = Math3DHelper::distance( ele2.point ,testP7);
-        float disTest4 = Math3DHelper::distance( ele2.point ,testP8);
-
-        float disTest5 = Math3DHelper::distance( ele1.point ,testP9);
-        float disTest6 = Math3DHelper::distance( ele1.point ,testP10);
-        float disTest7 = Math3DHelper::distance( ele2.point ,testP9);
-        float disTest8 = Math3DHelper::distance( ele2.point ,testP10);
-
-        float disTest9 = Math3DHelper::distance( ele1.point ,testP11);
-        float disTest10 = Math3DHelper::distance( ele1.point ,testP12);
-        float disTest11 = Math3DHelper::distance( ele2.point ,testP11);
-        float disTest12 = Math3DHelper::distance( ele2.point ,testP12);
-
+        float disTest1 = Math3DHelper::distance( ele1.point ,testP4);
+        float disTest3 = Math3DHelper::distance( ele1.point ,testP6);
+        float disTest2 = Math3DHelper::distance( ele2.point ,testP6);
+        float disTest4 = Math3DHelper::distance( ele2.point ,testP5);
         if(disTest1 < 1e-3)
             disTest1 = disTest1;
         if(disTest2 < 1e-3)
@@ -135,20 +118,8 @@ public:
             disTest2 = disTest2;
         if(disTest4 < 1e-3)
             disTest2 = disTest2;
-        if(disTest1 < 1e-3 && disTest4 < 1e-3)
+        if(disTest1 < 1e-3 && disTest2 < 1e-3)
             disTest1 = disTest1;
-        if(disTest3 < 1e-3 && disTest2 < 1e-3)
-            disTest1 = disTest1;
-        if(disTest5 < 1e-3 && disTest8 < 1e-3)
-            disTest1 = disTest1;
-        if(disTest6 < 1e-3 && disTest7 < 1e-3)
-            disTest1 = disTest1;
-        if(disTest9 < 1e-3 && disTest12 < 1e-3)
-            disTest1 = disTest1;
-        if(disTest10 < 1e-3 && disTest11 < 1e-3) // 修改过滤条件后，这两个点会被其他点过滤，不一定能聚在一块处理
-            disTest1 = disTest1;
-
-
 
         float dis = Math3DHelper::distance( ele1.point ,ele2.point);
         if(dis < 1e-3)
@@ -177,36 +148,18 @@ public:
                     }
                     else
                     {
-
+                        /*
                         if(relation.lowestVertToLowestFaceMap.find(eleLower.lowestVertH) != relation.lowestVertToLowestFaceMap.end() && relation.lowestVertToLowestFaceMap.find(eleHigher.lowestVertH) != relation.lowestVertToLowestFaceMap.end())
                         {
                             //局部最低点或最低点的加强点来自于相同的最低面，那么此时因为距离太近也需要过滤掉
-                            //if(relation.lowestVertToLowestFaceMap[eleLower.lowestVertH] == relation.lowestVertToLowestFaceMap[eleHigher.lowestVertH])
-                               // return true;
-
-                            for(auto itrTemp:relation.lowestVertToLowestFaceMap[eleLower.lowestVertH])
-                            {
-                                if(std::find(relation.lowestVertToLowestFaceMap[eleHigher.lowestVertH].begin(),relation.lowestVertToLowestFaceMap[eleHigher.lowestVertH].end(),itrTemp) != relation.lowestVertToLowestFaceMap[eleHigher.lowestVertH].end() )
-                                {
-                                    return true;
-                                }
-                            }
-
-                        }
+                            if(relation.lowestVertToLowestFaceMap[eleLower.lowestVertH] == relation.lowestVertToLowestFaceMap[eleHigher.lowestVertH])
+                                return true;
+                        }*/
                         if(relation.lowestVertToLowestFaceStrictMap.find(eleLower.lowestVertH) != relation.lowestVertToLowestFaceStrictMap.end() && relation.lowestVertToLowestFaceStrictMap.find(eleHigher.lowestVertH) != relation.lowestVertToLowestFaceStrictMap.end())
                         {
                             //局部最低点或最低点的加强点来自于相同的最低面，那么此时因为距离太近也需要过滤掉
-                            /*
                             if(relation.lowestVertToLowestFaceStrictMap[eleLower.lowestVertH] == relation.lowestVertToLowestFaceStrictMap[eleHigher.lowestVertH])
                                 return true;
-                            */
-                            for(auto itrTemp:relation.lowestVertToLowestFaceStrictMap[eleLower.lowestVertH])
-                            {
-                                if(std::find(relation.lowestVertToLowestFaceStrictMap[eleHigher.lowestVertH].begin(),relation.lowestVertToLowestFaceStrictMap[eleHigher.lowestVertH].end(),itrTemp) != relation.lowestVertToLowestFaceStrictMap[eleHigher.lowestVertH].end() )
-                                {
-                                    return true;
-                                }
-                            }
                         }
                         if( !((eleLower.atrr==LOWEST_VERT_POINT)&&(eleHigher.atrr==LOWEST_VERT_POINT))  || ((eleLower.atrr==LOWEST_VERT_POINT)&&(eleHigher.atrr==LOWEST_VERT_POINT) && dis<1.f && std::abs(ele1.point[2]-ele2.point[2])<1e-5f) ) // 存在完全水平的最低线，上面也会有很多最低点，这些最低点可以密集并列，就像bitshop5模型腰部缝隙密集最低点的相同原理
                         {
@@ -308,21 +261,12 @@ public:
                     }
                     else if(eleLower.atrr==SUPPORT_FACE_POINT)
                     {
-                        //高达模型手指位置，简化支撑测试  悬垂点 需要检查这组数据中 最低点的  lowestVertToSupportFaceMap 中的数据为空，调查原因？？？
                         if(relation.lowestVertToSupportFaceMap.find(eleHigher.lowestVertH) != relation.lowestVertToSupportFaceMap.end())
                         { // 最低点  落在 悬垂面上
                             auto& setTemp = relation.lowestVertToSupportFaceMap[eleHigher.lowestVertH];
                             auto res = std::find(setTemp.begin(),setTemp.end(),eleLower.supportAreaItr);
                             if(res != setTemp.end())
                                 return true;
-                        }
-                        if( relation.lowestVertToSupportFaceStrictMap.find(eleHigher.lowestVertH) != relation.lowestVertToSupportFaceStrictMap.end())
-                        {
-                            //局部最低点或最低点的加强点来自于相同的悬垂面，那么此时因为距离太近也需要过滤掉
-                            if(std::find(relation.lowestVertToSupportFaceStrictMap[eleHigher.lowestVertH].begin(),relation.lowestVertToSupportFaceStrictMap[eleHigher.lowestVertH].end(),eleLower.supportAreaItr) != relation.lowestVertToSupportFaceStrictMap[eleHigher.lowestVertH].end() )
-                            {
-                                return true;
-                            }
                         }
                     }
                     else if(eleLower.atrr==DUNPAI_FACE_POINT)

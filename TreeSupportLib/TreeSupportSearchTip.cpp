@@ -4522,51 +4522,46 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
     {
         testP = testP;
     }
-    //if(reinforceLowestPtsFlag)
+    if(reinforceLowestPtsFlag)
     {
         MeshCommonArg::getBallRegionFacesByVertHandle(mesh,centerVert,reinforceBallR, faceInBallVecOut); //有一种情况，球体半径范围内内环朝下，中环朝上，外环再朝下，这样外环也会被搜索出来加支撑，这种情况认为是合理的。
     }
-    if(reinforceLowestPtsFlag)
+    std::vector<SupportTip> faceSamplingPointV;
+    OpenMesh::Vec3d verticalDir(0,0,-1);
+    for(auto& faceTemp:faceInBallVecOut)
     {
-        std::vector<SupportTip> faceSamplingPointV;
-        OpenMesh::Vec3d verticalDir(0,0,-1);
-        for(auto& faceTemp:faceInBallVecOut)
+        if(mesh.texture_index(faceTemp) == UP_FACE_INDEX)
+            continue;
+        OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+        if(Math3DHelper::dotProduct(fnTemp,verticalDir) < std::cos(Math3DHelper::angleToRadian(60)) ) //大于75 度的面片不添加加强点
         {
-            if(mesh.texture_index(faceTemp) == UP_FACE_INDEX)
-                continue;
-            OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
-            if(Math3DHelper::dotProduct(fnTemp,verticalDir) < std::cos(Math3DHelper::angleToRadian(60)) ) //大于75 度的面片不添加加强点
-            {
-                continue;
-            }
-            samplingOneFaceTips(mesh,faceTemp,0.1f, faceSamplingPointV);
+            continue;
         }
-
-        unsigned seed = std::chrono::system_clock::now ().time_since_epoch ().count ();
-            //std::shuffle(faceSamplingPointV.begin(), faceSamplingPointV.end(), std::default_random_engine (seed));
-
-        SupportTipComparator::updateDistance(lowestAnchorDistance);
-        std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet;
-
-        SupportTip supportCenterTip(centerVertP,OpenMesh::Vec3d(0,0,0),INIT_SUPPORT_TIP_ARR,-1,-1);
-        tempSet.insert(supportCenterTip); //暂时存入当前最低点，用于加强点的互斥
-
-        for(auto& supportPTemp: faceSamplingPointV)
-        {
-            if(Math3DHelper::distance(supportPTemp.point,centerVertP) > reinforceBallR)
-                continue;
-            if(supportPTemp.point[2] < centerVertP[2]) //中心点以下的点作为加强点没有意义
-                continue;
-            const auto& res = tempSet.insert(supportPTemp);
-            if(res.second)
-            {
-                vertAroundTip.push_back(supportPTemp);
-            }
-
-        }
+        samplingOneFaceTips(mesh,faceTemp,0.1f, faceSamplingPointV);
     }
 
+    unsigned seed = std::chrono::system_clock::now ().time_since_epoch ().count ();
+        //std::shuffle(faceSamplingPointV.begin(), faceSamplingPointV.end(), std::default_random_engine (seed));
 
+    SupportTipComparator::updateDistance(lowestAnchorDistance);
+    std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet;
+
+    SupportTip supportCenterTip(centerVertP,OpenMesh::Vec3d(0,0,0),INIT_SUPPORT_TIP_ARR,-1,-1);
+    tempSet.insert(supportCenterTip); //暂时存入当前最低点，用于加强点的互斥
+
+    for(auto& supportPTemp: faceSamplingPointV)
+    {
+        if(Math3DHelper::distance(supportPTemp.point,centerVertP) > reinforceBallR)
+            continue;
+        if(supportPTemp.point[2] < centerVertP[2]) //中心点以下的点作为加强点没有意义
+            continue;
+        const auto& res = tempSet.insert(supportPTemp);
+        if(res.second)
+        {
+            vertAroundTip.push_back(supportPTemp);
+        }
+
+    }
 
     return true;
 }
@@ -7416,7 +7411,7 @@ bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,std::set<std::vec
     float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
     bool reinforceLowestLine = curConfig.configNew.reinforceLowestLine;
     //std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> lineRangeFaceVOut;
-    //if(reinforceLowestLine) //加强关闭只是关闭加强点采样，加强区域还是要识别出来用于与 悬垂区域最低区域点的互斥效果
+    if(reinforceLowestLine)
     {
         for(auto& line:supportEdgeVV)
         {
@@ -7454,53 +7449,49 @@ bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,std::set<std::vec
         }
         SupportTipComparator::updateDistance(lowestAnchorDistance);
     }
-    if(reinforceLowestLine)
+    for(auto& aroundFaceSetP:lineRangeFaceVOut)
     {
-        for(auto& aroundFaceSetP:lineRangeFaceVOut)
-        {
-            OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(aroundFaceSetP.first);
-            OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(aroundFaceSetP.first);
+        OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(aroundFaceSetP.first);
+        OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(aroundFaceSetP.first);
 
-            OpenMesh::Vec3d fromP = mesh.point(vFrom);
-            OpenMesh::Vec3d toP = mesh.point(vTo);
-            OpenMesh::Vec3d hfDir = toP - fromP;
-            hfDir.normalize();
-            OpenMesh::Vec3d pCross;
-            OpenMesh::Vec3d fnTemp;
-            for(auto& faceTemp:aroundFaceSetP.second)
+        OpenMesh::Vec3d fromP = mesh.point(vFrom);
+        OpenMesh::Vec3d toP = mesh.point(vTo);
+        OpenMesh::Vec3d hfDir = toP - fromP;
+        hfDir.normalize();
+        OpenMesh::Vec3d pCross;
+        OpenMesh::Vec3d fnTemp;
+        for(auto& faceTemp:aroundFaceSetP.second)
+        {
+            if(mesh.texture_index(faceTemp) == UP_FACE_INDEX)
+                continue;
+            fnTemp = mesh.calc_face_normal(faceTemp);
+            if(std::abs(Math3DHelper::dotProduct(fnTemp,hfDir)) > std::cos(Math3DHelper::angleToRadian(70)))//这类面片不在该边的两侧，两侧面片的法向垂直hfDir，而是顶点附近的面片，角度上不需要加强支撑的区域
+                continue;
+            if(Math3DHelper::dotProduct(fnTemp,verticalDir) < std::cos(Math3DHelper::angleToRadian(60)) ) //大于75 度的面片不添加加强点
             {
-                if(mesh.texture_index(faceTemp) == UP_FACE_INDEX)
-                    continue;
-                fnTemp = mesh.calc_face_normal(faceTemp);
-                if(std::abs(Math3DHelper::dotProduct(fnTemp,hfDir)) > std::cos(Math3DHelper::angleToRadian(70)))//这类面片不在该边的两侧，两侧面片的法向垂直hfDir，而是顶点附近的面片，角度上不需要加强支撑的区域
-                    continue;
-                if(Math3DHelper::dotProduct(fnTemp,verticalDir) < std::cos(Math3DHelper::angleToRadian(60)) ) //大于75 度的面片不添加加强点
+                continue;
+            }
+            faceSamplingPointV.clear();
+            samplingOneFaceTips(mesh,faceTemp, 0.1f,faceSamplingPointV);
+            for(auto& supportPTemp:faceSamplingPointV)
+            {
+                Math3DHelper::getVerticalPoint(fromP,toP, supportPTemp.point, pCross);
+                if(Math3DHelper::distance(supportPTemp.point,pCross) < reinforceBallR)
                 {
-                    continue;
-                }
-                faceSamplingPointV.clear();
-                samplingOneFaceTips(mesh,faceTemp, 0.1f,faceSamplingPointV);
-                for(auto& supportPTemp:faceSamplingPointV)
-                {
-                    Math3DHelper::getVerticalPoint(fromP,toP, supportPTemp.point, pCross);
-                    if(Math3DHelper::distance(supportPTemp.point,pCross) < reinforceBallR)
+                    if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //落在圆柱内
                     {
-                        if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //落在圆柱内
+                        const auto& res = tempSet.insert(supportPTemp);
+                        if(res.second)
                         {
-                            const auto& res = tempSet.insert(supportPTemp);
-                            if(res.second)
-                            {
-                                lowestLinesAroundTip.push_back(supportPTemp);
-                            }
+                            lowestLinesAroundTip.push_back(supportPTemp);
                         }
                     }
                 }
-
             }
-        }
 
+        }
     }
-   unsigned seed = std::chrono::system_clock::now ().time_since_epoch ().count ();
+    unsigned seed = std::chrono::system_clock::now ().time_since_epoch ().count ();
     //std::shuffle(lowestLinesAroundTip.begin(), lowestLinesAroundTip.end(), std::default_random_engine (seed)); //因为需要在最低线的两侧均匀插入支撑点，所以需要打乱，这样后续存入set时才可以随机存入。
 
     return true;
@@ -8442,22 +8433,15 @@ bool TreeSupportSearchTip::calSpaceRelation(MyMesh& mesh, std::set<std::vector<O
     while(supportLowestFaceVVItr2 != supportLowestFaceVV.end())
     {
         std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> lowestFaceRangeToSupportFaceGroupItrSet;
-        std::set<int> idToSupportFaceVVItrMapKeySet;
-        for(auto& faceTemp:*supportLowestFaceVVItr2) //最低面区域邻接面片区域
-        {
-            for(const auto& fRange:mesh.ff_range(faceTemp))
-            {
-                textureTemp = mesh.texture_index(fRange);
-                if(textureTemp > GROUP_NUM_RELEATION_INIT)
-                {
-                    idToSupportFaceVVItrMapKeySet.insert(textureTemp - GROUP_NUM_RELEATION_INIT);
-                }
-            }
 
-        }
-        for(auto& indexTemp:idToSupportFaceVVItrMapKeySet)
+        for(auto& faceTemp:*supportLowestFaceVVItr2) // 此处存在不合理，最低面的周围面片如果是 悬垂面那么才有领接关系，这段代码没有体现最低面的周围面片性质
         {
-            lowestFaceRangeToSupportFaceGroupItrSet.push_back(idToSupportFaceVVItrMap[indexTemp] );
+            textureTemp = mesh.texture_index(faceTemp);
+            if(textureTemp > GROUP_NUM_RELEATION_INIT)
+            {
+                lowestFaceRangeToSupportFaceGroupItrSet.push_back(idToSupportFaceVVItrMap[textureTemp - GROUP_NUM_RELEATION_INIT] );
+
+            }
         }
         if(lowestFaceRangeToSupportFaceGroupItrSet.size()>0)
             lowestFaceToSupportFaceMap[supportLowestFaceVVItr2] = std::move(lowestFaceRangeToSupportFaceGroupItrSet);

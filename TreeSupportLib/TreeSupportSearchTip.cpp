@@ -4522,46 +4522,51 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
     {
         testP = testP;
     }
-    if(reinforceLowestPtsFlag)
+    //if(reinforceLowestPtsFlag)
     {
         MeshCommonArg::getBallRegionFacesByVertHandle(mesh,centerVert,reinforceBallR, faceInBallVecOut); //有一种情况，球体半径范围内内环朝下，中环朝上，外环再朝下，这样外环也会被搜索出来加支撑，这种情况认为是合理的。
     }
-    std::vector<SupportTip> faceSamplingPointV;
-    OpenMesh::Vec3d verticalDir(0,0,-1);
-    for(auto& faceTemp:faceInBallVecOut)
+    if(reinforceLowestPtsFlag)
     {
-        if(mesh.texture_index(faceTemp) == UP_FACE_INDEX)
-            continue;
-        OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
-        if(Math3DHelper::dotProduct(fnTemp,verticalDir) < std::cos(Math3DHelper::angleToRadian(60)) ) //大于75 度的面片不添加加强点
+        std::vector<SupportTip> faceSamplingPointV;
+        OpenMesh::Vec3d verticalDir(0,0,-1);
+        for(auto& faceTemp:faceInBallVecOut)
         {
-            continue;
-        }
-        samplingOneFaceTips(mesh,faceTemp,0.1f, faceSamplingPointV);
-    }
-
-    unsigned seed = std::chrono::system_clock::now ().time_since_epoch ().count ();
-        //std::shuffle(faceSamplingPointV.begin(), faceSamplingPointV.end(), std::default_random_engine (seed));
-
-    SupportTipComparator::updateDistance(lowestAnchorDistance);
-    std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet;
-
-    SupportTip supportCenterTip(centerVertP,OpenMesh::Vec3d(0,0,0),INIT_SUPPORT_TIP_ARR,-1,-1);
-    tempSet.insert(supportCenterTip); //暂时存入当前最低点，用于加强点的互斥
-
-    for(auto& supportPTemp: faceSamplingPointV)
-    {
-        if(Math3DHelper::distance(supportPTemp.point,centerVertP) > reinforceBallR)
-            continue;
-        if(supportPTemp.point[2] < centerVertP[2]) //中心点以下的点作为加强点没有意义
-            continue;
-        const auto& res = tempSet.insert(supportPTemp);
-        if(res.second)
-        {
-            vertAroundTip.push_back(supportPTemp);
+            if(mesh.texture_index(faceTemp) == UP_FACE_INDEX)
+                continue;
+            OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+            if(Math3DHelper::dotProduct(fnTemp,verticalDir) < std::cos(Math3DHelper::angleToRadian(60)) ) //大于75 度的面片不添加加强点
+            {
+                continue;
+            }
+            samplingOneFaceTips(mesh,faceTemp,0.1f, faceSamplingPointV);
         }
 
+        unsigned seed = std::chrono::system_clock::now ().time_since_epoch ().count ();
+            //std::shuffle(faceSamplingPointV.begin(), faceSamplingPointV.end(), std::default_random_engine (seed));
+
+        SupportTipComparator::updateDistance(lowestAnchorDistance);
+        std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet;
+
+        SupportTip supportCenterTip(centerVertP,OpenMesh::Vec3d(0,0,0),INIT_SUPPORT_TIP_ARR,-1,-1);
+        tempSet.insert(supportCenterTip); //暂时存入当前最低点，用于加强点的互斥
+
+        for(auto& supportPTemp: faceSamplingPointV)
+        {
+            if(Math3DHelper::distance(supportPTemp.point,centerVertP) > reinforceBallR)
+                continue;
+            if(supportPTemp.point[2] < centerVertP[2]) //中心点以下的点作为加强点没有意义
+                continue;
+            const auto& res = tempSet.insert(supportPTemp);
+            if(res.second)
+            {
+                vertAroundTip.push_back(supportPTemp);
+            }
+
+        }
     }
+
+
 
     return true;
 }

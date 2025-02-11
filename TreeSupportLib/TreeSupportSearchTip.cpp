@@ -332,6 +332,138 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
 
     return true;
 }
+//最低线存在本身周围有区域能自支撑住自己，也就是稳定的最低线，原理类似于自支撑最低面，把这类最低线区域过滤掉。
+//过滤了最低线中自稳定性的部分，剩余的部分可以不用做 最短长度过滤
+bool TreeSupportSearchTip::filterSelfStableLowestLine(MyMesh& mesh,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV, std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVVOut)
+{
+    for(auto& clusterLineS:supportEdgeVVV )
+    {
+        std::set<std::vector<OpenMesh::HalfedgeHandle>> clusterLineSFilter;
+        for(auto& line: clusterLineS)
+        {
+            std::vector<OpenMesh::HalfedgeHandle> lineFilter;
+            OpenMesh::VertexHandle startV = mesh.from_vertex_handle( line[0] );
+            OpenMesh::Vec3d startVP = mesh.point(startV);
+            OpenMesh::VertexHandle toV = mesh.to_vertex_handle( line[0] );
+            std::vector<bool> deleteHfFlagV(line.size(),false);
+
+            bool isStartStable = false;
+            for(auto rangV : mesh.vv_range(startV))
+            {
+                if(rangV != toV)
+                {
+                    OpenMesh::Vec3d rangVP = mesh.point(rangV);
+                    if(rangVP[2] < startVP[2]) //暂时用这种简单方法认为最低线一段是自稳定的
+                    {
+                        isStartStable = true;
+                        break;
+                    }
+
+                }
+            }
+            if(isStartStable) //起始端是自稳定的
+            {
+                float filterLen = 0.f;
+                for(int i=0;i<line.size();i++)
+                {
+                    OpenMesh::VertexHandle startVTemp = mesh.from_vertex_handle( line[i] );
+                    OpenMesh::Vec3d startVPTemp = mesh.point(startVTemp);
+                    OpenMesh::VertexHandle toVTemp = mesh.to_vertex_handle( line[i] );
+                    OpenMesh::Vec3d toVPTemp = mesh.point(toVTemp);
+                    filterLen += mesh.calc_edge_length(line[i]);
+                    if(toVPTemp[2] >= startVPTemp[2]) //一层层向高处的最低线
+                    {
+                        if(filterLen < 2.f)
+                        {
+                            deleteHfFlagV[i] = true; //该边需要被过滤
+                        }
+                        else
+                        {
+                            break;
+                        }
+
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+            }
+
+            bool isEndStable = false;
+            OpenMesh::VertexHandle lastHfEndV = mesh.to_vertex_handle( line[line.size()-1] );
+            OpenMesh::Vec3d lastHfEndVP = mesh.point(lastHfEndV);
+            OpenMesh::VertexHandle lastHfFromV = mesh.from_vertex_handle( line[line.size()-1] );
+            for(auto rangV : mesh.vv_range(lastHfEndV))
+            {
+                if(rangV != lastHfFromV)
+                {
+                    OpenMesh::Vec3d rangVP = mesh.point(rangV);
+                    if(rangVP[2] < lastHfEndVP[2]) //暂时用这种简单方法认为最低线一段是自稳定的
+                    {
+                        isEndStable = true;
+                        break;
+                    }
+
+                }
+            }
+            if(isEndStable) //最低线的末端是自稳定的
+            {
+                float filterLen = 0.f;
+                for(int i=line.size()-1;i>=0;i--)
+                {
+                    OpenMesh::VertexHandle startVTemp = mesh.from_vertex_handle( line[i] );
+                    OpenMesh::Vec3d startVPTemp = mesh.point(startVTemp);
+                    OpenMesh::VertexHandle toVTemp = mesh.to_vertex_handle( line[i] );
+                    OpenMesh::Vec3d toVPTemp = mesh.point(toVTemp);
+                    filterLen += mesh.calc_edge_length(line[i]);
+                    if( startVPTemp[2] >= toVPTemp[2])
+                    {
+                        if(filterLen < 2.f)
+                        {
+                            deleteHfFlagV[i] = true; //该边需要被过滤
+                        }
+                        else
+                        {
+                            break;
+                        }
+
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+            }
+            bool copyStart=false;
+            for(int t=0;t<deleteHfFlagV.size();t++)
+            {
+                if(!deleteHfFlagV[t])
+                {
+                    copyStart = true;
+                    lineFilter.push_back(line[t]);
+                }
+                else
+                {
+                    if(copyStart)
+                    {
+                        break;
+                    }
+                }
+            }
+            if(lineFilter.size()>0)
+            {
+                clusterLineSFilter.insert(lineFilter);
+            }
+        }
+
+        if(clusterLineSFilter.size()>0)
+        {
+            supportEdgeVVVOut.push_back(std::move(clusterLineSFilter));
+        }
+    }
+    return true;
+}
 
 bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType type,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMapOut,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapOut,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetOut,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetOut,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapOut)
 {
@@ -382,7 +514,10 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
     //findLowestVert(mesh, m_bigDegreeDownFaceSMap[type],m_supportFaceSMap[type],supportVertV2);
     end_timer("searchSupportArea findLowestVert time==");
     findSupportLineFast(mesh,m_bigDegreeDownFaceSMap[type], m_supportFaceSMap[type],m_lowestFaceSMap[type],supportEdgeVVV);
+
     std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVVV2;
+    filterSelfStableLowestLine(mesh,supportEdgeVVV,supportEdgeVVV2);
+    supportEdgeVVV = supportEdgeVVV2;
     //findSupportLine(mesh,m_bigDegreeDownFaceSMap[type], m_supportFaceSMap[type],supportEdgeVVV2);
 
     end_timer("searchSupportArea findSupportLine time==");
@@ -486,7 +621,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
             }
         }
     }
-//    MeshCommonArg::writePoints( lineVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestLine.obj");
+    MeshCommonArg::writePoints( lineVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestLine.obj");
     std::vector<QVector3D> lineVec2;
     for(auto& oneClusterEle: supportEdgeVVV2)
     {
@@ -509,7 +644,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
             }
         }
     }
-//    MeshCommonArg::writePoints( lineVec2,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestLine2.obj");
+    //MeshCommonArg::writePoints( lineVec2,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestLine2.obj");
 #endif
     //过滤线
     std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>::iterator oneClusterItr = supportEdgeVVV.begin();
@@ -561,7 +696,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
             }
         }
     }
-    //MeshCommonArg::writePoints( lineVecFilter,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestLineFilter.obj");
+    MeshCommonArg::writePoints( lineVecFilter,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestLineFilter.obj");
 #endif
 
     /*
@@ -2190,8 +2325,7 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::set<OpenMesh::F
         }
         OpenMesh::Vec3d hfeCrossOpposite = Math3DHelper::crossProduct(hfeSeedFaceNormal,oppositFaceNormal);
         if(Math3DHelper::dotProduct(hfeCrossOpposite,hfeDir) < 0 )//两张纸片挨着，两个面片的正向在内侧，相对着，这种情况舍弃，需要两个正向背对着的面片
-        {
-            return false;
+        {            return false;
         }
 
         if(Math3DHelper::dotProduct(hfeSeedFaceNormal,oppositFaceNormal) > std::cos(Math3DHelper::angleToRadian(10)) ) //5 两个面夹角太小，接近平整展开的形态
@@ -2370,7 +2504,7 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::set<OpenMesh::F
                 }
 
             }
-            supportEdgeVV.insert(searchLine); //探测到的一条线
+            supportEdgeVV.insert(searchLine); //探测到的一条线 ,supportEdgeVV 存放四周蔓延的线
         }
         if(supportEdgeVV.size()>0)
             supportEdgeVVV.push_back(supportEdgeVV);

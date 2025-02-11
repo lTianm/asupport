@@ -110,8 +110,11 @@ public:
         OpenMesh::Vec3d testP8(-4.51495,-9.05308,5); // 高达模型手指位置，简化支撑测试  最低点
         OpenMesh::Vec3d testP9(-4.81374,-7.26517,5.39172 ); //最低面性质点
         OpenMesh::Vec3d testP10( -5.96888,-7.26517,5.39624); //悬垂区域性质点
-         OpenMesh::Vec3d testP11(-9.1603,   -9.08567,   9.99999 );//Blastoise_Head 底部最低点
-         OpenMesh::Vec3d testP12(-9.4172,   -8.89279,   9.99999 );//Blastoise_Head 底部最低点
+         //OpenMesh::Vec3d testP11(-9.1603,   -9.08567,   9.99999 );//Blastoise_Head 底部最低点
+         //OpenMesh::Vec3d testP12(-9.4172,   -8.89279,   9.99999 );//Blastoise_Head 底部最低点
+
+         OpenMesh::Vec3d testP11(-5.81371 ,  13.056,   10); //Blastoise_Head 最低点
+         OpenMesh::Vec3d testP12(-5.4367,   12.6326,   10); // Blastoise_Head 最低面上的点
         float disTest1 = Math3DHelper::distance( ele1.point ,testP7);
         float disTest3 = Math3DHelper::distance( ele1.point ,testP8);
         float disTest2 = Math3DHelper::distance( ele2.point ,testP7);
@@ -294,7 +297,7 @@ public:
                     }
                     else if(eleLower.atrr==LOWEST_FACE_POINT)
                     {
-                        /*
+
                         if(relation.lowestVertToLowestFaceMap.find(eleHigher.lowestVertH) != relation.lowestVertToLowestFaceMap.end())
                         {
                             auto& setTemp = relation.lowestVertToLowestFaceMap[eleHigher.lowestVertH];
@@ -302,7 +305,7 @@ public:
                             if(res != setTemp.end())
                                 return true;
                         }
-                        */
+
                         //最低点的球体范围内衔接有 最低面，则认为该最低点邻接最低面，但实际中最低面有着与最低点同等的重要性，都不允许悬空加不上支撑，所以做空间排它性时不要对它们之间做排他处理。
                         return false;
                     }
@@ -488,6 +491,7 @@ public:
 
     bool findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& allSupportFaceSet,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV, std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetOut);
 
+    bool filterSelfStableLowestLine(MyMesh& mesh,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV, std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVVOut);
 
     bool filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::vector<OpenMesh::VertexHandle>& supportVertVFilterOut,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapOut);
     bool filterLowestPointOld(MyMesh& mesh,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::vector<OpenMesh::VertexHandle>& supportVertVFilterOut);

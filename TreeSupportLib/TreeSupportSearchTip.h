@@ -492,6 +492,7 @@ public:
     bool findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& allSupportFaceSet,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV, std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetOut);
 
     bool filterSelfStableLowestLine(MyMesh& mesh,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV, std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVVOut);
+    bool filterSelfStableLowestLineOld(MyMesh& mesh,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV, std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVVOut);
 
     bool filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::vector<OpenMesh::VertexHandle>& supportVertVFilterOut,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapOut);
     bool filterLowestPointOld(MyMesh& mesh,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::vector<OpenMesh::VertexHandle>& supportVertVFilterOut);

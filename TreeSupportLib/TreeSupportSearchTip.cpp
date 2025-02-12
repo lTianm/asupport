@@ -390,6 +390,217 @@ bool TreeSupportSearchTip::filterSelfStableLowestLine(MyMesh& mesh,std::vector<s
                 }
             }
 
+
+            if(line.size()>=2) // 2条线段构成的最低线，也可能中间点有自稳定性
+            {
+                for(int i=1;i<(line.size());i++) //中间段的最低线段也存在自稳定的可能性
+                {
+                    OpenMesh::VertexHandle hfToVert = mesh.to_vertex_handle( line[i] );
+                    OpenMesh::VertexHandle hfFromVert = mesh.from_vertex_handle( line[i] );
+                    OpenMesh::VertexHandle preHfFromVert = mesh.from_vertex_handle( line[i-1] );
+                    OpenMesh::Vec3d hfFromVertP = mesh.point(hfFromVert);
+                    bool isMidHfStable = false;
+                    for(auto rangV:mesh.vv_range(hfFromVert))
+                    {
+                        if(rangV != hfToVert && rangV != preHfFromVert)
+                        {
+                            OpenMesh::Vec3d rangVP = mesh.point(rangV);
+                            if(rangVP[2] < hfFromVertP[2]) //line[i] 简单认为是自稳定的
+                            {
+                                isMidHfStable = true;
+                            }
+                        }
+
+                    }
+                    if(isMidHfStable)
+                    {
+                        float filterLen = 0.f;
+                        for(int k=i;k<line.size();k++)
+                        {
+                            OpenMesh::VertexHandle startVTemp = mesh.from_vertex_handle( line[k] );
+                            OpenMesh::Vec3d startVPTemp = mesh.point(startVTemp);
+                            OpenMesh::VertexHandle toVTemp = mesh.to_vertex_handle( line[k] );
+                            OpenMesh::Vec3d toVPTemp = mesh.point(toVTemp);
+                            filterLen += mesh.calc_edge_length(line[k]);
+                            if(toVPTemp[2] >= startVPTemp[2]) //一层层向高处的最低线
+                            {
+                                if(filterLen < 2.f)
+                                {
+                                    deleteHfFlagV[k] = true; //该边需要被过滤
+                                }
+                                else
+                                {
+                                    break;
+                                }
+
+                            }
+                            else
+                            {
+                                break;
+                            }
+                        }
+                        filterLen = 0.f;
+                        for(int k=(i-1);k>=0;k--)
+                        {
+                            OpenMesh::VertexHandle startVTemp = mesh.from_vertex_handle( line[k] );
+                            OpenMesh::Vec3d startVPTemp = mesh.point(startVTemp);
+                            OpenMesh::VertexHandle toVTemp = mesh.to_vertex_handle( line[k] );
+                            OpenMesh::Vec3d toVPTemp = mesh.point(toVTemp);
+                            filterLen += mesh.calc_edge_length(line[k]);
+                            if( startVPTemp[2] >= toVPTemp[2])
+                            {
+                                if(filterLen < 2.f)
+                                {
+                                    deleteHfFlagV[k] = true; //该边需要被过滤
+                                }
+                                else
+                                {
+                                    break;
+                                }
+
+                            }
+                            else
+                            {
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+
+            bool isEndStable = false;
+            OpenMesh::VertexHandle lastHfEndV = mesh.to_vertex_handle( line[line.size()-1] );
+            OpenMesh::Vec3d lastHfEndVP = mesh.point(lastHfEndV);
+            OpenMesh::VertexHandle lastHfFromV = mesh.from_vertex_handle( line[line.size()-1] );
+            for(auto rangV : mesh.vv_range(lastHfEndV))
+            {
+                if(rangV != lastHfFromV)
+                {
+                    OpenMesh::Vec3d rangVP = mesh.point(rangV);
+                    if(rangVP[2] < lastHfEndVP[2]) //暂时用这种简单方法认为最低线一段是自稳定的
+                    {
+                        isEndStable = true;
+                        break;
+                    }
+
+                }
+            }
+            if(isEndStable) //最低线的末端是自稳定的
+            {
+                float filterLen = 0.f;
+                for(int i=line.size()-1;i>=0;i--)
+                {
+                    OpenMesh::VertexHandle startVTemp = mesh.from_vertex_handle( line[i] );
+                    OpenMesh::Vec3d startVPTemp = mesh.point(startVTemp);
+                    OpenMesh::VertexHandle toVTemp = mesh.to_vertex_handle( line[i] );
+                    OpenMesh::Vec3d toVPTemp = mesh.point(toVTemp);
+                    filterLen += mesh.calc_edge_length(line[i]);
+                    if( startVPTemp[2] >= toVPTemp[2])
+                    {
+                        if(filterLen < 2.f)
+                        {
+                            deleteHfFlagV[i] = true; //该边需要被过滤
+                        }
+                        else
+                        {
+                            break;
+                        }
+
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+            }
+            bool copyStart=false;
+            for(int t=0;t<deleteHfFlagV.size();t++)
+            {
+                if(!deleteHfFlagV[t])
+                {
+                    copyStart = true;
+                    lineFilter.push_back(line[t]);
+                }
+                else
+                {
+                    if(copyStart)
+                    {
+                        clusterLineSFilter.insert(lineFilter);
+                        copyStart = false;
+                        lineFilter.clear();
+                    }
+                }
+            }
+            if(lineFilter.size()>0) //for 循环结束时没有加入clusterLineSFilter 的 补充添加
+            {
+                clusterLineSFilter.insert(lineFilter);
+            }
+        }
+
+        if(clusterLineSFilter.size()>0)
+        {
+            supportEdgeVVVOut.push_back(std::move(clusterLineSFilter));
+        }
+    }
+    return true;
+}
+
+bool TreeSupportSearchTip::filterSelfStableLowestLineOld(MyMesh& mesh,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV, std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVVOut)
+{
+    for(auto& clusterLineS:supportEdgeVVV )
+    {
+        std::set<std::vector<OpenMesh::HalfedgeHandle>> clusterLineSFilter;
+        for(auto& line: clusterLineS)
+        {
+            std::vector<OpenMesh::HalfedgeHandle> lineFilter;
+            OpenMesh::VertexHandle startV = mesh.from_vertex_handle( line[0] );
+            OpenMesh::Vec3d startVP = mesh.point(startV);
+            OpenMesh::VertexHandle toV = mesh.to_vertex_handle( line[0] );
+            std::vector<bool> deleteHfFlagV(line.size(),false);
+
+            bool isStartStable = false;
+            for(auto rangV : mesh.vv_range(startV))
+            {
+                if(rangV != toV)
+                {
+                    OpenMesh::Vec3d rangVP = mesh.point(rangV);
+                    if(rangVP[2] < startVP[2]) //暂时用这种简单方法认为最低线一段是自稳定的
+                    {
+                        isStartStable = true;
+                        break;
+                    }
+
+                }
+            }
+            if(isStartStable) //起始端是自稳定的
+            {
+                float filterLen = 0.f;
+                for(int i=0;i<line.size();i++)
+                {
+                    OpenMesh::VertexHandle startVTemp = mesh.from_vertex_handle( line[i] );
+                    OpenMesh::Vec3d startVPTemp = mesh.point(startVTemp);
+                    OpenMesh::VertexHandle toVTemp = mesh.to_vertex_handle( line[i] );
+                    OpenMesh::Vec3d toVPTemp = mesh.point(toVTemp);
+                    filterLen += mesh.calc_edge_length(line[i]);
+                    if(toVPTemp[2] >= startVPTemp[2]) //一层层向高处的最低线
+                    {
+                        if(filterLen < 2.f)
+                        {
+                            deleteHfFlagV[i] = true; //该边需要被过滤
+                        }
+                        else
+                        {
+                            break;
+                        }
+
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+            }
+
             bool isEndStable = false;
             OpenMesh::VertexHandle lastHfEndV = mesh.to_vertex_handle( line[line.size()-1] );
             OpenMesh::Vec3d lastHfEndVP = mesh.point(lastHfEndV);

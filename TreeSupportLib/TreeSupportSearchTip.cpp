@@ -4068,10 +4068,12 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
         std::vector<SupportTip> lowestLinesAroundTip;
         std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> lineRangeFaceV;
         samplingLowestLineTips(mesh,lineSetTemp,lineRangeFaceV,lowestLinesAroundTip);
+        bool isNeedSampling = isNeedSamplingLowestLineTips(mesh,lineSetTemp); //为了应对 出货模型-牛魔王.stl 模型盔甲位置内侧的很多最低线太密集，同时又做了最低线加强，导致支撑点很密集的问题，这类最低线可以判断出来不做最低线的加强
         #pragma omp critical(noConcurrentArea)
         {
             lowestLinesToRangeFaceMapOut[i] = std::move(lineRangeFaceV);
-            lowestLinesAroundTipVec.emplace_back(i,std::move(lowestLinesAroundTip));
+            if(isNeedSampling)
+                lowestLinesAroundTipVec.emplace_back(i,std::move(lowestLinesAroundTip));
         }
 
         //test
@@ -7752,6 +7754,66 @@ bool TreeSupportSearchTip::searchLowestLineAroundFaces(MyMesh& mesh,std::set<std
 
     return true;
 
+}
+bool TreeSupportSearchTip::isNeedSamplingLowestLineTips(MyMesh& mesh,std::set<std::vector<OpenMesh::HalfedgeHandle>>& supportEdgeVV)
+{
+    float noNeedReinfroceLen = 0.f;
+    float wholeReinforceLen = 0.f;
+    for(auto& line:supportEdgeVV)
+    {
+        for(auto& hf:line)
+        {
+            float hfLen = mesh.calc_edge_length(hf);
+            wholeReinforceLen += hfLen;
+            OpenMesh::VertexHandle fromV = mesh.from_vertex_handle(hf);
+            OpenMesh::VertexHandle toV = mesh.to_vertex_handle(hf);
+            OpenMesh::Vec3d fromVP = mesh.point(fromV);
+            OpenMesh::Vec3d toVP = mesh.point(toV);
+            OpenMesh::Vec3d centerP = (fromVP+toVP)/2;
+            OpenMesh::Vec3d hfDir = toVP - fromVP;
+            hfDir.normalized();
+            OpenMesh::Vec3d downDir(0,0,-1);
+            OpenMesh::Vec3d searchDir = Math3DHelper::crossProduct(hfDir,downDir);
+            size_t intersect_id;
+            QVector3D intersect_pt;
+            bool isHitFront;
+            QVector3D ray_origin(centerP[0],centerP[1],centerP[2]);
+            QVector3D ray_direction(searchDir[0],searchDir[1],searchDir[2]);
+            bool isNeedReinfore = true;
+            bool res = collisionCheckHelpler->intersect(ray_origin,ray_direction,intersect_id,intersect_pt,isHitFront);
+            if(res && isHitFront)
+            {
+                float disTemp = Math3DHelper::distance(intersect_pt,ray_origin);
+                if(disTemp < 1.f)
+                {
+                    isNeedReinfore = false;
+                }
+            }
+            if(isNeedReinfore)
+            {
+                ray_direction = -ray_direction; // 取反方向则测试一次
+                bool res = collisionCheckHelpler->intersect(ray_origin,ray_direction,intersect_id,intersect_pt,isHitFront);
+                if(res && isHitFront)
+                {
+                    float disTemp = Math3DHelper::distance(intersect_pt,ray_origin);
+                    if(disTemp < 1.f)
+                    {
+                        isNeedReinfore = false;
+                    }
+                }
+            }
+
+            if(!isNeedReinfore) //不用加强的最低线的线段
+            {
+                noNeedReinfroceLen  += hfLen;
+            }
+        }
+    }
+
+    float scale = noNeedReinfroceLen / wholeReinforceLen;
+    if(scale > 0.6) //不需要加强的线段总长度占比
+        return false;
+    return true;
 }
 //一簇最低线的周围采样，多簇需要多次循环调用
 bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,std::set<std::vector<OpenMesh::HalfedgeHandle>>& supportEdgeVV,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>& lineRangeFaceVOut,std::vector<SupportTip>& lowestLinesAroundTip)

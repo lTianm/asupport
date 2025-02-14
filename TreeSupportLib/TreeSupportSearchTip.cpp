@@ -727,7 +727,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh, GeomTrianglesType ty
     findSupportLineFast(mesh,m_bigDegreeDownFaceSMap[type], m_supportFaceSMap[type],m_lowestFaceSMap[type],supportEdgeVVV);
 
     std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVVV2;
-    filterSelfStableLowestLine(mesh,supportEdgeVVV,supportEdgeVVV2);
+    filterSelfStableLowestLine(mesh,supportEdgeVVV,supportEdgeVVV2); //过滤有自稳定性的最低线
     supportEdgeVVV = supportEdgeVVV2;
     //findSupportLine(mesh,m_bigDegreeDownFaceSMap[type], m_supportFaceSMap[type],supportEdgeVVV2);
 
@@ -3054,14 +3054,14 @@ bool TreeSupportSearchTip::getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& me
                 float upDownFlag = Math3DHelper::dotProduct(dir,faceNormal);
                 if(upDownFlag > 0) // 邻接面对当前面支撑关系 上满足的第一个要求
                 */
-                if(oppositeUpDownFlag>0 && upDownFlag<0)
+                if(oppositeUpDownFlag>0 && upDownFlag<0) //oppositeUpDownFlag>0 保证了 opppositeFace不会超出到水平面上方，就在水平面下方摆动
                 {
                     OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
                     float dotValue = Math3DHelper::dotProduct(faceNormal,oppositeFaceNormal);
                     float valueTemp = std::cos(Math3DHelper::angleToRadian(80));
-                    if(dotValue > 0)// && dotValue < valueTemp) // opppositeFace 对 face 起到了支撑作用，hf 是非悬空的边
-                    //if(dotValue > valueTemp)
-                    {
+                    if(true || dotValue > 0)// && dotValue < valueTemp) // opppositeFace 对 face 起到了支撑作用，hf 是非悬空的边
+                    { //支撑简化过程中，body_2.stl 模型中头部位置的围巾紧贴头部，可以过滤头巾下的支撑，原理是：悬垂面的下方面片 opppositeFace 能撑住 supportFace 即可，
+                        // opppositeFace只要在 supportFace的下方，至于夹角无所谓
                         //不是悬空最低面
                         if(!lineStart)
                         {
@@ -4068,11 +4068,11 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
         std::vector<SupportTip> lowestLinesAroundTip;
         std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> lineRangeFaceV;
         samplingLowestLineTips(mesh,lineSetTemp,lineRangeFaceV,lowestLinesAroundTip);
-        bool isNeedSampling = isNeedSamplingLowestLineTips(mesh,lineSetTemp); //为了应对 出货模型-牛魔王.stl 模型盔甲位置内侧的很多最低线太密集，同时又做了最低线加强，导致支撑点很密集的问题，这类最低线可以判断出来不做最低线的加强
+        //bool isNeedSampling = isNeedSamplingLowestLineTips(mesh,lineSetTemp); //为了应对 出货模型-牛魔王.stl 模型盔甲位置内侧的很多最低线太密集，同时又做了最低线加强，导致支撑点很密集的问题，这类最低线可以判断出来不做最低线的加强
         #pragma omp critical(noConcurrentArea)
         {
             lowestLinesToRangeFaceMapOut[i] = std::move(lineRangeFaceV);
-            if(isNeedSampling)
+            //if(isNeedSampling) //出货模型-牛魔王.stl  盔甲位置很难判断最低线是否要加强
                 lowestLinesAroundTipVec.emplace_back(i,std::move(lowestLinesAroundTip));
         }
 
@@ -5634,9 +5634,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
             if(m_processManegerPtr->tipSearchIng()) m_processManegerPtr->setStopFlag(true);
         }
 
-        if(faceAreaIndex==96) //1 modify2
+        if(faceAreaIndex==2) //1 modify2
         {
-            //faceAreaIndex = faceAreaIndex;
+            int kk=0;
         }
 
         std::vector<SupportTip> oneAreaTip;
@@ -5990,6 +5990,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
         // for(auto& contoursPolygen:classifyContoursPolygonVec) // 悬垂区域边缘线
         {
             std::vector<QVector3D> pointVec;
+            std::vector<QVector3D> pointPathVec;
             std::vector<QVector3D> pointxyVec;
             for(auto& line:contourVec)
             {
@@ -6005,6 +6006,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                     pointVec.emplace_back(p[0],p[1],p[2]);
                     std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
+                    pointPathVec.push_back(QVector3D(pFrom[0],pFrom[1],pFrom[2]));
+                    pointPathVec.push_back(QVector3D(pTo[0],pTo[1],pTo[2]));
+
                     OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
                     QVector3D& pNext2 = line[(index+1)%line.size()];
                     OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
@@ -6018,6 +6022,11 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
             pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp);
             pathTemp += ".obj";
             MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+
+            QString pathTemp2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\contourPathVec_";
+            pathTemp2 +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp);
+            pathTemp2 += ".obj";
+            MeshCommonArg::writePoints( pointPathVec,pathTemp2.toStdString());
 
             QString pathTemp1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\contourVecXY_";
             pathTemp1 +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp);
@@ -6998,16 +7007,18 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<Q
 }
 
 //得到新的扩张线需要和过去的数组元素序号保持一致，方便后续流程的处理。
+//支撑简化中 body_2.stl 模型中的头巾位置会加入少量支撑，因为 filterNoImdepencyCurContourBySortNew 削弱了自支撑线的长度，从而减少了作用范围。
 bool TreeSupportSearchTip::filterNoImdepencyCurContourBySortNew(std::vector<std::vector<QVector3D>>& noImdepencyContourVec,std::vector<int>& validContoursBIndexVOut , std::vector<std::vector<QVector3D>>& noImdepencyContourVecCalOut)
 {
-/*
+    /*
     noImdepencyContourVecCalOut = noImdepencyContourVec;
     for(int i=0;i<noImdepencyContourVec.size();i++)
     {
         validContoursBIndexVOut.push_back(i);
     }
     return true;
-*/
+    */
+
 
     std::vector<std::pair<int,double>> lineLengthVec;
     for(int i=0;i<noImdepencyContourVec.size();i++)

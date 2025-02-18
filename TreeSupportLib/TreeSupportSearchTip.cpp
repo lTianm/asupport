@@ -4863,7 +4863,7 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
     //std::set<OpenMesh::FaceHandle> faceInBallVecOut;
     OpenMesh::Vec3d centerVertP = mesh.point(centerVert);
     //OpenMesh::Vec3d testP(25.5815 ,  -22.161,   25.9186);//splider 触角位置
-    OpenMesh::Vec3d testP(5.03065,   5.03912,   12.0669);
+    OpenMesh::Vec3d testP(-0.420001,   2.238,   8.288); //
 
     if(Math3DHelper::distance(centerVertP,testP)<0.01) //splider 触角位置的调试
     {
@@ -4897,7 +4897,7 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
 
         SupportTip supportCenterTip(centerVertP,OpenMesh::Vec3d(0,0,0),INIT_SUPPORT_TIP_ARR,-1,-1);
         tempSet.insert(supportCenterTip); //暂时存入当前最低点，用于加强点的互斥
-
+        bool isPrint = false;
         for(auto& supportPTemp: faceSamplingPointV)
         {
             if(Math3DHelper::distance(supportPTemp.point,centerVertP) > reinforceBallR)
@@ -4907,9 +4907,27 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
             const auto& res = tempSet.insert(supportPTemp);
             if(res.second)
             {
+                /* // 01-kg-f-greatsword-3-helmed-repaired-1_caijian.stl 最低点的加强点出现紧靠的问题调查
+                OpenMesh::Vec3d testPTemp(-0.369,   3.359,   9.692 );
+                if(Math3DHelper::distance(testPTemp,supportPTemp.point)<0.01)
+                {
+                    testPTemp = testPTemp;
+                    isPrint = true;
+                }
+                */
                 vertAroundTip.push_back(supportPTemp);
             }
 
+        }
+        if(isPrint)
+        {
+            std::vector<QVector3D> pointVec;
+            for(auto& supportTip:vertAroundTip)
+            {
+                    pointVec.emplace_back(supportTip.point[0],supportTip.point[1],supportTip.point[2]);
+            }
+            pointVec.emplace_back(centerVertP[0],centerVertP[1],centerVertP[2]);
+            MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVertAndAroundTest.obj");
         }
     }
 
@@ -5634,7 +5652,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
             if(m_processManegerPtr->tipSearchIng()) m_processManegerPtr->setStopFlag(true);
         }
 
-        if(faceAreaIndex==2) //1 modify2
+        if(faceAreaIndex==0) //1 modify2
         {
             int kk=0;
         }
@@ -6151,8 +6169,6 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
             //for(auto& line:validNoImdepencyOpenContourVec) //  validNoImdepencyOpenContourVec   noImdepencyOpenContourVec
             for(int i=0;i<validNoImdepencyOpenContourVec.size();i++) // 过滤剩余的自支撑线
             {
-                if(faceAreaIndex != 10)
-                    continue;
                 auto& line = validNoImdepencyOpenContourVec[i];
                 std::vector<QVector3D> pointVec;
                 std::vector<QVector3D> pointxyVec;
@@ -7010,14 +7026,14 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<Q
 //支撑简化中 body_2.stl 模型中的头巾位置会加入少量支撑，因为 filterNoImdepencyCurContourBySortNew 削弱了自支撑线的长度，从而减少了作用范围。
 bool TreeSupportSearchTip::filterNoImdepencyCurContourBySortNew(std::vector<std::vector<QVector3D>>& noImdepencyContourVec,std::vector<int>& validContoursBIndexVOut , std::vector<std::vector<QVector3D>>& noImdepencyContourVecCalOut)
 {
-    /*
+/*
     noImdepencyContourVecCalOut = noImdepencyContourVec;
     for(int i=0;i<noImdepencyContourVec.size();i++)
     {
         validContoursBIndexVOut.push_back(i);
     }
     return true;
-    */
+*/
 
 
     std::vector<std::pair<int,double>> lineLengthVec;

@@ -4060,6 +4060,58 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedgFilterUpFace(MyMesh& mesh,Ope
     }
     return true;
 }
+
+//自支撐沿着模型表面去判断是否能自支撑，会涉及到误差。
+bool MeshCommonArg::isDowmSupportFace(MyMesh& mesh,OpenMesh::FaceHandle upFace,OpenMesh::HalfedgeHandle upFaceHf)
+{
+    OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(upFaceHf);
+    OpenMesh::FaceHandle opppositeFace = mesh.face_handle(oppositeHf);
+    if(!opppositeFace.is_valid())
+        return false;
+    OpenMesh::HalfedgeHandle nextHf = mesh.next_halfedge_handle(upFaceHf);
+    OpenMesh::VertexHandle thirdVert= mesh.to_vertex_handle(nextHf);
+    OpenMesh::VertexHandle firstVert = mesh.from_vertex_handle(upFaceHf);
+    OpenMesh::VertexHandle secondVert = mesh.to_vertex_handle(upFaceHf);
+
+    OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
+    OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
+    OpenMesh::Vec3d thirdVertP = mesh.point(thirdVert);
+    OpenMesh::FaceHandle supportFace = mesh.face_handle(upFaceHf);//悬垂区域的面片
+    OpenMesh::Vec3d faceNormal = mesh.calc_face_normal(supportFace);
+
+    OpenMesh::HalfedgeHandle oppositeNextHf = mesh.next_halfedge_handle(oppositeHf);
+    OpenMesh::VertexHandle oppositeThirdVert = mesh.to_vertex_handle(oppositeNextHf);
+
+    OpenMesh::Vec3d hfDir = secondVertP - firstVertP;
+    OpenMesh::Vec3d hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
+    hfH.normalize();
+
+    OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+    OpenMesh::Vec3d oppositeHfDir = -hfDir;
+    OpenMesh::Vec3d oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
+    oppositeHfH.normalize();
+    OpenMesh::Vec3d vericalDowm(0,0,-1);
+
+    float upDownFlag = Math3DHelper::dotProduct(hfH,vericalDowm);//upDownFlag<0 悬垂面片在上方
+    float upDownFlagError = std::cos(Math3DHelper::angleToRadian(88)); //88 度就认为是水平
+    float oppositeUpDownFlag = Math3DHelper::dotProduct(oppositeHfH,vericalDowm); //oppositeUpDownFlag>0 支撑面片在下方
+    float oppositeUpDownFlagError = std::cos(Math3DHelper::angleToRadian(92)); // 92度的误差
+    //if(oppositeUpDownFlag>oppositeUpDownFlagError && upDownFlag< upDownFlagError) // if(oppositeUpDownFlag>0 && upDownFlag< 0)
+    if(oppositeUpDownFlag>0 && upDownFlag< 0)
+    {
+        OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+        float dotValue = Math3DHelper::dotProduct(faceNormal,oppositeFaceNormal);
+        float valueTemp = std::cos(Math3DHelper::angleToRadian(80));
+        float dotValueError = std::cos(Math3DHelper::angleToRadian(92));
+        //if(dotValue > dotValueError) //if(dotValue > 0)
+        if(dotValue > 0)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 //只要存在某个点落在球体内的面片都会找出来，且这些面片是联通的
 //最低点的球体范围内的面片，寻找到的面片可能比最低点更低，因为加强半径设置得比较大，后续加支撑点时需要过滤掉比最低点更低的加强点
 bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec)
@@ -4096,8 +4148,22 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
         float flagValue = Math3DHelper::dotProduct(dir1,dir2);
         if(flagValue <0) //调试了很多模型，弱化这个约束条件并没有发现支撑有明显某个地方增多的情况，所以考虑注释这个约束条件
         {
-            //return true;
+            //return true; //原先的
         }
+        OpenMesh::HalfedgeHandle upFaceHf;
+        for(auto hfTemp:mesh.fh_range(faceEnhanceIn))
+        {
+            OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(hfTemp);
+            OpenMesh::FaceHandle oppositeFace = mesh.face_handle(oppositeHf);
+            if(oppositeFace == faceJudgeIn )
+            {
+                upFaceHf = hfTemp;
+                break;
+            }
+        }
+        //为了解决 01-kg-f-greatsword-3-helmed-repaired-1_caijian.stl 位置处出现的两个最低点的加强点位置重合的问题，第一步需要限制加强区域，加入下述约束，其次就是加强点不能靠太近，只要靠太近的加强点都可以排斥去除，因为确实没必要在相近挨着的区域出现重复的加强。
+        if(!isDowmSupportFace(mesh,faceEnhanceIn,upFaceHf)) //   faceEnhanceIn 无法支撑住 faceJudgeIn 面片，则需要过滤 faceJudgeIn
+            return true;
         return false;
     };
 

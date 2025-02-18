@@ -212,6 +212,8 @@ public:
 
     static bool findAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,float zLine,std::vector<OpenMesh::FaceHandle>& areaFaceInnerV,std::vector<OpenMesh::FaceHandle>& areaFaceBoundaryV);
 
+    static bool isDowmSupportFace(MyMesh& mesh,OpenMesh::FaceHandle upFace,OpenMesh::HalfedgeHandle upFaceHf);
+
 private:
     static std::pair<int,int> getEdgeVertIdPair(int firstVertId,int secondVertId);
     static void delFaceTest(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle> &faces);

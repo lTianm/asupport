@@ -167,7 +167,7 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
             if(!supportLowestFaceDesV[i].isBelowMinArea) // 大于阈值的最低面上，不论悬空或者非悬空都不需要最低点，需要把最低点过滤掉
                 mesh.set_texture_index(facetemp,groupNumInit+i);
             else
-            { //小于最小面积的最低面，悬空 和 非悬空之分，非悬空的则过滤掉最低点，因为扩张过滤效果， 悬空的则保留最低点
+            { //小于最小面积的最低面，悬空 和 非悬空之分，非悬空的则过滤掉最低点，因为扩张过滤效果， 悬空的则保留最低点(因为小于阈值的悬空最低面需要最低点添加一个支撑)
                 if(supportLowestFaceDesV[i].isImpendency)
                     mesh.set_texture_index(facetemp,groupBelowMinAreaImpendency+i);
                 else
@@ -212,9 +212,9 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
         */
         bool isNeedFilter = false;
         int textureType = -1;
-        for(const auto& face: mesh.vf_range(vert)) //计算顶点的面片属性
+        for(const auto& face: mesh.vf_range(vert)) //计算顶点的面片综合属性
         {
-            int textureIndexTemp = mesh.texture_index(face);
+            int textureIndexTemp = mesh.texture_index(face); //计算顶点领域面片face的属性，结合之前记忆的 textureType从而得到 顶点的综合属性
             if(textureIndexTemp>=groupNumInit && textureIndexTemp <groupBelowMinAreaImpendency)
             {
                 if(textureType >= groupBelowMinAreaImpendency )//只要点的周围有 LOWEST_FACE_INDEX 则优先使用这个属性
@@ -270,7 +270,7 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
             }
         }
 
-        if(textureType>=groupNumInit && textureType <groupBelowMinAreaImpendency) //这是面积大于最低阈值的悬垂面，这个区域的最低点需要过滤
+        if(textureType>=groupNumInit && textureType <groupBelowMinAreaImpendency) //这是面积大于最低阈值的最低面，这个区域的最低点需要过滤
         {
             cnt1++;
             supportVertVFilter.push_back(vert);
@@ -4061,17 +4061,22 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
     int lowestLineCnt = 0;
     std::vector<std::pair<int,std::vector<SupportTip>>> lowestLinesAroundTipVec;
     //std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> lowestLinesToRangeFaceMap;
-    #pragma omp parallel for
+
+    std::vector<std::pair<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> >> lineRangeFaceV;
+    std::vector<std::pair<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> >> lineNoFilterRangeFaceV;
+    getLowestLineRangeFace(mesh,lowestEdgeVV, lineRangeFaceV,lineNoFilterRangeFaceV);
+
+#pragma omp parallel for
     for(int i=0;i<lowestEdgeVV.size();i++)
     {
         auto& lineSetTemp = lowestEdgeVV[i];
         std::vector<SupportTip> lowestLinesAroundTip;
-        std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> lineRangeFaceV;
-        samplingLowestLineTips(mesh,lineSetTemp,lineRangeFaceV,lowestLinesAroundTip);
+        //std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> lineRangeFaceV;
+        samplingLowestLineTips(mesh,i,lineNoFilterRangeFaceV,lineRangeFaceV,lineSetTemp,lowestLinesAroundTip);
         //bool isNeedSampling = isNeedSamplingLowestLineTips(mesh,lineSetTemp); //为了应对 出货模型-牛魔王.stl 模型盔甲位置内侧的很多最低线太密集，同时又做了最低线加强，导致支撑点很密集的问题，这类最低线可以判断出来不做最低线的加强
         #pragma omp critical(noConcurrentArea)
         {
-            lowestLinesToRangeFaceMapOut[i] = std::move(lineRangeFaceV);
+            lowestLinesToRangeFaceMapOut[i] = lineRangeFaceV[i].second;
             //if(isNeedSampling) //出货模型-牛魔王.stl  盔甲位置很难判断最低线是否要加强
                 lowestLinesAroundTipVec.emplace_back(i,std::move(lowestLinesAroundTip));
         }
@@ -7772,8 +7777,9 @@ bool TreeSupportSearchTip::searchLowestLineAroundFaces(MyMesh& mesh,std::set<std
             for(auto& hfe:line)
             {
                 std::set<OpenMesh::FaceHandle> faceInCylinderVec;
+                std::set<OpenMesh::FaceHandle> faceInCylinderSetNoFilter;
                 //MeshCommonArg::getCylinderRegionFacesByHalfedgFilterUpFace(mesh, hfe,reinforceBallR,faceInCylinderVec);
-                MeshCommonArg::getCylinderRegionFacesByHalfedg(mesh, hfe,reinforceBallR,faceInCylinderVec); //这个函数不过滤边周围的朝上的面片，这样方便检查最低线是否查找正确，不正确的区域导入程序运行即可跟踪调试。
+                MeshCommonArg::getCylinderRegionFacesByHalfedg(mesh, hfe,reinforceBallR,faceInCylinderVec,faceInCylinderSetNoFilter); //这个函数不过滤边周围的朝上的面片，这样方便检查最低线是否查找正确，不正确的区域导入程序运行即可跟踪调试。
                 lineRangeFaceVOut.emplace_back(hfe,faceInCylinderVec);
             }
         }
@@ -7842,13 +7848,54 @@ bool TreeSupportSearchTip::isNeedSamplingLowestLineTips(MyMesh& mesh,std::set<st
         return false;
     return true;
 }
-//一簇最低线的周围采样，多簇需要多次循环调用
-bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,std::set<std::vector<OpenMesh::HalfedgeHandle>>& supportEdgeVV,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>& lineRangeFaceVOut,std::vector<SupportTip>& lowestLinesAroundTip)
+
+bool TreeSupportSearchTip::getLowestLineRangeFace(MyMesh& mesh,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::vector<std::pair<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> >>& lineRangeFaceVOut,std::vector<std::pair<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> >>& lineNoFilterRangeFaceVOut)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
     float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
     bool reinforceLowestLine = curConfig.configNew.reinforceLowestLine;
+
+    //if(reinforceLowestLine) //加强关闭只是关闭加强点采样，加强区域还是要识别出来用于与 悬垂区域最低区域点的互斥效果
+    #pragma omp parallel for
+    for(int i=0;i< lowestEdgeVV.size();i++)
+    {
+        std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> lineNoFilterRangeFaceTemp;
+        std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> lineRangeFaceVTemp;
+        auto& supportEdgeVV = lowestEdgeVV[i];
+        for(auto& line:supportEdgeVV)
+        {
+            for(auto& hfe:line)
+            {
+                std::set<OpenMesh::FaceHandle> faceInCylinderVec;
+                std::set<OpenMesh::FaceHandle> faceInCylinderSetNoFilter;
+                //MeshCommonArg::getCylinderRegionFacesByHalfedgFilterUpFace(mesh, hfe,reinforceBallR,faceInCylinderVec);
+                MeshCommonArg::getCylinderRegionFacesByHalfedg(mesh, hfe,reinforceBallR,faceInCylinderVec,faceInCylinderSetNoFilter); //这个函数不过滤边周围的朝上的面片，这样方便检查最低线是否查找正确，不正确的区域导入程序运行即可跟踪调试。
+                lineRangeFaceVTemp.emplace_back(hfe,faceInCylinderVec);
+                lineNoFilterRangeFaceTemp.emplace_back(hfe,faceInCylinderSetNoFilter);
+            }
+        }
+         #pragma omp critical(noConcurrentArea)
+        {
+            lineRangeFaceVOut.emplace_back(i,lineRangeFaceVTemp);
+            lineNoFilterRangeFaceVOut.emplace_back(i,lineNoFilterRangeFaceTemp);
+        }
+
+    }
+
+    return true;
+}
+
+//一簇最低线的周围采样，多簇需要多次循环调用
+bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,int index,std::vector<std::pair<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> >>& lineNoFilterRangeFaceVVIn,std::vector<std::pair<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> >>& lineRangeFaceV, std::set<std::vector<OpenMesh::HalfedgeHandle>>& supportEdgeVV,std::vector<SupportTip>& lowestLinesAroundTip)
+{
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
+    float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
+    bool reinforceLowestLine = curConfig.configNew.reinforceLowestLine;
+    std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>& lineNoFilterRangeFaceVEle = lineNoFilterRangeFaceVVIn[index].second;
+    std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>& lineRangeFaceVEle = lineRangeFaceV[index].second;
+    /*
     //std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> lineRangeFaceVOut;
     //if(reinforceLowestLine) //加强关闭只是关闭加强点采样，加强区域还是要识别出来用于与 悬垂区域最低区域点的互斥效果
     {
@@ -7857,17 +7904,21 @@ bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,std::set<std::vec
             for(auto& hfe:line)
             {
                 std::set<OpenMesh::FaceHandle> faceInCylinderVec;
+                std::set<OpenMesh::FaceHandle> faceInCylinderSetNoFilter;
                 //MeshCommonArg::getCylinderRegionFacesByHalfedgFilterUpFace(mesh, hfe,reinforceBallR,faceInCylinderVec);
-                MeshCommonArg::getCylinderRegionFacesByHalfedg(mesh, hfe,reinforceBallR,faceInCylinderVec); //这个函数不过滤边周围的朝上的面片，这样方便检查最低线是否查找正确，不正确的区域导入程序运行即可跟踪调试。
+                MeshCommonArg::getCylinderRegionFacesByHalfedg(mesh, hfe,reinforceBallR,faceInCylinderVec,faceInCylinderSetNoFilter); //这个函数不过滤边周围的朝上的面片，这样方便检查最低线是否查找正确，不正确的区域导入程序运行即可跟踪调试。
                 lineRangeFaceVOut.emplace_back(hfe,faceInCylinderVec);
+                lineNoFilterRangeFaceV.emplace_back(hfe,faceInCylinderSetNoFilter);
             }
         }
     }
+    */
+
     OpenMesh::Vec3d verticalDir(0,0,-1);
     std::vector<SupportTip> faceSamplingPointV;
     SupportTipComparator::updateDistance(lowestAnchorDistance);
     std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet; // tempSet 需要先放入最低线上的点，这样才能与加强点保持距离
-    if(reinforceLowestLine) //初始化 tempSet
+    if(reinforceLowestLine) //初始化 tempSet，保证加强点距离最低线有一定间距
     {
         SupportTipComparator::updateDistance(0.001f);
         for(auto& line:supportEdgeVV)
@@ -7890,8 +7941,9 @@ bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,std::set<std::vec
     }
     if(reinforceLowestLine)
     {
-        for(auto& aroundFaceSetP:lineRangeFaceVOut)
+        for(int i =0; i<lineRangeFaceVEle.size();i++)
         {
+            auto& aroundFaceSetP = lineRangeFaceVEle[i];
             OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(aroundFaceSetP.first);
             OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(aroundFaceSetP.first);
 
@@ -7912,6 +7964,29 @@ bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,std::set<std::vec
                 {
                     continue;
                 }
+                std::vector<int> rangeLineGroupIndexV;
+                for(int k=0;k<lineNoFilterRangeFaceVVIn.size();k++) //找到面片同属于相邻其他组最低线的情况
+                {
+                    if(k!=index) // lineNoFilterRangeFaceVEle  lineRangeFaceVEle 的序号在添加数据时内部的序号就是一致的
+                    {
+                        auto& lineNoFilterRangeFaceVEle = lineNoFilterRangeFaceVVIn[k].second;
+                        for(auto& aroundFaceSetPEle:  lineNoFilterRangeFaceVEle)
+                        {
+                            for(auto& lineRangeFaceTemp:aroundFaceSetPEle.second)
+                            {
+                                if(lineRangeFaceTemp == faceTemp) //找到了交接面片，说明加强点与相邻最低线组 存在相邻关系，记录相邻的最低线组的索引
+                                {
+                                    rangeLineGroupIndexV.push_back(k);
+                                }
+                            }
+                        }
+
+                    }
+                }
+                if(rangeLineGroupIndexV.size()) //存在和周围的最低线组  相邻的情况,这种最低线加强点也取消
+                {
+                    //continue;
+                }
                 faceSamplingPointV.clear();
                 samplingOneFaceTips(mesh,faceTemp, 0.1f,faceSamplingPointV);
                 for(auto& supportPTemp:faceSamplingPointV)
@@ -7924,7 +7999,41 @@ bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,std::set<std::vec
                             const auto& res = tempSet.insert(supportPTemp);
                             if(res.second)
                             {
-                                lowestLinesAroundTip.push_back(supportPTemp);
+                                bool isNearToOtherLineGroup = false;
+                                if(rangeLineGroupIndexV.size()) //判断 supportPTemp 点距离周边相邻的最低线组 是否靠太近，靠太近则不纳入lowestLinesAroundTip ，同时需要从 tempSet 中去除
+                                {
+                                    for(auto& rangeLineGroupIndex:rangeLineGroupIndexV)
+                                    {
+                                        auto&  lineNoFilterRangeFaceV = lineNoFilterRangeFaceVVIn[rangeLineGroupIndex].second;
+                                        for(auto& lineNoFilterRangeFaceEle: lineNoFilterRangeFaceV)
+                                        {
+                                            auto& hfTemp = lineNoFilterRangeFaceEle.first;
+                                            OpenMesh::Vec3d fromPTemp = mesh.point( mesh.from_vertex_handle(hfTemp) );
+                                            OpenMesh::Vec3d toPTemp = mesh.point( mesh.to_vertex_handle(hfTemp) );
+                                            OpenMesh::Vec3d pCrossTemp;
+                                            Math3DHelper::getVerticalPoint(fromPTemp,toPTemp, supportPTemp.point, pCrossTemp);
+                                            if(Math3DHelper::distance(supportPTemp.point,pCrossTemp) < reinforceBallR)
+                                            {
+                                                isNearToOtherLineGroup = true;
+                                                break;
+                                            }
+                                        }
+                                        if(isNearToOtherLineGroup)
+                                        {
+                                            break;
+                                        }
+                                    }
+                                }
+                                if(isNearToOtherLineGroup) //加强采样点靠近了周边的最低线组 ，所以不能作为加强点
+                                {
+                                    tempSet.erase(res.first);
+                                }
+                                else
+                                {
+                                    lowestLinesAroundTip.push_back(supportPTemp);
+                                }
+
+
                             }
                         }
                     }
@@ -8706,7 +8815,7 @@ bool TreeSupportSearchTip::calSpaceRelation(MyMesh& mesh, std::set<std::vector<O
 
     //构建局部最低点与局部最低线的空间关系
     std::vector<std::set<OpenMesh::VertexHandle>> lowestLineVertSVec;
-    for(auto& lowestEdgeV :lowestEdgeVV)
+    for(auto& lowestEdgeV :lowestEdgeVV) //lowestLineVertSVec的元素 对应 lowestEdgeVV 中的一组线的点
     {
         std::set<OpenMesh::VertexHandle> lowestLineVertSTemp;
         for(auto& lineTemp:lowestEdgeV)

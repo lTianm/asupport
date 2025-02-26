@@ -514,10 +514,12 @@ public:
 
     bool isNeedSamplingLowestLineTips(MyMesh& mesh,std::set<std::vector<OpenMesh::HalfedgeHandle>>& supportEdgeVV);
 
-    bool samplingLowestLineTips(MyMesh& mesh,std::set<std::vector<OpenMesh::HalfedgeHandle>>& supportEdgeVV,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>& lineRangeFaceV,std::vector<SupportTip>& lowestLinesAroundTip);
+    bool samplingLowestLineTips(MyMesh& mesh,int index,std::vector<std::pair<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> >>& lineNoFilterRangeFaceVIn,std::vector<std::pair<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> >>& lineRangeFaceV,std::set<std::vector<OpenMesh::HalfedgeHandle>>& supportEdgeVV,std::vector<SupportTip>& lowestLinesAroundTip);
     bool samplingLowestFaceTips(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportLowestFaceV,LowestFaceAreaDescribe& supportLowestFaceDes,std::vector<SupportTip>& lowestOneFaceAreaTip);
     bool samplingLowestFaceTipsNew(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,const std::vector<OpenMesh::FaceHandle>& supportLowestFaceV,LowestFaceAreaDescribe& supportLowestFaceDes,std::vector<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<SupportTip>& lowestOneFaceAreaTip);
     bool samplingDunpaiFaceTipsNew(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportDunPaiFaceV,std::vector<SupportTip>& dunpaiOneFaceAreaTip);
+
+    bool getLowestLineRangeFace(MyMesh& mesh,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::vector<std::pair<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> >>& lineRangeFaceVOut,std::vector<std::pair<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> >>& lineNoFilterRangeFaceVOut);
 
     bool calSpaceRelation(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> lowestLinesToRangeFaceMap,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMap,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportDunPaiFaceVV,VertLineFaceRelation& relationOut);
 
@@ -579,6 +581,7 @@ private:
 
 
 public:
+    std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle> > m_supportAndLowestFaceSMap; //为解决 支撑简化-偏移.stl 的临时添加字段
     std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle> > m_supportFaceSMap;
     std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle> > m_lowestFaceSMap;
     std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle>> m_bigDegreeDownFaceSMap;

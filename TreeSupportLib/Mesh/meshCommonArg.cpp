@@ -2364,7 +2364,7 @@ bool MeshCommonArg::isCloseBoundaryTooLong(MyMesh& mesh,std::vector<OpenMesh::Ha
 bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& faceArea,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec,std::vector<int>& needFilterAllNoImpencyBoundarIndexV)
 {
     std::vector<OpenMesh::HalfedgeHandle> hfeSet;
-     std::vector<OpenMesh::HalfedgeHandle> hfeBoundarySet;
+    std::vector<OpenMesh::HalfedgeHandle> hfeBoundarySet;
     std::vector<OpenMesh::HalfedgeHandle> hfeInsideSet;
     for(auto& face:faceArea)
     {
@@ -3716,8 +3716,9 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedgFilterHightFace(MyMesh& mesh,
 }
 
 //目标优化成：边两侧的面片不能出现反向下降
-bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::HalfedgeHandle halfEdeHandle,float cylinderR,std::set<OpenMesh::FaceHandle>& faceInCylinderSet)
+bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::HalfedgeHandle halfEdeHandle,float cylinderR,std::set<OpenMesh::FaceHandle>& faceInCylinderSet,    std::set<OpenMesh::FaceHandle>& faceInCylinderSetNoFilter)
 {
+    //std::set<OpenMesh::FaceHandle> faceInCylinderSetNoFilter;
     std::set<OpenMesh::FaceHandle> faceSeedSet;
     std::set<OpenMesh::FaceHandle> faceFilterSet;
     std::set<OpenMesh::FaceHandle> faceVisitSet;
@@ -3740,7 +3741,7 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::Halfe
         OpenMesh::Vec3d centerP = mesh.calc_face_centroid(faceIn); //重心点
         OpenMesh::Vec3d faceInN = mesh.calc_face_normal(faceIn);
         OpenMesh::Vec3d pCross;
-        Math3DHelper::getVerticalPoint(fromP,toP, centerP, pCross); // centerP 到（fromp,toP）线的垂点
+        Math3DHelper::getVerticalPoint(fromP,toP, centerP, pCross); // centerP 到（fromp,toP）线的垂点pCross
         OpenMesh::Vec3d pVerticalToLine = pCross - centerP;
         pVerticalToLine = pVerticalToLine.normalized();
         float flagValue = Math3DHelper::dotProduct(pVerticalToLine,middleFaceN);//middleFaceN 竖直面的法向
@@ -3813,6 +3814,8 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::Halfe
     }
     OpenMesh::Vec3d vertP;
     OpenMesh::Vec3d pCross;
+    std::set<OpenMesh::FaceHandle> faceSeedSetAroundNOFilter = faceSeedSet ;
+
     while(faceSeedSet.size() > 0)
     {
         auto seedItr = faceSeedSet.begin();
@@ -3832,6 +3835,21 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::Halfe
             if(isFilterFace(faceTemp))
             {
                 continue;
+            }
+            OpenMesh::HalfedgeHandle upFaceHf;
+            for(auto hfTemp:mesh.fh_range(seedFace))
+            {
+                OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(hfTemp);
+                OpenMesh::FaceHandle oppositeFace = mesh.face_handle(oppositeHf);
+                if(oppositeFace == faceTemp )
+                {
+                    upFaceHf = hfTemp;
+                    break;
+                }
+            }
+            //if(!isDowmSupportFace(mesh,seedFace, upFaceHf)) //满足下方面片支撑上方面片的关系进行生长，实际调试效果这段代码并没有简化最低线的加强点
+            {
+                //continue;
             }
             OpenMesh::Vec3d lineDir = toP - fromP;
             lineDir = lineDir.normalized();
@@ -3855,6 +3873,53 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::Halfe
             }
         }
     }
+
+    for(auto& faceTemp:faceVisitSet)
+    {
+        mesh.status(faceTemp).set_selected(false);
+    }
+    faceVisitSet.clear();
+    while(faceSeedSetAroundNOFilter.size() > 0) //不带约束条件的生长找到的周围领域面片
+    {
+        auto seedItr = faceSeedSetAroundNOFilter.begin();
+        OpenMesh::FaceHandle seedFace = *seedItr;
+        faceSeedSetAroundNOFilter.erase(seedItr);
+        for(const auto& faceTemp:mesh.ff_range(seedFace))
+        {
+            if(mesh.status(faceTemp).selected())
+                continue;
+            normalTemp = mesh.calc_face_normal(faceTemp);
+            mesh.status(faceTemp).set_selected(true);
+            faceVisitSet.insert(faceTemp);
+            if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0) //朝上方的面片
+            {
+                continue;
+            }
+
+
+            OpenMesh::Vec3d lineDir = toP - fromP;
+            lineDir = lineDir.normalized();
+            OpenMesh::Vec3d veritcalFaceN = Math3DHelper::crossProduct(lineDir,verticalN);
+            veritcalFaceN = veritcalFaceN.normalized();
+
+            for(const auto& vert:mesh.fv_range(faceTemp))
+            {
+                vertP = mesh.point(vert);
+                Math3DHelper::getVerticalPoint(fromP,toP, vertP, pCross);
+                if(Math3DHelper::distance(vertP,pCross) < cylinderR)
+                {
+                    if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0 ) //垂点落在(fromP,toP）内，半径又下于cylinderR，所以 落在圆柱内
+                    {
+                        faceSeedSetAroundNOFilter.insert(faceTemp);
+                        faceInCylinderSetNoFilter.insert(faceTemp);
+                        break;
+                    }
+                }
+
+            }
+        }
+    }
+
     for(auto& faceFilter:faceFilterSet)
     {
         faceInCylinderSet.erase(faceFilter);

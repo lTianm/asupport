@@ -19,7 +19,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
             auto itr = tipSearchHelpler->m_tipThicknessMap.find(supportTip.tipId);
             if(itr != tipSearchHelpler->m_tipThicknessMap.end())
             {
-                return itr->second.second;
+                return itr->second.second; //薄片厚度
             }
         }
 
@@ -35,7 +35,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
     float scale = scaleIn;
     if(tree->isMergeFrom && !tree->isMergeTo)//怀疑这个引起了自由女神存在单根落模型的支撑uplink 在merge处理后突然变大？？？？
     {
-        scale = tree->wholeScale*tree->retrogradeScale;
+        scale = tree->wholeScale*tree->retrogradeScale; //需要嫁接的树的比例值
         //scale = tree->upLinkScale;
     }
     //const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -82,7 +82,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
     float minUpEmbDistanceInDepth = curConfig.configNew._minUpEmbDistanceInDepth;
 
     if(tree->isMergeFrom && !tree->isMergeTo && !tree->isReinForceSingleTree) //合并的支撑只需要用到上述参数，不需要考虑自适应退化的问题。
-    {//这会带来原先一个落模型的细小支撑在合并到周围树上去后变粗。而中央支撑又是自适应细小的支撑。此处这么做的原因是去共享中央树的trunck
+    {//这会带来原先一个落模型的细小支撑在合并到周围树上去后变粗。而中央支撑又是自适应细小的支撑。此处这么做的原因是去共享中央树的trunck，合并树只需要绘制trunck以上的部分，trunck及以下的部分共享中央支撑的
         //此处需要增加插入深度的自适应？？？
         if(tipSearchHelpler != nullptr  && tipSearchHelpler->m_tipThicknessMap.size()>0)
         { //para.upEmbedDistanceInPart 默认的参数结合实际的薄片厚度，得到最终实际的插入深度
@@ -143,6 +143,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
         //退化成小柱子   tree->isSmallPillar 之前计算已经发生退化的则维持退化，否则会进入 else层的逻辑
         float treeHeight = std::abs(tree->supportTip.point[2] - tree->bottomPointVec[0]->point[2] );
         //float treeHeight = 1.f; //此处小柱子宽度， tree 的高度不要写死。  treeHeight<2.f && minLen < 0.4
+        // 落平台的支撑且小于smallPillarHeight高度的， 或者 最低性质支撑且小于smallPillarHeight高度的 则需要退化成小柱子
         if(tree->isSmallPillar || ( treeHeight<smallPillarHeight && !tree->isGroundTree ) || ( treeHeight<smallPillarHeight  &&  (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) )
         // if(tree->isSmallPillar || ( treeHeight<smallPillarHeight  &&  (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) )
         {
@@ -168,9 +169,9 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
             {
                 float upEmbedDistanceInPartReal = para.upEmbedDistanceInPart; //等比例缩小,不要轻易改变插入深度
     //            para.upLinkLength = upLinkLengthReal;
-                float thicknessCal = getThicknessValue(tree->supportTip) * upEmbDistanceScaleInDepth;
+                float thicknessCal = getThicknessValue(tree->supportTip) * upEmbDistanceScaleInDepth; // upEmbDistanceScaleInDepth 插入深度占厚度的比例
                 para.upEmbedDistanceInPart = std::min( upEmbedDistanceInPartReal,thicknessCal );
-                para.upEmbedDistanceInPart = std::max(minUpEmbDistanceInDepth,para.upEmbedDistanceInPart);
+                para.upEmbedDistanceInPart = std::max(minUpEmbDistanceInDepth,para.upEmbedDistanceInPart); // minUpEmbDistanceInDepth 最小的插入深度，与 计算得到的插入深度 中选取最大的值，再小不能低于 minUpEmbDistanceInDepth
                 tree->upEmbedDistanceInPart = para.upEmbedDistanceInPart;
             }
             else
@@ -195,7 +196,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
             para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR,upEmbedBallDiameterScale );
             para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR,downEmbedBallDiameterScale) ;
         }
-        else
+        else //退化但不会退出成小柱子
         {
             float trunckR = std::min(para.trunckDowmCircleR,para.trunckUpCircleR);
             retrogradeScale = minLen*0.5/para.trunckDowmCircleR;
@@ -206,7 +207,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
             }
             else
             {
-                para.trunckDowmCircleR = minLen*0.5; //1.0会导致补充碰撞检测中会有支撑被过滤，
+                para.trunckDowmCircleR = minLen*0.5; //1.0会导致补充碰撞检测中会有支撑被过滤， 按照retrogradeScale比例退化，退化后的 trunckDowmCircleR 就是  minLen*0.5
 
             }
             //retrogradeScale =  1.f;
@@ -273,7 +274,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
         }
     }
     else
-    {
+    { //非退化型的支撑则使用用户设置的参数，插入深度需要计算下
         if(tipSearchHelpler != nullptr  && tipSearchHelpler->m_tipThicknessMap.size()>0)
         {
             float thicknessCal = getThicknessValue(tree->supportTip) * upEmbDistanceScaleInDepth;

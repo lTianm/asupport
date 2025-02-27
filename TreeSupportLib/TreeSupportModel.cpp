@@ -154,7 +154,8 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
     //std::vector<std::vector<OpenMesh::FaceHandle>> supportLowestFaceVV;
     //std::vector<LowestFaceAreaDescribe> supportLowestFaceDesV;
 
-    tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_belowMinAreaSupportFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
+    //tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_belowMinAreaSupportFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
+    tipSearchHelpler.searchSupportAreaNew(mesh,type ,m_supportFaceVV,m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
     if(processManeger.finishSearchSupportArea()) processManeger.setStopFlag(true);
     processManeger.isNeedInterupWithSave();
     //std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
@@ -220,7 +221,8 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
 #endif
 
 
-    tipSearchHelpler.samplingTipsNew(mesh,false, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap, m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,m_supportTipDescV,m_spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
+    //tipSearchHelpler.samplingTipsNew(mesh,false, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap, m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,m_supportTipDescV,m_spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
+    tipSearchHelpler.samplingTipsNewNew(mesh,false,m_supportFaceVV, m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap, m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,m_supportTipDescV,m_spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
     processManeger.isNeedInterupWithSave();
 
     for(auto supportTipItr= supportTipV.begin();supportTipItr != supportTipV.end();) //配合贴底打印的需要
@@ -242,6 +244,7 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
     if(processManeger.finishSamplingPoint()) processManeger.setStopFlag(true);
     return true;
 }
+//克隆时公用了 modelMeshPtr，需要把源对象中的 mesh 的特征数据在当前自身 TreeSupportModel 中重新计算得到
 bool  TreeSupportModel::setCloneModelWithException()
 {
     if(processManeger.enterAgr()) processManeger.setStopFlag(true);
@@ -311,6 +314,7 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
     float maxFaceDegree = curConfig.configOld.supportParaBar.criticalAngle;
     float maxSupportFaceDegree = std::cos( Math3DHelper::angleToRadian(maxFaceDegree+0.1) ); //+0.1，使得 maxFaceDegree 取到等于号
     start_timer();
+    std::set<OpenMesh::FaceHandle> supportAndLowestFaceS;
     std::set<OpenMesh::FaceHandle> supportFaceS;
     std::set<OpenMesh::FaceHandle> lowestFaceS;
     std::set<OpenMesh::FaceHandle> bigDegreeDownFaceS;
@@ -381,6 +385,12 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
         float angleCosValue = std::cos(Math3DHelper::angleToRadian( TreeSupportConfigHelper::treeSupportConfig._lowestFaceAngle ));
 #pragma omp critical(noConcurrentArea) //取消并发的区域，相当于加锁，效率调试发现比 传统锁机制要快
         {
+
+            if(dotValue > maxSupportFaceDegree) //将悬垂区域和最低面区域融为一体，解决支撑简化专项中的  支撑简化-偏移.stl 问题
+            {
+                supportAndLowestFaceS.insert(face);
+            }
+
             if(Math3DHelper::dotProduct(verticalN,fn) > angleCosValue) //最低面
             {
                 mesh.set_texture_index(face,SUPPORT_FACE_INDEX); //标识为 1
@@ -412,6 +422,7 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
 
     end_timer("setModel time=======");
 
+    tipSearchHelpler.m_supportAndLowestFaceSMap[meshType] = std::move(supportAndLowestFaceS);
     tipSearchHelpler.m_lowestFaceSMap[meshType] = std::move(lowestFaceS);
     tipSearchHelpler.m_supportFaceSMap[meshType] = std::move(supportFaceS);
     tipSearchHelpler.m_bigDegreeDownFaceSMap[meshType] = std::move(bigDegreeDownFaceS);
@@ -460,7 +471,7 @@ bool TreeSupportModel::calSupportTipAtrr(MyMesh& mesh,int faceId,SupportTip& tip
 
     if(tipInOut.attr==INIT_SUPPORT_TIP_ARR && tipInOut.attrChild==INIT_SUPPORT_TIP_ARR) //手动支撑产生的锚点，更新绑定到空间关系上的属性
     {
-        for(auto& ele:m_lowestVertToRangeFaceMap)
+        for(auto& ele:m_lowestVertToRangeFaceMap) //tipInOut 落到局部最低点附近
         {
             for(auto& face:ele.second)
             {
@@ -482,7 +493,7 @@ bool TreeSupportModel::calSupportTipAtrr(MyMesh& mesh,int faceId,SupportTip& tip
             }
         }
 
-        for(auto& ele:m_lowestLinesToRangeFaceMap)
+        for(auto& ele:m_lowestLinesToRangeFaceMap) //
         {
             for(auto& vecEle:ele.second) //ele.second: std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>
             {
@@ -549,6 +560,7 @@ bool TreeSupportModel::calSupportTipAtrr(MyMesh& mesh,int faceId,SupportTip& tip
 }
 
 //除了最低点 没有使用到 faceid，另外加强支撑的锚点也用不到faceid ,但为了统一，最低点支撑点信息中也附带上 faceId,相应的 需要faceindex
+// 把锚点信息idToSupportTipMap 绑定到当前模型特征信息上  ，比如导入的场景文件中的锚点信息绑定到构造的新mesh的特征上
 bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap)
 {
      MyMesh& mesh = modelMeshPtr->m_meshMap[type];
@@ -566,7 +578,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
         }
         if(tipTemp.faceIndex >=0 ) //手动支撑中会有属性值更新绑定到空间关系的过程
         {
-            calSupportTipAtrr(mesh,tipTemp.faceId,tipTemp);
+            calSupportTipAtrr(mesh,tipTemp.faceId,tipTemp); // calSupportTipAtrr 只处理手动支撑点的属性计算
         }
         if(tipTemp.attr == SUPPORT_FACE_POINT)
         {

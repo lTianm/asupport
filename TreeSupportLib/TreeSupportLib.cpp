@@ -206,7 +206,7 @@ bool  TreeSupportLib::calcuModelFeatrueWithException(bool isNeedClearModelFeatru
         if(res)
         {
             initHelper();
-            if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
+            if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系 faceId 进行更新
             {
                  for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
                  {
@@ -3048,6 +3048,7 @@ bool TreeSupportLib::executeAutoAddSupportWithSetModel(const AnycubicSupport::Su
     }
  return res;
 }
+//导入场景文件，直接追加支撑的使用情景
 bool TreeSupportLib::executeAutoAddSupportWithNoParaSetModel(AnycubicSupport::EntityListImf& supportTriOutImf)
 {
 
@@ -3862,10 +3863,10 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         if(std::binary_search(avoidFaceIdV.begin(),avoidFaceIdV.end(),supportTip.faceId))
             continue; //支撑点落在需要避开的支撑区域
 
-        if(supportTip.tipId == 105940 || supportTip.tipId == 105953
-            )
+        if(supportTip.tipId == 54428  )
         {
-            // supportTip.tipId = supportTip.tipId ; //会引起并发崩溃
+            int test=0;
+            test++;
         }
         OpenMesh::Vec3d centerVertP =supportTip.point;
         //OpenMesh::Vec3d testP1(-1.93635,3.08296,10.3); //boy1模型鞋子位置的最低点bug坐标
@@ -4191,7 +4192,6 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 */
 
     processManeger.isNeedInterupWithSave();
-
     mergeTreeFast(treeVec); //暂时关闭进行自测
     processManeger.isNeedInterupWithSave();
     end_timer("mergeTree  time  ===");
@@ -4263,7 +4263,6 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 
     for(auto& tree:treeVec)
     {
-
         if(processManeger.isNeedStop)
         {
             continue;

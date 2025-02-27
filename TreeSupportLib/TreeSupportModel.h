@@ -87,6 +87,7 @@ public:
    std::shared_ptr<TreeSupportModelMesh> modelMeshPtr;
 
    std::set<std::vector<OpenMesh::FaceHandle>> m_supportFaceVV;
+   std::set<std::vector<OpenMesh::FaceHandle>> m_supportAndLowestFaceVV;
    std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> m_supportEdgeVV;
    std::vector<OpenMesh::VertexHandle> m_supportVertV;
    std::vector<std::vector<OpenMesh::FaceHandle>> m_supportLowestFaceVV;
@@ -96,6 +97,7 @@ public:
    std::vector<std::vector<OpenMesh::FaceHandle>> m_supportDunPaiFaceVV;
 
    std::set<OpenMesh::FaceHandle> m_belowMinAreaSupportFaceSet;
+   std::set<OpenMesh::FaceHandle> m_belowMinAreaSupportAndLowestFaceSet;
    std::set<OpenMesh::FaceHandle> m_belowMinAreaLowestFaceSet;
    std::map<int,std::vector<OpenMesh::VertexHandle>> m_lowestFaceAreaFilterLowestVertMap;
 

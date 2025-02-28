@@ -145,7 +145,7 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
     return true;
 }
 
-bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV)
+bool  TreeSupportModel::caculateTipNewNew(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV)
 {
     tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler,modelMeshPtr);
     //std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVV;
@@ -223,6 +223,106 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
 
     //tipSearchHelpler.samplingTipsNew(mesh,false, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap, m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,m_supportTipDescV,m_spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
     tipSearchHelpler.samplingTipsNewNew(mesh,false,m_supportFaceVV, m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap, m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,m_supportTipDescV,m_spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
+    processManeger.isNeedInterupWithSave();
+
+    for(auto supportTipItr= supportTipV.begin();supportTipItr != supportTipV.end();) //配合贴底打印的需要
+    {
+        if(supportTipItr->point[2] < 1e-2)
+        {
+            supportTipItr = supportTipV.erase(supportTipItr);
+        }
+        else
+        {
+            supportTipItr++;
+        }
+    }
+
+    for(auto& supportTipTemp:supportTipV) //调整数据结构测是尝试性代码
+    {
+        m_idToSupportTipMap[supportTipTemp.tipId] = supportTipTemp;
+    }
+    if(processManeger.finishSamplingPoint()) processManeger.setStopFlag(true);
+    return true;
+}
+
+bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV)
+{
+    tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler,modelMeshPtr);
+    //std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVV;
+    //std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVV;
+    // std::vector<OpenMesh::VertexHandle> supportVertV;
+    //std::vector<std::vector<OpenMesh::FaceHandle>> supportLowestFaceVV;
+    //std::vector<LowestFaceAreaDescribe> supportLowestFaceDesV;
+
+    tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_belowMinAreaSupportFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
+    //tipSearchHelpler.searchSupportAreaNew(mesh,type ,m_supportFaceVV,m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
+    if(processManeger.finishSearchSupportArea()) processManeger.setStopFlag(true);
+    processManeger.isNeedInterupWithSave();
+    //std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
+    //VertLineFaceRelation spaceRelation;
+    //m_supportTipDescV 这个支撑点的描述信息在后期加支撑时不是每个点都能加上支撑，所以不能完全用这个数据去做追加支撑时的互斥处理
+
+#ifdef NEED_DUNPAI_TEST
+    for(int i=0;i<m_supportVertV.size();i++)
+    {
+        auto& vertTemp = m_supportVertV[i];
+        std::vector<QVector3D> pointVec;
+        OpenMesh::Vec3d p = mesh.point(vertTemp);
+        pointVec.emplace_back(p[0],p[1],p[2]);
+        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestPoint_"+QString::number(i) +".obj";
+        MeshCommonArg::writePoints( pointVec,path.toStdString());
+    }
+    for(int i=0;i<m_supportVertV.size();i++)
+    {
+        auto& vertTemp = m_supportVertV[i];
+        std::vector<QVector3D> pointVec;
+        OpenMesh::Vec3d p = mesh.point(vertTemp);
+        int lowestVoxelIndex = m_gridVoxel.pos2VoxelIndex(QVector3D(p[0],p[1],p[2]));
+        QVector3D lowestVoxelPos = m_gridVoxel.voxelIndex2Pos(lowestVoxelIndex);
+        pointVec.emplace_back(lowestVoxelPos[0],lowestVoxelPos[1],lowestVoxelPos[2]);
+        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestPointVoxelPos_"+QString::number(i) +".obj";
+        MeshCommonArg::writePoints( pointVec,path.toStdString());
+    }
+#endif
+#ifdef NEED_DUNPAI
+
+    //盾牌类型识别
+    {
+    std:vector<OpenMesh::VertexHandle> dunPaiVec;
+        int lowestVertCntIndex = 0;
+        for(auto& lowestVert: m_supportVertV)
+        {
+            std::vector<OpenMesh::FaceHandle> areaFaceV;
+            float zPlaneH;
+            bool isDunPaiRes = isDunPaiClass(mesh,lowestVert,lowestVertCntIndex,areaFaceV,zPlaneH);
+            if(isDunPaiRes)
+            {
+                dunPaiVec.push_back(lowestVert);
+                if(true)
+                {
+                    QString path =  "E:\\zyl\\modelData\\supportModelData\\outputData\\dunpaiArea_"+QString::number(lowestVertCntIndex)+ ".obj";
+                    MeshCommonArg::writeOutFaceSet(mesh,areaFaceV, path.toStdString());
+                }
+                std::vector<OpenMesh::FaceHandle> areaFaceVFilter;
+                for(auto& faceTemp: areaFaceV)
+                {
+                    OpenMesh::Vec3d fn = mesh.calc_face_normal(faceTemp);
+                    if(fn[2] <0)
+                    {
+                        areaFaceVFilter.push_back(faceTemp);
+                    }
+                }
+                if(areaFaceVFilter.size()>0)
+                    m_supportDunPaiFaceVV.push_back(std::move(areaFaceVFilter));
+            }
+            lowestVertCntIndex++;
+        }
+    }
+#endif
+
+
+    tipSearchHelpler.samplingTipsNew(mesh,false, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap, m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,m_supportTipDescV,m_spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
+    //tipSearchHelpler.samplingTipsNewNew(mesh,false,m_supportFaceVV, m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap, m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,m_supportTipDescV,m_spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
     processManeger.isNeedInterupWithSave();
 
     for(auto supportTipItr= supportTipV.begin();supportTipItr != supportTipV.end();) //配合贴底打印的需要
@@ -390,6 +490,7 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
             {
                 supportAndLowestFaceS.insert(face);
             }
+
 
             if(Math3DHelper::dotProduct(verticalN,fn) > angleCosValue) //最低面
             {

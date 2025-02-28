@@ -3815,7 +3815,8 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     GeomTriangles& baseTriGeoImf= supportImfOut.baseTriGeo;
 
     std::vector<SupportTip> supportTipV;
-    modelPtr->caculateTipNew(mesh,type,supportTipV);
+    //modelPtr->caculateTipNew(mesh,type,supportTipV);
+    modelPtr->caculateTipNewNew(mesh,type,supportTipV);
     drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);
 
 

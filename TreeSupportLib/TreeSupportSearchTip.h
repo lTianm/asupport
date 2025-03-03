@@ -515,7 +515,7 @@ public:
     bool samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexHandle centerVert,std::set<OpenMesh::FaceHandle>& faceInBallVec,std::vector<SupportTip>& vertAroundTip);
     bool samplingSupportFaceAreasTips(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV);
     bool samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV);
-    bool samplingSupportFaceAreasTipsFastNewNew(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV);
+    bool samplingSupportFaceAreasTipsFastNewNew(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapIn,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV);
 
     bool searchLowestLineAroundFaces(MyMesh& mesh,std::set<std::vector<OpenMesh::HalfedgeHandle>>& supportEdgeVV,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>& lineRangeFaceVOut);
 
@@ -565,8 +565,10 @@ private:
     bool filterNoImdepencyCurContourOld(std::vector<std::vector<QVector3D>> &contoursBIn,std::vector<std::vector<QVector3D>>& noImdepencyContourVec,std::vector<int>& validContoursBIndexV );
     bool getBoundarySamplingPoint(std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<OpenMesh::Vec3d>& pointVec);
     void getBoundaryTip(MyMesh& mesh, std::vector<int>& faceIdArea,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec, std::vector<SupportTip>& boundarySupportTipVecOut,int faceAreaIndexTest,int cntTempTest,int typeTest);
-    bool filterAreaTips(std::vector<SupportTip>& boundarySupportTipVec,std::vector<SupportTip>& faceSamplingPointV,float kdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<SupportTip>& areaFliterTipOut);
+    bool filterAreaTips(std::vector<SupportTip>& boundarySupportTipVec,std::vector<SupportTip>& supportFaceSamplingPointV,float supportAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<SupportTip>& areaFliterTipOut);
+
     bool filterAreaTipsForLowestFace(MyMesh& mesh, std::vector<int>& faceIdArea,std::vector<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<SupportTip>& boundarySupportTipVec,std::vector<SupportTip>& faceSamplingPointV,float kdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<SupportTip>& areaFliterTipOut);
+    bool filterAreaTipsForSupportAndLowestFace(MyMesh& mesh,std::vector<int>& faceIdArea,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<SupportTip>& boundarySupportTipVec,std::vector<SupportTip>& supportFaceSamplingPointV,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointV,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<SupportTip>& areaFliterTipOut);
 
     void combineAllAreaTip(
         MyMesh& mesh,

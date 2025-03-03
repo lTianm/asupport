@@ -494,7 +494,7 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
 
             if(Math3DHelper::dotProduct(verticalN,fn) > angleCosValue) //最低面
             {
-                mesh.set_texture_index(face,SUPPORT_FACE_INDEX); //标识为 1
+                mesh.set_texture_index(face,LOWEST_FACE_INDEX); //标识为 1
                 lowestFaceS.insert(face);
 
             }

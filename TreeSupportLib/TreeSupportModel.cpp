@@ -31,6 +31,7 @@ void TreeSupportModel::clearModeFeatrue()
 {
     tipSearchHelpler.clearTreeSupportTipSearch();
 
+    m_supportAndLowestFaceVV.clear();
     m_supportFaceVV.clear();
     m_supportEdgeVV.clear();
     m_supportVertV.clear();
@@ -70,6 +71,7 @@ bool TreeSupportModel::setProcessCallBack(ProgressCallback callbackFunOld,Progre
 
 void  TreeSupportModel::clearModeByCancelAddTree()
 {
+    m_supportAndLowestFaceVV.clear();
     m_supportFaceVV.clear();
     m_supportEdgeVV.clear();
     m_supportVertV.clear();
@@ -99,7 +101,11 @@ bool  TreeSupportModel::updateSupportTipImf(std::map<int,SupportTip>& idToSuppor
     {
         m_idToSupportTipMap = idToSupportTipMapIn;
         m_supportTipDescV.clear();
+#ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
+        updateSupportTipDescNew(MAIN_MESH,idToSupportTipMapIn);
+#else
         updateSupportTipDesc(MAIN_MESH,idToSupportTipMapIn);
+#endif
     }
     return true;
 
@@ -123,6 +129,46 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
     //自动支撑过程中 samplingTipsNew 会生成  m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap ，新优化的代码逻辑中 在  searchSupportArea 的新增加的函数中做了
     //为了维持和 自动支撑一样的流程，继续使用不大好的老的写法
     tipSearchHelpler.samplingTipsNew(mesh,true, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap,m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,supportTipDescV,spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap); //spaceRelation 与m_spaceRelatio 有着相同的数据
+
+    updateSupportTipImf(idToSupportTipMapIn);
+
+    std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescVTemp;
+    for(auto& ele:m_supportTipDescV) //追加支撑时再取消，可能已经有值写入了 m_supportTipDescV？？
+    {
+        if(tipIdSetIn.find(ele.second.tipId) != tipIdSetIn.end()) //得到当下现存的支撑锚点信息
+        {
+            m_supportTipDescVTemp.push_back(ele);
+        }
+    }
+    std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescVFilter;
+    tipSearchHelpler.addNewTips(mesh, spaceRelation,m_supportTipDescVTemp,supportTipDescV,supportTipVFilter,supportTipDescVFilter);
+    std::copy(supportTipDescVFilter.begin(),supportTipDescVFilter.end(), std::back_inserter(m_supportTipDescV) );
+    for(auto& supportTipTemp:supportTipVFilter) //调整数据结构测是尝试性代码 ,后面可以去除 supportTipV，m_supportTipDescV数据结构
+    {
+        m_idToSupportTipMap[supportTipTemp.tipId] = supportTipTemp;
+    }
+
+    return true;
+}
+
+//归并悬垂区域和最低区域后的写法
+bool  TreeSupportModel::caculateAddNewTipNew(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::vector<SupportTip>& supportTipVFilter)
+{
+
+    //先自动支撑立即取消，再手动支撑添加一根，再追加支撑立即取消，再追加支撑，在追加支撑取消时会计算了部分 m_supportFaceVV，m_supportEdgeVV，m_supportVertV，导致再次追加支撑时不会再计算这类数据，但保留的之前的这个数据并不完整
+    if(m_supportFaceVV.size()==0 &&m_supportEdgeVV.size()==0 && m_supportVertV.size()==0) //导入模型，直接手动支撑，再退出手动支撑直接自动支撑的追加生成模式下的逻辑
+    {
+        isDoSearchFeatureAgainWhenAddTree = true;
+        tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler,modelMeshPtr);
+        tipSearchHelpler.searchSupportAreaNew(mesh,type ,m_supportFaceVV,m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
+    }
+    std::vector<SupportTip> supportTipV; //把支撑点抽取到类中做成员变量，其他使用地方用id索引，这样设计会更合理，目前是 m_supportTipDescV 做成员变量
+    std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV; //新的锚点间距重新计算得到的描述信息
+    VertLineFaceRelation spaceRelation;
+    //自动支撑过程中 samplingTipsNew 会生成  m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap ，新优化的代码逻辑中 在  searchSupportArea 的新增加的函数中做了
+    //为了维持和 自动支撑一样的流程，继续使用不大好的老的写法
+    //tipSearchHelpler.samplingTipsNew(mesh,true, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap,m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,supportTipDescV,spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap); //spaceRelation 与m_spaceRelatio 有着相同的数据
+    tipSearchHelpler.samplingTipsNewNew(mesh,false,m_supportFaceVV, m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap, m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,m_supportTipDescV,m_spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
 
     updateSupportTipImf(idToSupportTipMapIn);
 
@@ -255,7 +301,6 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
     //std::vector<LowestFaceAreaDescribe> supportLowestFaceDesV;
 
     tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_belowMinAreaSupportFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
-    //tipSearchHelpler.searchSupportAreaNew(mesh,type ,m_supportFaceVV,m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
     if(processManeger.finishSearchSupportArea()) processManeger.setStopFlag(true);
     processManeger.isNeedInterupWithSave();
     //std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
@@ -322,7 +367,6 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
 
 
     tipSearchHelpler.samplingTipsNew(mesh,false, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap, m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,m_supportTipDescV,m_spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
-    //tipSearchHelpler.samplingTipsNewNew(mesh,false,m_supportFaceVV, m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap, m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,m_supportTipDescV,m_spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
     processManeger.isNeedInterupWithSave();
 
     for(auto supportTipItr= supportTipV.begin();supportTipItr != supportTipV.end();) //配合贴底打印的需要
@@ -552,17 +596,121 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
        // {
            // ele.second->supportTip.faceId = m_triIndexToFaceIDMapS[MAIN_MESH][ele.second->supportTip.faceId];
        // }
+#ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
+        buildSpaceRelationNew(meshType,m_idToSupportTipMap);
+#else
         buildSpaceRelation(meshType,m_idToSupportTipMap);
+#endif
     }
     else if(idToSupportTipMap.size() >0 && false) //关闭这种重新构建，因为在追加支撑时会更新锚点信息。
     {
         m_idToSupportTipMap = idToSupportTipMap;
+#ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
+        buildSpaceRelationNew(meshType,idToSupportTipMap);
+#else
         buildSpaceRelation(meshType,idToSupportTipMap);
+#endif
     }
 
     return true;
 }
+//归并悬垂和最地面后的新写法
+bool TreeSupportModel::calSupportTipAtrrNew(MyMesh& mesh,int faceId,SupportTip& tipInOut)
+{
+    //假定的是鼠标点击无论如何也不可能刚好点击到最低点或最低线上，只会落在它们的周围
+    OpenMesh::FaceHandle faceSearch(faceId);
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
+    float angleCosValue = std::cos(Math3DHelper::angleToRadian( TreeSupportConfigHelper::treeSupportConfig._lowestFaceAngle ));
 
+    if(tipInOut.attr==INIT_SUPPORT_TIP_ARR && tipInOut.attrChild==INIT_SUPPORT_TIP_ARR) //手动支撑产生的锚点，更新绑定到空间关系上的属性
+    {
+        for(auto& ele:m_lowestVertToRangeFaceMap) //tipInOut 落到局部最低点附近
+        {
+            for(auto& face:ele.second)
+            {
+                if(faceSearch == face)
+                {
+
+                    OpenMesh::VertexHandle vertTemp = ele.first;
+                    OpenMesh::Vec3d p = mesh.point(vertTemp);
+                    float dis = Math3DHelper::distance(p,tipInOut.point);
+                    if(dis < reinforceBallR)
+                    {
+                        tipInOut.attr = LOWEST_VERT_AROUND_POINT;
+                        tipInOut.attrChild = LOWEST_VERT_AROUND_POINT;
+                        return true;
+                    }
+
+
+                }
+            }
+        }
+
+        for(auto& ele:m_lowestLinesToRangeFaceMap) //
+        {
+            for(auto& vecEle:ele.second) //ele.second: std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>
+            {
+                for(auto& face:vecEle.second) //vecEle.second  std::set<OpenMesh::FaceHandle>
+                {
+                    if(faceSearch == face)
+                    {
+
+
+                        OpenMesh::HalfedgeHandle hf = vecEle.first;
+                        OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(hf);
+                        OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(hf);
+
+                        OpenMesh::Vec3d fromP = mesh.point(vFrom);
+                        OpenMesh::Vec3d toP = mesh.point(vTo);
+                        OpenMesh::Vec3d hfDir = toP - fromP;
+                        hfDir.normalize();
+                        OpenMesh::Vec3d pCross;
+                        OpenMesh::Vec3d fnTemp;
+                        Math3DHelper::getVerticalPoint(fromP,toP, tipInOut.point, pCross);
+                        if(Math3DHelper::distance(tipInOut.point,pCross) < reinforceBallR)
+                        {
+                            if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //落在圆柱内
+                            {
+                                tipInOut.attr = LOWEST_LINE_AROUND_POINT;
+                                tipInOut.attrChild = LOWEST_LINE_AROUND_POINT;
+                                return true;
+                            }
+                        }
+
+
+                    }
+                }
+
+            }
+        }
+        for(auto& eleVec:m_supportAndLowestFaceVV)
+        {
+            for(auto& face:eleVec)
+            {
+                if(faceSearch == face)
+                {
+                    OpenMesh::Vec3d fn = mesh.calc_face_normal(faceSearch);
+                    OpenMesh::Vec3d verticalN(0,0,-1);
+                    double dotValue = Math3DHelper::dotProduct(fn,verticalN);
+                    if(Math3DHelper::dotProduct(verticalN,fn) > angleCosValue) //最低面
+                    {
+                        tipInOut.attr = LOWEST_FACE_POINT;
+                        tipInOut.attrChild = LOWEST_FACE_POINT_NoImpendency; //默认非悬空最低面
+                    }
+                    else
+                    {
+                        tipInOut.attr = SUPPORT_FACE_POINT;
+                        tipInOut.attrChild = SUPPORT_FACE_POINT;
+                    }
+                    return true;
+                }
+            }
+        }
+    }
+
+    return true;
+}
 bool TreeSupportModel::calSupportTipAtrr(MyMesh& mesh,int faceId,SupportTip& tipInOut)
 {
     //假定的是鼠标点击无论如何也不可能刚好点击到最低点或最低线上，只会落在它们的周围
@@ -631,7 +779,7 @@ bool TreeSupportModel::calSupportTipAtrr(MyMesh& mesh,int faceId,SupportTip& tip
 
             }
         }
-        for(auto& eleVec:m_supportLowestFaceVV)
+        for(auto& eleVec:m_supportLowestFaceVV) //手动支撑点落到了最低面区域
         {
             for(auto& face:eleVec)
             {
@@ -738,7 +886,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
                  indexCnt = indexCnt;
             }
         }
-        else if(tipTemp.attr ==  LOWEST_FACE_POINT)
+        else if(tipTemp.attr ==  LOWEST_FACE_POINT) //归并后不会再走这套逻辑，但是可以保留用于后续对比效果
         {
             bool isFind = false;
             for(auto itr=m_supportLowestFaceVV.begin();itr!=m_supportLowestFaceVV.end();itr++)
@@ -936,6 +1084,258 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
     }
     return true;
 }
+
+//悬垂区域和最低区域归并后的写法
+bool TreeSupportModel::updateSupportTipDescNew(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap)
+{
+    MyMesh& mesh = modelMeshPtr->m_meshMap[type];
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig(); //有待考虑，用的是什么时候的config,撤销时这种锚点信息还原按理要用当时的config才能准确的还原锚点描述信息？？？
+    float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
+    int indexCnt = 0;
+    for(auto& ele:idToSupportTipMap) //并不能保证每个tip 都能成功绑定到 空间关系上，哪怕这是个正常的黏连在模型表面的支撑，所以需要注意这个逻辑，后期可以不断完善这种空间绑定
+    {
+        indexCnt++;
+        SupportTip& tipTemp = ele.second;
+        SupportTipWithRelation relationTemp;
+        if(tipTemp.faceIndex >=0 ) //更新 idToSupportTipMap 中的faceid， 为-1 时是加强支撑的支撑点
+        {
+            tipTemp.faceId = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][tipTemp.faceIndex];
+        }
+        if(tipTemp.faceIndex >=0 ) //手动支撑中会有属性值更新绑定到空间关系的过程
+        {
+            calSupportTipAtrrNew(mesh,tipTemp.faceId,tipTemp);
+        }
+        if(tipTemp.attr == SUPPORT_FACE_POINT || tipTemp.attr ==  LOWEST_FACE_POINT) //if(tipTemp.attr == SUPPORT_FACE_POINT) 这是最低面和悬垂面归并前的
+        {
+            bool isFind = false;
+            for(auto itr=m_supportAndLowestFaceVV.begin();itr!=m_supportAndLowestFaceVV.end();itr++)
+            {
+                int tempFaceID = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][tipTemp.faceIndex];
+                if(std::find(itr->begin(),itr->end(),OpenMesh::FaceHandle(tempFaceID) ) != itr->end())
+                {
+                    relationTemp.supportAreaItr = itr;
+                    relationTemp.atrr = tipTemp.attr;
+                    relationTemp.atrrChild = tipTemp.attrChild;
+                    relationTemp.point = tipTemp.point;
+                    m_supportTipDescV.emplace_back(relationTemp,tipTemp);
+                    isFind = true;
+                    break;
+                }
+                else//没能绑定到支撑区域的支撑点则记录映射信息，后续该支撑点不纳入排斥作用。
+                {
+
+                }
+            }
+            if(!isFind)
+            {
+                //没找到的情况需要处理，不在悬垂面上。需要考虑落在倾斜角很大的朝下的面片上，或者统一归为一类支撑点
+                indexCnt = indexCnt;
+            }
+        }
+        else if(tipTemp.attr == LOWEST_VERT_POINT)
+        {
+            OpenMesh::VertexHandle vertFind;
+            bool isFind = false;
+            for(auto itr=m_supportVertV.begin();itr!=m_supportVertV.end();itr++)
+            {
+                OpenMesh::VertexHandle vertTemp = *itr;
+                OpenMesh::Vec3d p = mesh.point(vertTemp);
+                float dis = Math3DHelper::distance(p,tipTemp.point);
+                if(dis < 1e-5)
+                {
+                    vertFind = vertTemp;
+                    isFind = true;
+                    break;
+
+                }
+            }
+            if(isFind)
+            {
+                relationTemp.lowestVertH = vertFind;
+                relationTemp.atrr = tipTemp.attr;
+                relationTemp.atrrChild = tipTemp.attrChild;
+                relationTemp.point = tipTemp.point;
+                m_supportTipDescV.emplace_back(relationTemp,tipTemp);
+            }
+            else
+            {
+                indexCnt = indexCnt;
+            }
+        }
+        else if(tipTemp.attr == LOWEST_VERT_AROUND_POINT)
+        {
+            OpenMesh::VertexHandle vertFind;
+            bool isFind = false;
+            for(auto itr=m_lowestVertToRangeFaceMap.begin();itr!=m_lowestVertToRangeFaceMap.end();itr++)
+            {
+                OpenMesh::VertexHandle vertTemp = itr->first;
+                OpenMesh::Vec3d p = mesh.point(vertTemp);
+                float dis = Math3DHelper::distance(p,tipTemp.point);
+                if(dis < reinforceBallR)
+                {
+                    std::set<OpenMesh::FaceHandle>& faceArea = itr->second;
+                    int tempFaceID = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][tipTemp.faceIndex];
+                    if(faceArea.find(OpenMesh::FaceHandle(tempFaceID)) != faceArea.end())
+                    {
+                        vertFind = itr->first;
+                        isFind = true;
+                        break;
+                    }
+                }
+
+            }
+            if(isFind)
+            {
+                relationTemp.lowestVertH = vertFind;
+                relationTemp.atrr = tipTemp.attr;
+                relationTemp.atrrChild = tipTemp.attrChild;
+                relationTemp.point = tipTemp.point;
+                m_supportTipDescV.emplace_back(relationTemp,tipTemp);
+            }
+            else
+            {
+                indexCnt = indexCnt;
+            }
+        }
+        else if(tipTemp.attr == LOWEST_LINE_POINT) //最低线性质的点，通过faceid 找到所在的边，再通过这个边去索引m_supportEdgeVV
+        {
+            int tempFaceID = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][tipTemp.faceIndex];
+            OpenMesh::FaceHandle face = mesh.face_handle(tempFaceID);
+            OpenMesh::HalfedgeHandle hfFind;
+            bool isFindEdg = false;
+            for(const auto& hfe:mesh.fh_range(face))
+            {
+                OpenMesh::VertexHandle vertFrom = mesh.from_vertex_handle(hfe);
+                OpenMesh::VertexHandle vertTo = mesh.to_vertex_handle(hfe);
+                OpenMesh::Vec3d fromP = mesh.point(vertFrom);
+                OpenMesh::Vec3d toP = mesh.point(vertTo);
+                OpenMesh::Vec3d dir1 = fromP - tipTemp.point;
+                OpenMesh::Vec3d dir2 = toP - tipTemp.point;
+                dir1.normalize();
+                dir2.normalize();
+                float dotValue = Math3DHelper::dotProduct(dir1,dir2);
+                if(std::abs(dotValue-(-1)) < 1e-5) //支撑点落在最低边上
+                {
+                    hfFind = hfe;
+                    isFindEdg = true;
+                    break;
+                }
+            }
+            if(isFindEdg)
+            {
+                OpenMesh::VertexHandle vertFind;
+                bool isFind = false;
+                int lowestLineGroupIndexFind = -1;
+                int lowestLineGroupIndex = -1;
+                for( auto itr=m_supportEdgeVV.begin();itr!=m_supportEdgeVV.end();itr++)
+                {
+                    lowestLineGroupIndex++;
+                    bool isBreak2 = false;
+                    const std::set<std::vector<OpenMesh::HalfedgeHandle>>& hfVS = *itr;
+                    for( auto& hfVEle: hfVS)
+                    {
+                        bool isBreak1 = false;
+                        for(auto& hf:hfVEle) //通过上述找到的最低边去计算对应的索引
+                        {
+                            if(hf==hfFind)
+                            {
+                                lowestLineGroupIndexFind = lowestLineGroupIndex;
+                                isBreak1 = true;
+                                isFind = true;
+                            }
+                        }
+                        if(isBreak1)
+                        {
+                            isBreak2 = true;
+                            break;
+                        }
+                    }
+                    if(isBreak2)
+                    {
+                        break;
+                    }
+                }
+                if(isFind)
+                {
+                    relationTemp.lowestLineGroupIndex = lowestLineGroupIndexFind;
+                    relationTemp.atrr = tipTemp.attr;
+                    relationTemp.atrrChild = tipTemp.attrChild;
+                    relationTemp.point = tipTemp.point;
+                    m_supportTipDescV.emplace_back(relationTemp,tipTemp);
+                }
+                else
+                {
+                    indexCnt = indexCnt;
+                }
+            }
+
+        }
+        else if(tipTemp.attr == LOWEST_LINE_AROUND_POINT) //最低线周围点，通过tip的faceid 去搜索 m_lowestLinesToRangeFaceMap
+        {
+            bool isFind = false;
+            int lowestLineGroupIndex = -1;
+            for( auto& ele:m_lowestLinesToRangeFaceMap)
+            {
+                std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>& faceVV = ele.second;
+                bool isBreak1 = false;
+                for(auto& faceVVEle:faceVV)
+                {
+                    const std::set<OpenMesh::FaceHandle>& faceS = faceVVEle.second;
+                    int tempFaceID = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][tipTemp.faceIndex];
+                    if(faceS.find(OpenMesh::FaceHandle(tempFaceID)) != faceS.end() )
+                    {
+                        OpenMesh::HalfedgeHandle hf = faceVVEle.first;
+                        OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(hf);
+                        OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(hf);
+
+                        OpenMesh::Vec3d fromP = mesh.point(vFrom);
+                        OpenMesh::Vec3d toP = mesh.point(vTo);
+                        OpenMesh::Vec3d hfDir = toP - fromP;
+                        hfDir.normalize();
+                        OpenMesh::Vec3d pCross;
+                        OpenMesh::Vec3d fnTemp;
+                        Math3DHelper::getVerticalPoint(fromP,toP, tipTemp.point, pCross);
+                        if(Math3DHelper::distance(tipTemp.point,pCross) < reinforceBallR)
+                        {
+                            if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //落在圆柱内
+                            {
+                                lowestLineGroupIndex = ele.first;
+                                isBreak1 = true;
+                                isFind = true;
+                                break;
+                            }
+                        }
+
+                    }
+                }
+                if(isBreak1)
+                {
+                    break;
+                }
+            }
+            if(isFind)
+            {
+                relationTemp.lowestLineGroupIndex = lowestLineGroupIndex;
+                relationTemp.atrr = tipTemp.attr;
+                relationTemp.atrrChild = tipTemp.attrChild;
+                relationTemp.point = tipTemp.point;
+                m_supportTipDescV.emplace_back(relationTemp,tipTemp);
+            }
+            else
+            {
+                indexCnt = indexCnt;
+            }
+
+        }
+        else // INIT_SUPPORT_TIP_ARR 手动编辑生成支撑的支撑点暂时没有绑定到空间关系中，后面需要改进。
+        {
+            indexCnt = indexCnt;
+        }
+    }
+    return true;
+}
+
+
 //导入场景时，重新setmode过程中会执行 buildSpaceRelation，重新建立支撑点与空间区域的关联关系，以便追加支撑时能做去重处理
 bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap)
 {
@@ -948,6 +1348,23 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type,std::map<int,Su
     tipSearchHelpler.calSpaceRelation(mesh,m_supportFaceVV,m_supportEdgeVV, m_lowestLinesToRangeFaceMap, m_supportVertV, m_lowestVertToRangeFaceMap, m_supportLowestFaceVV,m_supportDunPaiFaceVV,m_spaceRelation);
     /////将支撑点关联到 支撑区域 上
     updateSupportTipDesc(type,idToSupportTipMap);
+    return true;
+}
+//归并最低面区域和 悬垂区域的写法
+bool TreeSupportModel::buildSpaceRelationNew(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap)
+{
+
+    ///////////////////搜索支撑区域，建立空间关系
+    if(modelMeshPtr->m_meshMap.find(type) == modelMeshPtr->m_meshMap.end())
+        return false;
+    MyMesh& mesh = modelMeshPtr->m_meshMap[type];
+    //tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap,m_belowMinAreaSupportFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
+
+    tipSearchHelpler.searchSupportAreaNew(mesh,type ,m_supportFaceVV,m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
+    std::vector<std::vector<OpenMesh::FaceHandle>> m_supportLowestFaceVVEmpty;
+    tipSearchHelpler.calSpaceRelation(mesh,m_supportAndLowestFaceVV,m_supportEdgeVV, m_lowestLinesToRangeFaceMap, m_supportVertV, m_lowestVertToRangeFaceMap, m_supportLowestFaceVVEmpty,m_supportDunPaiFaceVV,m_spaceRelation);
+    /////将支撑点关联到 支撑区域 上
+    updateSupportTipDescNew(type,idToSupportTipMap);
     return true;
 }
 bool TreeSupportModel::calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,int lowestVertIndex,int i,float zPlane,float& areaOut,float& maxDegreeDownAreaOut,std::vector<OpenMesh::FaceHandle>& areaFaceVOut)

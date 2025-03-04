@@ -677,9 +677,9 @@ bool TreeSupportSearchTip::filterSelfStableLowestLineOld(MyMesh& mesh,std::vecto
     return true;
 }
 
-bool TreeSupportSearchTip::searchSupportAreaNew( MyMesh& mesh, GeomTrianglesType type,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMapOut,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapOut,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetOut,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetOut,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetOut,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapOut)
+bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh, GeomTrianglesType type,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMapOut,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapOut,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetOut,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetOut,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetOut,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapOut)
 {
-    searchSupportAreaNew( mesh,  type, supportFaceVV, supportAndLowestFaceVV,supportEdgeVV, supportVertV, supportLowestFaceVV, supportLowestFaceDesV,belowMinAreaSupportFaceSetOut,belowMinAreaSupportAndLowestFaceSetOut,belowMinAreaLowestFaceSetOut,lowestFaceAreaFilterLowestVertMapOut);
+    searchSupportAreaMerge( mesh,  type, supportFaceVV, supportAndLowestFaceVV,supportEdgeVV, supportVertV, supportLowestFaceVV, supportLowestFaceDesV,belowMinAreaSupportFaceSetOut,belowMinAreaSupportAndLowestFaceSetOut,belowMinAreaLowestFaceSetOut,lowestFaceAreaFilterLowestVertMapOut);
 
     for(int t=0;t<supportVertV.size();t++)
     //for(auto& vertTemp:lowestVertV)
@@ -976,7 +976,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh,GeomTrianglesType typ
     return true;
 }
 
-bool TreeSupportSearchTip::searchSupportAreaNew( MyMesh& mesh,GeomTrianglesType type, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetOut,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetOut,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetOut,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapOut)
+bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesType type, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetOut,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetOut,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetOut,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapOut)
 {
 
 
@@ -4489,12 +4489,13 @@ bool TreeSupportSearchTip::calTipThickness(MyMesh& mesh,std::vector<SupportTip>&
 }
 
 
-bool TreeSupportSearchTip::samplingTipsNewNew(MyMesh& mesh,bool isNewTipsAddSampling, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapIn,std::vector<std::vector<OpenMesh::FaceHandle>>& supportDunPaiFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<SupportTip>& supportTipV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV,VertLineFaceRelation& spaceRelation,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMapOut,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapOut)
+bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSampling, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapIn,std::vector<std::vector<OpenMesh::FaceHandle>>& supportDunPaiFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<SupportTip>& supportTipV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV,VertLineFaceRelation& spaceRelation,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMapOut,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapOut)
 {
 
     std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> supportFaceTipV;
+    std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> lowestFaceTipV;
     //samplingSupportFaceAreasTipsFastNew(mesh, supportFaceVV,belowMinAreaSupportFaceSetIn,belowMinAreaLowestFaceSetIn,supportFaceTipV);
-    samplingSupportFaceAreasTipsFastNewNew(mesh, supportAndLowestFaceVV,belowMinAreaSupportAndLowestFaceSetIn,belowMinAreaLowestFaceSetIn,lowestFaceAreaFilterLowestVertMapIn,supportFaceTipV);
+    samplingSupportFaceAreasTipsFastNewMerge(mesh, supportAndLowestFaceVV,supportFaceVV,supportLowestFaceVV,belowMinAreaSupportAndLowestFaceSetIn,belowMinAreaLowestFaceSetIn,lowestFaceAreaFilterLowestVertMapIn,supportFaceTipV,lowestFaceTipV);
 
     std::vector<std::pair<OpenMesh::VertexHandle,std::vector<SupportTip>> > vertAroundTipVec;
     //std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMap;
@@ -4601,8 +4602,8 @@ bool TreeSupportSearchTip::samplingTipsNewNew(MyMesh& mesh,bool isNewTipsAddSamp
     ///////test end
 
     // 局部最低面的支撑点属性，第一属性是悬垂区域支撑点，第二子属性才是 最地面区域，这样才能沿用原先老的逻辑，并在原先基础上稍作调整即可，并同时可以保留原有的老的那套逻辑作为对比，  目前还不需要，暂时不引入这个最低面区域子属性
-    std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<SupportTip>>> lowestFaceAreaTipVec;
-    /*
+    /*std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<SupportTip>>> lowestFaceAreaTipVec;
+
     int lowestFaceAreaIndex = 0;
     auto supportLowestFaceVVItr = supportLowestFaceVV.begin();
     while(supportLowestFaceVVItr != supportLowestFaceVV.end())
@@ -4635,9 +4636,8 @@ bool TreeSupportSearchTip::samplingTipsNewNew(MyMesh& mesh,bool isNewTipsAddSamp
     end_timer("samplingLowestFaceTips time");
 
     //VertLineFaceRelation spaceRelation;
-    std::vector<std::vector<OpenMesh::FaceHandle>> supportLowestFaceVVTemp;
     //calSpaceRelation(mesh,supportFaceVV,lowestEdgeVV, lowestLinesToRangeFaceMapOut, lowestVertV, lowestVertToRangeFaceMapOut, supportLowestFaceVV,supportDunPaiFaceVV,spaceRelation);
-    calSpaceRelation(mesh,supportAndLowestFaceVV,lowestEdgeVV, lowestLinesToRangeFaceMapOut, lowestVertV, lowestVertToRangeFaceMapOut, supportLowestFaceVVTemp,supportDunPaiFaceVV,spaceRelation);
+    calSpaceRelation(mesh,supportFaceVV,lowestEdgeVV, lowestLinesToRangeFaceMapOut, lowestVertV, lowestVertToRangeFaceMapOut, supportLowestFaceVV,supportDunPaiFaceVV,spaceRelation);
     end_timer("calSpaceRelation time");
 
 
@@ -4649,7 +4649,7 @@ bool TreeSupportSearchTip::samplingTipsNewNew(MyMesh& mesh,bool isNewTipsAddSamp
     combineAllAreaTip(
             mesh,
              supportFaceTipV,
-            lowestFaceAreaTipVec,
+            lowestFaceTipV,
             lowestEdgeVV,
              lowestVertV,
              vertAroundTipVec,
@@ -5152,7 +5152,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
         }
     }
     isStopTipSearch();
-    for(auto& lowestFaceAreaTipTemp:lowestFaceAreaTipVec)
+    for(auto& lowestFaceAreaTipTemp:lowestFaceAreaTipVec) //悬垂区域和水平区域归并后，不会再有lowestFaceAreaTipVec支撑点，也就不会再有 LOWEST_FACE_POINT 生成，兼容老版本导入的场景文件时这类点会关联到 悬垂区域 上。
     {
         for(auto& tipTemp:lowestFaceAreaTipTemp.second)
         {
@@ -6338,7 +6338,7 @@ bool TreeSupportSearchTip::isSelfSupportOpenContour(MyMesh& mesh,const std::vect
     return false; //向下蔓延的高度不足，则认为是缺少向下蔓延的空间，则这种支撑线假定为不稳定的,但是韶钢模型的顶部旗帜位置，因为旗帜高度不足，厚度不足，会引起很多本该生效的支撑线被过滤
 }
 //lowestFaceAreaFilterLowestVertMapIn 中的map 的key 值对应的是 lowestFaceVV 的索引，第几个序号的最低面区域
-bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewNew(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapIn,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV)
+bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapIn,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipVOut,std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& lowestFaceTipVOut)
 {
 
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -7371,7 +7371,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewNew(MyMesh& mesh, 
         //if(faceAreaIndex==0)
            // faceAreaIndex = faceAreaIndex;
 
-        getBoundaryTip(mesh,faceIdArea,classifyContoursPolygonVec,boundarySupportTipVec,faceAreaIndex,cntTemp,0);
+        getBoundaryTip(mesh,faceIdArea,classifyContoursPolygonVec,boundarySupportTipVec,faceAreaIndex,cntTemp,0); //原先的逻辑中只有悬垂区域才会边缘采样，需要考察最低面区域是否需要采样
         filterAreaTipsForSupportAndLowestFace(mesh,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,boundarySupportTipVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec,oneAreaTip);
 
 #ifdef NEED_SUPPORTFACE_CONTOUR_MODELOUT
@@ -7429,9 +7429,103 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewNew(MyMesh& mesh, 
 
 
 //用kd树去重方法可以减少set插入的匹对，但应该也没什么明显效果提速，因为tempSet中的元素不会有多少个，间距摆在那。
-        #pragma omp critical(noConcurrentArea)
+        // std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV
+
+        //std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> supportFaceTipVOut;
+        //std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> lowestFaceTipVOut;
+
+        std::vector<SupportTip> oneSupportFaceAreaTip;
+        std::vector<SupportTip> oneLowestFaceAreaTip;
+        for(auto& supportTipTemp:oneAreaTip) //将采样到的支撑点分化到 悬垂区域 和 最低区域中
         {
-            supportFaceTipV.emplace_back(supportAndLowestFaceVVItr,oneAreaTip);
+            OpenMesh::FaceHandle tipFace(supportTipTemp.faceId);
+            int faceType = mesh.texture_index(tipFace);
+            if(faceType == LOWEST_FACE_INDEX)
+            {
+                for(auto supportLowestFaceVVItr = supportLowestFaceVV.begin();supportLowestFaceVVItr != supportLowestFaceVV.end();supportLowestFaceVVItr++)
+                {
+                    std::vector<OpenMesh::FaceHandle>& supportLowestFaceV = *supportLowestFaceVVItr;
+                    bool isFindBelongLowestFaceArea = false;
+                    if(std::find(supportLowestFaceV.begin(),supportLowestFaceV.end(),tipFace) != supportLowestFaceV.end() )
+                    { //采样到的最低点落在 supportLowestFaceV 上
+                        bool isFindEle = false;
+                        for(auto ele:lowestFaceTipVOut) //
+                        {
+                            if(ele.first == supportLowestFaceVVItr) // 之前 lowestFaceTipVOut 中已经有这个最低区域关联的存储vec
+                            {
+                                #pragma omp critical(noConcurrentArea)
+                                {
+                                    ele.second.push_back(supportTipTemp);
+                                }
+                                isFindEle = true;
+                                break;
+                            }
+                        }
+                        if(!isFindEle)
+                        {
+                            oneLowestFaceAreaTip.clear();
+                            oneLowestFaceAreaTip.push_back(supportTipTemp);
+                            #pragma omp critical(noConcurrentArea)
+                            {
+                                lowestFaceTipVOut.emplace_back(supportLowestFaceVVItr,oneLowestFaceAreaTip);
+                            }
+                        }
+
+
+                    }
+                    if(isFindBelongLowestFaceArea)
+                        break;
+                }
+            }
+            else if(faceType == SUPPORT_FACE_INDEX)
+            {
+                for(auto supportFaceVVItr = supportFaceVV.begin();supportFaceVVItr != supportFaceVV.end();supportFaceVVItr++)
+                {
+                     bool isFindBelongSupportFaceArea = false;
+                    const std::vector<OpenMesh::FaceHandle>& supportFaceV = *supportFaceVVItr;
+                    if(std::find(supportFaceV.begin(),supportFaceV.end(),tipFace) != supportFaceV.end() )
+                    {
+
+                        bool isFindEle = false;
+                        for(auto ele:supportFaceTipVOut)
+                        {
+                            if(ele.first == supportFaceVVItr)
+                            {
+                                #pragma omp critical(noConcurrentArea)
+                                {
+                                    ele.second.push_back(supportTipTemp);
+                                }
+                                isFindEle = true;
+                                break;
+                            }
+                        }
+                        if(!isFindEle)
+                        {
+                            oneSupportFaceAreaTip.clear();
+                            oneSupportFaceAreaTip.push_back(supportTipTemp);
+                            #pragma omp critical(noConcurrentArea)
+                            {
+                                supportFaceTipVOut.emplace_back(supportFaceVVItr,oneSupportFaceAreaTip);
+                            }
+                        }
+                    }
+                    if(isFindBelongSupportFaceArea)
+                    {
+                        break;
+                    }
+                }
+
+            }
+            else
+            {
+                //这是异常情况
+            }
+        }
+
+
+        //#pragma omp critical(noConcurrentArea)
+        {
+            //supportFaceTipV.emplace_back(supportAndLowestFaceVVItr,oneAreaTip);
         }
 
     }
@@ -10741,6 +10835,7 @@ bool TreeSupportSearchTip::filterAreaTips(std::vector<SupportTip>& boundarySuppo
 
 //第一步做简单一些，只考虑一片联通的元素和另一片联通的元素是否存在片与片的联通关系，有联通关系，则两个片内部的顶点需要考虑空间距离，没有联通关系则两个片的点不考虑空间关系。
 //局部最低点虽然不在局部最低线上，但局部最低点的周围在局部最低线的周围，这种情况可以先不考虑，大不了这种情况下的点不做过滤，让支撑在这个位置密集些。
+
 bool TreeSupportSearchTip::calSpaceRelation(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> lowestLinesToRangeFaceMap,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMap,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportDunPaiFaceVV,VertLineFaceRelation& relationOut)
 {
 

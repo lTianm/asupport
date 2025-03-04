@@ -3184,7 +3184,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     std::map<int,SupportTip> idToSupportTipMapTemp;
     generateSupportTipFromTree(idToSupportTipMapTemp);
 #ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
-    modelPtr->caculateAddNewTipNew(mesh,type,tipIdSet,idToSupportTipMapTemp,supportTipVFilter);
+    modelPtr->caculateAddNewTipMerge(mesh,type,tipIdSet,idToSupportTipMapTemp,supportTipVFilter);
 #else
     modelPtr->caculateAddNewTip(mesh,type,tipIdSet,idToSupportTipMapTemp,supportTipVFilter);
 #endif
@@ -3821,7 +3821,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     std::vector<SupportTip> supportTipV;
 
 #ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
-    modelPtr->caculateTipNewNew(mesh,type,supportTipV);
+    modelPtr->caculateTipNewMerge(mesh,type,supportTipV);
 #else
     modelPtr->caculateTipNew(mesh,type,supportTipV);
 #endif

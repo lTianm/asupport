@@ -985,6 +985,8 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
     start_timer();
 
     findSupportAndLowestFacesArea(mesh,m_supportAndLowestFaceSMap[type],supportAndLowestFaceVV,belowMinAreaSupportAndLowestFaceSetOut);
+    std::set<OpenMesh::FaceHandle> belowMinAreaSupportAndLowestFaceSetOutTemp;
+    findSupportFacesArea(mesh,m_supportFaceSMap[type],supportFaceVV,belowMinAreaSupportAndLowestFaceSetOutTemp); //得到各个需要支撑的面片区域
 
 
     //将最低面区域和 悬垂区域合并成一类区域，最低面区域接下来的寻找只是为了过滤最低点使用
@@ -7449,7 +7451,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     if(std::find(supportLowestFaceV.begin(),supportLowestFaceV.end(),tipFace) != supportLowestFaceV.end() )
                     { //采样到的最低点落在 supportLowestFaceV 上
                         bool isFindEle = false;
-                        for(auto ele:lowestFaceTipVOut) //
+                        for(auto& ele:lowestFaceTipVOut) //
                         {
                             if(ele.first == supportLowestFaceVVItr) // 之前 lowestFaceTipVOut 中已经有这个最低区域关联的存储vec
                             {
@@ -7470,8 +7472,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                                 lowestFaceTipVOut.emplace_back(supportLowestFaceVVItr,oneLowestFaceAreaTip);
                             }
                         }
-
-
+                        isFindBelongLowestFaceArea = true;
                     }
                     if(isFindBelongLowestFaceArea)
                         break;
@@ -7487,7 +7488,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     {
 
                         bool isFindEle = false;
-                        for(auto ele:supportFaceTipVOut)
+                        for(auto& ele:supportFaceTipVOut)
                         {
                             if(ele.first == supportFaceVVItr)
                             {
@@ -7506,8 +7507,10 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                             #pragma omp critical(noConcurrentArea)
                             {
                                 supportFaceTipVOut.emplace_back(supportFaceVVItr,oneSupportFaceAreaTip);
+
                             }
                         }
+                        isFindBelongSupportFaceArea = true;
                     }
                     if(isFindBelongSupportFaceArea)
                     {

@@ -1253,7 +1253,7 @@ bool TreeSupportSearchTip::findSupportFacesArea(MyMesh& mesh,std::set<OpenMesh::
         {
             sumArea += mesh.calc_face_area(faceTemp);
         }
-        if(sumArea > curConfig.configNew._supportFacesMinArea)
+        if( sumArea > curConfig.configNew._supportFacesMinArea)
             supportFaceVV.insert(area);
         else
         {
@@ -7450,10 +7450,10 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
             int faceType = mesh.texture_index(tipFace);
             if(faceType == LOWEST_FACE_INDEX)
             {
+                bool isFindBelongLowestFaceArea = false;
                 for(auto supportLowestFaceVVItr = supportLowestFaceVV.begin();supportLowestFaceVVItr != supportLowestFaceVV.end();supportLowestFaceVVItr++)
                 {
                     std::vector<OpenMesh::FaceHandle>& supportLowestFaceV = *supportLowestFaceVVItr;
-                    bool isFindBelongLowestFaceArea = false;
                     if(std::find(supportLowestFaceV.begin(),supportLowestFaceV.end(),tipFace) != supportLowestFaceV.end() )
                     { //采样到的最低点落在 supportLowestFaceV 上
                         bool isFindEle = false;
@@ -7483,12 +7483,14 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     if(isFindBelongLowestFaceArea)
                         break;
                 }
+                if(!isFindBelongLowestFaceArea)
+                    isFindBelongLowestFaceArea = isFindBelongLowestFaceArea;// 异常
             }
             else if(faceType == SUPPORT_FACE_INDEX)
             {
+                bool isFindBelongSupportFaceArea = false;
                 for(auto supportFaceVVItr = supportFaceVV.begin();supportFaceVVItr != supportFaceVV.end();supportFaceVVItr++)
                 {
-                     bool isFindBelongSupportFaceArea = false;
                     const std::vector<OpenMesh::FaceHandle>& supportFaceV = *supportFaceVVItr;
                     if(std::find(supportFaceV.begin(),supportFaceV.end(),tipFace) != supportFaceV.end() )
                     {
@@ -7523,11 +7525,14 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         break;
                     }
                 }
+                if(!isFindBelongSupportFaceArea)
+                    isFindBelongSupportFaceArea = isFindBelongSupportFaceArea; //异常  chiguotianwang.stl 模型会到这，怀疑是悬垂面面积太小被过滤，但如果合并旁边的最低面又可以面积足够大，引起采样到的点无法对应到相应的悬垂区域。
 
             }
             else
             {
                 //这是异常情况
+                faceType = faceType;
             }
         }
 
@@ -8959,14 +8964,14 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<Q
 //支撑简化中 body_2.stl 模型中的头巾位置会加入少量支撑，因为 filterNoImdepencyCurContourBySortNew 削弱了自支撑线的长度，从而减少了作用范围。
 bool TreeSupportSearchTip::filterNoImdepencyCurContourBySortNew(std::vector<std::vector<QVector3D>>& noImdepencyContourVec,std::vector<int>& validContoursBIndexVOut , std::vector<std::vector<QVector3D>>& noImdepencyContourVecCalOut)
 {
-
+    /*
     noImdepencyContourVecCalOut = noImdepencyContourVec;
     for(int i=0;i<noImdepencyContourVec.size();i++)
     {
         validContoursBIndexVOut.push_back(i);
     }
     return true;
-
+    */
 
 
     std::vector<std::pair<int,double>> lineLengthVec;

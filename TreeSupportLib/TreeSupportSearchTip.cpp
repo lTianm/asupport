@@ -5934,8 +5934,12 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh&
                             if(std::find(supportArea.begin(),supportArea.end(),intersectFace) == supportArea.end() ) //没有落在自己当前的支撑区域
                             {
                                 //外环支撑线的向模型内部探测过程中，如果探测到落在非当前被探测区域的  悬垂或最低面区域，则认为这个被探测相交的区域有稳定性，能提供稳定的支撑效果。
-                                isStableHf = true;
-                                break;
+                                if(dis>0.1f) //需要产生一定的高度落差才认为悬垂区域对当前的区域有一定的支撑效果，若高度差不够则认为是轻微的表面形态误差，并不能产生实质的支撑效果
+                                {
+                                     isStableHf = true;
+                                     break;
+                                }
+
                             }
                             //实际调试韶钢模型中发现最低面上的中空内壁支撑线模块只有一次进入这个逻辑产生了支撑线判定为稳定，所以这类情况对最低面中空区域的内壁支撑线基本不起作用
                             //射线打到中空区域的 其他最低面，悬垂面，且该区域不是被过滤的最小面积区域，那么那么这个区域可以提供稳定支撑力量

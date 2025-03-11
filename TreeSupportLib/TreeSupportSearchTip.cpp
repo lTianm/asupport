@@ -10579,6 +10579,10 @@ bool TreeSupportSearchTip::samplingLowestFaceTipsNew(MyMesh& mesh,std::set<OpenM
 bool TreeSupportSearchTip::filterAreaTipsForLowestFace(MyMesh& mesh,std::vector<int>& faceIdArea,std::vector<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<SupportTip>& boundarySupportTipVec,std::vector<SupportTip>& faceSamplingPointV,float kdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<SupportTip>& areaFliterTipOut)
 {
 
+    //边缘线上的点，越下方越优先采样
+    std::sort(boundarySupportTipVec.begin(),boundarySupportTipVec.end(),[&](SupportTip& ele1,SupportTip& ele2){
+        return ele1.point[2] < ele2.point[2];
+    });
     constexpr float kScale = 1.0e6f;
     std::vector<SupportTip> lowestFaceAreaFilterLowestVertSupportTipVec;
     for(auto& vertTemp:lowestFaceAreaFilterLowestVertVecIn) //局部最低面 上过滤掉的局部最低点，虽然会保留其他的点支撑这个最低面，但肯定是当前这个最低点优先采样加支撑更加合理
@@ -10776,6 +10780,11 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFace(MyMesh& mesh,in
                 (t >= lowestFaceAreaFilterLowestVertSupportTipVec.size() && t<(lowestFaceAreaFilterLowestVertSupportTipVec.size()+boundarySupportTipVec.size())))
         {//最低面的边缘采样点密度
             rSq = lowestAreaKdSearchR*lowestAreaKdSearchR;
+        }
+        else if(supportFaceSamplingPointV.size()>0 && lowestFaceSamplingPointV.size()>0)
+        { //混合的则采用最小的锚点密度半径，兼容最地面和悬垂区域
+            float r = std::min(lowestAreaKdSearchR,supportAreaKdSearchR);
+            rSq = r*r;
         }
 
         kdtree.radiusSearch(centerP,rSq,indexDistances);

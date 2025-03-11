@@ -10578,29 +10578,39 @@ bool TreeSupportSearchTip::samplingLowestFaceTipsNew(MyMesh& mesh,std::set<OpenM
 
 bool TreeSupportSearchTip::filterAreaTipsForLowestFace(MyMesh& mesh,std::vector<int>& faceIdArea,std::vector<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<SupportTip>& boundarySupportTipVec,std::vector<SupportTip>& faceSamplingPointV,float kdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<SupportTip>& areaFliterTipOut)
 {
+
+    constexpr float kScale = 1.0e6f;
     std::vector<SupportTip> lowestFaceAreaFilterLowestVertSupportTipVec;
     for(auto& vertTemp:lowestFaceAreaFilterLowestVertVecIn) //局部最低面 上过滤掉的局部最低点，虽然会保留其他的点支撑这个最低面，但肯定是当前这个最低点优先采样加支撑更加合理
     {
-        for(const auto& faceTemp: mesh.vf_range(vertTemp))
+        OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
+        TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pTemp[0]*kScale),static_cast<long long>(pTemp[1]*kScale) );
+        bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
+        if(isInArea)
         {
-            if(mesh.texture_index(faceTemp) == LOWEST_FACE_INDEX)
+            for(const auto& faceTemp: mesh.vf_range(vertTemp))
             {
-                int faceId = faceTemp.idx(); //存在最低点刚好是两个最低面区域衔接紧挨着的点，需要确定好这个点所属的面片id，否则错误的面片id在后续确定空间关系时会出错
-                if(std::find(faceIdArea.begin(),faceIdArea.end(),faceId) != faceIdArea.end())
+                if(mesh.texture_index(faceTemp) == LOWEST_FACE_INDEX)
                 {
-                    OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
-                    OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
-                    int faceId = faceTemp.idx();
-                    lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
+                    int faceId = faceTemp.idx(); //存在最低点刚好是两个最低面区域衔接紧挨着的点，需要确定好这个点所属的面片id，否则错误的面片id在后续确定空间关系时会出错
+                    if(std::find(faceIdArea.begin(),faceIdArea.end(),faceId) != faceIdArea.end())
+                    {
+                        OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
 
+                        int faceId = faceTemp.idx();
+                        lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
+
+                    }
                 }
             }
         }
+
     }
 
 
 
-    constexpr float kScale = 1.0e6f;
+
+
     KdTree kdtree;
     KdTree::PointCloud pointCloud;
     //被过滤掉的局部最低点优先成为采样点
@@ -10677,26 +10687,34 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFace(MyMesh& mesh,in
     std::sort(boundarySupportTipVec.begin(),boundarySupportTipVec.end(),[&](SupportTip& ele1,SupportTip& ele2){
         return ele1.point[2] < ele2.point[2];
     });
+    constexpr float kScale = 1.0e6f;
     std::vector<SupportTip> lowestFaceAreaFilterLowestVertSupportTipVec;
     for(auto& vertTemp:lowestFaceAreaFilterLowestVertVecIn) //局部最低面 上过滤掉的局部最低点，虽然会保留其他的点支撑这个最低面，但肯定是当前这个最低点优先采样加支撑更加合理
     {
-        for(const auto& faceTemp: mesh.vf_range(vertTemp))
+        OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
+        TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pTemp[0]*kScale),static_cast<long long>(pTemp[1]*kScale) );
+        bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
+        if(isInArea) //大力2002.STL 模型只有最低面区域，最低点也都在边缘，如果不做判断边缘最低点会被采集但又被classifyContoursPolygonVec 过滤掉，所以需要先把 classifyContoursPolygonVec 外的最低点去除
         {
-            if(mesh.texture_index(faceTemp) == LOWEST_FACE_INDEX)
+            for(const auto& faceTemp: mesh.vf_range(vertTemp))
             {
-                int faceId = faceTemp.idx(); //存在最低点刚好是两个最低面区域衔接紧挨着的点，需要确定好这个点所属的面片id，否则错误的面片id在后续确定空间关系时会出错
-                if(std::find(faceIdArea.begin(),faceIdArea.end(),faceId) != faceIdArea.end())
+                if(mesh.texture_index(faceTemp) == LOWEST_FACE_INDEX)
                 {
-                    OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
-                    OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
-                    int faceId = faceTemp.idx();
-                    lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
+                    int faceId = faceTemp.idx(); //存在最低点刚好是两个最低面区域衔接紧挨着的点，需要确定好这个点所属的面片id，否则错误的面片id在后续确定空间关系时会出错
+                    if(std::find(faceIdArea.begin(),faceIdArea.end(),faceId) != faceIdArea.end())
+                    {
+                        OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+
+                        int faceId = faceTemp.idx();
+                        lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
+
+                    }
                 }
             }
         }
+
     }
 
-    constexpr float kScale = 1.0e6f;
     KdTree kdtree;
     KdTree::PointCloud pointCloud;
 
@@ -10709,7 +10727,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFace(MyMesh& mesh,in
         pointCloud.pts.push_back(kdp);
     });
 
-
+    //boundarySupportTipVec.clear();
 
     //先保证边缘一定有支撑点,边缘采样优先级很重要，可以使得精准保护边缘内部的支撑点不至于被边缘外面的支撑点给互斥掉。
     for_each(boundarySupportTipVec.begin(),boundarySupportTipVec.end(),[&](const SupportTip& p){
@@ -10754,6 +10772,12 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFace(MyMesh& mesh,in
         {
             rSq = lowestAreaKdSearchR*lowestAreaKdSearchR; //最低面子区域中的插点密度
         }
+        if(supportFaceSamplingPointV.size()==0 && lowestFaceSamplingPointV.size()>0 &&
+                (t >= lowestFaceAreaFilterLowestVertSupportTipVec.size() && t<(lowestFaceAreaFilterLowestVertSupportTipVec.size()+boundarySupportTipVec.size())))
+        {//最低面的边缘采样点密度
+            rSq = lowestAreaKdSearchR*lowestAreaKdSearchR;
+        }
+
         kdtree.radiusSearch(centerP,rSq,indexDistances);
         filterSupportTipIndexV.push_back(t); // filterSupportTipIndexV 被选中的点
         for(auto& j:indexDistances)

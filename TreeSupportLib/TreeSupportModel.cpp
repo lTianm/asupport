@@ -567,6 +567,16 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
 
     end_timer("setModel time=======");
 
+    #ifdef NEED_MODELOUT
+    MeshCommonArg::writeOutFaceSet(mesh,bigDegreeDownFaceS,"E:\\zyl\\modelData\\supportModelData\\outputData\\bigDegreeDownFaceSet.stl");
+    MeshCommonArg::writeOutFaceSet(mesh,upFaceS,"E:\\zyl\\modelData\\supportModelData\\outputData\\upFaceS.stl");
+    MeshCommonArg::writeOutFaceSet(mesh,supportFaceS,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportFaceS.stl");
+    MeshCommonArg::writeOutFaceSet(mesh,lowestFaceS,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceS.stl");
+
+
+
+    #endif
+
     tipSearchHelpler.m_supportAndLowestFaceSMap[meshType] = std::move(supportAndLowestFaceS);
     tipSearchHelpler.m_lowestFaceSMap[meshType] = std::move(lowestFaceS);
     tipSearchHelpler.m_supportFaceSMap[meshType] = std::move(supportFaceS);
@@ -577,6 +587,7 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
     #ifdef NEED_DUNPAI_TEST
     MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh.obj");
     #endif
+
 
     processManeger.isNeedInterupWithSave();
 

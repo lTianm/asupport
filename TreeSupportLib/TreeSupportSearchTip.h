@@ -151,7 +151,14 @@ public:
         if(disTest10 < 1e-3 && disTest11 < 1e-3) // 修改过滤条件后，这两个点会被其他点过滤，不一定能聚在一块处理
             disTest1 = disTest1;
 
-
+        const SupportTipWithRelation& eleLowerTest = (ele1.atrr > ele2.atrr)?ele2:ele1;
+        const SupportTipWithRelation& eleHigherTest = (ele1.atrr > ele2.atrr)?ele1:ele2;
+        OpenMesh::Vec3d testP13( -4.70857,   -3.8674,   6.6958 );
+        OpenMesh::Vec3d testP14( -4.54181,   -3.78282,   6.61123  ); //最低线
+        float disTest13 = Math3DHelper::distance( eleLowerTest.point ,testP13);
+        float disTest14 = Math3DHelper::distance( eleHigherTest.point ,testP14);
+        if(disTest13 < 1e-3 && disTest14 < 1e-3)
+            disTest13 = disTest13;
 
         float dis = Math3DHelper::distance( ele1.point ,ele2.point);
         if(dis < 1e-3)
@@ -162,6 +169,8 @@ public:
         {
             const SupportTipWithRelation& eleLower = (ele1.atrr > ele2.atrr)?ele2:ele1;
             const SupportTipWithRelation& eleHigher = (ele1.atrr > ele2.atrr)?ele1:ele2;
+
+
             // SupportTipWithRelation eleLower;
             //  SupportTipWithRelation eleHigher;
 

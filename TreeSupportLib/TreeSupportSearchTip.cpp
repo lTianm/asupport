@@ -6216,10 +6216,11 @@ bool TreeSupportSearchTip::isSelfSupportOpenContour(MyMesh& mesh,const std::vect
 
 
 
-    mesh.reset_status();
+    std::vector<OpenMesh::FaceHandle> selectedTrueFaceSet;
     for(auto& faceTemp:faceArea)
     {
         mesh.status(faceTemp).set_selected(true);
+        selectedTrueFaceSet.push_back(faceTemp);
     }
     double maxDoubleValue =  std::numeric_limits<double>::max();
     OpenMesh::Vec3d contourMinV(0,0,maxDoubleValue);
@@ -6236,6 +6237,8 @@ bool TreeSupportSearchTip::isSelfSupportOpenContour(MyMesh& mesh,const std::vect
         OpenMesh::FaceHandle faceTemp = mesh.face_handle(hfTemp);
         growFaceSet.insert(faceTemp);
         mesh.status(faceTemp).set_selected(true); //拦住种子向上生长
+        selectedTrueFaceSet.push_back(faceTemp);
+
         OpenMesh::HalfedgeHandle hfOpposite = mesh.opposite_halfedge_handle(hfTemp);
         OpenMesh::FaceHandle faceOpposite = mesh.face_handle(hfOpposite);
         if(faceOpposite.is_valid()) //对象面是悬垂面的支撑面，不能这个时候设置状态，否则无法向下生长
@@ -6256,6 +6259,7 @@ bool TreeSupportSearchTip::isSelfSupportOpenContour(MyMesh& mesh,const std::vect
         if(mesh.status(faceSeed).selected())
             continue;
         mesh.status(faceSeed).set_selected(true);   //种子设置为访问状态，防止重复添加遍历
+        selectedTrueFaceSet.push_back(faceSeed);
         for(auto hfTemp:mesh.fh_range(faceSeed))
         {
             OpenMesh::HalfedgeHandle hfOppositeTemp = mesh.opposite_halfedge_handle(hfTemp);
@@ -6338,6 +6342,11 @@ bool TreeSupportSearchTip::isSelfSupportOpenContour(MyMesh& mesh,const std::vect
         }
     }
 #endif
+
+    for(auto& faceTemp:selectedTrueFaceSet)
+    {
+        mesh.status(faceTemp).set_selected(false);
+    }
     if(isGrowOutThreshold)
         return true;  //向下蔓延有足够的蔓延空间则假定为稳定的自支撑线
 

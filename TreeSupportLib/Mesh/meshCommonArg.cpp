@@ -3737,6 +3737,7 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::Halfe
     OpenMesh::Vec3d hfeOppositeFaceN = mesh.calc_face_normal(hfeOppositeFace);
     OpenMesh::Vec3d middleFaceN =  Math3DHelper::crossProduct(lineDir,verticalN);
     middleFaceN = middleFaceN.normalized();
+
     auto isFilterFace = [&](OpenMesh::FaceHandle faceIn)->bool{
         OpenMesh::Vec3d centerP = mesh.calc_face_centroid(faceIn); //重心点
         OpenMesh::Vec3d faceInN = mesh.calc_face_normal(faceIn);
@@ -3815,6 +3816,7 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::Halfe
     OpenMesh::Vec3d vertP;
     OpenMesh::Vec3d pCross;
     std::set<OpenMesh::FaceHandle> faceSeedSetAroundNOFilter = faceSeedSet ;
+    faceInCylinderSetNoFilter = faceSeedSet;  //初始包含的面片
 
     while(faceSeedSet.size() > 0)
     {

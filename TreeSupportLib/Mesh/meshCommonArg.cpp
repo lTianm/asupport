@@ -4399,7 +4399,7 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
         if(faceN[2]>0) //法向朝上的面片不作为种子
         {
             visiteFaceInBallSet.insert(face);
-            growFaceInBallSet.insert(face); //修改为允许作为种子生长，但不能纳入球体加强点的面片范围，这种法向向上的面片是可能向上生长遇到能加支撑点的面片的
+            //growFaceInBallSet.insert(face); //关闭这行代码splider模型触角尖端继续有加强点，孙悟空.stl会卡死如果放开这行代码 修改为允许作为种子生长，但不能纳入球体加强点的面片范围，这种法向向上的面片是可能向上生长遇到能加支撑点的面片的
             continue;
         }
         faceInBallVec.insert(face);
@@ -4431,7 +4431,7 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
                 if(rangeFaceN[2]>0)
                 {
                     visiteFaceInBallSet.insert(rangeFace);
-                    growFaceInBallSet.insert(rangeFace); //修改为允许作为种子生长，但不能纳入球体加强点的面片范围，这种法向向上的面片是可能向上生长遇到能加支撑点的面片的
+                    //growFaceInBallSet.insert(rangeFace); //关闭这行代码splider模型触角尖端继续有加强点，孙悟空.stl会卡死如果放开这行代码  修改为允许作为种子生长，但不能纳入球体加强点的面片范围，这种法向向上的面片是可能向上生长遇到能加支撑点的面片的
                     continue;
                 }
                 if(isFilterFace(centerVertHandle,oneFace,rangeFace)) //生长不过去的时候不要打标识，因为其他种子可能能生长过去。

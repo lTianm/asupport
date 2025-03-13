@@ -180,7 +180,8 @@ public:
                     }
                     else
                     {
-
+                        /*
+                        //01-kg-f-greatsword-3-helmed-repaired-1_dangenShouzhi.stl 模型有两根手指的两个最低点周边面片共享到了同一个最低面区域，但这个两个点并不在这个最低面上，所以不能做互斥，除非是严格地落在最低面区域上。
                         if(relation.lowestVertToLowestFaceMap.find(eleLower.lowestVertH) != relation.lowestVertToLowestFaceMap.end() && relation.lowestVertToLowestFaceMap.find(eleHigher.lowestVertH) != relation.lowestVertToLowestFaceMap.end())
                         {
                             //局部最低点或最低点的加强点来自于相同的最低面，那么此时因为距离太近也需要过滤掉
@@ -196,6 +197,7 @@ public:
                             }
 
                         }
+                        */
                         if(relation.lowestVertToLowestFaceStrictMap.find(eleLower.lowestVertH) != relation.lowestVertToLowestFaceStrictMap.end() && relation.lowestVertToLowestFaceStrictMap.find(eleHigher.lowestVertH) != relation.lowestVertToLowestFaceStrictMap.end())
                         {
                             //局部最低点或最低点的加强点来自于相同的最低面，那么此时因为距离太近也需要过滤掉

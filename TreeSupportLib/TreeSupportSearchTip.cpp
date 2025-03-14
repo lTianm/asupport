@@ -10936,7 +10936,7 @@ bool TreeSupportSearchTip::calSpaceRelation(MyMesh& mesh, std::set<std::vector<O
         }
         lowestLineVertSVec.push_back(std::move(lowestLineVertSTemp));
     }
-    for(auto& lowestVert :lowestVertV) //构建点线空间关系
+    for(auto& lowestVert :lowestVertV) //构建点线空间关系  , 最低点完全落在最低线上的情况
     {
         for(int i=0;i<lowestLineVertSVec.size();i++)
         {

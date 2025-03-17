@@ -99,7 +99,7 @@ public:
         relation = relationTemp;
     }
 
-#ifdef avoidCode
+#ifdef __bool_true_false_are_defined
     bool operator()(const SupportTipWithRelation& ele1,const SupportTipWithRelation& ele2) const
     {
 
@@ -474,6 +474,7 @@ low 点是  LOWEST_LINE_POINT 点:
 
 }
 */
+    #ifdef avoidCode
     bool operator()(const SupportTipWithRelation& ele1,const SupportTipWithRelation& ele2) const
     {
 
@@ -888,6 +889,7 @@ low 点是  LOWEST_LINE_POINT 点:
         }
         return false;
     }
+#endif
 
 
 private:
@@ -1061,6 +1063,9 @@ private:
         std::vector<SupportTip>& supportTipV,
         std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV
         );
+    bool judgeFilterRangeSupportTip(MyMesh& mesh,float distance, const SupportTipWithRelation& ele1,const SupportTip& supportEle1 ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2, SupportTip& supportTipFilterOut);
+    bool isTipAround(MyMesh& mesh,float ballR,const SupportTip& supportEle1, const SupportTip& supportEle2);
+
 
 private:
     void isStopTipSearch();

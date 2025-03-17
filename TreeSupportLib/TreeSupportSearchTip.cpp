@@ -4949,6 +4949,196 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
     return true;
 
 }
+bool TreeSupportSearchTip::isTipAround(MyMesh& mesh,float ballR,const SupportTip& supportEleCenter, const SupportTip& supportEleAround)
+{
+       //float ballR = 2.f;
+       OpenMesh::Vec3d centerVertP = supportEleCenter.point;
+       OpenMesh::Vec3d aroundVertP = supportEleAround.point;
+       std::set<OpenMesh::FaceHandle> growFaceInBallSet;
+       std::set<OpenMesh::FaceHandle> visiteFaceInBallSet;
+       std::set<OpenMesh::VertexHandle> inBallVertSet;
+       std::set<OpenMesh::VertexHandle> outBallVertSet;
+       OpenMesh::Vec3d  vertticalN(0,0,-1);
+
+      // inBallVertSet.insert(centerVertHandle);
+       OpenMesh::FaceHandle faceSeed(supportEleCenter.faceId);
+       OpenMesh::FaceHandle faceComp(supportEleAround.faceId);
+       std::set<OpenMesh::FaceHandle> faceInBallVec;
+       if(faceSeed == faceComp)
+       {
+           if(Math3DHelper::distanceSquare(aroundVertP,centerVertP)< ballR*ballR)
+               return true;
+           else
+               return false;
+       }
+       if(Math3DHelper::distanceSquare(aroundVertP,centerVertP) >=  ballR*ballR)
+           return false;
+       //for(auto face:mesh.vf_range(centerVertHandle))
+       {
+
+           faceInBallVec.insert(faceSeed);
+           growFaceInBallSet.insert(faceSeed);
+           visiteFaceInBallSet.insert(faceSeed);
+           for(auto vert:mesh.fv_range(faceSeed))
+           {
+               if(inBallVertSet.find(vert)==inBallVertSet.end() && outBallVertSet.find(vert)==outBallVertSet.end())
+               {
+                   OpenMesh::Vec3d p = mesh.point(vert);
+                   float disSquare = Math3DHelper::distanceSquare(p,centerVertP);
+                   if(disSquare < ballR*ballR)
+                       inBallVertSet.insert(vert);
+                   else
+                       outBallVertSet.insert(vert);
+
+               }
+           }
+       }
+       bool isMatchAroundFace = false;
+       while(growFaceInBallSet.size()>0) //种子生长，找出球内部的面片
+       {
+           OpenMesh::FaceHandle oneFace = *growFaceInBallSet.begin();
+           growFaceInBallSet.erase(growFaceInBallSet.begin());
+           for(auto rangeFace:mesh.ff_range(oneFace))
+           {
+               if(visiteFaceInBallSet.find(rangeFace) == visiteFaceInBallSet.end())
+               {
+                   OpenMesh::Vec3d rangeFaceN = mesh.calc_face_normal(rangeFace);
+                   if(rangeFaceN[2]>0)
+                   {
+                       visiteFaceInBallSet.insert(rangeFace);
+                       //growFaceInBallSet.insert(rangeFace); //关闭这行代码splider模型触角尖端继续有加强点，孙悟空.stl会卡死如果放开这行代码  修改为允许作为种子生长，但不能纳入球体加强点的面片范围，这种法向向上的面片是可能向上生长遇到能加支撑点的面片的
+                       continue;
+                   }
+
+                   visiteFaceInBallSet.insert(rangeFace);
+                   int cntInBall = 0;
+                   for(auto vert:mesh.fv_range(rangeFace)) //对面片性质分析
+                   {
+                       if(inBallVertSet.find(vert)!=inBallVertSet.end() )
+                       {
+                           cntInBall++;
+                       }
+                       else if(outBallVertSet.find(vert)!=outBallVertSet.end())
+                       {
+
+                       }
+                       else
+                       {
+                           OpenMesh::Vec3d p = mesh.point(vert);
+                           float disSquare = Math3DHelper::distanceSquare(p,centerVertP);
+                           if(disSquare < ballR*ballR)//不取等于号，这样后续加密处理时不需要考虑点在球面上的情况
+                           {
+                               inBallVertSet.insert(vert);
+                               cntInBall++;
+                           }
+                           else
+                               outBallVertSet.insert(vert);
+
+                       }
+
+                   }
+                   if(cntInBall==0) //存在面片边穿过球体，但三个顶点不在球体内的情况
+                   {
+                       for(const auto& hfe:mesh.fh_range(rangeFace))
+                       {
+                           OpenMesh::Vec3d startP = mesh.point(mesh.from_vertex_handle(hfe));
+                           OpenMesh::Vec3d endP = mesh.point(mesh.to_vertex_handle(hfe));
+                           OpenMesh::Vec3d dir = endP-startP;
+                           OpenMesh::Vec3d crossP;
+                           crossP = Math3DHelper::getVerticalPoint(startP,dir, centerVertP);
+                           if(Math3DHelper::distanceSquare(crossP,centerVertP)>=ballR*ballR)
+                               continue;
+                           OpenMesh::Vec3d seg1 = crossP - startP;
+                           OpenMesh::Vec3d seg2 = crossP - endP;
+                           if(Math3DHelper::dotProduct(seg1,seg2) < 0)
+                           {
+
+                               growFaceInBallSet.insert(rangeFace);
+                               if(faceComp==rangeFace)
+                               {
+                                   isMatchAroundFace = true;
+                                   break;
+                               }
+                               //faceInBallVec.insert(rangeFace);
+                           }
+
+
+                       }
+                   }
+                   else  //rangeFace有顶点落在球内的新增面片
+                   {
+                       growFaceInBallSet.insert(rangeFace);
+                       if(faceComp==rangeFace)
+                       {
+                           isMatchAroundFace = true;
+                           break;
+                       }
+                       //faceInBallVec.insert(rangeFace);
+                   }
+                   if(isMatchAroundFace)
+                       break;
+
+               }
+           }
+           if(isMatchAroundFace)
+               break;
+
+       }
+
+       if(isMatchAroundFace)
+           return true;
+
+       return false;
+}
+bool TreeSupportSearchTip::judgeFilterRangeSupportTip(MyMesh& mesh,float distance, const SupportTipWithRelation& ele1,const SupportTip& supportEle1In ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2In, SupportTip& supportTipFilterOut)
+{
+    const SupportTipWithRelation& eleLower = (ele1.atrr > ele2.atrr)?ele2:ele1;
+    const SupportTipWithRelation& eleHigher = (ele1.atrr > ele2.atrr)?ele1:ele2;
+    const SupportTip& supportEleLower = (ele1.atrr > ele2.atrr)?supportEle2In:supportEle1In;
+    const SupportTip& supportEleHigher = (ele1.atrr > ele2.atrr)?supportEle1In:supportEle2In;
+
+    OpenMesh::Vec3d testP13( -4.70857,   -3.8674,   6.6958 );
+    OpenMesh::Vec3d testP14( -4.54181,   -3.78282,   6.61123  ); //最低线
+    float disTest13 = Math3DHelper::distance( eleLower.point ,testP13);
+    float disTest14 = Math3DHelper::distance( eleHigher.point ,testP14);
+    if(disTest13 < 1e-3 && disTest14 < 1e-3)
+        disTest13 = disTest13;
+
+    float dis = Math3DHelper::distance( ele1.point ,ele2.point);
+    if(dis < 1e-3)
+        return true; //靠太近直接过滤
+    if(dis > distance) //挨着很远，不用进行过滤，直接插入set
+        return false;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
+
+    //过滤加强点，将 supportEleHigher 点过滤掉
+    bool isAround = false;
+    if(eleHigher.atrr == LOWEST_VERT_AROUND_POINT) // 暂时定义为与周边任意一个点靠太近了，则加强点去除。
+    {
+         isAround = isTipAround(mesh,lowestAnchorDistance,supportEleHigher, supportEleLower);
+
+    }
+    else if(eleHigher.atrr == LOWEST_LINE_AROUND_POINT)
+    {
+         isAround = isTipAround(mesh,lowestAnchorDistance,supportEleHigher, supportEleLower);
+
+    }
+
+    if(isAround)
+    {
+        supportTipFilterOut = supportEleHigher;
+        return true;
+        /*
+        if(Math3DHelper::dotProduct(supportEleHigher.point, supportEle1In.point) < 1e-3)
+        {
+            supportTipFilterOut = supportEleHigher;
+        }
+        */
+    }
+
+    return false;
+}
 
 void TreeSupportSearchTip::combineAllAreaTip(
         MyMesh& mesh,
@@ -5227,7 +5417,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
     });
     kdtree.buildIndex(pointCloud);
     std::vector<bool> selectFlagV(pointCloud.pts.size(),false);
-    std::set<int> filterSupportTipIndexV;
+    std::set<int> remainSupportTipIndexV;
     SupportTipComparatorWithRelation::updateSpaceRelation(spaceRelation);
     SupportTipComparatorWithRelation::updateDistance(lowestAnchorDistance);
     SupportTipComparatorWithRelation comp;
@@ -5269,26 +5459,48 @@ void TreeSupportSearchTip::combineAllAreaTip(
         bool isFilterCurCenterP = false;
         for(auto& j:indexDistances)
         {
-            if(j.first != t && comp(supportTipWithRelationVCloud[j.first],supportTipWithRelationVCloud[t])) //做排斥检测  j.first==t 时会comp为true 会把当前中心点给过滤掉
+            SupportTip supportTipFilter;
+            bool isFilterRangSupportTip = false;
+            if(j.first != t )
             {
-                if(filterSupportTipIndexV.find(j.first) != filterSupportTipIndexV.end())
-                {//过滤过程遇到当前点被周围已经确定的固定点过滤的情况
-                    isFilterCurCenterP = true;
-                    break;
-                }
-                else
+                isFilterRangSupportTip = judgeFilterRangeSupportTip(mesh,lowestAnchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
+                if(isFilterRangSupportTip)
                 {
-                    selectIndexTempV.push_back(j.first);
+                    if(Math3DHelper::dotProduct(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
+                    {
+                        isFilterCurCenterP = true;
+                        break;
+                    }
+                    else
+                    {
+                        selectIndexTempV.push_back(j.first); //过滤周围点
+                    }
                 }
             }
+            if(!isFilterRangSupportTip)
+            {
+                if(j.first != t && comp(supportTipWithRelationVCloud[j.first],supportTipWithRelationVCloud[t])) //做排斥检测  j.first==t 时会comp为true 会把当前中心点给过滤掉
+                {
+                    if(remainSupportTipIndexV.find(j.first) != remainSupportTipIndexV.end()) //t 当前点，j.first 周围点，已经之前被保留，所以过滤当前点
+                    {//过滤过程遇到当前点被周围已经确定的固定点过滤的情况
+                        isFilterCurCenterP = true;
+                        break;
+                    }
+                    else
+                    {
+                        selectIndexTempV.push_back(j.first); //过滤周围点
+                    }
+                }
+            }
+
         }
-        if(isFilterCurCenterP)
+        if(isFilterCurCenterP) //过滤当前点
         {
             selectFlagV[t] = true;
         }
-        else
+        else // 过滤周围点，保留当前点
         {
-            filterSupportTipIndexV.insert(t); //剩余点
+            remainSupportTipIndexV.insert(t); //剩余点
             for(auto& indexTemp:selectIndexTempV)
             {
                  selectFlagV[indexTemp] = true;// selectFlagV[j.first] 被过滤
@@ -5296,7 +5508,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
         }
     }
     isStopTipSearch();
-    for(auto& index : filterSupportTipIndexV)
+    for(auto& index : remainSupportTipIndexV)
     {
         SupportTip& supportTipTemp = supportTipVCloud[index];
         SupportTipWithRelation& supportTipWithRelationTemp = supportTipWithRelationVCloud[index];

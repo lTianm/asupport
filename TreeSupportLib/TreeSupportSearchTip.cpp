@@ -841,13 +841,13 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh,GeomTrianglesType typ
         areaIndex++;
     }
 
-    std::vector<QVector3D> pointVec;
+    std::vector<QVector3D> pointVecT;
     for(auto& vertTemp:supportVertV)
     {
         OpenMesh::Vec3d p = mesh.point(vertTemp);
-        pointVec.emplace_back(p[0],p[1],p[2]);
+        pointVecT.emplace_back(p[0],p[1],p[2]);
     }
-//    MeshCommonArg::writePoints( pointVec,"E:\\test_output\\supportLowestPoint.obj");
+//    MeshCommonArg::writePoints( pointVecT,"E:\\test_output\\supportLowestPoint.obj");
     std::vector<QVector3D> lineVec;
     for(auto& oneClusterEle: supportEdgeVVV)
     {
@@ -1078,13 +1078,13 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
         areaIndex++;
     }
 
-    std::vector<QVector3D> pointVec;
+    std::vector<QVector3D> pointVecT;
     for(auto& vertTemp:supportVertV)
     {
         OpenMesh::Vec3d p = mesh.point(vertTemp);
-        pointVec.emplace_back(p[0],p[1],p[2]);
+        pointVecT.emplace_back(p[0],p[1],p[2]);
     }
-//    MeshCommonArg::writePoints( pointVec,"E:\\test_output\\supportLowestPoint.obj");
+//    MeshCommonArg::writePoints( pointVecT,"E:\\test_output\\supportLowestPoint.obj");
     std::vector<QVector3D> lineVec;
     for(auto& oneClusterEle: supportEdgeVVV)
     {
@@ -6092,7 +6092,6 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh&
         int rayNum = 40;
         float step = length/rayNum;
         bool isStableHf =false;
-        bool isIntersectCurrentArea = false;
         for(int rayIndex=1;rayIndex<rayNum;rayIndex++) //自身当前出发点不要去探测
         {
             QVector3D ray_origin =middleP + insideModelDir*(step*rayIndex);
@@ -6144,7 +6143,6 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh&
                         if( belowMinAreaSupportFaceSetIn.find(intersectFace) ==belowMinAreaSupportFaceSetIn.end() &&
                                 belowMinAreaLowestFaceSetIn.find(intersectFace) ==belowMinAreaLowestFaceSetIn.end()  ) //没有落在被过滤的区域
                         {//没有落在被过滤的区域，且也没有落在自己当前的支撑区域，那就说明周围有让当前支撑线稳定的区域
-                            //!isIntersectCurrentArea &&
                             if( std::find(supportArea.begin(),supportArea.end(),intersectFace) == supportArea.end() ) //没有落在自己当前的支撑区域
                             {
                                 //外环支撑线的向模型内部探测过程中，如果探测到落在非当前被探测区域的  悬垂或最低面区域，则认为这个被探测相交的区域有稳定性，能提供稳定的支撑效果。
@@ -6155,10 +6153,7 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh&
                                 }
 
                             }
-                            else
-                            {
-                                isIntersectCurrentArea = true;
-                            }
+
                             //实际调试韶钢模型中发现最低面上的中空内壁支撑线模块只有一次进入这个逻辑产生了支撑线判定为稳定，所以这类情况对最低面中空区域的内壁支撑线基本不起作用
                             //射线打到中空区域的 其他最低面，悬垂面，且该区域不是被过滤的最小面积区域，那么那么这个区域可以提供稳定支撑力量
                             //isStableHf = true;
@@ -6191,7 +6186,7 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh&
                     // splider_丢失最低点 模型可以在这个地方优化，但会影响到韶钢模型，准确原因将来可以继续深度调查，目前采取方案是 对最低面小于最小面积值时的形状做约束，长条形的则当成普通最低面处理，另外也可以考虑不再使用最低面的最小面积值这个变量
                     float disTemp = Math3DHelper::distance(intersect_pt,ray_origin);
                     //if(disTemp > 0.1f && rayIndex<rayNum/2)//0.1f   2*1e-2 // 上述有 ray_origin[2] -= 1e-2; ,如果ray_origin 向上打射线的交点 超出 2*1e-2 则遇到了不能支撑ray_origin 位置的区域，所以这段支撑线段不稳定
-                    if(disTemp > 0.1f)
+                    if(disTemp > 0.1f) //  spider 背部盔壳悬空的最低处位置，探测时探测点发生悬空
                     {
                         //这个细节逻辑暂时只考虑外侧自支撑线，内侧暂时不考虑
                         // rayIndex<rayNum/2 超出 rayNum/2  则认为这么远的距离会存在中间某个地方会加上支撑提供稳定性
@@ -6304,7 +6299,7 @@ bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,const std::
     {
         //if(noImdepencyOpenboundaryResVec[i].size() <=1) //一条半边构成的自支撑线
          //   continue;
-        /*
+    /*
         if(faceAreaIndex==1 && (i==6 || i==2 || i==3 ||i==4 ||i==5 ||i==7 ||i==8 ||i==11))
         {
             continue;
@@ -6331,6 +6326,7 @@ bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,const std::
             i=i;
         }
         */
+
 
         if(insideNoImdepencyboundaryIndexSet.find(i) != insideNoImdepencyboundaryIndexSet.end()) //只悬垂区域内边缘处理
         {
@@ -6772,7 +6768,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
          //这种向下蔓延，根据蔓延效果进行过滤自支撑线的处理方法因为支撑线实在太多，导致严重影响效率，这个方法可以用于处理最低面的情况，最低面的自支撑线相对会少很多。
         // 此处优化后发现运行速度已经足够快，也就不需要对中空区域挑选代表支撑线进行蔓延检测，直接对中空区域的所有支撑线蔓延检测，不合格的过滤掉。
         std::vector<int> validNoImdepencyOpenboundaryIndexV;
-        filterSelfSupportOpenContour(mesh,supportArea,belowMinAreaSupportAndLowestFaceSetIn,belowMinAreaLowestFaceSetIn,noImdepencyOpenboundaryResVec,insideNoImdepencyboundaryIndexSet,validNoImdepencyOpenboundaryIndexV,faceAreaIndex);
+        filterSelfSupportOpenContour(mesh,supportAndLowestArea,belowMinAreaSupportAndLowestFaceSetIn,belowMinAreaLowestFaceSetIn,noImdepencyOpenboundaryResVec,insideNoImdepencyboundaryIndexSet,validNoImdepencyOpenboundaryIndexV,faceAreaIndex);
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyOpenboundaryResVecTemp;
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> oppositeNoImdepencyLineResVecTemp;
         std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> > noImdepencyCloseLinePairVecTemp;
@@ -7690,7 +7686,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
 */
         //构造边界上的支撑点
         std::vector<int> faceIdArea;
-        for(auto& face:supportArea)
+        for(auto& face:supportAndLowestArea)
         {
             faceIdArea.push_back(face.idx());
         }

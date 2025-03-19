@@ -5142,6 +5142,57 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTip(MyMesh& mesh,float distanc
     return false;
 }
 
+bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float distance, const SupportTipWithRelation& ele1,const SupportTip& supportEle1In ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2In, SupportTip& supportTipFilterOut)
+{
+    const SupportTipWithRelation& eleLower = (ele1.atrr > ele2.atrr)?ele2:ele1;
+    const SupportTipWithRelation& eleHigher = (ele1.atrr > ele2.atrr)?ele1:ele2;
+    const SupportTip& supportEleLower = (ele1.atrr > ele2.atrr)?supportEle2In:supportEle1In;
+    const SupportTip& supportEleHigher = (ele1.atrr > ele2.atrr)?supportEle1In:supportEle2In;
+
+    OpenMesh::Vec3d testP13( -4.70857,   -3.8674,   6.6958 );
+    OpenMesh::Vec3d testP14( -4.54181,   -3.78282,   6.61123  ); //最低线
+    float disTest13 = Math3DHelper::distance( eleLower.point ,testP13);
+    float disTest14 = Math3DHelper::distance( eleHigher.point ,testP14);
+    if(disTest13 < 1e-3 && disTest14 < 1e-3)
+        disTest13 = disTest13;
+
+    float dis = Math3DHelper::distance( ele1.point ,ele2.point);
+    if(dis < 1e-3)
+        return true; //靠太近直接过滤
+    if(dis > distance) //挨着很远，不用进行过滤，直接插入set
+        return false;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
+
+    //过滤加强点，将 supportEleHigher 点过滤掉
+    bool isAround = false;
+    isAround = isTipAround(mesh,lowestAnchorDistance,supportEleHigher, supportEleLower);
+    if(eleHigher.atrr == LOWEST_VERT_AROUND_POINT) // 暂时定义为与周边任意一个点靠太近了，则加强点去除。
+    {
+         isAround = isTipAround(mesh,lowestAnchorDistance,supportEleHigher, supportEleLower);
+
+    }
+    else if(eleHigher.atrr == LOWEST_LINE_AROUND_POINT)
+    {
+         isAround = isTipAround(mesh,lowestAnchorDistance,supportEleHigher, supportEleLower);
+
+    }
+
+    if(isAround)
+    {
+        supportTipFilterOut = supportEleHigher;
+        return true;
+        /*
+        if(Math3DHelper::dotProduct(supportEleHigher.point, supportEle1In.point) < 1e-3)
+        {
+            supportTipFilterOut = supportEleHigher;
+        }
+        */
+    }
+
+    return false;
+}
+
 void TreeSupportSearchTip::combineAllAreaTip(
         MyMesh& mesh,
         std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV,
@@ -5479,12 +5530,36 @@ void TreeSupportSearchTip::combineAllAreaTip(
                     }
                 }
             }
+            bool setEleFilter = false;
             if(!isFilterRangSupportTip)
             {
-                if(j.first != t && comp(supportTipWithRelationVCloud[j.first],supportTipWithRelationVCloud[t])) //做排斥检测  j.first==t 时会comp为true 会把当前中心点给过滤掉
+                if(j.first != t ) //做排斥检测  j.first==t 时会comp为true 会把当前中心点给过滤掉
                 {
-                    if(remainSupportTipIndexV.find(j.first) != remainSupportTipIndexV.end()) //t 当前点，j.first 周围点，已经之前被保留，所以过滤当前点
-                    {//过滤过程遇到当前点被周围已经确定的固定点过滤的情况
+                    setEleFilter = comp(supportTipWithRelationVCloud[j.first],supportTipWithRelationVCloud[t]);
+                    if(setEleFilter)
+                    {
+                        if(remainSupportTipIndexV.find(j.first) != remainSupportTipIndexV.end()) //t 当前点，j.first 周围点，已经之前被保留，所以过滤当前点
+                        {//过滤过程遇到当前点被周围已经确定的固定点过滤的情况
+                            isFilterCurCenterP = true;
+                            break;
+                        }
+                        else
+                        {
+                            selectIndexTempV.push_back(j.first); //过滤周围点
+                        }
+                    }
+
+                }
+            }
+            /*
+            bool  isFilterRangSupportTipPlug = false;
+            if(!isFilterRangSupportTip && !setEleFilter &&j.first != t) // 再补充过滤，有些点仍旧靠得近
+            {
+                isFilterRangSupportTipPlug = judgeFilterRangeSupportTipPlug(mesh,anchorDistanceTemp, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
+                if(isFilterRangSupportTipPlug)
+                {
+                    if(Math3DHelper::dotProduct(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
+                    {
                         isFilterCurCenterP = true;
                         break;
                     }
@@ -5494,6 +5569,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
                     }
                 }
             }
+            */
 
         }
         if(isFilterCurCenterP) //过滤当前点
@@ -5811,7 +5887,7 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
         testP = testP;
     }
     //if(reinforceLowestPtsFlag)
-    {
+    { //可以参考最低线，也计算不带约束生长寻找的周围面片，这样与 其他性质的区域可以建立更准确的空间关系
         MeshCommonArg::getBallRegionFacesByVertHandle(mesh,centerVert,reinforceBallR, faceInBallVecOut); //有一种情况，球体半径范围内内环朝下，中环朝上，外环再朝下，这样外环也会被搜索出来加支撑，这种情况认为是合理的。
     }
     if(reinforceLowestPtsFlag)

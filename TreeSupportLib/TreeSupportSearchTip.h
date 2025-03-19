@@ -155,11 +155,15 @@ public:
 
         const SupportTipWithRelation& eleLowerTest = (ele1.atrr > ele2.atrr)?ele2:ele1;
         const SupportTipWithRelation& eleHigherTest = (ele1.atrr > ele2.atrr)?ele1:ele2;
-        OpenMesh::Vec3d testP13( -4.70857,   -3.8674,   6.6958 );
-        OpenMesh::Vec3d testP14( -4.54181,   -3.78282,   6.61123  ); //最低线
+        OpenMesh::Vec3d testP13( 2.0506,   -21.1734,   6.9608 );
+        OpenMesh::Vec3d testP14( 2.0349,   -20.6861,   6.9722  ); //最低线
         float disTest13 = Math3DHelper::distance( eleLowerTest.point ,testP13);
         float disTest14 = Math3DHelper::distance( eleHigherTest.point ,testP14);
+        float disTest15 = Math3DHelper::distance( eleLowerTest.point ,testP14);
+        float disTest16 = Math3DHelper::distance( eleHigherTest.point ,testP13);
         if(disTest13 < 1e-3 && disTest14 < 1e-3)
+            disTest13 = disTest13;
+        if(disTest15 < 1e-3 && disTest16 < 1e-3)
             disTest13 = disTest13;
 
         float dis = Math3DHelper::distance( ele1.point ,ele2.point);
@@ -1064,6 +1068,8 @@ private:
         std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV
         );
     bool judgeFilterRangeSupportTip(MyMesh& mesh,float distance, const SupportTipWithRelation& ele1,const SupportTip& supportEle1 ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2, SupportTip& supportTipFilterOut);
+    bool judgeFilterRangeSupportTipPlug(MyMesh& mesh,float distance, const SupportTipWithRelation& ele1,const SupportTip& supportEle1In ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2In, SupportTip& supportTipFilterOut);
+
     bool isTipAround(MyMesh& mesh,float ballR,const SupportTip& supportEle1, const SupportTip& supportEle2);
 
 

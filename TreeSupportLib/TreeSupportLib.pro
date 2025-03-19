@@ -29,7 +29,8 @@ DEFINES += NEED_MERGE_SUPPORT_AND_LOWEST_FACE
 DEFINES += NEW_LIB_VER
 CONFIG -= app_bundle
 CONFIG += c++17
-
+CONFIG += force_debug_info
+CONFIG += separate_debug_info
 
 
 

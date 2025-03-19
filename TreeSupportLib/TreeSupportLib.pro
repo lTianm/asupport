@@ -26,7 +26,8 @@ DEFINES += NEW_LIB_VER
 CONFIG -= app_bundle
 CONFIG += c++17
 
-
+CONFIG += force_debug_info  #会生成调试pdb，但dll 不会增大多少，对运行性能几乎无影响， 比过去的生成pdb 但是会导致dll 变大很多影响性能的方式要好。
+CONFIG += separate_debug_info #dll 从 1794--》1816kb   ，  老的方法则 1794--》2393kb
 
 
 
@@ -283,9 +284,9 @@ message(unix release)
 win32{
 #release 的pdb 生成后，得到的dll 运行速度会比没有生成pdb的性能慢一倍，调试发现如此。
 #release的崩溃调试方法
-QMAKE_LFLAGS_RELEASE=/INCREMENTAL:NO/DEBUG
-QMAKE_CFLAGS_RELEASE_WITH_DEBUGINFO += -Od -ZI -MD  #关闭编译器优化，从而release可以查看所有观察值
-QMAKE_CXXFLAGS_RELEASE = $$QMAKE_CFLAGS_RELEASE_WITH_DEBUGINFO
-QMAKE_LFLAGS_RELEASE = $$QMAKE_LFLAGS_RELEASE_WITH_DEBUGINFO
+#QMAKE_LFLAGS_RELEASE=/INCREMENTAL:NO/DEBUG
+#QMAKE_CFLAGS_RELEASE_WITH_DEBUGINFO += -Od -ZI -MD  #关闭编译器优化，从而release可以查看所有观察值
+#QMAKE_CXXFLAGS_RELEASE = $$QMAKE_CFLAGS_RELEASE_WITH_DEBUGINFO
+#QMAKE_LFLAGS_RELEASE = $$QMAKE_LFLAGS_RELEASE_WITH_DEBUGINFO
 }
 

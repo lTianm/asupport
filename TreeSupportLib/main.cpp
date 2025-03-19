@@ -107,8 +107,8 @@ int main(int argc, char* argv[])
      //SetUnhandledExceptionFilter(callBACk);
 
    // TreeSupportLib* a = new TreeSupportLib;
-   //a = nullptr;
-   // a->cleanTreeSupport();
+  // a = nullptr;
+   // a->clearTreeSupport();
 
 
     //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\TEA_ZHICHENG.stl";

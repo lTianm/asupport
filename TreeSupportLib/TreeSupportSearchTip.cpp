@@ -142,7 +142,7 @@ bool TreeSupportSearchTip::filterLowestPointOld(MyMesh& mesh,std::vector<OpenMes
 //为何这个函数会带来比较多支撑的增加，按理不至于如此？？？
 //局部最低点如果落在局部最低面上，那么这个局部最低点会被过滤掉，如果局部最低面是小于允许的面积阈值，那么这种区域不会作为最低面，这时最低面上的最低点会被保留
 //最低面和悬垂区域合并后的逻辑中：最低面面积大于最低面阈值但又没有大多少，导致上面的最低点被过滤，同时最低面的支撑密度沿用了悬垂区域的稀疏些的密度，导致这个最低面区域可能没有支撑，所以合并后的区域中的最低面局部位置需要支撑点采样加强
-bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::vector<OpenMesh::VertexHandle>& supportVertVFilterOut,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapOut)
+bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::VertexHandle>& supportVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::vector<OpenMesh::VertexHandle>& supportVertVRemainOut,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapOut)
 {
     //分类 allFaceSet
     isStopTipSearch();
@@ -313,7 +313,7 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
         }
     }
     //supportVertV = supportVertVTemp;
-    supportVertVFilterOut = supportVertVTemp;
+    supportVertVRemainOut = supportVertVTemp;
 
     for(auto& facetemp:faceTextrueMap)
     {
@@ -4566,7 +4566,8 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         //bool isNeedSampling = isNeedSamplingLowestLineTips(mesh,lineSetTemp); //为了应对 出货模型-牛魔王.stl 模型盔甲位置内侧的很多最低线太密集，同时又做了最低线加强，导致支撑点很密集的问题，这类最低线可以判断出来不做最低线的加强
         #pragma omp critical(noConcurrentArea)
         {
-            lowestLinesToRangeFaceMapOut[i] = lineRangeFaceV[i].second;
+            //lowestLinesToRangeFaceMapOut[i] = lineRangeFaceV[i].second;
+            lowestLinesToRangeFaceMapOut[i] = lineNoFilterRangeFaceV[i].second; //使用未过滤的最低线边缘，这样可以更好的获取空间关系
             //if(isNeedSampling) //出货模型-牛魔王.stl  盔甲位置很难判断最低线是否要加强
                 lowestLinesAroundTipVec.emplace_back(i,std::move(lowestLinesAroundTip));
         }
@@ -4798,7 +4799,8 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
         //bool isNeedSampling = isNeedSamplingLowestLineTips(mesh,lineSetTemp); //为了应对 出货模型-牛魔王.stl 模型盔甲位置内侧的很多最低线太密集，同时又做了最低线加强，导致支撑点很密集的问题，这类最低线可以判断出来不做最低线的加强
         #pragma omp critical(noConcurrentArea)
         {
-            lowestLinesToRangeFaceMapOut[i] = lineRangeFaceV[i].second;
+            //lowestLinesToRangeFaceMapOut[i] = lineRangeFaceV[i].second;
+            lowestLinesToRangeFaceMapOut[i] = lineNoFilterRangeFaceV[i].second; //使用未过滤的最低线边缘，这样可以更好的获取空间关系
             //if(isNeedSampling) //出货模型-牛魔王.stl  盔甲位置很难判断最低线是否要加强
                 lowestLinesAroundTipVec.emplace_back(i,std::move(lowestLinesAroundTip));
         }

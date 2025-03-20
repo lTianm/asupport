@@ -11113,7 +11113,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFace(MyMesh& mesh,in
     KdTree kdtree;
     KdTree::PointCloud pointCloud;
 
-    //被过滤掉的局部最低点优先成为采样点
+    //被过滤掉的局部最低点优先成为采样点,这个点一定在内缩后的区域内
     for_each(lowestFaceAreaFilterLowestVertSupportTipVec.begin(),lowestFaceAreaFilterLowestVertSupportTipVec.end(),[&](const SupportTip& p){
         KdTree::Point kdp ;
         kdp.x = p.point[0];
@@ -11218,6 +11218,149 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFace(MyMesh& mesh,in
     return true;
 }
 
+bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh,int faceAreaIndex,std::vector<int>& faceIdArea,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<SupportTip>& boundarySupportTipVec,std::vector<SupportTip>& supportFaceSamplingPointV,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointV,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<SupportTip>& areaFliterTipOut)
+{
+    if(faceAreaIndex==3)
+        faceAreaIndex = faceAreaIndex;
+    //边缘线上的点，越下方越优先采样
+    std::sort(boundarySupportTipVec.begin(),boundarySupportTipVec.end(),[&](SupportTip& ele1,SupportTip& ele2){
+        return ele1.point[2] < ele2.point[2];
+    });
+    constexpr float kScale = 1.0e6f;
+    std::vector<SupportTip> lowestFaceAreaFilterLowestVertSupportTipVec;
+    for(auto& vertTemp:lowestFaceAreaFilterLowestVertVecIn) //局部最低面 上过滤掉的局部最低点，虽然会保留其他的点支撑这个最低面，但肯定是当前这个最低点优先采样加支撑更加合理
+    {
+        OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
+        TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pTemp[0]*kScale),static_cast<long long>(pTemp[1]*kScale) );
+        bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
+        if(isInArea) //大力2002.STL 模型只有最低面区域，最低点也都在边缘，如果不做判断边缘最低点会被采集但又被classifyContoursPolygonVec 过滤掉，所以需要先把 classifyContoursPolygonVec 外的最低点去除
+        {
+            for(const auto& faceTemp: mesh.vf_range(vertTemp))
+            {
+                if(mesh.texture_index(faceTemp) == LOWEST_FACE_INDEX)
+                {
+                    int faceId = faceTemp.idx(); //存在最低点刚好是两个最低面区域衔接紧挨着的点，需要确定好这个点所属的面片id，否则错误的面片id在后续确定空间关系时会出错
+                    if(std::find(faceIdArea.begin(),faceIdArea.end(),faceId) != faceIdArea.end())
+                    {
+                        OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+
+                        int faceId = faceTemp.idx();
+                        lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
+
+                    }
+                }
+            }
+        }
+
+    }
+
+    KdTree kdtree;
+    KdTree::PointCloud pointCloud;
+
+    //被过滤掉的局部最低点优先成为采样点,这个点一定在内缩后的区域内
+    for_each(lowestFaceAreaFilterLowestVertSupportTipVec.begin(),lowestFaceAreaFilterLowestVertSupportTipVec.end(),[&](const SupportTip& p){
+        KdTree::Point kdp ;
+        kdp.x = p.point[0];
+        kdp.y = p.point[1];
+        kdp.z = p.point[2];
+        pointCloud.pts.push_back(kdp);
+    });
+
+    //boundarySupportTipVec.clear();
+
+    //先保证边缘一定有支撑点,边缘采样优先级很重要，可以使得精准保护边缘内部的支撑点不至于被边缘外面的支撑点给互斥掉。
+    for_each(boundarySupportTipVec.begin(),boundarySupportTipVec.end(),[&](const SupportTip& p){
+        KdTree::Point kdp ;
+        kdp.x = p.point[0];
+        kdp.y = p.point[1];
+        kdp.z = p.point[2];
+        pointCloud.pts.push_back(kdp);
+    });
+
+    for_each(lowestFaceSamplingPointV.begin(),lowestFaceSamplingPointV.end(),[&](const SupportTip& p){
+        KdTree::Point kdp ;
+        kdp.x = p.point[0];
+        kdp.y = p.point[1];
+        kdp.z = p.point[2];
+        pointCloud.pts.push_back(kdp);
+    });
+
+    for_each(supportFaceSamplingPointV.begin(),supportFaceSamplingPointV.end(),[&](const SupportTip& p){
+        KdTree::Point kdp ;
+        kdp.x = p.point[0];
+        kdp.y = p.point[1];
+        kdp.z = p.point[2];
+        pointCloud.pts.push_back(kdp);
+    });
+
+    kdtree.buildIndex(pointCloud);
+    std::vector<bool> selectFlagV(pointCloud.pts.size(),false);//插值密度自动设置成 锚点间距的一半即可。
+    std::vector<int> filterSupportTipIndexV; //需要插入边缘点，这样才能提速，六月芒星，插值密度是0.1 ，60秒生成支撑点。
+    for(int t=0;t<pointCloud.pts.size();t++) //这种写法对于边缘外的采样点计算效率慢，所以速度上并没有充分提升，需要在边缘优先插入点，优先进行kdtree过滤，就会优先被保留下来。
+    {
+        if(selectFlagV[t])
+            continue;
+        std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+        Vector centerP;
+        centerP[0] =pointCloud.pts[t].x;
+        centerP[1] = pointCloud.pts[t].y;
+        centerP[2] = pointCloud.pts[t].z;
+        float rSq = supportAreaKdSearchR*supportAreaKdSearchR; //这个值不该写死
+        if(t < lowestFaceAreaFilterLowestVertSupportTipVec.size() || ( t>=(lowestFaceAreaFilterLowestVertSupportTipVec.size()+boundarySupportTipVec.size())&&t<(lowestFaceAreaFilterLowestVertSupportTipVec.size()+boundarySupportTipVec.size()+lowestFaceSamplingPointV.size()))  )
+        //if( t < (lowestFaceAreaFilterLowestVertSupportTipVec.size() + lowestFaceSamplingPointV.size()) )
+        {
+            rSq = lowestAreaKdSearchR*lowestAreaKdSearchR; //最低面子区域中的插点密度
+        }
+        if(supportFaceSamplingPointV.size()==0 && lowestFaceSamplingPointV.size()>0 &&
+                (t >= lowestFaceAreaFilterLowestVertSupportTipVec.size() && t<(lowestFaceAreaFilterLowestVertSupportTipVec.size()+boundarySupportTipVec.size())))
+        {//最低面的边缘采样点密度
+            rSq = lowestAreaKdSearchR*lowestAreaKdSearchR;
+        }
+        else if(supportFaceSamplingPointV.size()>0 && lowestFaceSamplingPointV.size()>0)
+        { //混合的则采用最小的锚点密度半径，兼容最地面和悬垂区域
+            float r = std::min(lowestAreaKdSearchR,supportAreaKdSearchR);
+            rSq = r*r;
+        }
+
+        kdtree.radiusSearch(centerP,rSq,indexDistances);
+        filterSupportTipIndexV.push_back(t); // filterSupportTipIndexV 被选中的点
+        for(auto& j:indexDistances)
+        {
+            selectFlagV[j.first] = true;
+        }
+    }
+
+   for(auto& supportTipIndex:filterSupportTipIndexV)
+    {
+       SupportTip p;
+        if(supportTipIndex < lowestFaceAreaFilterLowestVertSupportTipVec.size())
+        {
+            p = lowestFaceAreaFilterLowestVertSupportTipVec[supportTipIndex];
+        }
+        else if(supportTipIndex < (lowestFaceAreaFilterLowestVertSupportTipVec.size()+ boundarySupportTipVec.size()))
+        {
+            p = boundarySupportTipVec[supportTipIndex-lowestFaceAreaFilterLowestVertSupportTipVec.size()];
+        }
+        else if(supportTipIndex < (lowestFaceAreaFilterLowestVertSupportTipVec.size()+  boundarySupportTipVec.size()+lowestFaceSamplingPointV.size()))
+        {
+            p = lowestFaceSamplingPointV[supportTipIndex-lowestFaceAreaFilterLowestVertSupportTipVec.size()-boundarySupportTipVec.size()];
+        }
+        else if(supportTipIndex < (lowestFaceAreaFilterLowestVertSupportTipVec.size()+ boundarySupportTipVec.size()+lowestFaceSamplingPointV.size()+supportFaceSamplingPointV.size()))
+        {
+            p = supportFaceSamplingPointV[supportTipIndex-lowestFaceAreaFilterLowestVertSupportTipVec.size()-boundarySupportTipVec.size()-lowestFaceSamplingPointV.size()];
+        }
+        //SupportTip& p = supportTipIndex<boundarySupportTipVec.size()?boundarySupportTipVec[supportTipIndex] : supportFaceSamplingPointV[supportTipIndex-boundarySupportTipVec.size()];
+        TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
+        bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
+        if( isInArea)
+        {
+            //faceSamplingPointOffetFilterV.push_back(p); //偏置过滤剩下的悬垂面支撑点
+            areaFliterTipOut.push_back(p);
+        }
+    }
+
+    return true;
+}
 
 
 bool TreeSupportSearchTip::filterAreaTips(std::vector<SupportTip>& boundarySupportTipVec,std::vector<SupportTip>& supportFaceSamplingPointV,float supportAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<SupportTip>& areaFliterTipOut)

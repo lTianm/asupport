@@ -3243,12 +3243,12 @@ bool MeshCommonArg::checkPolyonPointInOrOnLineGroup(std::vector<TreeSupportLib_C
                 int isInsideTempFlag = TreeSupportLib_ClipperLib::PointInPolygon(polygonP,oneLine);
                 isInsideTempVec.push_back(isInsideTempFlag);
             }
-            if(isInsideTempVec[0]==0)//在该组的最外层轮廓线外，那么不可能在该组内部
+            if(isInsideTempVec[0]==0)//在该组的最外层轮廓线外，那么不可能在该组内部 ， 0 序号对应最外层，最外层内在嵌套内层，内层可以有很多多个，但内层不可能再嵌套内层
                 continue;
             bool isInsideThisOneGroup = false;
             for(int i=1;i<isInsideTempVec.size();i++)
             {
-                if(isInsideTempVec[i]==0)
+                if(isInsideTempVec[i]==0) //在最外层的内部，但又在内层的外部，那就是落在整体区域的内部
                 {
                     isInsideThisOneGroup = true;
                     break;

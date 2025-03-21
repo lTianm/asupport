@@ -5971,7 +5971,7 @@ bool TreeSupportSearchTip::getBoundaryPathsSamplingPoint(TreeSupportLib_ClipperL
       //classifyContoursVec.push_back(std::move(contours));
 
     {
-        std::vector<std::vector<OpenMesh::Vec3d>> contoursOut;
+        //std::vector<std::vector<OpenMesh::Vec3d>> contoursOut;
         for(auto& path:contoursPath)
         {
             std::vector<OpenMesh::Vec3d> contour;
@@ -7824,6 +7824,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         //getBoundaryTip(mesh,faceIdArea,classifyContoursPolygonVec,boundarySupportTipVec,faceAreaIndex,cntTemp,0); //原先的逻辑中只有悬垂区域才会边缘采样，需要考察最低面区域是否需要采样
         //filterAreaTipsForSupportAndLowestFace(mesh,faceAreaIndex,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,boundarySupportTipVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec,oneAreaTip);
 
+        // classifyContoursPolygonVec 若果存在缩进则是缩进后的边缘线
         std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip> >> classifyContoursSupportTipPreAfterVec;
         getPreAfterBoundaryTip( mesh, faceIdArea,classifyContoursPolygonPreAfterVec, classifyContoursSupportTipPreAfterVec,faceAreaIndex,cntTemp,0);
         filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec,oneAreaTip);
@@ -9129,7 +9130,8 @@ void TreeSupportSearchTip::getPreAfterBoundaryTip(MyMesh& mesh, std::vector<int>
             else
             {
                 std::vector<SupportTip> afterContoursSupportTipVec;
-                getOnePathsBoundaryTip(mesh,faceIdArea,prePaths,afterContoursSupportTipVec);
+                TreeSupportLib_ClipperLib::Paths& afterPaths =  std::get<2>(classifyContoursEle);
+                getOnePathsBoundaryTip(mesh,faceIdArea,afterPaths,afterContoursSupportTipVec);
                 classifyContoursSupportTipPreAfterVecOut.emplace_back(true,preContoursSupportTipVec,afterContoursSupportTipVec);
 
             }
@@ -11398,10 +11400,11 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFace(MyMesh& mesh,in
 //只有一个区域，但该区域可以能有一条外层边缘和多个内层边缘
 // 边缘有过有内缩，那么用缩进前的外边缘进行过滤边缘点，剩余的点再接着下述处理：
 //悬垂区域的点和边缘点按照高低大小排序为S，最低面上的点优先筛选保留，之后再对S进行筛选
+//classifyContoursPolygonVec 若果存在缩进则是缩进后的边缘线
 bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh,int faceAreaIndex,std::vector<int>& faceIdArea,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip> >>& classifyContoursSupportTipPreAfterVec,std::vector<SupportTip>& supportFaceSamplingPointV,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointV,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<SupportTip>& areaFliterTipOut)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float noSupportOffset = curConfig.configOld.supportParaBar.noSupportOffset;
+    float borderOffset = curConfig.configOld.supportParaBar.borderOffset;
 
     if(faceAreaIndex==3)
         faceAreaIndex = faceAreaIndex;
@@ -11544,15 +11547,15 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             for(int i=0;i<shrinkPreBoundaryFilterPointIndexV.size();i++)
             {
                 int indexTemp = shrinkPreBoundaryFilterPointIndexV[i];
-                if(indexTemp >= shrinkPreBoundarySupportTipVec.size()
-                        && indexTemp < (shrinkPreBoundarySupportTipVec.size()+lowestFaceAreaFilterLowestVertSupportTipVec.size() ))
+                if(indexTemp >= size1
+                        && indexTemp <  size2)
                 {
                     selectFlagV[indexTemp] = false;//过滤到了 lowestFaceAreaFilterLowestVertSupportTipVec
                 }
-                else if(indexTemp >= (shrinkPreBoundarySupportTipVec.size()+lowestFaceAreaFilterLowestVertSupportTipVec.size()+lowestFaceSamplingPointV.size())
-                        && indexTemp < (shrinkPreBoundarySupportTipVec.size()+lowestFaceAreaFilterLowestVertSupportTipVec.size()+lowestFaceSamplingPointV.size()+ newSupportFaceSamplingPointV.size()) )
+                else if(indexTemp >= (size3)
+                        && indexTemp < (size4) )
                 {
-                    int indexInSupportFacePointVec = shrinkPreBoundaryFilterPointIndexV[i] - (shrinkPreBoundarySupportTipVec.size()+lowestFaceAreaFilterLowestVertSupportTipVec.size()+lowestFaceSamplingPointV.size());
+                    int indexInSupportFacePointVec = shrinkPreBoundaryFilterPointIndexV[i] - (size3);
                     int oldIndex = supportFacePointNew2OldIndexMap[indexInSupportFacePointVec];
                     if(oldIndex < boundarySupportTipVec.size())
                     {
@@ -11571,21 +11574,22 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         float rSq = supportAreaKdSearchR*supportAreaKdSearchR; //这个值不该写死
         if(t<shrinkPreBoundarySupportTipVec.size())
         {
-            rSq = (noSupportOffset*3)*(noSupportOffset*3);
+            //rSq = (borderOffset*3)*(borderOffset*3);//???以多大的半径搜索可以合适地过滤外边缘点，同时还需要考虑最终还是否需要检测采样点是否落在多边形范围内？？？？
+            rSq = (borderOffset)*(borderOffset); //改成空间上的borderOffset 间距，再取消偏置后的边缘检测，否则这个最外层边缘的过滤搜索半径很难确定。
         }
-        if((t>=size1&&t<(size1+size2))  ||
-               (t >= (size1+size2) && t<(size1+size2+size3)) )
+        if((t>=size1&&t<(size2))  ||
+               (t >= (size2) && t<(size3)) )
         //if( t < (lowestFaceAreaFilterLowestVertSupportTipVec.size() + lowestFaceSamplingPointV.size()) )
         {
             rSq = lowestAreaKdSearchR*lowestAreaKdSearchR; //最低面子区域中的插点密度
         }
-        if( (t >= (size1+size2+size3) && t<(size1+size2+size3+size4)) )
+        if( (t >= (size3) && t<(size4)) )
         {
             rSq = supportAreaKdSearchR*supportAreaKdSearchR;
         }
 
         if(supportFaceSamplingPointV.size()==0 && lowestFaceSamplingPointV.size()>0 &&
-                (t >= (size1+size2+size3) && t<(size1+size2+size3+size4)))
+                (t >= (size3) && t<(size4)))
         {//最低面的边缘采样点密度,这个边缘点存放在 newSupportFaceSamplingPointV中
             rSq = lowestAreaKdSearchR*lowestAreaKdSearchR;
         }
@@ -11625,26 +11629,30 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         {
             p = shrinkPreBoundarySupportTipVec[supportTipIndex];
         }
-        else if(supportTipIndex < (size1+size2))
+        else if(supportTipIndex < (size2))
         {
             p = lowestFaceAreaFilterLowestVertSupportTipVec[supportTipIndex-size1];
         }
-        else if(supportTipIndex < (size1+size2+size3))
+        else if(supportTipIndex < (size3))
         {
-            p = lowestFaceSamplingPointV[supportTipIndex-(size1+size2)];
+            p = lowestFaceSamplingPointV[supportTipIndex-(size2)];
         }
-        else if(supportTipIndex < (size1+size2+size3+size4))
+        else if(supportTipIndex < (size4))
         {
-            p = newSupportFaceSamplingPointV[supportTipIndex-(size1+size2+size3)];
+            p = newSupportFaceSamplingPointV[supportTipIndex-(size3)];
         }
         //SupportTip& p = supportTipIndex<boundarySupportTipVec.size()?boundarySupportTipVec[supportTipIndex] : supportFaceSamplingPointV[supportTipIndex-boundarySupportTipVec.size()];
         TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
+        //classifyContoursPolygonVec 若果存在缩进则是缩进后的边缘线
+        /*
         bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
         if( isInArea)
         {
             //faceSamplingPointOffetFilterV.push_back(p); //偏置过滤剩下的悬垂面支撑点
             areaFliterTipOut.push_back(p);
         }
+        */
+        areaFliterTipOut.push_back(p);
     }
 
     return true;

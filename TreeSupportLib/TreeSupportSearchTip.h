@@ -536,6 +536,12 @@ public:
             }
 
         }
+        if((eleLower.atrr==SUPPORT_FACE_POINT || eleLower.atrr==LOWEST_FACE_POINT )
+            && (eleHigher.atrr==LOWEST_LINE_AROUND_POINT || eleHigher.atrr==LOWEST_LINE_POINT || eleHigher.atrr==LOWEST_VERT_POINT|| eleHigher.atrr==LOWEST_VERT_AROUND_POINT )
+            )
+        {
+            distance = _supportFaceAnchDis * 0.3; //加强点与周围点只要保持有这些距离则直接不做互斥，认为能接受，因为防止把周围悬垂点过滤后，过滤到了重要的悬垂点，使得打印失败
+        }
         if(dis > distance) //挨着很远，不用进行过滤，直接插入set
             return false;
         else //挨着近，判断是否过滤，过滤返回true

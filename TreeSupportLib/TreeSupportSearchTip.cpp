@@ -5102,20 +5102,29 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTip(MyMesh& mesh,float distanc
     const SupportTip& supportEleLower = (ele1.atrr > ele2.atrr)?supportEle2In:supportEle1In;
     const SupportTip& supportEleHigher = (ele1.atrr > ele2.atrr)?supportEle1In:supportEle2In;
 
-    OpenMesh::Vec3d testP13( 2.20326,   -3.07621 ,  8.29792 );
-    OpenMesh::Vec3d testP14( -4.54181,   -3.78282,   6.61123  ); //最低线
+    OpenMesh::Vec3d testP13( -1.09494,   0.900527,   10.9362 );//悬垂点
+    OpenMesh::Vec3d testP14( -0.967634,   1.46011,   10.6288  ); //加强点
     float disTest13 = Math3DHelper::distance( eleLower.point ,testP13);
     float disTest14 = Math3DHelper::distance( eleHigher.point ,testP14);
-    if(disTest13 < 1e-3 )
+    if(disTest13 < 1e-3  && disTest14 < 1e-3)
         disTest13 = disTest13;
+
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
+     float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
+
+    if((eleLower.atrr==SUPPORT_FACE_POINT || eleLower.atrr==LOWEST_FACE_POINT )
+        && (eleHigher.atrr==LOWEST_LINE_AROUND_POINT  ||  eleHigher.atrr==LOWEST_VERT_AROUND_POINT )
+        )
+    {
+        distance = anchorDistance * 0.3; //加强点与 周围最地面和悬垂点的互斥距离调整，避免过滤了有一定距离的悬垂点，导致该悬垂点周围一大片空白区域
+    }
 
     float dis = Math3DHelper::distance( ele1.point ,ele2.point);
     if(dis < 1e-3)
         return true; //靠太近直接过滤
     if(dis > distance) //挨着很远，不用进行过滤，直接插入set
         return false;
-    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
 
     //过滤加强点，将 supportEleHigher 点过滤掉
     bool isAround = false;

@@ -14,6 +14,7 @@
 #include "TreeSupportCollisionHelper.h"
 #include "Mesh/ProcessManager.h"
 #include "TreeSupportModelMesh.h"
+#include "TreeSupportConfigHelper.h"
 
 using namespace  TreeSupportDef;
 using namespace  AnycubicSupport;
@@ -522,19 +523,20 @@ public:
          if( (eleLower.atrr==LOWEST_FACE_POINT || eleLower.atrr==SUPPORT_FACE_POINT )
                 && (eleHigher.atrr==LOWEST_FACE_POINT || eleHigher.atrr==SUPPORT_FACE_POINT ) )
         { //边缘点对边缘内悬垂点的互斥距离调整
-            float scale = 0.5f;
+
+            float innerPToBoundayDisScale =  TreeSupportConfigHelper::treeSupportConfig.innerPToBoundayDisScale;
              //scale = 1.0f;
             if( (eleLower.atrrChild == SUPPORTFACE_BOUNDARY_VERT) || (eleHigher.atrrChild == SUPPORTFACE_BOUNDARY_VERT) )
             {
-                 distance = _supportFaceAnchDis*scale;
+                 distance = _supportFaceAnchDis*innerPToBoundayDisScale;
             }
             else if( (eleLower.atrrChild == LOWESTFACE_BOUNDARY_VERT) || (eleHigher.atrrChild == LOWESTFACE_BOUNDARY_VERT) )
             {
-                distance = _lowestFaceAnchDis*scale;
+                distance = _lowestFaceAnchDis*innerPToBoundayDisScale;
             }
             else if( (eleLower.atrrChild == SUPPORT_AND_LOWESTFACE_BOUNDARY_VERT) || (eleHigher.atrrChild == SUPPORT_AND_LOWESTFACE_BOUNDARY_VERT) )
             {
-                distance = _lowestFaceAnchDis*scale;
+                distance = _lowestFaceAnchDis*innerPToBoundayDisScale;
             }
 
         }
@@ -543,7 +545,8 @@ public:
             && (eleHigher.atrr==LOWEST_LINE_AROUND_POINT || eleHigher.atrr==LOWEST_LINE_POINT || eleHigher.atrr==LOWEST_VERT_POINT|| eleHigher.atrr==LOWEST_VERT_AROUND_POINT )
             )
         {
-            distance = _supportFaceAnchDis * 0.3; //加强点与周围点只要保持有这些距离则直接不做互斥，认为能接受，因为防止把周围悬垂点过滤后，过滤到了重要的悬垂点，使得打印失败
+            float reforcePToRoundPDisScale =  TreeSupportConfigHelper::treeSupportConfig.reforcePToRoundPDisScale;
+            distance = _supportFaceAnchDis * reforcePToRoundPDisScale; //加强点与周围点只要保持有这些距离则直接不做互斥，认为能接受，因为防止把周围悬垂点过滤后，过滤到了重要的悬垂点，使得打印失败
         }
         if(dis > distance) //挨着很远，不用进行过滤，直接插入set
             return false;

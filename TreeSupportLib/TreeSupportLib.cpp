@@ -3882,14 +3882,16 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         //OpenMesh::Vec3d testP2(-2.92584,3.80802,10.2989);//boy1模型鞋子位置的最低点bug坐标
 
         //OpenMesh::Vec3d testP1(-23.8062,-7.29975,30.2937);
-        OpenMesh::Vec3d testP1(3.352291, -4.210020, 11.796806);
-        OpenMesh::Vec3d testP2(25.112644, 2.062984, 125.368507); //刺背龙右边牙齿  v 25.112644 2.062984 125.368507
-        OpenMesh::Vec3d testP3(3.522027,6.279874,12.761656); // head.stl 模型局部最低点的加强点丢失的测试
+        OpenMesh::Vec3d testP1(2.80817,  -5.45036,  9.61550);
+        OpenMesh::Vec3d testP2(2.85521,  -2.13063,  9.61694); //刺背龙右边牙齿  v 25.112644 2.062984 125.368507
+        OpenMesh::Vec3d testP3(2.90581,  1.21281,  9.61715); // head.stl 模型局部最低点的加强点丢失的测试
+        OpenMesh::Vec3d testP7(2.679740 ,  0.999256,   12.66791);
+
         OpenMesh::Vec3d testP4(25.012962, 1.612942, 125.474144); //刺背龙  左边
         OpenMesh::Vec3d testP5(25.112644, 2.062984, 125.368507); //刺背龙  右边
         OpenMesh::Vec3d testP6(20.505314, 2.734534, 120.422424); //刺背龙  侧边牙齿
         bool isTest = false;
-        if(Math3DHelper::distance(centerVertP,testP6) < 0.01)
+        if(Math3DHelper::distance(centerVertP,testP1) < 0.01)
         {
             testP1 = testP1;
             isTest = true;
@@ -3899,7 +3901,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
             testP2 = testP2;
             isTest = true;
         }
-        if(Math3DHelper::distance(centerVertP,testP4) < 0.01)
+        if(Math3DHelper::distance(centerVertP,testP7) < 0.01)
         {
             testP2 = testP2;
             isTest = true;

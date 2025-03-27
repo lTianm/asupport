@@ -1889,7 +1889,7 @@ bool TreeSupportHandlerHelper::delTreeByHandle(int coneDownNodeId,std::vector<in
     TreeMy* tree = (*m_idToTreeMapPtr)[treeId];
     if(tree == NULL)
         return false;
-    qDebug()<<"delTreeByHandle: "<<"moveFlag=="<<"leafNode= "<<tree->leafNodeVec[0]->point[0]<<" "<<tree->leafNodeVec[0]->point[1]<<" "<<tree->leafNodeVec[0]->point[2]<<" treeId=="<<treeId<<" tipId=="<<tree->supportTip.tipId<<" attr=="<<tree->supportTip.attr<<" attrChild=="<<tree->supportTip.attrChild;
+    qDebug()<<"delTreeByHandle: "<<"moveFlag=="<<"leafNode= "<<tree->leafNodeVec[0]->point[0]<<" "<<tree->leafNodeVec[0]->point[1]<<" "<<tree->leafNodeVec[0]->point[2]<<" treeId=="<<treeId<<" tipId=="<<tree->supportTip.tipId<<" attr=="<<tree->supportTip.attr<<" attrChild=="<<tree->supportTip.attrChild<<" attrChild=="<<tree->supportTip.attrChild;
 
     if(tree->isMergeFrom&& !tree->isMergeTo)
     {

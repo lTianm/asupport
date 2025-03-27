@@ -499,8 +499,8 @@ public:
 
         const SupportTipWithRelation& eleLowerTest = (ele1.atrr > ele2.atrr)?ele2:ele1;
         const SupportTipWithRelation& eleHigherTest = (ele1.atrr > ele2.atrr)?ele1:ele2;
-        OpenMesh::Vec3d testP13( -10.2728 ,  6.69827 ,  15.9443 );
-        OpenMesh::Vec3d testP14( 2.0349,   -20.6861,   6.9722  ); //最低线
+        OpenMesh::Vec3d testP13( 2.04124,   -12.4239,   6.9608  );//最低面边缘上的点
+        OpenMesh::Vec3d testP14( 2.0216,   -12.9068,   6.9836  ); //最地面边缘内的点
         float disTest13 = Math3DHelper::distance( eleLowerTest.point ,testP13);
         float disTest14 = Math3DHelper::distance( eleHigherTest.point ,testP14);
         float disTest15 = Math3DHelper::distance( eleLowerTest.point ,testP14);
@@ -509,7 +509,7 @@ public:
             disTest13 = disTest13;
         if(disTest15 < 1e-3 && disTest16 < 1e-3)
             disTest13 = disTest13;
-        if(disTest13 < 1e-3 || disTest16 < 1e-3)
+        if(disTest13 < 1e-3 || disTest14 < 1e-3)
             disTest13 = disTest13;
 
         float dis = Math3DHelper::distance( ele1.point ,ele2.point);
@@ -518,10 +518,12 @@ public:
         if(dis < 1e-3)
             return true; //靠太近直接过滤
         float distance = _distance;
+
          if( (eleLower.atrr==LOWEST_FACE_POINT || eleLower.atrr==SUPPORT_FACE_POINT )
                 && (eleHigher.atrr==LOWEST_FACE_POINT || eleHigher.atrr==SUPPORT_FACE_POINT ) )
-        {
+        { //边缘点对边缘内悬垂点的互斥距离调整
             float scale = 0.5f;
+             //scale = 1.0f;
             if( (eleLower.atrrChild == SUPPORTFACE_BOUNDARY_VERT) || (eleHigher.atrrChild == SUPPORTFACE_BOUNDARY_VERT) )
             {
                  distance = _supportFaceAnchDis*scale;
@@ -536,6 +538,7 @@ public:
             }
 
         }
+
         if((eleLower.atrr==SUPPORT_FACE_POINT || eleLower.atrr==LOWEST_FACE_POINT )
             && (eleHigher.atrr==LOWEST_LINE_AROUND_POINT || eleHigher.atrr==LOWEST_LINE_POINT || eleHigher.atrr==LOWEST_VERT_POINT|| eleHigher.atrr==LOWEST_VERT_AROUND_POINT )
             )

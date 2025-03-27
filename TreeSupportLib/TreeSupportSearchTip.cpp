@@ -5143,12 +5143,6 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTip(MyMesh& mesh,float distanc
     {
         supportTipFilterOut = supportEleHigher;
         return true;
-        /*
-        if(Math3DHelper::dotProduct(supportEleHigher.point, supportEle1In.point) < 1e-3)
-        {
-            supportTipFilterOut = supportEleHigher;
-        }
-        */
     }
 
     return false;
@@ -5178,28 +5172,158 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float dis
 
     //过滤加强点，将 supportEleHigher 点过滤掉
     bool isAround = false;
-    isAround = isTipAround(mesh,lowestAnchorDistance,supportEleHigher, supportEleLower);
-    if(eleHigher.atrr == LOWEST_VERT_AROUND_POINT) // 暂时定义为与周边任意一个点靠太近了，则加强点去除。
-    {
-         isAround = isTipAround(mesh,lowestAnchorDistance,supportEleHigher, supportEleLower);
-
-    }
-    else if(eleHigher.atrr == LOWEST_LINE_AROUND_POINT)
-    {
-         isAround = isTipAround(mesh,lowestAnchorDistance,supportEleHigher, supportEleLower);
-
-    }
-
+    isAround = isTipAround(mesh,distance,supportEleHigher, supportEleLower);
+    bool isFilter = false;
     if(isAround)
     {
-        supportTipFilterOut = supportEleHigher;
-        return true;
-        /*
-        if(Math3DHelper::dotProduct(supportEleHigher.point, supportEle1In.point) < 1e-3)
+        if(eleHigher.atrr == LOWEST_VERT_POINT) // 暂时定义为与周边任意一个点靠太近了，则加强点去除。
         {
-            supportTipFilterOut = supportEleHigher;
+            if(eleLower.atrr != LOWEST_LINE_POINT && eleLower.atrr != LOWEST_VERT_POINT && eleLower.atrr != LOWEST_FACE_POINT)
+            {
+                supportTipFilterOut = supportEleLower;
+                isFilter = true;
+            }
+            else if(eleLower.atrr == LOWEST_FACE_POINT)
+            {
+
+            }
+            else if(eleLower.atrr == LOWEST_VERT_POINT)
+            {
+
+            }
+            else if(eleLower.atrr == LOWEST_LINE_POINT)
+            {
+
+            }
+
         }
-        */
+        else if(eleHigher.atrr == LOWEST_LINE_POINT)
+        {
+            if(eleLower.atrr != LOWEST_LINE_POINT && eleLower.atrr != LOWEST_VERT_POINT && eleLower.atrr != LOWEST_FACE_POINT)
+            {
+                supportTipFilterOut = supportEleLower;
+                isFilter = true;
+            }
+            else if(eleLower.atrr == LOWEST_FACE_POINT)
+            {
+
+            }
+            else if(eleLower.atrr == LOWEST_VERT_POINT)
+            {
+
+            }
+            else if(eleLower.atrr == LOWEST_LINE_POINT)
+            {
+
+            }
+        }
+        else if(eleHigher.atrr == LOWEST_FACE_POINT)
+        {
+            if(eleLower.atrr != LOWEST_LINE_POINT && eleLower.atrr != LOWEST_VERT_POINT && eleLower.atrr != LOWEST_FACE_POINT)
+            {
+                supportTipFilterOut = supportEleLower;
+                isFilter = true;
+            }
+            else if(eleLower.atrr == LOWEST_FACE_POINT)
+            {
+                if(supportEleLower.point[2] >= supportEleHigher.point[2] )
+                {
+                    supportTipFilterOut = supportEleLower;
+                }
+                else
+                {
+                     supportTipFilterOut = supportEleHigher;
+                }
+                isFilter = true;
+            }
+            else if(eleLower.atrr == LOWEST_VERT_POINT)
+            {
+
+            }
+            else if(eleLower.atrr == LOWEST_LINE_POINT)
+            {
+
+            }
+        }
+        else
+        {
+            if( eleLower.atrr == LOWEST_LINE_POINT)
+            {
+                if(eleHigher.atrr != LOWEST_LINE_POINT && eleHigher.atrr != LOWEST_VERT_POINT && eleLower.atrr != LOWEST_FACE_POINT)
+                {
+                    supportTipFilterOut = supportEleHigher;
+                }
+                else if(eleHigher.atrr == LOWEST_FACE_POINT)
+                {
+
+                }
+                else if(eleHigher.atrr == LOWEST_VERT_POINT)
+                {
+
+                }
+                else if(eleHigher.atrr == LOWEST_LINE_POINT)
+                {
+
+                }
+            }
+            else if(eleLower.atrr == LOWEST_VERT_POINT)
+            {
+                if(eleHigher.atrr != LOWEST_LINE_POINT && eleHigher.atrr != LOWEST_VERT_POINT && eleLower.atrr != LOWEST_FACE_POINT)
+                {
+                    supportTipFilterOut = supportEleHigher;
+                }
+                else if(eleHigher.atrr == LOWEST_FACE_POINT)
+                {
+
+                }
+                else if(eleHigher.atrr == LOWEST_VERT_POINT)
+                {
+
+                }
+                else if(eleHigher.atrr == LOWEST_LINE_POINT)
+                {
+
+                }
+            }
+            else if(eleLower.atrr == LOWEST_FACE_POINT)
+            {
+                if(eleHigher.atrr != LOWEST_LINE_POINT && eleHigher.atrr != LOWEST_VERT_POINT && eleLower.atrr != LOWEST_FACE_POINT)
+                {
+                    supportTipFilterOut = supportEleHigher;
+                }
+                else if(eleHigher.atrr == LOWEST_FACE_POINT)
+                {
+
+                }
+                else if(eleHigher.atrr == LOWEST_VERT_POINT)
+                {
+
+                }
+                else if(eleHigher.atrr == LOWEST_LINE_POINT)
+                {
+
+                }
+            }
+            else
+            {
+                //过滤高处位置的点  eleHigher  eleLower 都是非最低性质点
+                if(supportEleLower.point[2] >= supportEleHigher.point[2] )
+                {
+                    supportTipFilterOut = supportEleLower;
+                }
+                else
+                {
+                     supportTipFilterOut = supportEleHigher;
+                }
+                isFilter = true;
+            }
+        }
+
+    }
+
+    if(isFilter)
+    {
+       return true;
     }
 
     return false;
@@ -5575,11 +5699,11 @@ void TreeSupportSearchTip::combineAllAreaTip(
 
                 }
             }
-            /*
+
             bool  isFilterRangSupportTipPlug = false;
             if(!isFilterRangSupportTip && !setEleFilter &&j.first != t) // 再补充过滤，有些点仍旧靠得近
             {
-                isFilterRangSupportTipPlug = judgeFilterRangeSupportTipPlug(mesh,anchorDistanceTemp, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
+                isFilterRangSupportTipPlug = judgeFilterRangeSupportTipPlug(mesh,anchorDistance*0.3f, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
                 if(isFilterRangSupportTipPlug)
                 {
                     if(Math3DHelper::dotProduct(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
@@ -5593,7 +5717,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
                     }
                 }
             }
-            */
+
 
         }
         if(isFilterCurCenterP) //过滤当前点
@@ -11605,6 +11729,16 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
     for(int t=0;t<pointCloud.pts.size();t++) //这种写法对于边缘外的采样点计算效率慢，所以速度上并没有充分提升，需要在边缘优先插入点，优先进行kdtree过滤，就会优先被保留下来。
     {
+        /*
+        OpenMesh::Vec3d testP13( 2.04124,   -12.4239,   6.9608  );//最低面边缘上的点
+        OpenMesh::Vec3d testP14( 2.0216,   -12.9068,   6.9836  ); //最地面边缘内的点
+        OpenMesh::Vec3d centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
+         float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
+         float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
+        if(disTest13 < 1e-3 || disTest14 < 1e-3)
+            disTest13 = disTest13;
+    */
+
         if(t==shrinkPreBoundarySupportTipVec.size())
         {
             //找回被外层边缘过滤后但需要找回的点
@@ -11652,7 +11786,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         centerP[1] = pointCloud.pts[t].y;
         centerP[2] = pointCloud.pts[t].z;
         float rSq = supportAreaKdSearchR*supportAreaKdSearchR; //这个值不该写死
-        float scale = 0.5;// 1.0;// 0.8;
+        float scale = 0.5f; // 0.5;// 1.0;// 0.8;
         if(t<shrinkPreBoundarySupportTipVec.size())
         {
             //rSq = (borderOffset*3)*(borderOffset*3);//???以多大的半径搜索可以合适地过滤外边缘点，同时还需要考虑最终还是否需要检测采样点是否落在多边形范围内？？？？

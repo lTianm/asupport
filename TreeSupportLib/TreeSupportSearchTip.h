@@ -545,8 +545,8 @@ public:
             && (eleHigher.atrr==LOWEST_LINE_AROUND_POINT || eleHigher.atrr==LOWEST_LINE_POINT || eleHigher.atrr==LOWEST_VERT_POINT|| eleHigher.atrr==LOWEST_VERT_AROUND_POINT )
             )
         {
-            float reforcePToRoundPDisScale =  TreeSupportConfigHelper::treeSupportConfig.reforcePToRoundPDisScale;
-            distance = _supportFaceAnchDis * reforcePToRoundPDisScale; //加强点与周围点只要保持有这些距离则直接不做互斥，认为能接受，因为防止把周围悬垂点过滤后，过滤到了重要的悬垂点，使得打印失败
+           // float reforcePToRoundPDisScale =  TreeSupportConfigHelper::treeSupportConfig.reforcePToRoundPDisScale;
+           // distance = _supportFaceAnchDis * reforcePToRoundPDisScale; //加强点与周围点只要保持有这些距离则直接不做互斥，认为能接受，因为防止把周围悬垂点过滤后，过滤到了重要的悬垂点，使得打印失败
         }
         if(dis > distance) //挨着很远，不用进行过滤，直接插入set
             return false;
@@ -1456,8 +1456,7 @@ private:
         std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV
         );
     bool judgeFilterRangeSupportTip(MyMesh& mesh,float distance, const SupportTipWithRelation& ele1,const SupportTip& supportEle1 ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2, SupportTip& supportTipFilterOut);
-    bool judgeFilterRangeSupportTipPlug(MyMesh& mesh,float distance, const SupportTipWithRelation& ele1,const SupportTip& supportEle1In ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2In, SupportTip& supportTipFilterOut);
-
+    bool judgeFilterRangeSupportTipPlug(MyMesh& mesh,float lowestAnchorDistance,float lowestFaceAnchorDistance, float anchorDistance,const SupportTipWithRelation& ele1,const SupportTip& supportEle1In ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2In, SupportTip& supportTipFilterOut);
     bool isTipAround(MyMesh& mesh,float ballR,const SupportTip& supportEle1, const SupportTip& supportEle2);
 
 

@@ -5,7 +5,9 @@ using namespace AnycubicSupport;
 class TreeSupportConfigHelper
 {
 private:
-    TreeSupportConfigHelper() {}
+    TreeSupportConfigHelper() {
+
+    }
     static int getID();
 
 //所有支撑对象创建时，sharedPtr备份一份到支撑库中的池中，保存场景时检查这个池子中的支撑对象的shaerdPtr中的计数器，计数器为1 时则说明只有

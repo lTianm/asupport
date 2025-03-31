@@ -47,6 +47,8 @@ int TreeSupportLib::createSupportID()
 void TreeSupportLib::setTreeSupportConfig(TreeSupportConfigMy config)
 {
     TreeSupportConfigHelper::treeSupportConfig = config;
+    TreeSupportConfigHelper::treeSupportConfig.innerPToBoundayDisScale = 0.5f;
+    TreeSupportConfigHelper::treeSupportConfig.reforcePToRoundPDisScale = 0.5f;
 }
 bool TreeSupportLib::setProcessCallBack(ProgressCallback callbackFun)
 {

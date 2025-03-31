@@ -7286,7 +7286,12 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
             pathOrientVV.push_back(pathOrientV);
         }
 */
+        if(faceAreaIndex==0)
+        {
+            int i=0;
+            i++;
 
+        }
         //此处加入边缘缩进功能，缩进如果会导致区域最外层边缘线分裂成两个区域，或者缩进后虽然不会分裂但是外层边缘的投影面积太小，导致可能缩进后的区域中可能躲开了面片中的支撑插值点，以上两种情况则取消边缘缩进
         std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVec;
         std::vector<std::tuple<bool,TreeSupportLib_ClipperLib::Paths,TreeSupportLib_ClipperLib::Paths>> classifyContoursPolygonPreAfterVec;
@@ -7311,7 +7316,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     //classifyContoursPolygonVec.push_back(paths);
                     //classifyContoursPolygonPreAfterVec.emplace_back(false,paths,paths);
 
-                    classifyContoursPolygonVec.push_back(paths);
+                    classifyContoursPolygonVec.push_back(input_pathsBOffset);
                     classifyContoursPolygonPreAfterVec.emplace_back(true,paths,input_pathsBOffset); //修改为缩进分裂成两部分时也照样缩进边缘加支撑
 
                 }
@@ -11739,15 +11744,15 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
     for(int t=0;t<pointCloud.pts.size();t++) //这种写法对于边缘外的采样点计算效率慢，所以速度上并没有充分提升，需要在边缘优先插入点，优先进行kdtree过滤，就会优先被保留下来。
     {
-        /*
-        OpenMesh::Vec3d testP13( 2.04124,   -12.4239,   6.9608  );//最低面边缘上的点
-        OpenMesh::Vec3d testP14( 2.0216,   -12.9068,   6.9836  ); //最地面边缘内的点
+
+        OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
+        OpenMesh::Vec3d testP14( 30.3774,   -0.170666,   5   ); //最地面边缘内的点
         OpenMesh::Vec3d centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
          float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
          float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
         if(disTest13 < 1e-3 || disTest14 < 1e-3)
             disTest13 = disTest13;
-    */
+
 
         if(t==shrinkPreBoundarySupportTipVec.size())
         {
@@ -11837,9 +11842,14 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             selectFlagV[t] = true;
             shrinkPreBoundaryFilterPointIndexV.push_back(t);
             bool isCrossInnerBoudary = false;
+            std::vector<int> beyondDisPV;
             for(auto& j:indexDistances)
             {
                 selectFlagV[j.first] = true;
+                if(j.second > boundarAanchDis*boundarAanchDis) //距离当前中心点太远，一旦发现中心点处于狭长区域，那么这个太远的点 j.first 需要重新找回
+                {
+                    beyondDisPV.push_back(j.first);
+                }
                 shrinkPreBoundaryFilterPointIndexV.push_back(j.first);
                 if(j.first!=t && !isCrossInnerBoudary)
                 {
@@ -11852,6 +11862,10 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             if(!isCrossInnerBoudary) // 外边缘球体与内边缘无相交时，说明外边缘缩进分成了多个子区域，且遗失的子区域存在狭长部分，这个部分需要补充加支撑，否则这个区域打印可能失败
             {
                 longNarrowSupportTipIndexV.push_back(t);
+                for(auto& indexTemp:beyondDisPV)
+                {
+                    selectFlagV[indexTemp] = false;
+                }
             }
         }
         else if( (t >= (size2) && t<(size3))  ) //边缘上的上点, 如果是边缘点，那么边缘点周围的点需要判断是否也是边缘点，如果周围点是边缘点则保持距离锚点半径进行过滤，如果是边缘内部的点则保持0.5倍锚点半径进行过滤

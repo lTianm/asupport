@@ -11863,7 +11863,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         centerP[2] = pointCloud.pts[t].z;
         float rSq = supportAreaKdSearchR*supportAreaKdSearchR; //这个值不该写死
         float innerPToBoundayDisScale =  TreeSupportConfigHelper::treeSupportConfig.innerPToBoundayDisScale;  //0.5f; // 0.5;// 1.0;// 0.8;
-        float innerPToBoundayDisScale2 = 0.5;
+        float innerPToBoundayDisScale2 = innerPToBoundayDisScale;
         if(t<shrinkPreBoundarySupportTipVec.size())
         {
             //rSq = (borderOffset*3)*(borderOffset*3);//???以多大的半径搜索可以合适地过滤外边缘点，同时还需要考虑最终还是否需要检测采样点是否落在多边形范围内？？？？

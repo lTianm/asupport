@@ -3380,9 +3380,9 @@ bool TreeSupportSearchTip::getSupportAndLowestFaceAreaNoImpendencyPartBoundary(M
                     OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
                     float dotValue = Math3DHelper::dotProduct(faceNormal,oppositeFaceNormal);
                     float valueTemp = std::cos(Math3DHelper::angleToRadian(80));
-                    if(true || dotValue > 0)// && dotValue < valueTemp) // opppositeFace 对 face 起到了支撑作用，hf 是非悬空的边
+                    if(true )//  || dotValue > 0 && dotValue < valueTemp) // opppositeFace 对 face 起到了支撑作用，hf 是非悬空的边
                     { //支撑简化过程中，body_2.stl 模型中头部位置的围巾紧贴头部，可以过滤头巾下的支撑，原理是：悬垂面的下方面片 opppositeFace 能撑住 supportFace 即可，
-                        // opppositeFace只要在 supportFace的下方，至于夹角无所谓
+                        // opppositeFace只要在 supportFace的下方，至于夹角无所谓 ,所以修改为一定执行下述代码
                         //不是悬空最低面
                         if(!lineStart)
                         {
@@ -4499,7 +4499,47 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
 
     std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> supportFaceTipV;
     std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> lowestFaceTipV;
-    //samplingSupportFaceAreasTipsFastNew(mesh, supportFaceVV,belowMinAreaSupportFaceSetIn,belowMinAreaLowestFaceSetIn,supportFaceTipV);
+
+    //std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> supportFaceTipVTemp;
+    //std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> lowestFaceTipVTemp;
+
+    /*
+    int sfNum = 0;
+    for(auto& eleV:supportFaceVV)
+    {
+        sfNum += eleV.size();
+    }
+    int lfNum = 0;
+    for(auto& eleV:supportLowestFaceVV)
+    {
+        lfNum += eleV.size();
+    }
+    int sfNumMerge = 0;
+    int lfNumMerge = 0;
+    for(auto& supportAndLowestArea:supportAndLowestFaceVV)
+    {
+        std::vector<OpenMesh::FaceHandle> supportArea;
+        std::vector<OpenMesh::FaceHandle> LowestFaceArea;
+        float angleCosValue = std::cos(Math3DHelper::angleToRadian( TreeSupportConfigHelper::treeSupportConfig._lowestFaceAngle ));
+        for(auto& faceTemp:supportAndLowestArea)
+        {
+            OpenMesh::Vec3d fn = mesh.calc_face_normal(faceTemp);
+            OpenMesh::Vec3d verticalN(0,0,-1);
+            double dotValue = Math3DHelper::dotProduct(fn,verticalN);
+            if(Math3DHelper::dotProduct(verticalN,fn) > angleCosValue) //最低面
+            {
+                LowestFaceArea.push_back(faceTemp);
+            }
+            else
+            {
+                supportArea.push_back(faceTemp);
+            }
+        }
+        sfNumMerge += supportArea.size();
+        lfNumMerge += LowestFaceArea.size();
+    }
+    */
+    //samplingSupportFaceAreasTipsFastNew(mesh, supportFaceVV,belowMinAreaSupportFaceSetIn,belowMinAreaLowestFaceSetIn,supportFaceTipVTemp);
     samplingSupportFaceAreasTipsFastNewMerge(mesh, supportAndLowestFaceVV,supportFaceVV,supportLowestFaceVV,belowMinAreaSupportAndLowestFaceSetIn,belowMinAreaLowestFaceSetIn,lowestFaceAreaFilterLowestVertMapIn,supportFaceTipV,lowestFaceTipV);
 
     std::vector<std::pair<OpenMesh::VertexHandle,std::vector<SupportTip>> > vertAroundTipVec;
@@ -4608,8 +4648,8 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     ///////test end
 
     // 局部最低面的支撑点属性，第一属性是悬垂区域支撑点，第二子属性才是 最地面区域，这样才能沿用原先老的逻辑，并在原先基础上稍作调整即可，并同时可以保留原有的老的那套逻辑作为对比，  目前还不需要，暂时不引入这个最低面区域子属性
-    /*std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<SupportTip>>> lowestFaceAreaTipVec;
-
+    //std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<SupportTip>>> lowestFaceTipVTemp;
+    /*
     int lowestFaceAreaIndex = 0;
     auto supportLowestFaceVVItr = supportLowestFaceVV.begin();
     while(supportLowestFaceVVItr != supportLowestFaceVV.end())
@@ -4617,12 +4657,13 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         std::vector<SupportTip> lowestOneFaceAreaTip;
         samplingLowestFaceTipsNew(mesh,belowMinAreaLowestFaceSetIn,*supportLowestFaceVVItr,supportLowestFaceDesV[supportLowestFaceVVItr-supportLowestFaceVV.begin()],lowestFaceAreaFilterLowestVertMapIn[lowestFaceAreaIndex], lowestOneFaceAreaTip);
         if(lowestOneFaceAreaTip.size() >0){
-            lowestFaceAreaTipVec.emplace_back(supportLowestFaceVVItr,std::move(lowestOneFaceAreaTip));
+            lowestFaceTipVTemp.emplace_back(supportLowestFaceVVItr,std::move(lowestOneFaceAreaTip));
         }
         lowestFaceAreaIndex++;
         supportLowestFaceVVItr++;
     }
     */
+
 
     isStopTipSearch();
 
@@ -7030,7 +7071,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
             if(m_processManegerPtr->tipSearchIng()) m_processManegerPtr->setStopFlag(true);
         }
 
-        if(faceAreaIndex==1) //1 modify2
+        if(faceAreaIndex==6) //1 modify2
         {
             int kk=0;
         }
@@ -7089,12 +7130,14 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
 
         std::set<int> insideNoImdepencyboundaryIndexSet;
         //NoImpendency 非悬空
+
         getSupportAndLowestFaceAreaNoImpendencyPartBoundary(mesh,boundaryLineResVec,needFilterAllNoImpencyBoundarIndexV,noImdepencyOpenboundaryResVec,oppositeNoImdepencyLineResVec,noImdepencyCloseLinePairVec,insideNoImdepencyboundaryIndexSet);
 
         //////////////////////////
 
          //这种向下蔓延，根据蔓延效果进行过滤自支撑线的处理方法因为支撑线实在太多，导致严重影响效率，这个方法可以用于处理最低面的情况，最低面的自支撑线相对会少很多。
         // 此处优化后发现运行速度已经足够快，也就不需要对中空区域挑选代表支撑线进行蔓延检测，直接对中空区域的所有支撑线蔓延检测，不合格的过滤掉。
+
         std::vector<int> validNoImdepencyOpenboundaryIndexV;
         filterSelfSupportOpenContour(mesh,supportAndLowestArea,belowMinAreaSupportAndLowestFaceSetIn,belowMinAreaLowestFaceSetIn,noImdepencyOpenboundaryResVec,insideNoImdepencyboundaryIndexSet,validNoImdepencyOpenboundaryIndexV,faceAreaIndex);
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyOpenboundaryResVecTemp;
@@ -7374,7 +7417,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                 if(classifyContoursPolygonVecTemp.size() > 1)
                 {
                     //缩进成两个区域，舍弃缩进,使用原先的区域
-                    //classifyContoursPolygonVec.push_back(paths);
+                   // classifyContoursPolygonVec.push_back(paths);
                     //classifyContoursPolygonPreAfterVec.emplace_back(false,paths,paths);
 
                     classifyContoursPolygonVec.push_back(input_pathsBOffset);
@@ -8302,6 +8345,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
 
          //这种向下蔓延，根据蔓延效果进行过滤自支撑线的处理方法因为支撑线实在太多，导致严重影响效率，这个方法可以用于处理最低面的情况，最低面的自支撑线相对会少很多。
         // 此处优化后发现运行速度已经足够快，也就不需要对中空区域挑选代表支撑线进行蔓延检测，直接对中空区域的所有支撑线蔓延检测，不合格的过滤掉。
+        /*
         std::vector<int> validNoImdepencyOpenboundaryIndexV;
         filterSelfSupportOpenContour(mesh,supportArea,belowMinAreaSupportFaceSetIn,belowMinAreaLowestFaceSetIn,noImdepencyOpenboundaryResVec,insideNoImdepencyboundaryIndexSet,validNoImdepencyOpenboundaryIndexV,faceAreaIndex);
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyOpenboundaryResVecTemp;
@@ -8316,7 +8360,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
         oppositeNoImdepencyLineResVec = oppositeNoImdepencyLineResVecTemp;
         noImdepencyOpenboundaryResVec = noImdepencyOpenboundaryResVecTemp;
         noImdepencyCloseLinePairVec = noImdepencyCloseLinePairVecTemp;
-
+        */
         ///
 
 
@@ -9762,14 +9806,14 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<Q
 //支撑简化中 body_2.stl 模型中的头巾位置会加入少量支撑，因为 filterNoImdepencyCurContourBySortNew 削弱了自支撑线的长度，从而减少了作用范围。
 bool TreeSupportSearchTip::filterNoImdepencyCurContourBySortNew(std::vector<std::vector<QVector3D>>& noImdepencyContourVec,std::vector<int>& validContoursBIndexVOut , std::vector<std::vector<QVector3D>>& noImdepencyContourVecCalOut)
 {
-/*
+    /*
     noImdepencyContourVecCalOut = noImdepencyContourVec;
     for(int i=0;i<noImdepencyContourVec.size();i++)
     {
         validContoursBIndexVOut.push_back(i);
     }
     return true;
-*/
+    */
 
 
     std::vector<std::pair<int,double>> lineLengthVec;
@@ -11464,7 +11508,19 @@ bool TreeSupportSearchTip::filterAreaTipsForLowestFace(MyMesh& mesh,std::vector<
    for(auto& supportTipIndex:filterSupportTipIndexV)
     {
         //SupportTip& p = supportTipIndex<boundarySupportTipVec.size()?boundarySupportTipVec[supportTipIndex] : faceSamplingPointV[supportTipIndex-boundarySupportTipVec.size()];
-        SupportTip& p = supportTipIndex<lowestFaceAreaFilterLowestVertSupportTipVec.size()?lowestFaceAreaFilterLowestVertSupportTipVec[supportTipIndex]  :(supportTipIndex<boundarySupportTipVec.size()?boundarySupportTipVec[supportTipIndex] : faceSamplingPointV[supportTipIndex-boundarySupportTipVec.size()]);
+       SupportTip p;
+       if(supportTipIndex<lowestFaceAreaFilterLowestVertSupportTipVec.size())
+       {
+           p = lowestFaceAreaFilterLowestVertSupportTipVec[supportTipIndex];
+       }
+       else if(supportTipIndex<(lowestFaceAreaFilterLowestVertSupportTipVec.size() + boundarySupportTipVec.size()) )
+       {
+           p = boundarySupportTipVec[supportTipIndex - lowestFaceAreaFilterLowestVertSupportTipVec.size() ];
+       }
+       else if( supportTipIndex<(lowestFaceAreaFilterLowestVertSupportTipVec.size() + boundarySupportTipVec.size()+ faceSamplingPointV.size())  )
+       {
+           p = faceSamplingPointV[ supportTipIndex - lowestFaceAreaFilterLowestVertSupportTipVec.size() - boundarySupportTipVec.size() ];
+       }
 
         TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
         bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
@@ -12033,15 +12089,16 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         //SupportTip& p = supportTipIndex<boundarySupportTipVec.size()?boundarySupportTipVec[supportTipIndex] : supportFaceSamplingPointV[supportTipIndex-boundarySupportTipVec.size()];
         TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
         //classifyContoursPolygonVec 若果存在缩进则是缩进后的边缘线
-        /*
+
         bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
-        if( isInArea)
+        //不能对所有点都考虑用落在多边形内部检测，因为狭长区域原本丢失的区域重新添加了支撑点，这类支撑点不会落在多边形内
+        if( isInArea) //存在支撑区域完成扩张后比较小，继续缩进导致消失，这种区域只有一层外边缘，这种区域上的采样点落在扩张后得到的边缘外的点比较多，需要做点落在多边形区域内的判断。
         {
             //faceSamplingPointOffetFilterV.push_back(p); //偏置过滤剩下的悬垂面支撑点
             areaFliterTipOut.push_back(p);
         }
-        */
-        areaFliterTipOut.push_back(p);
+
+        //areaFliterTipOut.push_back(p);
     }
 
     return true;
@@ -12095,7 +12152,15 @@ bool TreeSupportSearchTip::filterAreaTips(std::vector<SupportTip>& boundarySuppo
 
    for(auto& supportTipIndex:filterSupportTipIndexV)
     {
-        SupportTip& p = supportTipIndex<boundarySupportTipVec.size()?boundarySupportTipVec[supportTipIndex] : supportFaceSamplingPointV[supportTipIndex-boundarySupportTipVec.size()];
+        SupportTip p;
+        if(supportTipIndex<(boundarySupportTipVec.size()) )
+        {
+            p = boundarySupportTipVec[supportTipIndex ];
+        }
+        else if( supportTipIndex<(boundarySupportTipVec.size()+ supportFaceSamplingPointV.size())  )
+        {
+            p = supportFaceSamplingPointV[ supportTipIndex- boundarySupportTipVec.size() ];
+        }
         TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
         bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
         if(isInArea)

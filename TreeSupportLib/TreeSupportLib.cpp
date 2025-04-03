@@ -4021,7 +4021,8 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                     else if(filterType == 0 || filterType == 2 ) //落模型支撑误差范围内出现穿模，需要调整位置
                     {
                         //最低性质的点尝试微调，微调不成功的，只有 最低点，最低面，最低线上的支撑继续保留，周围加强支撑照样去除不要
-                        if(supportTip.attr == LOWEST_VERT_POINT ||supportTip.attr == LOWEST_LINE_POINT||supportTip.attr == LOWEST_FACE_POINT||supportTip.attr == LOWEST_VERT_AROUND_POINT||supportTip.attr == LOWEST_LINE_AROUND_POINT )
+                         //暂时修改为各种性质的支撑点都进行挪动trunck 寻找不穿模的位置
+                        if(true|| supportTip.attr == LOWEST_VERT_POINT ||supportTip.attr == LOWEST_LINE_POINT||supportTip.attr == LOWEST_FACE_POINT||supportTip.attr == LOWEST_VERT_AROUND_POINT||supportTip.attr == LOWEST_LINE_AROUND_POINT )
                         {
                             bool adjustRes;
                             //#pragma omp critical(noConcurrentArea)

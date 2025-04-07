@@ -7419,8 +7419,12 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     //缩进成两个区域，舍弃缩进,使用原先的区域
                    // classifyContoursPolygonVec.push_back(paths);
                     //classifyContoursPolygonPreAfterVec.emplace_back(false,paths,paths);
-
-                    classifyContoursPolygonVec.push_back(input_pathsBOffset);
+                    std::vector<TreeSupportLib_ClipperLib::Paths> input_pathsBOffsetClassify;
+                    MeshCommonArg::classifyContours(input_pathsBOffset,input_pathsBOffsetClassify);
+                    for(auto& contourGroupTemp: input_pathsBOffsetClassify)
+                    {
+                        classifyContoursPolygonVec.push_back(contourGroupTemp);
+                    }
                     classifyContoursPolygonPreAfterVec.emplace_back(true,paths,input_pathsBOffset); //修改为缩进分裂成两部分时也照样缩进边缘加支撑
 
                 }
@@ -7447,6 +7451,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     {
                         //也就是classifyContoursPolygonVecTemp 只有一个元素，追加到classifyContoursPolygonVec
                         std::copy(classifyContoursPolygonVecTemp.begin(),classifyContoursPolygonVecTemp.end(),std::back_inserter(classifyContoursPolygonVec));
+                        classifyContoursPolygonVec.push_back(classifyContoursPolygonVecTemp[0]);
                         classifyContoursPolygonPreAfterVec.emplace_back(true,paths,classifyContoursPolygonVecTemp[0]);
 
                     }
@@ -11687,7 +11692,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float borderOffset = curConfig.configOld.supportParaBar.borderOffset;
 
-    if(faceAreaIndex==7) // faceAreaIndex==8 || faceAreaIndex==9 || faceAreaIndex==10
+    if(faceAreaIndex==1) // faceAreaIndex==8 || faceAreaIndex==9 || faceAreaIndex==10
         faceAreaIndex = faceAreaIndex;
     std::vector<SupportTip> shrinkPreBoundarySupportTipVec;
     std::vector<SupportTip> boundarySupportTipVec;
@@ -12089,7 +12094,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         //SupportTip& p = supportTipIndex<boundarySupportTipVec.size()?boundarySupportTipVec[supportTipIndex] : supportFaceSamplingPointV[supportTipIndex-boundarySupportTipVec.size()];
         TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
         //classifyContoursPolygonVec 若果存在缩进则是缩进后的边缘线
-        if(supportTipIndex < size1)
+        if(  supportTipIndex < size1)
         {
             areaFliterTipOut.push_back(p); //不能对所有点都考虑用落在多边形内部检测，因为狭长区域原本丢失的区域重新添加了支撑点，这类支撑点不会落在多边形内
 

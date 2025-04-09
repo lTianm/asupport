@@ -7434,7 +7434,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                 if(classifyContoursPolygonVecTemp.size() > 1)
                 {
                     //探测一条不会导致分裂成多部分的 偏置线
-                    int decreaseNum = 0;
+                    int decreaseNum = 5;
                     float offSetTemp = supportAreaBoundaryOffsetDis;
                     TreeSupportLib_ClipperLib::Paths areaNoDivideOffsetSearch;
                     bool isFindNoDivideOffset = false;
@@ -9452,7 +9452,7 @@ void TreeSupportSearchTip::getPreAfterBoundaryTip(MyMesh& mesh, std::vector<int>
                 TreeSupportLib_ClipperLib::Paths& noDivideOffsetSearchPaths =  std::get<5>(classifyContoursEle);
                 getOnePathsBoundaryTip(mesh,faceIdArea,noDivideOffsetSearchPaths,noDivideOffsetSearchSupportTipVec);
             }
-            if( std::get<0>(classifyContoursEle) ==false)
+            if(!isOffset)
             {
                 classifyContoursSupportTipPreAfterVecOut.emplace_back(false,preContoursSupportTipVec,preContoursSupportTipVec,offset,false,preContoursSupportTipVec);
             }
@@ -9466,7 +9466,7 @@ void TreeSupportSearchTip::getPreAfterBoundaryTip(MyMesh& mesh, std::vector<int>
                     classifyContoursSupportTipPreAfterVecOut.emplace_back(true,preContoursSupportTipVec,afterContoursSupportTipVec,offset,true,noDivideOffsetSearchSupportTipVec);
 
                 }
-                else
+                else //有偏置但没有分割成多个部分
                 {
                     classifyContoursSupportTipPreAfterVecOut.emplace_back(true,preContoursSupportTipVec,afterContoursSupportTipVec,offset,false,preContoursSupportTipVec);
 
@@ -12214,12 +12214,12 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             }
             std::copy(oneShrinkPreBoundarySupportTipVec.begin(),oneShrinkPreBoundarySupportTipVec.end(),std::back_inserter(shrinkPreBoundarySupportTipVec));
             std::copy(oneBoundarySupportTipVec.begin(),oneBoundarySupportTipVec.end(),std::back_inserter(boundarySupportTipVec));
-            if(isFindNoDivideOffset) //分割成过个区域的情况会探测得到一个不会分割成过个区域的偏置线
+            //if(isFindNoDivideOffset) //分割成过个区域的情况会探测得到一个不会分割成过个区域的偏置线
             {
                 std::copy(oneNoDivideBoundarySupportTipVec.begin(),oneNoDivideBoundarySupportTipVec.end(),std::back_inserter(noDivideOffsetBoundarySupportTipVec));
             }
         }
-        else
+        else//整个区域没有发生偏置，比如区域面积太小
         {
             //这种虽然没有发生偏置，但自支撑扩张过滤前的整体区域中的采样点存在一部分落在 边缘线外部，所以最终需要做采样到的支撑点是否落在边缘线内部的判断，否则会多出很多支撑
             std::vector<SupportTip>& oneBoundarySupportTipVec = std::get<2>(ele);
@@ -12511,21 +12511,20 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             distest2 = distest2;
         float distest22Temp = Math3DHelper::distance(QVector3D(-10.2728,   6.69827,   15.9443), QVector3D(-10.605983734,  9.015324,  16.658031) );
 */
-        if( t<size0)
+        if( t<size0) // 用  noDivideOffsetBoundarySupportTipVec 计算偏置消失区域的 支撑点
         {
             kdtree.radiusSearch(centerP,rSq,indexDistances);
             selectFlagV[t] = true;
-            noDivideOffsetBoundaryFilterPointIndexV.push_back(t);
             bool isCrossInnerBoudary = false;
             std::vector<int> beyondDisPV;
             for(auto& j:indexDistances)
             {
-                selectFlagV[j.first] = true;
+                if(j.first <size0) //只对 kd球体内 noDivideOffsetBoundarySupportTipVec 上的点进行剔除设置
+                    selectFlagV[j.first] = true;
                 if(j.second > boundarAanchDis*boundarAanchDis) //距离当前中心点太远，一旦发现中心点处于狭长区域，那么这个太远的点 j.first 需要重新找回
                 {
-                    beyondDisPV.push_back(j.first);
+                   // beyondDisPV.push_back(j.first);
                 }
-                noDivideOffsetBoundaryFilterPointIndexV.push_back(j.first);
                 if(j.first!=t && !isCrossInnerBoudary)
                 {
                     if(j.first >=size2 && j.first <size3)
@@ -12566,6 +12565,15 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                     }
                 }
             }
+            if(!isCrossInnerBoudary)
+            {
+                for(auto& indexTemp:beyondDisPV)
+                {
+                    selectFlagV[indexTemp] = false;
+                }
+            }
+            /*
+
             if(!isCrossInnerBoudary) // 外边缘球体与内边缘无相交时，说明外边缘缩进分成了多个子区域，且遗失的子区域存在狭长部分，这个部分需要补充加支撑，否则这个区域打印可能失败
             {
                 longNarrowSupportTipIndexV.push_back(t); //会存在一些不能自适应寻找到合适的偏置线的情况，这时不得不支撑加到shrink边缘线上，所以这段逻辑还是需要保留。但可能和 寻找到的自适应偏置线的狭长区域冲突，使得出现重复的点，需要解决这个问题，解决方式就是这类没有自适应偏置线的情况使用 上述 < size0 的逻辑
@@ -12574,6 +12582,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                     selectFlagV[indexTemp] = false;
                 }
             }
+            */
         }
         else if( (t >= (size2) && t<(size3))  ) //边缘上的上点, 如果是边缘点，那么边缘点周围的点需要判断是否也是边缘点，如果周围点是边缘点则保持距离锚点半径进行过滤，如果是边缘内部的点则保持0.5倍锚点半径进行过滤
         {

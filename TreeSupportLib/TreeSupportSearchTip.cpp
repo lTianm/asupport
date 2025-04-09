@@ -7408,7 +7408,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
             if(input_pathsBOffset.size()==0)
             {
                 int decreaseNum = 5;
-                for(int cnt=0;cnt<decreaseNum;cnt++)
+                for(int cnt=0;cnt<decreaseNum;cnt++) //偏置消失时则缩小偏置距离，知道偏置不会消失，可能偏置后还是一个区域，也可能裂变成多个区域，统一走后续流程
                 {
                     offSetTemp /= 2.f;
                      MeshCommonArg::offset_openContours5(paths, (-1.f)*offSetTemp,input_pathsBOffset);
@@ -12729,11 +12729,11 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
     if(faceAreaIndex==1) // faceAreaIndex==8 || faceAreaIndex==9 || faceAreaIndex==10
         faceAreaIndex = faceAreaIndex;
-    std::vector<SupportTip> shrinkPreBoundarySupportTipVec;
-    std::vector<SupportTip> shrinkPreBoundarySupportTipCopyVec;
+    std::vector<SupportTip> shrinkPreBoundarySupportTipVec; //用于外层边缘偏置过滤周边点
+    std::vector<SupportTip> shrinkPreBoundarySupportTipCopyVec; //用于狭长区域内部完成采样后，有些狭长区域内部没有插值点，所以需要补充采样狭长区域边缘上的点。
 
     std::vector<SupportTip> boundarySupportTipVec;
-    std::vector<SupportTip> noDivideOffsetBoundarySupportTipVec; //目前的逻辑中 noDivideOffsetBoundarySupportTipVec 就是shrinkPreBoundarySupportTipVec的一个副本
+    std::vector<SupportTip> noDivideOffsetBoundarySupportTipVec; //用于找狭长区域边缘，目前的逻辑中 noDivideOffsetBoundarySupportTipVec 就是shrinkPreBoundarySupportTipVec的一个副本
     std::map<int,float> shrinkPIndex2OffsetMap;
     for(auto& ele:classifyContoursSupportTipPreAfterVec)
     {
@@ -12841,10 +12841,6 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     int size4 = noDivideOffsetBoundarySupportTipVec.size()+shrinkPreBoundarySupportTipVec.size()+lowestFaceAreaFilterLowestVertSupportTipVec.size()+boundarySupportTipVec.size()+lowestFaceSamplingPointV.size();
     int size5 = noDivideOffsetBoundarySupportTipVec.size()+shrinkPreBoundarySupportTipVec.size()+lowestFaceAreaFilterLowestVertSupportTipVec.size()+boundarySupportTipVec.size()+lowestFaceSamplingPointV.size()+supportFaceSamplingPointV.size();
     int size6 = size5+ shrinkPreBoundarySupportTipCopyVec.size();
-    if(size1 == 0)
-    {
-        size1 = size1;
-    }
 
     for_each(noDivideOffsetBoundarySupportTipVec.begin(),noDivideOffsetBoundarySupportTipVec.end(),[&](const SupportTip& p){
         KdTree::Point kdp ;
@@ -12918,12 +12914,11 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     });
     kdtree.buildIndex(pointCloud);
     std::vector<bool> selectFlagV(pointCloud.pts.size(),false);//插值密度自动设置成 锚点间距的一半即可。
-    std::vector<int> remainSupportTipIndexV; //需要插入边缘点，这样才能提速，六月芒星，插值密度是0.1 ，60秒生成支撑点。
+    std::vector<int> remainSupportTipIndexV;
     std::vector<int> shrinkPreBoundaryFilterPointIndexV;
-    std::vector<int> noDivideOffsetBoundaryFilterPointIndexV;
     std::vector<int> longNarrowSupportTipIndexV; //存放狭长区域的支撑点
-    std::vector<int> longNarrowSupportTipIndexAddV; //存放狭长区域的采样后，从该区域边缘补充增加的支撑点
-    std::vector<int> noDivedLongNarrowSupportTipIndexV;
+    std::vector<int> longNarrowSupportTipIndexAddV; //从狭长区域边缘补充增加的支撑点
+    std::vector<int> noDivedLongNarrowSupportTipIndexV; //狭长区域边缘上的所有点的集合，通过这个边缘去过滤附近的采样点
 
     std::vector<int> noDivedLongNarrowAreaIndexV; //这其中可能会包含一些狭长区域附近靠的很近的非狭长区域的点，但没关系，因为这样的点本身也会被属于它自身的边缘线过滤掉，不会纳入采样得到的支撑点，所以不形象noDivedLongNarrowAreaIndexV作为狭长区域集合的使用
 
@@ -12969,7 +12964,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             {
                 selectFlagV[indexTemp] = false;
             }
-            for(auto& indexTemp:noDivedLongNarrowSupportTipIndexV)
+            for(auto& indexTemp:noDivedLongNarrowSupportTipIndexV)//noDivedLongNarrowSupportTipIndexV 里面有重复的点
             {
                 if(selectFlagV[indexTemp])
                     continue;
@@ -12978,24 +12973,21 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 centerPTemp[0] =pointCloud.pts[indexTemp].x;
                 centerPTemp[1] = pointCloud.pts[indexTemp].y;
                 centerPTemp[2] = pointCloud.pts[indexTemp].z;
-                float rSqTemp = 0.2f*0.2f;
+                float rSqTemp = 0.2f*0.2f; //0.1f*0.1f;// 0.2f*0.2f;//过滤边缘0.2距离内的狭长区域的点
                 std::vector<std::pair<uint32_t, Scalar>> indexDistancesTemp;
                 kdtree.radiusSearch(centerPTemp,rSqTemp,indexDistancesTemp);
                 selectFlagV[t] = true;
-                shrinkPreBoundaryFilterPointIndexV.push_back(t);
-                bool isCrossInnerBoudary = false;
-                std::vector<int> beyondDisPV;
                 for(auto& j:indexDistancesTemp) //过滤狭长区域附近的采样点
                 {
                     if( (j.first>=size0&&j.first<size1) ||
                             (j.first>=size5&&j.first<size6) ||
-                            (j.first < size0))
+                            (j.first < size0))//避开shrink偏置线 和 它的两个副本线条
                     {
                         continue;
                     }
                     else
                     {
-                        selectFlagV[j.first] = true;
+                        selectFlagV[j.first] = true; //对附近的 区域内部的点做过滤，这个点一定不会落在偏置后的内部区域，因为noDivedLongNarrowSupportTipIndexV 中的点本身就是锚点间距范围内与周围内偏置线无交集的 点的集合
                     }
                 }
 
@@ -13009,42 +13001,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
         if(t==size1)
         {
-            //找回被外层边缘过滤后但需要找回的点
-            /*
-            for(int i=0;i<shrinkPreBoundaryFilterPointIndexV.size();i++)
-            {
-                int indexTemp = shrinkPreBoundaryFilterPointIndexV[i];
-                if(indexTemp >= size1
-                        && indexTemp <  size2)
-                {
-                    selectFlagV[indexTemp] = false;//过滤到了 lowestFaceAreaFilterLowestVertSupportTipVec
-                }
-                else if(indexTemp >= (size3)
-                        && indexTemp < (size4) )
-                {
-                    int indexInSupportFacePointVec = shrinkPreBoundaryFilterPointIndexV[i] - (size3);
-                    int oldIndex = supportFacePointNew2OldIndexMap[indexInSupportFacePointVec];
-                    if(oldIndex < boundarySupportTipVec.size())
-                    {
-                        selectFlagV[indexTemp] = false; //过滤到了 内边缘线上的点
-                    }
-                }
-            }
-            */
-            for(int i=0;i<noDivideOffsetBoundaryFilterPointIndexV.size();i++)
-            {
-                int indexTemp = noDivideOffsetBoundaryFilterPointIndexV[i];
-                if(indexTemp >= size1
-                        && indexTemp <  size2)
-                {
-                    selectFlagV[indexTemp] = false;//过滤到了 lowestFaceAreaFilterLowestVertSupportTipVec
-                }
-                else if(indexTemp >= (size2)
-                        && indexTemp < (size3) )
-                {
-                    selectFlagV[indexTemp] = false; //过滤到了 内边缘线上的点
-                }
-            }
+
             for(int i=0;i<shrinkPreBoundaryFilterPointIndexV.size();i++)
             {
                 int indexTemp = shrinkPreBoundaryFilterPointIndexV[i];
@@ -13073,8 +13030,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         float innerPToBoundayDisScale2 = innerPToBoundayDisScale;
         if(t<size0)//寻找偏置消失的狭长区域中的支撑点
         {
-            borderOffset = curConfig.configOld.supportParaBar.borderOffset; //这里存在问题？？需要考量下如何找到合适的 borderoff值
-            borderOffset = 0;
+            borderOffset = shrinkPIndex2OffsetMap[t];
+            //borderOffset = 0;///""""
             float r = borderOffset + innerPToBoundayDisScale2* boundarAanchDis;
             rSq = r*r;
         }
@@ -13094,7 +13051,6 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
         if((t>=size1&&t<(size2))  ||
                (t >= (size3) && t<(size4)) )
-        //if( t < (lowestFaceAreaFilterLowestVertSupportTipVec.size() + lowestFaceSamplingPointV.size()) )
         {
             rSq = lowestAreaKdSearchR*lowestAreaKdSearchR; //最低面子区域中的插点密度
         }
@@ -13136,7 +13092,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             {
                 noDivedLongNarrowSupportTipIndexV.push_back(t);
 
-                for(auto& j:indexDistances)
+                for(auto& j:indexDistances)//狭长区域附近的插值点集合，注意t点也可能是shrink 上曲线尖尖的地方内缩，导致内缩距离挺大，超出了偏置距离，这类点虽然不是狭长区域，但可以按照同样的逻辑等效处理
                 {
                     noDivedLongNarrowAreaIndexV.push_back(j.first);
                 }
@@ -13157,24 +13113,11 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             {
                 if(std::find(noDivedLongNarrowSupportTipIndexV.begin(),noDivedLongNarrowSupportTipIndexV.end(),(j.first-size0)) != noDivedLongNarrowSupportTipIndexV.end() )
                     continue; // 遍历到了狭长边缘点，取消对周围的过滤
-                if(j.first<size0 || (j.first>=size5 && j.first<size6)) //不去影响这两类偏置线上的点
+                if(j.first<size0 || (j.first>=size5 && j.first<size6)) //不去影响这两类偏置线上的点，当前偏置线shrinkPreBoundarySupportTipVec 可以过滤；邻近点
                     continue;
                 selectFlagV[j.first] = true;
                 shrinkPreBoundaryFilterPointIndexV.push_back(j.first);
-
             }
-
-            /*
-
-            if(!isCrossInnerBoudary) // 外边缘球体与内边缘无相交时，说明外边缘缩进分成了多个子区域，且遗失的子区域存在狭长部分，这个部分需要补充加支撑，否则这个区域打印可能失败
-            {
-                longNarrowSupportTipIndexV.push_back(t); //会存在一些不能自适应寻找到合适的偏置线的情况，这时不得不支撑加到shrink边缘线上，所以这段逻辑还是需要保留。但可能和 寻找到的自适应偏置线的狭长区域冲突，使得出现重复的点，需要解决这个问题，解决方式就是这类没有自适应偏置线的情况使用 上述 < size0 的逻辑
-                for(auto& indexTemp:beyondDisPV)
-                {
-                    selectFlagV[indexTemp] = false;
-                }
-            }
-            */
         }
         else if( (t >= (size2) && t<(size3))  ) //边缘上的上点, 如果是边缘点，那么边缘点周围的点需要判断是否也是边缘点，如果周围点是边缘点则保持距离锚点半径进行过滤，如果是边缘内部的点则保持0.5倍锚点半径进行过滤
         {
@@ -13201,9 +13144,11 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 if(! (j.first >= (size2) && j.first<(size3)))//如果不是内侧边缘线
                 {
                     //此处有大小顺序，可以减少循环次数优化效率？？
+                    //内偏置线周围点的过滤，注意尖角形态偏置缩进时，内偏置外仍旧会在尖角附近有支撑，这类支撑点按照狭长区域逻辑处理，此处能保证内偏置线外围一定距离不会有支撑
                     if(j.second < (innerPToBoundayDisScale* boundarAanchDis)*(innerPToBoundayDisScale* boundarAanchDis)) //靠近内侧边缘scale* boundarAanchDis 距离内的点过滤，超出这个距离的保留允许靠近
                     {
-                        selectFlagV[j.first] = true;
+                        if(j.first < size5) //不要去影响用于 补充找回狭长区域 的线条副本  """"
+                            selectFlagV[j.first] = true;
                     }
                 }
                 else
@@ -13235,18 +13180,23 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 }
                 */
 
-                selectFlagV[j.first] = true;
+                selectFlagV[j.first] = true; //当遍历到狭长区域内部的采样点时，会半径范围过滤周边的所有点，包括shrinkPreBoundarySupportTipCopyVec中的点
             }
         }
         else // 最后对狭长区域找回边缘上不得不补充添加的支撑
         {
             int indexInArray = t-size5;
-            if(std::find(noDivedLongNarrowSupportTipIndexV.begin(),noDivedLongNarrowSupportTipIndexV.end(),indexInArray) != noDivedLongNarrowSupportTipIndexV.end() )
+
+            if(std::find(noDivedLongNarrowSupportTipIndexV.begin(),noDivedLongNarrowSupportTipIndexV.end(),indexInArray) == noDivedLongNarrowSupportTipIndexV.end() )
+            {
+                //不属于 狭长区域边缘的点则直接不处理
+                selectFlagV[t] = true;
                 continue;
+            }
             if(selectFlagV[t])
                 continue;
-            kdtree.radiusSearch(centerP,rSq,indexDistances);
-            longNarrowSupportTipIndexAddV.push_back(t); // filterSupportTipIndexV 被选中的点
+            kdtree.radiusSearch(centerP,rSq,indexDistances); //狭长区域边缘点
+            longNarrowSupportTipIndexAddV.push_back(t);
             for(auto& j:indexDistances)
             {
                 selectFlagV[j.first] = true;
@@ -13256,29 +13206,18 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
 
     }
-
+     ////""""""
     for(auto& supportTipIndex:longNarrowSupportTipIndexAddV)
     {
         SupportTip p;
-         if(supportTipIndex>=0 && supportTipIndex < size1) //外边缘，且缩进导致丢失的狭长区域添加支撑
+         if(supportTipIndex>=size5 && supportTipIndex < size6) //外边缘，且缩进导致丢失的狭长区域边缘补充添加支撑，实在是狭长区域内部无法加上支撑，太窄了
          {
              p = shrinkPreBoundarySupportTipCopyVec[supportTipIndex-size5];
-             areaFliterTipOut.push_back(p); //与 noDivedLongNarrowSupportTipIndexV 有重复采样，暂时关闭这个
+             areaFliterTipOut.push_back(p); //"""""  与 noDivedLongNarrowSupportTipIndexV 有重复采样，暂时关闭这个
          }
 
     }
-    /*
-    for(auto& supportTipIndex:noDivedLongNarrowSupportTipIndexV)
-    {
-        SupportTip p;
-         if(supportTipIndex < size0) //外边缘，且缩进导致丢失的狭长区域添加支撑
-         {
-             p = noDivideOffsetBoundarySupportTipVec[supportTipIndex];
-             areaFliterTipOut.push_back(p);
-         }
 
-    }
-    */
    for(auto& supportTipIndex:remainSupportTipIndexV)
     {
       // if(supportTipIndex==1353)
@@ -13329,8 +13268,6 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 areaFliterTipOut.push_back(p);//偏置过滤剩下的悬垂面支撑点
             }
         }
-
-        //areaFliterTipOut.push_back(p);
     }
 
     return true;

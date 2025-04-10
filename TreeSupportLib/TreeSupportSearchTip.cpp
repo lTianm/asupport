@@ -12980,7 +12980,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 centerPTemp[0] =pointCloud.pts[indexTemp].x;
                 centerPTemp[1] = pointCloud.pts[indexTemp].y;
                 centerPTemp[2] = pointCloud.pts[indexTemp].z;
-                float rSqTemp = 0.3f*0.3f; //0.2f*0.2f; //0.1f*0.1f;// 0.2f*0.2f;//过滤边缘0.2距离内的狭长区域的点
+                float rSqTemp = 0.2f*0.2f; //0.3f*0.3f; //0.2f*0.2f; //0.2f*0.2f; //0.1f*0.1f;// 0.2f*0.2f;//过滤边缘0.2距离内的狭长区域的点
                 std::vector<std::pair<uint32_t, Scalar>> indexDistancesTemp;
                 kdtree.radiusSearch(centerPTemp,rSqTemp,indexDistancesTemp);
                 selectFlagV[t] = true;
@@ -13033,41 +13033,46 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         centerP[1] = pointCloud.pts[t].y;
         centerP[2] = pointCloud.pts[t].z;
         float rSq = supportAreaKdSearchR*supportAreaKdSearchR; //这个值不该写死
+        float rSpR = 0.f;
         float innerPToBoundayDisScale =  TreeSupportConfigHelper::treeSupportConfig.innerPToBoundayDisScale;  //0.5f; // 0.5;// 1.0;// 0.8;
         float innerPToBoundayDisScale2 = innerPToBoundayDisScale;
         if(t<size0)//寻找偏置消失的狭长区域中的支撑点
         {
             borderOffset = shrinkPIndex2OffsetMap[t];
             //borderOffset = 0;///""""
-            float r = borderOffset + innerPToBoundayDisScale2* boundarAanchDis;
-            rSq = r*r;
+             rSpR = borderOffset + innerPToBoundayDisScale2* boundarAanchDis;
+            rSq =rSpR*rSpR;
         }
         if(t>=size0 && t<size1)
         {
             //rSq = (borderOffset*3)*(borderOffset*3);//???以多大的半径搜索可以合适地过滤外边缘点，同时还需要考虑最终还是否需要检测采样点是否落在多边形范围内？？？？
             //float r = borderOffset + innerPToBoundayDisScale* boundarAanchDis; //缩进距离，再加上内层边缘线按照0.5倍锚点间距过滤的距离
             borderOffset = shrinkPIndex2OffsetMap[t-size0]; //存在自适应缩小的偏置 , shrinkPreBoundarySupportTipVec 目前没有对它做排序，所以map表可以正常使用
-            float r = borderOffset + innerPToBoundayDisScale2* boundarAanchDis;
-            rSq = r*r; //改成空间上的borderOffset 间距，再取消偏置后的边缘检测，否则这个最外层边缘的过滤搜索半径很难确定。
+            rSpR = borderOffset + innerPToBoundayDisScale2* boundarAanchDis;
+            rSq = rSpR*rSpR; //改成空间上的borderOffset 间距，再取消偏置后的边缘检测，否则这个最外层边缘的过滤搜索半径很难确定。
 
         }
         if( (t >= (size2) && t<(size3)) ) //内侧边缘线，如果没有缩进则内侧外侧是同一个边缘，用 0.5锚点间距进行过滤
         {
             float scale2 = 1.0 ;// 1.0; // 要保证边缘点之间不能太密集，边缘点之间保持 boundarAanchDis间距，但又允许内部点可以距离靠近为 0.5*boundarAanchDis
-            rSq = (scale2* boundarAanchDis)*(scale2* boundarAanchDis);
+            rSpR = scale2*boundarAanchDis;
+            rSq = rSpR*rSpR;
         }
         if((t>=size1&&t<(size2))  ||
                (t >= (size3) && t<(size4)) )
         {
-            rSq = lowestAreaKdSearchR*lowestAreaKdSearchR; //最低面子区域中的插点密度
+            rSpR = lowestAreaKdSearchR;
+            rSq = rSpR*rSpR; //最低面子区域中的插点密度
         }
         if( (t >= (size4) && t<(size5)) )
         {
-            rSq = supportAreaKdSearchR*supportAreaKdSearchR;
+            rSpR = supportAreaKdSearchR;
+            rSq = rSpR*rSpR;
         }
         if(t>=size5 && t<size6)
         {
-             rSq = boundarAanchDis*boundarAanchDis;
+            rSpR = boundarAanchDis;
+             rSq = rSpR*rSpR;
         }
 
         /*
@@ -13186,8 +13191,27 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                         distest4 = distest4;
                 }
                 */
+                selectFlagV[j.first] = true; //""""""
+                /*
+                if(j.first >= size5)
+                {
 
-                selectFlagV[j.first] = true; //当遍历到狭长区域内部的采样点时，会半径范围过滤周边的所有点，包括shrinkPreBoundarySupportTipCopyVec中的点
+                }
+                else
+                {
+                    selectFlagV[j.first] = true; //当遍历到狭长区域内部的采样点时，会半径范围过滤周边的所有点，包括shrinkPreBoundarySupportTipCopyVec中的点
+
+                }
+                */
+            }
+            float r = rSpR*1.5f; // rSpR*1.5;
+            kdtree.radiusSearch(centerP,r*r,indexDistances);
+            for(auto& j:indexDistances) //狭长区域边缘线上需要加大距离去过滤
+            {
+                if(j.first >= size5)
+                {
+                    selectFlagV[j.first] = true; //""""
+                }
             }
         }
         else // 最后对狭长区域找回边缘上不得不补充添加的支撑
@@ -13200,13 +13224,13 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 selectFlagV[t] = true;
                 continue;
             }
-            if(selectFlagV[t])
+            if(selectFlagV[t]) //被周围支撑区域内部的点过滤的  边缘点，这种边缘点也不考虑
                 continue;
             kdtree.radiusSearch(centerP,rSq,indexDistances); //狭长区域边缘点
             longNarrowSupportTipIndexAddV.push_back(t);
             for(auto& j:indexDistances)
             {
-                selectFlagV[j.first] = true;
+                selectFlagV[j.first] = true; //""""""
             }
 
 

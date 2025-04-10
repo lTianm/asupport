@@ -7434,16 +7434,17 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                 if(classifyContoursPolygonVecTemp.size() > 1)
                 {
                     //探测一条不会导致分裂成多部分的 偏置线
-                    int decreaseNum = 5;
+                    int decreaseNum = 0; //不要去探测使得不会偏置缩进分裂成过个区域的偏置距离，有可能会探测到很小的偏置距离，那么支撑相当于还是加在边缘上，轻微的偏置没有实际意义
                     float offSetTemp = supportAreaBoundaryOffsetDis;
-                    TreeSupportLib_ClipperLib::Paths areaNoDivideOffsetSearch;
                     bool isFindNoDivideOffset = false;
+                    TreeSupportLib_ClipperLib::Paths areaNoDivideOffsetSearch;
+                    std::vector<TreeSupportLib_ClipperLib::Paths> areaNoDivideOffsetClassifySearch;
                     for(int cnt=0;cnt<decreaseNum;cnt++)
                     {
                         offSetTemp /= 2.f;
                         areaNoDivideOffsetSearch.clear();
+                        areaNoDivideOffsetClassifySearch.clear();
                          MeshCommonArg::offset_openContours5(paths, (-1.f)*offSetTemp,areaNoDivideOffsetSearch);
-                         std::vector<TreeSupportLib_ClipperLib::Paths> areaNoDivideOffsetClassifySearch;
                          MeshCommonArg::classifyContours(areaNoDivideOffsetSearch,areaNoDivideOffsetClassifySearch);
                          if(areaNoDivideOffsetClassifySearch.size() > 1) //探测到的偏置仍旧会分裂成多个 区域
                              continue;
@@ -7458,18 +7459,24 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     //缩进成两个区域，舍弃缩进,使用原先的区域
                    // classifyContoursPolygonVec.push_back(paths);
                     //classifyContoursPolygonPreAfterVec.emplace_back(false,paths,paths);
-                    std::vector<TreeSupportLib_ClipperLib::Paths> input_pathsBOffsetClassify;
-                    MeshCommonArg::classifyContours(input_pathsBOffset,input_pathsBOffsetClassify);
-                    for(auto& contourGroupTemp: input_pathsBOffsetClassify) //分裂成多个区域后，边缘线需要按区域重新分组，一组一个区域，后续需要判断支撑点是否分别落在每个区域内
-                    {
-                        classifyContoursPolygonVec.push_back(contourGroupTemp);
-                    }
+
                     if(isFindNoDivideOffset)
                     {
-                        classifyContoursPolygonPreAfterVec.emplace_back(true,paths,input_pathsBOffset,offSetTemp,true,areaNoDivideOffsetSearch); //修改为缩进分裂成两部分时也照样缩进边缘加支撑
+                        std::vector<TreeSupportLib_ClipperLib::Paths> input_pathsBOffsetClassify;
+                        for(auto& contourGroupTemp: areaNoDivideOffsetClassifySearch) //分裂成多个区域后，边缘线需要按区域重新分组，一组一个区域，后续需要判断支撑点是否分别落在每个区域内
+                        {
+                            classifyContoursPolygonVec.push_back(contourGroupTemp);
+                        }
+                        classifyContoursPolygonPreAfterVec.emplace_back(true,paths,areaNoDivideOffsetSearch,offSetTemp,true,areaNoDivideOffsetSearch); //修改为缩进分裂成两部分时也照样缩进边缘加支撑
                     }
                     else
                     {
+                        std::vector<TreeSupportLib_ClipperLib::Paths> input_pathsBOffsetClassify;
+                        MeshCommonArg::classifyContours(input_pathsBOffset,input_pathsBOffsetClassify);
+                        for(auto& contourGroupTemp: input_pathsBOffsetClassify) //分裂成多个区域后，边缘线需要按区域重新分组，一组一个区域，后续需要判断支撑点是否分别落在每个区域内
+                        {
+                            classifyContoursPolygonVec.push_back(contourGroupTemp);
+                        }
                         classifyContoursPolygonPreAfterVec.emplace_back(true,paths,input_pathsBOffset,offSetTemp,false,paths);
                     }
 
@@ -12973,7 +12980,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 centerPTemp[0] =pointCloud.pts[indexTemp].x;
                 centerPTemp[1] = pointCloud.pts[indexTemp].y;
                 centerPTemp[2] = pointCloud.pts[indexTemp].z;
-                float rSqTemp = 0.2f*0.2f; //0.1f*0.1f;// 0.2f*0.2f;//过滤边缘0.2距离内的狭长区域的点
+                float rSqTemp = 0.3f*0.3f; //0.2f*0.2f; //0.1f*0.1f;// 0.2f*0.2f;//过滤边缘0.2距离内的狭长区域的点
                 std::vector<std::pair<uint32_t, Scalar>> indexDistancesTemp;
                 kdtree.radiusSearch(centerPTemp,rSqTemp,indexDistancesTemp);
                 selectFlagV[t] = true;

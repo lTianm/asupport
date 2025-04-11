@@ -13857,6 +13857,10 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                     aroundLongNarrowPIndexV.push_back(j.first-size5); //(longNarrowPIndex2LineIndexMap[j.first-size5]);
                 }
             }
+            if(!isFindNearestLonfNarrowLine)
+            {
+                continue;
+            }
             OpenMesh::Vec3d centerPoint(centerP[0],centerP[1],centerP[2]);
             OpenMesh::Vec3d nearestPoint = noDivideOffsetBoundarySupportTipVec[nearestLongNarrowPIndex].point;
             OpenMesh::Vec3d dir1 = nearestPoint - centerPoint;
@@ -13884,12 +13888,12 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                     }
 
                 }
-                kdtree.radiusSearch(centerP,16,indexDistances); //3*3 ,rSq
+                kdtree.radiusSearch(centerP,9,indexDistances); //3*3 ,rSq
                 for(auto& j:indexDistances) //狭长区域边缘线上需要加大距离去过滤
                 {
                     if(j.first >=size5 && j.first <size6)
                     {
-                        if(std::find(longNarrowSupportTipIndexV.begin(),longNarrowSupportTipIndexV.end(),(j.first-size5)) != longNarrowSupportTipIndexV.end())
+                        if(std::find(noDivedLongNarrowSupportTipIndexV.begin(),noDivedLongNarrowSupportTipIndexV.end(),(j.first-size5)) != noDivedLongNarrowSupportTipIndexV.end())
                         {
                             int lineIndex =longNarrowPIndex2LineIndexMap[j.first-size5];
                             if(lineIndex==nearestLongNarrowLineIndex || lineIndex==oppositeLineIndex)
@@ -13914,7 +13918,6 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             }
             if(selectFlagV[t]) //被周围支撑区域内部的点过滤的  边缘点，这种边缘点也不考虑
                 continue;
-            //rSq = 0.4f*0.4f; // 控制缩小过滤半径可以更密集地观察到 狭长区域，但一定要有一定的间距，否则狭长边缘太多点 影响 后续的函数combineAllAreaTip效率
             kdtree.radiusSearch(centerP,rSq,indexDistances); //狭长区域边缘点
             longNarrowSupportTipIndexAddV.push_back(t);
             for(auto& j:indexDistances)

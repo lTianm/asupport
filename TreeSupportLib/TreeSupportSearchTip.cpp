@@ -13541,12 +13541,94 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
         if(t==size0) //找到了所有的狭长区域的边缘点，在此需要做狭长区域的边缘过滤
         {
+
+
+
             std::sort(noDivedLongNarrowSupportTipIndexV.begin(),noDivedLongNarrowSupportTipIndexV.end(),[&](int& ele1,int& ele2){
                 return ele1 < ele2;
             });
+            std::vector<int> noDivedLongNarrowAroundPIndexS;
+            std::vector<bool> noDivedLongNarrowSupportTipFlagPreV(noDivedLongNarrowSupportTipIndexV.size());
+            for(int t=0;t<noDivedLongNarrowSupportTipIndexV.size();t++)
+            {
+                noDivedLongNarrowSupportTipFlagPreV[t] = selectFlagV[noDivedLongNarrowSupportTipIndexV[t]];
+
+                selectFlagV[noDivedLongNarrowSupportTipIndexV[t]] = false; //目的是减少 for(auto& indexTemp: noDivedLongNarrowSupportTipIndexV) 循环次数
+            }
+            borderOffset = curConfig.configOld.supportParaBar.borderOffset*1.5;
+            for(auto& indexTemp: noDivedLongNarrowSupportTipIndexV)//遍历狭长区域边缘点,找出周围 borderOffset 范围内的点
+            {
+                if(selectFlagV[indexTemp])
+                    continue;
+                Vector centerPTemp;
+                centerPTemp[0] =pointCloud.pts[indexTemp].x;
+                centerPTemp[1] = pointCloud.pts[indexTemp].y;
+                centerPTemp[2] = pointCloud.pts[indexTemp].z;
+                float rSqTemp = borderOffset*borderOffset; //0.3f*0.3f; //0.2f*0.2f; //0.2f*0.2f; //0.1f*0.1f;// 0.2f*0.2f;//过滤边缘0.2距离内的狭长区域的点
+                std::vector<std::pair<uint32_t, Scalar>> indexDistancesTemp;
+                kdtree.radiusSearch(centerPTemp,rSqTemp,indexDistancesTemp);
+                for(auto& j:indexDistancesTemp)
+                {
+                    if(j.first < size0)
+                        selectFlagV[j.first] = true;
+                    if( !(j.first >=size3 &&j.first <size5))
+                        continue;
+                    noDivedLongNarrowAroundPIndexS.push_back(j.first);
+                }
+            }
+            for(int t=0;t<noDivedLongNarrowSupportTipIndexV.size();t++) //还原之前的状态标识
+            {
+                selectFlagV[noDivedLongNarrowSupportTipIndexV[t]] = noDivedLongNarrowSupportTipFlagPreV[t];
+            }
+            std::vector<bool> noDivedLongNarrowAroundPIndexSFlagPreV(noDivedLongNarrowAroundPIndexS.size());
+            for(int t=0;t<noDivedLongNarrowAroundPIndexS.size();t++)
+            {
+                noDivedLongNarrowAroundPIndexSFlagPreV[t] = selectFlagV[noDivedLongNarrowAroundPIndexS[t]];
+
+                selectFlagV[noDivedLongNarrowAroundPIndexS[t]] = false; //目的是减少 for(auto& jIndexTemp:noDivedLongNarrowAroundPIndexS) 循环次数
+            }
+            for(auto& jIndexTemp:noDivedLongNarrowAroundPIndexS)////遍历狭长区域边缘点a的周围点，如果a的周围与偏置内层相交，则该a点就不是落在狭长区域内部的点
+            {
+                if(selectFlagV[jIndexTemp])
+                    continue;
+                selectFlagV[jIndexTemp] = true; //标识为已经访问
+                if( !(jIndexTemp >=size3 &&jIndexTemp <size5))
+                    continue;
+
+                /* //这段还需要再优化，找出 偏置内层线的附近点B， 狭长边缘点附近点A, 若一个点在A 中且不在B 中，则完全落在狭长区域内部，然后再利用该点过滤狭长边缘线。
+                Vector centerPTemp2;
+                centerPTemp2[0] =pointCloud.pts[jIndexTemp].x;
+                centerPTemp2[1] = pointCloud.pts[jIndexTemp].y;
+                centerPTemp2[2] = pointCloud.pts[jIndexTemp].z;
+                std::vector<std::pair<uint32_t, Scalar>> indexDistancesTemp2;
+                kdtree.radiusSearch(centerPTemp2,5*5,indexDistancesTemp2); //3*3 可能狭长区域外部的点原本 靠近 偏置内层点，但因为半径设置得比较小，导致被错误带入计算，或者狭长区域两端口子附近的点被错误带入计算。
+                bool isCrossInnerBoundaryTemp = false;
+                for(auto& jTemp2:indexDistancesTemp2)
+                {
+                    if(jTemp2.first>=size2 &&  jTemp2.first <size3)//centerPTemp2与偏置内层相交
+                    {
+                        isCrossInnerBoundaryTemp = true;
+                        break;
+                    }
+                }
+                if(!isCrossInnerBoundaryTemp)
+                {
+                    noDivedLongNarrowAreaIndexV.push_back(jIndexTemp);
+                }
+                */
+
+                noDivedLongNarrowAreaIndexV.push_back(jIndexTemp);
+
+            }
+            for(int t=0;t<noDivedLongNarrowAroundPIndexS.size();t++) //还原之前的状态标识
+            {
+                selectFlagV[noDivedLongNarrowAroundPIndexS[t]] = noDivedLongNarrowAroundPIndexSFlagPreV[t];
+            }
+
             std::sort(noDivedLongNarrowAreaIndexV.begin(),noDivedLongNarrowAreaIndexV.end(),[&](int& ele1,int& ele2){
                 return ele1 < ele2;
             });
+            ////////////////////////
 
             for(auto& indexTemp:noDivedLongNarrowSupportTipIndexV)
             {
@@ -13725,10 +13807,6 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             {
                 noDivedLongNarrowSupportTipIndexV.push_back(t);
 
-                for(auto& j:indexDistances)//狭长区域附近的插值点集合，注意t点也可能是shrink 上曲线尖尖的地方内缩，导致内缩距离挺大，超出了偏置距离，这类点虽然不是狭长区域，但可以按照同样的逻辑等效处理
-                {//如果要避开 noDivedLongNarrowAreaIndexV 中存放了 半球体反向侧包含了周边领域 非狭长区域内的点，可以把这个流程放到 shrink过滤流程完成后再做。
-                    noDivedLongNarrowAreaIndexV.push_back(j.first);
-                }
             }
         }
         else if(t>=size0 && t<size1)//外侧边缘过滤，当前点也需要过滤
@@ -13829,7 +13907,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             {//不在退化狭长边缘附近的点则不用做接下来的过滤附近边缘点的处理
                 continue;
             }
-            //过滤狭长区域退化边缘线上的点
+            //过滤狭长区域内部的点
             float r = curConfig.configOld.supportParaBar.borderOffset*2.f; // rSpR*1.5;
             kdtree.radiusSearch(centerP,r*r,indexDistances);
             std::set<int> aroundLongNarrowLineIndexS;
@@ -13839,10 +13917,10 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             int nearestLongNarrowPIndex = -1;//noDivideOffsetBoundarySupportTipVec 中的序号，最近的也就可以认为是当前点所属的狭长区域的一条边缘线
             for(auto& j:indexDistances) //狭长区域边缘线上需要加大距离去过滤
             {
-                if(j.first <size5) //不属于 shrinkPreBoundarySupportTipCopyVec 的点不处理
+                if(j.first <size5) //不属于 shrinkPreBoundarySupportTipCopyVec 的点不处理，这段代码专门找出 shrinkPreBoundarySupportTipCopyVec上在 狭长区域内部点centerP 周围的点进行过滤掉
                     continue;
                 if(std::find( noDivedLongNarrowSupportTipIndexV.begin(),noDivedLongNarrowSupportTipIndexV.end(),(j.first-size5)) == noDivedLongNarrowSupportTipIndexV.end())
-                {
+                { //shrinkPreBoundarySupportTipCopyVec 中，没有落在狭长线上的点进行过滤
                     selectFlagV[j.first] = true; //""""
                 }
                 else //落在 退化的狭长区域边缘线 上
@@ -13894,10 +13972,10 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                     if(j.first >=size5 && j.first <size6)
                     {
                         if(std::find(noDivedLongNarrowSupportTipIndexV.begin(),noDivedLongNarrowSupportTipIndexV.end(),(j.first-size5)) != noDivedLongNarrowSupportTipIndexV.end())
-                        {
+                        { //狭长消失区域的边缘线上的点，索引找出这条线的序号
                             int lineIndex =longNarrowPIndex2LineIndexMap[j.first-size5];
                             if(lineIndex==nearestLongNarrowLineIndex || lineIndex==oppositeLineIndex)
-                            {
+                            { //过滤狭长区域中 当前内部区域点附近的狭长边缘点
                                 selectFlagV[j.first] = true;
                             }
                         }
@@ -13918,6 +13996,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             }
             if(selectFlagV[t]) //被周围支撑区域内部的点过滤的  边缘点，这种边缘点也不考虑
                 continue;
+            rSq = 0.2f*0.2f;
             kdtree.radiusSearch(centerP,rSq,indexDistances); //狭长区域边缘点
             longNarrowSupportTipIndexAddV.push_back(t);
             for(auto& j:indexDistances)

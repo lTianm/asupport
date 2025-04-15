@@ -2554,6 +2554,15 @@ void MeshCommonArg::offset_contours(std::vector<std::vector<QVector3D>> &contour
     });
 }
 
+bool MeshCommonArg::contoursADecreaseB(TreeSupportLib_ClipperLib::Paths& input_pathsA,TreeSupportLib_ClipperLib::Paths& input_pathsB,TreeSupportLib_ClipperLib::Paths& output_paths)
+{
+    TreeSupportLib_ClipperLib::Clipper clipper;
+    clipper.AddPaths(input_pathsA,TreeSupportLib_ClipperLib::ptSubject,true);
+    clipper.AddPaths(input_pathsB,TreeSupportLib_ClipperLib::ptClip,true);
+    //TreeSupportLib_ClipperLib::Paths output_paths;
+    clipper.Execute(TreeSupportLib_ClipperLib::ctDifference, output_paths,TreeSupportLib_ClipperLib::pftNonZero);
+    return true;
+}
 bool MeshCommonArg::contoursADecreaseB(std::vector<std::vector<QVector3D>> &contoursA,std::vector<std::vector<QVector3D>> &contoursB,float offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths)
 {
     constexpr float kScale = 1.0e6f;

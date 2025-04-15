@@ -186,6 +186,7 @@ public:
 
 
 
+    static bool contoursADecreaseB(TreeSupportLib_ClipperLib::Paths& input_pathsA,TreeSupportLib_ClipperLib::Paths& input_pathsB,TreeSupportLib_ClipperLib::Paths& output_paths);
 
     static bool contoursADecreaseB(std::vector<std::vector<QVector3D>> &contoursA,std::vector<std::vector<QVector3D>> &contoursB,float offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths);
     static bool contoursADecreaseOpenB(std::vector<std::vector<QVector3D>> &contoursA,std::vector<std::vector<QVector3D>> &contoursB,float offsetDis,TreeSupportLib_ClipperLib::Paths& clip_pathsBOffset,TreeSupportLib_ClipperLib::Paths& output_paths);

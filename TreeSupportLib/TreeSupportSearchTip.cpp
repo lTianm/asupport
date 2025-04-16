@@ -5768,7 +5768,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
             if(j.first != t )
             {
                 isFilterRangSupportTip = judgeFilterRangeSupportTip(mesh,lowestAnchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
-                if( false&&  isFilterRangSupportTip)//judgeFilterRangeSupportTip输出要删除的加强点
+                if( true&&  isFilterRangSupportTip)//judgeFilterRangeSupportTip输出要删除的加强点
                 {
                     if(Math3DHelper::dotProduct(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
                     {
@@ -5787,7 +5787,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
                 if(j.first != t ) //做排斥检测  j.first==t 时会comp为true 会把当前中心点给过滤掉
                 {
                     setEleFilter = comp(supportTipWithRelationVCloud[j.first],supportTipWithRelationVCloud[t]);
-                    if( false && setEleFilter)
+                    if( true && setEleFilter)
                     {
                         if(remainSupportTipIndexV.find(j.first) != remainSupportTipIndexV.end()) //t 当前点，j.first 周围点，已经之前被保留，所以过滤当前点
                         {//过滤过程遇到当前点被周围已经确定的固定点过滤的情况
@@ -5808,7 +5808,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
             {
                 float reforcePToRoundPDisScale =  TreeSupportConfigHelper::treeSupportConfig.reforcePToRoundPDisScale;
                 isFilterRangSupportTipPlug = judgeFilterRangeSupportTipPlug(mesh,lowestAnchorDistance,lowestFaceAnchorDistance, anchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
-                if(false && isFilterRangSupportTipPlug)
+                if(true && isFilterRangSupportTipPlug)
                 {
                     if(Math3DHelper::dotProduct(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
                     {
@@ -14409,7 +14409,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         {
 
         }
-        if(t==size5)
+        if(t==size5 )
         {
             //找回狭长区域及其周边附近的点，按照一个个区域单独处理，防止区域之间的干扰，
             //对每个区域中的每个点判断是否落在狭长区域内，落内部则作为支撑点，并过滤附近点。附近点过滤时需要过滤该区域的狭长边缘点。
@@ -14418,30 +14418,43 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
             for(auto& oneLongNarrowAreaEle:longNarrowStartEndPIndexV)
             {
-                int starIndex = oneLongNarrowAreaEle.first+size5;
+                int startIndex = oneLongNarrowAreaEle.first+size5;
                 int endIndex = oneLongNarrowAreaEle.second+size5;
                 std::vector<int> areaAoundPV;
-                for(int k=starIndex;k<=endIndex;k++) //取一个狭长区域，得到覆盖的所有点
+                for(int k=startIndex;k<=endIndex;k++) //取一个狭长区域，得到覆盖的所有点
                 {
+                    if(selectFlagV[k])
+                        continue;
                     Vector centerPTemp;
                     centerPTemp[0] =pointCloud.pts[k].x;
                     centerPTemp[1] = pointCloud.pts[k].y;
                     centerPTemp[2] = pointCloud.pts[k].z;
-                    kdtree.radiusSearch(centerPTemp,borderOffset*borderOffset,indexDistances);
+                    float rTemp = 1.5f*borderOffset;
+                    kdtree.radiusSearch(centerPTemp,rTemp*rTemp,indexDistances);
                     for(auto& j:indexDistances)
                     {
                         if(j.first >=size3 && j.first < size5)
                         {
                             areaAoundPV.push_back(j.first);
                         }
+                        if(j.first >=startIndex && j.first <=endIndex)
+                        {
+                            selectFlagV[j.first] = true;
+                        }
                     }
+                }
+                for(int k=startIndex;k<=endIndex;k++)
+                {
+                    selectFlagV[k] = false;
                 }
                 for(auto& pIndex:areaAoundPV)
                 {
                     selectFlagV[pIndex] = false;
                 }
-                for(int k=starIndex;k<=endIndex;k++) //取一个狭长区域，得到覆盖的所有点
+                for(int k=startIndex;k<=endIndex;k++)
                 {
+                    if(selectFlagV[k])
+                        continue;
                     Vector centerPTemp;
                     centerPTemp[0] =pointCloud.pts[k].x;
                     centerPTemp[1] = pointCloud.pts[k].y;
@@ -14453,7 +14466,15 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                         {
                             selectFlagV[j.first] = true;
                         }
+                        if(j.first >=startIndex && j.first <endIndex)
+                        {
+                            selectFlagV[j.first] = true;
+                        }
                     }
+                }
+                for(int k=startIndex;k<=endIndex;k++)
+                {
+                    selectFlagV[k] = false;
                 }
                 for(auto& pIndex:areaAoundPV)
                 {
@@ -14461,6 +14482,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                         continue;
                     selectFlagV[pIndex] = true;
                     TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pointCloud.pts[pIndex].x*kScale),static_cast<long long>(pointCloud.pts[pIndex].y*kScale) );
+                    //bool isInLongNarrowArea = true;
                     bool isInLongNarrowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
                     if( isInLongNarrowArea)
                     {
@@ -14469,7 +14491,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                         centerPTemp[0] =pointCloud.pts[pIndex].x;
                         centerPTemp[1] = pointCloud.pts[pIndex].y;
                         centerPTemp[2] = pointCloud.pts[pIndex].z;
-                        kdtree.radiusSearch(centerPTemp,1*1,indexDistances); //supportAreaKdSearchR*supportAreaKdSearchR
+                        kdtree.radiusSearch(centerPTemp,supportAreaKdSearchR*supportAreaKdSearchR ,indexDistances); // 1*1  supportAreaKdSearchR*supportAreaKdSearchR
                         for(auto& j:indexDistances)
                         {
                             if(j.first <size5)
@@ -14478,7 +14500,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                             }
                             else
                             {
-                                if( (j.first)>=starIndex &&  (j.first)<=endIndex) //只能设置自己所在的狭长区域的边缘线的状态
+                                if( (j.first)>=startIndex &&  (j.first)<=endIndex) //只能设置自己所在的狭长区域的边缘线的状态
                                 {
                                     selectFlagV[j.first] = true;
                                 }
@@ -14503,7 +14525,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         float innerPToBoundayDisScale2 = innerPToBoundayDisScale;
         if(t<size0)//寻找偏置消失的狭长区域中的支撑点
         {
-            borderOffset = shrinkPIndex2OffsetMap[t];
+            //borderOffset = shrinkPIndex2OffsetMap[t];
             //borderOffset = 0;///""""
              rSpR = borderOffset + innerPToBoundayDisScale2* boundarAanchDis;
             rSq =rSpR*rSpR;
@@ -14512,7 +14534,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         {
             //rSq = (borderOffset*3)*(borderOffset*3);//???以多大的半径搜索可以合适地过滤外边缘点，同时还需要考虑最终还是否需要检测采样点是否落在多边形范围内？？？？
             //float r = borderOffset + innerPToBoundayDisScale* boundarAanchDis; //缩进距离，再加上内层边缘线按照0.5倍锚点间距过滤的距离
-            borderOffset = shrinkPIndex2OffsetMap[t-size0]; //存在自适应缩小的偏置 , shrinkPreBoundarySupportTipVec 目前没有对它做排序，所以map表可以正常使用
+            //borderOffset = shrinkPIndex2OffsetMap[t-size0]; //存在自适应缩小的偏置 , shrinkPreBoundarySupportTipVec 目前没有对它做排序，所以map表可以正常使用
             rSpR = borderOffset + innerPToBoundayDisScale2* boundarAanchDis;
             rSq = rSpR*rSpR; //改成空间上的borderOffset 间距，再取消偏置后的边缘检测，否则这个最外层边缘的过滤搜索半径很难确定。
 
@@ -14568,6 +14590,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         else if(t>=size1 && t<size2) //必须有这种区间，可以什么也不做
         {
             remainSupportTipIndexV.push_back(t);
+            selectFlagV[t] = true;
         }
         else if( (t >= (size2) && t<(size3))  ) //边缘上的上点, 如果是边缘点，那么边缘点周围的点需要判断是否也是边缘点，如果周围点是边缘点则保持距离锚点半径进行过滤，如果是边缘内部的点则保持0.5倍锚点半径进行过滤
         {
@@ -14737,7 +14760,17 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
         */
 
-        areaFliterTipOut.push_back(p);
+       TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
+       bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
+       if( isInArea) //存在支撑区域完成扩张后比较小，继续缩进仍旧没有消失，这种区域有内外边缘，扩张过滤的那块区域中也可能有采样点作为支撑点，所以需要判断是否落在多边形区域内。
+       {
+           areaFliterTipOut.push_back(p);//偏置过滤剩下的悬垂面支撑点
+       }
+       else
+       {
+         isInArea = isInArea;
+       }
+       // areaFliterTipOut.push_back(p); //做过扩张过滤的区域，整个支撑区域有采样点，扩张后剩余的区域假定没能做缩进，那么会被当做狭长区域对待，这种区域采样到的支撑点要么在内部，要么在边缘，所以不用再像之前老版本那样判断支撑点是否落在多边形范围内
     }
 
     return true;

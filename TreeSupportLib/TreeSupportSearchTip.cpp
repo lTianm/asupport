@@ -7399,7 +7399,11 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         //此处加入边缘缩进功能，缩进如果会导致区域最外层边缘线分裂成两个区域，或者缩进后虽然不会分裂但是外层边缘的投影面积太小，导致可能缩进后的区域中可能躲开了面片中的支撑插值点，以上两种情况则取消边缘缩进
         std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVec;
         std::vector<TreeSupportLib_ClipperLib::Paths> allClasssifyLongNarrowAreaPolygonVec;
+
+        std::vector<TreeSupportLib_ClipperLib::Paths> allClasssifyLongNarrowAreaPolygonVecLast;
+
         std::vector<std::tuple<bool,TreeSupportLib_ClipperLib::Paths,TreeSupportLib_ClipperLib::Paths,float,bool,TreeSupportLib_ClipperLib::Paths,std::vector<TreeSupportLib_ClipperLib::Paths> >> classifyContoursPolygonPreAfterVec; //是否发生偏置，偏置前边缘，偏置后边缘，是否分裂成多个区域，自适应探测到的不会分裂的偏置边缘,各组狭长区域
+        TreeSupportLib_ClipperLib::Paths allLongNarrowPaths;
         for(auto& paths:expandFilterclassifyContoursPolygonVec) //expandFilterclassifyContoursPolygonVec 扩张过滤后的结果再进行缩进过滤
         {
             //paths 只围成了一个区域
@@ -7407,10 +7411,10 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
             TreeSupportLib_ClipperLib::Paths input_pathsShrinkOffsetExpand;
             TreeSupportLib_ClipperLib::Paths longNarrowPaths;
             MeshCommonArg::offset_openContours5(paths, (-1.f)*supportAreaBoundaryOffsetDis,input_pathsShrinkOffset);//做完支撑线扩张过滤后，再做边缘线内缩
-            MeshCommonArg::offset_openContours5(input_pathsShrinkOffset, supportAreaBoundaryOffsetDis+0.2,input_pathsShrinkOffsetExpand); //paths 收缩得到 input_pathsBOffset，input_pathsBOffset，再膨胀还原得到 input_pathsBOffsetExpand
+            MeshCommonArg::offset_openContours5(input_pathsShrinkOffset, supportAreaBoundaryOffsetDis+0.5f,input_pathsShrinkOffsetExpand); //paths 收缩得到 input_pathsBOffset，input_pathsBOffset，再膨胀还原得到 input_pathsBOffsetExpand
             MeshCommonArg::contoursADecreaseB(paths,input_pathsShrinkOffsetExpand,longNarrowPaths); //得到狭长区域
             std::vector<TreeSupportLib_ClipperLib::Paths> longNarrowPathsClassifyTemp;
-            MeshCommonArg::classifyContours(longNarrowPaths,longNarrowPathsClassifyTemp);
+            MeshCommonArg::classifyContours(longNarrowPaths,longNarrowPathsClassifyTemp); //longNarrowPathsClassifyTemp里面有多组
 
             float offSetTemp = supportAreaBoundaryOffsetDis;
             if(input_pathsShrinkOffset.size()==0) //收缩导致消失的情况，区域太小，可以当成狭长区域对待，不需要寻找探测新的缩进距离，而且缩进距离如果太小范围反而不合理，相当于最终支撑偏置跟没有做偏置效果接近
@@ -7437,7 +7441,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                      {
                          std::copy(longNarrowPathsClassifyTemp.begin(),longNarrowPathsClassifyTemp.end(),std::back_inserter(allClasssifyLongNarrowAreaPolygonVec));
                      }
-                     classifyContoursPolygonPreAfterVec.emplace_back(false,paths,paths,offSetTemp,false,paths,allClasssifyLongNarrowAreaPolygonVec);
+                     std::copy(paths.begin(),paths.end(),std::back_inserter(allLongNarrowPaths));
+
+                     classifyContoursPolygonPreAfterVec.emplace_back(false,paths,paths,offSetTemp,false,paths,longNarrowPathsClassifyTemp);
                  }
 
             }
@@ -7485,7 +7491,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         {
                             std::copy(longNarrowPathsClassifyTemp.begin(),longNarrowPathsClassifyTemp.end(),std::back_inserter(allClasssifyLongNarrowAreaPolygonVec));
                         }
-                        classifyContoursPolygonPreAfterVec.emplace_back(true,paths,areaNoDivideOffsetSearch,offSetTemp,true,areaNoDivideOffsetSearch,allClasssifyLongNarrowAreaPolygonVec); //修改为缩进分裂成两部分时也照样缩进边缘加支撑
+                        std::copy(longNarrowPaths.begin(),longNarrowPaths.end(),std::back_inserter(allLongNarrowPaths));
+
+                        classifyContoursPolygonPreAfterVec.emplace_back(true,paths,areaNoDivideOffsetSearch,offSetTemp,true,areaNoDivideOffsetSearch,longNarrowPathsClassifyTemp); //修改为缩进分裂成两部分时也照样缩进边缘加支撑
                     }
                     else
                     {
@@ -7493,13 +7501,16 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         MeshCommonArg::classifyContours(input_pathsShrinkOffset,input_pathsShrinkOffsetClassify);
                         for(auto& contourGroupTemp: input_pathsShrinkOffsetClassify) //分裂成多个区域后，边缘线需要按区域重新分组，一组一个区域，后续需要判断支撑点是否分别落在每个区域内
                         {
-                            classifyContoursPolygonVec.push_back(contourGroupTemp);
+                            classifyContoursPolygonVec.push_back(contourGroupTemp); //添加一组
                         }
                         if(longNarrowPathsClassifyTemp.size()>0)
                         {
                             std::copy(longNarrowPathsClassifyTemp.begin(),longNarrowPathsClassifyTemp.end(),std::back_inserter(allClasssifyLongNarrowAreaPolygonVec));
                         }
-                        classifyContoursPolygonPreAfterVec.emplace_back(true,paths,input_pathsShrinkOffset,offSetTemp,false,paths,allClasssifyLongNarrowAreaPolygonVec);
+                        if(longNarrowPaths.size()>0)
+                            std::copy(longNarrowPaths.begin(),longNarrowPaths.end(),std::back_inserter(allLongNarrowPaths));
+
+                        classifyContoursPolygonPreAfterVec.emplace_back(true,paths,input_pathsShrinkOffset,offSetTemp,false,paths,longNarrowPathsClassifyTemp);
                     }
 
                 }
@@ -7525,25 +7536,33 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         {
                             std::copy(longNarrowPathsClassifyTemp.begin(),longNarrowPathsClassifyTemp.end(),std::back_inserter(allClasssifyLongNarrowAreaPolygonVec));
                         }
-                        classifyContoursPolygonPreAfterVec.emplace_back(false,paths,paths,offSetTemp,false,paths,allClasssifyLongNarrowAreaPolygonVec);
+                        std::copy(paths.begin(),paths.end(),std::back_inserter(allLongNarrowPaths));
+
+                        classifyContoursPolygonPreAfterVec.emplace_back(false,paths,paths,offSetTemp,false,paths,longNarrowPathsClassifyTemp);
 
                     }
                     else
                     {
                         //也就是classifyContoursPolygonVecTemp 只有一个元素，追加到classifyContoursPolygonVec
-                        std::copy(classifyContoursPolygonVecTemp.begin(),classifyContoursPolygonVecTemp.end(),std::back_inserter(classifyContoursPolygonVec));
+                        //std::copy(classifyContoursPolygonVecTemp.begin(),classifyContoursPolygonVecTemp.end(),std::back_inserter(classifyContoursPolygonVec));
                         classifyContoursPolygonVec.push_back(classifyContoursPolygonVecTemp[0]);
                         if(longNarrowPathsClassifyTemp.size()>0)
                         {
                             std::copy(longNarrowPathsClassifyTemp.begin(),longNarrowPathsClassifyTemp.end(),std::back_inserter(allClasssifyLongNarrowAreaPolygonVec));
                         }
-                        classifyContoursPolygonPreAfterVec.emplace_back(true,paths,classifyContoursPolygonVecTemp[0],offSetTemp,false,paths,allClasssifyLongNarrowAreaPolygonVec);
+                        if(longNarrowPathsClassifyTemp.size()>0)
+                        {
+                            std::copy(longNarrowPathsClassifyTemp[0].begin(),longNarrowPathsClassifyTemp[0].end(),std::back_inserter(allLongNarrowPaths));
+                        }
+                        classifyContoursPolygonPreAfterVec.emplace_back(true,paths,classifyContoursPolygonVecTemp[0],offSetTemp,false,paths,longNarrowPathsClassifyTemp);
 
                     }
 
                 }
             }
         }
+
+        MeshCommonArg::classifyContours(allLongNarrowPaths,allClasssifyLongNarrowAreaPolygonVecLast);
 
 /*
         std::vector<std::vector<bool>> pathOrientVV2;
@@ -7844,24 +7863,33 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         }
         {
             std::vector<QVector3D> pointVec;
+            int pathGroupIndex = -1;
             for(auto& paths:allClasssifyLongNarrowAreaPolygonVec) //狭长区域的显示
             {
+                pathGroupIndex++;
+                std::vector<QVector3D> pointGroupVec;
                 for(auto& path:paths)
                 {
                     for(int index=0;index<path.size();index++)
                     {
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
+                        pointGroupVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
                         OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
                         OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
+                        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointGroupVec) );
 
 
                     }
                 }
+                QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\allClasssifyLongNarrowAreaPolygonVec_";
+                pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp)+"_"+ QString::number(pathGroupIndex);
+                pathTemp += ".obj";
+                MeshCommonArg::writePoints( pointGroupVec,pathTemp.toStdString());
             }
             QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\allClasssifyLongNarrowAreaPolygonVec_";
             pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp);
@@ -14350,6 +14378,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     });
     kdtree.buildIndex(pointCloud);
     std::vector<bool> selectFlagV(pointCloud.pts.size(),false);//插值密度自动设置成 锚点间距的一半即可。
+    std::vector<bool> flagV(pointCloud.pts.size(),false);
     std::vector<int> remainSupportTipIndexV;
     std::vector<int> shrinkPreBoundaryFilterPointIndexV;
     std::vector<int> longNarrowSupportTipIndexV; //存放狭长区域的支撑点
@@ -14416,6 +14445,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             float borderOffset = curConfig.configOld.supportParaBar.borderOffset;
             std::vector<std::pair<uint32_t, Scalar>> indexDistances;
 
+            /*
             for(auto& oneLongNarrowAreaEle:longNarrowStartEndPIndexV)
             {
                 int startIndex = oneLongNarrowAreaEle.first+size5;
@@ -14430,6 +14460,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                     centerPTemp[1] = pointCloud.pts[k].y;
                     centerPTemp[2] = pointCloud.pts[k].z;
                     float rTemp = 1.5f*borderOffset;
+                    indexDistances.clear();
                     kdtree.radiusSearch(centerPTemp,rTemp*rTemp,indexDistances);
                     for(auto& j:indexDistances)
                     {
@@ -14459,6 +14490,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                     centerPTemp[0] =pointCloud.pts[k].x;
                     centerPTemp[1] = pointCloud.pts[k].y;
                     centerPTemp[2] = pointCloud.pts[k].z;
+                    indexDistances.clear();
                     kdtree.radiusSearch(centerPTemp,0.2f*0.2f,indexDistances); //向内稍微过滤些点
                     for(auto& j:indexDistances)
                     {
@@ -14476,6 +14508,11 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 {
                     selectFlagV[k] = false;
                 }
+                flagV.resize(pointCloud.pts.size(),false);
+                for(auto& pIndex:areaAoundPV)
+                {
+                    flagV[pIndex] = true;
+                }
                 for(auto& pIndex:areaAoundPV)
                 {
                     if(selectFlagV[pIndex])
@@ -14484,6 +14521,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                     TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pointCloud.pts[pIndex].x*kScale),static_cast<long long>(pointCloud.pts[pIndex].y*kScale) );
                     //bool isInLongNarrowArea = true;
                     bool isInLongNarrowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
+
                     if( isInLongNarrowArea)
                     {
                         longNarrowInsideSupportSearchPV.push_back(pIndex);
@@ -14491,6 +14529,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                         centerPTemp[0] =pointCloud.pts[pIndex].x;
                         centerPTemp[1] = pointCloud.pts[pIndex].y;
                         centerPTemp[2] = pointCloud.pts[pIndex].z;
+                        indexDistances.clear();
                         kdtree.radiusSearch(centerPTemp,supportAreaKdSearchR*supportAreaKdSearchR ,indexDistances); // 1*1  supportAreaKdSearchR*supportAreaKdSearchR
                         for(auto& j:indexDistances)
                         {
@@ -14508,9 +14547,282 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
                         }
                     }
+                    else// 狭长区域周围外围的点，这个点作为种子点把周围同样是外围的点过滤掉，这样减少 是否落在多边形范围内的判断，优化性能
+                    {
+                        std::set<int> outsideRoundPSet;
+                        outsideRoundPSet.insert(pIndex);
+                        while(outsideRoundPSet.size()>0)
+                        {
+                            auto itr = outsideRoundPSet.begin();
+                            int seedP = *itr;
+                            outsideRoundPSet.erase(itr);
+                            selectFlagV[seedP] = true; //已经被作为种子访问过，此后不会再纳入种子
+                            Vector centerPTemp;
+                            centerPTemp[0] =pointCloud.pts[seedP].x;
+                            centerPTemp[1] = pointCloud.pts[seedP].y;
+                            centerPTemp[2] = pointCloud.pts[seedP].z;
+                            indexDistances.clear();
+                            kdtree.radiusSearch(centerPTemp,supportAreaKdSearchR*supportAreaKdSearchR ,indexDistances); // 1*1  supportAreaKdSearchR*supportAreaKdSearchR
+                            bool isFindNearestLongNarrowBoundary = false;
+                            int nearestLongNarrowBoundaryIndex = -1;
+                            for(auto& j:indexDistances)
+                            {
+                                if(j.first>=startIndex && j.first<=endIndex)
+                                {
+                                    isFindNearestLongNarrowBoundary = true;
+                                    nearestLongNarrowBoundaryIndex = j.first;
+                                    break;
+                                }
+                            }
+                            if(isFindNearestLongNarrowBoundary)
+                            {
+                                OpenMesh::Vec3d centerPTemp1(pointCloud.pts[pIndex].x,pointCloud.pts[pIndex].y,pointCloud.pts[pIndex].z);
+                                OpenMesh::Vec3d nearestPTemp1(pointCloud.pts[nearestLongNarrowBoundaryIndex].x,pointCloud.pts[nearestLongNarrowBoundaryIndex].y,pointCloud.pts[nearestLongNarrowBoundaryIndex].z);
+                                float disTemp = Math3DHelper::distance(centerPTemp1,nearestPTemp1);
+                                float dis = disTemp;
+                                if(dis>0.2)
+                                    dis -= 0.1f;
+                                else
+                                    dis *= 0.5f;
+                                float disSqr = dis*dis; //保证disSqr 范围内不会出现 狭长区域边缘点
+                                indexDistances.clear();
+                                kdtree.radiusSearch(centerPTemp,disSqr ,indexDistances); // 1*1  supportAreaKdSearchR*supportAreaKdSearchR
+                                for(auto& j:indexDistances)
+                                {
+                                    if(!selectFlagV[j.first]) //没有被纳入过种子的则纳入种子
+                                    {
+                                        if(flagV[j.first])
+                                        {
+                                            outsideRoundPSet.insert(j.first);
+                                            TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pointCloud.pts[j.first].x*kScale),static_cast<long long>(pointCloud.pts[j.first].y*kScale) );
+                                            //bool isInLongNarrowArea = true;
+                                            bool isInLongNarrowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
+                                            if(isInLongNarrowArea)
+                                                isInLongNarrowArea = isInLongNarrowArea;
+                                        }
+                                    }
+                                }
+
+                            }
+                            else
+                            {
+                                for(auto& j:indexDistances) //全是外围点
+                                {
+                                    if(!selectFlagV[j.first])
+                                    {
+                                        if(flagV[j.first])
+                                        {
+                                            outsideRoundPSet.insert(j.first);
+                                            TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pointCloud.pts[j.first].x*kScale),static_cast<long long>(pointCloud.pts[j.first].y*kScale) );
+                                            //bool isInLongNarrowArea = true;
+                                            bool isInLongNarrowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
+                                            if(isInLongNarrowArea)
+                                                isInLongNarrowArea = isInLongNarrowArea;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+
+
+                    }
 
                 }
             }
+        */
+
+
+
+            //for(auto& oneLongNarrowAreaEle:longNarrowStartEndPIndexV)
+            if(longNarrowStartEndPIndexV.size()>0) //直接当成一个整体对待
+            {
+                int startIndex = longNarrowStartEndPIndexV[0].first+size5;
+                int endIndex = longNarrowStartEndPIndexV[longNarrowStartEndPIndexV.size()-1].second+size5;
+                std::vector<int> areaAoundPV;
+                for(int k=startIndex;k<=endIndex;k++) //取狭长区域覆盖的所有点
+                {
+                    if(selectFlagV[k])
+                        continue;
+                    Vector centerPTemp;
+                    centerPTemp[0] =pointCloud.pts[k].x;
+                    centerPTemp[1] = pointCloud.pts[k].y;
+                    centerPTemp[2] = pointCloud.pts[k].z;
+                    float rTemp = 1.5f*borderOffset;
+                    indexDistances.clear();
+                    kdtree.radiusSearch(centerPTemp,rTemp*rTemp,indexDistances);
+                    for(auto& j:indexDistances)
+                    {
+                        if(j.first >=size3 && j.first < size5)
+                        {
+                            areaAoundPV.push_back(j.first);
+                        }
+                        if(j.first >=startIndex && j.first <=endIndex)
+                        {
+                            selectFlagV[j.first] = true;
+                        }
+                    }
+                }
+                for(int k=startIndex;k<=endIndex;k++)
+                {
+                    selectFlagV[k] = false;
+                }
+                for(auto& pIndex:areaAoundPV)
+                {
+                    selectFlagV[pIndex] = false;
+                }
+                for(int k=startIndex;k<=endIndex;k++)
+                {
+                    if(selectFlagV[k])
+                        continue;
+                    Vector centerPTemp;
+                    centerPTemp[0] =pointCloud.pts[k].x;
+                    centerPTemp[1] = pointCloud.pts[k].y;
+                    centerPTemp[2] = pointCloud.pts[k].z;
+                    indexDistances.clear();
+                    kdtree.radiusSearch(centerPTemp,0.2f*0.2f,indexDistances); //向内稍微过滤些点
+                    for(auto& j:indexDistances)
+                    {
+                        if(j.first >=size3 && j.first < size5)
+                        {
+                            selectFlagV[j.first] = true;
+                        }
+                        if(j.first >=startIndex && j.first <endIndex)
+                        {
+                            selectFlagV[j.first] = true;
+                        }
+                    }
+                }
+                for(int k=startIndex;k<=endIndex;k++)
+                {
+                    selectFlagV[k] = false;
+                }
+                flagV.resize(pointCloud.pts.size(),false);
+                for(auto& pIndex:areaAoundPV)
+                {
+                    flagV[pIndex] = true;
+                }
+                for(auto& pIndex:areaAoundPV)
+                {
+                    if(selectFlagV[pIndex])
+                        continue;
+                    selectFlagV[pIndex] = true;
+                    TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pointCloud.pts[pIndex].x*kScale),static_cast<long long>(pointCloud.pts[pIndex].y*kScale) );
+                    //bool isInLongNarrowArea = true;
+                    bool isInLongNarrowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
+
+                    if( isInLongNarrowArea)
+                    {
+                        longNarrowInsideSupportSearchPV.push_back(pIndex);
+                        Vector centerPTemp;
+                        centerPTemp[0] =pointCloud.pts[pIndex].x;
+                        centerPTemp[1] = pointCloud.pts[pIndex].y;
+                        centerPTemp[2] = pointCloud.pts[pIndex].z;
+                        indexDistances.clear();
+                        kdtree.radiusSearch(centerPTemp,supportAreaKdSearchR*supportAreaKdSearchR ,indexDistances); // 1*1  supportAreaKdSearchR*supportAreaKdSearchR
+                        for(auto& j:indexDistances)
+                        {
+                            if(j.first <size5)
+                            {
+                                selectFlagV[j.first] = true;
+                            }
+                            else
+                            {
+                                if( (j.first)>=startIndex &&  (j.first)<=endIndex) //只能设置自己所在的狭长区域的边缘线的状态
+                                {
+                                    selectFlagV[j.first] = true;
+                                }
+                            }
+
+                        }
+                    }
+                    else// 狭长区域周围外围的点，这个点作为种子点把周围同样是外围的点过滤掉，这样减少 是否落在多边形范围内的判断，优化性能
+                    {
+                        std::set<int> outsideRoundPSet;
+                        outsideRoundPSet.insert(pIndex);
+                        while(outsideRoundPSet.size()>0)
+                        {
+                            auto itr = outsideRoundPSet.begin();
+                            int seedP = *itr;
+                            outsideRoundPSet.erase(itr);
+                            selectFlagV[seedP] = true; //已经被作为种子访问过，此后不会再纳入种子
+                            Vector seedPTemp;
+                            seedPTemp[0] =pointCloud.pts[seedP].x;
+                            seedPTemp[1] = pointCloud.pts[seedP].y;
+                            seedPTemp[2] = pointCloud.pts[seedP].z;
+                            indexDistances.clear();
+                            kdtree.radiusSearch(seedPTemp,supportAreaKdSearchR*supportAreaKdSearchR ,indexDistances); // 1*1  supportAreaKdSearchR*supportAreaKdSearchR
+                            bool isFindNearestLongNarrowBoundary = false;
+                            int nearestLongNarrowBoundaryIndex = -1;
+                            for(auto& j:indexDistances)
+                            {
+                                if(j.first>=startIndex && j.first<=endIndex)
+                                {
+                                    isFindNearestLongNarrowBoundary = true;
+                                    nearestLongNarrowBoundaryIndex = j.first;
+                                    break;
+                                }
+                            }
+                            if(isFindNearestLongNarrowBoundary)
+                            {
+                                OpenMesh::Vec3d seedPTemp1(pointCloud.pts[seedP].x,pointCloud.pts[seedP].y,pointCloud.pts[seedP].z);
+                                OpenMesh::Vec3d nearestPTemp1(pointCloud.pts[nearestLongNarrowBoundaryIndex].x,pointCloud.pts[nearestLongNarrowBoundaryIndex].y,pointCloud.pts[nearestLongNarrowBoundaryIndex].z);
+                                float disTemp = Math3DHelper::distance(seedPTemp1,nearestPTemp1);
+                                float dis = disTemp;
+                                if(dis>0.2)
+                                    dis -= 0.1f;
+                                else
+                                    dis *= 0.5f;
+                                float disSqr = dis*dis; //保证disSqr 范围内不会出现 狭长区域边缘点
+                                indexDistances.clear();
+                                kdtree.radiusSearch(seedPTemp,disSqr ,indexDistances); // 1*1  supportAreaKdSearchR*supportAreaKdSearchR
+                                for(auto& j:indexDistances)
+                                {
+                                    if(!selectFlagV[j.first]) //没有被纳入过种子的则纳入种子
+                                    {
+                                        if(flagV[j.first])
+                                        {
+                                            outsideRoundPSet.insert(j.first);
+                                            TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pointCloud.pts[j.first].x*kScale),static_cast<long long>(pointCloud.pts[j.first].y*kScale) );
+                                            //bool isInLongNarrowArea = true;
+                                            bool isInLongNarrowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
+                                            if(isInLongNarrowArea)
+                                                isInLongNarrowArea = isInLongNarrowArea;
+                                        }
+                                    }
+                                }
+
+                            }
+                            else
+                            {
+                                for(auto& j:indexDistances) //全是外围点
+                                {
+                                    if(!selectFlagV[j.first])
+                                    {
+                                        if(flagV[j.first])
+                                        {
+                                            outsideRoundPSet.insert(j.first);
+                                            TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pointCloud.pts[j.first].x*kScale),static_cast<long long>(pointCloud.pts[j.first].y*kScale) );
+                                            //bool isInLongNarrowArea = true;
+                                            bool isInLongNarrowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
+                                            if(isInLongNarrowArea)
+                                                isInLongNarrowArea = isInLongNarrowArea;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+
+
+                    }
+
+                }
+            }
+
+
+
+
         }
         if(selectFlagV[t])
             continue;
@@ -14577,6 +14889,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
         else if(t>=size0 && t<size1)//外侧边缘过滤，当前点也需要过滤
         {
+            indexDistances.clear();
             kdtree.radiusSearch(centerP,rSq,indexDistances);
             selectFlagV[t] = true;
             shrinkPreBoundaryFilterPointIndexV.push_back(t);
@@ -14594,6 +14907,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
         else if( (t >= (size2) && t<(size3))  ) //边缘上的上点, 如果是边缘点，那么边缘点周围的点需要判断是否也是边缘点，如果周围点是边缘点则保持距离锚点半径进行过滤，如果是边缘内部的点则保持0.5倍锚点半径进行过滤
         {
+            indexDistances.clear();
             kdtree.radiusSearch(centerP,rSq,indexDistances);
             remainSupportTipIndexV.push_back(t); // filterSupportTipIndexV 被选中的点
             for(auto& j:indexDistances) //对于内侧边缘线内部的点，只要这个点没有被内侧边缘kd半径过滤，那么就一定会被遍历到，遍历这种点时，半径会可能搜索到内侧边缘线上的点，这时selectFlagV[j.first] = true;也没关系，因为内侧边缘点已经早前加入了 remainSupportTipIndexV
@@ -14629,6 +14943,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
         else if(t>=size3 && t<size5)
         {
+            indexDistances.clear();
             kdtree.radiusSearch(centerP,rSq,indexDistances);
             remainSupportTipIndexV.push_back(t); // filterSupportTipIndexV 被选中的点
             for(auto& j:indexDistances)
@@ -14668,6 +14983,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             if(selectFlagV[t]) //被周围支撑区域内部的点过滤的  边缘点，这种边缘点也不考虑
                 continue;
              //rSq = 0.2f*0.2f;
+            indexDistances.clear();
             kdtree.radiusSearch(centerP,rSq,indexDistances); //狭长区域边缘点
             longNarrowSupportTipIndexAddV.push_back(t);
             for(auto& j:indexDistances)

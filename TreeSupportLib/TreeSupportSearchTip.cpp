@@ -7886,12 +7886,12 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
 
                     }
                 }
-                QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\allClasssifyLongNarrowAreaPolygonVec_";
+                QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\allClasssifyLongNarrowAreaPolygonVecPathGroup_";
                 pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp)+"_"+ QString::number(pathGroupIndex);
                 pathTemp += ".obj";
                 MeshCommonArg::writePoints( pointGroupVec,pathTemp.toStdString());
             }
-            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\allClasssifyLongNarrowAreaPolygonVec_";
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\allClasssifyLongNarrowAreaPolygonVecFaceArea_";
             pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp);
             pathTemp += ".obj";
             MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
@@ -14440,11 +14440,13 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
         if(t==size5 )
         {
+            std::vector<QVector3D> pointInLongNarrowAreaVec;
+            std::vector<QVector3D> pointOutsideLongNarrowAreaVec;
             //找回狭长区域及其周边附近的点，按照一个个区域单独处理，防止区域之间的干扰，
             //对每个区域中的每个点判断是否落在狭长区域内，落内部则作为支撑点，并过滤附近点。附近点过滤时需要过滤该区域的狭长边缘点。
             float borderOffset = curConfig.configOld.supportParaBar.borderOffset;
             std::vector<std::pair<uint32_t, Scalar>> indexDistances;
-
+            //狭长区域内分组处理，缺点是一个子区域的点对周围靠近的子区域没有影响，优点是当出现镂空表面时，一个子区域不会影响另一个子区域的边缘。另外这种子区域分块处理的性能会比整体处理慢些。
             /*
             for(auto& oneLongNarrowAreaEle:longNarrowStartEndPIndexV)
             {
@@ -14713,6 +14715,10 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
                     if( isInLongNarrowArea)
                     {
+
+                        pointInLongNarrowAreaVec.emplace_back(pointCloud.pts[pIndex].x,pointCloud.pts[pIndex].y,0);
+
+
                         longNarrowInsideSupportSearchPV.push_back(pIndex);
                         Vector centerPTemp;
                         centerPTemp[0] =pointCloud.pts[pIndex].x;
@@ -14735,9 +14741,14 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                             }
 
                         }
+
+
                     }
                     else// 狭长区域周围外围的点，这个点作为种子点把周围同样是外围的点过滤掉，这样减少 是否落在多边形范围内的判断，优化性能
                     {
+                        pointOutsideLongNarrowAreaVec.emplace_back(pointCloud.pts[pIndex].x,pointCloud.pts[pIndex].y,0);
+
+                        //这种优化方法存在一个问题，kd搜索到的点是 三维空间点，多边形判断是二维判断，可能三维的点并不在某个狭长区域，但空间投影判断成在多边形范围内，所以这种方法过滤狭长外围的点不合理
                         std::set<int> outsideRoundPSet;
                         outsideRoundPSet.insert(pIndex);
                         while(outsideRoundPSet.size()>0)
@@ -14754,15 +14765,19 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                             kdtree.radiusSearch(seedPTemp,supportAreaKdSearchR*supportAreaKdSearchR ,indexDistances); // 1*1  supportAreaKdSearchR*supportAreaKdSearchR
                             bool isFindNearestLongNarrowBoundary = false;
                             int nearestLongNarrowBoundaryIndex = -1;
+                            float toNearestLongNarrowPDis = 0.f;
                             for(auto& j:indexDistances)
                             {
                                 if(j.first>=startIndex && j.first<=endIndex)
                                 {
                                     isFindNearestLongNarrowBoundary = true;
                                     nearestLongNarrowBoundaryIndex = j.first;
+                                    toNearestLongNarrowPDis = j.second;
                                     break;
                                 }
                             }
+                           // if(toNearestLongNarrowPDis<0.1f*0.1f) //这种点可能落在狭长区域边缘上，调试发现这个现象，准确需要调查原因
+                              //  continue;
                             if(isFindNearestLongNarrowBoundary)
                             {
                                 OpenMesh::Vec3d seedPTemp1(pointCloud.pts[seedP].x,pointCloud.pts[seedP].y,pointCloud.pts[seedP].z);
@@ -14778,6 +14793,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                 kdtree.radiusSearch(seedPTemp,disSqr ,indexDistances); // 1*1  supportAreaKdSearchR*supportAreaKdSearchR
                                 for(auto& j:indexDistances)
                                 {
+                                     if(j.first>=startIndex && j.first<=endIndex)
+                                         continue;
                                     if(!selectFlagV[j.first]) //没有被纳入过种子的则纳入种子
                                     {
                                         if(flagV[j.first])
@@ -14787,7 +14804,15 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                             //bool isInLongNarrowArea = true;
                                             bool isInLongNarrowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
                                             if(isInLongNarrowArea)
+                                            {
+                                                std::vector<QVector3D> pTempVec;
+                                                pTempVec.emplace_back(pointCloud.pts[j.first].x,pointCloud.pts[j.first].y,0);
+                                                QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\pointInLongNarrowAreaTempP_";
+                                                pathTemp +=QString::number(faceAreaIndex) ;
+                                                pathTemp += ".obj";
+                                                MeshCommonArg::writePoints( pTempVec,pathTemp.toStdString());
                                                 isInLongNarrowArea = isInLongNarrowArea;
+                                            }
                                         }
                                     }
                                 }
@@ -14797,6 +14822,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                             {
                                 for(auto& j:indexDistances) //全是外围点
                                 {
+                                    if(j.first>=startIndex && j.first<=endIndex)
+                                        continue;
                                     if(!selectFlagV[j.first])
                                     {
                                         if(flagV[j.first])
@@ -14806,12 +14833,22 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                             //bool isInLongNarrowArea = true;
                                             bool isInLongNarrowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
                                             if(isInLongNarrowArea)
+                                            {
+                                                std::vector<QVector3D> pTempVec;
+                                                pTempVec.emplace_back(pointCloud.pts[j.first].x,pointCloud.pts[j.first].y,pointCloud.pts[j.first].z);
+                                                QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\pointInLongNarrowAreaTempP_";
+                                                pathTemp +=QString::number(faceAreaIndex) ;
+                                                pathTemp += ".obj";
+                                                MeshCommonArg::writePoints( pTempVec,pathTemp.toStdString());
                                                 isInLongNarrowArea = isInLongNarrowArea;
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
+
+
 
 
 
@@ -14821,6 +14858,18 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             }
 
 
+
+
+
+
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\pointInLongNarrowAreaVec_";
+            pathTemp +=QString::number(faceAreaIndex) ;
+            pathTemp += ".obj";
+            //MeshCommonArg::writePoints( pointInLongNarrowAreaVec,pathTemp.toStdString());
+            pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\pointOutsideLongNarrowAreaVec_";
+            pathTemp +=QString::number(faceAreaIndex) ;
+            pathTemp += ".obj";
+            //MeshCommonArg::writePoints( pointOutsideLongNarrowAreaVec,pathTemp.toStdString());
 
 
         }

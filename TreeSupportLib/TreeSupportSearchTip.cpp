@@ -7404,6 +7404,8 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
 
         std::vector<std::tuple<bool,TreeSupportLib_ClipperLib::Paths,TreeSupportLib_ClipperLib::Paths,float,bool,TreeSupportLib_ClipperLib::Paths,std::vector<TreeSupportLib_ClipperLib::Paths> , TreeSupportLib_ClipperLib::Paths >> classifyContoursPolygonPreAfterVec; //是否发生偏置，偏置前边缘，偏置后边缘，是否分裂成多个区域，自适应探测到的不会分裂的偏置边缘,各组狭长区域, 向内收缩offset距离后再外扩0.5*offset距离得到的线，
         TreeSupportLib_ClipperLib::Paths allLongNarrowPaths;
+        std::vector<TreeSupportLib_ClipperLib::Paths> input_pathsShrinkOffsetHalfExpandVec;
+        std::vector<TreeSupportLib_ClipperLib::Paths> input_pathsShrinkOffsetVec;
         for(auto& paths:expandFilterclassifyContoursPolygonVec) //expandFilterclassifyContoursPolygonVec 扩张过滤后的结果再进行缩进过滤
         {
             //paths 只围成了一个区域
@@ -7412,12 +7414,30 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
             TreeSupportLib_ClipperLib::Paths input_pathsShrinkOffsetHalfExpand;
             TreeSupportLib_ClipperLib::Paths longNarrowPaths;
             MeshCommonArg::offset_openContours5(paths, (-1.f)*supportAreaBoundaryOffsetDis,input_pathsShrinkOffset);//做完支撑线扩张过滤后，再做边缘线内缩
-            MeshCommonArg::offset_openContours5(input_pathsShrinkOffset, supportAreaBoundaryOffsetDis+0.1f,input_pathsShrinkOffsetExpand); //paths 收缩得到 input_pathsBOffset，input_pathsBOffset，再膨胀还原得到 input_pathsBOffsetExpand
+            MeshCommonArg::offset_openContours5(input_pathsShrinkOffset, supportAreaBoundaryOffsetDis+ 0.2f,input_pathsShrinkOffsetExpand); //paths 收缩得到 input_pathsBOffset，input_pathsBOffset，再膨胀还原得到 input_pathsBOffsetExpand
             MeshCommonArg::contoursADecreaseB(paths,input_pathsShrinkOffsetExpand,longNarrowPaths); //得到狭长区域
             MeshCommonArg::offset_openContours5(input_pathsShrinkOffset, 0.5*supportAreaBoundaryOffsetDis+0.1f,input_pathsShrinkOffsetHalfExpand); //这条线需要用 0.5*supportAreaBoundaryOffsetDis+0.1f 的半径对周围点进行过滤
 
+            input_pathsShrinkOffsetHalfExpandVec.push_back(input_pathsShrinkOffsetHalfExpand);
+            input_pathsShrinkOffsetVec.push_back(input_pathsShrinkOffset);
             std::vector<TreeSupportLib_ClipperLib::Paths> longNarrowPathsClassifyTemp;
-            MeshCommonArg::classifyContours(longNarrowPaths,longNarrowPathsClassifyTemp); //longNarrowPathsClassifyTemp里面有多组
+            std::vector<TreeSupportLib_ClipperLib::Paths> longNarrowPathsClassifyTemp2;
+            MeshCommonArg::classifyContours(longNarrowPaths,longNarrowPathsClassifyTemp2); //longNarrowPathsClassifyTemp里面有多组
+            for(auto& pathsEle:longNarrowPathsClassifyTemp2)
+            {
+                if(faceAreaIndex == 1)
+                    faceAreaIndex = faceAreaIndex;
+
+                constexpr float kScale = 1.0e6f;
+                double areaValue = TreeSupportLib_ClipperLib::Area(pathsEle[0]) /(kScale*kScale);
+                //std::cout<<"faceAreaIndec="<<faceAreaIndex <<"  areaValue: "<<areaValue<<std::endl;
+                if(std::abs(areaValue) > 1.f) // 即便 此处收缩产生的狭长区域过滤了，也可能接下来的逻辑中存在本身就很狭小的区域，这类区域会被当做狭长区域，所以可能这类狭长区域存在边缘点添加，这种情况还是难免有支撑加入在模型表面边缘
+                {
+                    longNarrowPathsClassifyTemp.push_back(pathsEle);
+                }
+            }
+            if(faceAreaIndex == 1)
+                faceAreaIndex = faceAreaIndex;
 
             float offSetTemp = supportAreaBoundaryOffsetDis;
             if(input_pathsShrinkOffset.size()==0) //收缩导致消失的情况，区域太小，可以当成狭长区域对待，不需要寻找探测新的缩进距离，而且缩进距离如果太小范围反而不合理，相当于最终支撑偏置跟没有做偏置效果接近
@@ -7902,6 +7922,78 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         }
         {
             std::vector<QVector3D> pointVec;
+            int pathGroupIndex = -1;
+            for(auto& paths:input_pathsShrinkOffsetHalfExpandVec) //收缩后扩张一半的边缘线
+            {
+                pathGroupIndex++;
+                std::vector<QVector3D> pointGroupVec;
+                for(auto& path:paths)
+                {
+                    for(int index=0;index<path.size();index++)
+                    {
+                        TreeSupportLib_ClipperLib::IntPoint& p = path[index];
+                        pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
+                        pointGroupVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
+                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
+                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        std::vector<QVector3D> linePointVec;
+                        Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
+                        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
+                        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointGroupVec) );
+
+
+                    }
+                }
+                QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\input_pathsShrinkOffsetHalfExpandVecPathGroup_";
+                pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp)+"_"+ QString::number(pathGroupIndex);
+                pathTemp += ".obj";
+                MeshCommonArg::writePoints( pointGroupVec,pathTemp.toStdString());
+            }
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\input_pathsShrinkOffsetHalfExpandVecFaceArea_";
+            pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp);
+            pathTemp += ".obj";
+            MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+
+        }
+        {
+            std::vector<QVector3D> pointVec;
+            int pathGroupIndex = -1;
+            for(auto& paths:input_pathsShrinkOffsetVec) //收缩后扩张一半的边缘线
+            {
+                pathGroupIndex++;
+                std::vector<QVector3D> pointGroupVec;
+                for(auto& path:paths)
+                {
+                    for(int index=0;index<path.size();index++)
+                    {
+                        TreeSupportLib_ClipperLib::IntPoint& p = path[index];
+                        pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
+                        pointGroupVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
+                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
+                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        std::vector<QVector3D> linePointVec;
+                        Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
+                        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
+                        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointGroupVec) );
+
+
+                    }
+                }
+                QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\input_pathsShrinkOffsetVecPathGroup_";
+                pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp)+"_"+ QString::number(pathGroupIndex);
+                pathTemp += ".obj";
+                MeshCommonArg::writePoints( pointGroupVec,pathTemp.toStdString());
+            }
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\input_pathsShrinkOffsetVecFaceArea_";
+            pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp);
+            pathTemp += ".obj";
+            MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+
+        }
+        {
+            std::vector<QVector3D> pointVec;
             //for(auto& paths:classifyContoursPolygonVec)
             {
                 for(auto& path:clip_contoursBOffsetFilterPath)//  自支撑线单侧膨胀后与 外围边缘线 contoursA做交集，交集结果中不包含自支撑线的区域过滤去除后得到的结果
@@ -8041,6 +8133,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
 
         }
         {
+             std::vector<QVector3D> allPointVec;
             for(int i=0;i<expandFilterclassifyContoursPolygonVec.size();i++)
             {
                 std::vector<QVector3D> pointVec;
@@ -8051,12 +8144,14 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     {
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
+                        allPointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
                         OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
                         OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
+                        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(allPointVec) );
 
 
                     }
@@ -8066,6 +8161,10 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                 pathTemp += ".obj";
                 MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
             }
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\expandFilterContoursPolygonClassifyAllPaths_";
+            pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp);
+            pathTemp += ".obj";
+            MeshCommonArg::writePoints( allPointVec,pathTemp.toStdString());
 
 
         }
@@ -14510,7 +14609,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             //rSq = (borderOffset*3)*(borderOffset*3);//???以多大的半径搜索可以合适地过滤外边缘点，同时还需要考虑最终还是否需要检测采样点是否落在多边形范围内？？？？
             //float r = borderOffset + innerPToBoundayDisScale* boundarAanchDis; //缩进距离，再加上内层边缘线按照0.5倍锚点间距过滤的距离
             //borderOffset = shrinkPIndex2OffsetMap[t-size0]; //存在自适应缩小的偏置 , shrinkPreBoundarySupportTipVec 目前没有对它做排序，所以map表可以正常使用
-            rSpR = borderOffset*0.5+0.1f; // innerPToBoundayDisScale2* boundarAanchDis;
+            rSpR = borderOffset*0.5+0.5f; // +0.2f;    innerPToBoundayDisScale2* boundarAanchDis;
             rSq = rSpR*rSpR; //改成空间上的borderOffset 间距，再取消偏置后的边缘检测，否则这个最外层边缘的过滤搜索半径很难确定。
 
         }
@@ -14565,7 +14664,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
         else if(t>=size1 && t<size2) //必须有这种区间，可以什么也不做
         {
-            remainSupportTipIndexV.push_back(t);
+           // remainSupportTipIndexV.push_back(t);
             selectFlagV[t] = true;
         }
         else if( (t >= (size2) && t<(size3))  ) //边缘上的上点, 如果是边缘点，那么边缘点周围的点需要判断是否也是边缘点，如果周围点是边缘点则保持距离锚点半径进行过滤，如果是边缘内部的点则保持0.5倍锚点半径进行过滤
@@ -14579,7 +14678,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 if(! (j.first >= (size2) && j.first<(size3)))//如果不是内侧边缘线
                 {
                     //内偏置线周围点的过滤，注意尖角形态偏置缩进时，内偏置外仍旧会在尖角附近有支撑，这类支撑点按照狭长区域逻辑处理，此处能保证内偏置线外围一定距离不会有支撑
-                    if(j.second < (innerPToBoundayDisScale* boundarAanchDis)*(innerPToBoundayDisScale* boundarAanchDis)) //靠近内侧边缘scale* boundarAanchDis 距离内的点过滤，超出这个距离的保留允许靠近
+                    if( j.second < (innerPToBoundayDisScale* boundarAanchDis)*(innerPToBoundayDisScale* boundarAanchDis)) //靠近内侧边缘scale* boundarAanchDis 距离内的点过滤，超出这个距离的保留允许靠近
                     { //这个球体范围内不能影响到 狭长区域，否则会出逻辑错误？？？？
                         selectFlagV[j.first] = true;
                     }
@@ -14594,22 +14693,41 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         {
             float rsqTemp = borderOffset*borderOffset;
             kdtree.radiusSearch(centerP,rsqTemp,indexDistances); //偏置范围内存在 狭长边缘点，则属于 狭长区域内部的点，不排除存在狭长区域附近外围点，如何避免这类情况？？？
-            bool isInLongNarrowArea = false;
+            bool isInAroundLongNarrowArea = false;
              for(auto& j:indexDistances)
              {
                  if(j.first >= size5)
                  {
-                     isInLongNarrowArea = true;
+                     isInAroundLongNarrowArea = true;
                      break;
                  }
              }
-             if(isInLongNarrowArea)
+             if(isInAroundLongNarrowArea)
              {
-                 longNarrowInsideSupportSearchPV.push_back(t);
+                 // pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z
+                 TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pointCloud.pts[t].x*kScale),static_cast<long long>(pointCloud.pts[t].y*kScale) );
+                 bool isInLongNarrowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
+                 if( isInLongNarrowArea) // 可能狭长区域周边是被扩张过滤的,有被扩张过滤的采样点，这类点也会进入这个判断。
+                    longNarrowInsideSupportSearchPV.push_back(t);
+                 else
+                 {
+                     bool isInNormalArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
+                     if(isInNormalArea)
+                     {
+                         remainSupportTipIndexV.push_back(t); // 不在狭长区域中的点
+                     }
+                     else //被扩张过滤的区域
+                     {
+                         selectFlagV[t] = true;
+                         continue;
+                     }
+
+
+                 }
              }
              else
              {
-                 remainSupportTipIndexV.push_back(t); // 不在狭长区域中的点
+                 remainSupportTipIndexV.push_back(t); // 不在狭长区域中的点，可能在扩张过滤区域，可能在 normalArea
 
              }
 
@@ -14666,7 +14784,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     }
     for(auto& supportTipIndex:longNarrowSupportTipIndexAddV)
     {
-        //continue;
+       // continue;
         SupportTip p;
          if(supportTipIndex>=size5 && supportTipIndex < size6) //外边缘，且缩进导致丢失的狭长区域边缘补充添加支撑，实在是狭长区域内部无法加上支撑，太窄了
          {

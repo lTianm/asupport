@@ -14484,7 +14484,11 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     });
     kdtree.buildIndex(pointCloud);
     std::vector<bool> selectFlagV(pointCloud.pts.size(),false);//插值密度自动设置成 锚点间距的一半即可。
-    std::vector<bool> flagV(pointCloud.pts.size(),false);
+    std::vector<bool> longNarrowAroundPflagV(pointCloud.pts.size(),true);
+    std::vector<std::vector<int>> longNarrowAroundPIndexVV;
+    longNarrowAroundPIndexVV.resize(3);
+
+
     std::vector<int> remainSupportTipIndexV;
     std::vector<int> shrinkPreBoundaryFilterPointIndexV;
     std::vector<int> longNarrowSupportTipIndexV; //存放狭长区域的支撑点
@@ -14565,12 +14569,21 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                     centerPTemp[1] = pointCloud.pts[k].y;
                     centerPTemp[2] = pointCloud.pts[k].z;
                     indexDistances.clear();
-                    kdtree.radiusSearch(centerPTemp,0.2f*0.2f,indexDistances); //向内稍微过滤些点
+                    kdtree.radiusSearch(centerPTemp,0.3f*0.3f,indexDistances); //向内稍微过滤些点
                     for(auto& j:indexDistances)
                     {
                         if(j.first >=size3 && j.first < size5)
                         {
+                            longNarrowAroundPflagV[j.first] = false; //救活一个点
                             selectFlagV[j.first] = true;
+                            if(j.first >0.2f && j.first<=0.3f)
+                                longNarrowAroundPIndexVV[2].push_back(j.first);
+                            else if(j.first >0.1f && j.first<=0.2f)
+                                longNarrowAroundPIndexVV[1].push_back(j.first);
+                            else if( j.first<=0.1f)
+                                longNarrowAroundPIndexVV[0].push_back(j.first);
+
+
                         }
                         if(j.first >=startIndex && j.first <endIndex)
                         {
@@ -14585,6 +14598,39 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
             }
 
+        }
+
+        if(t==size5)
+        {
+            std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+            for(int i=longNarrowAroundPIndexVV.size()-1;i>=0;i--)
+            {
+                auto& longNarrowAroundPIndexV = longNarrowAroundPIndexVV[i];
+                for(auto& indexP:longNarrowAroundPIndexV)
+                {
+                    if(!longNarrowAroundPflagV[indexP])
+                    {
+                        longNarrowAroundPflagV[indexP] = true;
+                        TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pointCloud.pts[indexP].x*kScale),static_cast<long long>(pointCloud.pts[indexP].y*kScale) );
+                        bool isInLongNarrowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
+                        if( isInLongNarrowArea)
+                        {
+                            Vector centerPTemp;
+                            centerPTemp[0] =pointCloud.pts[indexP].x;
+                            centerPTemp[1] = pointCloud.pts[indexP].y;
+                            centerPTemp[2] = pointCloud.pts[indexP].z;
+                            indexDistances.clear();
+                            kdtree.radiusSearch(centerPTemp,supportAreaKdSearchR*supportAreaKdSearchR,indexDistances); //向内稍微过滤些点
+                            for(auto& j:indexDistances)
+                            {
+                                selectFlagV[j.first] = true;
+                                longNarrowAroundPflagV[j.first] = true;
+                            }
+                            longNarrowInsideSupportSearchPV.push_back(indexP);
+                        }
+                    }
+                }
+            }
         }
         if(selectFlagV[t])
             continue;
@@ -14660,6 +14706,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 if(j.first<size0 || (j.first>=size2 && j.first<size3)  || (j.first>=size5 && j.first<size6)) //不去影响这三类偏置线上的点，当前偏置线shrinkPreBoundarySupportTipVec 可以过滤；邻近点
                     continue; //|| (j.first>=size2 && j.first<size3) 不影响内部偏置线 boundarySupportTipVec
                 selectFlagV[j.first] = true;
+                longNarrowAroundPflagV[j.first] = true;
+
             }
         }
         else if(t>=size1 && t<size2) //必须有这种区间，可以什么也不做
@@ -14681,6 +14729,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                     if( j.second < (innerPToBoundayDisScale* boundarAanchDis)*(innerPToBoundayDisScale* boundarAanchDis)) //靠近内侧边缘scale* boundarAanchDis 距离内的点过滤，超出这个距离的保留允许靠近
                     { //这个球体范围内不能影响到 狭长区域，否则会出逻辑错误？？？？
                         selectFlagV[j.first] = true;
+                        longNarrowAroundPflagV[j.first] = true;
+
                     }
                 }
                 else
@@ -14719,6 +14769,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                      else //被扩张过滤的区域
                      {
                          selectFlagV[t] = true;
+                         longNarrowAroundPflagV[t] = true;
                          continue;
                      }
 
@@ -14741,6 +14792,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                      }
                      else
                      {
+                         longNarrowAroundPflagV[j.first] = true;
                          selectFlagV[j.first] = true; //当遍历到狭长区域内部的采样点时，会半径范围过滤周边的所有点，包括 allLongNarrowSupportTipVec 中的点
 
                      }

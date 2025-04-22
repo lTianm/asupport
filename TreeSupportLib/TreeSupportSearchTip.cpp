@@ -14595,6 +14595,13 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 {
                     selectFlagV[k] = false;
                 }
+                for(int i=0;i<3;i++)
+                {
+                    if(longNarrowAroundPIndexVV[i].size()>0)
+                    {
+                        std::sort(longNarrowAroundPIndexVV[i].begin(),longNarrowAroundPIndexVV[i].end());
+                    }
+                }
 
             }
 
@@ -14610,6 +14617,21 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 {
                     if(!longNarrowAroundPflagV[indexP])
                     {
+                        if(i==2)
+                        {
+                            if(std::find(longNarrowAroundPIndexVV[1].begin(),longNarrowAroundPIndexVV[1].end(),indexP) != longNarrowAroundPIndexVV[1].end() ||
+                                    std::find(longNarrowAroundPIndexVV[0].begin(),longNarrowAroundPIndexVV[0].end(),indexP) != longNarrowAroundPIndexVV[0].end() )
+                            {
+                                continue;
+                            }
+                        }
+                        if(i==1)
+                        {
+                            if(std::find(longNarrowAroundPIndexVV[0].begin(),longNarrowAroundPIndexVV[0].end(),indexP) != longNarrowAroundPIndexVV[0].end() )
+                            {
+                                continue;
+                            }
+                        }
                         longNarrowAroundPflagV[indexP] = true;
                         TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pointCloud.pts[indexP].x*kScale),static_cast<long long>(pointCloud.pts[indexP].y*kScale) );
                         bool isInLongNarrowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);

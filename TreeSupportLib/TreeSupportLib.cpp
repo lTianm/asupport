@@ -3169,7 +3169,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     float areaInsideDensity2 = std::max(curConfig.configOld.supportParaBar.lowestAnchorDistance,0.6f)/3; //要兼顾最低点加强区域，悬垂面，最低面区域的采样间距，做到统一的采样间距，且比各种类型的锚点间距要小。
     TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = std::min(areaInsideDensity1,areaInsideDensity2);
 
-    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 0.1f;//2.0f;// 0.5f;
+    //TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 0.1f;//2.0f;// 0.5f;
 
 
 
@@ -3810,7 +3810,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     float areaInsideDensity2 = std::max(curConfig.configOld.supportParaBar.lowestAnchorDistance,0.6f)/3;
     TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = std::min(areaInsideDensity1,areaInsideDensity2);
 
-    TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 0.1f; //0.5f 和 0.1f 都会导致下巴处只有一根支撑; //2.0f;// 0.5f;  密度为 0.1时 ，支撑点采集反而变少了，调查这个原因？？
+    //TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 0.1f; //0.5f 和 0.1f 都会导致下巴处只有一根支撑; //2.0f;// 0.5f;  密度为 0.1时 ，支撑点采集反而变少了，调查这个原因？？
 
 
     TreeEntityList& treeEntityList = entityList.treeEntityList;

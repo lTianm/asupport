@@ -7437,7 +7437,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                 }
             }
             std::vector<std::vector<TreeSupportLib_ClipperLib::Paths>> longNarrowShrinkOffsetVV;
-            for(auto& longNarrowPaths:longNarrowPathsClassifyTemp2) //如果没有狭长区域则  longNarrowShrinkOffsetVV为空
+            for(auto& longNarrowPathsTemp:longNarrowPathsClassifyTemp) //如果没有狭长区域则  longNarrowShrinkOffsetVV为空
             {
                 std::vector<TreeSupportLib_ClipperLib::Paths> longNarrowShrinkOffsetV;
                 bool isShrinkToEnd = false;
@@ -7445,7 +7445,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                 {
                     if(m==0)
                     {
-                        longNarrowShrinkOffsetV.push_back(std::move(longNarrowPaths));
+                        longNarrowShrinkOffsetV.push_back(longNarrowPathsTemp);
                         continue;
                     }
                     TreeSupportLib_ClipperLib::Paths longNarrowShrinkOffsetTemp;
@@ -7455,11 +7455,12 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         continue;
                     }
 
-                    MeshCommonArg::offset_openContours5(longNarrowPaths, (-1.f)*0.1*m,longNarrowShrinkOffsetTemp);
+                    MeshCommonArg::offset_openContours5(longNarrowPathsTemp, (-1.f)*0.1*m,longNarrowShrinkOffsetTemp);
                     if(longNarrowShrinkOffsetTemp.size() ==0)
                         isShrinkToEnd = true;
                     longNarrowShrinkOffsetV.push_back(std::move(longNarrowShrinkOffsetTemp));
                 }
+                longNarrowShrinkOffsetVV.push_back(std::move(longNarrowShrinkOffsetV));
             }
 
             if(faceAreaIndex == 1)
@@ -7491,7 +7492,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                          std::copy(longNarrowPathsClassifyTemp.begin(),longNarrowPathsClassifyTemp.end(),std::back_inserter(allClasssifyLongNarrowAreaPolygonVec));
                      }
                      longNarrowShrinkOffsetVV.clear();
-                     for(auto& longNarrowPaths:longNarrowPathsClassifyTemp)
+                     for(auto& longNarrowPathsTemp:longNarrowPathsClassifyTemp)
                      {
                          std::vector<TreeSupportLib_ClipperLib::Paths> longNarrowShrinkOffsetV;
                          bool isShrinkToEnd = false;
@@ -7499,7 +7500,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                          {
                              if(m==0)
                              {
-                                 longNarrowShrinkOffsetV.push_back(std::move(longNarrowPaths));
+                                 longNarrowShrinkOffsetV.push_back(longNarrowPathsTemp);
                                  continue;
                              }
                              TreeSupportLib_ClipperLib::Paths longNarrowShrinkOffsetTemp;
@@ -7509,11 +7510,13 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                                  continue;
                              }
 
-                             MeshCommonArg::offset_openContours5(longNarrowPaths, (-1.f)*0.1*m,longNarrowShrinkOffsetTemp);
+                             MeshCommonArg::offset_openContours5(longNarrowPathsTemp, (-1.f)*0.1*m,longNarrowShrinkOffsetTemp);
                              if(longNarrowShrinkOffsetTemp.size() ==0)
                                  isShrinkToEnd = true;
                              longNarrowShrinkOffsetV.push_back(std::move(longNarrowShrinkOffsetTemp));
                          }
+                         longNarrowShrinkOffsetVV.push_back(std::move(longNarrowShrinkOffsetV));
+
                      }
 
                      std::copy(paths.begin(),paths.end(),std::back_inserter(allLongNarrowPaths));
@@ -7613,7 +7616,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                             std::copy(longNarrowPathsClassifyTemp.begin(),longNarrowPathsClassifyTemp.end(),std::back_inserter(allClasssifyLongNarrowAreaPolygonVec));
                         }
                         longNarrowShrinkOffsetVV.clear();
-                        for(auto& longNarrowPaths:longNarrowPathsClassifyTemp)
+                        for(auto& longNarrowPathsTemp:longNarrowPathsClassifyTemp)
                         {
                             std::vector<TreeSupportLib_ClipperLib::Paths> longNarrowShrinkOffsetV;
                             bool isShrinkToEnd = false;
@@ -7621,7 +7624,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                             {
                                 if(m==0)
                                 {
-                                    longNarrowShrinkOffsetV.push_back(std::move(longNarrowPaths));
+                                    longNarrowShrinkOffsetV.push_back(longNarrowPathsTemp);
                                     continue;
                                 }
 
@@ -7632,11 +7635,13 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                                     continue;
                                 }
 
-                                MeshCommonArg::offset_openContours5(longNarrowPaths, (-1.f)*0.1*m,longNarrowShrinkOffsetTemp);
+                                MeshCommonArg::offset_openContours5(longNarrowPathsTemp, (-1.f)*0.1*m,longNarrowShrinkOffsetTemp);
                                 if(longNarrowShrinkOffsetTemp.size() ==0)
                                     isShrinkToEnd = true;
                                 longNarrowShrinkOffsetV.push_back(std::move(longNarrowShrinkOffsetTemp));
                             }
+                            longNarrowShrinkOffsetVV.push_back(std::move(longNarrowShrinkOffsetV));
+
                         }
                         std::copy(paths.begin(),paths.end(),std::back_inserter(allLongNarrowPaths));
 
@@ -14697,8 +14702,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
             for(auto& oneLongNarrowAreaEle:longNarrowGroupStartEndPIndexV)
             {
-                int startIndex = oneLongNarrowAreaEle.first+size5;
-                int endIndex = oneLongNarrowAreaEle.second+size5;
+                int startIndex = oneLongNarrowAreaEle.first+size6;
+                int endIndex = oneLongNarrowAreaEle.second+size6;
                 std::vector<int> areaAoundPV;
 
                 for(int k=startIndex;k<=endIndex;k++)
@@ -14815,7 +14820,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             shrinkPreBoundaryFilterPointIndexV.push_back(t);
             for(auto& j:indexDistances)
             {
-                if(j.first<size0 || (j.first>=size2 && j.first<size3)  || (j.first>=size5 && j.first<size6)) //不去影响这三类偏置线上的点，当前偏置线shrinkPreBoundarySupportTipVec 可以过滤；邻近点
+                if(j.first<size0 || (j.first>=size2 && j.first<size3)  || (j.first>=size5 && j.first<size6) ||  (j.first>=size6 && j.first<sizeLongNarrowShrink)) //不去影响这三类偏置线上的点，当前偏置线shrinkPreBoundarySupportTipVec 可以过滤；邻近点
                     continue; //|| (j.first>=size2 && j.first<size3) 不影响内部偏置线 boundarySupportTipVec
                 selectFlagV[j.first] = true;
 
@@ -14851,6 +14856,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
         else if(t>=size3 && t<size5)
         {
+            if(selectFlagV[t])
+                continue;
             float rsqTemp = borderOffset*borderOffset;
             kdtree.radiusSearch(centerP,rsqTemp,indexDistances); //偏置范围内存在 狭长边缘点，则属于 狭长区域内部的点，不排除存在狭长区域附近外围点，如何避免这类情况？？？
             bool isInAroundLongNarrowArea = false;
@@ -14862,13 +14869,15 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                      break;
                  }
              }
-             if(isInAroundLongNarrowArea)
+             if(false && isInAroundLongNarrowArea)
              {
                  // pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z
                  TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pointCloud.pts[t].x*kScale),static_cast<long long>(pointCloud.pts[t].y*kScale) );
                  bool isInLongNarrowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
                  if( isInLongNarrowArea) // 可能狭长区域周边是被扩张过滤的,有被扩张过滤的采样点，这类点也会进入这个判断。
-                    longNarrowInsideSupportSearchPV.push_back(t);
+                {
+                     //longNarrowInsideSupportSearchPV.push_back(t);
+                 }
                  else
                  {
                      bool isInNormalArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
@@ -14936,7 +14945,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
     for(auto& supportTipIndex:longNarrowInsideSupportSearchPV)
     {
-        //continue;
+       // continue;
         SupportTip p;
          if(supportTipIndex>=size3 && supportTipIndex < size4)
          {
@@ -14950,13 +14959,13 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
          }
          if(supportTipIndex >=size6)
          {
-             p = longNarrowShrinkOffsetSupportTipVec[supportTipIndex-size5];
+             p = longNarrowShrinkOffsetSupportTipVec[supportTipIndex-size6];
              areaFliterTipOut.push_back(p);
          }
     }
     for(auto& supportTipIndex:longNarrowSupportTipIndexAddV)
     {
-       // continue;
+        continue;
         SupportTip p;
          if(supportTipIndex>=size5 && supportTipIndex < size6) //外边缘，且缩进导致丢失的狭长区域边缘补充添加支撑，实在是狭长区域内部无法加上支撑，太窄了
          {
@@ -14968,6 +14977,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
    for(auto& supportTipIndex:remainSupportTipIndexV)
     {
+       //continue;
       // if(supportTipIndex==1353)
          //  supportTipIndex = supportTipIndex;
        SupportTip p;

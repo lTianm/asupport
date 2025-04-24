@@ -7441,7 +7441,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
             {
                 std::vector<TreeSupportLib_ClipperLib::Paths> longNarrowShrinkOffsetV;
                 bool isShrinkToEnd = false;
-                for(int m=0;m<=20;m++)
+                for(int m=0;m<=40;m++)
                 {
                     if(m==0)
                     {
@@ -7463,7 +7463,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                 longNarrowShrinkOffsetVV.push_back(std::move(longNarrowShrinkOffsetV));
             }
 
-            if(faceAreaIndex == 1)
+            if(faceAreaIndex == 6)
                 faceAreaIndex = faceAreaIndex;
 
             float offSetTemp = supportAreaBoundaryOffsetDis;
@@ -7496,7 +7496,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                      {
                          std::vector<TreeSupportLib_ClipperLib::Paths> longNarrowShrinkOffsetV;
                          bool isShrinkToEnd = false;
-                         for(int m=0;m<=20;m++)
+                         for(int m=0;m<=40;m++)
                          {
                              if(m==0)
                              {
@@ -7620,7 +7620,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         {
                             std::vector<TreeSupportLib_ClipperLib::Paths> longNarrowShrinkOffsetV;
                             bool isShrinkToEnd = false;
-                            for(int m=0;m<=20;m++)
+                            for(int m=0;m<=40;m++)
                             {
                                 if(m==0)
                                 {
@@ -7967,6 +7967,40 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
             pathTemp += ".obj";
             MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
 
+        }
+
+        {
+            std::vector<QVector3D> pointVec;
+            for(auto& ele:classifyContoursPolygonPreAfterVec)
+            {
+                auto VVPathsTemp = std::get<8>(ele);
+                for(auto& vPathsTemp:VVPathsTemp)
+                {
+                    for(auto& pathsTemp:vPathsTemp)
+                    {
+                        for(auto& path:pathsTemp)
+                        {
+                            for(int index=0;index<path.size();index++)
+                            {
+                                TreeSupportLib_ClipperLib::IntPoint& p = path[index];
+                                pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
+                                //pointGroupVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
+                                OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                                TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
+                                OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                                std::vector<QVector3D> linePointVec;
+                                Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
+                                std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
+                                //std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointGroupVec) );
+                            }
+                        }
+                    }
+                }
+            }
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\allLongNarrowShrinkOffsetV_";
+            pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp);
+            pathTemp += ".obj";
+            MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
         }
         {
             std::vector<QVector3D> pointVec;
@@ -8427,6 +8461,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >> classifyContoursSupportTipPreAfterVec;
         getPreAfterBoundaryTip( mesh, faceIdArea,classifyContoursPolygonPreAfterVec, classifyContoursSupportTipPreAfterVec,faceAreaIndex,cntTemp,0);
         filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);
+
 
 
 #ifdef NEED_SUPPORTFACE_CONTOUR_MODELOUT
@@ -14587,11 +14622,14 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     });
 
     int longNarrowShrinkPSize = 0;
+    std::vector<std::vector<std::pair<int,int>>> longNarrowShrinkOffStartEndPIndexVGroup;
     std::vector<std::pair<int,int>> longNarrowGroupStartEndPIndexV;
-    std::vector<SupportTip> longNarrowShrinkOffsetSupportTipVec;
+    std::vector<std::pair<int,int>> longNarrowGroupCenterLineStartEndPIndexV;
+    std::vector<SupportTip> longNarrowShrinkOffsetSupportTipVec; //与 longNarrowGroupCenterLineStartEndPIndexV有相同多的元素
     for(auto& oneGroup: longNarrowShrinkVGroup) //每条偏置线内部从低到高排序
     {
         int preSize = longNarrowShrinkPSize;
+        std::vector<std::pair<int,int>> longNarrowShrinkOffStartEndPIndexV;
         for(int m=oneGroup.size()-1; m>=0;m--) //对于同一组线，从最内层开始逐级加入
         {
             std::vector<SupportTip>& paths = oneGroup[m];
@@ -14604,9 +14642,15 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             });
             longNarrowShrinkPSize += paths.size();
             std::copy(paths.begin(),paths.end(),std::back_inserter(longNarrowShrinkOffsetSupportTipVec));
+            if(longNarrowShrinkPSize > preSize) //添加了元素，如果是第一次添加则时中心线
+            {
+                longNarrowShrinkOffStartEndPIndexV.emplace_back(preSize, longNarrowShrinkPSize-1);
+            }
+
         }
         if(longNarrowShrinkPSize > preSize)
         {
+            longNarrowShrinkOffStartEndPIndexVGroup.push_back(std::move(longNarrowShrinkOffStartEndPIndexV));
             longNarrowGroupStartEndPIndexV.emplace_back(preSize, longNarrowShrinkPSize-1);
         }
     }
@@ -14671,7 +14715,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     {
 
         OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
-        OpenMesh::Vec3d testP14( 30.3774,   -0.170666,   5   ); //最地面边缘内的点
+        OpenMesh::Vec3d testP14( -18.0082,   -1.44359,   25.254    ); //最地面边缘内的点
         OpenMesh::Vec3d centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
          float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
          float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
@@ -14700,42 +14744,115 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             //对每个区域中的每个点判断是否落在狭长区域内，落内部则作为支撑点，并过滤附近点。附近点过滤时需要过滤该区域的狭长边缘点。
             std::vector<std::pair<uint32_t, Scalar>> indexDistances;
 
-            for(auto& oneLongNarrowAreaEle:longNarrowGroupStartEndPIndexV)
+            for(int m=0;m<longNarrowGroupStartEndPIndexV.size();m++)
             {
+
+                auto& oneLongNarrowAreaEle = longNarrowGroupStartEndPIndexV[m];
                 int startIndex = oneLongNarrowAreaEle.first+size6;
                 int endIndex = oneLongNarrowAreaEle.second+size6;
                 std::vector<int> areaAoundPV;
 
-                for(int k=startIndex;k<=endIndex;k++)
+                //寻找中心线的中心，并计算距离中心最近的点a，以该点开始做采样支撑点，这样就会尽量从狭长区域接近中心的地方开始做支撑
+                auto& longNarrowShrinkOffStartEndPIndexV = longNarrowShrinkOffStartEndPIndexVGroup[m];
+                auto&  oneLongNarrowCenterLineEle = longNarrowShrinkOffStartEndPIndexV[0]; // 中心线优先加入，位于0 序号
+                KdTree::Point avgPoint= {0,0,0};
+                for(int centerLineStartIndex=oneLongNarrowCenterLineEle.first;centerLineStartIndex<=oneLongNarrowCenterLineEle.second;centerLineStartIndex++)
                 {
-                    if(selectFlagV[k])
-                        continue;
-                    longNarrowInsideSupportSearchPV.push_back(k);
-
-                    Vector centerPTemp;
-                    centerPTemp[0] =pointCloud.pts[k].x;
-                    centerPTemp[1] = pointCloud.pts[k].y;
-                    centerPTemp[2] = pointCloud.pts[k].z;
-                    indexDistances.clear();
-                    kdtree.radiusSearch(centerPTemp,supportAreaKdSearchR*supportAreaKdSearchR,indexDistances); //向内稍微过滤些点
-                    for(auto& j:indexDistances)
+                    avgPoint.x += pointCloud.pts[centerLineStartIndex+size6].x;
+                    avgPoint.y += pointCloud.pts[centerLineStartIndex+size6].y;
+                    avgPoint.z += pointCloud.pts[centerLineStartIndex+size6].z;
+                }
+                int centerLineSize = oneLongNarrowCenterLineEle.second -oneLongNarrowCenterLineEle.first +1;
+                avgPoint.x /= centerLineSize;
+                avgPoint.y /= centerLineSize;
+                avgPoint.z /= centerLineSize;
+                OpenMesh::Vec3d centerPTemp(avgPoint.x,avgPoint.y,avgPoint.z);
+                float searchDis = std::numeric_limits<float>::max();
+                int searchPIndex = -1;
+                for(int centerLineStartIndex=oneLongNarrowCenterLineEle.first;centerLineStartIndex<=oneLongNarrowCenterLineEle.second;centerLineStartIndex++)
+                {
+                    OpenMesh::Vec3d PTemp(pointCloud.pts[centerLineStartIndex+size6].x,pointCloud.pts[centerLineStartIndex+size6].y,pointCloud.pts[centerLineStartIndex+size6].z);
+                     float disTemp = Math3DHelper::distance( PTemp ,centerPTemp);
+                     if(disTemp<searchDis)
+                     {
+                         searchDis = disTemp;
+                         searchPIndex = centerLineStartIndex+size6;
+                     }
+                }
+                selectFlagV[searchPIndex] = true;
+                longNarrowInsideSupportSearchPV.push_back(searchPIndex);
+                Vector searchPTemp;
+                searchPTemp[0] =pointCloud.pts[searchPIndex].x;
+                searchPTemp[1] = pointCloud.pts[searchPIndex].y;
+                searchPTemp[2] = pointCloud.pts[searchPIndex].z;
+                indexDistances.clear();
+                kdtree.radiusSearch(searchPTemp,supportAreaKdSearchR*supportAreaKdSearchR,indexDistances); //向内稍微过滤些点
+                for(auto& j:indexDistances)
+                {
+                    if(j.first >=size3 && j.first < size5)
                     {
-                        if(j.first >=size3 && j.first < size5)
-                        {
-                            selectFlagV[j.first] = true;
-                        }
-                        if(j.first >=size5 && j.first < size6)
-                        {
-                            selectFlagV[j.first] = true;
-                        }
-                        if(j.first >=startIndex && j.first <=endIndex)
-                        {
-                            selectFlagV[j.first] = true;
-                        }
+                        selectFlagV[j.first] = true;
+                    }
+                    if(j.first >=size5 && j.first < size6)
+                    {
+                        selectFlagV[j.first] = true;
+                    }
+                    if(j.first >=startIndex && j.first <=endIndex)
+                    {
+                        selectFlagV[j.first] = true;
                     }
                 }
 
+                for(auto& ShrinkOffStartEndPIndex:longNarrowShrinkOffStartEndPIndexV) //一条条线遍历
+                {
+                    int oneShrinkLineStart = ShrinkOffStartEndPIndex.first+size6;
+                    int oneShrinkLineEnd = ShrinkOffStartEndPIndex.second+size6;
+                    int shrinkLineSize = oneShrinkLineEnd - oneShrinkLineStart +1;
 
+                    while (true) {
+                        int trueCnt = 0;
+                        for(int k=oneShrinkLineStart;k<=oneShrinkLineEnd;k++) //不存在一条线全是 属性false的情况
+                        {
+                            if(selectFlagV[k])
+                            {
+                                trueCnt++;
+                                continue;
+                            }
+                            else
+                            {
+                                if(selectFlagV[(k-oneShrinkLineStart+1)%shrinkLineSize+oneShrinkLineStart])
+                                {
+                                    selectFlagV[k] = true;
+                                    longNarrowInsideSupportSearchPV.push_back(k);
+                                    Vector centerPTemp;
+                                    centerPTemp[0] =pointCloud.pts[k].x;
+                                    centerPTemp[1] = pointCloud.pts[k].y;
+                                    centerPTemp[2] = pointCloud.pts[k].z;
+                                    indexDistances.clear();
+                                    kdtree.radiusSearch(centerPTemp,supportAreaKdSearchR*supportAreaKdSearchR,indexDistances); //向内稍微过滤些点
+                                    for(auto& j:indexDistances)
+                                    {
+                                        if(j.first >=size3 && j.first < size5)
+                                        {
+                                            selectFlagV[j.first] = true;
+                                        }
+                                        if(j.first >=size5 && j.first < size6)
+                                        {
+                                            selectFlagV[j.first] = true;
+                                        }
+                                        if(j.first >=startIndex && j.first <=endIndex)
+                                        {
+                                            selectFlagV[j.first] = true;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if(trueCnt == shrinkLineSize) //遍历下一条线
+                            break;
+                    }
+
+                }
             }
 
         }
@@ -14828,7 +14945,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
         else if(t>=size1 && t<size2) //必须有这种区间，可以什么也不做
         {
-            remainSupportTipIndexV.push_back(t);
+            //remainSupportTipIndexV.push_back(t);
             selectFlagV[t] = true;
         }
         else if( (t >= (size2) && t<(size3))  ) //边缘上的上点, 如果是边缘点，那么边缘点周围的点需要判断是否也是边缘点，如果周围点是边缘点则保持距离锚点半径进行过滤，如果是边缘内部的点则保持0.5倍锚点半径进行过滤
@@ -14945,7 +15062,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
     for(auto& supportTipIndex:longNarrowInsideSupportSearchPV)
     {
-       // continue;
+        //continue;
         SupportTip p;
          if(supportTipIndex>=size3 && supportTipIndex < size4)
          {
@@ -14962,6 +15079,16 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
              p = longNarrowShrinkOffsetSupportTipVec[supportTipIndex-size6];
              areaFliterTipOut.push_back(p);
          }
+
+         OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );
+         OpenMesh::Vec3d testP14( -18.0082,   -1.44359,   25.254    );
+         OpenMesh::Vec3d centerPTemp(pointCloud.pts[supportTipIndex].x,pointCloud.pts[supportTipIndex].y,pointCloud.pts[supportTipIndex].z);
+          float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
+          float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
+         if(disTest13 < 1e-3 || disTest14 < 1e-3)
+             disTest13 = disTest13;
+
+
     }
     for(auto& supportTipIndex:longNarrowSupportTipIndexAddV)
     {

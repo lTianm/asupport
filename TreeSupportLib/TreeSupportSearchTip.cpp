@@ -14751,6 +14751,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 int startIndex = oneLongNarrowAreaEle.first+size6;
                 int endIndex = oneLongNarrowAreaEle.second+size6;
                 std::vector<int> areaAoundPV;
+                 std::vector<int> supportTipIndexSearchV;
 
                 //寻找中心线的中心，并计算距离中心最近的点a，以该点开始做采样支撑点，这样就会尽量从狭长区域接近中心的地方开始做支撑
                 auto& longNarrowShrinkOffStartEndPIndexV = longNarrowShrinkOffStartEndPIndexVGroup[m];
@@ -14781,37 +14782,100 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 }
                 selectFlagV[searchPIndex] = true;
                 longNarrowInsideSupportSearchPV.push_back(searchPIndex);
+                int start0 = -1;
+                int end0 = -1;
+                int start1 = -1;
+                int end1 = -1;
+                int start2 = -1;
+                int end2 = -1;
+                bool isNeedExpandFilter = false;
+
+                if(longNarrowShrinkOffStartEndPIndexV.size()>3 && 0 <(longNarrowShrinkOffStartEndPIndexV.size()-3)) //最外层三条线的支撑点去除，最外层也就是间距0.2
+                {
+                    supportTipIndexSearchV.push_back(searchPIndex);
+                    isNeedExpandFilter = true;
+                    start0 = longNarrowShrinkOffStartEndPIndexV[longNarrowShrinkOffStartEndPIndexV.size()-1].first;
+                    end0 = longNarrowShrinkOffStartEndPIndexV[longNarrowShrinkOffStartEndPIndexV.size()-1].second;
+                    start1 = longNarrowShrinkOffStartEndPIndexV[longNarrowShrinkOffStartEndPIndexV.size()-2].first;
+                    end1 = longNarrowShrinkOffStartEndPIndexV[longNarrowShrinkOffStartEndPIndexV.size()-2].second;
+                    start2 = longNarrowShrinkOffStartEndPIndexV[longNarrowShrinkOffStartEndPIndexV.size()-3].first;
+                    end2 = longNarrowShrinkOffStartEndPIndexV[longNarrowShrinkOffStartEndPIndexV.size()-3].second;
+                }
+
                 Vector searchPTemp;
                 searchPTemp[0] =pointCloud.pts[searchPIndex].x;
                 searchPTemp[1] = pointCloud.pts[searchPIndex].y;
                 searchPTemp[2] = pointCloud.pts[searchPIndex].z;
                 indexDistances.clear();
-                kdtree.radiusSearch(searchPTemp,supportAreaKdSearchR*supportAreaKdSearchR,indexDistances); //向内稍微过滤些点
+                if(isNeedExpandFilter)
+                {
+                    kdtree.radiusSearch(searchPTemp,(supportAreaKdSearchR+0.3)*(supportAreaKdSearchR+0.3),indexDistances);
+                }
+                else
+                {
+                    kdtree.radiusSearch(searchPTemp,supportAreaKdSearchR*supportAreaKdSearchR,indexDistances);
+                }
                 for(auto& j:indexDistances)
                 {
-                    if(j.first >=size3 && j.first < size5)
+                    if(j.second <= supportAreaKdSearchR)
                     {
-                        selectFlagV[j.first] = true;
+                        if(j.first >=size3 && j.first < size5)
+                        {
+                            selectFlagV[j.first] = true;
+                        }
+                        if(j.first >=size5 && j.first < size6)
+                        {
+                            selectFlagV[j.first] = true;
+                        }
+                        if(j.first >=startIndex && j.first <=endIndex)
+                        {
+                            selectFlagV[j.first] = true;
+                        }
                     }
-                    if(j.first >=size5 && j.first < size6)
+                    else if(isNeedExpandFilter)
                     {
-                        selectFlagV[j.first] = true;
+                        if( (j.first >=start0 && j.first <=end0) ||
+                                (j.first >=start1 && j.first <=end1) ||
+                                (j.first >=start2 && j.first <=end2))
+                        {
+                            selectFlagV[j.first] = true;
+                        }
                     }
-                    if(j.first >=startIndex && j.first <=endIndex)
-                    {
-                        selectFlagV[j.first] = true;
-                    }
+
                 }
 
-                for(auto& ShrinkOffStartEndPIndex:longNarrowShrinkOffStartEndPIndexV) //一条条线遍历
+
+                for(int m2=0; m2<longNarrowShrinkOffStartEndPIndexV.size();m2++) //一条条线遍历，从内层遍历到外层
                 {
+                    auto& ShrinkOffStartEndPIndex = longNarrowShrinkOffStartEndPIndexV[m2];
                     int oneShrinkLineStart = ShrinkOffStartEndPIndex.first+size6;
                     int oneShrinkLineEnd = ShrinkOffStartEndPIndex.second+size6;
                     int shrinkLineSize = oneShrinkLineEnd - oneShrinkLineStart +1;
-
+                    bool isNeedSaveSupportTipIndex = false;
+                    bool isNeedExpandFilter = false;
+                    if(longNarrowShrinkOffStartEndPIndexV.size()>3 && m2<(longNarrowShrinkOffStartEndPIndexV.size()-3)) //最外层三条线的支撑点去除，最外层也就是间距0.2
+                    {
+                        isNeedSaveSupportTipIndex = true;
+                    }
+                    int start0 = -1;
+                    int end0 = -1;
+                    int start1 = -1;
+                    int end1 = -1;
+                    int start2 = -1;
+                    int end2 = -1;
+                    if(longNarrowShrinkOffStartEndPIndexV.size()>3 && (m2<(longNarrowShrinkOffStartEndPIndexV.size()-3)))
+                    { //内层的shrink线条
+                        isNeedExpandFilter = true;
+                        start0 = longNarrowShrinkOffStartEndPIndexV[longNarrowShrinkOffStartEndPIndexV.size()-1].first;
+                        end0 = longNarrowShrinkOffStartEndPIndexV[longNarrowShrinkOffStartEndPIndexV.size()-1].second;
+                        start1 = longNarrowShrinkOffStartEndPIndexV[longNarrowShrinkOffStartEndPIndexV.size()-2].first;
+                        end1 = longNarrowShrinkOffStartEndPIndexV[longNarrowShrinkOffStartEndPIndexV.size()-2].second;
+                        start2 = longNarrowShrinkOffStartEndPIndexV[longNarrowShrinkOffStartEndPIndexV.size()-3].first;
+                        end2 = longNarrowShrinkOffStartEndPIndexV[longNarrowShrinkOffStartEndPIndexV.size()-3].second;
+                    }
                     while (true) {
                         int trueCnt = 0;
-                        for(int k=oneShrinkLineStart;k<=oneShrinkLineEnd;k++) //不存在一条线全是 属性false的情况
+                        for(int k=oneShrinkLineStart;k<=oneShrinkLineEnd;k++) //不存在一条线全是 属性false的情况,但需要详细考究，否则可能出现死循环此处？？？？
                         {
                             if(selectFlagV[k])
                             {
@@ -14822,28 +14886,72 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                             {
                                 if(selectFlagV[(k-oneShrinkLineStart+1)%shrinkLineSize+oneShrinkLineStart])
                                 {
+                                    /*
+                                    if(!isNeedSaveSupportTipIndex)//最外层三条线上的采样点，找出最近的已经作为支撑点的点进行3+0.3进行容许的误差过滤。
+                                    {
+                                        Vector centerPTemp;
+                                        centerPTemp[0] =pointCloud.pts[k].x;
+                                        centerPTemp[1] = pointCloud.pts[k].y;
+                                        centerPTemp[2] = pointCloud.pts[k].z;
+                                        indexDistances.clear();
+                                        kdtree.radiusSearch(centerPTemp,(supportAreaKdSearchR+0.3)*(supportAreaKdSearchR+0.3),indexDistances); //0.3还是0.2？？？
+                                        for(auto& j:indexDistances)
+                                        {
+                                            if(j.first >=startIndex && j.first <=endIndex)
+                                            {
+                                                if(std::find(supportTipIndexSearchV.begin(),supportTipIndexSearchV.end(),j.first) != supportTipIndexSearchV.end())
+                                                {
+                                                    //周围有已经选中的支撑点
+
+                                                }
+                                            }
+                                        }
+                                    }
+                                    */
+
                                     selectFlagV[k] = true;
                                     longNarrowInsideSupportSearchPV.push_back(k);
+                                    supportTipIndexSearchV.push_back(k);
                                     Vector centerPTemp;
                                     centerPTemp[0] =pointCloud.pts[k].x;
                                     centerPTemp[1] = pointCloud.pts[k].y;
                                     centerPTemp[2] = pointCloud.pts[k].z;
                                     indexDistances.clear();
-                                    kdtree.radiusSearch(centerPTemp,supportAreaKdSearchR*supportAreaKdSearchR,indexDistances); //向内稍微过滤些点
+                                    if(isNeedExpandFilter)
+                                    {
+                                        kdtree.radiusSearch(centerPTemp,(supportAreaKdSearchR+0.3)*(supportAreaKdSearchR+0.3),indexDistances);
+                                    }
+                                    else
+                                    {
+                                        kdtree.radiusSearch(centerPTemp,supportAreaKdSearchR*supportAreaKdSearchR,indexDistances);
+                                    }
                                     for(auto& j:indexDistances)
                                     {
-                                        if(j.first >=size3 && j.first < size5)
+                                        if(j.second <= supportAreaKdSearchR)
                                         {
-                                            selectFlagV[j.first] = true;
+                                            if(j.first >=size3 && j.first < size5)
+                                            {
+                                                selectFlagV[j.first] = true;
+                                            }
+                                            if(j.first >=size5 && j.first < size6)
+                                            {
+                                                selectFlagV[j.first] = true;
+                                            }
+                                            if(j.first >=startIndex && j.first <=endIndex)
+                                            {
+                                                selectFlagV[j.first] = true;
+                                            }
                                         }
-                                        if(j.first >=size5 && j.first < size6)
+                                        else if(isNeedExpandFilter)
                                         {
-                                            selectFlagV[j.first] = true;
+                                            if( (j.first >=start0 && j.first <=end0) ||
+                                                    (j.first >=start1 && j.first <=end1) ||
+                                                    (j.first >=start2 && j.first <=end2))
+                                            {
+                                                selectFlagV[j.first] = true;
+                                            }
                                         }
-                                        if(j.first >=startIndex && j.first <=endIndex)
-                                        {
-                                            selectFlagV[j.first] = true;
-                                        }
+
                                     }
                                 }
                             }

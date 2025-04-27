@@ -14794,6 +14794,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 {
                     supportTipIndexSearchV.push_back(searchPIndex);
                     isNeedExpandFilter = true;
+                    isNeedExpandFilter = false; //关闭这个功能
                     start0 = longNarrowShrinkOffStartEndPIndexV[longNarrowShrinkOffStartEndPIndexV.size()-1].first;
                     end0 = longNarrowShrinkOffStartEndPIndexV[longNarrowShrinkOffStartEndPIndexV.size()-1].second;
                     start1 = longNarrowShrinkOffStartEndPIndexV[longNarrowShrinkOffStartEndPIndexV.size()-2].first;
@@ -14866,6 +14867,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                     if(longNarrowShrinkOffStartEndPIndexV.size()>3 && (m2<(longNarrowShrinkOffStartEndPIndexV.size()-3)))
                     { //内层的shrink线条
                         isNeedExpandFilter = true;
+                        isNeedExpandFilter = false; //关闭这个功能
                         start0 = longNarrowShrinkOffStartEndPIndexV[longNarrowShrinkOffStartEndPIndexV.size()-1].first;
                         end0 = longNarrowShrinkOffStartEndPIndexV[longNarrowShrinkOffStartEndPIndexV.size()-1].second;
                         start1 = longNarrowShrinkOffStartEndPIndexV[longNarrowShrinkOffStartEndPIndexV.size()-2].first;

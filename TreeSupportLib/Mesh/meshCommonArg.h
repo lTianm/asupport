@@ -226,6 +226,9 @@ private:
     static void getPathsOrient(int& cntDeep,int pathindex,std::vector<std::vector<int>>& belongToVec,std::vector<bool>& orientV,bool& resOutsideOrient  );
 
 
+    static bool shouldDelete(const vector<vector<int>>& image, int p, int q,bool isFirst) ;
+    static vector<vector<int>> zhangSuenThinning(const vector<vector<int>>& inputImage);
+
 
 
 private:

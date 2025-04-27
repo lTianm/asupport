@@ -4591,3 +4591,99 @@ bool MeshCommonArg::findAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHan
 
     return true;
 }
+
+
+
+////////////////////////////////多边形骨架提取方法
+// 检查像素点(p, q)是否满足删除条件
+bool MeshCommonArg::shouldDelete(const vector<vector<int>>& image, int p, int q,bool isFirst) {
+    int height = image.size();
+    int width = image[0].size();
+
+    if (p < 0 || p >= height || q < 0 || q >= width) {
+        return false;
+    }
+
+    if (image[p][q] == 0) {
+        return false;
+    }
+
+    int A = 0;
+    int B = 0;
+    int N1 = image[(p - 1 + height) % height][(q - 1 + width) % width]; //当前像素点的左下角开始逆时针计算
+    int N2 = image[(p - 1 + height) % height][q];
+    int N3 = image[(p - 1 + height) % height][(q + 1) % width];
+    int N4 = image[p][(q + 1) % width];
+    int N5 = image[(p + 1) % height][(q + 1) % width];
+    int N6 = image[(p + 1) % height][q];
+    int N7 = image[(p + 1) % height][(q - 1 + width) % width];
+    int N8 = image[p][(q - 1 + width) % width];
+
+    // 计算A值
+    A += (N1 == 0 && N2 == 1);
+    A += (N2 == 0 && N3 == 1);
+    A += (N3 == 0 && N4 == 1);
+    A += (N4 == 0 && N5 == 1);
+    A += (N5 == 0 && N6 == 1);
+    A += (N6 == 0 && N7 == 1);
+    A += (N7 == 0 && N8 == 1);
+    A += (N8 == 0 && N1 == 1);
+
+    // 计算B值
+    B = N1 + N2 + N3 + N4 + N5 + N6 + N7 + N8;
+    if( A!=1)
+        return false;
+    if(B<2 || B>6)
+        return false;
+    if(isFirst)
+    {
+        if(N6*N4*N2==0 && N4*N2*N8==0)
+        {
+            return true;
+        }
+    }
+    else
+    {
+        if(N6*N4*N8==0 && N6*N2*N8==0)
+            return true;
+    }
+    return false;
+
+    // 条件判断 这是AI 生成的代码，不准确
+    //return (1 <= A && A <= 6) && (B >= 2 && B <= 6) && (N1 * N3 * N5 == 0) && (N3 * N5 * N7 == 0);
+}
+
+// Zhang-Suen细化算法实现
+vector<vector<int>> MeshCommonArg::zhangSuenThinning(const vector<vector<int>>& inputImage)
+{
+    vector<vector<int>> image = inputImage;
+    bool changed;
+    do {
+        changed = false;
+        vector<vector<int>> tempImage = image;
+        for (int i = 0; i < image.size(); ++i) {
+            for (int j = 0; j < image[0].size(); ++j) {
+                if (shouldDelete(tempImage, i, j,true)) {
+                    image[i][j] = 0;
+                    changed = true;
+                }
+            }
+        }
+        if(changed)
+        {
+            changed = false;
+            for (int i = 0; i < image.size(); ++i) {
+                for (int j = 0; j < image[0].size(); ++j) {
+                    if (shouldDelete(tempImage, i, j,false)) {
+                        image[i][j] = 0;
+                        changed = true;
+                    }
+                }
+            }
+        }
+
+    } while (changed);
+
+    return image;
+}
+

@@ -7407,6 +7407,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         TreeSupportLib_ClipperLib::Paths allLongNarrowPaths;
         std::vector<TreeSupportLib_ClipperLib::Paths> input_pathsShrinkOffsetHalfExpandVec;
         std::vector<TreeSupportLib_ClipperLib::Paths> input_pathsShrinkOffsetVec;
+        float longNarrowAreaShrinkStep = 0.2f;
         for(auto& paths:expandFilterclassifyContoursPolygonVec) //expandFilterclassifyContoursPolygonVec 扩张过滤后的结果再进行缩进过滤
         {
             //paths 只围成了一个区域
@@ -7456,7 +7457,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         continue;
                     }
 
-                    MeshCommonArg::offset_openContours5(longNarrowPathsTemp, (-1.f)*0.1*m,longNarrowShrinkOffsetTemp);
+                    MeshCommonArg::offset_openContours5(longNarrowPathsTemp, (-1.f)*longNarrowAreaShrinkStep*m,longNarrowShrinkOffsetTemp);
                     if(longNarrowShrinkOffsetTemp.size() ==0)
                         isShrinkToEnd = true;
                     longNarrowShrinkOffsetV.push_back(std::move(longNarrowShrinkOffsetTemp));
@@ -7511,7 +7512,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                                  continue;
                              }
 
-                             MeshCommonArg::offset_openContours5(longNarrowPathsTemp, (-1.f)*0.1*m,longNarrowShrinkOffsetTemp);
+                             MeshCommonArg::offset_openContours5(longNarrowPathsTemp, (-1.f)*longNarrowAreaShrinkStep*m,longNarrowShrinkOffsetTemp);
                              if(longNarrowShrinkOffsetTemp.size() ==0)
                                  isShrinkToEnd = true;
                              longNarrowShrinkOffsetV.push_back(std::move(longNarrowShrinkOffsetTemp));
@@ -7636,7 +7637,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                                     continue;
                                 }
 
-                                MeshCommonArg::offset_openContours5(longNarrowPathsTemp, (-1.f)*0.1*m,longNarrowShrinkOffsetTemp);
+                                MeshCommonArg::offset_openContours5(longNarrowPathsTemp, (-1.f)*longNarrowAreaShrinkStep*m,longNarrowShrinkOffsetTemp);
                                 if(longNarrowShrinkOffsetTemp.size() ==0)
                                     isShrinkToEnd = true;
                                 longNarrowShrinkOffsetV.push_back(std::move(longNarrowShrinkOffsetTemp));
@@ -14676,6 +14677,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
 
     std::vector<bool> selectFlagV(pointCloud.pts.size(),false);//插值密度自动设置成 锚点间距的一半即可。
+    std::vector<bool> selectFlagChildV(pointCloud.pts.size(),false);
     std::vector<bool> longNarrowAroundPflagV(pointCloud.pts.size(),true);
     std::vector<std::vector<int>> longNarrowAroundPIndexVV;
     longNarrowAroundPIndexVV.resize(3);
@@ -14740,8 +14742,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
         if(t==size3 ) //狭长区域过滤周围 0.2 偏置距离的点
         {
-            float inKdRDisScale = 1.3f; // 1.0f; //0.7f;
+            float inKdRDisScale = 1.3f; // 1.0f; //0.7f; 用于判断一个点落在kd球体范围内的计数半径的放大比例
             float searchRScale = 1.5f;
+            float influenceAroundBoundaryRScale = 1.0; //外层的一条线对更外层的线的影响半径
             std::vector<int> cntV0;
             std::vector<int> cntV1;
             std::vector<int> cntV2;
@@ -14757,37 +14760,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 auto& oneLongNarrowAreaEle = longNarrowStartEndPIndexGroup[m];
                 int startIndex = oneLongNarrowAreaEle.first+size6;
                 int endIndex = oneLongNarrowAreaEle.second+size6;
+                 auto& longNarrowShrinkOffStartEndPIndexV = longNarrowShrinkOffStartEndPIndexVGroup[m];
                 std::vector<int> areaAoundPV;
-
-                //寻找中心线的中心，并计算距离中心最近的点a，以该点开始做采样支撑点，这样就会尽量从狭长区域接近中心的地方开始做支撑
-                auto& longNarrowShrinkOffStartEndPIndexV = longNarrowShrinkOffStartEndPIndexVGroup[m];
-                auto&  oneLongNarrowCenterLineEle = longNarrowShrinkOffStartEndPIndexV[0]; // 中心线优先加入，位于0 序号
-                KdTree::Point avgPoint= {0,0,0};
-                for(int centerLineStartIndex=oneLongNarrowCenterLineEle.first;centerLineStartIndex<=oneLongNarrowCenterLineEle.second;centerLineStartIndex++)
-                {
-                    avgPoint.x += pointCloud.pts[centerLineStartIndex+size6].x;
-                    avgPoint.y += pointCloud.pts[centerLineStartIndex+size6].y;
-                    avgPoint.z += pointCloud.pts[centerLineStartIndex+size6].z;
-                }
-                int centerLineSize = oneLongNarrowCenterLineEle.second -oneLongNarrowCenterLineEle.first +1;
-                avgPoint.x /= centerLineSize;
-                avgPoint.y /= centerLineSize;
-                avgPoint.z /= centerLineSize;
-                OpenMesh::Vec3d centerPTemp(avgPoint.x,avgPoint.y,avgPoint.z);
-                float searchDis = std::numeric_limits<float>::max();
-                int searchPIndex = -1;
-                for(int centerLineStartIndex=oneLongNarrowCenterLineEle.first;centerLineStartIndex<=oneLongNarrowCenterLineEle.second;centerLineStartIndex++)
-                {
-                    OpenMesh::Vec3d PTemp(pointCloud.pts[centerLineStartIndex+size6].x,pointCloud.pts[centerLineStartIndex+size6].y,pointCloud.pts[centerLineStartIndex+size6].z);
-                     float disTemp = Math3DHelper::distance( PTemp ,centerPTemp);
-                     if(disTemp<searchDis)
-                     {
-                         searchDis = disTemp;
-                         searchPIndex = centerLineStartIndex+size6;
-                     }
-                }
-                selectFlagV[searchPIndex] = true;
-                longNarrowInsideSupportSearchPV.push_back(searchPIndex);//searchPIndex 当前组的最内层的线的中心点
                 int start0C = -1; //最外层
                 int end0C = -1;
                 int start1C = -1; //次外层
@@ -14823,6 +14797,75 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                     cntV0.resize(end0C-start0C+1,0);
                 }
 
+                //检测狭长区域中的次狭长区域，次狭长区域中如果一个点被周围kd球体覆盖次数为0，那么这种次狭长区域也就需要加支撑。
+                if(longNarrowShrinkOffStartEndPIndexV.size()>=3) //遍历后 selectFlagChildV[]为 false 的点属于次狭长区域的点
+                {
+                    //m=3 次次层边缘线上会加支撑，所以用 次次层去过滤 最外层和次层，过滤剩下的区域就是狭长区域中的 次狭长区域。
+                    auto& ShrinkOffStartEndPIndex = longNarrowShrinkOffStartEndPIndexV[longNarrowShrinkOffStartEndPIndexV.size()-3]; //m==3 次次层边缘线
+                    int oneShrinkLineCloundStart = ShrinkOffStartEndPIndex.first+size6;
+                    int oneShrinkLineCloundEnd = ShrinkOffStartEndPIndex.second+size6;
+                    int shrinkLineSize = oneShrinkLineCloundEnd - oneShrinkLineCloundStart +1;
+                    for(int k=oneShrinkLineCloundStart;k<=oneShrinkLineCloundEnd;k++) //不存在一条线全是 属性false的情况,但需要详细考究，否则可能出现死循环此处？？？？
+                    {
+                        if(selectFlagChildV[k])
+                        {
+                            continue;
+                        }
+                        else
+                        {
+
+                            selectFlagChildV[k] = true;
+                            Vector centerPTemp;
+                            centerPTemp[0] =pointCloud.pts[k].x;
+                            centerPTemp[1] = pointCloud.pts[k].y;
+                            centerPTemp[2] = pointCloud.pts[k].z;
+                            indexDistances.clear();
+                            kdtree.radiusSearch(centerPTemp,0.5*0.5*supportAreaKdSearchR*supportAreaKdSearchR,indexDistances); //搜索半径需要保证能覆盖到最外层，次次外层附近的点，这三条线间距最大的是 0.2间距，但次次层线的支撑覆盖范围是 0.5r,超出这个间距的外层点则视为 次狭长区域
+                            for(auto& j:indexDistances)
+                            {
+                                if(j.first>=start0C && j.first <=end0C)
+                                    selectFlagChildV[k] = true;
+                                else if(j.first>=start1C && j.first <=end1C)
+                                    selectFlagChildV[k] = true;
+                                else if(j.first>=start2C && j.first <=end2C)
+                                    selectFlagChildV[k] = true;
+                            }
+
+                        }
+                    }
+                }
+
+                //寻找中心线的中心，并计算距离中心最近的点a，以该点开始做采样支撑点，这样就会尽量从狭长区域接近中心的地方开始做支撑
+
+                auto&  oneLongNarrowCenterLineEle = longNarrowShrinkOffStartEndPIndexV[0]; // 中心线优先加入，位于0 序号
+                KdTree::Point avgPoint= {0,0,0};
+                for(int centerLineStartIndex=oneLongNarrowCenterLineEle.first;centerLineStartIndex<=oneLongNarrowCenterLineEle.second;centerLineStartIndex++)
+                {
+                    avgPoint.x += pointCloud.pts[centerLineStartIndex+size6].x;
+                    avgPoint.y += pointCloud.pts[centerLineStartIndex+size6].y;
+                    avgPoint.z += pointCloud.pts[centerLineStartIndex+size6].z;
+                }
+                int centerLineSize = oneLongNarrowCenterLineEle.second -oneLongNarrowCenterLineEle.first +1;
+                avgPoint.x /= centerLineSize;
+                avgPoint.y /= centerLineSize;
+                avgPoint.z /= centerLineSize;
+                OpenMesh::Vec3d centerPTemp(avgPoint.x,avgPoint.y,avgPoint.z);
+                float searchDis = std::numeric_limits<float>::max();
+                int searchPIndex = -1;
+                for(int centerLineStartIndex=oneLongNarrowCenterLineEle.first;centerLineStartIndex<=oneLongNarrowCenterLineEle.second;centerLineStartIndex++)
+                {
+                    OpenMesh::Vec3d PTemp(pointCloud.pts[centerLineStartIndex+size6].x,pointCloud.pts[centerLineStartIndex+size6].y,pointCloud.pts[centerLineStartIndex+size6].z);
+                     float disTemp = Math3DHelper::distance( PTemp ,centerPTemp);
+                     if(disTemp<searchDis)
+                     {
+                         searchDis = disTemp;
+                         searchPIndex = centerLineStartIndex+size6;
+                     }
+                }
+                selectFlagV[searchPIndex] = true;
+                longNarrowInsideSupportSearchPV.push_back(searchPIndex);//searchPIndex 当前组的最内层的线的中心点
+
+
 
                 Vector searchPTemp;
                 searchPTemp[0] =pointCloud.pts[searchPIndex].x;
@@ -14844,7 +14887,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                         {
                             if(vb0 || vb1) //最外 和 次外  过滤0.5
                             {
-                                if(j.second <std::pow( 0.5*supportAreaKdSearchR,2))
+                                if(j.second <std::pow( influenceAroundBoundaryRScale*supportAreaKdSearchR,2))
                                     selectFlagV[j.first] = true;
                                 else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
                                 {
@@ -14864,7 +14907,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                         {
                             if(vb0 ) //最外   过滤0.5
                             {
-                                if(j.second <std::pow(0.5*supportAreaKdSearchR,2))
+                                if(j.second <std::pow(influenceAroundBoundaryRScale*supportAreaKdSearchR,2))
                                     selectFlagV[j.first] = true;
                                 else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
                                 {
@@ -14995,6 +15038,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                             }
                             if(trueCnt == shrinkLineSize) //遍历下一条线
                                 break;
+                            if(trueCnt == 0) //这种情况确实发生了，需要考虑原因？？？？
+                                break;
                         }
 
                     }
@@ -15032,7 +15077,12 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                     }
                                     else if(m2==(longNarrowShrinkOffStartEndPIndexV.size()-2))
                                     {
-                                        if(cntV1[k-start1C] > 1)
+                                        if(!selectFlagChildV[k]) //非次狭长区域，则直接忽略，以m=3 线上为终止线
+                                        {
+                                            selectFlagV[k] = true;
+                                            continue;
+                                        }
+                                        else if(cntV1[k-start1C] > 1)
                                         {
                                             selectFlagV[k] = true;
                                             continue;
@@ -15040,7 +15090,12 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                     }
                                     else if((m2==(longNarrowShrinkOffStartEndPIndexV.size()-1)))
                                     {
-                                        if(cntV0[k-start0C] > 1)
+                                        if(!selectFlagChildV[k]) //非次狭长区域，则直接忽略，以m=3 线上为终止线
+                                        {
+                                            selectFlagV[k] = true;
+                                            continue;
+                                        }
+                                        else if(cntV0[k-start0C] > 1)
                                         {
                                             selectFlagV[k] = true;
                                             continue;
@@ -15068,7 +15123,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                 {
                                                     if(vb0 || vb1) //最外 和 次外  过滤0.5
                                                     {
-                                                        if(j.second <std::pow(1.0*supportAreaKdSearchR,2)) //0.5*supportAreaKdSearchR
+                                                        if(j.second <std::pow(influenceAroundBoundaryRScale*supportAreaKdSearchR,2)) //0.5*supportAreaKdSearchR
                                                             selectFlagV[j.first] = true;
                                                         else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
                                                         {
@@ -15088,7 +15143,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                 {
                                                     if(vb0 ) //最外   过滤0.5
                                                     {
-                                                        if(j.second <std::pow(1.0*supportAreaKdSearchR,2)) //0.5
+                                                        if(j.second <std::pow(influenceAroundBoundaryRScale*supportAreaKdSearchR,2)) //0.5
                                                             selectFlagV[j.first] = true;
                                                         else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
                                                         {
@@ -15125,6 +15180,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                 }
                             }
                             if(trueCnt == shrinkLineSize) //遍历下一条线
+                                break;
+                            if(trueCnt == 0) //这种情况确实发生了，需要考虑原因？？？？
                                 break;
                         }
 
@@ -15199,7 +15256,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                 {
                                                     if(vb0 || vb1) //最外 和 次外  过滤0.5
                                                     {
-                                                        if(j.second <std::pow(1.0*supportAreaKdSearchR,2))//1.0
+                                                        if(j.second <std::pow(influenceAroundBoundaryRScale*supportAreaKdSearchR,2))//1.0
                                                             selectFlagV[j.first] = true;
                                                         else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
                                                         {
@@ -15219,7 +15276,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                 {
                                                     if(vb0 ) //最外   过滤0.5
                                                     {
-                                                        if(j.second <std::pow(1.0*supportAreaKdSearchR,2)) //0.5
+                                                        if(j.second <std::pow(influenceAroundBoundaryRScale*supportAreaKdSearchR,2)) //0.5
                                                             selectFlagV[j.first] = true;
                                                         else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
                                                         {
@@ -15256,6 +15313,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                 }
                             }
                             if(trueCnt == shrinkLineSize) //遍历下一条线
+                                break;
+                            if(trueCnt == 0) //这种情况确实发生了，需要考虑原因？？？？
                                 break;
                         }
 

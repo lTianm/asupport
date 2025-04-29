@@ -14777,12 +14777,13 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
         if(t==size3 ) //狭长区域过滤周围 0.2 偏置距离的点
         {
-            float inKdRDisScale = 1.3f; // 1.0f; //0.7f; 用于判断一个点落在kd球体范围内的计数半径的放大比例
+            float inKdRDisScale = 1.5f; //1.3f  1.0f; //0.7f; 用于判断一个点落在kd球体范围内的计数半径的放大比例
             float searchRScale = 1.5f;
             float influenceAroundBoundaryRScale = 1.0; //外层的一条线对更外层的线的影响半径
             std::vector<int> cntV0;
             std::vector<int> cntV1;
             std::vector<int> cntV2;
+            std::vector<std::vector<int>> belongToTipV;
             std::vector<QVector3D> pointInLongNarrowAreaVec;
             std::vector<QVector3D> pointOutsideLongNarrowAreaVec;
             //找回狭长区域及其周边附近的点，按照一个个区域单独处理，防止区域之间的干扰，
@@ -14815,6 +14816,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                     cntV0.resize(end0C-start0C+1,0); //最外层
                     cntV1.resize(end1C-start1C+1,0);
                     cntV2.resize(end2C-start2C+1,0); //次次外层
+                    belongToTipV.resize(end2C-start2C+1);
                 }
                 else if(longNarrowShrinkOffStartEndPIndexV.size()==2)
                 {
@@ -14900,7 +14902,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                 else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
                                 {
                                     if(vb0)
+                                    {
                                         cntV0[j.first-start0C]++;
+                                    }
                                     else if(vb1)
                                         cntV1[j.first-start1C]++;
                                 }
@@ -14920,7 +14924,6 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                 else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
                                 {
                                     cntV0[j.first-start0C]++;
-
                                 }
                             }
                             else
@@ -14943,11 +14946,17 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                 else if(j.second < std::pow(inKdRDisScale*supportAreaKdSearchR,2))
                                 {
                                     if(vb0)
+                                    {
                                         cntV0[j.first-start0C]++;
+                                    }
                                     else if(vb1)
                                         cntV1[j.first-start1C]++;
                                     else if(vb2)
+                                    {
                                         cntV2[j.first-start2C]++;
+                                        belongToTipV[j.first-start2C].push_back(searchPIndex);
+
+                                    }
 
                                 }
                             }
@@ -15015,11 +15024,17 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                     else if(j.second < std::pow(inKdRDisScale*supportAreaKdSearchR,2))
                                                     {
                                                         if(vb0)
+                                                        {
                                                             cntV0[j.first-start0C]++;
+                                                        }
                                                         else if(vb1)
                                                             cntV1[j.first-start1C]++;
                                                         else if(vb2)
+                                                        {
                                                             cntV2[j.first-start2C]++;
+                                                            belongToTipV[j.first-start2C].push_back(k);
+
+                                                        }
 
                                                     }
                                                 }
@@ -15074,12 +15089,45 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                 }
                                 else
                                 {
-                                    if(m2==(longNarrowShrinkOffStartEndPIndexV.size()-3))
+                                    if(m2==(longNarrowShrinkOffStartEndPIndexV.size()-3)) //m==3线
                                     {
                                         if(cntV2[k-start2C] > 1) //两端已经有支撑点，所以是中间段的点
                                         {
-                                            selectFlagV[k] = true;
-                                            continue;
+                                            if(cntV2[k-start2C] == 2)
+                                            {
+                                                int tip0 = belongToTipV[k-start2C][0];
+                                                int tip1 = belongToTipV[k-start2C][1];
+                                                OpenMesh::Vec3d p1 = {pointCloud.pts[tip0].x,pointCloud.pts[tip0].y,pointCloud.pts[tip0].z};
+                                                OpenMesh::Vec3d p2 = {pointCloud.pts[tip1].x,pointCloud.pts[tip1].y,pointCloud.pts[tip1].z};
+                                                float r1r2 = Math3DHelper::distance(p1,p2);
+                                                if(r1r2> 1.5f*supportAreaKdSearchR) //1.5
+                                                {
+                                                    OpenMesh::Vec3d curP = {pointCloud.pts[k].x,pointCloud.pts[k].y,pointCloud.pts[k].z};
+                                                    float curToR1 = Math3DHelper::distance(p1,curP);
+                                                    float curToR2 = Math3DHelper::distance(curP,p2);
+                                                    if(curToR1> 0.7f*supportAreaKdSearchR && curToR2> 0.7f*supportAreaKdSearchR)
+                                                    {
+                                                        //selectFlagV[k] = true;//////
+                                                       // continue;
+                                                    }
+                                                    else
+                                                    {
+                                                        selectFlagV[k] = true;
+                                                        continue;
+                                                    }
+
+                                                }
+                                                else
+                                                {
+                                                    selectFlagV[k] = true;
+                                                    continue;
+                                                }
+                                            }
+                                            else
+                                            {
+                                                selectFlagV[k] = true;
+                                                continue;
+                                            }
                                         }
                                     }
                                     else if(m2==(longNarrowShrinkOffStartEndPIndexV.size()-2))
@@ -15108,10 +15156,13 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                             continue;
                                         }
                                     }
-                                    if(selectFlagV[(k-oneShrinkLineStart+1)%shrinkLineSize+oneShrinkLineStart])//下一个点是true，当前点是false，那么当前点可以采样为支撑点
+
+
+                                    //if(selectFlagV[(k-oneShrinkLineStart+1)%shrinkLineSize+oneShrinkLineStart])// 暂时关闭  下一个点是true，当前点是false，那么当前点可以采样为支撑点
                                     {
                                         selectFlagV[k] = true;
                                         longNarrowInsideSupportSearchPV.push_back(k);
+                                        //longNarrowInsideSupportSearchBoundaryPV.push_back(k);
                                         Vector centerPTemp;
                                         centerPTemp[0] =pointCloud.pts[k].x;
                                         centerPTemp[1] = pointCloud.pts[k].y;
@@ -15135,7 +15186,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                         else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
                                                         {
                                                             if(vb0)
+                                                            {
                                                                 cntV0[j.first-start0C]++;
+                                                            }
                                                             else if(vb1)
                                                                 cntV1[j.first-start1C]++;
                                                         }
@@ -15155,7 +15208,6 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                         else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
                                                         {
                                                             cntV0[j.first-start0C]++;
-
                                                         }
                                                     }
                                                     else
@@ -15268,7 +15320,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                         else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
                                                         {
                                                             if(vb0)
+                                                            {
                                                                 cntV0[j.first-start0C]++;
+                                                            }
                                                             else if(vb1)
                                                                 cntV1[j.first-start1C]++;
                                                         }
@@ -15288,7 +15342,6 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                         else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
                                                         {
                                                             cntV0[j.first-start0C]++;
-
                                                         }
                                                     }
                                                     else

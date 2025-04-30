@@ -14712,6 +14712,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
 
     std::vector<bool> selectFlagV(pointCloud.pts.size(),false);//插值密度自动设置成 锚点间距的一半即可。
+    std::vector<bool> selectFlag07rV(pointCloud.pts.size(),false);
+    std::vector<bool> selectFlag08rV(pointCloud.pts.size(),false);
+    std::vector<bool> selectFlag09rV(pointCloud.pts.size(),false);
     std::vector<bool> isChildLongNarrowFlagV(pointCloud.pts.size(),true);
     std::vector<bool> longNarrowAroundPflagV(pointCloud.pts.size(),true);
     std::vector<std::vector<int>> longNarrowAroundPIndexVV;
@@ -14931,6 +14934,18 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                 bool vb2 = (j.first>=start2C&&j.first<=end2C) ;
                                                 if( vb0 || vb1 || vb2 )//边缘线上的点
                                                 {
+                                                    if(j.second <std::pow(0.7*supportAreaKdSearchR,2))
+                                                    {
+                                                        selectFlag07rV[j.first] = true;
+                                                    }
+                                                    if(j.second <std::pow(0.8*supportAreaKdSearchR,2))
+                                                    {
+                                                        selectFlag08rV[j.first] = true;
+                                                    }
+                                                    if(j.second <std::pow(0.9*supportAreaKdSearchR,2))
+                                                    {
+                                                        selectFlag09rV[j.first] = true;
+                                                    }
                                                     if(j.second <std::pow(0.5*supportAreaKdSearchR,2))
                                                     {
                                                         selectFlagV[j.first] = true;
@@ -15021,7 +15036,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                         int shrinkLineSize = oneShrinkLineEnd - oneShrinkLineStart +1;
                         bool isNeedExpandFilter = false;
 
-                        while (true) {
+                        while (true ) {
                             int trueCnt = 0;
                             for(int k=oneShrinkLineStart;k<=oneShrinkLineEnd;k++) //不存在一条线全是 属性false的情况,但需要详细考究，否则可能出现死循环此处？？？？
                             {
@@ -15136,6 +15151,21 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                 bool vb0 =(j.first>=start0C&&j.first<=end0C); //最外层
                                                 bool vb1 = (j.first>=start1C&&j.first<=end1C);
                                                 bool vb2 = (j.first>=start2C&&j.first<=end2C) ;
+                                                if(vb0 || vb1 || vb2)
+                                                {
+                                                    if(j.second <std::pow(0.7*supportAreaKdSearchR,2))
+                                                    {
+                                                        selectFlag07rV[j.first] = true;
+                                                    }
+                                                    if(j.second <std::pow(0.8*supportAreaKdSearchR,2))
+                                                    {
+                                                        selectFlag08rV[j.first] = true;
+                                                    }
+                                                    if(j.second <std::pow(0.9*supportAreaKdSearchR,2))
+                                                    {
+                                                        selectFlag09rV[j.first] = true;
+                                                    }
+                                                }
                                                 if(m2==(longNarrowShrinkOffStartEndPIndexV.size()-3)) //次次层
                                                 {
                                                     if(vb0 || vb1) //最外 和 次外  过滤0.5
@@ -15205,7 +15235,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                         }
                                                         if(j.second <std::pow(0.5*supportAreaKdSearchR,2))
                                                         {
-                                                             coverInCenterFlagV1[j.first-start2C] = true;
+                                                             coverInCenterFlagV1[j.first-start1C] = true;
                                                         }
                                                          else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
                                                         {
@@ -15240,16 +15270,20 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                     {
                                                         selectFlagV[j.first] = true;
                                                     }
-                                                    if(j.second <std::pow(0.5*supportAreaKdSearchR,2))
+                                                    if(vb0)
                                                     {
-                                                         coverInCenterFlagV0[j.first-start0C] = true;
+                                                        if(j.second <std::pow(0.5*supportAreaKdSearchR,2))
+                                                        {
+                                                             coverInCenterFlagV0[j.first-start0C] = true;
+                                                        }
+                                                         else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
+                                                        {
+                                                            belongToTipV0[j.first-start0C].push_back(k);
+                                                            cntV0[j.first-start0C]++;
+                                                            selfCoverPindexV0.push_back(j.first);
+                                                        }
                                                     }
-                                                     else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
-                                                    {
-                                                        belongToTipV0[j.first-start0C].push_back(k);
-                                                        cntV0[j.first-start0C]++;
-                                                        selfCoverPindexV0.push_back(j.first);
-                                                    }
+
                                                 }
                                             }
                                             else //不在狭长区域，
@@ -15278,7 +15312,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                 break;
                         }
                         //补充遍历外层线时出现的自体间距
-                        if(false && m2==(longNarrowShrinkOffStartEndPIndexV.size()-3) )
+                        if( m2==(longNarrowShrinkOffStartEndPIndexV.size()-3) )
                         {
                             for(auto& selfCoverP:selfCoverPindexV2)
                             {
@@ -15320,6 +15354,21 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                     bool vb0 =(j.first>=start0C&&j.first<=end0C); //最外层
                                                     bool vb1 = (j.first>=start1C&&j.first<=end1C);
                                                     bool vb2 = (j.first>=start2C&&j.first<=end2C) ;
+                                                    if(vb0 || vb1 || vb2)
+                                                    {
+                                                        if(j.second <std::pow(0.7*supportAreaKdSearchR,2))
+                                                        {
+                                                            selectFlag07rV[j.first] = true;
+                                                        }
+                                                        if(j.second <std::pow(0.8*supportAreaKdSearchR,2))
+                                                        {
+                                                            selectFlag08rV[j.first] = true;
+                                                        }
+                                                        if(j.second <std::pow(0.9*supportAreaKdSearchR,2))
+                                                        {
+                                                            selectFlag09rV[j.first] = true;
+                                                        }
+                                                    }
                                                     if(m2==(longNarrowShrinkOffStartEndPIndexV.size()-3)) //次次层
                                                     {
                                                         if(vb0 || vb1 ) //最外 和 次外  过滤0.5
@@ -15458,6 +15507,175 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                         { //对最外层线的补充补点，可能发生在次狭长区域
                             m2 = m2;
                         }
+                        ///////0.7r 补充支撑点
+                        if(  m2==(longNarrowShrinkOffStartEndPIndexV.size()-3) )
+                        {
+                            while(true)
+                            {
+                                int trueCnt1 = 0;
+                                for(int k1=oneShrinkLineStart;k1<=oneShrinkLineEnd;k1++)
+                                {
+                                    if(selectFlag09rV[k1])
+                                    {
+                                        trueCnt1++;
+                                        continue;
+                                    }
+                                    selectFlag09rV[k1] = true;
+                                    longNarrowInsideSupportSearchPV.push_back(k1);
+                                    //longNarrowInsideSupportSearchBoundaryPV.push_back(k);
+                                    Vector centerPTemp;
+                                    centerPTemp[0] =pointCloud.pts[k1].x;
+                                    centerPTemp[1] = pointCloud.pts[k1].y;
+                                    centerPTemp[2] = pointCloud.pts[k1].z;
+                                    indexDistances.clear();
+                                    kdtree.radiusSearch(centerPTemp,searchRScale*searchRScale*supportAreaKdSearchR*supportAreaKdSearchR,indexDistances);
+                                    for(auto& j:indexDistances)
+                                    {
+
+                                        if(j.first >=startIndex && j.first <=endIndex)
+                                        {
+                                            bool vb0 =(j.first>=start0C&&j.first<=end0C); //最外层
+                                            bool vb1 = (j.first>=start1C&&j.first<=end1C);
+                                            bool vb2 = (j.first>=start2C&&j.first<=end2C) ;
+                                            if(vb0 || vb1 || vb2)
+                                            {
+                                               if(j.second <= std::pow(0.7*supportAreaKdSearchR,2))
+                                                {
+                                                    selectFlag07rV[j.first] = true;
+                                                }
+                                               if(j.second <= std::pow(0.8*supportAreaKdSearchR,2))
+                                                {
+                                                    selectFlag08rV[j.first] = true;
+                                                }
+                                               if(j.second <= std::pow(0.9*supportAreaKdSearchR,2))
+                                                {
+                                                    selectFlag09rV[j.first] = true;
+                                                }
+                                            }
+
+                                        }
+                                    }
+                                }
+                                if(trueCnt1==(oneShrinkLineEnd-oneShrinkLineStart+1))
+                                {
+                                    break;
+                                }
+                                if(trueCnt1==0)
+                                    break;
+
+                            }
+                            while(true)
+                            {
+                                int trueCnt1 = 0;
+                                for(int k1=oneShrinkLineStart;k1<=oneShrinkLineEnd;k1++)
+                                {
+                                    if(selectFlag08rV[k1])
+                                    {
+                                        trueCnt1++;
+                                        continue;
+                                    }
+                                    selectFlag08rV[k1] = true;
+                                    longNarrowInsideSupportSearchPV.push_back(k1);
+                                    //longNarrowInsideSupportSearchBoundaryPV.push_back(k);
+                                    Vector centerPTemp;
+                                    centerPTemp[0] =pointCloud.pts[k1].x;
+                                    centerPTemp[1] = pointCloud.pts[k1].y;
+                                    centerPTemp[2] = pointCloud.pts[k1].z;
+                                    indexDistances.clear();
+                                    kdtree.radiusSearch(centerPTemp,searchRScale*searchRScale*supportAreaKdSearchR*supportAreaKdSearchR,indexDistances);
+                                    for(auto& j:indexDistances)
+                                    {
+
+                                        if(j.first >=startIndex && j.first <=endIndex)
+                                        {
+                                            bool vb0 =(j.first>=start0C&&j.first<=end0C); //最外层
+                                            bool vb1 = (j.first>=start1C&&j.first<=end1C);
+                                            bool vb2 = (j.first>=start2C&&j.first<=end2C) ;
+                                            if(vb0 || vb1 || vb2)
+                                            {
+                                               if(j.second <= std::pow(0.7*supportAreaKdSearchR,2))
+                                                {
+                                                    selectFlag07rV[j.first] = true;
+                                                }
+                                               if(j.second <= std::pow(0.8*supportAreaKdSearchR,2))
+                                                {
+                                                    selectFlag08rV[j.first] = true;
+                                                }
+                                               if(j.second <= std::pow(0.9*supportAreaKdSearchR,2))
+                                                {
+                                                    selectFlag09rV[j.first] = true;
+                                                }
+                                            }
+
+                                        }
+                                    }
+                                }
+                                if(trueCnt1==(oneShrinkLineEnd-oneShrinkLineStart+1))
+                                {
+                                    break;
+                                }
+                                if(trueCnt1==0)
+                                    break;
+
+                            }
+                            while(true)
+                            {
+                                int trueCnt1 = 0;
+                                for(int k1=oneShrinkLineStart;k1<=oneShrinkLineEnd;k1++)
+                                {
+                                    if(selectFlag07rV[k1])
+                                    {
+                                        trueCnt1++;
+                                        continue;
+                                    }
+                                    selectFlag07rV[k1] = true;
+                                    longNarrowInsideSupportSearchPV.push_back(k1);
+                                    //longNarrowInsideSupportSearchBoundaryPV.push_back(k);
+                                    Vector centerPTemp;
+                                    centerPTemp[0] =pointCloud.pts[k1].x;
+                                    centerPTemp[1] = pointCloud.pts[k1].y;
+                                    centerPTemp[2] = pointCloud.pts[k1].z;
+                                    indexDistances.clear();
+                                    kdtree.radiusSearch(centerPTemp,searchRScale*searchRScale*supportAreaKdSearchR*supportAreaKdSearchR,indexDistances);
+                                    for(auto& j:indexDistances)
+                                    {
+
+                                        if(j.first >=startIndex && j.first <=endIndex)
+                                        {
+                                            bool vb0 =(j.first>=start0C&&j.first<=end0C); //最外层
+                                            bool vb1 = (j.first>=start1C&&j.first<=end1C);
+                                            bool vb2 = (j.first>=start2C&&j.first<=end2C) ;
+                                            if(vb0 || vb1 || vb2)
+                                            {
+                                               if(j.second <= std::pow(0.7*supportAreaKdSearchR,2))
+                                                {
+                                                    selectFlag07rV[j.first] = true;
+                                                }
+                                               if(j.second <= std::pow(0.8*supportAreaKdSearchR,2))
+                                                {
+                                                    selectFlag08rV[j.first] = true;
+                                                }
+                                               if(j.second <= std::pow(0.9*supportAreaKdSearchR,2))
+                                                {
+                                                    selectFlag09rV[j.first] = true;
+                                                }
+                                            }
+
+                                        }
+                                    }
+                                }
+                                if(trueCnt1==(oneShrinkLineEnd-oneShrinkLineStart+1))
+                                {
+                                    break;
+                                }
+                                if(trueCnt1==0)
+                                    break;
+
+                            }
+
+                        }
+
+
                     }
 
                 }

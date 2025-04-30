@@ -14712,7 +14712,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
 
     std::vector<bool> selectFlagV(pointCloud.pts.size(),false);//插值密度自动设置成 锚点间距的一半即可。
-    std::vector<bool> selectFlagChildV(pointCloud.pts.size(),false);
+    std::vector<bool> isChildLongNarrowFlagV(pointCloud.pts.size(),true);
     std::vector<bool> longNarrowAroundPflagV(pointCloud.pts.size(),true);
     std::vector<std::vector<int>> longNarrowAroundPIndexVV;
     longNarrowAroundPIndexVV.resize(3);
@@ -14777,8 +14777,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
         if(t==size3 ) //狭长区域过滤周围 0.2 偏置距离的点
         {
-            float inKdRDisScale = 1.5f; //1.3f  1.0f; //0.7f; 用于判断一个点落在kd球体范围内的计数半径的放大比例
-            float searchRScale = 1.5f;
+            float inKdRDisScale = 1.3f; //1.3f  1.0f; //0.7f; 用于判断一个点落在kd球体范围内的计数半径的放大比例
+            float searchRScale = 1.5f; // kd 的搜索半径需要 需要等于 inKdRDisScale*r
             float influenceAroundBoundaryRScale = 1.0; //外层的一条线对更外层的线的影响半径
 
             std::vector<QVector3D> pointInLongNarrowAreaVec;
@@ -14792,9 +14792,15 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 std::vector<int> cntV0;
                 std::vector<int> cntV1;
                 std::vector<int> cntV2;
-                std::vector<std::vector<int>> belongToTipV;
+                std::vector<std::vector<int>> belongToTipV2;
+                std::vector<std::vector<int>> belongToTipV1;
+                std::vector<std::vector<int>> belongToTipV0;
                 std::vector<int> selfCoverPindexV2; //m=3线上的自体覆盖的点
-                std::vector<bool> selfCoverInCenterFlagV2;
+                std::vector<int> selfCoverPindexV1;
+                std::vector<int> selfCoverPindexV0;
+                std::vector<bool> coverInCenterFlagV2;
+                std::vector<bool> coverInCenterFlagV1;
+                std::vector<bool> coverInCenterFlagV0;
 
                 auto& oneLongNarrowAreaEle = longNarrowStartEndPIndexGroup[m];
                 int startIndex = oneLongNarrowAreaEle.first+size6;
@@ -14819,8 +14825,12 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                     cntV0.resize(end0C-start0C+1,0); //最外层
                     cntV1.resize(end1C-start1C+1,0);
                     cntV2.resize(end2C-start2C+1,0); //次次外层
-                    belongToTipV.resize(end2C-start2C+1);
-                    selfCoverInCenterFlagV2.resize(end2C-start2C+1,false);
+                    belongToTipV0.resize(end0C-start0C+1);
+                    belongToTipV1.resize(end1C-start1C+1);
+                    belongToTipV2.resize(end2C-start2C+1);
+                    coverInCenterFlagV2.resize(end2C-start2C+1,false);
+                    coverInCenterFlagV1.resize(end1C-start1C+1,false);
+                    coverInCenterFlagV0.resize(end0C-start0C+1,false);
                 }
                 else if(longNarrowShrinkOffStartEndPIndexV.size()==2)
                 {
@@ -14830,12 +14840,18 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                     end1C = longNarrowShrinkOffStartEndPIndexV[longNarrowShrinkOffStartEndPIndexV.size()-2].second+size6;
                     cntV0.resize(end0C-start0C+1,0);
                     cntV1.resize(end1C-start1C+1,0);
+                    belongToTipV0.resize(end0C-start0C+1);
+                    belongToTipV1.resize(end1C-start1C+1);
+                    coverInCenterFlagV1.resize(end1C-start1C+1,false);
+                    coverInCenterFlagV0.resize(end0C-start0C+1,false);
                 }
                 else if(longNarrowShrinkOffStartEndPIndexV.size()==1)
                 {
                     start0C = longNarrowShrinkOffStartEndPIndexV[longNarrowShrinkOffStartEndPIndexV.size()-1].first+size6;
                     end0C = longNarrowShrinkOffStartEndPIndexV[longNarrowShrinkOffStartEndPIndexV.size()-1].second+size6;
                     cntV0.resize(end0C-start0C+1,0);
+                    belongToTipV0.resize(end0C-start0C+1);
+                    coverInCenterFlagV0.resize(end0C-start0C+1,false);
                 }
 
                 //检测狭长区域中的次狭长区域，次狭长区域中如果一个点被周围kd球体覆盖次数为0，那么这种次狭长区域也就需要加支撑。
@@ -14848,14 +14864,14 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                     int shrinkLineSize = oneShrinkLineCloundEnd - oneShrinkLineCloundStart +1;
                     for(int k=oneShrinkLineCloundStart;k<=oneShrinkLineCloundEnd;k++) //不存在一条线全是 属性false的情况,但需要详细考究，否则可能出现死循环此处？？？？
                     {
-                        if(selectFlagChildV[k])
+                        if(isChildLongNarrowFlagV[k])
                         {
                             continue;
                         }
                         else
                         {
 
-                            selectFlagChildV[k] = true;
+                            isChildLongNarrowFlagV[k] = true;
                             Vector centerPTemp;
                             centerPTemp[0] =pointCloud.pts[k].x;
                             centerPTemp[1] = pointCloud.pts[k].y;
@@ -14865,131 +14881,16 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                             for(auto& j:indexDistances)
                             {
                                 if(j.first>=start0C && j.first <=end0C)
-                                    selectFlagChildV[k] = true;
+                                    isChildLongNarrowFlagV[k] = false;
                                 else if(j.first>=start1C && j.first <=end1C)
-                                    selectFlagChildV[k] = true;
+                                    isChildLongNarrowFlagV[k] = false;
                                 else if(j.first>=start2C && j.first <=end2C)
-                                    selectFlagChildV[k] = true;
+                                    isChildLongNarrowFlagV[k] = false;
                             }
 
                         }
                     }
                 } //次狭长区域寻找结束
-
-                //寻找中心线的中心，并计算距离中心最近的点a，以该点开始做采样支撑点，这样就会尽量从狭长区域接近中心的地方开始做支撑
-
-                auto&  oneLongNarrowCenterLineEle = longNarrowShrinkOffStartEndPIndexV[0]; // 中心线优先加入，位于0 序号
-                int searchPIndex = oneLongNarrowCenterLineEle.first+size6; //狭长区域的中间区域的最低的点位置
-                selectFlagV[searchPIndex] = true;
-                longNarrowInsideSupportSearchPV.push_back(searchPIndex);//searchPIndex 当前组的最内层的线的中心点
-                Vector searchPTemp;
-                searchPTemp[0] =pointCloud.pts[searchPIndex].x;
-                searchPTemp[1] = pointCloud.pts[searchPIndex].y;
-                searchPTemp[2] = pointCloud.pts[searchPIndex].z;
-                indexDistances.clear();
-                kdtree.radiusSearch(searchPTemp,searchRScale*supportAreaKdSearchR*searchRScale*supportAreaKdSearchR,indexDistances);
-
-                for(auto& j:indexDistances) //注意中心点可能直接就落在外层三层线上???需要优化这种情况
-                {
-
-                    if(j.first >=startIndex && j.first <=endIndex)
-                    {
-                        bool vb0 =(j.first>=start0C&&j.first<=end0C); //最外层
-                        bool vb1 = (j.first>=start1C&&j.first<=end1C);
-                        bool vb2 = (j.first>=start2C&&j.first<=end2C) ;
-                        if(0==(longNarrowShrinkOffStartEndPIndexV.size()-3)) //次次层   最内的线刚好是 次次层
-                        {
-                            if(vb0 || vb1) //最外 和 次外  过滤0.5
-                            {
-                                if(j.second <std::pow( influenceAroundBoundaryRScale*supportAreaKdSearchR,2))
-                                    selectFlagV[j.first] = true;
-                                else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
-                                {
-                                    if(vb0)
-                                    {
-                                        cntV0[j.first-start0C]++;
-                                    }
-                                    else if(vb1)
-                                        cntV1[j.first-start1C]++;
-                                }
-                            }
-                            else
-                            {
-                                if(j.second <std::pow(supportAreaKdSearchR,2))
-                                    selectFlagV[j.first] = true;
-                            }
-                        }
-                        else if(0==(longNarrowShrinkOffStartEndPIndexV.size()-2))//次层
-                        {
-                            if(vb0 ) //最外   过滤0.5
-                            {
-                                if(j.second <std::pow(influenceAroundBoundaryRScale*supportAreaKdSearchR,2))
-                                    selectFlagV[j.first] = true;
-                                else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
-                                {
-                                    cntV0[j.first-start0C]++;
-                                }
-                            }
-                            else
-                            {
-                                if(j.second <std::pow(supportAreaKdSearchR,2))
-                                    selectFlagV[j.first] = true;
-                            }
-                        }
-                        else if((0==(longNarrowShrinkOffStartEndPIndexV.size()-1)))//最外层
-                        {
-                            if(j.second <std::pow(supportAreaKdSearchR,2))
-                                selectFlagV[j.first] = true;
-                        }
-                        else //最内一条线在  内层区域
-                        {
-                            if( vb0 || vb1 || vb2 )//边缘线上的点
-                            {
-                                if(j.second <std::pow(0.5*supportAreaKdSearchR,2))
-                                {
-                                    selectFlagV[j.first] = true;
-                                    if(vb2)
-                                    {
-                                        selfCoverInCenterFlagV2[j.first-start2C] = true;
-                                    }
-                                }
-                                else if(j.second < std::pow(inKdRDisScale*supportAreaKdSearchR,2))
-                                {
-                                    if(vb0)
-                                    {
-                                        cntV0[j.first-start0C]++;
-                                    }
-                                    else if(vb1)
-                                        cntV1[j.first-start1C]++;
-                                    else if(vb2)
-                                    {
-                                        cntV2[j.first-start2C]++;
-                                        belongToTipV[j.first-start2C].push_back(searchPIndex);
-
-
-                                    }
-
-                                }
-                            }
-                             else if(j.second < std::pow(supportAreaKdSearchR,2))//非边缘线上的点
-                            {
-                                selectFlagV[j.first] = true;
-                            }
-                        }
-                    }
-                    else if(j.second <= std::pow(supportAreaKdSearchR,2)) //不在狭长区域，则限定距离 supportAreaKdSearchR
-                    {
-                        if(j.first >=size3 && j.first < size5)
-                        {
-                            selectFlagV[j.first] = true;
-                        }
-                        if(j.first >=size5 && j.first < size6)
-                        {
-                            selectFlagV[j.first] = true;
-                        }
-                    }
-                }
-
 
                 if(longNarrowShrinkOffStartEndPIndexV.size()>3)//外层三层认为是边缘，三层以内的作为内层
                 {
@@ -15035,7 +14936,15 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                         selectFlagV[j.first] = true;
                                                         if(vb2)
                                                         {
-                                                            selfCoverInCenterFlagV2[j.first-start2C] = true;
+                                                            coverInCenterFlagV2[j.first-start2C] = true;
+                                                        }
+                                                        else if(vb1)
+                                                        {
+                                                            coverInCenterFlagV1[j.first-start1C] = true;
+                                                        }
+                                                        else if(vb0)
+                                                        {
+                                                            coverInCenterFlagV0[j.first-start0C] = true;
                                                         }
                                                     }
                                                     else if(j.second < std::pow(inKdRDisScale*supportAreaKdSearchR,2))//大于0.5r  小于 inKdRDisScale*supportAreaKdSearchR
@@ -15043,15 +14952,19 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                         if(vb0)
                                                         {
                                                             cntV0[j.first-start0C]++;
+                                                            belongToTipV0[j.first-start0C].push_back(k);
+
                                                         }
                                                         else if(vb1)
+                                                        {
                                                             cntV1[j.first-start1C]++;
+                                                            belongToTipV1[j.first-start1C].push_back(k);
+
+                                                        }
                                                         else if(vb2)
                                                         {
                                                             cntV2[j.first-start2C]++;
-                                                            belongToTipV[j.first-start2C].push_back(k);
-
-
+                                                            belongToTipV2[j.first-start2C].push_back(k);
                                                         }
 
                                                     }
@@ -15061,16 +14974,20 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                     selectFlagV[j.first] = true;
                                                 }
                                             }
-                                            else if(j.second <= std::pow(supportAreaKdSearchR,2)) //不在狭长区域，则限定距离 supportAreaKdSearchR
+                                            else //非狭长区域
                                             {
-                                                if(j.first >=size3 && j.first < size5)
+                                                if(j.second <= std::pow(supportAreaKdSearchR,2))  //不在狭长区域，则限定距离 supportAreaKdSearchR
                                                 {
-                                                    selectFlagV[j.first] = true;
+                                                    if(j.first >=size3 && j.first < size5)
+                                                    {
+                                                        selectFlagV[j.first] = true;
+                                                    }
+                                                    if(j.first >=size5 && j.first < size6)
+                                                    {
+                                                        selectFlagV[j.first] = true;
+                                                    }
                                                 }
-                                                if(j.first >=size5 && j.first < size6)
-                                                {
-                                                    selectFlagV[j.first] = true;
-                                                }
+
                                             }
                                         }
                                     }
@@ -15086,10 +15003,18 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
                 }
                 //开始处理外层边缘线
-                if(longNarrowShrinkOffStartEndPIndexV.size()>3) //处理外层三层边缘
+                //if(longNarrowShrinkOffStartEndPIndexV.size()>3) //处理外层三层边缘
                 {
                     for(int m2=(longNarrowShrinkOffStartEndPIndexV.size()-3); m2<(longNarrowShrinkOffStartEndPIndexV.size());m2++) //一条条线遍历，从内层遍历到外层 第三条线
                     {
+                        if(m2 < 0)
+                            continue;
+                        /* //存在次狭长区域，不能人为之这样终止
+                        if(longNarrowShrinkOffStartEndPIndexV.size() >=3 && m2==0 || m2==1)//边缘处理终止在m=3线
+                            continue;
+                        if(longNarrowShrinkOffStartEndPIndexV.size() ==2 && m2==0)//边缘处理终止在m=2线
+                            continue;
+                            */
                         auto& ShrinkOffStartEndPIndex = longNarrowShrinkOffStartEndPIndexV[m2];
                         int oneShrinkLineStart = ShrinkOffStartEndPIndex.first+size6;
                         int oneShrinkLineEnd = ShrinkOffStartEndPIndex.second+size6;
@@ -15100,7 +15025,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                             int trueCnt = 0;
                             for(int k=oneShrinkLineStart;k<=oneShrinkLineEnd;k++) //不存在一条线全是 属性false的情况,但需要详细考究，否则可能出现死循环此处？？？？
                             {
-                                if(selectFlagV[k])
+                                if(selectFlagV[k])//单根线上遍历设置的过滤周边的半径是 锚点间距，这样会存在两个在当前线上补充追加的点的过滤半径存在大的间距，需要 selfCoverPindexV2做补充
                                 {
                                     trueCnt++;
                                     continue;
@@ -15113,8 +15038,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                         {
                                             if(cntV2[k-start2C] == 2 )
                                             {
-                                                int tip0 = belongToTipV[k-start2C][0];
-                                                int tip1 = belongToTipV[k-start2C][1];
+                                                int tip0 = belongToTipV2[k-start2C][0];
+                                                int tip1 = belongToTipV2[k-start2C][1];
                                                 OpenMesh::Vec3d p1 = {pointCloud.pts[tip0].x,pointCloud.pts[tip0].y,pointCloud.pts[tip0].z};
                                                 OpenMesh::Vec3d p2 = {pointCloud.pts[tip1].x,pointCloud.pts[tip1].y,pointCloud.pts[tip1].z};
                                                 float r1r2 = Math3DHelper::distance(p1,p2);
@@ -15125,8 +15050,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                     float curToR2 = Math3DHelper::distance(curP,p2);
                                                     if(curToR1> 0.7f*supportAreaKdSearchR && curToR2> 0.7f*supportAreaKdSearchR)
                                                     {
-                                                        //selectFlagV[k] = true;//////
-                                                       // continue;
+                                                        //两侧支撑点间距大于1.5r,到两端支撑点间距大于 0.7r 就补充支撑点
                                                     }
                                                     else
                                                     {
@@ -15141,41 +15065,58 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                     continue;
                                                 }
                                             }
-                                            else
+                                            else //周围被三个以上点覆盖
                                             {
                                                 selectFlagV[k] = true;
                                                 continue;
                                             }
                                         }
                                     }
-                                    else if(m2==(longNarrowShrinkOffStartEndPIndexV.size()-2))
+                                    else if(m2==(longNarrowShrinkOffStartEndPIndexV.size()-2)) //发生在 总共两条线的情况，或者次狭长区域
                                     {
-                                        if(!selectFlagChildV[k]) //非次狭长区域，则直接忽略，以m=3 线上为终止线
+                                        if(longNarrowShrinkOffStartEndPIndexV.size() >= 3) //三条以上线进入 外2 线
                                         {
-                                            selectFlagV[k] = true;
-                                            continue;
+                                            if(!isChildLongNarrowFlagV[k] ) // 非次狭长区域，则直接忽略，总线只有两条或者一条时，外层这两条线都是定义为次狭长线
+                                            { //总线 >=3 时才会走到这，但 总线==2 的情况默认成了两条线全是 次狭长区域
+                                                selectFlagV[k] = true;
+                                                continue;
+                                            }
+                                            else if(cntV1[k-start1C] > 1) //次狭长区域  总线3 时的次外层线的次狭长区域，这种情况其实也可以补充点？？？
+                                            { //总线3 以上，次外层，狭长区域，
+                                                selectFlagV[k] = true;
+                                                continue;
+                                            }
+                                            //总线3以上时，次外层是狭长，且末端区域的点则补充支撑
                                         }
-                                        else if(cntV1[k-start1C] > 1)
+                                        else //总线==2 的情况, 判断是否需要补充点？？？
                                         {
-                                            selectFlagV[k] = true;
-                                            continue;
+
                                         }
+
                                     }
-                                    else if((m2==(longNarrowShrinkOffStartEndPIndexV.size()-1)))
+                                    else if((m2==(longNarrowShrinkOffStartEndPIndexV.size()-1)))//发生在 总共一条线的情况，或者次狭长区域
                                     {
-                                        if(!selectFlagChildV[k]) //非次狭长区域，则直接忽略，以m=3 线上为终止线
+                                        if(longNarrowShrinkOffStartEndPIndexV.size() >= 3)
                                         {
-                                            selectFlagV[k] = true;
-                                            continue;
+                                            if(!isChildLongNarrowFlagV[k]) //非次狭长区域，则直接忽略，以m=3 线上为终止线
+                                            {
+                                                selectFlagV[k] = true;
+                                                continue;
+                                            }
+                                            else if(cntV0[k-start0C] > 1)//次狭长区域  这种情况其实也可以补充点？？？
+                                            {
+                                                selectFlagV[k] = true;
+                                                continue;
+                                            }
                                         }
-                                        else if(cntV0[k-start0C] > 1)
+                                        else //总线为 1，或者 2 的情况，  判断是否需要补充点
                                         {
-                                            selectFlagV[k] = true;
-                                            continue;
+
                                         }
+
                                     }
 
-                                    //以下基本就是对m=3线的处理
+                                    //以下基本就是对m=3线的处理，或者总线==2时对m2 m1 的处理， 或者总线==1 对m=1 的处理
                                     //if(selectFlagV[(k-oneShrinkLineStart+1)%shrinkLineSize+oneShrinkLineStart])// 暂时关闭  下一个点是true，当前点是false，那么当前点可以采样为支撑点
                                     {
                                         selectFlagV[k] = true;
@@ -15199,16 +15140,51 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                 {
                                                     if(vb0 || vb1) //最外 和 次外  过滤0.5
                                                     {
-                                                        if(j.second <std::pow(influenceAroundBoundaryRScale*supportAreaKdSearchR,2)) //0.5*supportAreaKdSearchR
-                                                            selectFlagV[j.first] = true;
+                                                        if(j.second <std::pow(0.5*supportAreaKdSearchR,2))
+                                                        {
+                                                             selectFlagV[j.first] = true; //对周边外层线的 selectFlagV 设置半径按照边缘半径处理
+                                                            if(vb0)
+                                                            {
+                                                                coverInCenterFlagV0[j.first-start0C] = true;
+                                                            }
+                                                            else if(vb1)
+                                                            {
+                                                                coverInCenterFlagV1[j.first-start1C] = true;
+                                                            }
+                                                        }
                                                         else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
                                                         {
                                                             if(vb0)
                                                             {
                                                                 cntV0[j.first-start0C]++;
+                                                                belongToTipV0[j.first-start0C].push_back(k);
+
                                                             }
                                                             else if(vb1)
+                                                            {
                                                                 cntV1[j.first-start1C]++;
+                                                                belongToTipV1[j.first-start1C].push_back(k);
+
+                                                            }
+
+                                                        }
+
+                                                    }
+                                                    else if(vb2)
+                                                    {
+                                                        if(j.second <std::pow(supportAreaKdSearchR,2))
+                                                        {
+                                                            selectFlagV[j.first] = true;
+                                                        }
+                                                        if(j.second <std::pow(0.5*supportAreaKdSearchR,2))
+                                                        {
+                                                             coverInCenterFlagV2[j.first-start2C] = true;
+                                                        }
+                                                         else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
+                                                        {
+                                                            belongToTipV2[j.first-start2C].push_back(k);
+                                                            cntV2[j.first-start2C]++;
+                                                            selfCoverPindexV2.push_back(j.first);
                                                         }
                                                     }
                                                     else
@@ -15216,33 +15192,40 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                         if(j.second <std::pow(supportAreaKdSearchR,2))
                                                         {
                                                             selectFlagV[j.first] = true;
-                                                            if(vb2)
-                                                            {
-                                                                if(j.second > std::pow(0.5f*supportAreaKdSearchR,2))//m=3 线上遍历时对自己线上的点的状态设置
-                                                                {
-                                                                    belongToTipV[j.first-start2C].push_back(k);
-                                                                    cntV2[j.first-start2C]++;
-                                                                    selfCoverPindexV2.push_back(j.first);
-                                                                }
-                                                                else
-                                                                {
-                                                                    selfCoverInCenterFlagV2[j.first-start2C] = true;
-                                                                }
-                                                            }
-
                                                         }
-
                                                     }
                                                 }
                                                 else if(m2==(longNarrowShrinkOffStartEndPIndexV.size()-2))//次层
                                                 {
-                                                    if(vb0 ) //最外   过滤0.5
+                                                    if(vb1)
                                                     {
-                                                        if(j.second <std::pow(influenceAroundBoundaryRScale*supportAreaKdSearchR,2)) //0.5
+                                                        if(j.second <std::pow(supportAreaKdSearchR,2))
+                                                        {
                                                             selectFlagV[j.first] = true;
+                                                        }
+                                                        if(j.second <std::pow(0.5*supportAreaKdSearchR,2))
+                                                        {
+                                                             coverInCenterFlagV1[j.first-start2C] = true;
+                                                        }
+                                                         else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
+                                                        {
+                                                            belongToTipV1[j.first-start1C].push_back(k);
+                                                            cntV1[j.first-start1C]++;
+                                                            selfCoverPindexV1.push_back(j.first);
+                                                        }
+                                                    }
+                                                    else if(vb0 ) //最外   过滤0.5
+                                                    {
+                                                        if(j.second <std::pow(0.5*supportAreaKdSearchR,2))
+                                                        {
+                                                            selectFlagV[j.first] = true; //对周边外层线的 selectFlagV 设置半径按照边缘半径处理
+                                                            coverInCenterFlagV0[j.first-start0C] = true;
+                                                        }
                                                         else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
                                                         {
                                                             cntV0[j.first-start0C]++;
+                                                            belongToTipV0[j.first-start0C].push_back(k);
+
                                                         }
                                                     }
                                                     else
@@ -15251,22 +15234,38 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                             selectFlagV[j.first] = true;
                                                     }
                                                 }
-                                                else if((m2==(longNarrowShrinkOffStartEndPIndexV.size()-1)))//最外层
+                                                else if((m2==(longNarrowShrinkOffStartEndPIndexV.size()-1)))//遍历到最外层
                                                 {
                                                     if(j.second <std::pow(supportAreaKdSearchR,2))
+                                                    {
                                                         selectFlagV[j.first] = true;
+                                                    }
+                                                    if(j.second <std::pow(0.5*supportAreaKdSearchR,2))
+                                                    {
+                                                         coverInCenterFlagV0[j.first-start0C] = true;
+                                                    }
+                                                     else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
+                                                    {
+                                                        belongToTipV0[j.first-start0C].push_back(k);
+                                                        cntV0[j.first-start0C]++;
+                                                        selfCoverPindexV0.push_back(j.first);
+                                                    }
                                                 }
                                             }
-                                            else if(j.second <= std::pow(supportAreaKdSearchR,2)) //不在狭长区域，则限定距离 supportAreaKdSearchR
+                                            else //不在狭长区域，
                                             {
-                                                if(j.first >=size3 && j.first < size5)
+                                                if(j.second <= std::pow(supportAreaKdSearchR,2)) //不在狭长区域，则限定距离 supportAreaKdSearchR
                                                 {
-                                                    selectFlagV[j.first] = true;
+                                                    if(j.first >=size3 && j.first < size5)
+                                                    {
+                                                        selectFlagV[j.first] = true;
+                                                    }
+                                                    if(j.first >=size5 && j.first < size6)
+                                                    {
+                                                        selectFlagV[j.first] = true;
+                                                    }
                                                 }
-                                                if(j.first >=size5 && j.first < size6)
-                                                {
-                                                    selectFlagV[j.first] = true;
-                                                }
+
                                             }
 
                                         }
@@ -15278,15 +15277,23 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                             if(trueCnt == 0) //这种情况确实发生了，需要考虑原因？？？？
                                 break;
                         }
-
-                        if( m2==(longNarrowShrinkOffStartEndPIndexV.size()-3) )
+                        //补充遍历外层线时出现的自体间距
+                        if(false && m2==(longNarrowShrinkOffStartEndPIndexV.size()-3) )
                         {
                             for(auto& selfCoverP:selfCoverPindexV2)
                             {
-                                if(cntV2[selfCoverP-start2C]==2 && !selfCoverInCenterFlagV2[selfCoverP-start2C] )
+                                if(cntV2[selfCoverP-start2C] > 2)
                                 {
-                                    int tip0 = belongToTipV[selfCoverP-start2C][0];
-                                    int tip1 = belongToTipV[selfCoverP-start2C][1];
+                                    selfCoverP = selfCoverP;
+                                }
+                                if(cntV2[selfCoverP-start2C] == 1)
+                                {
+                                    selfCoverP = selfCoverP;
+                                }
+                                if(cntV2[selfCoverP-start2C]==2 && !coverInCenterFlagV2[selfCoverP-start2C] )
+                                {
+                                    int tip0 = belongToTipV2[selfCoverP-start2C][0];
+                                    int tip1 = belongToTipV2[selfCoverP-start2C][1];
                                     OpenMesh::Vec3d p1 = {pointCloud.pts[tip0].x,pointCloud.pts[tip0].y,pointCloud.pts[tip0].z};
                                     OpenMesh::Vec3d p2 = {pointCloud.pts[tip1].x,pointCloud.pts[tip1].y,pointCloud.pts[tip1].z};
                                     float r1r2 = Math3DHelper::distance(p1,p2);
@@ -15315,24 +15322,39 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                     bool vb2 = (j.first>=start2C&&j.first<=end2C) ;
                                                     if(m2==(longNarrowShrinkOffStartEndPIndexV.size()-3)) //次次层
                                                     {
-                                                        if(vb0 || vb1) //最外 和 次外  过滤0.5
+                                                        if(vb0 || vb1 ) //最外 和 次外  过滤0.5
                                                         {
-                                                            if(j.second <std::pow(influenceAroundBoundaryRScale*supportAreaKdSearchR,2)) //0.5*supportAreaKdSearchR
+                                                            if(j.second <std::pow(0.5*supportAreaKdSearchR,2)) //0.5*supportAreaKdSearchR
+                                                            {
                                                                 selectFlagV[j.first] = true;
+                                                                if(vb0)
+                                                                {
+                                                                    coverInCenterFlagV0[j.first-start0C] = true;
+                                                                }
+                                                                else if(vb1)
+                                                                {
+                                                                    coverInCenterFlagV1[j.first-start1C] = true;
+                                                                }
+
+                                                            }
                                                             else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
                                                             {
                                                                 if(vb0)
                                                                 {
                                                                     cntV0[j.first-start0C]++;
+                                                                    belongToTipV0[j.first-start0C].push_back(selfCoverP);
+
                                                                 }
                                                                 else if(vb1)
+                                                                {
                                                                     cntV1[j.first-start1C]++;
+                                                                    belongToTipV1[j.first-start1C].push_back(selfCoverP);
+
+                                                                }
                                                             }
                                                         }
                                                         else
                                                         {
-
-
                                                             if(j.second <std::pow(supportAreaKdSearchR,2))
                                                             {
                                                                 selectFlagV[j.first] = true;
@@ -15340,13 +15362,13 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                                 {
                                                                     if(j.second > std::pow(0.5f*supportAreaKdSearchR,2))//m=3 线上遍历时对自己线上的点的状态设置
                                                                     {
-                                                                        belongToTipV[j.first-start2C].push_back(selfCoverP);
+                                                                        belongToTipV2[j.first-start2C].push_back(selfCoverP);
                                                                         cntV2[j.first-start2C]++;
                                                                         //selfCoverPindexV2.push_back(j.first); //本身就是在修复自覆盖找回丢掉的支撑点，不需要再加入 selfCoverPindexV2
                                                                     }
                                                                     else
                                                                     {
-                                                                        selfCoverInCenterFlagV2[j.first-start2C] = true;
+                                                                        coverInCenterFlagV2[j.first-start2C] = true;
                                                                     }
                                                                 }
 
@@ -15358,23 +15380,51 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                     {
                                                         if(vb0 ) //最外   过滤0.5
                                                         {
-                                                            if(j.second <std::pow(influenceAroundBoundaryRScale*supportAreaKdSearchR,2)) //0.5
+                                                            if(j.second <std::pow(0.5*supportAreaKdSearchR,2)) //0.5
                                                                 selectFlagV[j.first] = true;
                                                             else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
                                                             {
                                                                 cntV0[j.first-start0C]++;
+                                                                belongToTipV0[j.first-start0C].push_back(selfCoverP);
+
                                                             }
                                                         }
                                                         else
                                                         {
                                                             if(j.second <std::pow(supportAreaKdSearchR,2))
                                                                 selectFlagV[j.first] = true;
+                                                            if(vb1)
+                                                            {
+                                                                if(j.second > std::pow(0.5f*supportAreaKdSearchR,2))//m=3 线上遍历时对自己线上的点的状态设置
+                                                                {
+                                                                    belongToTipV1[j.first-start1C].push_back(selfCoverP);
+                                                                    cntV1[j.first-start1C]++;
+                                                                    //selfCoverPindexV1.push_back(j.first); //本身就是在修复自覆盖找回丢掉的支撑点，不需要再加入 selfCoverPindexV2
+                                                                }
+                                                                else
+                                                                {
+                                                                    coverInCenterFlagV1[j.first-start1C] = true;
+                                                                }
+                                                            }
                                                         }
                                                     }
                                                     else if((m2==(longNarrowShrinkOffStartEndPIndexV.size()-1)))//最外层
                                                     {
                                                         if(j.second <std::pow(supportAreaKdSearchR,2))
                                                             selectFlagV[j.first] = true;
+                                                        if(vb0)
+                                                        {
+                                                            if(j.second > std::pow(0.5f*supportAreaKdSearchR,2))//m=3 线上遍历时对自己线上的点的状态设置
+                                                            {
+                                                                belongToTipV0[j.first-start0C].push_back(selfCoverP);
+                                                                cntV0[j.first-start0C]++;
+                                                                //selfCoverPindexV0.push_back(j.first); //本身就是在修复自覆盖找回丢掉的支撑点，不需要再加入 selfCoverPindexV2
+                                                            }
+                                                            else
+                                                            {
+                                                                coverInCenterFlagV0[j.first-start0C] = true;
+                                                            }
+                                                        }
                                                     }
                                                 }
                                                 else if(j.second <= std::pow(supportAreaKdSearchR,2)) //不在狭长区域，则限定距离 supportAreaKdSearchR
@@ -15400,140 +15450,14 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                 }
                             }
                         }
-                    }
-
-                }
-                else
-                { //总共不到三层内缩线的情况
-                    for(int m2=(longNarrowShrinkOffStartEndPIndexV.size()-3); m2<(longNarrowShrinkOffStartEndPIndexV.size());m2++) //一条条线遍历，从内层遍历到外层 第三条线
-                    {
-                        if(m2 < 0)
-                            continue;
-                        auto& ShrinkOffStartEndPIndex = longNarrowShrinkOffStartEndPIndexV[m2];
-                        int oneShrinkLineStart = ShrinkOffStartEndPIndex.first+size6;
-                        int oneShrinkLineEnd = ShrinkOffStartEndPIndex.second+size6;
-                        int shrinkLineSize = oneShrinkLineEnd - oneShrinkLineStart +1;
-                        bool isNeedExpandFilter = false;
-
-                        while (true) {
-                            int trueCnt = 0;
-                            for(int k=oneShrinkLineStart;k<=oneShrinkLineEnd;k++) //不存在一条线全是 属性false的情况,但需要详细考究，否则可能出现死循环此处？？？？
-                            {
-                                if(selectFlagV[k])
-                                {
-                                    trueCnt++;
-                                    continue;
-                                }
-                                else
-                                {
-                                    if(m2==(longNarrowShrinkOffStartEndPIndexV.size()-3))
-                                    {
-                                        if(cntV2[k-start2C] > 1) //两端已经有支撑点，所以是中间段的点
-                                        {
-                                            selectFlagV[k] = true;
-                                            continue;
-                                        }
-                                    }
-                                    else if(m2==(longNarrowShrinkOffStartEndPIndexV.size()-2))
-                                    {
-                                        if(cntV1[k-start1C] > 1)
-                                        {
-                                            selectFlagV[k] = true;
-                                            continue;
-                                        }
-                                    }
-                                    else if((m2==(longNarrowShrinkOffStartEndPIndexV.size()-1)))
-                                    {
-                                        if(cntV0[k-start0C] > 1)
-                                        {
-                                            selectFlagV[k] = true;
-                                            continue;
-                                        }
-                                    }
-                                    if(selectFlagV[(k-oneShrinkLineStart+1)%shrinkLineSize+oneShrinkLineStart])//下一个点是true，当前点是false，那么当前点可以采样为支撑点
-                                    {
-                                        selectFlagV[k] = true;
-                                        longNarrowInsideSupportSearchPV.push_back(k);
-                                        Vector centerPTemp;
-                                        centerPTemp[0] =pointCloud.pts[k].x;
-                                        centerPTemp[1] = pointCloud.pts[k].y;
-                                        centerPTemp[2] = pointCloud.pts[k].z;
-                                        indexDistances.clear();
-                                        kdtree.radiusSearch(centerPTemp,searchRScale*searchRScale*supportAreaKdSearchR*supportAreaKdSearchR,indexDistances);
-                                        for(auto& j:indexDistances)
-                                        {
-                                            if(j.first >=startIndex && j.first <=endIndex)
-                                            {
-                                                bool vb0 =(j.first>=start0C&&j.first<=end0C); //最外层
-                                                bool vb1 = (j.first>=start1C&&j.first<=end1C);
-                                                bool vb2 = (j.first>=start2C&&j.first<=end2C) ;
-                                                if(m2==(longNarrowShrinkOffStartEndPIndexV.size()-3)) //次次层
-                                                {
-                                                    if(vb0 || vb1) //最外 和 次外  过滤0.5
-                                                    {
-                                                        if(j.second <std::pow(influenceAroundBoundaryRScale*supportAreaKdSearchR,2))//1.0
-                                                            selectFlagV[j.first] = true;
-                                                        else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
-                                                        {
-                                                            if(vb0)
-                                                            {
-                                                                cntV0[j.first-start0C]++;
-                                                            }
-                                                            else if(vb1)
-                                                                cntV1[j.first-start1C]++;
-                                                        }
-                                                    }
-                                                    else
-                                                    {
-                                                        if(j.second <std::pow(supportAreaKdSearchR,2))
-                                                            selectFlagV[j.first] = true;
-                                                    }
-                                                }
-                                                else if(m2==(longNarrowShrinkOffStartEndPIndexV.size()-2))//次层
-                                                {
-                                                    if(vb0 ) //最外   过滤0.5
-                                                    {
-                                                        if(j.second <std::pow(influenceAroundBoundaryRScale*supportAreaKdSearchR,2)) //0.5
-                                                            selectFlagV[j.first] = true;
-                                                        else if(j.second <std::pow(inKdRDisScale*supportAreaKdSearchR,2))
-                                                        {
-                                                            cntV0[j.first-start0C]++;
-                                                        }
-                                                    }
-                                                    else
-                                                    {
-                                                        if(j.second <std::pow(supportAreaKdSearchR,2))
-                                                            selectFlagV[j.first] = true;
-                                                    }
-                                                }
-                                                else if((m2==(longNarrowShrinkOffStartEndPIndexV.size()-1)))//最外层
-                                                {
-                                                    if(j.second <std::pow(supportAreaKdSearchR,2))
-                                                        selectFlagV[j.first] = true;
-                                                }
-                                            }
-                                            else if(j.second <= std::pow(supportAreaKdSearchR,2))
-                                            {
-                                                if(j.first >=size3 && j.first < size5)
-                                                {
-                                                    selectFlagV[j.first] = true;
-                                                }
-                                                if(j.first >=size5 && j.first < size6)
-                                                {
-                                                    selectFlagV[j.first] = true;
-                                                }
-                                            }
-
-                                        }
-                                    }
-                                }
-                            }
-                            if(trueCnt == shrinkLineSize) //遍历下一条线
-                                break;
-                            if(trueCnt == 0) //这种情况确实发生了，需要考虑原因？？？？
-                                break;
+                        if( m2==(longNarrowShrinkOffStartEndPIndexV.size()-2) )
+                        {//对次外层线的补充补点，可能发生在次狭长区域
+                            m2 = m2;
                         }
-
+                        if( m2==(longNarrowShrinkOffStartEndPIndexV.size()-1) )
+                        { //对最外层线的补充补点，可能发生在次狭长区域
+                            m2 = m2;
+                        }
                     }
 
                 }

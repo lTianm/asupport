@@ -14788,7 +14788,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
         }
 
-        if(t==size3 ) //狭长区域过滤周围 0.2 偏置距离的点
+        if(  t==size3 ) //狭长区域过滤周围 0.2 偏置距离的点
         {
             float inKdRDisScale = 1.3f; //1.3f  1.0f; //0.7f; 用于判断一个点落在kd球体范围内的计数半径的放大比例
             float searchRScale = 1.5f; // kd 的搜索半径需要 需要等于 inKdRDisScale*r
@@ -14857,9 +14857,11 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                     {
                         isChildLongNarrowFlagV[t] = false;
                     }
+                    std::vector<bool> longNarrowSelectFlagV(oneShrinkLineCloundEnd-oneShrinkLineCloundStart+1,false);
                     for(int k=oneShrinkLineCloundStart;k<=oneShrinkLineCloundEnd;k++) //不存在一条线全是 属性false的情况,但需要详细考究，否则可能出现死循环此处？？？？
                     {
-
+                        if(longNarrowSelectFlagV[k-oneShrinkLineCloundStart])
+                            continue;
                         {
 
                             Vector centerPTemp;
@@ -14870,22 +14872,27 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                             kdtree.radiusSearch(centerPTemp,1.0*1.0*supportAreaKdSearchR*supportAreaKdSearchR,indexDistances); //搜索半径需要保证能覆盖到最外层，次次外层附近的点，这三条线间距最大的是 0.2间距，但次次层线的支撑覆盖范围是 0.5r,超出这个间距的外层点则视为 次狭长区域
                             for(auto& j:indexDistances)
                             {
+                                if(j.first>=oneShrinkLineCloundStart && j.first <=oneShrinkLineCloundEnd)
+                                {
+                                    longNarrowSelectFlagV[j.first-oneShrinkLineCloundStart] = true;
+                                }
+
                                 if(j.first>=start0C && j.first <=end0C)
-                                    isChildLongNarrowFlagV[k] = false;
+                                {
+                                    isChildLongNarrowFlagV[j.first] = false;
+                                }
                                 else if(j.first>=start1C && j.first <=end1C)
-                                    isChildLongNarrowFlagV[k] = false;
+                                {
+                                    isChildLongNarrowFlagV[j.first] = false;
+                                }
                                 //else if(j.first>=start2C && j.first <=end2C)
                                   //  isChildLongNarrowFlagV[k] = false;
                             }
 
                         }
                     }
+
                 } //次狭长区域寻找结束
-                else
-                {
-                    int tt = 10;
-                    tt++;
-                }
 
                 if(longNarrowShrinkOffStartEndPIndexV.size()>3)//外层三层认为是边缘，三层以内的作为内层
                 {
@@ -14897,7 +14904,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                         int shrinkLineSize = oneShrinkLineCloundEnd - oneShrinkLineCloundStart +1;
                         bool isNeedExpandFilter = false;
 
-                        while (true) {
+                        //while (true)
+                        {
                             int trueCnt = 0;
                             for(int k=oneShrinkLineCloundStart;k<=oneShrinkLineCloundEnd;k++) //不存在一条线全是 属性false的情况,但需要详细考究，否则可能出现死循环此处？？？？
                             {
@@ -14919,6 +14927,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                         kdtree.radiusSearch(centerPTemp,searchRScale*searchRScale*supportAreaKdSearchR*supportAreaKdSearchR,indexDistances);
                                         for(auto& j:indexDistances)
                                         {
+
                                             if(j.first >=startIndex && j.first <=endIndex) //狭长区域
                                             {
                                                 bool vb0 =(j.first>=start0C&&j.first<=end0C);
@@ -14964,21 +14973,24 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                     {
                                                         selectFlagV[j.first] = true;
                                                     }
-                                                    if(j.first >=size5 && j.first < size6)
+                                                    if(j.first >=size5 && j.first < sizeLongNarrowShrink)
                                                     {
                                                         selectFlagV[j.first] = true;
                                                     }
                                                 }
 
                                             }
+
                                         }
                                     }
                                 }
                             }
+                            /*
                             if(trueCnt == shrinkLineSize) //遍历下一条线
                                 break;
                             if(trueCnt == 0) //这种情况确实发生了，需要考虑原因？？？？
                                 break;
+                                */
                         }
 
                     }
@@ -14986,6 +14998,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 }
                 //开始处理外层边缘线
                 //if(longNarrowShrinkOffStartEndPIndexV.size()>3) //处理外层三层边缘
+                //if(false)
                 {
                     for(int m2=(longNarrowShrinkOffStartEndPIndexV.size()-3); m2<(longNarrowShrinkOffStartEndPIndexV.size());m2++) //一条条线遍历，从内层遍历到外层 第三条线
                     {
@@ -15142,7 +15155,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
         }
 
-        if(t==size5)
+        if( t==size5)
         {
             //对支撑区域 补充点
             std::vector<std::pair<uint32_t, Scalar>> indexDistances;
@@ -15213,7 +15226,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                     }
                     {
                         selectFlagV[k] = true;
-                        longNarrowInsideSupportSearchPV.push_back(k);
+                        remainSupportTipIndexV.push_back(k);
                         Vector centerPTemp;
                         centerPTemp[0] =pointCloud.pts[k].x;
                         centerPTemp[1] = pointCloud.pts[k].y;
@@ -15369,8 +15382,13 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
         else if(t>=size3 && t<size5)
         {
+
+
             if(selectFlagV[t])
                 continue;
+
+            //这段代码需要注释掉，否则严重影响效率
+            /*
             float rsqTemp = borderOffset*borderOffset;
             kdtree.radiusSearch(centerP,rsqTemp,indexDistances); //偏置范围内存在 狭长边缘点，则属于 狭长区域内部的点，不排除存在狭长区域附近外围点，如何避免这类情况？？？
             bool isInAroundLongNarrowArea = false;
@@ -15387,7 +15405,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                  selectFlagV[t] = true;
                  continue;
              }
-
+             */
              remainSupportTipIndexV.push_back(t); // 不在狭长区域中的点，可能在扩张过滤区域，可能在 normalArea
 
 
@@ -15396,6 +15414,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                  kdtree.radiusSearch(centerP,rSq,indexDistances);
                  for(auto& j:indexDistances)
                  {
+                     //selectFlagV[j.first] = true;
                      if(j.first >= size5) //保留 allLongNarrowSupportTipVec 边缘线, 如果这样做的话， R_E_R_F-01 模型的 allLongNarrowSupportTipVec 存在 十万多个点，会影响后期 combineAllAreaTip 的效率
                      {
                          selectFlagV[j.first] = true; //简单处理
@@ -15491,7 +15510,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     }
     for(auto& supportTipIndex:longNarrowSupportTipIndexAddV)
     {
-        continue;
+        //continue;
         SupportTip p;
          if(supportTipIndex>=size5 && supportTipIndex < size6) //外边缘，且缩进导致丢失的狭长区域边缘补充添加支撑，实在是狭长区域内部无法加上支撑，太窄了
          {
@@ -15537,6 +15556,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
        {
            p = allLongNarrowSupportTipVec[supportTipIndex-(size5)];
        }
+
        /*
         //SupportTip& p = supportTipIndex<boundarySupportTipVec.size()?boundarySupportTipVec[supportTipIndex] : supportFaceSamplingPointV[supportTipIndex-boundarySupportTipVec.size()];
         TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
@@ -15555,16 +15575,26 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
         */
 
+
        TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
-       bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
-       if( isInArea) //存在支撑区域完成扩张后比较小，继续缩进仍旧没有消失，这种区域有内外边缘，扩张过滤的那块区域中也可能有采样点作为支撑点，所以需要判断是否落在多边形区域内。
+       bool isInLongNarowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
+       if(isInLongNarowArea)
        {
-          // areaFliterTipOut.push_back(p);//偏置过滤剩下的悬垂面支撑点
+
        }
        else
        {
-         isInArea = isInArea;
+           bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
+           if( isInArea) //存在支撑区域完成扩张后比较小，继续缩进仍旧没有消失，这种区域有内外边缘，扩张过滤的那块区域中也可能有采样点作为支撑点，所以需要判断是否落在多边形区域内。
+           {
+              // areaFliterTipOut.push_back(p);//偏置过滤剩下的悬垂面支撑点
+           }
+           else
+           {
+             isInArea = isInArea;
+           }
        }
+
        // areaFliterTipOut.push_back(p); //做过扩张过滤的区域，整个支撑区域有采样点，扩张后剩余的区域假定没能做缩进，那么会被当做狭长区域对待，这种区域采样到的支撑点要么在内部，要么在边缘，所以不用再像之前老版本那样判断支撑点是否落在多边形范围内
     }
 

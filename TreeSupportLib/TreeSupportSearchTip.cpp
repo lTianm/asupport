@@ -5769,7 +5769,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
             if(j.first != t )
             {
                 isFilterRangSupportTip = judgeFilterRangeSupportTip(mesh,lowestAnchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
-                if( true&&  isFilterRangSupportTip)//judgeFilterRangeSupportTip输出要删除的加强点
+                if( false&&  isFilterRangSupportTip)//judgeFilterRangeSupportTip输出要删除的加强点
                 {
                     if(Math3DHelper::dotProduct(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
                     {
@@ -5788,7 +5788,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
                 if(j.first != t ) //做排斥检测  j.first==t 时会comp为true 会把当前中心点给过滤掉
                 {
                     setEleFilter = comp(supportTipWithRelationVCloud[j.first],supportTipWithRelationVCloud[t]);
-                    if( true && setEleFilter)
+                    if( false && setEleFilter)
                     {
                         if(remainSupportTipIndexV.find(j.first) != remainSupportTipIndexV.end()) //t 当前点，j.first 周围点，已经之前被保留，所以过滤当前点
                         {//过滤过程遇到当前点被周围已经确定的固定点过滤的情况
@@ -5809,7 +5809,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
             {
                 float reforcePToRoundPDisScale =  TreeSupportConfigHelper::treeSupportConfig.reforcePToRoundPDisScale;
                 isFilterRangSupportTipPlug = judgeFilterRangeSupportTipPlug(mesh,lowestAnchorDistance,lowestFaceAnchorDistance, anchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
-                if(true && isFilterRangSupportTipPlug)
+                if(false && isFilterRangSupportTipPlug)
                 {
                     if(Math3DHelper::dotProduct(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
                     {
@@ -14764,6 +14764,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     std::vector<std::vector<int>> longNarrowLineVec;
     std::map<int,int> longNarrowPIndex2LineIndexMap;
     std::vector<int> longNarrowInsideSupportSearchPV;
+    std::vector<int> longNarrowInsideSupportSearchAddPV;
     std::vector<int> longNarrowInsideSupportSearchBoundaryPV;
     for(int t=0;t<pointCloud.pts.size();t++) //这种写法对于边缘外的采样点计算效率慢，所以速度上并没有充分提升，需要在边缘优先插入点，优先进行kdtree过滤，就会优先被保留下来。
     {
@@ -15097,7 +15098,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                     //if(m2==(longNarrowShrinkOffStartEndPIndexV.size()-3) || (isChildLongNarrowFlagV[k]) ) //m==3线
                                     {
                                         selectFlagV[k] = true;
-                                        longNarrowSupportTipIndexAddV.push_back(k);
+                                        longNarrowInsideSupportSearchAddPV.push_back(k);
                                         Vector centerPTemp;
                                         centerPTemp[0] =pointCloud.pts[k].x;
                                         centerPTemp[1] = pointCloud.pts[k].y;
@@ -15525,14 +15526,15 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
 
     }
-    for(auto& supportTipIndex:longNarrowSupportTipIndexAddV)
+    for(auto& supportTipIndex:longNarrowInsideSupportSearchAddPV)
     {
         //continue;
         SupportTip p;
-         if(supportTipIndex>=size5 && supportTipIndex < size6) //外边缘，且缩进导致丢失的狭长区域边缘补充添加支撑，实在是狭长区域内部无法加上支撑，太窄了
+         if(supportTipIndex >=size6)
          {
-             p = allLongNarrowSupportTipVec[supportTipIndex-size5];
-             areaFliterTipOut.push_back(p); //"""""  与 noDivedLongNarrowSupportTipIndexV 有重复采样，暂时关闭这个
+             p = longNarrowAllShrinkOffsetSupportTipVec[supportTipIndex-size6];
+             p.attrChild = SUPPORTFACE_BOUNDARY_VERT;
+             areaFliterTipOut.push_back(p);
          }
 
     }

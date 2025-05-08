@@ -6,6 +6,9 @@
 #include <QQuaternion>
 #include "Mesh/Math3DHelper.h"
 #include "cmath"
+//#include <algorithm>
+
+
 
 float SupportTipComparator::_distance = 0.f;
 VertLineFaceRelation SupportTipComparatorWithRelation::relation;
@@ -5769,7 +5772,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
             if(j.first != t )
             {
                 isFilterRangSupportTip = judgeFilterRangeSupportTip(mesh,lowestAnchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
-                if( false&&  isFilterRangSupportTip)//judgeFilterRangeSupportTip输出要删除的加强点
+                if( true&&  isFilterRangSupportTip)//judgeFilterRangeSupportTip输出要删除的加强点
                 {
                     if(Math3DHelper::dotProduct(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
                     {
@@ -5788,7 +5791,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
                 if(j.first != t ) //做排斥检测  j.first==t 时会comp为true 会把当前中心点给过滤掉
                 {
                     setEleFilter = comp(supportTipWithRelationVCloud[j.first],supportTipWithRelationVCloud[t]);
-                    if( false && setEleFilter)
+                    if( true && setEleFilter)
                     {
                         if(remainSupportTipIndexV.find(j.first) != remainSupportTipIndexV.end()) //t 当前点，j.first 周围点，已经之前被保留，所以过滤当前点
                         {//过滤过程遇到当前点被周围已经确定的固定点过滤的情况
@@ -5809,7 +5812,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
             {
                 float reforcePToRoundPDisScale =  TreeSupportConfigHelper::treeSupportConfig.reforcePToRoundPDisScale;
                 isFilterRangSupportTipPlug = judgeFilterRangeSupportTipPlug(mesh,lowestAnchorDistance,lowestFaceAnchorDistance, anchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
-                if(false && isFilterRangSupportTipPlug)
+                if(true && isFilterRangSupportTipPlug)
                 {
                     if(Math3DHelper::dotProduct(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
                     {
@@ -14446,6 +14449,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew5(MyMesh& mes
 
     return true;
 }
+//有些支撑区域被扩张过滤一部分区域，剩余区域再边界偏移会消失以至于当做狭长区域对待，这类狭长区域也可能没有m=3 线，这样就会对 m=2,1 线上加支撑，所以出现了支撑区域边界上加支撑的现象。
 bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh,int faceAreaIndex,std::vector<int>& faceIdArea,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >>& classifyContoursSupportTipPreAfterVec,std::vector<SupportTip>& supportFaceSamplingPointV,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointV,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<TreeSupportLib_ClipperLib::Paths>& longNarrowAreaPolygonVec,std::vector<SupportTip>& areaFliterTipOut)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -14726,7 +14730,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     supplementPriorityV.emplace_back(0,0,0,0,0,0);
     supplementPriorityV.emplace_back(0,0,0,0,0,1);
     supplementPriorityV.emplace_back(0,0,0,0,1,2);
-    supplementPriorityV.emplace_back(0,0,0,1,2,2);
+    supplementPriorityV.emplace_back(0,0,0,1,2,2);//0 false, 1 true, 2 不作要求
     supplementPriorityV.emplace_back(0,0,1,2,2,2);
 
     std::vector<bool> isChildLongNarrowFlagV(pointCloud.pts.size(),true);
@@ -14983,7 +14987,11 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                             {
                                 if(j.first>=oneShrinkLineCloundStart && j.first <=oneShrinkLineCloundEnd)//m=3 线可能过度到附近的其他线上，所以需要设置序号差距？？？
                                 {
-                                    longNarrowSelectFlagV[j.first-oneShrinkLineCloundStart] = true;
+                                    if(std::abs((int)j.first-k) )
+                                    {
+                                        longNarrowSelectFlagV[j.first-oneShrinkLineCloundStart] = true;
+                                    }
+
                                 }
 
                                 if(j.first>=start0C && j.first <=end0C)
@@ -15499,7 +15507,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 {
                     selectFlag09_10rV[j.first] = true;
                 }
-                selectFlagV[j.first] = true; //对于线条狭窄时需要防止过度到对岸，通过索引差值范围限定 ？？？？？
+                selectFlagV[j.first] = true; //对于线条狭窄时需要防止过度到对岸，通过索引差值范围限定 ？？？？？,此处无所谓，因为会对边缘做补充采样
 
                 /*
                 if(! (j.first >= (size2) && j.first<(size3)))//如果不是内侧边缘线

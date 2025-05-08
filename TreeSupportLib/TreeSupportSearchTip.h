@@ -518,7 +518,7 @@ public:
         const SupportTipWithRelation& eleHigher = (ele1.atrr > ele2.atrr)?ele1:ele2;
         if(dis < 1e-3)
             return true; //靠太近直接过滤
-        float distance = _distance;
+        float distance = _distance*0.6; //在添加锚点时就已经尽量做好间距控制，到这步做互斥时，反而要宽松
 
          if( (eleLower.atrr==LOWEST_FACE_POINT || eleLower.atrr==SUPPORT_FACE_POINT )
                 && (eleHigher.atrr==LOWEST_FACE_POINT || eleHigher.atrr==SUPPORT_FACE_POINT ) )

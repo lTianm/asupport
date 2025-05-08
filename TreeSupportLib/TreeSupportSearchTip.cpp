@@ -14790,7 +14790,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             }
 
         }
-        if(t==size3) //边缘线需要重新补上
+        if(t==size3) //非狭长区域的边缘线需要重新补上
         {
             //对支撑区域 补充点
             std::vector<std::pair<uint32_t, Scalar>> indexDistances;
@@ -14965,14 +14965,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                     int oneShrinkLineCloundStart = ShrinkOffStartEndPIndex.first+size6;
                     int oneShrinkLineCloundEnd = ShrinkOffStartEndPIndex.second+size6;
                     int shrinkLineSize = oneShrinkLineCloundEnd - oneShrinkLineCloundStart +1;
-                    for(int t=start0C;t<=end0C;t++)
-                    {
-                        isChildLongNarrowFlagV[t] = false;
-                    }
-                    for(int t=start1C;t<=end1C;t++)
-                    {
-                        isChildLongNarrowFlagV[t] = false;
-                    }
+
                     std::vector<bool> longNarrowSelectFlagV(oneShrinkLineCloundEnd-oneShrinkLineCloundStart+1,false);
                     for(int k=oneShrinkLineCloundStart;k<=oneShrinkLineCloundEnd;k++) //不存在一条线全是 属性false的情况,但需要详细考究，否则可能出现死循环此处？？？？
                     {
@@ -15116,7 +15109,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 //if(longNarrowShrinkOffStartEndPIndexV.size()>3) //处理外层三层边缘
                 //if(false)
                 {
-                    for(int m2=(longNarrowShrinkOffStartEndPIndexV.size()-3); m2<(longNarrowShrinkOffStartEndPIndexV.size());m2++) //一条条线遍历，从内层遍历到外层 第三条线
+
+                    for(int m2=(longNarrowShrinkOffStartEndPIndexV.size()-3); m2<int(longNarrowShrinkOffStartEndPIndexV.size());m2++) //一条条线遍历，从内层遍历到外层 第三条线
                     {
                         if(m2 < 0)
                             continue;

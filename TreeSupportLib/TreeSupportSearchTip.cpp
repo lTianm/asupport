@@ -14790,6 +14790,119 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             }
 
         }
+        if(t==size3) //边缘线需要重新补上
+        {
+            //对支撑区域 补充点
+            std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+            for(int i=0;i<supplementPriorityV.size();i++)
+            {
+                auto& priEle = supplementPriorityV[i];
+                for(int k=size2;k<size3;k++)
+                {
+                    if(std::get<0>(priEle)==0 )
+                    {
+                        if(selectFlag05rV[k])
+                            continue;
+                    }
+                    if(std::get<0>(priEle)==1 )
+                    {
+                        if(!selectFlag05rV[k])
+                            continue;
+                    }
+                    if(std::get<1>(priEle)==0 )
+                    {
+                        if(selectFlag05_6rV[k])
+                            continue;
+                    }
+                    if(std::get<1>(priEle)==1 )
+                    {
+                        if(!selectFlag05_6rV[k])
+                            continue;
+                    }
+                    if(std::get<2>(priEle)==0 )
+                    {
+                        if(selectFlag06_7rV[k])
+                            continue;
+                    }
+                    if(std::get<2>(priEle)==1 )
+                    {
+                        if(!selectFlag06_7rV[k])
+                            continue;
+                    }
+                    if(std::get<3>(priEle)==0 )
+                    {
+                        if(selectFlag07_8rV[k])
+                            continue;
+                    }
+                    if(std::get<3>(priEle)==1 )
+                    {
+                        if(!selectFlag07_8rV[k])
+                            continue;
+                    }
+                    if(std::get<4>(priEle)==0 )
+                    {
+                        if(selectFlag08_9rV[k])
+                            continue;
+                    }
+                    if(std::get<4>(priEle)==1 )
+                    {
+                        if(!selectFlag08_9rV[k])
+                            continue;
+                    }
+                    if(std::get<5>(priEle)==0 )
+                    {
+                        if(selectFlag09_10rV[k])
+                            continue;
+                    }
+                    if(std::get<5>(priEle)==1 )
+                    {
+                        if(!selectFlag09_10rV[k])
+                            continue;
+                    }
+                    {
+                        selectFlagV[k] = true;
+                        remainSupportTipIndexAddV.push_back(k); //remainSupportTipIndexAddV
+                        Vector centerPTemp;
+                        centerPTemp[0] =pointCloud.pts[k].x;
+                        centerPTemp[1] = pointCloud.pts[k].y;
+                        centerPTemp[2] = pointCloud.pts[k].z;
+                        indexDistances.clear();
+                        kdtree.radiusSearch(centerPTemp,supportAreaKdSearchR*supportAreaKdSearchR,indexDistances);
+                        for(auto& j:indexDistances)
+                        {
+                            if(j.first >=size3 && j.first < size5)
+                            {
+                                if(j.second <std::pow(0.5*supportAreaKdSearchR,2))
+                                {
+                                    selectFlag05rV[j.first] = true;
+                                }
+                                else if(j.second <std::pow(0.6*supportAreaKdSearchR,2))
+                                {
+                                    selectFlag05_6rV[j.first] = true;
+                                }
+                                else if(j.second <std::pow(0.7*supportAreaKdSearchR,2))
+                                {
+                                    selectFlag06_7rV[j.first] = true;
+                                }
+                                else if(j.second <std::pow(0.8*supportAreaKdSearchR,2))
+                                {
+                                    selectFlag07_8rV[j.first] = true;
+                                }
+                                else if(j.second <std::pow(0.9*supportAreaKdSearchR,2))
+                                {
+                                    selectFlag08_9rV[j.first] = true;
+                                }
+                                else if(j.second <std::pow(1.0*supportAreaKdSearchR,2))
+                                {
+                                    selectFlag09_10rV[j.first] = true;
+                                }
+                            }
+                        }
+                    }
+
+                }
+            }
+        }
 
         if(  t==size3 ) //狭长区域过滤周围 0.2 偏置距离的点
         {
@@ -15392,7 +15505,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 {
                     selectFlag09_10rV[j.first] = true;
                 }
-                selectFlagV[j.first] = true;
+                selectFlagV[j.first] = true; //对于线条狭窄时需要防止过度到对岸，通过索引差值范围限定 ？？？？？
 
                 /*
                 if(! (j.first >= (size2) && j.first<(size3)))//如果不是内侧边缘线

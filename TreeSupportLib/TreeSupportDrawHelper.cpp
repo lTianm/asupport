@@ -76,6 +76,13 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
     para.upEmbedBallDiameter = curConfig.configOld.supportParaBar.structure.connect.top.ballDiameter *scale;
     para.downEmbedBallDiameter = curConfig.configOld.supportParaBar.structure.connect.bottom.ballDiameter *scale;
 
+    if(!curConfig.configNew.isCanTreeAdpative)
+    {
+        //不允许使用自适应方式，那么就需要严格按照参数进行tree的显示参数
+
+        return true;
+    }
+
     float smallPillarHeight = curConfig.configNew._smallPillarHeight;
     float smallPillarWidth = curConfig.configNew._smallPillarWidth;
     float upEmbDistanceScaleInDepth = curConfig.configNew._upEmbDistanceScaleInDepth;

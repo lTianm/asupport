@@ -6170,4 +6170,68 @@ bool TreeSupportLib::exchangeCrossBarEntityListImf2Topo(bool isPreview,CrossBarE
     }
     return true;
 }
+///////手动编辑中的样式功能，样式的显示，样式的修改，撤销重做，等等
 
+bool TreeSupportLib::getTreeStyle(int treeId,TreeSupportConfigG& configOut)
+{
+    if(m_idToTreeMap.find(treeId) == m_idToTreeMap.end())
+        return false;
+    TreeMy* tree = m_idToTreeMap[treeId];
+    if(tree == nullptr)
+        return false;
+
+    DrawTreePara para;
+    drawHelper.calDrawtreePara(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,true,para);
+    configOut  = TreeSupportConfigHelper::getChildConfig(tree->configId);
+    // 将 para 回写到 configout中用于显示。
+    //todo
+
+
+    return true;
+}
+bool TreeSupportLib::getCrossBarStyle(int crossBarId,TreeSupportConfigG& configOut)
+{
+    auto itr = m_idToCrossBarMap.find(crossBarId);
+    if(itr == m_idToCrossBarMap.end())
+        return false;
+    if(m_idToCrossBarMap[crossBarId]==NULL)
+        return false;
+    CrossBarMy* crossBar = itr->second;
+    int configId = crossBar->configId;
+    configOut  = TreeSupportConfigHelper::getChildConfig(configId);
+    //需要判断这个是否是 crossbar 的真实现实样式，有没有支撑库中自适应调整crossbar的样式
+
+
+
+    return true;
+}
+bool TreeSupportLib::getBaseStyle(TreeSupportConfigG& configOut)
+{
+    configOut  = TreeSupportConfigHelper::getCurConfig();
+    return true;
+}
+bool TreeSupportLib::setTreeStyle(int treeId,TreeSupportConfigG& configIn,TreeEntityTopo& topoDataOut)
+{
+    //先创建加入config， 再tree替换configid, 再生成新的绘制para， 再用新的 para 生成新的 treeImf, 再转换成 topo 导出。
+    if(m_idToTreeMap.find(treeId) == m_idToTreeMap.end())
+        return false;
+    TreeMy* tree = m_idToTreeMap[treeId];
+    if(tree == nullptr)
+        return false;
+    int configIdNew = TreeSupportConfigHelper::addConfig(configIn);
+    tree->configId = configIdNew;
+    DrawTreePara para;
+    drawHelper.calDrawtreePara(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,true,para);
+
+    return true;
+}
+bool TreeSupportLib::setCrossBarStyle(int crossBarId,TreeSupportConfigG& configIn,TreeEntityTopo& topoDataOut)
+{
+     //先创建加入config， 再crossbar替换configid, 再生成新的绘制参数， 再用新的 绘制参数 生成新的 crossimfImf, 再转换成 topo 导出。
+
+    return true;
+}
+bool TreeSupportLib::setBaseStyle(TreeSupportConfigG& configOut,GeomTriangles& baseTriGeo)
+{
+    return true;
+}

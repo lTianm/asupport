@@ -18,6 +18,7 @@ private:
 public:
     static bool initConfig(const TreeSupportConfigG &config);
     static bool updateConfig(const TreeSupportConfigG &config);
+    static int addConfig(const TreeSupportConfigG &config);
     static const TreeSupportConfigG& getChildConfig(int configId);
     static bool initConfigGroup(bool isNeedIdMap,const AnycubicSupport::SupportConfigGroup& configGroupIn,std::map<int,int>& oldToNewIDMap);
     static void clearConfig();

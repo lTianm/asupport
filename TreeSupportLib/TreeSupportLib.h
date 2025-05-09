@@ -204,6 +204,14 @@ public:
 
      /////////////////////////////////////////////////////////////
 public:
+     //手动编辑中的样式显示与修改
+    bool getTreeStyle(int treeId,TreeSupportConfigG& configOut);
+    bool getCrossBarStyle(int crossBarId,TreeSupportConfigG& configOut);
+    bool getBaseStyle(TreeSupportConfigG& configOut);
+    bool setTreeStyle(int treeId,TreeSupportConfigG& configIn,TreeEntityTopo& topoDataOut);
+    bool setCrossBarStyle(int crossBarId,TreeSupportConfigG& configIn,TreeEntityTopo& topoDataOut);
+    bool setBaseStyle(TreeSupportConfigG& configOut,GeomTriangles& baseTriGeoOut);
+
 private:
     //////////////////////新增返回骨架的接口
     bool  executeAutoSupport(AnycubicSupport::EntityList& supportTriOut,EntityListImf& supportImfOut);  //id - GeomTriangles 映射表，适应手动支撑;

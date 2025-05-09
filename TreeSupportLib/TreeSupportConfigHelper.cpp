@@ -101,6 +101,15 @@ bool TreeSupportConfigHelper::updateConfig(const TreeSupportConfigG &config)
 
     return true;
 }
+int TreeSupportConfigHelper::addConfig(const TreeSupportConfigG &config)
+{
+    std::lock_guard<std::mutex> containLocker(configContainMutex);
+    m_configGroup.configsContainer.configVec.push_back(config);
+    int tempId = getID();
+    m_configGroup.idToConfigMap[tempId] = m_configGroup.configsContainer.configVec.size() -1;
+
+    return tempId;
+}
 const TreeSupportConfigG& TreeSupportConfigHelper::getChildConfig(int configId)
 {
     /*

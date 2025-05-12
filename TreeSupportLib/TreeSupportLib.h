@@ -205,12 +205,17 @@ public:
      /////////////////////////////////////////////////////////////
 public:
      //手动编辑中的样式显示与修改
-    bool getTreeStyle(int treeId,TreeSupportConfigG& configOut);
+    bool getTreeStyle(int treeId,TreeFeature& treeFeatureOut,TreeSupportConfigG& configOut);
     bool getCrossBarStyle(int crossBarId,TreeSupportConfigG& configOut);
     bool getBaseStyle(TreeSupportConfigG& configOut);
-    bool setTreeStyle(int treeId,TreeSupportConfigG& configIn,TreeEntityTopo& topoDataOut);
-    bool setCrossBarStyle(int crossBarId,TreeSupportConfigG& configIn,TreeEntityTopo& topoDataOut);
+    bool setTreeStyle(int treeId,TreeSupportConfigG& configIn,EntityListImf& supportImfOut);
+    bool setTreeStyle(int treeId,int configIdNew,EntityListImf& supportImfOut);
+    bool setCrossBarStyle(int crossBarId,TreeSupportConfigG& configIn,EntityListImf& supportImfOut);
+    bool setCrossBarStyle(int crossBarId,int configIdNew,EntityListImf& supportImfOut);
+
     bool setBaseStyle(TreeSupportConfigG& configOut,GeomTriangles& baseTriGeoOut);
+    bool setBaseStyle(int configIdNew,GeomTriangles& baseTriGeoImf);
+    bool setComponentsStyle(std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn,EntityListImf& supportImfOut);
 
 private:
     //////////////////////新增返回骨架的接口

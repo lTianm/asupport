@@ -6171,15 +6171,15 @@ bool TreeSupportLib::exchangeCrossBarEntityListImf2Topo(bool isPreview,CrossBarE
     return true;
 }
 ///////手动编辑中的样式功能，样式的显示，样式的修改，撤销重做，等等
-
-bool TreeSupportLib::getTreeStyle(int treeId,TreeSupportConfigG& configOut)
+//treeFeatureOut 给客户端判断是小柱子，落地支撑，等等性质
+bool TreeSupportLib::getTreeStyle(int treeId,TreeFeature& treeFeatureOut,TreeSupportConfigG& configOut)
 {
     if(m_idToTreeMap.find(treeId) == m_idToTreeMap.end())
         return false;
     TreeMy* tree = m_idToTreeMap[treeId];
     if(tree == nullptr)
         return false;
-
+    getTreeFeature(treeId,treeFeatureOut);
     DrawTreePara para;
     drawHelper.calDrawtreePara(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,true,para);
     configOut  = TreeSupportConfigHelper::getChildConfig(tree->configId);
@@ -6210,28 +6210,124 @@ bool TreeSupportLib::getBaseStyle(TreeSupportConfigG& configOut)
     configOut  = TreeSupportConfigHelper::getCurConfig();
     return true;
 }
-bool TreeSupportLib::setTreeStyle(int treeId,TreeSupportConfigG& configIn,TreeEntityTopo& topoDataOut)
+// supportImfOut 调用 exchangeEntityImf2Topo 转换成 TreeEntityTopo
+bool TreeSupportLib::setTreeStyle(int treeId,TreeSupportConfigG& configIn,EntityListImf& supportImfOut)
 {
+    int configIdNew = TreeSupportConfigHelper::addConfig(configIn);
+    return setTreeStyle(treeId,configIdNew,supportImfOut);
+}
+bool TreeSupportLib::setTreeStyle(int treeId,int configIdNew,EntityListImf& supportImfOut)
+{
+    TreeEntityListImf& treeEntityListImf = supportImfOut.treeEntityList;
+    CrossBarEntityListImf& crossBarEntityListImf = supportImfOut.crossBarEntityList;
+    GeomTriangles& baseTriGeoImf= supportImfOut.baseTriGeo;
     //先创建加入config， 再tree替换configid, 再生成新的绘制para， 再用新的 para 生成新的 treeImf, 再转换成 topo 导出。
     if(m_idToTreeMap.find(treeId) == m_idToTreeMap.end())
         return false;
     TreeMy* tree = m_idToTreeMap[treeId];
     if(tree == nullptr)
         return false;
-    int configIdNew = TreeSupportConfigHelper::addConfig(configIn);
     tree->configId = configIdNew;
     DrawTreePara para;
     drawHelper.calDrawtreePara(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,true,para);
+    TreeEntityList treeEntityList;
+    TreeEntity supportTreeTri;
+    TreeEntityImf supportTreeImf;
+    drawHelper.drawTree(tree,para,supportTreeTri,supportTreeImf);
+    treeEntityListImf.push_back(std::move(supportTreeImf));
 
     return true;
 }
-bool TreeSupportLib::setCrossBarStyle(int crossBarId,TreeSupportConfigG& configIn,TreeEntityTopo& topoDataOut)
+bool TreeSupportLib::setCrossBarStyle(int crossBarId,TreeSupportConfigG& configIn,EntityListImf& supportImfOut)
+{
+    int configIdNew = TreeSupportConfigHelper::addConfig(configIn);
+    return setCrossBarStyle(crossBarId,configIdNew,supportImfOut);
+}
+bool TreeSupportLib::setCrossBarStyle(int crossBarId,int configIdNew,EntityListImf& supportImfOut)
 {
      //先创建加入config， 再crossbar替换configid, 再生成新的绘制参数， 再用新的 绘制参数 生成新的 crossimfImf, 再转换成 topo 导出。
+    TreeEntityListImf& treeEntityListImf = supportImfOut.treeEntityList;
+    CrossBarEntityListImf& crossBarEntityListImf = supportImfOut.crossBarEntityList;
+    GeomTriangles& baseTriGeoImf= supportImfOut.baseTriGeo;
+    auto itr = m_idToCrossBarMap.find(crossBarId);
+    if(itr == m_idToCrossBarMap.end())
+        return false;
+    if(m_idToCrossBarMap[crossBarId]==NULL)
+        return false;
+    CrossBarMy* crossBar = itr->second;
+    crossBar->configId = configIdNew;
+    std::map<int,CrossBarMy*> idToCrossBarMap;
+    idToCrossBarMap[crossBar->id] = crossBar;
+    CrossBarEntityList crossBarEntityList;
+    drawHelper.drawConnectBranch(idToCrossBarMap, crossBarEntityList,crossBarEntityListImf,false);
 
     return true;
 }
-bool TreeSupportLib::setBaseStyle(TreeSupportConfigG& configOut,GeomTriangles& baseTriGeo)
+bool TreeSupportLib::setBaseStyle(TreeSupportConfigG& configIn,GeomTriangles& baseTriGeoImf)
 {
+    int configIdNew = TreeSupportConfigHelper::addConfig(configIn);
+    return setBaseStyle(configIdNew,baseTriGeoImf);
+}
+
+bool TreeSupportLib::setBaseStyle(int configIdNew,GeomTriangles& baseTriGeoImf)
+{
+    if(modelPtr->modelMeshPtr->m_meshMap.find(MAIN_MESH) == modelPtr->modelMeshPtr->m_meshMap.end())
+        return false;
+    MyMesh& mesh = modelPtr->modelMeshPtr->m_meshMap[MAIN_MESH];
+    const TreeSupportConfigG& configIn = TreeSupportConfigHelper::getChildConfig(configIdNew);
+    if(configIn.configOld.supportParaBase.enabled ){
+        ACSlicer::SupportBase supportBase(configIn.configOld.supportParaBase, &modelPtr->modelMeshPtr->collisionCheckHelpler);
+        vector<QVector3D> bottomPoints;
+        for(auto& tree:m_treeConnectVec)
+        {
+            OpenMesh::Vec3d bot;
+            bool isMainTree = false;
+            if(tree->isMergeTo || (!tree->isMergeFrom && !tree->isMergeTo))
+            {
+                isMainTree = true;
+            }
+            if(tree->isGroundTree && isMainTree)
+            {
+                bot = tree->bottomPointVec[0]->point;
+                bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
+            }
+        }
+        for(auto& tree:m_reinforceTreeV) //单根支撑加强需要融入底座
+        {
+            OpenMesh::Vec3d bot = tree->bottomPointVec[0]->point;
+            bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
+        }
+
+        m_baseConfigId = configIdNew;
+        GeomTriangles baseTriGeo;
+        supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
+        baseTriGeoImf = baseTriGeo;
+        preBaseGeo = curBaseGeo;
+        curBaseGeo = baseTriGeo;
+        if(configIn.configOld.supportParaBase.type == TreeSupportConfig::PROJECT_AREA){
+            m_modelProjectPts = supportBase.getModelProjectPoints();
+        }
+
+    }else{
+        m_baseConfigId = -1;
+    }
+    return true;
+}
+bool TreeSupportLib::setComponentsStyle(std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn,EntityListImf& supportImfOut)
+{
+    int configIdNew = TreeSupportConfigHelper::addConfig(configIn);
+    for(int treeIdtemp:treeIdV)
+    {
+        setTreeStyle(treeIdtemp,configIdNew,supportImfOut);
+    }
+    for(int crossBarIdTemp:crossBarIdV)
+    {
+        setCrossBarStyle(crossBarIdTemp,configIdNew,supportImfOut);
+    }
+    if(isNeedSetBaseStyle)
+    {
+        setBaseStyle(configIdNew,supportImfOut.baseTriGeo);
+
+    }
     return true;
 }

@@ -6185,7 +6185,40 @@ bool TreeSupportLib::getTreeStyle(int treeId,TreeFeature& treeFeatureOut,TreeSup
     configOut  = TreeSupportConfigHelper::getChildConfig(tree->configId);
     // 将 para 回写到 configout中用于显示。
     //todo
+    configOut.configOld.supportParaBar.structure.bar.polygonEdgeNumber =para.port;
+    configOut.configOld.supportParaBar.structure.bar.brunch.topWidth =para.supportStickUpCircleR *2 ;
+    configOut.configOld.supportParaBar.structure.bar.brunch.botWidth = para.supportStickDownCircleR*2 ;
+    configOut.configOld.supportParaBar.structure.connect.top.topWidth = para.upEmbedWidthInPart ; //上方嵌入体的顶部的宽度
+    configOut.configOld.supportParaBar.structure.connect.top.distanceInPart=para.upEmbedDistanceInPart; //上方嵌入体的顶部的插入深度
+    configOut.configOld.supportParaBar.structure.connect.top.length=para.upLinkLength; //绘制中使用支撑点到uplink的底部点的距离即可
+    configOut.configOld.supportParaBar.structure.connect.bottom.topWidth=para.downEmbedWidthInPart ;
+    configOut.configOld.supportParaBar.structure.connect.bottom.distanceInPart=para.downEmbedDistanceInPart;
 
+    //float supportUpLinkUpCircleR = 0.5*(upLinkLength*upEmbedWidthInPart + upEmbedDistanceInPart*supportStickUpCircleR)/(upLinkLength+upEmbedDistanceInPart)  ; //这个量需要计算得到,使得link 和 embed在衔接处可以保持光滑衔接
+    configOut.configNew.supportUpLinkUpWidth = para.supportUpLinkUpCircleR *2 ;
+
+    //para.supportUpLinkUpCircleR = para.supportUpLinkUpCircleRFromSet;
+    configOut.configOld.supportParaBar.structure.bar.brunch.topWidth =para.supportUpLinkDownCircleR*2 ; //此处数值衔接stick 的上方宽度，需要修改
+    configOut.configOld.supportParaBar.structure.bar.trunk.botWidth = para.supportDownLinkUpCircleR*2 ; // supportDownLinkUpCircleR 是实际空间位置中的 下方link的上方
+    configOut.configOld.supportParaBar.structure.connect.bottom.length = para.supportDownLinkLen;
+    if(!tree->isGroundTree)
+    {
+        //para.supportDownLinkLen = Math3DHelper::distance(tree->bottomPointVec[0]->point,tree->jointPointVec[0]->point);
+    }
+     configOut.configNew.supportDownLinkDownWidth = para.supportDownLinkDownCircleR*2 ;
+    //para.supportDownLinkDownCircleRFromSet = para.supportDownLinkDownCircleR;
+    configOut.configOld.supportParaBar.structure.bar.trunk.topWidth = para.trunckUpCircleR  *2 ;
+    configOut.configOld.supportParaBar.structure.bar.trunk.botWidth =para.trunckDowmCircleR *2 ;
+    configOut.configOld.supportParaBar.structure.connect.platform.radius = para.treeDowmBaseCircleR *2;
+    configOut.configOld.supportParaBar.structure.connect.platform.slotAngle = para.bottomBaseSlotAngle;
+    configOut.configOld.supportParaBar.structure.connect.platform.height = para.bottomBaseHeight;
+    //para.bottomBaseUpR = para.treeDowmBaseCircleR + para.bottomBaseHeight/std::tan(Math3DHelper::angleToRadian(para.bottomBaseSlotAngle));
+
+    configOut.configOld.supportParaBar.structure.connect.top.ballContact = para.isUpLinkBallContact;
+    configOut.configOld.supportParaBar.structure.connect.bottom.ballContact = para.isDownLinkBallContact;
+
+    configOut.configOld.supportParaBar.structure.connect.top.ballDiameter=para.upEmbedBallDiameter ;
+    configOut.configOld.supportParaBar.structure.connect.bottom.ballDiameter=para.downEmbedBallDiameter ;
 
     return true;
 }
@@ -6199,10 +6232,7 @@ bool TreeSupportLib::getCrossBarStyle(int crossBarId,TreeSupportConfigG& configO
     CrossBarMy* crossBar = itr->second;
     int configId = crossBar->configId;
     configOut  = TreeSupportConfigHelper::getChildConfig(configId);
-    //需要判断这个是否是 crossbar 的真实现实样式，有没有支撑库中自适应调整crossbar的样式
-
-
-
+    //需要判断这个是否是 crossbar 的真实现实样式，有没有支撑库中自适应调整crossbar的样式, 由于crossbar 没有自适应功能，所以config中的数值就是显示的真实值
     return true;
 }
 bool TreeSupportLib::getBaseStyle(TreeSupportConfigG& configOut)

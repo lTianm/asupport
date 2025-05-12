@@ -79,6 +79,41 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
     if(!curConfig.configNew.isCanTreeAdpative)
     {
         //不允许使用自适应方式，那么就需要严格按照参数进行tree的显示参数
+        para.port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
+        para.supportStickUpCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth /2 ;
+        para.supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth /2 ;
+        para.upEmbedWidthInPart = curConfig.configOld.supportParaBar.structure.connect.top.topWidth ; //上方嵌入体的顶部的宽度
+        para.upEmbedDistanceInPart = curConfig.configOld.supportParaBar.structure.connect.top.distanceInPart; //上方嵌入体的顶部的插入深度
+        para.upLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length; //绘制中使用支撑点到uplink的底部点的距离即可
+        para.downEmbedWidthInPart = curConfig.configOld.supportParaBar.structure.connect.bottom.topWidth ;
+        para.downEmbedDistanceInPart = curConfig.configOld.supportParaBar.structure.connect.bottom.distanceInPart;
+
+        //float supportUpLinkUpCircleR = 0.5*(upLinkLength*upEmbedWidthInPart + upEmbedDistanceInPart*supportStickUpCircleR)/(upLinkLength+upEmbedDistanceInPart)  ; //这个量需要计算得到,使得link 和 embed在衔接处可以保持光滑衔接
+        para.supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth /2 ;
+
+        para.supportUpLinkUpCircleRFromSet = para.supportUpLinkUpCircleR ;
+        para.supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2 ; //此处数值衔接stick 的上方宽度，需要修改
+        para.supportDownLinkUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth/2 ; // supportDownLinkUpCircleR 是实际空间位置中的 下方link的上方
+        para.supportDownLinkLen = curConfig.configOld.supportParaBar.structure.connect.bottom.length;
+        if(!tree->isGroundTree)
+        {
+            para.supportDownLinkLen = Math3DHelper::distance(tree->bottomPointVec[0]->point,tree->jointPointVec[0]->point);
+        }
+        //float supportDownLinkDownCircleR  = 0.5*(supportDownLinkLen*downEmbedWidthInPart + downEmbedDistanceInPart*supportDownLinkUpCircleR)/(supportDownLinkLen+downEmbedDistanceInPart)  ;
+        para.supportDownLinkDownCircleR  = curConfig.configNew.supportDownLinkDownWidth /2 ;
+        para.supportDownLinkDownCircleRFromSet = para.supportDownLinkDownCircleR;
+        para.trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2 ;
+        para.trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2 ;
+        para.treeDowmBaseCircleR = curConfig.configOld.supportParaBar.structure.connect.platform.radius/2;
+        para.bottomBaseSlotAngle = curConfig.configOld.supportParaBar.structure.connect.platform.slotAngle;
+        para.bottomBaseHeight = curConfig.configOld.supportParaBar.structure.connect.platform.height;
+        para.bottomBaseUpR = para.treeDowmBaseCircleR + para.bottomBaseHeight/std::tan(Math3DHelper::angleToRadian(para.bottomBaseSlotAngle));
+
+        para.isUpLinkBallContact = curConfig.configOld.supportParaBar.structure.connect.top.ballContact;
+        para.isDownLinkBallContact = curConfig.configOld.supportParaBar.structure.connect.bottom.ballContact;
+
+        para.upEmbedBallDiameter = curConfig.configOld.supportParaBar.structure.connect.top.ballDiameter ;
+        para.downEmbedBallDiameter = curConfig.configOld.supportParaBar.structure.connect.bottom.ballDiameter ;
 
         return true;
     }

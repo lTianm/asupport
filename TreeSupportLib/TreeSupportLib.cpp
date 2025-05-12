@@ -6315,19 +6315,43 @@ bool TreeSupportLib::setBaseStyle(int configIdNew,GeomTriangles& baseTriGeoImf)
 }
 bool TreeSupportLib::setComponentsStyle(std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn,EntityListImf& supportImfOut)
 {
+    OneStepRecord oneStepRecordMove;
+    PreAfterDataRecord preAfterDataRecordMove;
     int configIdNew = TreeSupportConfigHelper::addConfig(configIn);
     for(int treeIdtemp:treeIdV)
     {
+        if(m_idToTreeMap.find(treeIdtemp) == m_idToTreeMap.end())
+            continue;
+        TreeMy* tree = m_idToTreeMap[treeIdtemp];
+        if(tree == nullptr)
+            continue;
+        preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelper.exchangeToTreeRecordData(tree),DATA_MODIFY);
         setTreeStyle(treeIdtemp,configIdNew,supportImfOut);
+        preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelper.exchangeToTreeRecordData(tree),DATA_MODIFY);
+
     }
     for(int crossBarIdTemp:crossBarIdV)
     {
+        auto itr = m_idToCrossBarMap.find(crossBarIdTemp);
+        if(itr == m_idToCrossBarMap.end())
+            continue;
+        if(m_idToCrossBarMap[crossBarIdTemp]==NULL)
+            continue;
+        CrossBarMy* crossBar = itr->second;
+        preAfterDataRecordMove.preData.crossBarRecordVec.emplace_back(redoUndoHelper.exchangeToCrossBarRecordData(crossBar),DATA_MODIFY);
         setCrossBarStyle(crossBarIdTemp,configIdNew,supportImfOut);
+        preAfterDataRecordMove.afterData.crossBarRecordVec.emplace_back(redoUndoHelper.exchangeToCrossBarRecordData(crossBar),DATA_MODIFY);
+
     }
     if(isNeedSetBaseStyle)
     {
+        preAfterDataRecordMove.preData.baseGeo = curBaseGeo;
         setBaseStyle(configIdNew,supportImfOut.baseTriGeo);
-
+        preAfterDataRecordMove.afterData.baseGeo = supportImfOut.baseTriGeo;
+        preBaseGeo = curBaseGeo;
+        curBaseGeo = supportImfOut.baseTriGeo;
     }
+    oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
+    redoUndoHelper.pushBackOneStep(oneStepRecordMove);
     return true;
 }

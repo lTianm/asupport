@@ -1092,6 +1092,8 @@ bool TreeSupportHandlerHelper::moveCrossBarByHandle(MoveFlag moveFlag,int crossB
         (endPoint[2] < treeEndTrunckDownHp || endPoint[2] > treeEndTrunckUpHp)
         )
         return false;
+    //qDebug()<<"moveCrossBarByHandle: "<<" crossbarId=="<<crossBar->id;
+
     preAfterDataRecordMove.preData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(crossBar),DATA_MODIFY);
 
     std::map<int,CrossBarMy*> idToCrossBarMapTemp;

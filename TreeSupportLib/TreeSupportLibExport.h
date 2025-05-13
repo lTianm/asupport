@@ -1070,6 +1070,12 @@ public:
     virtual void getCurrentAllTreeID(std::vector<int>& crossIdV)=0;
     virtual void getCurrentNodeID(std::vector<int>& nodeIdV)=0;
 
+    /////////////手动支撑编辑样式功能
+    virtual bool getTreeStyle(int treeId,TreeFeature& treeFeatureOut,TreeSupportConfigG& configOut)=0;
+    virtual bool getCrossBarStyle(int crossBarId,TreeSupportConfigG& configOut)=0;
+    virtual bool getBaseStyle(TreeSupportConfigG& configOut)=0;
+    //supportImfOut 用 exchangeEntityImf2Topo 换成成topo 数据
+    virtual bool setComponentsStyle(std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn,EntityListImf& supportImfOut)=0;
 
 };
 

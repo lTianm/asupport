@@ -2964,6 +2964,27 @@ bool TreeSupportLib::executeAgainAutoSupportClick(const AnycubicSupport::Support
     oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo = curBaseGeo;
     redoUndoHelper.pushOneStepToHistory(oneStepRecord); //如果生成支撑过程中被中途取消，则生成过程不会有记录内容，但生成之前的清空操作会有操作记录内容
 
+    ///test
+    /*
+    int treeId = 39792;
+    TreeFeature treeFeatureOut;
+    TreeSupportConfigG configOut;
+    getTreeStyle(treeId,treeFeatureOut,configOut);
+
+    int crossBarId = 41354;
+    TreeSupportConfigG configOut2;
+    getCrossBarStyle(crossBarId,configOut2);
+
+    std::vector<int> treeIdV;
+    treeIdV.push_back(39792);
+    std::vector<int> crossBarIdV;
+    crossBarIdV.push_back(41354);
+    bool isNeedSetBaseStyle = false;
+    TreeSupportConfigG configIn = configOut;
+    EntityListImf supportImfOut;
+    setComponentsStyle(treeIdV,crossBarIdV,isNeedSetBaseStyle,configIn,supportImfOut);
+    */
+
     return res;
 }
 bool TreeSupportLib::removeTreeSupportClick()

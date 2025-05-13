@@ -6219,7 +6219,7 @@ bool TreeSupportLib::getTreeStyle(int treeId,TreeFeature& treeFeatureOut,TreeSup
 
     configOut.configOld.supportParaBar.structure.connect.top.ballDiameter=para.upEmbedBallDiameter ;
     configOut.configOld.supportParaBar.structure.connect.bottom.ballDiameter=para.downEmbedBallDiameter ;
-
+    configOut.configNew.isCanTreeAdpative = false; //这个配置如果用户要修改后再设置进来，则这个false会使得支撑库直接严格按照这个config 进行显示，而不做自适应
     return true;
 }
 bool TreeSupportLib::getCrossBarStyle(int crossBarId,TreeSupportConfigG& configOut)

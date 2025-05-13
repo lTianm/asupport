@@ -36,7 +36,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfigNew,
                                                 supportFaceExpandOffset,
                                                 minSupportUpLinkUpWidth,
                                                 mergePosDropDis,
-                                                lowestFaceAnchorDistance
+                                                lowestFaceAnchorDistance,
+                                                isCanTreeAdpative
                                                 );
 namespace AnycubicSupport{
 
@@ -365,6 +366,19 @@ bool TreeSupportSceneHelper::parseJson(std::string jsonStr, AnycubicSupport::Tre
         for(auto& ele: treeDataOut.config.configsContainer.configVec)
         {
             ele.configNew.lowestFaceAnchorDistance = ele.configOld.supportParaBar.anchorDistance; //兼容新增字段 lowestFaceAnchorDistance，场景文件中没有这个字段的，导入后初始值设置为 悬垂区域的锚点间距
+        }
+    }
+    bool isCanTreeAdpativeHas = true;
+    for(auto& ele:itr.items())
+    {
+        isCanTreeAdpativeHas = ele.value()["configNew"].contains("isCanTreeAdpative"); //false 就是没有这个字段
+        break;
+    }
+    if(!isCanTreeAdpativeHas)
+    {
+        for(auto& ele: treeDataOut.config.configsContainer.configVec)
+        {
+            ele.configNew.isCanTreeAdpative = true; //兼容新增字段 isCanTreeAdpative,没有这个字段，这默认值为 允许自适应
         }
     }
 

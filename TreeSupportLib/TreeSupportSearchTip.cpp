@@ -6036,6 +6036,7 @@ bool TreeSupportSearchTip::samplingFaceTips(MyMesh& mesh, const std::vector<Open
     OpenMesh::Vec3d val01 ;
     OpenMesh::Vec3d val11 ;
 */
+    /*
     for(auto& faceTemp:supportArea)
     {
         int faceId  = faceTemp.idx();
@@ -6051,18 +6052,18 @@ bool TreeSupportSearchTip::samplingFaceTips(MyMesh& mesh, const std::vector<Open
         }
         double edgeLen = Math3DHelper::distance(tipv[0].point,tipv[1].point);
         int seg1 = std::ceil(edgeLen/TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity);
-       /* OpenMesh::Vec3d dir0 = (tipv[1].point-tipv[0].point);
-        OpenMesh::Vec3d val0 = dir0/float(seg1+1);
-        OpenMesh::Vec3d val1 = val0 + tipv[0].point;*/
+       // OpenMesh::Vec3d dir0 = (tipv[1].point-tipv[0].point);
+        //OpenMesh::Vec3d val0 = dir0/float(seg1+1);
+        //OpenMesh::Vec3d val1 = val0 + tipv[0].point;
         for(int i=0;i<seg1;i++) //面片内部插点
         {
             seg1P = (tipv[1].point-tipv[0].point)*(float(i+1)/(seg1+1)) + tipv[0].point;
             //seg1P = val1 + val0*i;
             double seg1pToV2Len = Math3DHelper::distance(tipv[2].point,seg1P);
             int seg2 = std::ceil(seg1pToV2Len/TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity);
-            /*dir01 = (seg1P-tipv[2].point);
-            val01 = dir0/float(seg2+1);
-            val11 = val0 + tipv[2].point;*/
+            //dir01 = (seg1P-tipv[2].point);
+           // val01 = dir0/float(seg2+1);
+            //val11 = val0 + tipv[2].point;
             for(int j=0;j<seg2;j++)
             {
                 seg2P = (seg1P-tipv[2].point)*(float(j+1)/(seg2+1)) + tipv[2].point;
@@ -6070,6 +6071,92 @@ bool TreeSupportSearchTip::samplingFaceTips(MyMesh& mesh, const std::vector<Open
                 //faceSamplingPointV.push_back({seg2P,normalTemp,INIT_SUPPORT_TIP_ARR});
                 faceSamplingPointV.emplace_back(seg2P,normalTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
             }
+        }
+    }
+
+    */
+
+    for(auto& faceTemp:supportArea)
+    {
+        for(const auto& edgeTemp:mesh.fh_range(faceTemp))
+        {
+            mesh.status(edgeTemp).set_selected(false);
+        }
+    }
+
+    for(auto& faceTemp:supportArea)
+    {
+        int faceId  = faceTemp.idx();
+        tipv.clear();
+        normalTemp = mesh.calc_face_normal(faceTemp);
+        for(const auto& vertTemp : mesh.fv_range(faceTemp))
+        {
+            pTemp = mesh.point(vertTemp);
+            tipv.emplace_back(pTemp,normalTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
+            faceSamplingPointV.push_back(tipv[tipv.size()-1]);
+        }
+        /*
+        double edgeLen = Math3DHelper::distance(tipv[0].point,tipv[1].point);
+        int seg1 = std::ceil(edgeLen/TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity);
+        for(int i=0;i<seg1;i++) //面片内部插点
+        {
+            seg1P = (tipv[1].point-tipv[0].point)*(float(i+1)/(seg1+1)) + tipv[0].point;
+            //seg1P = val1 + val0*i;
+            double seg1pToV2Len = Math3DHelper::distance(tipv[2].point,seg1P);
+            int seg2 = std::ceil(seg1pToV2Len/TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity);
+            for(int j=0;j<seg2;j++)
+            {
+                seg2P = (seg1P-tipv[2].point)*(float(j+1)/(seg2+1)) + tipv[2].point;
+                //seg2P = val11 + val01*j;
+                //faceSamplingPointV.push_back({seg2P,normalTemp,INIT_SUPPORT_TIP_ARR});
+                faceSamplingPointV.emplace_back(seg2P,normalTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
+            }
+        }
+        */
+
+        for(const auto& edgeTemp:mesh.fh_range(faceTemp))
+        {
+            if(mesh.status(edgeTemp).selected())
+                continue;
+            mesh.status(edgeTemp).set_selected(true);
+            OpenMesh::Vec3d startP = mesh.point(mesh.from_vertex_handle(edgeTemp));
+            OpenMesh::Vec3d toP = mesh.point(mesh.to_vertex_handle(edgeTemp));
+            double edgeLen2 = Math3DHelper::distance(toP,startP);
+            int seg = std::ceil(edgeLen2/TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity);
+            for(int i=0;i<seg;i++) //面片内部插点
+            {
+                seg1P = (toP-startP)*(float(i+1)/(seg+1)) + startP;
+                faceSamplingPointV.emplace_back(seg1P,normalTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
+            }
+        }
+
+        for(int m=0;m<1;m++) // m<3 的设置会导致 韶钢模型采样太耗时，花费了86秒debug模式下
+        {
+            double edgeLen2 = Math3DHelper::distance(tipv[m].point,tipv[(m+1)%3].point);
+            int seg = std::ceil(edgeLen2/TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity);
+            for(int i=0;i<seg;i++) //面片内部插点
+            {
+                seg1P = (tipv[(m+1)%3].point-tipv[m].point)*(float(i+1)/(seg+1)) + tipv[m].point;
+                //seg1P = val1 + val0*i;
+                double seg1pToV2Len = Math3DHelper::distance(tipv[(m+2)%3].point,seg1P);
+                int seg2 = std::ceil(seg1pToV2Len/TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity);
+                for(int j=0;j<seg2;j++)
+                {
+                    seg2P = (seg1P-tipv[(m+2)%3].point)*(float(j+1)/(seg2+1)) + tipv[(m+2)%3].point;
+                    faceSamplingPointV.emplace_back(seg2P,normalTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
+                }
+                //faceSamplingPointV.emplace_back(seg1P,normalTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
+
+            }
+        }
+    }
+
+
+    for(auto& faceTemp:supportArea)
+    {
+        for(const auto& edgeTemp:mesh.fh_range(faceTemp))
+        {
+            mesh.status(edgeTemp).set_selected(false);
         }
     }
 
@@ -6092,20 +6179,29 @@ bool TreeSupportSearchTip::samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle
         tipv.emplace_back(pTemp,normalTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
         faceSamplingPointV.push_back(tipv[tipv.size()-1]);
     }
-    double edgeLen = Math3DHelper::distance(tipv[0].point,tipv[1].point);
-    //int seg1 = std::ceil(edgeLen/TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity);
-    int seg1 = std::ceil(edgeLen/samplingDensity);
-    for(int i=0;i<seg1;i++) //面片内部插点
+
+
+    for(int m=0;m<3;m++) //m<3
     {
-        seg1P = (tipv[1].point-tipv[0].point)*(float(i+1)/(seg1+1)) + tipv[0].point;
-        double seg1pToV2Len = Math3DHelper::distance(tipv[2].point,seg1P);
-        //int seg2 = std::ceil(seg1pToV2Len/TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity);
-        int seg2 = std::ceil(seg1pToV2Len/samplingDensity);
-        for(int j=0;j<seg2;j++)
+        double edgeLen = Math3DHelper::distance(tipv[m].point,tipv[(m+1)%3].point);
+        //int seg1 = std::ceil(edgeLen/TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity);
+        int seg1 = std::ceil(edgeLen/samplingDensity);
+        for(int i=0;i<seg1;i++) //面片内部插点
         {
-            seg2P = (seg1P-tipv[2].point)*(float(j+1)/(seg2+1)) + tipv[2].point;
-            //faceSamplingPointV.push_back({seg2P,normalTemp});
-            faceSamplingPointV.emplace_back(seg2P,normalTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
+            seg1P = (tipv[(m+1)%3].point-tipv[m].point)*(float(i+1)/(seg1+1)) + tipv[m].point;
+            double seg1pToV2Len = Math3DHelper::distance(tipv[(m+2)%3].point,seg1P);
+            //int seg2 = std::ceil(seg1pToV2Len/TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity);
+            int seg2 = std::ceil(seg1pToV2Len/samplingDensity);
+            for(int j=0;j<seg2;j++)
+            {
+                if(m>0)
+                    continue;
+                seg2P = (seg1P-tipv[(m+2)%3].point)*(float(j+1)/(seg2+1)) + tipv[(m+2)%3].point;
+                //faceSamplingPointV.push_back({seg2P,normalTemp});
+                faceSamplingPointV.emplace_back(seg2P,normalTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
+
+            }
+            faceSamplingPointV.emplace_back(seg1P,normalTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
 
         }
     }
@@ -14737,8 +14833,11 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
        supplementPriorityV.emplace_back(0,0,0,1,2,2);//0 false, 1 true, 2 不作要求
        supplementPriorityV.emplace_back(0,0,1,2,2,2);  //0.6-0.7 的至少间距
 
-       supplementPriorityV.emplace_back(0,1,0,0,2,2);
-       supplementPriorityV.emplace_back(0,1,0,2,2,2);
+       supplementPriorityV.emplace_back(0,1,0,0,0,1);
+       supplementPriorityV.emplace_back(0,1,0,0,1,2);
+       supplementPriorityV.emplace_back(0,1,0,1,2,2);
+
+       //supplementPriorityV.emplace_back(0,1,2,2,2,2); //////
 
        /*
        supplementPriorityV.emplace_back(0,1,2,2,2,1); //0.5--0.6

@@ -14647,8 +14647,14 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     std::sort(boundarySupportTipVec.begin(),boundarySupportTipVec.end(),[&](SupportTip& ele1,SupportTip& ele2){
         return ele1.point[2] < ele2.point[2];
     });
+    /*
     std::sort(supportFaceSamplingPointV.begin(),supportFaceSamplingPointV.end(),[&](SupportTip& ele1,SupportTip& ele2){
         return ele1.point[2] < ele2.point[2];
+    });
+    */
+    std::sort(supportFaceSamplingPointV.begin(),supportFaceSamplingPointV.end(),[&](SupportTip& ele1,SupportTip& ele2){
+       return  -ele1.normnal[2] > (-ele2.normnal[2]) ; // normal 与 （0,0，-1） 向量乘积越大则 夹角越小，则越需要加支撑
+       // return ele1.point[2] < ele2.point[2];
     });
     constexpr float kScale = 1.0e6f;
     std::vector<SupportTip> lowestFaceAreaFilterLowestVertSupportTipVec;
@@ -14833,9 +14839,11 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
        supplementPriorityV.emplace_back(0,0,0,1,2,2);//0 false, 1 true, 2 不作要求
        supplementPriorityV.emplace_back(0,0,1,2,2,2);  //0.6-0.7 的至少间距
 
-       supplementPriorityV.emplace_back(0,1,0,0,0,1);
-       supplementPriorityV.emplace_back(0,1,0,0,1,2);
-       supplementPriorityV.emplace_back(0,1,0,1,2,2);
+       //supplementPriorityV.emplace_back(0,1,0,0,0,1);
+       //supplementPriorityV.emplace_back(0,1,0,0,1,2);
+       //supplementPriorityV.emplace_back(0,1,0,1,2,2);
+
+
 
        //supplementPriorityV.emplace_back(0,1,2,2,2,2); //////
 

@@ -14449,6 +14449,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew5(MyMesh& mes
 
     return true;
 }
+
+//调试发现在存在 size5==pointCloud.pts.size()  的情况
 //有些支撑区域被扩张过滤一部分区域，剩余区域再边界偏移会消失以至于当做狭长区域对待，这类狭长区域也可能没有m=3 线，这样就会对 m=2,1 线上加支撑，所以出现了支撑区域边界上加支撑的现象。
 bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh,int faceAreaIndex,std::vector<int>& faceIdArea,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >>& classifyContoursSupportTipPreAfterVec,std::vector<SupportTip>& supportFaceSamplingPointV,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointV,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<TreeSupportLib_ClipperLib::Paths>& longNarrowAreaPolygonVec,std::vector<SupportTip>& areaFliterTipOut)
 {
@@ -14727,11 +14729,41 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     std::vector<bool> selectFlag09_10rV(pointCloud.pts.size(),false);// 5
     std::vector<std::tuple< int,int,int,int,int,int> > supplementPriorityV;
 
-    supplementPriorityV.emplace_back(0,0,0,0,0,0);
-    supplementPriorityV.emplace_back(0,0,0,0,0,1);
-    supplementPriorityV.emplace_back(0,0,0,0,1,2);
-    supplementPriorityV.emplace_back(0,0,0,1,2,2);//0 false, 1 true, 2 不作要求
-    supplementPriorityV.emplace_back(0,0,1,2,2,2);
+
+
+       supplementPriorityV.emplace_back(0,0,0,0,0,0);
+       supplementPriorityV.emplace_back(0,0,0,0,0,1);
+       supplementPriorityV.emplace_back(0,0,0,0,1,2);
+       supplementPriorityV.emplace_back(0,0,0,1,2,2);//0 false, 1 true, 2 不作要求
+       supplementPriorityV.emplace_back(0,0,1,2,2,2);  //0.6-0.7 的至少间距
+
+       supplementPriorityV.emplace_back(0,1,0,0,2,2);
+       supplementPriorityV.emplace_back(0,1,0,2,2,2);
+
+       /*
+       supplementPriorityV.emplace_back(0,1,2,2,2,1); //0.5--0.6
+       supplementPriorityV.emplace_back(0,1,2,2,1,2);
+       supplementPriorityV.emplace_back(0,1,2,1,2,2);
+        */
+       //supplementPriorityV.emplace_back(0,1,1,2,2,2);
+
+
+       /*
+       supplementPriorityV.emplace_back(0,0,0,0,0,0);
+       supplementPriorityV.emplace_back(0,0,0,0,0,1); //0.9-1.0
+       supplementPriorityV.emplace_back(0,0,0,0,1,1);//0.8--0.9
+       supplementPriorityV.emplace_back(0,0,0,0,1,0);
+       supplementPriorityV.emplace_back(0,0,0,1,1,1);//0 false, 1 true, 2 不作要求
+       supplementPriorityV.emplace_back(0,0,0,1,0,1);
+       supplementPriorityV.emplace_back(0,0,0,1,1,0);
+       supplementPriorityV.emplace_back(0,0,0,1,2,2);
+       supplementPriorityV.emplace_back(0,0,1,2,2,1);
+       supplementPriorityV.emplace_back(0,0,1,2,1,0);
+       supplementPriorityV.emplace_back(0,0,1,1,0,0);
+       supplementPriorityV.emplace_back(0,0,1,2,2,2);  //0.6-0.7 的至少间距
+
+       supplementPriorityV.emplace_back(0,1,2,2,2,2);
+        */
 
     std::vector<bool> isChildLongNarrowFlagV(pointCloud.pts.size(),true);
 
@@ -14770,16 +14802,19 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     std::vector<int> longNarrowInsideSupportSearchPV;
     std::vector<int> longNarrowInsideSupportSearchAddPV;
     std::vector<int> longNarrowInsideSupportSearchBoundaryPV;
-    for(int t=0;t<pointCloud.pts.size();t++) //这种写法对于边缘外的采样点计算效率慢，所以速度上并没有充分提升，需要在边缘优先插入点，优先进行kdtree过滤，就会优先被保留下来。
+    for(int t=0;t<(pointCloud.pts.size()+1);t++) //这种写法对于边缘外的采样点计算效率慢，所以速度上并没有充分提升，需要在边缘优先插入点，优先进行kdtree过滤，就会优先被保留下来。
     {
+        if(t<pointCloud.pts.size())
+        {
+            OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
+            OpenMesh::Vec3d testP14( -18.0082,   -1.44359,   25.254    ); //最地面边缘内的点
+            OpenMesh::Vec3d centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
+             float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
+             float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
+            if(disTest13 < 1e-3 || disTest14 < 1e-3)
+                disTest13 = disTest13;
+        }
 
-        OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
-        OpenMesh::Vec3d testP14( -18.0082,   -1.44359,   25.254    ); //最地面边缘内的点
-        OpenMesh::Vec3d centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
-         float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
-         float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
-        if(disTest13 < 1e-3 || disTest14 < 1e-3)
-            disTest13 = disTest13;
 
         if(t==size1)
         {
@@ -15273,7 +15308,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
         }
 
-        if( t==size5)
+        //if( t==size5)
+        if(  t==size5)
         {
             //对支撑区域 补充点
             std::vector<std::pair<uint32_t, Scalar>> indexDistances;
@@ -15387,7 +15423,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             }
         }
 
-
+        if(t==int(pointCloud.pts.size())) //调试发现在存在 size5==pointCloud.pts.size()  的情况
+            continue;
         if(selectFlagV[t])
             continue;
         std::vector<std::pair<uint32_t, Scalar>> indexDistances;

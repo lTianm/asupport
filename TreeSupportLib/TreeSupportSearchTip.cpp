@@ -5147,8 +5147,8 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTip(MyMesh& mesh,float distanc
     const SupportTip& supportEleLower = (ele1.atrr > ele2.atrr)?supportEle2In:supportEle1In;
     const SupportTip& supportEleHigher = (ele1.atrr > ele2.atrr)?supportEle1In:supportEle2In;
 
-    OpenMesh::Vec3d testP13( -1.09494,   0.900527,   10.9362 );//悬垂点
-    OpenMesh::Vec3d testP14( -0.967634,   1.46011,   10.6288  ); //加强点
+    OpenMesh::Vec3d testP13( 4.4787,   -4.57745,   7.24497 );//悬垂点
+    OpenMesh::Vec3d testP14( 3.50026,   -3.77333,   6.8436  ); //加强点
     float disTest13 = Math3DHelper::distance( eleLower.point ,testP13);
     float disTest14 = Math3DHelper::distance( eleHigher.point ,testP14);
     if(disTest13 < 1e-3  && disTest14 < 1e-3)
@@ -5162,7 +5162,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTip(MyMesh& mesh,float distanc
     if((eleLower.atrr==SUPPORT_FACE_POINT || eleLower.atrr==LOWEST_FACE_POINT )
         && (eleHigher.atrr==LOWEST_LINE_AROUND_POINT  ||  eleHigher.atrr==LOWEST_VERT_AROUND_POINT )
         )
-    {
+    { //????
         distance = anchorDistance * reforcePToRoundPDisScale; //加强点与 周围最地面和悬垂点的互斥距离调整，避免过滤了有一定距离的悬垂点，导致该悬垂点周围一大片空白区域
     }
 
@@ -5174,22 +5174,45 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTip(MyMesh& mesh,float distanc
 
     //过滤加强点，将 supportEleHigher 点过滤掉
     bool isAround = false;
-    if(eleHigher.atrr == LOWEST_VERT_AROUND_POINT) // 暂时定义为与周边任意一个点靠太近了，则加强点去除。
+    if(eleHigher.atrr == LOWEST_VERT_AROUND_POINT ||eleHigher.atrr == LOWEST_LINE_AROUND_POINT )
     {
-         isAround = isTipAround(mesh,lowestAnchorDistance,supportEleHigher, supportEleLower);
+        if(eleHigher.atrr == LOWEST_VERT_AROUND_POINT) // 暂时定义为与周边任意一个点靠太近了，则加强点去除。
+        {
+             isAround = isTipAround(mesh,lowestAnchorDistance,supportEleHigher, supportEleLower);
 
+        }
+        else if(eleHigher.atrr == LOWEST_LINE_AROUND_POINT)
+        {
+             isAround = isTipAround(mesh,lowestAnchorDistance,supportEleHigher, supportEleLower);
+
+        }
+
+        if(isAround)
+        {
+            supportTipFilterOut = supportEleHigher;
+            return true;
+        }
     }
-    else if(eleHigher.atrr == LOWEST_LINE_AROUND_POINT)
+    else if(eleLower.atrr == LOWEST_VERT_AROUND_POINT ||eleLower.atrr == LOWEST_LINE_AROUND_POINT)
     {
-         isAround = isTipAround(mesh,lowestAnchorDistance,supportEleHigher, supportEleLower);
+        if(eleLower.atrr == LOWEST_VERT_AROUND_POINT) // 暂时定义为与周边任意一个点靠太近了，则加强点去除。
+        {
+             isAround = isTipAround(mesh,lowestAnchorDistance,supportEleHigher, supportEleLower);
 
+        }
+        else if(eleLower.atrr == LOWEST_LINE_AROUND_POINT)
+        {
+             isAround = isTipAround(mesh,lowestAnchorDistance,supportEleHigher, supportEleLower);
+
+        }
+
+        if(isAround)
+        {
+            supportTipFilterOut = supportEleLower;
+            return true;
+        }
     }
 
-    if(isAround)
-    {
-        supportTipFilterOut = supportEleHigher;
-        return true;
-    }
 
     return false;
 }
@@ -5772,9 +5795,9 @@ void TreeSupportSearchTip::combineAllAreaTip(
             if(j.first != t )
             {
                 isFilterRangSupportTip = judgeFilterRangeSupportTip(mesh,lowestAnchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
-                if( false&&  isFilterRangSupportTip)//judgeFilterRangeSupportTip输出要删除的加强点
+                if( true&&  isFilterRangSupportTip)//judgeFilterRangeSupportTip输出要删除的加强点
                 {
-                    if(Math3DHelper::dotProduct(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
+                    if(Math3DHelper::distance(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
                     {
                         isFilterCurCenterP = true; //过滤当前点
                         break;
@@ -5791,7 +5814,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
                 if(j.first != t ) //做排斥检测  j.first==t 时会comp为true 会把当前中心点给过滤掉
                 {
                     setEleFilter = comp(supportTipWithRelationVCloud[j.first],supportTipWithRelationVCloud[t]);
-                    if( false && setEleFilter)
+                    if( true && setEleFilter)
                     {
                         if(remainSupportTipIndexV.find(j.first) != remainSupportTipIndexV.end()) //t 当前点，j.first 周围点，已经之前被保留，所以过滤当前点
                         {//过滤过程遇到当前点被周围已经确定的固定点过滤的情况
@@ -5812,9 +5835,9 @@ void TreeSupportSearchTip::combineAllAreaTip(
             {
                 float reforcePToRoundPDisScale =  TreeSupportConfigHelper::treeSupportConfig.reforcePToRoundPDisScale;
                 isFilterRangSupportTipPlug = judgeFilterRangeSupportTipPlug(mesh,lowestAnchorDistance,lowestFaceAnchorDistance, anchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
-                if(false && isFilterRangSupportTipPlug)
+                if(true && isFilterRangSupportTipPlug)
                 {
-                    if(Math3DHelper::dotProduct(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
+                    if(Math3DHelper::distance(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
                     {
                         isFilterCurCenterP = true;
                         break;
@@ -15900,7 +15923,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
          if(supportTipIndex >=size6)
          {
              p = longNarrowAllShrinkOffsetSupportTipVec[supportTipIndex-size6];
-             p.attrChild = SUPPORTFACE_BOUNDARY_VERT;
+            // p.attrChild = SUPPORTFACE_BOUNDARY_VERT;
              areaFliterTipOut.push_back(p);
          }
 
@@ -15926,9 +15949,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
         else if(supportTipIndex < (size3))
         {
-
             p = boundarySupportTipVec[supportTipIndex-(size2)];
-            //p.attrChild = boundaryTipType; //标记边缘点类型，用于后续流程做互斥处理时，通过这个属性调节互斥半径
         }
         else if(supportTipIndex < (size4))
         {
@@ -16019,7 +16040,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
        {
            p = allLongNarrowSupportTipVec[supportTipIndex-(size5)];
        }
-       p.attrChild = SUPPORTFACE_BOUNDARY_VERT;
+       //p.attrChild = SUPPORTFACE_BOUNDARY_VERT;
 
        TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
        bool isInLongNarowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);

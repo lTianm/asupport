@@ -14632,7 +14632,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 oneGroupNew.push_back(oneOffsetV);
             }
             std::vector<SupportTip> mergeOffsetLine;
-            for(int i=3;i<oneGroup.size();i++)
+            for(int i=3;i<oneGroup.size();i++) //狭长区域内层偏置线合并成一个整体 mergeOffsetLine
             {
                 auto& oneOffsetV =  oneGroup[i];
                 std::copy(oneOffsetV.begin(),oneOffsetV.end(),std::back_inserter(mergeOffsetLine ));
@@ -14656,12 +14656,13 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
 
     }
-    for(auto& oneGroup: longNarrowShrinkVGroup) //每条偏置线内部从低到高排序
+    for(auto& oneGroup: longNarrowShrinkVGroup) //每条偏置线内部从低到高排序 . 修改为 面片倾斜角度优先，与竖直向下方向夹角越小的面片越优先加支撑
     {
         for(auto& oneOffsetV: oneGroup)
         {
             std::sort(oneOffsetV.begin(),oneOffsetV.end(),[&](SupportTip& ele1,SupportTip& ele2){
-                return ele1.point[2] < ele2.point[2];
+                return  -ele1.normnal[2] > (-ele2.normnal[2]) ; // normal 与 （0,0，-1） 向量乘积越大则 夹角越小，则越需要加支撑
+                //return ele1.point[2] < ele2.point[2];
             });
         }
     }

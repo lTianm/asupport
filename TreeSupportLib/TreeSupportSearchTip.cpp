@@ -5772,7 +5772,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
             if(j.first != t )
             {
                 isFilterRangSupportTip = judgeFilterRangeSupportTip(mesh,lowestAnchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
-                if( true&&  isFilterRangSupportTip)//judgeFilterRangeSupportTip输出要删除的加强点
+                if( false&&  isFilterRangSupportTip)//judgeFilterRangeSupportTip输出要删除的加强点
                 {
                     if(Math3DHelper::dotProduct(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
                     {
@@ -5791,7 +5791,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
                 if(j.first != t ) //做排斥检测  j.first==t 时会comp为true 会把当前中心点给过滤掉
                 {
                     setEleFilter = comp(supportTipWithRelationVCloud[j.first],supportTipWithRelationVCloud[t]);
-                    if( true && setEleFilter)
+                    if( false && setEleFilter)
                     {
                         if(remainSupportTipIndexV.find(j.first) != remainSupportTipIndexV.end()) //t 当前点，j.first 周围点，已经之前被保留，所以过滤当前点
                         {//过滤过程遇到当前点被周围已经确定的固定点过滤的情况
@@ -5812,7 +5812,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
             {
                 float reforcePToRoundPDisScale =  TreeSupportConfigHelper::treeSupportConfig.reforcePToRoundPDisScale;
                 isFilterRangSupportTipPlug = judgeFilterRangeSupportTipPlug(mesh,lowestAnchorDistance,lowestFaceAnchorDistance, anchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
-                if(true && isFilterRangSupportTipPlug)
+                if(false && isFilterRangSupportTipPlug)
                 {
                     if(Math3DHelper::dotProduct(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
                     {
@@ -14841,12 +14841,14 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
 
 
-       supplementPriorityV.emplace_back(0,0,0,0,0,0);
+       supplementPriorityV.emplace_back(0,0,0,0,0,0); //调试判断空白区域的方法： 设置支撑接触宽度，用支撑宽度对周围点的覆盖判断支撑宽度中心位置与周围点的间距状态
        supplementPriorityV.emplace_back(0,0,0,0,0,1);
        supplementPriorityV.emplace_back(0,0,0,0,1,2);
        supplementPriorityV.emplace_back(0,0,0,1,2,2);//0 false, 1 true, 2 不作要求
        supplementPriorityV.emplace_back(0,0,1,2,2,2);  //0.6-0.7 的至少间距
 
+
+       // supplementPriorityV.emplace_back(0,1,2,2,2,2);  //关闭 0.5-0.6半径时的统计补支撑点，因为会让支撑点变得很密集，同时很难条件性的对这类区域补充支撑点。
 /*
        supplementPriorityV.emplace_back(0,1,0,0,0,1);
        supplementPriorityV.emplace_back(0,1,0,0,1,2);
@@ -14975,7 +14977,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                             continue;
                         else
                         {
-                            if( (cnt05_6rV[k]+cnt06_7rV[k]+cnt07_8rV[k]+cnt08_9rV[k]+cnt09_10rV[k]) < 4) // 至少四个点，这样构成围起来的一个空白区域
+                           // if( (cnt05_6rV[k]+cnt06_7rV[k]+cnt07_8rV[k]+cnt08_9rV[k]+cnt09_10rV[k]) < 4) // 至少四个点，这样构成围起来的一个空白区域
+                            if( (cnt05_6rV[k]+cnt06_7rV[k]) < 4 || (cnt07_8rV[k]+cnt08_9rV[k]) < 1 ||  (cnt09_10rV[k]) < 1)
                                 continue;
                         }
                     }
@@ -15030,7 +15033,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                         kdtree.radiusSearch(centerPTemp,supportAreaKdSearchR*supportAreaKdSearchR,indexDistances);
                         for(auto& j:indexDistances)
                         {
-                            if(j.first >=size3 && j.first < size5)
+                            if(j.first >=size1 && j.first < size5) //不去影响狭长区域
                             {
                                 if(j.second <std::pow(0.5*supportAreaKdSearchR,2))
                                 {
@@ -15336,6 +15339,12 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                     {
                                         if(!selectFlag05_6rV[k])
                                             continue;
+                                        else
+                                        {
+                                           // if( (cnt05_6rV[k]+cnt06_7rV[k]+cnt07_8rV[k]+cnt08_9rV[k]+cnt09_10rV[k]) < 4) // 至少四个点，这样构成围起来的一个空白区域
+                                            if( (cnt05_6rV[k]+cnt06_7rV[k]) < 4 || (cnt07_8rV[k]+cnt08_9rV[k]) < 1 ||  (cnt09_10rV[k]) < 1)
+                                                continue;
+                                        }
                                     }
                                     if(std::get<2>(priEle)==0 )
                                     {
@@ -15400,26 +15409,32 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                                     if(j.second <std::pow(0.5*supportAreaKdSearchR,2))
                                                     {
                                                         selectFlag05rV[j.first] = true;
+                                                        cnt05rV[j.first]++;
                                                     }
                                                     else if(j.second <std::pow(0.6*supportAreaKdSearchR,2))
                                                     {
                                                         selectFlag05_6rV[j.first] = true;
+                                                        cnt05_6rV[j.first]++;
                                                     }
                                                     else if(j.second <std::pow(0.7*supportAreaKdSearchR,2))
                                                     {
                                                         selectFlag06_7rV[j.first] = true;
+                                                        cnt06_7rV[j.first]++;
                                                     }
                                                     else if(j.second <std::pow(0.8*supportAreaKdSearchR,2))
                                                     {
                                                         selectFlag07_8rV[j.first] = true;
+                                                        cnt07_8rV[j.first]++;
                                                     }
                                                     else if(j.second <std::pow(0.9*supportAreaKdSearchR,2))
                                                     {
                                                         selectFlag08_9rV[j.first] = true;
+                                                        cnt08_9rV[j.first]++;
                                                     }
                                                     else if(j.second <std::pow(1.0*supportAreaKdSearchR,2))
                                                     {
                                                         selectFlag09_10rV[j.first] = true;
+                                                        cnt09_10rV[j.first]++;
                                                     }
                                                 }
                                             }
@@ -15472,7 +15487,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                             continue;
                         else
                         {
-                            if( (cnt05_6rV[k]+cnt06_7rV[k]+cnt07_8rV[k]+cnt08_9rV[k]+cnt09_10rV[k]) < 4) // 至少四个点，这样构成围起来的一个空白区域
+                           // if( (cnt05_6rV[k]+cnt06_7rV[k]+cnt07_8rV[k]+cnt08_9rV[k]+cnt09_10rV[k]) < 4) // 至少四个点，这样构成围起来的一个空白区域
+                            if( (cnt05_6rV[k]+cnt06_7rV[k]) < 4 || (cnt07_8rV[k]+cnt08_9rV[k]) < 1 ||  (cnt09_10rV[k]) < 1)
                                 continue;
                         }
                     }
@@ -15527,7 +15543,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                         kdtree.radiusSearch(centerPTemp,supportAreaKdSearchR*supportAreaKdSearchR,indexDistances);
                         for(auto& j:indexDistances)
                         {
-                            if(j.first >=size3 && j.first < size5)
+                            if(j.first >=size1 && j.first < size5) //不去影响狭长区域
                             {
                                 if(j.second <std::pow(0.5*supportAreaKdSearchR,2))
                                 {
@@ -15653,8 +15669,47 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
         else if(t>=size1 && t<size2) //必须有这种区间，可以什么也不做
         {
-            //remainSupportTipIndexV.push_back(t);
+            remainSupportTipIndexV.push_back(t);
             selectFlagV[t] = true;
+            indexDistances.clear();
+            kdtree.radiusSearch(centerP,rSq,indexDistances);
+            for(auto& j:indexDistances) //对于内侧边缘线内部的点，只要这个点没有被内侧边缘kd半径过滤，那么就一定会被遍历到，遍历这种点时，半径会可能搜索到内侧边缘线上的点，这时selectFlagV[j.first] = true;也没关系，因为内侧边缘点已经早前加入了 remainSupportTipIndexV
+            {
+                if(j.first>=size1 && j.first <size5)
+                {
+                    if(j.second <std::pow(0.5*supportAreaKdSearchR,2))
+                    {
+                        selectFlag05rV[j.first] = true;
+                        cnt05rV[j.first]++;
+                    }
+                    else if(j.second <std::pow(0.6*supportAreaKdSearchR,2))
+                    {
+                        selectFlag05_6rV[j.first] = true;
+                        cnt05_6rV[j.first]++;
+                    }
+                    else if(j.second <std::pow(0.7*supportAreaKdSearchR,2))
+                    {
+                        selectFlag06_7rV[j.first] = true;
+                        cnt06_7rV[j.first]++;
+                    }
+                    else if(j.second <std::pow(0.8*supportAreaKdSearchR,2))
+                    {
+                        selectFlag07_8rV[j.first] = true;
+                        cnt07_8rV[j.first]++;
+                    }
+                    else if(j.second <std::pow(0.9*supportAreaKdSearchR,2))
+                    {
+                        selectFlag08_9rV[j.first] = true;
+                        cnt08_9rV[j.first]++;
+                    }
+                    else if(j.second <std::pow(1.0*supportAreaKdSearchR,2))
+                    {
+                        selectFlag09_10rV[j.first] = true;
+                        cnt09_10rV[j.first]++;
+                    }
+                }
+                selectFlagV[j.first] = true;
+            }
         }
         else if( (t >= (size2) && t<(size3))  ) //边缘上的上点, 如果是边缘点，那么边缘点周围的点需要判断是否也是边缘点，如果周围点是边缘点则保持距离锚点半径进行过滤，如果是边缘内部的点则保持0.5倍锚点半径进行过滤
         {
@@ -15663,32 +15718,42 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             remainSupportTipIndexV.push_back(t); // filterSupportTipIndexV 被选中的点
             for(auto& j:indexDistances) //对于内侧边缘线内部的点，只要这个点没有被内侧边缘kd半径过滤，那么就一定会被遍历到，遍历这种点时，半径会可能搜索到内侧边缘线上的点，这时selectFlagV[j.first] = true;也没关系，因为内侧边缘点已经早前加入了 remainSupportTipIndexV
             {
-
-                if(j.second <std::pow(0.5*supportAreaKdSearchR,2))
+                if(j.first>=size1 && j.first <size5)
                 {
-                    selectFlag05rV[j.first] = true;
-                }
-                else if(j.second <std::pow(0.6*supportAreaKdSearchR,2))
-                {
-                    selectFlag05_6rV[j.first] = true;
-                }
-                else if(j.second <std::pow(0.7*supportAreaKdSearchR,2))
-                {
-                    selectFlag06_7rV[j.first] = true;
-                }
-                else if(j.second <std::pow(0.8*supportAreaKdSearchR,2))
-                {
-                    selectFlag07_8rV[j.first] = true;
-                }
-                else if(j.second <std::pow(0.9*supportAreaKdSearchR,2))
-                {
-                    selectFlag08_9rV[j.first] = true;
-                }
-                else if(j.second <std::pow(1.0*supportAreaKdSearchR,2))
-                {
-                    selectFlag09_10rV[j.first] = true;
+                    if(j.second <std::pow(0.5*supportAreaKdSearchR,2))
+                    {
+                        selectFlag05rV[j.first] = true;
+                        cnt05rV[j.first]++;
+                    }
+                    else if(j.second <std::pow(0.6*supportAreaKdSearchR,2))
+                    {
+                        selectFlag05_6rV[j.first] = true;
+                        cnt05_6rV[j.first]++;
+                    }
+                    else if(j.second <std::pow(0.7*supportAreaKdSearchR,2))
+                    {
+                        selectFlag06_7rV[j.first] = true;
+                        cnt06_7rV[j.first]++;
+                    }
+                    else if(j.second <std::pow(0.8*supportAreaKdSearchR,2))
+                    {
+                        selectFlag07_8rV[j.first] = true;
+                        cnt07_8rV[j.first]++;
+                    }
+                    else if(j.second <std::pow(0.9*supportAreaKdSearchR,2))
+                    {
+                        selectFlag08_9rV[j.first] = true;
+                        cnt08_9rV[j.first]++;
+                    }
+                    else if(j.second <std::pow(1.0*supportAreaKdSearchR,2))
+                    {
+                        selectFlag09_10rV[j.first] = true;
+                        cnt09_10rV[j.first]++;
+                    }
                 }
                 selectFlagV[j.first] = true; //对于线条狭窄时需要防止过度到对岸，通过索引差值范围限定 ？？？？？,此处无所谓，因为会对边缘做补充采样
+
+
 
                 /*
                 if(! (j.first >= (size2) && j.first<(size3)))//如果不是内侧边缘线

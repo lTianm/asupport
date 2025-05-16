@@ -518,28 +518,10 @@ public:
         const SupportTipWithRelation& eleHigher = (ele1.atrr > ele2.atrr)?ele1:ele2;
         if(dis < 1e-3)
             return true; //靠太近直接过滤
-        float distance = _distance*0.6; //在添加锚点时就已经尽量做好间距控制，到这步做互斥时，反而要宽松
+        float supportAreaRepelDisScale =  TreeSupportConfigHelper::treeSupportConfig.supportAreaRepelDisScale;
+        float distance = _distance*supportAreaRepelDisScale; //在添加锚点时就已经尽量做好间距控制，到这步做互斥时，反而要宽松
 
-         if( (eleLower.atrr==LOWEST_FACE_POINT || eleLower.atrr==SUPPORT_FACE_POINT )
-                && (eleHigher.atrr==LOWEST_FACE_POINT || eleHigher.atrr==SUPPORT_FACE_POINT ) )
-        { //边缘点对边缘内悬垂点的互斥距离调整
 
-            float innerPToBoundayDisScale =  TreeSupportConfigHelper::treeSupportConfig.innerPToBoundayDisScale;
-             //scale = 1.0f;
-            if( (eleLower.atrrChild == SUPPORTFACE_BOUNDARY_VERT) || (eleHigher.atrrChild == SUPPORTFACE_BOUNDARY_VERT) )
-            {
-                 distance = _supportFaceAnchDis*innerPToBoundayDisScale;
-            }
-            else if( (eleLower.atrrChild == LOWESTFACE_BOUNDARY_VERT) || (eleHigher.atrrChild == LOWESTFACE_BOUNDARY_VERT) )
-            {
-                distance = _lowestFaceAnchDis*innerPToBoundayDisScale;
-            }
-            else if( (eleLower.atrrChild == SUPPORT_AND_LOWESTFACE_BOUNDARY_VERT) || (eleHigher.atrrChild == SUPPORT_AND_LOWESTFACE_BOUNDARY_VERT) )
-            {
-                distance = _lowestFaceAnchDis*innerPToBoundayDisScale;
-            }
-
-        }
 
         if((eleLower.atrr==SUPPORT_FACE_POINT || eleLower.atrr==LOWEST_FACE_POINT )
             && (eleHigher.atrr==LOWEST_LINE_AROUND_POINT || eleHigher.atrr==LOWEST_LINE_POINT || eleHigher.atrr==LOWEST_VERT_POINT|| eleHigher.atrr==LOWEST_VERT_AROUND_POINT )

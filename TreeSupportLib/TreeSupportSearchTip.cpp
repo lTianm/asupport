@@ -5163,7 +5163,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTip(MyMesh& mesh,float distanc
         && (eleHigher.atrr==LOWEST_LINE_AROUND_POINT  ||  eleHigher.atrr==LOWEST_VERT_AROUND_POINT )
         )
     { //????
-        distance = anchorDistance * reforcePToRoundPDisScale; //加强点与 周围最地面和悬垂点的互斥距离调整，避免过滤了有一定距离的悬垂点，导致该悬垂点周围一大片空白区域
+        distance = lowestAnchorDistance * reforcePToRoundPDisScale; //加强点与 周围最地面和悬垂点的互斥距离调整，避免过滤了有一定距离的悬垂点，导致该悬垂点周围一大片空白区域
     }
 
     float dis = Math3DHelper::distance( ele1.point ,ele2.point);
@@ -5239,8 +5239,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
         return false;
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float reforcePToRoundPDisScale =  TreeSupportConfigHelper::treeSupportConfig.reforcePToRoundPDisScale;
-    float innerPToBoundayDisScale =  TreeSupportConfigHelper::treeSupportConfig.innerPToBoundayDisScale;
-
+    float supportAreaRepelDisScale = TreeSupportConfigHelper::treeSupportConfig.supportAreaRepelDisScale;
 
 
     //float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
@@ -5304,7 +5303,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
         {
             if(eleLower.atrr != LOWEST_LINE_POINT && eleLower.atrr != LOWEST_VERT_POINT && eleLower.atrr != LOWEST_FACE_POINT)
             {
-                if(dis<lowestFaceAnchorDistance*reforcePToRoundPDisScale)
+                if(dis<lowestFaceAnchorDistance*supportAreaRepelDisScale)
                 {
                     supportTipFilterOut = supportEleLower;
                     isFilter = true;
@@ -5313,7 +5312,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
             }
             else if(eleLower.atrr == LOWEST_FACE_POINT)
             {
-                if(dis<lowestFaceAnchorDistance*reforcePToRoundPDisScale)
+                if(dis<lowestFaceAnchorDistance*supportAreaRepelDisScale)
                 {
                     if(supportEleLower.point[2] >= supportEleHigher.point[2] )
                     {
@@ -5365,7 +5364,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
             {
                 if(eleHigher.atrr != LOWEST_LINE_POINT && eleHigher.atrr != LOWEST_VERT_POINT && eleLower.atrr != LOWEST_FACE_POINT)
                 {
-                    if(dis<lowestAnchorDistance*reforcePToRoundPDisScale)
+                    if(dis<lowestAnchorDistance*reforcePToRoundPDisScale) //最低点周围的点只要距离允许可以当做加强点，所以排斥距离采用 lowestAnchorDistance*reforcePToRoundPDisScale
                     {
                         supportTipFilterOut = supportEleHigher;
                         isFilter = true;
@@ -5388,7 +5387,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
             {
                 if(eleHigher.atrr != LOWEST_LINE_POINT && eleHigher.atrr != LOWEST_VERT_POINT && eleLower.atrr != LOWEST_FACE_POINT)
                 {
-                    if(dis<lowestFaceAnchorDistance*reforcePToRoundPDisScale)
+                    if(dis<lowestFaceAnchorDistance*supportAreaRepelDisScale)
                     {
                         supportTipFilterOut = supportEleHigher;
                         isFilter = true;
@@ -5430,7 +5429,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
                 }
                 else
                 {
-                    if(dis<anchorDistance*reforcePToRoundPDisScale)
+                    if(dis<anchorDistance*supportAreaRepelDisScale)
                     {
                         //过滤高处位置的点  eleHigher  eleLower 都是非最低性质点
                         if(supportEleLower.point[2] >= supportEleHigher.point[2] )

@@ -69,7 +69,7 @@ public:
       bool calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,int lowestVertIndex,int i,float zPlane,float& areaOut,float& maxDegreeDownAreaOut,std::vector<OpenMesh::FaceHandle>& areaFaceVOut);
       bool isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,int vertCntIndex,std::vector<OpenMesh::FaceHandle>& areaFaceVOut,float& zPlaneHOut);
       bool  getPartAreaFeature(MyMesh& mesh,GeomTrianglesType meshType,std::vector<int>& areaFaceIndexV,std::set<OpenMesh::FaceHandle>& supportAndLowestFaceS,std::set<OpenMesh::FaceHandle>& supportFaceS,std::set<OpenMesh::FaceHandle>& lowestFaceS,std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceS,std::set<OpenMesh::FaceHandle>& upFaceS);
-      bool  caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::vector<SupportTip>& supportTipVFilter);
+      bool  caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType type,std::vector<std::pair<int,QVector3D>>& partAreaTipV,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::vector<SupportTip>& supportTipVFilter);
 
 
 

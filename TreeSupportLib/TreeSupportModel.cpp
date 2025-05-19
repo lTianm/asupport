@@ -151,7 +151,7 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
     return true;
 }
 
-bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::vector<SupportTip>& supportTipVFilter)
+bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType type,std::vector<std::pair<int,QVector3D>>& partAreaTipV,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::vector<SupportTip>& supportTipVFilter)
 {
 
     //先自动支撑立即取消，再手动支撑添加一根，再追加支撑立即取消，再追加支撑，在追加支撑取消时会计算了部分 m_supportFaceVV，m_supportEdgeVV，m_supportVertV，导致再次追加支撑时不会再计算这类数据，但保留的之前的这个数据并不完整
@@ -159,15 +159,42 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
     {
         isDoSearchFeatureAgainWhenAddTree = true;
         tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler,modelMeshPtr);
-        tipSearchHelpler.searchSupportAreaMerge(mesh,type ,m_supportFaceVV,m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
+        //tipSearchHelpler.searchSupportAreaMerge(mesh,type ,m_supportFaceVV,m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
     }
+
+    //对面片分类，及计算空间关系，再采样最低点，最低线，支撑区域点，再做归并。
+    std::vector<int> areaFaceIndexV;
+    std::set<OpenMesh::FaceHandle> supportAndLowestFaceS;
+    std::set<OpenMesh::FaceHandle> supportFaceS;
+    std::set<OpenMesh::FaceHandle> lowestFaceS;
+    std::set<OpenMesh::FaceHandle> bigDegreeDownFaceS;
+    std::set<OpenMesh::FaceHandle> upFaceS;
+    getPartAreaFeature(mesh,type,areaFaceIndexV,supportAndLowestFaceS,supportFaceS,lowestFaceS,bigDegreeDownFaceS,upFaceS);
+
+    std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVVT;
+    std::set<std::vector<OpenMesh::FaceHandle>> supportAndLowestFaceVVT;
+    std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVVT;
+    std::vector<OpenMesh::VertexHandle> supportVertVT;
+    std::vector<std::vector<OpenMesh::FaceHandle>> supportLowestFaceVVT;
+       std::vector<LowestFaceAreaDescribe> supportLowestFaceDesVT;
+    std::set<OpenMesh::FaceHandle> belowMinAreaSupportFaceSetT;
+    std::set<OpenMesh::FaceHandle> belowMinAreaSupportAndLowestFaceSetT;
+    std::set<OpenMesh::FaceHandle> belowMinAreaLowestFaceSetT;
+    std::map<int,std::vector<OpenMesh::VertexHandle>> lowestFaceAreaFilterLowestVertMapT;
+    tipSearchHelpler.searchPartAreaMerge(mesh,type,supportAndLowestFaceS,supportFaceS,lowestFaceS,bigDegreeDownFaceS,upFaceS,supportFaceVVT,supportAndLowestFaceVVT,supportEdgeVVT,supportVertVT,supportLowestFaceVVT,supportLowestFaceDesVT,belowMinAreaSupportFaceSetT,belowMinAreaSupportAndLowestFaceSetT,belowMinAreaLowestFaceSetT,lowestFaceAreaFilterLowestVertMapT);
+
     std::vector<SupportTip> supportTipV; //把支撑点抽取到类中做成员变量，其他使用地方用id索引，这样设计会更合理，目前是 m_supportTipDescV 做成员变量
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV; //新的锚点间距重新计算得到的描述信息
     VertLineFaceRelation spaceRelation;
     //自动支撑过程中 samplingTipsNew 会生成  m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap ，新优化的代码逻辑中 在  searchSupportArea 的新增加的函数中做了
     //为了维持和 自动支撑一样的流程，继续使用不大好的老的写法
     //tipSearchHelpler.samplingTipsNew(mesh,true, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap,m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,supportTipDescV,spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap); //spaceRelation 与m_spaceRelatio 有着相同的数据
-    tipSearchHelpler.samplingTipsNewMerge(mesh,false,m_supportFaceVV, m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap, m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,m_supportTipDescV,m_spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
+
+    std::vector<std::vector<OpenMesh::FaceHandle>> supportDunPaiFaceVVT;
+    std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMapT;
+    std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> lowestLinesToRangeFaceMapT;
+
+    tipSearchHelpler.samplingPartAreaTipsNewMerge(mesh,false,supportFaceVVT, supportAndLowestFaceVVT,supportEdgeVVT,supportVertVT,supportLowestFaceVVT,supportLowestFaceDesVT,lowestFaceAreaFilterLowestVertMapT, supportDunPaiFaceVVT,belowMinAreaSupportFaceSetT,belowMinAreaSupportAndLowestFaceSetT,belowMinAreaLowestFaceSetT,supportTipV,supportTipDescV,spaceRelation,lowestVertToRangeFaceMapT,lowestLinesToRangeFaceMapT);
 
     updateSupportTipImf(idToSupportTipMapIn);
 

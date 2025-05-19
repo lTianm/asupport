@@ -102,8 +102,8 @@ public:
      bool executeAutoAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,AnycubicSupport::EntityListImf& supportTriOutImf);
      bool executeAutoAddSupportWithNoParaSetModel(AnycubicSupport::EntityListImf& supportTriOutImf);
 
-     bool executePartAreaAddSupport(std::vector<int>& partAreaFaceIndexV, EntityListImf& supportImf);
-     bool executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType type,std::vector<int>& partAreaFaceIndexV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw);
+     bool executePartAreaAddSupport(std::vector<std::pair<int,QVector3D>>& partAreaTipV, EntityListImf& supportImf);
+     bool executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType type,std::vector<std::pair<int,QVector3D>>& partAreaTipV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw);
 
 
      bool  setModel(const AnycubicSupport::SupportModelType &model,bool isRecoverScene = false);

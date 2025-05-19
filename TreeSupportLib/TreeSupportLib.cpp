@@ -3084,7 +3084,7 @@ bool TreeSupportLib::executeAutoAddSupportWithNoParaSetModel(AnycubicSupport::En
     }
  return res;
 }
-bool TreeSupportLib::executePartAreaAddSupport(std::vector<int>& partAreaFaceIndexV, EntityListImf& supportImf)
+bool TreeSupportLib::executePartAreaAddSupport(std::vector<std::pair<int,QVector3D>>& partAreaTipV, EntityListImf& supportImf)
 {
 
     // TreeSupportLib* a = new TreeSupportLib;
@@ -3107,9 +3107,9 @@ bool TreeSupportLib::executePartAreaAddSupport(std::vector<int>& partAreaFaceInd
     try {
 
 #ifdef NEED_MODELOUT
-        bool res = executePartAreaAddSupport(mesh, MAIN_MESH,partAreaFaceIndexV,entityList,supportImf);
+        bool res = executePartAreaAddSupport(mesh, MAIN_MESH,partAreaTipV,entityList,supportImf);
 #else
-        bool res = executePartAreaAddSupport(mesh, MAIN_MESH,partAreaFaceIndexV,entityList,supportImf,false);
+        bool res = executePartAreaAddSupport(mesh, MAIN_MESH,partAreaTipV,entityList,supportImf,false);
 #endif
         if(res) //执行成功才生成记录
         {
@@ -3234,7 +3234,7 @@ bool TreeSupportLib::getCurrentTipSet(std::set<int>& tipIdSet)
     }
     return true;
 }
-bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType type,std::vector<int>& partAreaFaceIndexV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
+bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType type,std::vector<std::pair<int,QVector3D>>& partAreaTipV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
 {
     start_timer();
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -3261,9 +3261,9 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
     std::map<int,SupportTip> idToSupportTipMapTemp;
     generateSupportTipFromTree(idToSupportTipMapTemp);
 #ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
-    modelPtr->caculatePartAreaNewTip(mesh,type,tipIdSet,idToSupportTipMapTemp,supportTipVFilter);
+    modelPtr->caculatePartAreaNewTip(mesh,type,partAreaTipV,tipIdSet,idToSupportTipMapTemp,supportTipVFilter);
 #else
-    modelPtr->caculatePartAreaNewTip(mesh,type,tipIdSet,idToSupportTipMapTemp,supportTipVFilter);
+    modelPtr->caculatePartAreaNewTip(mesh,type,partAreaTipV,tipIdSet,idToSupportTipMapTemp,supportTipVFilter);
 #endif
     updateTreeSupportTipFaceId();//更新之前的 tree中的 supportTip.faceid
     //drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);

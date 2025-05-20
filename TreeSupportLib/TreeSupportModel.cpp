@@ -94,6 +94,7 @@ bool  TreeSupportModel::updateSupportTipFaceId()
     }
     return true;
 }
+//更新锚点 信息
 bool  TreeSupportModel::updateSupportTipImf(std::map<int,SupportTip>& idToSupportTipMapIn)
 {
 
@@ -151,7 +152,7 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
     return true;
 }
 
-bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType type,std::vector<std::pair<int,QVector3D>>& partAreaTipV,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::vector<SupportTip>& supportTipVFilter)
+bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::vector<SupportTip>& supportTipVFilter)
 {
 
     //先自动支撑立即取消，再手动支撑添加一根，再追加支撑立即取消，再追加支撑，在追加支撑取消时会计算了部分 m_supportFaceVV，m_supportEdgeVV，m_supportVertV，导致再次追加支撑时不会再计算这类数据，但保留的之前的这个数据并不完整
@@ -161,15 +162,34 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
         tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler,modelMeshPtr);
         //tipSearchHelpler.searchSupportAreaMerge(mesh,type ,m_supportFaceVV,m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
     }
-
-    //对面片分类，及计算空间关系，再采样最低点，最低线，支撑区域点，再做归并。
+    std::map<int,std::vector<QVector3D>> faceToTipsMapIn;
     std::vector<int> areaFaceIndexV;
+    for(auto& ele:partAreaTipV)
+    {
+        int faceIndex = ele.first;
+        int faceId = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][faceIndex];
+        if(faceToTipsMapIn.find(faceId) != faceToTipsMapIn.end())
+        {
+            faceToTipsMapIn[faceId].push_back(ele.second);
+        }
+        else
+        {
+            areaFaceIndexV.push_back(faceId);
+            std::vector<QVector3D> tipVTemp;
+            tipVTemp.push_back(ele.second);
+            faceToTipsMapIn[faceId] = std::move(tipVTemp);
+        }
+
+
+    }
+    //对面片分类，及计算空间关系，再采样最低点，最低线，支撑区域点，再做归并。
+
     std::set<OpenMesh::FaceHandle> supportAndLowestFaceS;
     std::set<OpenMesh::FaceHandle> supportFaceS;
     std::set<OpenMesh::FaceHandle> lowestFaceS;
     std::set<OpenMesh::FaceHandle> bigDegreeDownFaceS;
     std::set<OpenMesh::FaceHandle> upFaceS;
-    getPartAreaFeature(mesh,type,areaFaceIndexV,supportAndLowestFaceS,supportFaceS,lowestFaceS,bigDegreeDownFaceS,upFaceS);
+    getPartAreaFeature(mesh,type,isAllAreaFaceNeedSupport,areaFaceIndexV,supportAndLowestFaceS,supportFaceS,lowestFaceS,bigDegreeDownFaceS,upFaceS);
 
     std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVVT;
     std::set<std::vector<OpenMesh::FaceHandle>> supportAndLowestFaceVVT;
@@ -194,11 +214,13 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
     std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMapT;
     std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> lowestLinesToRangeFaceMapT;
 
-    tipSearchHelpler.samplingPartAreaTipsNewMerge(mesh,false,supportFaceVVT, supportAndLowestFaceVVT,supportEdgeVVT,supportVertVT,supportLowestFaceVVT,supportLowestFaceDesVT,lowestFaceAreaFilterLowestVertMapT, supportDunPaiFaceVVT,belowMinAreaSupportFaceSetT,belowMinAreaSupportAndLowestFaceSetT,belowMinAreaLowestFaceSetT,supportTipV,supportTipDescV,spaceRelation,lowestVertToRangeFaceMapT,lowestLinesToRangeFaceMapT);
+    tipSearchHelpler.samplingPartAreaTipsNewMerge(mesh,faceToTipsMapIn,false,supportFaceVVT, supportAndLowestFaceVVT,supportEdgeVVT,supportVertVT,supportLowestFaceVVT,supportLowestFaceDesVT,lowestFaceAreaFilterLowestVertMapT, supportDunPaiFaceVVT,belowMinAreaSupportFaceSetT,belowMinAreaSupportAndLowestFaceSetT,belowMinAreaLowestFaceSetT,supportTipV,supportTipDescV,spaceRelation,lowestVertToRangeFaceMapT,lowestLinesToRangeFaceMapT);
 
-    updateSupportTipImf(idToSupportTipMapIn);
+    updateSupportTipImf(idToSupportTipMapIn);//更新原先已有的锚点 关于空间上的信息更新
 
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescVTemp;
+    /*
+    //暂时把手动绘制得到的支撑 与 原先的支撑不做 排斥处理，以后有这个需求时再加入这个功能，放开这段代码
     for(auto& ele:m_supportTipDescV) //追加支撑时再取消，可能已经有值写入了 m_supportTipDescV？？
     {
         if(tipIdSetIn.find(ele.second.tipId) != tipIdSetIn.end()) //得到当下现存的支撑锚点信息
@@ -206,6 +228,8 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
             m_supportTipDescVTemp.push_back(ele);
         }
     }
+    */
+    //新增加的支撑点需要汇总到 全局变量 m_idToSupportTipMap  m_supportTipDescV 中
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescVFilter;
     tipSearchHelpler.addNewTips(mesh, spaceRelation,m_supportTipDescVTemp,supportTipDescV,supportTipVFilter,supportTipDescVFilter);
     std::copy(supportTipDescVFilter.begin(),supportTipDescVFilter.end(), std::back_inserter(m_supportTipDescV) );
@@ -514,21 +538,25 @@ bool  TreeSupportModel::setModelWithException(const AnycubicSupport::SupportMode
 }
 
 //里面设置面片的属性，需要在手动绘制流程结束后恢复回去。
-bool  TreeSupportModel::getPartAreaFeature(MyMesh& mesh,GeomTrianglesType meshType,std::vector<int>& areaFaceIndexV,std::set<OpenMesh::FaceHandle>& supportAndLowestFaceS,std::set<OpenMesh::FaceHandle>& supportFaceS,std::set<OpenMesh::FaceHandle>& lowestFaceS,std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceS,std::set<OpenMesh::FaceHandle>& upFaceS)
+bool  TreeSupportModel::getPartAreaFeature(MyMesh& mesh,GeomTrianglesType meshType,bool isAllAreaFaceNeedSupport,std::vector<int>& areaFaceIndexV,std::set<OpenMesh::FaceHandle>& supportAndLowestFaceS,std::set<OpenMesh::FaceHandle>& supportFaceS,std::set<OpenMesh::FaceHandle>& lowestFaceS,std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceS,std::set<OpenMesh::FaceHandle>& upFaceS)
 {
     tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler,modelMeshPtr);
     MeshCommonArg::requestStatus(modelMeshPtr->m_meshMap[meshType]);
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getChildConfig(modelConfigId);
     float maxFaceDegree = curConfig.configOld.supportParaBar.criticalAngle;
+    if(isAllAreaFaceNeedSupport)
+    {
+        maxFaceDegree = 90.f; //如果客户端设置了对绘制的所有面片区域都进行加支撑，则简化理解为悬垂面的阈值角度为 90 度，这样竖直的面片也会当做悬垂面
+    }
     float maxSupportFaceDegree = std::cos( Math3DHelper::angleToRadian(maxFaceDegree+0.1) ); //+0.1，使得 maxFaceDegree 取到等于号
     start_timer();
-    /*
-    std::set<OpenMesh::FaceHandle> supportAndLowestFaceS;
-    std::set<OpenMesh::FaceHandle> supportFaceS;
-    std::set<OpenMesh::FaceHandle> lowestFaceS;
-    std::set<OpenMesh::FaceHandle> bigDegreeDownFaceS;
-    std::set<OpenMesh::FaceHandle> upFaceS;
-*/
+
+   // std::set<OpenMesh::FaceHandle> supportAndLowestFaceS;
+    //std::set<OpenMesh::FaceHandle> supportFaceS;
+   // std::set<OpenMesh::FaceHandle> lowestFaceS;
+    //std::set<OpenMesh::FaceHandle> bigDegreeDownFaceS;
+   // std::set<OpenMesh::FaceHandle> upFaceS;
+
     std::mutex mutex;
     //num_threads(2) 调试发现：用两个线程去做，线程数量并非越多越好，线程之间切换也消耗时间，
     //schedule(dynamic,30000) 一个线程一次执行取 循环次数索引值30000个，这30000个索引值执行时会在同一次线程中
@@ -595,12 +623,14 @@ bool  TreeSupportModel::getPartAreaFeature(MyMesh& mesh,GeomTrianglesType meshTy
     processManeger.isNeedInterupWithSave();
    // if(processManeger.setModel(3+loopCnt*stepProgress + stepProgress)) processManeger.setStopFlag(true);
     end_timer("setModel time=======");
-    /*
-    tipSearchHelpler.m_supportAndLowestFaceSMap[meshType] = std::move(supportAndLowestFaceS);
-    tipSearchHelpler.m_lowestFaceSMap[meshType] = std::move(lowestFaceS);
-    tipSearchHelpler.m_supportFaceSMap[meshType] = std::move(supportFaceS);
-    tipSearchHelpler.m_bigDegreeDownFaceSMap[meshType] = std::move(bigDegreeDownFaceS);
-*/
+
+    //tipSearchHelpler.m_supportAndLowestFaceSMap[meshType] = std::move(supportAndLowestFaceS);
+
+    //tipSearchHelpler.m_lowestFaceSMap[meshType] = std::move(lowestFaceS);
+
+    //tipSearchHelpler.m_supportFaceSMap[meshType] = std::move(supportFaceS);
+    //tipSearchHelpler.m_bigDegreeDownFaceSMap[meshType] = std::move(bigDegreeDownFaceS);
+
     processManeger.isNeedInterupWithSave();
     return true;
 }

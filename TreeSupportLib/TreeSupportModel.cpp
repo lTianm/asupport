@@ -189,7 +189,8 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
     std::set<OpenMesh::FaceHandle> lowestFaceS;
     std::set<OpenMesh::FaceHandle> bigDegreeDownFaceS;
     std::set<OpenMesh::FaceHandle> upFaceS;
-    getPartAreaFeature(mesh,type,isAllAreaFaceNeedSupport,areaFaceIndexV,supportAndLowestFaceS,supportFaceS,lowestFaceS,bigDegreeDownFaceS,upFaceS);
+    std::map<int,int> faceTextureMap;
+    getPartAreaFeature(mesh,type,isAllAreaFaceNeedSupport,areaFaceIndexV,supportAndLowestFaceS,supportFaceS,lowestFaceS,bigDegreeDownFaceS,upFaceS,faceTextureMap);
 
     std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVVT;
     std::set<std::vector<OpenMesh::FaceHandle>> supportAndLowestFaceVVT;
@@ -236,6 +237,11 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
     for(auto& supportTipTemp:supportTipVFilter) //调整数据结构测是尝试性代码 ,后面可以去除 supportTipV，m_supportTipDescV数据结构
     {
         m_idToSupportTipMap[supportTipTemp.tipId] = supportTipTemp;
+    }
+    for(auto& ele:faceTextureMap)
+    {
+        OpenMesh::FaceHandle face = mesh.face_handle(ele.first);
+        mesh.set_texture_index(face,ele.second);
     }
 
     return true;
@@ -538,7 +544,7 @@ bool  TreeSupportModel::setModelWithException(const AnycubicSupport::SupportMode
 }
 
 //里面设置面片的属性，需要在手动绘制流程结束后恢复回去。
-bool  TreeSupportModel::getPartAreaFeature(MyMesh& mesh,GeomTrianglesType meshType,bool isAllAreaFaceNeedSupport,std::vector<int>& areaFaceIndexV,std::set<OpenMesh::FaceHandle>& supportAndLowestFaceS,std::set<OpenMesh::FaceHandle>& supportFaceS,std::set<OpenMesh::FaceHandle>& lowestFaceS,std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceS,std::set<OpenMesh::FaceHandle>& upFaceS)
+bool  TreeSupportModel::getPartAreaFeature(MyMesh& mesh,GeomTrianglesType meshType,bool isAllAreaFaceNeedSupport,std::vector<int>& areaFaceIndexV,std::set<OpenMesh::FaceHandle>& supportAndLowestFaceS,std::set<OpenMesh::FaceHandle>& supportFaceS,std::set<OpenMesh::FaceHandle>& lowestFaceS,std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceS,std::set<OpenMesh::FaceHandle>& upFaceS, std::map<int,int>& faceTextureMapOut)
 {
     tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler,modelMeshPtr);
     MeshCommonArg::requestStatus(modelMeshPtr->m_meshMap[meshType]);
@@ -557,17 +563,18 @@ bool  TreeSupportModel::getPartAreaFeature(MyMesh& mesh,GeomTrianglesType meshTy
     //std::set<OpenMesh::FaceHandle> bigDegreeDownFaceS;
    // std::set<OpenMesh::FaceHandle> upFaceS;
 
+
     std::mutex mutex;
     //num_threads(2) 调试发现：用两个线程去做，线程数量并非越多越好，线程之间切换也消耗时间，
     //schedule(dynamic,30000) 一个线程一次执行取 循环次数索引值30000个，这30000个索引值执行时会在同一次线程中
-    int n =         mesh.n_faces();
-    cout <<"nnnn== "<<n<<std::endl;
+
 
 
     processManeger.isNeedInterupWithSave();
 #pragma omp parallel for num_threads(2) schedule(dynamic,30000)
         //  #pragma omp parallel for schedule(dynamic,100)
-    for(int index=0; index< mesh.n_faces();index++)
+    //for(int index=0; index< mesh.n_faces();index++)
+    for(auto& faceId:areaFaceIndexV)
     {
 
         if(processManeger.isNeedStop)
@@ -582,7 +589,7 @@ bool  TreeSupportModel::getPartAreaFeature(MyMesh& mesh,GeomTrianglesType meshTy
 
         // cout<<" setModel index == " <<index<<"omp_get_thread_num == "<<omp_get_thread_num() <<std::endl;
 
-        OpenMesh::FaceHandle face = mesh.face_handle(index);
+        OpenMesh::FaceHandle face = mesh.face_handle(faceId);
         OpenMesh::Vec3d fn = mesh.calc_face_normal(face);
         OpenMesh::Vec3d verticalN(0,0,-1);
         double dotValue = Math3DHelper::dotProduct(fn,verticalN);
@@ -599,22 +606,26 @@ bool  TreeSupportModel::getPartAreaFeature(MyMesh& mesh,GeomTrianglesType meshTy
 
             if(Math3DHelper::dotProduct(verticalN,fn) > angleCosValue) //最低面
             {
+                faceTextureMapOut[faceId] = mesh.texture_index(face);
                 mesh.set_texture_index(face,LOWEST_FACE_INDEX); //标识为 1  LOWEST_FACE_INDEX
                 lowestFaceS.insert(face);
 
             }
             else if(dotValue > maxSupportFaceDegree) // 悬垂面   ，这其中不包括最低面
             {
+                faceTextureMapOut[faceId] = mesh.texture_index(face);
                 mesh.set_texture_index(face,SUPPORT_FACE_INDEX); //标识为 1 ，是需要加支撑的面片,这其中包括了局部最低面
                 supportFaceS.insert(face);
             }
             else if( dotValue > 0) //面片超出了加支撑的要求，但是仍旧朝向下方的面片，仍旧朝向下方的角度可以加入异常临界值考虑，比如与垂直向下放下夹角大于 89度定义为朝下
             {
+                faceTextureMapOut[faceId] = mesh.texture_index(face);
                 mesh.set_texture_index(face,MAX_DEGREE_DOWN_INDEX);
                 bigDegreeDownFaceS.insert(face);
             }
             else
             {
+                faceTextureMapOut[faceId] = mesh.texture_index(face);
                 mesh.set_texture_index(face,UP_FACE_INDEX);//朝向上方的面片
                 upFaceS.insert(face);
             }

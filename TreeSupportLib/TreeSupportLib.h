@@ -99,6 +99,8 @@ public:
 
      bool executeAutoAddSupport(EntityList& entityList);
      bool executeAutoAddSupport(EntityListImf& entityList);
+     bool executeAutoAddSupport_yuanxian(EntityListImf& entityList);
+
      bool executeAutoAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,AnycubicSupport::EntityListImf& supportTriOutImf);
      bool executeAutoAddSupportWithNoParaSetModel(AnycubicSupport::EntityListImf& supportTriOutImf);
 

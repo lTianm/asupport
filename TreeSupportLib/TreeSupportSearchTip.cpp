@@ -7688,6 +7688,17 @@ bool TreeSupportSearchTip::bindTipToArea(MyMesh& mesh, std::map<int,std::vector<
     float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
     float lowestFaceAnchorDistance = curConfig.configNew.lowestFaceAnchorDistance;
 
+    std::set<OpenMesh::VertexHandle> lowestFaceAreaFilterLowestVertSet;
+  /*
+    for(auto ele:lowestFaceAreaFilterLowestVertMapIn)
+    {
+        for(auto& vertTemp:ele.second)
+        {
+            lowestFaceAreaFilterLowestVertSet.insert(vertTemp);
+        }
+    }
+    */
+
     //SupportTipComparator::updateDistance(anchorDistance);
     std::vector<std::set<std::vector<OpenMesh::FaceHandle>>::iterator> supportAndLowestFaceVVItrV;
     auto supportAndLowestFaceVVItrTemp = supportAndLowestFaceVV.begin();
@@ -7739,9 +7750,36 @@ bool TreeSupportSearchTip::bindTipToArea(MyMesh& mesh, std::map<int,std::vector<
                 supportArea.push_back(faceTemp);
             }
         }
+        for(auto& faceTemp:supportArea)
+        {
+            int faceId  = faceTemp.idx();
+            OpenMesh::Vec3d normalTemp = mesh.calc_face_normal(faceTemp);
+            for(auto& p:faceToTipsMapIn[faceId])
+            {
+                OpenMesh::Vec3d pVec3d = {p[0],p[1],p[2]};
+                supportFaceSamplingPointV.emplace_back(pVec3d,normalTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
+            }
+        }
+        for(auto& faceTemp:LowestFaceArea)
+        {
+            int faceId  = faceTemp.idx();
+            OpenMesh::Vec3d normalTemp = mesh.calc_face_normal(faceTemp);
+            for(auto& p:faceToTipsMapIn[faceId])
+            {
+                OpenMesh::Vec3d pVec3d = {p[0],p[1],p[2]};
+                lowestFaceSamplingPointV.emplace_back(pVec3d,normalTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
+            }
+        }
+       // samplingFaceTips(mesh, supportArea, supportFaceSamplingPointV); //从 faceToTipsMapIn 中获取 supportFaceSamplingPointV
+       // samplingFaceTips(mesh, LowestFaceArea, lowestFaceSamplingPointV);
 
-        samplingFaceTips(mesh, supportArea, supportFaceSamplingPointV); //从 faceToTipsMapIn 中获取 supportFaceSamplingPointV
-        samplingFaceTips(mesh, LowestFaceArea, lowestFaceSamplingPointV);
+        std::vector<int> lowestFaceIdArea;
+        for(auto& faceTemp:LowestFaceArea)
+        {
+            lowestFaceIdArea.push_back(faceTemp.idx());
+        }
+        std::sort(lowestFaceIdArea.begin(),lowestFaceIdArea.end());
+
         //构造边界上的支撑点
         std::vector<int> faceIdArea;
         for(auto& face:supportAndLowestArea)
@@ -7750,18 +7788,14 @@ bool TreeSupportSearchTip::bindTipToArea(MyMesh& mesh, std::map<int,std::vector<
         }
         std::sort(faceIdArea.begin(),faceIdArea.end());
         std::vector<SupportTip> boundarySupportTipVec;
-        //if(faceAreaIndex==0)
-           // faceAreaIndex = faceAreaIndex;
 
-        //getBoundaryTip(mesh,faceIdArea,classifyContoursPolygonVec,boundarySupportTipVec,faceAreaIndex,cntTemp,0); //原先的逻辑中只有悬垂区域才会边缘采样，需要考察最低面区域是否需要采样
-        //filterAreaTipsForSupportAndLowestFace(mesh,faceAreaIndex,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,boundarySupportTipVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec,oneAreaTip);
+        std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVec;
+        std::vector<TreeSupportLib_ClipperLib::Paths> allClasssifyLongNarrowAreaPolygonVec;
 
-        // classifyContoursPolygonVec 若果存在缩进则是缩进后的边缘线
-        if(faceAreaIndex==0)
-            faceAreaIndex = faceAreaIndex;
+
         std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >> classifyContoursSupportTipPreAfterVec;
        // getPreAfterBoundaryTip( mesh, faceIdArea,classifyContoursPolygonPreAfterVec, classifyContoursSupportTipPreAfterVec,faceAreaIndex,cntTemp,0);
-       // filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);
+        filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);
 
 
 

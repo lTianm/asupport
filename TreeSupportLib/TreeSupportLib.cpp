@@ -3140,6 +3140,34 @@ bool TreeSupportLib::executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std
 
 bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
 {
+    bool isAllAreaFaceNeedSupport = false;
+    std::vector<std::pair<int,QVector3D>> partAreaTipV;
+    if(modelPtr->modelMeshPtr->m_meshMap.find(MAIN_MESH) == modelPtr->modelMeshPtr->m_meshMap.end())
+        return false;
+    MyMesh& mesh = modelPtr->modelMeshPtr->m_meshMap[MAIN_MESH];
+    int n= mesh.n_faces();
+    for(int i=0;i<std::ceil(n/100);i++)
+    {
+        OpenMesh::FaceHandle face = mesh.face_handle(i);
+        OpenMesh::Vec3d fn = mesh.calc_face_normal(face);
+        if(fn[2] > 0)
+            continue;
+        std::vector<SupportTip> faceSamplingPointV;
+        modelPtr->tipSearchHelpler.samplingOneFaceTips(mesh,face,0.5,faceSamplingPointV);
+        for(auto& ele:faceSamplingPointV)
+        {
+            QVector3D tempP = {(float)ele.point[0],(float)ele.point[1],(float)ele.point[2]};
+            int faceIndex = modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][i];
+            partAreaTipV.emplace_back(faceIndex,tempP);
+        }
+
+    }
+    bool res = executePartAreaAddSupport(isAllAreaFaceNeedSupport, partAreaTipV,supportImf);
+
+    return res;
+}
+bool TreeSupportLib::executeAutoAddSupport_yuanxian(EntityListImf& supportImf)
+{
 
     // TreeSupportLib* a = new TreeSupportLib;
     //a = nullptr;
@@ -3572,15 +3600,6 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
     end_timer("executeAutoAddSupport generateSupportBase ===");
     preBaseGeo = curBaseGeo;
     curBaseGeo = baseTriGeoImf;
-
-    /* 由调用此函数的外面去选择性是否推入一条操作记录，因为如果是中途停止运行的情况是不用生成一条记录的
-#ifdef NEW_LIB_VER
-    OneStepRecord oneStepRecord;
-    generateAddSupportRecord(supportImfOut,oneStepRecord);
-    redoUndoHelper.pushOneStepToHistory(oneStepRecord);
-#endif
-*/
-    //drawHelper.writeSupportBase(baseTriGeo,"E:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity_add.obj");
 
 
     return true;

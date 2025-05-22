@@ -3163,7 +3163,7 @@ bool TreeSupportLib::executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std
 
 }
 
-bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
+bool TreeSupportLib::executeAutoAddSupportTestPartAdd(EntityListImf& supportImf)
 {
     bool isAllAreaFaceNeedSupport = false;
     std::vector<std::pair<int,QVector3D>> partAreaTipV;
@@ -3191,7 +3191,7 @@ bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
 
     return res;
 }
-bool TreeSupportLib::executeAutoAddSupport_yuanxian(EntityListImf& supportImf)
+bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
 {
 
     // TreeSupportLib* a = new TreeSupportLib;

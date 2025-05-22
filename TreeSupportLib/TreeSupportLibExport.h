@@ -1078,6 +1078,11 @@ public:
     //supportImfOut 用 exchangeEntityImf2Topo 换成成topo 数据
     virtual bool setComponentsStyle(std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn,EntityListImf& supportImfOut)=0;
 
+    //局部区域绘制
+    bool executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV, EntityListImf& supportImf);
+    bool executePartAreaAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,AnycubicSupport::EntityListImf& supportTriOutImf);
+    bool executePartAreaAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,AnycubicSupport::EntityListImf& supportTriOutImf);
+
 };
 
 

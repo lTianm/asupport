@@ -3059,6 +3059,7 @@ bool  TreeSupportLib::executeAutoSupportWithRecord(AnycubicSupport::EntityList& 
     }
     return true;
 }
+//导入模型，直接进行追加支撑
 bool TreeSupportLib::executeAutoAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,AnycubicSupport::EntityListImf& supportTriOutImf)
 {
 
@@ -3081,6 +3082,30 @@ bool TreeSupportLib::executeAutoAddSupportWithNoParaSetModel(AnycubicSupport::En
     if(setModelSuc) //setModelSuc 为false 时，return res 为返回 false
     {
         res = executeAutoAddSupport(supportTriOutImf);
+    }
+ return res;
+}
+bool TreeSupportLib::executePartAreaAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,AnycubicSupport::EntityListImf& supportTriOutImf)
+{
+
+     AnycubicSupport::EntityList supportTriOut;
+    bool setModelSuc = setModel();
+    bool res = false;
+    if(setModelSuc) //setModelSuc 为false 时，return res 为返回 false
+    {
+        res = executePartAreaAddSupport(isAllAreaFaceNeedSupport,partAreaTipV,supportTriOutImf);
+    }
+ return res;
+}
+bool TreeSupportLib::executePartAreaAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,AnycubicSupport::EntityListImf& supportTriOutImf)
+{
+
+     AnycubicSupport::EntityList supportTriOut;
+    bool setModelSuc = setModel(modelVec);
+    bool res = false;
+    if(setModelSuc) //setModelSuc 为false 时，return res 为返回 false
+    {
+        res = executePartAreaAddSupport(isAllAreaFaceNeedSupport,partAreaTipV,supportTriOutImf);
     }
  return res;
 }
@@ -3146,7 +3171,7 @@ bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
         return false;
     MyMesh& mesh = modelPtr->modelMeshPtr->m_meshMap[MAIN_MESH];
     int n= mesh.n_faces();
-    for(int i=0;i<std::ceil(n/100);i++)
+    for(int i=0;i<n;i++)
     {
         OpenMesh::FaceHandle face = mesh.face_handle(i);
         OpenMesh::Vec3d fn = mesh.calc_face_normal(face);

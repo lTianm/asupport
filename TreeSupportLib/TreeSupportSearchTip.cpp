@@ -15345,6 +15345,11 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     std::vector<std::pair<int,int>> longNarrowStartEndPIndexV;
     std::vector<std::vector<std::vector<SupportTip>> > longNarrowShrinkVGroupPre; //很多组，一组有20种偏置方式，一个偏置方式是std::vector<SupportTip>
     std::vector<std::vector<std::vector<SupportTip>> > longNarrowShrinkVGroup;
+    bool isHasBoundary = true;
+    if((int)classifyContoursSupportTipPreAfterVec.size()==0)
+    {
+        isHasBoundary = false;
+    }
     for(auto& ele:classifyContoursSupportTipPreAfterVec)//ele 是一个连通的子区域
     {
         bool isShrink = std::get<0>(ele);
@@ -16741,25 +16746,32 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
         */
 
-
-       TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
-       bool isInLongNarowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
-       if(isInLongNarowArea) // 最初在狭长区域的插值点若是误判为支撑点，则过滤不要
+       if(isHasBoundary)
        {
-
-       }
-       else
-       {
-           bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
-           if( isInArea) //存在支撑区域完成扩张后比较小，继续缩进仍旧没有消失，这种区域有内外边缘，扩张过滤的那块区域中也可能有采样点作为支撑点，所以需要判断是否落在多边形区域内。
+           TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
+           bool isInLongNarowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
+           if(isInLongNarowArea) // 最初在狭长区域的插值点若是误判为支撑点，则过滤不要
            {
-               areaFliterTipOut.push_back(p);//偏置过滤剩下的悬垂面支撑点
+
            }
            else
            {
-             isInArea = isInArea;
+               bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
+               if( isInArea) //存在支撑区域完成扩张后比较小，继续缩进仍旧没有消失，这种区域有内外边缘，扩张过滤的那块区域中也可能有采样点作为支撑点，所以需要判断是否落在多边形区域内。
+               {
+                   areaFliterTipOut.push_back(p);//偏置过滤剩下的悬垂面支撑点
+               }
+               else
+               {
+                 isInArea = isInArea;
+               }
            }
        }
+       else
+       {
+           areaFliterTipOut.push_back(p);
+       }
+
 
        // areaFliterTipOut.push_back(p); //做过扩张过滤的区域，整个支撑区域有采样点，扩张后剩余的区域假定没能做缩进，那么会被当做狭长区域对待，这种区域采样到的支撑点要么在内部，要么在边缘，所以不用再像之前老版本那样判断支撑点是否落在多边形范围内
     }
@@ -16800,25 +16812,32 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
            p = allLongNarrowSupportTipVec[supportTipIndex-(size5)];
        }
        //p.attrChild = SUPPORTFACE_BOUNDARY_VERT;
-
-       TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
-       bool isInLongNarowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
-       if(isInLongNarowArea) // 最初在狭长区域的插值点若是误判为支撑点，则过滤不要
+       if(isHasBoundary)
        {
-
-       }
-       else
-       {
-           bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
-           if( isInArea) //存在支撑区域完成扩张后比较小，继续缩进仍旧没有消失，这种区域有内外边缘，扩张过滤的那块区域中也可能有采样点作为支撑点，所以需要判断是否落在多边形区域内。
+           TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
+           bool isInLongNarowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
+           if(isInLongNarowArea) // 最初在狭长区域的插值点若是误判为支撑点，则过滤不要
            {
-               areaFliterTipOut.push_back(p);//偏置过滤剩下的悬垂面支撑点
+
            }
            else
            {
-             isInArea = isInArea;
+               bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
+               if( isInArea) //存在支撑区域完成扩张后比较小，继续缩进仍旧没有消失，这种区域有内外边缘，扩张过滤的那块区域中也可能有采样点作为支撑点，所以需要判断是否落在多边形区域内。
+               {
+                   areaFliterTipOut.push_back(p);//偏置过滤剩下的悬垂面支撑点
+               }
+               else
+               {
+                 isInArea = isInArea;
+               }
            }
        }
+       else
+       {
+           areaFliterTipOut.push_back(p);
+       }
+
     }
 
     return true;

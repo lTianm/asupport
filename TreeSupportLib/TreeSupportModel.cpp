@@ -160,7 +160,8 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
     {
         isDoSearchFeatureAgainWhenAddTree = true;
         tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler,modelMeshPtr);
-        //tipSearchHelpler.searchSupportAreaMerge(mesh,type ,m_supportFaceVV,m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
+        //因为局部绘制的支撑最后还是要绑定到 全局的空间关系中去，，局部绘制的支撑只是利用局部空间关系计算支撑点，这些支撑点需要加入到全局空间中去，这样后续的追加支撑才能空间上避开之前局部绘制的支撑。
+        tipSearchHelpler.searchSupportAreaMerge(mesh,type ,m_supportFaceVV,m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
     }
     std::map<int,std::vector<QVector3D>> faceToTipsMapIn;
     std::vector<int> areaFaceIndexV;
@@ -190,7 +191,19 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
     std::set<OpenMesh::FaceHandle> bigDegreeDownFaceS;
     std::set<OpenMesh::FaceHandle> upFaceS;
     std::map<int,int> faceTextureMap;
+    try{
     getPartAreaFeature(mesh,type,isAllAreaFaceNeedSupport,areaFaceIndexV,supportAndLowestFaceS,supportFaceS,lowestFaceS,bigDegreeDownFaceS,upFaceS,faceTextureMap);
+    }
+    catch (...) {
+        for(auto& ele:faceTextureMap)
+        {
+            OpenMesh::FaceHandle face = mesh.face_handle(ele.first);
+            mesh.set_texture_index(face,ele.second);
+        }
+        processManeger.setStopFlag(true);
+        processManeger.isNeedInterupWithSave(); //捕捉完当前的中断后，将中断继续向后续传播
+    }
+
 
     std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVVT;
     std::set<std::vector<OpenMesh::FaceHandle>> supportAndLowestFaceVVT;
@@ -642,7 +655,6 @@ bool  TreeSupportModel::getPartAreaFeature(MyMesh& mesh,GeomTrianglesType meshTy
     //tipSearchHelpler.m_supportFaceSMap[meshType] = std::move(supportFaceS);
     //tipSearchHelpler.m_bigDegreeDownFaceSMap[meshType] = std::move(bigDegreeDownFaceS);
 
-    processManeger.isNeedInterupWithSave();
     return true;
 }
 

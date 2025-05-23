@@ -1072,7 +1072,7 @@ bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh,GeomTrianglesType t
 #ifdef NEED_SUPPORTFACE_LOWESTFACE_MODELOUT
     //test
     std::set<OpenMesh::FaceHandle> supportLowestFaceSet;
-    for(auto& area:supportLowestFaceVV)
+    for(auto& area:supportLowestFaceVVOut)
     {
         for(auto& faceTemp:area)
         {
@@ -1081,7 +1081,7 @@ bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh,GeomTrianglesType t
     }
     MeshCommonArg::writeOutFaceSet(mesh,supportLowestFaceSet,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestFaceSet.stl");
     int areaIndex = 0;
-    for(auto& area:supportLowestFaceVV)
+    for(auto& area:supportLowestFaceVVOut)
     {
         std::set<OpenMesh::FaceHandle> supportLowestFaceSetTemp;
         for(auto& faceTemp:area)
@@ -1094,7 +1094,7 @@ bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh,GeomTrianglesType t
 
     }
     std::set<OpenMesh::FaceHandle> supportFaceSet;
-    for(auto& area:supportAndLowestFaceVV)
+    for(auto& area:supportAndLowestFaceVVOut)
     {
         for(auto& faceTemp:area)
         {
@@ -1103,7 +1103,7 @@ bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh,GeomTrianglesType t
     }
     MeshCommonArg::writeOutFaceSet(mesh,supportFaceSet,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportAndLowestFaceSet.stl");
     areaIndex = 0;
-    for(auto& area:supportAndLowestFaceVV)
+    for(auto& area:supportAndLowestFaceVVOut)
     {
 
         std::set<OpenMesh::FaceHandle> supportFaceSetTemp;
@@ -1117,14 +1117,14 @@ bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh,GeomTrianglesType t
     }
 
     std::vector<QVector3D> pointVecT;
-    for(auto& vertTemp:supportVertV)
+    for(auto& vertTemp:supportVertVOut)
     {
         OpenMesh::Vec3d p = mesh.point(vertTemp);
         pointVecT.emplace_back(p[0],p[1],p[2]);
     }
 //    MeshCommonArg::writePoints( pointVecT,"E:\\test_output\\supportLowestPoint.obj");
     std::vector<QVector3D> lineVec;
-    for(auto& oneClusterEle: supportEdgeVVV)
+    for(auto& oneClusterEle: supportEdgeVVVOut)
     {
         for(auto& oneLine:oneClusterEle)
         {
@@ -1306,7 +1306,7 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
 #ifdef NEED_SUPPORTFACE_LOWESTFACE_MODELOUT
     //test
     std::set<OpenMesh::FaceHandle> supportLowestFaceSet;
-    for(auto& area:supportLowestFaceVV)
+    for(auto& area:supportLowestFaceVVOut)
     {
         for(auto& faceTemp:area)
         {
@@ -1315,7 +1315,7 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
     }
     MeshCommonArg::writeOutFaceSet(mesh,supportLowestFaceSet,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestFaceSet.stl");
     int areaIndex = 0;
-    for(auto& area:supportLowestFaceVV)
+    for(auto& area:supportLowestFaceVVOut)
     {
         std::set<OpenMesh::FaceHandle> supportLowestFaceSetTemp;
         for(auto& faceTemp:area)
@@ -1328,7 +1328,7 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
 
     }
     std::set<OpenMesh::FaceHandle> supportFaceSet;
-    for(auto& area:supportAndLowestFaceVV)
+    for(auto& area:supportAndLowestFaceVVOut)
     {
         for(auto& faceTemp:area)
         {
@@ -1337,7 +1337,7 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
     }
     MeshCommonArg::writeOutFaceSet(mesh,supportFaceSet,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportAndLowestFaceSet.stl");
     areaIndex = 0;
-    for(auto& area:supportAndLowestFaceVV)
+    for(auto& area:supportAndLowestFaceVVOut)
     {
 
         std::set<OpenMesh::FaceHandle> supportFaceSetTemp;
@@ -1351,14 +1351,14 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
     }
 
     std::vector<QVector3D> pointVecT;
-    for(auto& vertTemp:supportVertV)
+    for(auto& vertTemp:supportVertVOut)
     {
         OpenMesh::Vec3d p = mesh.point(vertTemp);
         pointVecT.emplace_back(p[0],p[1],p[2]);
     }
 //    MeshCommonArg::writePoints( pointVecT,"E:\\test_output\\supportLowestPoint.obj");
     std::vector<QVector3D> lineVec;
-    for(auto& oneClusterEle: supportEdgeVVV)
+    for(auto& oneClusterEle: supportEdgeVVVOut)
     {
         for(auto& oneLine:oneClusterEle)
         {
@@ -6331,7 +6331,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
             if(j.first != t )
             {
                 isFilterRangSupportTip = judgeFilterRangeSupportTip(mesh,lowestAnchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
-                if( true&&  isFilterRangSupportTip)//judgeFilterRangeSupportTip输出要删除的加强点
+                if( false&&  isFilterRangSupportTip)//judgeFilterRangeSupportTip输出要删除的加强点
                 {
                     if(Math3DHelper::distance(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
                     {
@@ -6350,7 +6350,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
                 if(j.first != t ) //做排斥检测  j.first==t 时会comp为true 会把当前中心点给过滤掉
                 {
                     setEleFilter = comp(supportTipWithRelationVCloud[j.first],supportTipWithRelationVCloud[t]);
-                    if( true && setEleFilter)
+                    if( false && setEleFilter)
                     {
                         if(remainSupportTipIndexV.find(j.first) != remainSupportTipIndexV.end()) //t 当前点，j.first 周围点，已经之前被保留，所以过滤当前点
                         {//过滤过程遇到当前点被周围已经确定的固定点过滤的情况
@@ -6371,7 +6371,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
             {
                 float reforcePToRoundPDisScale =  TreeSupportConfigHelper::treeSupportConfig.reforcePToRoundPDisScale;
                 isFilterRangSupportTipPlug = judgeFilterRangeSupportTipPlug(mesh,lowestAnchorDistance,lowestFaceAnchorDistance, anchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
-                if(true && isFilterRangSupportTipPlug)
+                if(false && isFilterRangSupportTipPlug)
                 {
                     if(Math3DHelper::distance(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
                     {
@@ -15635,7 +15635,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
        supplementPriorityV.emplace_back(0,0,1,2,2,2);  //0.6-0.7 的至少间距
 
 
-       // supplementPriorityV.emplace_back(0,1,2,2,2,2);  //关闭 0.5-0.6半径时的统计补支撑点，因为会让支撑点变得很密集，同时很难条件性的对这类区域补充支撑点。
+      //  supplementPriorityV.emplace_back(0,1,2,2,2,2);  //关闭 0.5-0.6半径时的统计补支撑点，因为会让支撑点变得很密集，同时很难条件性的对这类区域补充支撑点。
 /*
        supplementPriorityV.emplace_back(0,1,0,0,0,1);
        supplementPriorityV.emplace_back(0,1,0,0,1,2);
@@ -15699,6 +15699,21 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         boundarAanchDis = std::min(lowestAreaKdSearchR,supportAreaKdSearchR);
         boundaryTipType = SUPPORT_AND_LOWESTFACE_BOUNDARY_VERT;
     }
+    if(faceAreaIndex==0)
+    {
+        faceAreaIndex = faceAreaIndex;
+    }
+    /*
+    std::vector<QVector3D> pointSamplingVec;
+    for(int t=0;t<(pointCloud.pts.size());t++)
+    {
+        pointSamplingVec.emplace_back(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
+    }
+    QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\pointSamplingVec_";
+    path += QString::number(faceAreaIndex)+".obj";
+    MeshCommonArg::writePoints( pointSamplingVec,path.toStdString());
+*/
+
 
     bool isStartLongNarrowLine = false;
     std::vector<int> oneLongNarrowLine;
@@ -15719,7 +15734,6 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             if(disTest13 < 1e-3 || disTest14 < 1e-3)
                 disTest13 = disTest13;
         }
-
 
         if(t==size1)
         {
@@ -15765,8 +15779,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                         else
                         {
                            // if( (cnt05_6rV[k]+cnt06_7rV[k]+cnt07_8rV[k]+cnt08_9rV[k]+cnt09_10rV[k]) < 4) // 至少四个点，这样构成围起来的一个空白区域
-                            if( (cnt05_6rV[k]+cnt06_7rV[k]) < 4 || (cnt07_8rV[k]+cnt08_9rV[k]) < 1 ||  (cnt09_10rV[k]) < 1)
-                                continue;
+                            //if( (cnt05_6rV[k]+cnt06_7rV[k]) < 4 || (cnt07_8rV[k]+cnt08_9rV[k]) < 1 ||  (cnt09_10rV[k]) < 1)
+                               // continue;
                         }
                     }
                     if(std::get<2>(priEle)==0 )
@@ -16129,8 +16143,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                                         else
                                         {
                                            // if( (cnt05_6rV[k]+cnt06_7rV[k]+cnt07_8rV[k]+cnt08_9rV[k]+cnt09_10rV[k]) < 4) // 至少四个点，这样构成围起来的一个空白区域
-                                            if( (cnt05_6rV[k]+cnt06_7rV[k]) < 4 || (cnt07_8rV[k]+cnt08_9rV[k]) < 1 ||  (cnt09_10rV[k]) < 1)
-                                                continue;
+                                            //if( (cnt05_6rV[k]+cnt06_7rV[k]) < 4 || (cnt07_8rV[k]+cnt08_9rV[k]) < 1 ||  (cnt09_10rV[k]) < 1)
+                                              //  continue;
                                         }
                                     }
                                     if(std::get<2>(priEle)==0 )
@@ -16275,8 +16289,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                         else
                         {
                            // if( (cnt05_6rV[k]+cnt06_7rV[k]+cnt07_8rV[k]+cnt08_9rV[k]+cnt09_10rV[k]) < 4) // 至少四个点，这样构成围起来的一个空白区域
-                            if( (cnt05_6rV[k]+cnt06_7rV[k]) < 4 || (cnt07_8rV[k]+cnt08_9rV[k]) < 1 ||  (cnt09_10rV[k]) < 1)
-                                continue;
+                           // if( (cnt05_6rV[k]+cnt06_7rV[k]) < 4 || (cnt07_8rV[k]+cnt08_9rV[k]) < 1 ||  (cnt09_10rV[k]) < 1)
+                             //   continue;
                         }
                     }
                     if(std::get<2>(priEle)==0 )
@@ -16395,7 +16409,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             //rSq = (borderOffset*3)*(borderOffset*3);//???以多大的半径搜索可以合适地过滤外边缘点，同时还需要考虑最终还是否需要检测采样点是否落在多边形范围内？？？？
             //float r = borderOffset + innerPToBoundayDisScale* boundarAanchDis; //缩进距离，再加上内层边缘线按照0.5倍锚点间距过滤的距离
             //borderOffset = shrinkPIndex2OffsetMap[t-size0]; //存在自适应缩小的偏置 , shrinkPreBoundarySupportTipVec 目前没有对它做排序，所以map表可以正常使用
-            rSpR = borderOffset*0.5+0.2f; // +0.2f;    innerPToBoundayDisScale2* boundarAanchDis;
+            //rSpR = borderOffset*0.5+0.2f; // +0.2f;    innerPToBoundayDisScale2* boundarAanchDis;
+            rSpR = borderOffset*0.5f;
             rSq = rSpR*rSpR; //改成空间上的borderOffset 间距，再取消偏置后的边缘检测，否则这个最外层边缘的过滤搜索半径很难确定。
 
         }
@@ -16652,7 +16667,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
     for(auto& supportTipIndex:longNarrowInsideSupportSearchPV)
     {
-        //continue;
+       // continue;
         SupportTip p;
          if(supportTipIndex>=size3 && supportTipIndex < size4)
          {
@@ -16682,7 +16697,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     }
     for(auto& supportTipIndex:longNarrowInsideSupportSearchAddPV)
     {
-        //continue;
+       // continue;
         SupportTip p;
          if(supportTipIndex >=size6)
          {
@@ -16746,6 +16761,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
         */
 
+       //areaFliterTipOut.push_back(p);
+      // continue;
        if(isHasBoundary)
        {
            TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
@@ -16812,6 +16829,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
            p = allLongNarrowSupportTipVec[supportTipIndex-(size5)];
        }
        //p.attrChild = SUPPORTFACE_BOUNDARY_VERT;
+       //areaFliterTipOut.push_back(p);
+      // continue;
        if(isHasBoundary)
        {
            TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
@@ -16839,6 +16858,17 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
        }
 
     }
+
+   /*
+   std::vector<QVector3D> pointareaFliterTipVec;
+   for(auto& ele:areaFliterTipOut)
+   {
+       pointareaFliterTipVec.emplace_back(ele.point[0],ele.point[1],ele.point[2]);
+   }
+   QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\pointareaFliterTipVec_";
+   path2 += QString::number(faceAreaIndex)+".obj";
+   MeshCommonArg::writePoints( pointareaFliterTipVec,path2.toStdString());
+    */
 
     return true;
 }

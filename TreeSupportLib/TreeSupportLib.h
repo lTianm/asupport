@@ -105,7 +105,7 @@ public:
      bool executeAutoAddSupportWithNoParaSetModel(AnycubicSupport::EntityListImf& supportTriOutImf);
 
      bool executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV, EntityListImf& supportImf);
-     bool executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw);
+     bool executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
      bool executePartAreaAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,AnycubicSupport::EntityListImf& supportTriOutImf);
      bool executePartAreaAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,AnycubicSupport::EntityListImf& supportTriOutImf);
 

@@ -637,6 +637,10 @@ public:
                     { //两个点同属于相同的最低线
                         return true;
                     }
+                    else
+                    {
+                        //return true; //最低线点如果挨着很近，且不在同一组最低线上，那么如何处理？？
+                    }
                 }
                 else if(eleLower.atrr == LOWEST_FACE_POINT)
                 {// 两个点同属于相同的最低面

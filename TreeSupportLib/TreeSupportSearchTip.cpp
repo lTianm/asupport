@@ -5949,22 +5949,36 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
             {
                 if(eleLower.atrr == LOWEST_LINE_AROUND_POINT ||eleLower.atrr == LOWEST_VERT_AROUND_POINT ||eleHigher.atrr == LOWEST_LINE_AROUND_POINT ||eleHigher.atrr == LOWEST_VERT_AROUND_POINT)
                 {
-                    if(dis<lowestAnchorDistance*reforcePToRoundPDisScale)
+                    if( (eleLower.atrr == LOWEST_LINE_AROUND_POINT ||eleLower.atrr == LOWEST_VERT_AROUND_POINT) && (eleHigher.atrr == LOWEST_LINE_AROUND_POINT ||eleHigher.atrr == LOWEST_VERT_AROUND_POINT))
                     {
-                        //过滤高处位置的点  eleHigher  eleLower 都是非最低性质点
-                        if(supportEleLower.point[2] >= supportEleHigher.point[2] )
+                        if(dis<lowestAnchorDistance*reforcePToRoundPDisScale)
                         {
-                            supportTipFilterOut = supportEleLower;
+                            //过滤高处位置的点  eleHigher  eleLower 都是非最低性质点
+                            if(supportEleLower.point[2] >= supportEleHigher.point[2] )
+                            {
+                                supportTipFilterOut = supportEleLower;
+                            }
+                            else
+                            {
+                                 supportTipFilterOut = supportEleHigher;
+                            }
+                            isFilter = true;
                         }
-                        else
-                        {
-                             supportTipFilterOut = supportEleHigher;
-                        }
+                    }
+                    else if( eleLower.atrr == LOWEST_LINE_AROUND_POINT ||eleLower.atrr == LOWEST_VERT_AROUND_POINT)
+                    { // eleLower 是加强点， eleHigher不是加强点
+                        supportTipFilterOut = supportEleLower;
+                        isFilter = true;
+                    }
+                    else
+                    {// eleLower 不是加强点， eleHigher是加强点
+                        supportTipFilterOut = supportEleHigher;
                         isFilter = true;
                     }
 
+
                 }
-                else
+                else //两个点都不是加强点，也不是最低性质点
                 {
                     if(dis<anchorDistance*supportAreaRepelDisScale)
                     {

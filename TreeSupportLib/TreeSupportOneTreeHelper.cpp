@@ -1309,7 +1309,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
                     highestBottom = intersect_pt;
                     highestBotIntersectId = intersect_id;
                     highestRadius = r;
-                    isFindOtherHighest = true;
+                    isFindOtherHighest = true; //存在一种可能性： roundLineVec探测其他底部更高点时，从 uplink顶端生成圆环，顶端位置是模型的一个薄片，圆环起点向下打在薄片面片正面，再穿出薄片区域，这时因为首先相交面片正面，被误判为交点是更高的downlink落脚点，于是会引起后续出现 CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK 错误。当然也可能通过已经修正的uplink探测使得不会进入当前 downlink流程，后续再改进？？？？？
                     isFindNewHighestTemp = true;
                 }
             }

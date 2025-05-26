@@ -416,7 +416,38 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(std::vector<std::pai
             }
             else
             {
-                if( Math3DHelper::distance(original,intersect_pt) < (Math3DHelper::distance(original,target)+heightError) ) //发生了碰撞
+                //薄片情况的处理  zyl薄片.stl 中存在 uplink顶端的周边圆区域起点，起点向下射中面片正面，再穿出这个薄片位置，再向下射中其他区域，穿过薄片需要给定误差，但这种做法有个风险： 可能一个与upink顶端不连通的薄片恰好
+                //在uplink顶端下方，确实是出现穿模，结果因为误差允许误判为正常没穿模。
+                if(  Math3DHelper::distance(original,intersect_pt) < firstInsectError)
+                {
+                    original = intersect_pt + 0.01*dir;
+                    isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront); //这次应该射中模型面片的反面
+                    if(isHit)
+                    {
+                        if(!isHitFront)
+                        {
+                            if(Math3DHelper::distance(original,intersect_pt) < firstInsectError)
+                            {
+                                original = intersect_pt + 0.01*dir; //极小的距离认为此刻 original在模型外面
+                                isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);//从反面穿出后，继续相交模型表面的正面
+                                if(isHit)
+                                {
+                                    if(isHitFront)
+                                    {
+                                        if( Math3DHelper::distance(original,intersect_pt) < (Math3DHelper::distance(original,target)+heightError) )
+                                            return true;
+                                    }
+                                }
+                            }
+                            else //射中模型反面，但交点超出允许的误差范围
+                            {
+                                isSomeSegInModel = true;
+                                return true;
+                            }
+                        }
+                    }
+                }
+                else if( Math3DHelper::distance(original,intersect_pt) < (Math3DHelper::distance(original,target)+heightError) ) //发生了碰撞
                     return true;
             }
 

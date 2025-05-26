@@ -6331,7 +6331,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
             if(j.first != t )
             {
                 isFilterRangSupportTip = judgeFilterRangeSupportTip(mesh,lowestAnchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
-                if( false&&  isFilterRangSupportTip)//judgeFilterRangeSupportTip输出要删除的加强点
+                if( true &&  isFilterRangSupportTip)//judgeFilterRangeSupportTip输出要删除的加强点
                 {
                     if(Math3DHelper::distance(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
                     {
@@ -6350,7 +6350,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
                 if(j.first != t ) //做排斥检测  j.first==t 时会comp为true 会把当前中心点给过滤掉
                 {
                     setEleFilter = comp(supportTipWithRelationVCloud[j.first],supportTipWithRelationVCloud[t]);
-                    if( false && setEleFilter)
+                    if( true && setEleFilter)
                     {
                         if(remainSupportTipIndexV.find(j.first) != remainSupportTipIndexV.end()) //t 当前点，j.first 周围点，已经之前被保留，所以过滤当前点
                         {//过滤过程遇到当前点被周围已经确定的固定点过滤的情况
@@ -6371,7 +6371,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
             {
                 float reforcePToRoundPDisScale =  TreeSupportConfigHelper::treeSupportConfig.reforcePToRoundPDisScale;
                 isFilterRangSupportTipPlug = judgeFilterRangeSupportTipPlug(mesh,lowestAnchorDistance,lowestFaceAnchorDistance, anchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
-                if(false && isFilterRangSupportTipPlug)
+                if(true && isFilterRangSupportTipPlug)
                 {
                     if(Math3DHelper::distance(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
                     {

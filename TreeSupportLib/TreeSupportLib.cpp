@@ -4332,6 +4332,10 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     #pragma omp parallel for num_threads(5) schedule(dynamic,100)
     for(int i=0;i<supportTipV.size();i++)
     {
+        if(i==5 ||i==6 || i==8)
+        {
+            i=i;
+        }
         testIdNode();
         if(processManeger.isNeedStop)
         {

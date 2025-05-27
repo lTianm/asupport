@@ -7809,7 +7809,7 @@ bool TreeSupportSearchTip::bindTipToArea(MyMesh& mesh, std::map<int,std::vector<
 
         std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >> classifyContoursSupportTipPreAfterVec;
        // getPreAfterBoundaryTip( mesh, faceIdArea,classifyContoursPolygonPreAfterVec, classifyContoursSupportTipPreAfterVec,faceAreaIndex,cntTemp,0);
-        filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);
+        filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,false,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);
 
 
 
@@ -9359,9 +9359,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
             faceAreaIndex = faceAreaIndex;
         std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >> classifyContoursSupportTipPreAfterVec;
         getPreAfterBoundaryTip( mesh, faceIdArea,classifyContoursPolygonPreAfterVec, classifyContoursSupportTipPreAfterVec,faceAreaIndex,cntTemp,0);
-        //filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);
+        //filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,true,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);
         //用偏置发生前的区域边缘进行过滤支撑点，因为偏置前的边缘周围一定半径距离内会进行过滤，后面补点时会可能找到偏置线外围附近的点进行补充，这样老的  classifyContoursPolygonVec会把这种偏置线附近外围点过滤掉，
-        filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,expandFilterclassifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);
+        filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,true,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,expandFilterclassifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);
 
 
 
@@ -15347,7 +15347,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew5(MyMesh& mes
 //有些支撑区域被扩张过滤一部分区域，剩余区域再边界偏移会消失以至于当做狭长区域对待，这类狭长区域也可能没有m=3 线，这样就会对 m=2,1 线上加支撑，所以出现了支撑区域边界上加支撑的现象。
 //区域内部优先采样，边缘次之
 //用偏置发生前的区域边缘进行过滤支撑点，因为偏置前的边缘周围一定半径距离内会进行过滤，后面补点时会可能找到偏置线外围附近的点进行补充，这样老的  classifyContoursPolygonVec会把这种偏置线附近外围点过滤掉，
-bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh,int faceAreaIndex,std::vector<int>& faceIdArea,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >>& classifyContoursSupportTipPreAfterVec,std::vector<SupportTip>& supportFaceSamplingPointV,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointV,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<TreeSupportLib_ClipperLib::Paths>& longNarrowAreaPolygonVec,std::vector<SupportTip>& areaFliterTipOut)
+bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh,int faceAreaIndex,bool isNeedBoundaryFilter,std::vector<int>& faceIdArea,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >>& classifyContoursSupportTipPreAfterVec,std::vector<SupportTip>& supportFaceSamplingPointV,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointV,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<TreeSupportLib_ClipperLib::Paths>& longNarrowAreaPolygonVec,std::vector<SupportTip>& areaFliterTipOut)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float borderOffset = curConfig.configOld.supportParaBar.borderOffset;
@@ -15363,11 +15363,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     std::vector<std::pair<int,int>> longNarrowStartEndPIndexV;
     std::vector<std::vector<std::vector<SupportTip>> > longNarrowShrinkVGroupPre; //很多组，一组有20种偏置方式，一个偏置方式是std::vector<SupportTip>
     std::vector<std::vector<std::vector<SupportTip>> > longNarrowShrinkVGroup;
-    bool isHasBoundary = true;
-    if((int)classifyContoursSupportTipPreAfterVec.size()==0)
-    {
-        isHasBoundary = false;
-    }
+
     for(auto& ele:classifyContoursSupportTipPreAfterVec)//ele 是一个连通的子区域
     {
         bool isShrink = std::get<0>(ele);
@@ -16789,7 +16785,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
        //areaFliterTipOut.push_back(p);
       // continue;
-       if(isHasBoundary)
+       if(isNeedBoundaryFilter)
        {
            TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
            bool isInLongNarowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
@@ -16857,7 +16853,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
        //p.attrChild = SUPPORTFACE_BOUNDARY_VERT;
        //areaFliterTipOut.push_back(p);
       // continue;
-       if(isHasBoundary)
+       if(isNeedBoundaryFilter)
        {
            TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
            bool isInLongNarowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);

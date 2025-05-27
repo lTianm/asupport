@@ -8593,7 +8593,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         int cntTemp = 0;
         constexpr float kScale = 1.0e6f;
         cntTemp++;
-
+    {
 #ifdef NEED_SUPPORTFACE_CONTOUR_MODELOUT_SUPPORTFACE
         // for(auto& contoursPolygen:classifyContoursPolygonVec) // 悬垂区域边缘线
         {
@@ -9307,7 +9307,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
              }
         }
 #endif
-
+    }
 
         std::vector<SupportTip> faceSamplingPointOffetFilterV;
         faceSamplingPointOffetFilterV.reserve(supportFaceSamplingPointV.size()+ lowestFaceSamplingPointV.size());
@@ -9359,7 +9359,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
             faceAreaIndex = faceAreaIndex;
         std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >> classifyContoursSupportTipPreAfterVec;
         getPreAfterBoundaryTip( mesh, faceIdArea,classifyContoursPolygonPreAfterVec, classifyContoursSupportTipPreAfterVec,faceAreaIndex,cntTemp,0);
-        filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);
+        //filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);
+        //用偏置发生前的区域边缘进行过滤支撑点，因为偏置前的边缘周围一定半径距离内会进行过滤，后面补点时会可能找到偏置线外围附近的点进行补充，这样老的  classifyContoursPolygonVec会把这种偏置线附近外围点过滤掉，
+        filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,expandFilterclassifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);
 
 
 
@@ -15344,6 +15346,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew5(MyMesh& mes
 //调试发现在存在 size5==pointCloud.pts.size()  的情况
 //有些支撑区域被扩张过滤一部分区域，剩余区域再边界偏移会消失以至于当做狭长区域对待，这类狭长区域也可能没有m=3 线，这样就会对 m=2,1 线上加支撑，所以出现了支撑区域边界上加支撑的现象。
 //区域内部优先采样，边缘次之
+//用偏置发生前的区域边缘进行过滤支撑点，因为偏置前的边缘周围一定半径距离内会进行过滤，后面补点时会可能找到偏置线外围附近的点进行补充，这样老的  classifyContoursPolygonVec会把这种偏置线附近外围点过滤掉，
 bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh,int faceAreaIndex,std::vector<int>& faceIdArea,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >>& classifyContoursSupportTipPreAfterVec,std::vector<SupportTip>& supportFaceSamplingPointV,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointV,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<TreeSupportLib_ClipperLib::Paths>& longNarrowAreaPolygonVec,std::vector<SupportTip>& areaFliterTipOut)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -15631,6 +15634,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     std::vector<bool> selectFlag07_8rV(pointCloud.pts.size(),false);// 3
     std::vector<bool> selectFlag08_9rV(pointCloud.pts.size(),false);// 4
     std::vector<bool> selectFlag09_10rV(pointCloud.pts.size(),false);// 5
+
+    std::vector<bool> forbidAddFlagV(pointCloud.pts.size(),false); //禁止做补充采样的标志
 
     std::vector<int> cnt05rV(pointCloud.pts.size(),0);
     std::vector<int> cnt05_6rV(pointCloud.pts.size(),0);
@@ -16148,7 +16153,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
 
         //if( t==size5)
-        if(  t==size5)
+        if( t==size5)
         {
             //对支撑区域 补充点
             std::vector<std::pair<uint32_t, Scalar>> indexDistances;
@@ -16157,6 +16162,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 auto& priEle = supplementPriorityV[i];
                 for(int k=size3;k<size5;k++) //t>=size3 && t<size5
                 {
+                    if(forbidAddFlagV[k])
+                        continue;
                     if(std::get<0>(priEle)==0 )
                     {
                         if(selectFlag05rV[k])
@@ -16537,6 +16544,10 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 if(j.first<size0 || (j.first>=size2 && j.first<size3)  || (j.first>=size5 && j.first<size6) ||  (j.first>=size6 && j.first<sizeLongNarrowShrink)) //不去影响这三类偏置线上的点，当前偏置线shrinkPreBoundarySupportTipVec 可以过滤；邻近点
                     continue; //|| (j.first>=size2 && j.first<size3) 不影响内部偏置线 boundarySupportTipVec
                 selectFlagV[j.first] = true;
+                if(j.first>=size3 && j.first <size5)
+                {
+                    forbidAddFlagV[j.first] = true;
+                }
 
             }
         }
@@ -16591,7 +16602,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
         else if(t>=size3 && t<size5)
         {
-
+           // continue;
 
             if(selectFlagV[t])
                 continue;
@@ -16874,7 +16885,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
     }
 
-   /*
+/*
    std::vector<QVector3D> pointareaFliterTipVec;
    for(auto& ele:areaFliterTipOut)
    {
@@ -16883,7 +16894,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
    QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\pointareaFliterTipVec_";
    path2 += QString::number(faceAreaIndex)+".obj";
    MeshCommonArg::writePoints( pointareaFliterTipVec,path2.toStdString());
-    */
+*/
 
     return true;
 }

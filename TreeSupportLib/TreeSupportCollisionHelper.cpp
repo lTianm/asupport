@@ -418,6 +418,7 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(std::vector<std::pai
             {
                 //薄片情况的处理  zyl薄片.stl 中存在 uplink顶端的周边圆区域起点，起点向下射中面片正面，再穿出这个薄片位置，再向下射中其他区域，穿过薄片需要给定误差，但这种做法有个风险： 可能一个与upink顶端不连通的薄片恰好
                 //在uplink顶端下方，确实是出现穿模，结果因为误差允许误判为正常没穿模。
+
                 if(  Math3DHelper::distance(original,intersect_pt) < firstInsectError)
                 {
                     original = intersect_pt + 0.01*dir;

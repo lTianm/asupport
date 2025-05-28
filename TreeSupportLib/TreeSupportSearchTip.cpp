@@ -15719,7 +15719,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     {
         faceAreaIndex = faceAreaIndex;
     }
-    /*
+#ifdef NEED_LOG
     std::vector<QVector3D> pointSamplingVec;
     for(int t=0;t<(pointCloud.pts.size());t++)
     {
@@ -15728,7 +15728,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\pointSamplingVec_";
     path += QString::number(faceAreaIndex)+".obj";
     MeshCommonArg::writePoints( pointSamplingVec,path.toStdString());
-*/
+#endif
 
 
     bool isStartLongNarrowLine = false;
@@ -16881,7 +16881,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
     }
 
-/*
+#ifdef NEED_LOG
    std::vector<QVector3D> pointareaFliterTipVec;
    for(auto& ele:areaFliterTipOut)
    {
@@ -16890,7 +16890,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
    QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\pointareaFliterTipVec_";
    path2 += QString::number(faceAreaIndex)+".obj";
    MeshCommonArg::writePoints( pointareaFliterTipVec,path2.toStdString());
-*/
+#endif
 
     return true;
 }

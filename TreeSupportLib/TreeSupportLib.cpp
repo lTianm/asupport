@@ -2524,8 +2524,12 @@ bool TreeSupportLib::connectTree2(std::vector<TreeMy*>& treeVec,std::map<int,Cro
     return true;
 }
 
-bool TreeSupportLib::isConnectCross(int centerTreeIndex,int searchIndex,std::map<int,std::vector<int>>& connectMap,std::vector<bool>& beConnectedFlagVec,KdTree& kdtree,KdTree::PointCloud& pointCloud,float connectTreeSearchR)
+bool TreeSupportLib::isConnectCross(std::vector<TreeMy*>& treeVec, int centerTreeIndex,int searchIndex,std::map<int,std::vector<int>>& connectMap,std::vector<bool>& beConnectedFlagVec,KdTree& kdtree,KdTree::PointCloud& pointCloud,float connectTreeSearchR)
 {
+     if(!(treeVec[centerTreeIndex]->isGroundTree &&treeVec[searchIndex]->isGroundTree) )
+     {
+        return false;
+     }
     float rSq = connectTreeSearchR*connectTreeSearchR; //这个值不该写死
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float botWidth  = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth;
@@ -2544,21 +2548,21 @@ bool TreeSupportLib::isConnectCross(int centerTreeIndex,int searchIndex,std::map
     searchP[2] = pointCloud.pts[searchIndex].z;
     kdtree.radiusSearch(searchP,rSq,indexDistancesSearch);
     std::set<int> searchIndexSet;
-    for(auto& ele:indexDistancesCenter)
+    for(auto& ele:indexDistancesCenter)//与 centerTreeIndex  crosbar连接的周围 点
     {
         if(beConnectedFlagVec[ele.first] && ele.first != centerTreeIndex && ele.first != searchIndex)
         {
             searchIndexSet.insert(ele.first);
         }
     }
-    for(auto& ele:indexDistancesSearch)
+    for(auto& ele:indexDistancesSearch)//与 searchIndex  crosbar连接的周围 点
     {
         if(beConnectedFlagVec[ele.first] && ele.first != centerTreeIndex && ele.first != searchIndex)
         {
             searchIndexSet.insert(ele.first);
         }
     }
-    for(auto& indexTempStart:searchIndexSet)
+    for(auto& indexTempStart:searchIndexSet) //与 （centerTreeIndex，searchIndex） 连接的周围 点searchIndexSet， 这些点indexTempStart 关联的cross  与（centerTreeIndex，searchIndex） 是否相交
     {
         std::vector<int>& indexTempEndVec = connectMap[indexTempStart];
         for(auto& indexTempEnd:indexTempEndVec)
@@ -2572,7 +2576,10 @@ bool TreeSupportLib::isConnectCross(int centerTreeIndex,int searchIndex,std::map
                 bool isCross = Math3DHelper::lineIntersectWithError(a,b,c,d,widthError);
                 //bool isCross = Math3DHelper::lineIntersect(a,b,c,d);
                 if(isCross)
-                    return true;
+                {
+                    if((treeVec[indexTempStart]->isGroundTree &&treeVec[indexTempEnd]->isGroundTree) )
+                        return true;
+                }
             }
         }
     }
@@ -2691,8 +2698,8 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
                 }
                 if(crossBarDataVecTemp.size()>0)
                 {
-                    bool isConnectCrossRes = isConnectCross(centerTreeIndex,searchIndex,connectMap,beConnectedFlagVec,kdtree,pointCloud,_connectTreeSearchR);
-                    if(!isConnectCrossRes)
+                    bool isConnectCrossRes = isConnectCross(treeVec,centerTreeIndex,searchIndex,connectMap,beConnectedFlagVec,kdtree,pointCloud,_connectTreeSearchR);
+                    if( !isConnectCrossRes ) //除非是两个落地支撑的crossbar 之间出现交叉，否则就添加crossbar
                     {
                         //准备连接下一个树的位置，不断扩散进行connnet
                         std::copy(crossBarDataVecTemp.begin(),crossBarDataVecTemp.end(), std::back_inserter(crossBarDataVec) );
@@ -2718,7 +2725,6 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
                         {
                             connectMap[searchIndex].push_back(centerTreeIndex);
                         }
-
                         seedIndex = searchIndex;
                         isLoopGoOn = true;
                         connectNumVec[searchIndex]++; //某根支撑trunck 进行connnect 的次数
@@ -2828,7 +2834,7 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
 
                 if(crossBarDataVecTemp.size()>0)
                 {
-                    bool isConnectCrossRes = isConnectCross(centerTreeIndex,searchIndex,connectMap,beConnectedFlagVec,kdtree,pointCloud,_connectTreeSearchR);
+                    bool isConnectCrossRes = isConnectCross(treeVec,centerTreeIndex,searchIndex,connectMap,beConnectedFlagVec,kdtree,pointCloud,_connectTreeSearchR);
                     if(!isConnectCrossRes)
                     {
                         if(connectNumVec[i]==1) // 一条connect链条的两端trunck，再次寻找新的目标连接对象

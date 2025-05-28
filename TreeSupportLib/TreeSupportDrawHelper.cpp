@@ -235,8 +235,8 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
 
             float downEmbedBallDiameterScale = (para.supportDownLinkDownCircleR/para.supportDownLinkDownCircleRFromSet)* para.downEmbedBallDiameter;
 
-            para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR,upEmbedBallDiameterScale );
-            para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR,downEmbedBallDiameterScale) ;
+            para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR*2.f,upEmbedBallDiameterScale );
+            para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR*2.f,downEmbedBallDiameterScale) ;
         }
         else //退化但不会退出成小柱子
         {
@@ -312,7 +312,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
 
             float downEmbedBallDiameterScale = (para.supportDownLinkDownCircleR/para.supportDownLinkDownCircleRFromSet)* para.downEmbedBallDiameter;
 
-            para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR,upEmbedBallDiameterScale );
+            para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR*2.f,upEmbedBallDiameterScale );
         }
     }
     else
@@ -695,7 +695,7 @@ bool TreeSupportDrawHelper::drawTree_old(TreeMy* tree,DrawTreePara& para,TreeEnt
             {
                 coneType = UpEmbed;
                 OpenMesh::Vec3d tipPoint =  curNode->point;//支撑点为中心绘制球体
-                drawSphere(tipPoint,upEmbedBallDiameter,sphereEnt.triGeo);
+                drawSphere(tipPoint,upEmbedBallDiameter*0.5f,sphereEnt.triGeo);
                 sphereEnt.attribute = TopEmbedSphere;
                 sphereEnt.nodeId = -1;
                 supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
@@ -1142,12 +1142,16 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
             }
             else //绘制插入深度，断点，球形接触  等等
             {
+                if(tree->isReinForceSingleTree) //单根加强树，不需要绘制插入深度组件
+                {
+                    continue;
+                }
                 ConeAttribute coneType;
                 if(isUpLinkBallContact) //顶尖球形接触
                 {
                     coneType = UpEmbed;
                     OpenMesh::Vec3d tipPoint =  curNode->point;//支撑点为中心绘制球体
-                    drawSphere(tipPoint,upEmbedBallDiameter,sphereEnt.triGeo,isNeedDrawTri);
+                    drawSphere(tipPoint,upEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri);
                     sphereEnt.attribute = TopEmbedSphere;
                     sphereEnt.nodeId = -1; //这种sphere 是不用考虑sphere的链接关系的
                     supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
@@ -1155,7 +1159,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                         sphereEntImf.sphereCenterP = {(float)tipPoint[0],(float)tipPoint[1],(float)tipPoint[2]};
                         sphereEntImf.attribute = TopEmbedSphere;
                         sphereEntImf.nodeId = -1;
-                        sphereEntImf.sphereCircleR = upEmbedBallDiameter;
+                        sphereEntImf.sphereCircleR = upEmbedBallDiameter*0.5f;
                         supportTreeImfOut.spheres.push_back(std::move(sphereEntImf));
                     }
                 }
@@ -1480,7 +1484,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                 {
                     coneType = UpEmbed;
                     OpenMesh::Vec3d tipPoint =  curNode->point;//支撑点为中心绘制球体
-                    drawSphere(tipPoint,upEmbedBallDiameter,sphereEnt.triGeo);
+                    drawSphere(tipPoint,upEmbedBallDiameter*0.5f,sphereEnt.triGeo);
                     sphereEnt.attribute = TopEmbedSphere;
                     sphereEnt.nodeId = -1; //这种sphere 是不用考虑sphere的链接关系的
                     supportTreeTriOut.spheres.push_back(std::move(sphereEnt));

@@ -4357,7 +4357,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         if(std::binary_search(avoidFaceIdV.begin(),avoidFaceIdV.end(),supportTip.faceId))
             continue; //支撑点落在需要避开的支撑区域
 
-        if(supportTip.tipId == 54428  )
+        if(supportTip.tipId == 120784 || supportTip.tipId == 120783 )
         {
             int test=0;
             test++;

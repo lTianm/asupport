@@ -72,7 +72,7 @@ bool TreeSupportCollisionHelper::checkConeCollisionWithError(OpenMesh::Vec3d cen
     MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\checkConeCollisionStrait.obj");
 */
 
-    bool isConeCollision = checkSegmentGroupCollision(roundLineVec,firstInsectError,isSomeSegInModel,heightError);
+    bool isConeCollision = checkSegmentGroupCollision(coneDir,roundLineVec,firstInsectError,isSomeSegInModel,heightError);
     return isConeCollision;
 }
 
@@ -92,7 +92,7 @@ bool TreeSupportCollisionHelper::checkConeCollision(OpenMesh::Vec3d centerp1, fl
     port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
     Math3DHelper::getRoundAndCrossLine(centerp1,r1+increaseR,centerp2,r2+increaseR,coneDir, port,roundLineVec,crossLineVec);
 
-    bool isConeCollision = checkSegmentGroupCollision(roundLineVec,firstInsectError,isSomeSegInModel);
+    bool isConeCollision = checkSegmentGroupCollision(coneDir,roundLineVec,firstInsectError,isSomeSegInModel);
     return isConeCollision;
 }
 
@@ -367,7 +367,7 @@ bool TreeSupportCollisionHelper::checkSegmentCollision(std::pair<OpenMesh::Vec3d
 //线段碰撞的检测
 //线段的求交有方向性，std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>，第一个点作为射线起始方向。
 // firstInsectError 是cone 的顶部误差，heightError 是底部误差
-bool TreeSupportCollisionHelper::checkSegmentGroupCollision(std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec,float firstInsectError, bool& isSomeSegInModel,float heightError)
+bool TreeSupportCollisionHelper::checkSegmentGroupCollision(OpenMesh::Vec3d coneDir,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec,float firstInsectError, bool& isSomeSegInModel,float heightError)
 {
 
     QVector3D original;
@@ -387,12 +387,17 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(std::vector<std::pai
         target[1] = seg.second[1];
         target[2] = seg.second[2];
         dir = target - original;
+        float length = Math3DHelper::distance(original,target);
+        OpenMesh::Vec3d dirVec3d = {dir[0],dir[1],dir[2]};
+        float dis0 = std::abs(Math3DHelper::dotProduct(dirVec3d,coneDir) ); //target 到上圆的距离
         isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);
         if(isHit)
         {
             if(!isHitFront) //面片背面相交
             {
-                if(Math3DHelper::distance(original,intersect_pt) < firstInsectError) //此处的阈值有待研究，如何解决支撑点处的cone发生偏转后，做线段碰撞检测的问题???此处代码是一种解决方案
+                float dis1_1 = Math3DHelper::distance(original,intersect_pt);
+                float h_1 = dis1_1/length *dis0; // intersect_pt到上圆的距离
+                if(h_1 < firstInsectError) //此处的阈值有待研究，如何解决支撑点处的cone发生偏转后，做线段碰撞检测的问题???此处代码是一种解决方案
                 {
                     original = intersect_pt + 0.01*dir; //极小的距离认为此刻 original在模型外面
                     isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);
@@ -418,8 +423,13 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(std::vector<std::pai
             {
                 //薄片情况的处理  zyl薄片.stl 中存在 uplink顶端的周边圆区域起点，起点向下射中面片正面，再穿出这个薄片位置，再向下射中其他区域，穿过薄片需要给定误差，但这种做法有个风险： 可能一个与upink顶端不连通的薄片恰好
                 //在uplink顶端下方，确实是出现穿模，结果因为误差允许误判为正常没穿模。
-
-                if(  Math3DHelper::distance(original,intersect_pt) < firstInsectError)
+                float dis1_2 = Math3DHelper::distance(original,intersect_pt);
+                float h_2 = dis1_2/length *dis0;
+                if( dis1_2 > (Math3DHelper::distance(original,target)) )
+                {
+                    continue; //当前这条线段没有穿模
+                }
+                if( h_2 < firstInsectError)
                 {
                     original = intersect_pt + 0.01*dir;
                     isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront); //这次应该射中模型面片的反面
@@ -427,7 +437,9 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(std::vector<std::pai
                     {
                         if(!isHitFront)
                         {
-                            if(Math3DHelper::distance(original,intersect_pt) < firstInsectError)
+                            float dis1_3 = Math3DHelper::distance(original,intersect_pt);
+                            float h_3 = dis1_3/length *dis0;
+                            if(h_3 < firstInsectError)
                             {
                                 original = intersect_pt + 0.01*dir; //极小的距离认为此刻 original在模型外面
                                 isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);//从反面穿出后，继续相交模型表面的正面
@@ -435,8 +447,18 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(std::vector<std::pai
                                 {
                                     if(isHitFront)
                                     {
-                                        if( Math3DHelper::distance(original,intersect_pt) < (Math3DHelper::distance(original,target)+heightError) )
-                                            return true;
+                                        float dis1_4 = Math3DHelper::distance(original,intersect_pt);
+                                        float h_4 = dis1_4/length *dis0;
+                                        if(h_4 < firstInsectError) //仍然属于误差范围
+                                        {
+
+                                        }
+                                        else
+                                        {
+                                            if( Math3DHelper::distance(original,intersect_pt) < (Math3DHelper::distance(original,target)+heightError) )
+                                                return true;
+                                        }
+
                                     }
                                 }
                             }
@@ -447,8 +469,9 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(std::vector<std::pai
                             }
                         }
                     }
-                }
-                else if( Math3DHelper::distance(original,intersect_pt) < (Math3DHelper::distance(original,target)+heightError) ) //发生了碰撞
+                } //  heightError即   float searchLinkVerticalError = 0.5f; //探测uplink 时，link的linkDown位置可能距离下方的模型表面太近，导致后期生成主干trunck时会太短，甚至linkdown 位置刚好就落在下方的模型表面上，所以需要给出linkdown位置距离下方模型表面距离的误差，误差范围内则也认为触碰到模型
+                else if( Math3DHelper::distance(original,intersect_pt) < (Math3DHelper::distance(original,target)+heightError) ) //发生了碰撞  这个误差约束的想法没有问题，问题是uplink 探测失败后，后续的补救措施需要保证支撑能找回。
+                //else if( Math3DHelper::distance(original,intersect_pt) < (Math3DHelper::distance(original,target)) ) //发生了碰撞 , 取消这个误差，韶钢扶手位置丢失了支撑，但取消这个误差对 海贼王模型螺旋位置的影响需要探讨？？？
                     return true;
             }
 

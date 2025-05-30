@@ -3048,7 +3048,7 @@ bool  TreeSupportLib::executeAutoSupportWithRecord(AnycubicSupport::EntityList& 
 #ifdef NEED_MODELOUT
         bool res = executeAutoSupportFun(mesh, MAIN_MESH,supportTriOut,supportImfOut);
 #else
-        bool res = executeAutoSupportFun(mesh, MAIN_MESH,supportTriOut,supportImfOut,false);
+        bool res = executeAutoSupportFun(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
 #endif
         if(res) //执行成功才生成记录
         {

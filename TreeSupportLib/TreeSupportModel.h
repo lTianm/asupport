@@ -72,6 +72,8 @@ public:
       bool  caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::vector<SupportTip>& supportTipVFilter);
       bool updatePartSupportTipDescToWholeDesc(std::vector<SupportTip>& supportTipVFilter,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescVFilterOut);
 
+      bool updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap);
+
 
 
 

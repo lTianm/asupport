@@ -1307,6 +1307,33 @@ bool TreeSupportModel::calSupportTipAtrr(MyMesh& mesh,int faceId,SupportTip& tip
 
     return true;
 }
+//抽壳后传入的模型faceIndex 发生了改变，更新模型时先采用客户端没有通知支撑库是否抽壳，每次射线求交方式更新faceindex,如果发生执行中断是否需要回退 idToSupportTipMap 的faceindex 的修改？？？
+bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap)
+{
+    for(auto& ele:idToSupportTipMap)
+    {
+        if(ele.second.faceIndex == -1 || ele.second.faceId == -1)
+            continue; //单根加强支撑
+        QVector3D ray_direction = {(float)ele.second.normnal[0],(float)ele.second.normnal[1],(float)ele.second.normnal[2]};
+        QVector3D ray_origin = {(float)ele.second.point[0],(float)ele.second.point[1],(float)ele.second.point[2]};
+        ray_origin += 1e-5 *ray_direction;
+        size_t intersect_id;
+        QVector3D intersect_pt;
+        bool isHitFront;
+        bool res = modelMeshPtr->collisionCheckHelpler.intersect(ray_origin, -ray_direction, intersect_id, intersect_pt,isHitFront);
+        if(res)
+        {
+            int faceIndexNew = modelMeshPtr->m_faceIDToTriIndexMapS[type][intersect_id];
+            ele.second.faceIndex = faceIndexNew;
+        }
+        else
+        {
+            //执行到此处是一个bug，因为如果只是抽壳，faceindexNew 一定能有射线求交得到
+            res = res;
+        }
+    }
+    return true;
+}
 
 //除了最低点 没有使用到 faceid，另外加强支撑的锚点也用不到faceid ,但为了统一，最低点支撑点信息中也附带上 faceId,相应的 需要faceindex
 // 把锚点信息idToSupportTipMap 绑定到当前模型特征信息上  ，比如导入的场景文件中的锚点信息绑定到构造的新mesh的特征上
@@ -1316,6 +1343,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig(); //有待考虑，用的是什么时候的config,撤销时这种锚点信息还原按理要用当时的config才能准确的还原锚点描述信息？？？
     float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
     int indexCnt = 0;
+    updateSuppotTipFaceIndex(type,idToSupportTipMap);
     for(auto& ele:idToSupportTipMap) //并不能保证每个tip 都能成功绑定到 空间关系上，哪怕这是个正常的黏连在模型表面的支撑，所以需要注意这个逻辑，后期可以不断完善这种空间绑定
     {
         indexCnt++;

@@ -8940,7 +8940,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         {
             std::vector<QVector3D> pointVec;
             int pathGroupIndex = -1;
-            for(auto& paths:input_pathsShrinkOffsetHalfExpandVec) //收缩后扩张一半的边缘线
+            for(auto& paths:input_pathsShrinkOffsetHalfExpandVec) //收缩后扩张一半的边缘线  收缩 offset*0.5
             {
                 pathGroupIndex++;
                 std::vector<QVector3D> pointGroupVec;
@@ -8976,7 +8976,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         {
             std::vector<QVector3D> pointVec;
             int pathGroupIndex = -1;
-            for(auto& paths:input_pathsShrinkOffsetVec) //收缩后扩张一半的边缘线
+            for(auto& paths:input_pathsShrinkOffsetVec) //收缩offset距离的边缘线
             {
                 pathGroupIndex++;
                 std::vector<QVector3D> pointGroupVec;
@@ -15347,6 +15347,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew5(MyMesh& mes
 //有些支撑区域被扩张过滤一部分区域，剩余区域再边界偏移会消失以至于当做狭长区域对待，这类狭长区域也可能没有m=3 线，这样就会对 m=2,1 线上加支撑，所以出现了支撑区域边界上加支撑的现象。
 //区域内部优先采样，边缘次之
 //用偏置发生前的区域边缘进行过滤支撑点，因为偏置前的边缘周围一定半径距离内会进行过滤，后面补点时会可能找到偏置线外围附近的点进行补充，这样老的  classifyContoursPolygonVec会把这种偏置线附近外围点过滤掉，
+//isNeedBoundaryFilter 局部区域绘制添加支撑时，不需要这个边缘偏置过滤的功能，所以设置关闭
 bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh,int faceAreaIndex,bool isNeedBoundaryFilter,std::vector<int>& faceIdArea,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >>& classifyContoursSupportTipPreAfterVec,std::vector<SupportTip>& supportFaceSamplingPointV,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointV,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<TreeSupportLib_ClipperLib::Paths>& longNarrowAreaPolygonVec,std::vector<SupportTip>& areaFliterTipOut)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -15354,7 +15355,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
     if(faceAreaIndex==1) // faceAreaIndex==8 || faceAreaIndex==9 || faceAreaIndex==10
         faceAreaIndex = faceAreaIndex;
-    std::vector<SupportTip> shrinkPreBoundarySupportTipVec; //用于外层边缘偏置过滤周边点
+    std::vector<SupportTip> shrinkPreBoundarySupportTipVec; //用于外层边缘偏置过滤周边点, 最外层，和偏置offset 距离线的中间那条 0.5*offset 偏置线
     std::vector<SupportTip> shrinkPreBoundarySupportTipCopyVec; //用于狭长区域内部完成采样后，有些狭长区域内部没有插值点，所以需要补充采样狭长区域边缘上的点。
     std::vector<SupportTip> allLongNarrowSupportTipVec;
     std::vector<SupportTip> boundarySupportTipVec;
@@ -15444,6 +15445,30 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
     }
 
+
+    #ifdef NEED_LOG
+        std::vector<QVector3D> pointSamplingVecTemp;
+        for(int t=0;t<(shrinkPreBoundarySupportTipVec.size());t++)
+        {
+            OpenMesh::Vec3d pTemp = shrinkPreBoundarySupportTipVec[t].point;
+            pointSamplingVecTemp.emplace_back(pTemp[0],pTemp[1],pTemp[2]);
+        }
+        QString pathTemp3 = "E:\\zyl\\modelData\\supportModelData\\outputData\\shrinkPreBoundarySupportTipVec_";
+        pathTemp3 += QString::number(faceAreaIndex)+".obj";
+        MeshCommonArg::writePoints( pointSamplingVecTemp,pathTemp3.toStdString());
+
+        std::vector<QVector3D> pointSamplingVecTemp2;
+        for(int t=0;t<(boundarySupportTipVec.size());t++)
+        {
+            OpenMesh::Vec3d pTemp = boundarySupportTipVec[t].point;
+            pointSamplingVecTemp2.emplace_back(pTemp[0],pTemp[1],pTemp[2]);
+        }
+        QString pathTemp4 = "E:\\zyl\\modelData\\supportModelData\\outputData\\boundarySupportTipVec_";
+        pathTemp4 += QString::number(faceAreaIndex)+".obj";
+        MeshCommonArg::writePoints( pointSamplingVecTemp2,pathTemp4.toStdString());
+
+    #endif
+
     //边缘线上的点，越下方越优先采样
     std::sort(boundarySupportTipVec.begin(),boundarySupportTipVec.end(),[&](SupportTip& ele1,SupportTip& ele2){
         return ele1.point[2] < ele2.point[2];
@@ -15524,6 +15549,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         pointCloud.pts.push_back(kdp);
     });
 
+    //lowestFaceAreaFilterLowestVertSupportTipVec.clear();
     //被过滤掉的局部最低点优先成为采样点,这个点一定在内缩后的区域内 ，外边缘不允许过滤 lowestFaceAreaFilterLowestVertSupportTipVec 点，被过滤需要找回
     for_each(lowestFaceAreaFilterLowestVertSupportTipVec.begin(),lowestFaceAreaFilterLowestVertSupportTipVec.end(),[&](const SupportTip& p){
         KdTree::Point kdp ;
@@ -15743,11 +15769,11 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         if(t<pointCloud.pts.size())
         {
             OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
-            OpenMesh::Vec3d testP14( -18.0082,   -1.44359,   25.254    ); //最地面边缘内的点
+            OpenMesh::Vec3d testP14(  4.58129,   -5.30664,   5    ); //最地面边缘内的点
             OpenMesh::Vec3d centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
              float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
              float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
-            if(disTest13 < 1e-3 || disTest14 < 1e-3)
+            if(disTest14 < 1e-3)
                 disTest13 = disTest13;
         }
 
@@ -16784,7 +16810,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         */
 
        //areaFliterTipOut.push_back(p);
-      // continue;
+       //continue;
        if(isNeedBoundaryFilter)
        {
            TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );

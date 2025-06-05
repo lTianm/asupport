@@ -9359,9 +9359,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
             faceAreaIndex = faceAreaIndex;
         std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >> classifyContoursSupportTipPreAfterVec;
         getPreAfterBoundaryTip( mesh, faceIdArea,classifyContoursPolygonPreAfterVec, classifyContoursSupportTipPreAfterVec,faceAreaIndex,cntTemp,0);
-        //filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,true,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);
+        filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,true,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);//classifyContoursPolygonVec 偏置 0ffset  的轮廓线
         //用偏置发生前的区域边缘进行过滤支撑点，因为偏置前的边缘周围一定半径距离内会进行过滤，后面补点时会可能找到偏置线外围附近的点进行补充，这样老的  classifyContoursPolygonVec会把这种偏置线附近外围点过滤掉，
-        filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,true,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,expandFilterclassifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);
+        //filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,true,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,expandFilterclassifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip); //expandFilterclassifyContoursPolygonVec 偏置前 的轮廓线
 
 
 
@@ -16755,6 +16755,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
          }
 
     }
+    std::vector<int> noValidPIndexV;
 
    for(auto& supportTipIndex:remainSupportTipIndexV)
     {
@@ -16828,6 +16829,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                }
                else
                {
+                   noValidPIndexV.push_back(supportTipIndex);
                  isInArea = isInArea;
                }
            }
@@ -16896,6 +16898,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                }
                else
                {
+                   noValidPIndexV.push_back(supportTipIndex);
                  isInArea = isInArea;
                }
            }
@@ -16906,6 +16909,294 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
        }
 
     }
+
+
+
+   //补充，取消偏置线外的支撑点对采集的影响
+    for(auto& noValidSupportPIndex:noValidPIndexV)
+    {
+        std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+        Vector centerP;
+        centerP[0] =pointCloud.pts[noValidSupportPIndex].x;
+        centerP[1] = pointCloud.pts[noValidSupportPIndex].y;
+        centerP[2] = pointCloud.pts[noValidSupportPIndex].z;
+        float rSpR = supportAreaKdSearchR;
+        float rSq = rSpR*rSpR;
+        kdtree.radiusSearch(centerP,rSq,indexDistances);
+        for(auto& j:indexDistances)
+        {
+            if(j.first>=size1 && j.first <size5)
+            {
+                if(j.second <std::pow(0.5*supportAreaKdSearchR,2))
+                {
+                    if(cnt05rV[j.first] >0)
+                    {
+                        cnt05rV[j.first]--;
+                        if(cnt05rV[j.first] ==0)
+                        {
+                            selectFlag05rV[j.first] = false;
+                        }
+                    }
+
+                }
+                else if(j.second <std::pow(0.6*supportAreaKdSearchR,2))
+                {
+                    if(cnt05_6rV[j.first] >0)
+                    {
+                        cnt05_6rV[j.first]--;
+                        if(cnt05_6rV[j.first] ==0)
+                        {
+                            selectFlag05_6rV[j.first] = false;
+                        }
+                    }
+
+                }
+                else if(j.second <std::pow(0.7*supportAreaKdSearchR,2))
+                {
+                    if(cnt06_7rV[j.first] >0)
+                    {
+                        cnt06_7rV[j.first]--;
+                        if(cnt06_7rV[j.first] ==0)
+                        {
+                            selectFlag06_7rV[j.first] = false;
+                        }
+                    }
+
+                }
+                else if(j.second <std::pow(0.8*supportAreaKdSearchR,2))
+                {
+                    if(cnt07_8rV[j.first] >0)
+                    {
+                        cnt07_8rV[j.first]--;
+                        if(cnt07_8rV[j.first] ==0)
+                        {
+                            selectFlag07_8rV[j.first] = false;
+                        }
+                    }
+
+                }
+                else if(j.second <std::pow(0.9*supportAreaKdSearchR,2))
+                {
+                    if(cnt08_9rV[j.first] >0)
+                    {
+                        cnt08_9rV[j.first]--;
+                        if(cnt08_9rV[j.first] ==0)
+                        {
+                            selectFlag08_9rV[j.first] = false;
+                        }
+                    }
+
+                }
+                else if(j.second <std::pow(1.0*supportAreaKdSearchR,2))
+                {
+                    if(cnt09_10rV[j.first] >0)
+                    {
+                        cnt09_10rV[j.first]--;
+                        if(cnt09_10rV[j.first] ==0)
+                        {
+                            selectFlag09_10rV[j.first] = false;
+                        }
+                    }
+
+                }
+                selectFlagV[j.first] = true;
+            }
+
+        }
+    }
+    std::vector<int> remainSupportTipIndexAddAgainV;
+
+    {
+        std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+        for(int i=0;i<supplementPriorityV.size();i++)
+        {
+            auto& priEle = supplementPriorityV[i];
+            for(int k=size2;k<size3;k++)
+            {
+                if(std::get<0>(priEle)==0 )
+                {
+                    if(selectFlag05rV[k])
+                        continue;
+                }
+                if(std::get<0>(priEle)==1 )
+                {
+                    if(!selectFlag05rV[k])
+                        continue;
+                }
+                if(std::get<1>(priEle)==0 )
+                {
+                    if(selectFlag05_6rV[k])
+                        continue;
+                }
+                if(std::get<1>(priEle)==1 )
+                {
+                    if(!selectFlag05_6rV[k])
+                        continue;
+                    else
+                    {
+                       // if( (cnt05_6rV[k]+cnt06_7rV[k]+cnt07_8rV[k]+cnt08_9rV[k]+cnt09_10rV[k]) < 4) // 至少四个点，这样构成围起来的一个空白区域
+                        //if( (cnt05_6rV[k]+cnt06_7rV[k]) < 4 || (cnt07_8rV[k]+cnt08_9rV[k]) < 1 ||  (cnt09_10rV[k]) < 1)
+                           // continue;
+                    }
+                }
+                if(std::get<2>(priEle)==0 )
+                {
+                    if(selectFlag06_7rV[k])
+                        continue;
+                }
+                if(std::get<2>(priEle)==1 )
+                {
+                    if(!selectFlag06_7rV[k])
+                        continue;
+                }
+                if(std::get<3>(priEle)==0 )
+                {
+                    if(selectFlag07_8rV[k])
+                        continue;
+                }
+                if(std::get<3>(priEle)==1 )
+                {
+                    if(!selectFlag07_8rV[k])
+                        continue;
+                }
+                if(std::get<4>(priEle)==0 )
+                {
+                    if(selectFlag08_9rV[k])
+                        continue;
+                }
+                if(std::get<4>(priEle)==1 )
+                {
+                    if(!selectFlag08_9rV[k])
+                        continue;
+                }
+                if(std::get<5>(priEle)==0 )
+                {
+                    if(selectFlag09_10rV[k])
+                        continue;
+                }
+                if(std::get<5>(priEle)==1 )
+                {
+                    if(!selectFlag09_10rV[k])
+                        continue;
+                }
+                {
+                    selectFlagV[k] = true;
+                    remainSupportTipIndexAddAgainV.push_back(k); //remainSupportTipIndexAddV
+                    Vector centerPTemp;
+                    centerPTemp[0] =pointCloud.pts[k].x;
+                    centerPTemp[1] = pointCloud.pts[k].y;
+                    centerPTemp[2] = pointCloud.pts[k].z;
+                    indexDistances.clear();
+                    kdtree.radiusSearch(centerPTemp,supportAreaKdSearchR*supportAreaKdSearchR,indexDistances);
+                    for(auto& j:indexDistances)
+                    {
+                        if(j.first >=size1 && j.first < size5) //不去影响狭长区域
+                        {
+                            if(j.second <std::pow(0.5*supportAreaKdSearchR,2))
+                            {
+                                selectFlag05rV[j.first] = true;
+                                cnt05rV[j.first]++;
+                            }
+                            else if(j.second <std::pow(0.6*supportAreaKdSearchR,2))
+                            {
+                                selectFlag05_6rV[j.first] = true;
+                                cnt05_6rV[j.first]++;
+                            }
+                            else if(j.second <std::pow(0.7*supportAreaKdSearchR,2))
+                            {
+                                selectFlag06_7rV[j.first] = true;
+                                cnt06_7rV[j.first]++;
+                            }
+                            else if(j.second <std::pow(0.8*supportAreaKdSearchR,2))
+                            {
+                                selectFlag07_8rV[j.first] = true;
+                                cnt07_8rV[j.first]++;
+                            }
+                            else if(j.second <std::pow(0.9*supportAreaKdSearchR,2))
+                            {
+                                selectFlag08_9rV[j.first] = true;
+                                cnt08_9rV[j.first]++;
+                            }
+                            else if(j.second <std::pow(1.0*supportAreaKdSearchR,2))
+                            {
+                                selectFlag09_10rV[j.first] = true;
+                                cnt09_10rV[j.first]++;
+                            }
+                        }
+                    }
+                }
+
+            }
+        }
+    }
+
+
+    for(auto& supportTipIndex:remainSupportTipIndexAddAgainV)
+     {
+        //continue;
+       // if(supportTipIndex==1353)
+          //  supportTipIndex = supportTipIndex;
+        SupportTip p;
+        if(supportTipIndex < size0)
+        {
+            p = noDivideOffsetBoundarySupportTipVec[supportTipIndex];
+        }
+         else if(supportTipIndex < size1)
+         {
+             p = shrinkPreBoundarySupportTipVec[supportTipIndex-size0];
+         }
+         else if(supportTipIndex < (size2))
+         {
+             p = lowestFaceAreaFilterLowestVertSupportTipVec[supportTipIndex-size1];
+         }
+         else if(supportTipIndex < (size3))
+         {
+
+             p = boundarySupportTipVec[supportTipIndex-(size2)];
+         }
+         else if(supportTipIndex < (size4))
+         {
+             p = lowestFaceSamplingPointV[supportTipIndex-(size3)];
+         }
+         else if(supportTipIndex < (size5))
+         {
+             p = supportFaceSamplingPointV[supportTipIndex-(size4)];
+         }
+        else if(supportTipIndex < (size6))
+        {
+            p = allLongNarrowSupportTipVec[supportTipIndex-(size5)];
+        }
+        //p.attrChild = SUPPORTFACE_BOUNDARY_VERT;
+        //areaFliterTipOut.push_back(p);
+       // continue;
+        if(isNeedBoundaryFilter)
+        {
+            TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
+            bool isInLongNarowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
+            if(isInLongNarowArea) // 最初在狭长区域的插值点若是误判为支撑点，则过滤不要
+            {
+
+            }
+            else
+            {
+                bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
+                if( isInArea) //存在支撑区域完成扩张后比较小，继续缩进仍旧没有消失，这种区域有内外边缘，扩张过滤的那块区域中也可能有采样点作为支撑点，所以需要判断是否落在多边形区域内。
+                {
+                    areaFliterTipOut.push_back(p);//偏置过滤剩下的悬垂面支撑点
+                }
+                else
+                {
+                    //noValidPIndexV.push_back(supportTipIndex);
+                  isInArea = isInArea;
+                }
+            }
+        }
+        else
+        {
+            areaFliterTipOut.push_back(p);
+        }
+
+     }
 
 #ifdef NEED_LOG
    std::vector<QVector3D> pointareaFliterTipVec;

@@ -7805,11 +7805,11 @@ bool TreeSupportSearchTip::bindTipToArea(MyMesh& mesh, std::map<int,std::vector<
 
         std::vector<TreeSupportLib_ClipperLib::Paths> classifyContoursPolygonVec;
         std::vector<TreeSupportLib_ClipperLib::Paths> allClasssifyLongNarrowAreaPolygonVec;
-
+        std::vector<std::vector<QVector3D>> validNoImdepencyOpenContourThickVec;
 
         std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >> classifyContoursSupportTipPreAfterVec;
        // getPreAfterBoundaryTip( mesh, faceIdArea,classifyContoursPolygonPreAfterVec, classifyContoursSupportTipPreAfterVec,faceAreaIndex,cntTemp,0);
-        filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,false,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);
+        filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,false,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,validNoImdepencyOpenContourThickVec,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);
 
 
 
@@ -9357,9 +9357,24 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         // classifyContoursPolygonVec 若果存在缩进则是缩进后的边缘线
         if(faceAreaIndex==0)
             faceAreaIndex = faceAreaIndex;
+        std::vector<std::vector<QVector3D>> validNoImdepencyOpenContourThickVec;
+        for(auto& lineTemp:validNoImdepencyOpenContourVec)
+        {
+            std::vector<QVector3D> linePointVec;
+            for(int i=0;i<(lineTemp.size()-1);i++)
+            {
+                OpenMesh::Vec3d pFrom = {lineTemp[i][0],lineTemp[i][1],lineTemp[i][2]};
+                OpenMesh::Vec3d pTo = {lineTemp[i+1][0],lineTemp[i+1][1],lineTemp[i+1][2]};
+                std::vector<QVector3D> linePointVecTemp;
+                Math3DHelper::getLinePoint(pFrom,pTo,linePointVecTemp);
+                std::copy(linePointVecTemp.begin(),linePointVecTemp.end(),std::back_inserter(linePointVec));
+            }
+            validNoImdepencyOpenContourThickVec.push_back(std::move(linePointVec));
+        }
+
         std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >> classifyContoursSupportTipPreAfterVec;
         getPreAfterBoundaryTip( mesh, faceIdArea,classifyContoursPolygonPreAfterVec, classifyContoursSupportTipPreAfterVec,faceAreaIndex,cntTemp,0);
-        filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,true,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);//classifyContoursPolygonVec 偏置 0ffset  的轮廓线
+        filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,true,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,validNoImdepencyOpenContourThickVec,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);//classifyContoursPolygonVec 偏置 0ffset  的轮廓线
         //用偏置发生前的区域边缘进行过滤支撑点，因为偏置前的边缘周围一定半径距离内会进行过滤，后面补点时会可能找到偏置线外围附近的点进行补充，这样老的  classifyContoursPolygonVec会把这种偏置线附近外围点过滤掉，
         //filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,true,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,expandFilterclassifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip); //expandFilterclassifyContoursPolygonVec 偏置前 的轮廓线
 
@@ -15348,7 +15363,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew5(MyMesh& mes
 //区域内部优先采样，边缘次之
 //用偏置发生前的区域边缘进行过滤支撑点，因为偏置前的边缘周围一定半径距离内会进行过滤，后面补点时会可能找到偏置线外围附近的点进行补充，这样老的  classifyContoursPolygonVec会把这种偏置线附近外围点过滤掉，
 //isNeedBoundaryFilter 局部区域绘制添加支撑时，不需要这个边缘偏置过滤的功能，所以设置关闭
-bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh,int faceAreaIndex,bool isNeedBoundaryFilter,std::vector<int>& faceIdArea,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >>& classifyContoursSupportTipPreAfterVec,std::vector<SupportTip>& supportFaceSamplingPointV,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointV,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<TreeSupportLib_ClipperLib::Paths>& longNarrowAreaPolygonVec,std::vector<SupportTip>& areaFliterTipOut)
+bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh,int faceAreaIndex,bool isNeedBoundaryFilter,std::vector<int>& faceIdArea,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<std::vector<QVector3D>>& validNoImdepencyOpenContourThickVecIn,std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >>& classifyContoursSupportTipPreAfterVec,std::vector<SupportTip>& supportFaceSamplingPointV,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointV,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<TreeSupportLib_ClipperLib::Paths>& longNarrowAreaPolygonVec,std::vector<SupportTip>& areaFliterTipOut)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float borderOffset = curConfig.configOld.supportParaBar.borderOffset;
@@ -15538,7 +15553,15 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     KdTree kdtree;
     KdTree::PointCloud pointCloud;
 
-
+/*
+    for_each(validNoImdepencyOpenContourThickVecIn.begin(),validNoImdepencyOpenContourThickVecIn.end(),[&](const QVector3D& p){
+        KdTree::Point kdp ;
+        kdp.x = p[0];
+        kdp.y = p[1];
+        kdp.z = p[2];
+        pointCloud.pts.push_back(kdp);
+    });
+    */
 
     //shrinkPreBoundarySupportTipVec 用于过滤边缘点，过滤完后需要将缩进后的边缘点找回。
     for_each(shrinkPreBoundarySupportTipVec.begin(),shrinkPreBoundarySupportTipVec.end(),[&](const SupportTip& p){
@@ -16765,7 +16788,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
        SupportTip p;
        if(supportTipIndex < size0)
        {
-           p = noDivideOffsetBoundarySupportTipVec[supportTipIndex];
+           //运行到此处则这时个bug
+           //p = noDivideOffsetBoundarySupportTipVec[supportTipIndex];
        }
         else if(supportTipIndex < size1)
         {
@@ -16851,7 +16875,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
        SupportTip p;
        if(supportTipIndex < size0)
        {
-           p = noDivideOffsetBoundarySupportTipVec[supportTipIndex];
+           //运行到此处则这时个bug
+           //p = noDivideOffsetBoundarySupportTipVec[supportTipIndex];
        }
         else if(supportTipIndex < size1)
         {
@@ -17139,7 +17164,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         SupportTip p;
         if(supportTipIndex < size0)
         {
-            p = noDivideOffsetBoundarySupportTipVec[supportTipIndex];
+            //运行到此处则这时个bug
+            //p = noDivideOffsetBoundarySupportTipVec[supportTipIndex];
         }
          else if(supportTipIndex < size1)
          {

@@ -945,7 +945,8 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
 
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getChildConfig(modelConfigId);
     float maxFaceDegree = curConfig.configOld.supportParaBar.criticalAngle;
-    float maxSupportFaceDegree = std::cos( Math3DHelper::angleToRadian(maxFaceDegree+0.1) ); //+0.1，使得 maxFaceDegree 取到等于号
+    //float maxSupportFaceDegree = std::cos( Math3DHelper::angleToRadian(maxFaceDegree+0.1) ); //+0.1，使得 maxFaceDegree 取到等于号
+    float maxSupportFaceDegree = std::cos( Math3DHelper::angleToRadian(maxFaceDegree) ); //+0.1，使得 maxFaceDegree 取到等于号
     start_timer();
     std::set<OpenMesh::FaceHandle> supportAndLowestFaceS;
     std::set<OpenMesh::FaceHandle> supportFaceS;
@@ -1019,7 +1020,7 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
 #pragma omp critical(noConcurrentArea) //取消并发的区域，相当于加锁，效率调试发现比 传统锁机制要快
         {
 
-            if(dotValue > maxSupportFaceDegree) //将悬垂区域和最低面区域融为一体，解决支撑简化专项中的  支撑简化-偏移.stl 问题
+            if(dotValue >= maxSupportFaceDegree) //将悬垂区域和最低面区域融为一体，解决支撑简化专项中的  支撑简化-偏移.stl 问题
             {
                 supportAndLowestFaceS.insert(face);
             }
@@ -1031,7 +1032,7 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
                 lowestFaceS.insert(face);
 
             }
-            else if(dotValue > maxSupportFaceDegree) // 悬垂面   ，这其中不包括最低面
+            else if(dotValue >= maxSupportFaceDegree) // 悬垂面   ，这其中不包括最低面
             {
                 mesh.set_texture_index(face,SUPPORT_FACE_INDEX); //标识为 1 ，是需要加支撑的面片,这其中包括了局部最低面
                 supportFaceS.insert(face);

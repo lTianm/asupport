@@ -3586,7 +3586,7 @@ bool TreeSupportSearchTip::getSupportAndLowestFaceAreaNoImpendencyPartBoundary(M
                         noImdepencyboundaryResVecOut.push_back(noImdepencyBoundaryLine);
                         noImdepencyBoundaryLine.clear();
                         lineStart = false;
-                        if(lineIndex>0) //
+                        if(lineIndex>0) // 内部的非悬垂自支撑线
                             insideNoImdepencyboundaryIndexSetOut.insert(noImdepencyboundaryResVecOut.size()-1);
                     }
                     continue;
@@ -3643,6 +3643,17 @@ bool TreeSupportSearchTip::getSupportAndLowestFaceAreaNoImpendencyPartBoundary(M
                         }
                         noImdepencyBoundaryLine.push_back(hf); //此处可能是line 的最后一段，在for循环外需要补上加入到  noImdepencyOpenBoundaryResVecOut
                     }
+                    else//遍历到的hf不属于自支撑线，那么之前已存入的自支撑线转存入noImdepencyboundaryResVecOut
+                    {
+                        if(lineStart)
+                        {
+                            noImdepencyboundaryResVecOut.push_back(noImdepencyBoundaryLine);
+                            noImdepencyBoundaryLine.clear();
+                            lineStart = false;
+                            if(lineIndex>0)
+                                insideNoImdepencyboundaryIndexSetOut.insert(noImdepencyboundaryResVecOut.size()-1);
+                        }
+                    }
                 }
                 else if(oppositeUpDownFlag>0 && upDownFlag<0) //oppositeUpDownFlag>0 保证了 opppositeFace不会超出到水平面上方，就在水平面下方摆动
                 {
@@ -3672,9 +3683,9 @@ bool TreeSupportSearchTip::getSupportAndLowestFaceAreaNoImpendencyPartBoundary(M
                         }
                     }
                 }
-                else
+                else//遍历到的hf不属于自支撑线，那么之前已存入的自支撑线转存入noImdepencyboundaryResVecOut
                 {
-                    if(lineStart)//遍历到的hf不属于支撑线
+                    if(lineStart)
                     {
                         noImdepencyboundaryResVecOut.push_back(noImdepencyBoundaryLine);
                         noImdepencyBoundaryLine.clear();
@@ -8032,6 +8043,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
 
          //这种向下蔓延，根据蔓延效果进行过滤自支撑线的处理方法因为支撑线实在太多，导致严重影响效率，这个方法可以用于处理最低面的情况，最低面的自支撑线相对会少很多。
         // 此处优化后发现运行速度已经足够快，也就不需要对中空区域挑选代表支撑线进行蔓延检测，直接对中空区域的所有支撑线蔓延检测，不合格的过滤掉。
+
 
         std::vector<int> validNoImdepencyOpenboundaryIndexV;
         filterSelfSupportOpenContour(mesh,supportAndLowestArea,belowMinAreaSupportAndLowestFaceSetIn,belowMinAreaLowestFaceSetIn,noImdepencyOpenboundaryResVec,insideNoImdepencyboundaryIndexSet,validNoImdepencyOpenboundaryIndexV,faceAreaIndex);
@@ -15363,6 +15375,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew5(MyMesh& mes
 //区域内部优先采样，边缘次之
 //用偏置发生前的区域边缘进行过滤支撑点，因为偏置前的边缘周围一定半径距离内会进行过滤，后面补点时会可能找到偏置线外围附近的点进行补充，这样老的  classifyContoursPolygonVec会把这种偏置线附近外围点过滤掉，
 //isNeedBoundaryFilter 局部区域绘制添加支撑时，不需要这个边缘偏置过滤的功能，所以设置关闭
+// validNoImdepencyOpenContourThickVecIn 扩张过滤的自支撑线在锚点筛选过程中对周围点过滤，但过滤半径没法确定，扩张过滤的范围是基于二维平面的，但如果不能在筛选的早期把偏置线外围点过滤掉，那么外围点被选定支撑点则立即影响到了偏置线内部的采样，虽然后续外围支撑点被去除，但内部不会再重新采样，而是对偏置边缘线再次采样，这样内部区域的锚点采样优先级就没有体现出来。这个问题需要考虑解决？？？？
 bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh,int faceAreaIndex,bool isNeedBoundaryFilter,std::vector<int>& faceIdArea,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<std::vector<QVector3D>>& validNoImdepencyOpenContourThickVecIn,std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >>& classifyContoursSupportTipPreAfterVec,std::vector<SupportTip>& supportFaceSamplingPointV,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointV,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<TreeSupportLib_ClipperLib::Paths>& longNarrowAreaPolygonVec,std::vector<SupportTip>& areaFliterTipOut)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -16779,7 +16792,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
     }
     std::vector<int> noValidPIndexV;
-
+    if(faceAreaIndex == 6)
+        faceAreaIndex = faceAreaIndex;
    for(auto& supportTipIndex:remainSupportTipIndexV)
     {
        //continue;
@@ -16842,7 +16856,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
            bool isInLongNarowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
            if(isInLongNarowArea) // 最初在狭长区域的插值点若是误判为支撑点，则过滤不要
            {
-
+                isInLongNarowArea = isInLongNarowArea;
            }
            else
            {
@@ -16905,14 +16919,14 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
        }
        //p.attrChild = SUPPORTFACE_BOUNDARY_VERT;
        //areaFliterTipOut.push_back(p);
-      // continue;
+       //continue;
        if(isNeedBoundaryFilter)
        {
            TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
            bool isInLongNarowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
            if(isInLongNarowArea) // 最初在狭长区域的插值点若是误判为支撑点，则过滤不要
            {
-
+                isInLongNarowArea = isInLongNarowArea;
            }
            else
            {
@@ -17156,6 +17170,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     }
 
 
+    //remainSupportTipIndexAddAgainV.clear();
     for(auto& supportTipIndex:remainSupportTipIndexAddAgainV)
      {
         //continue;

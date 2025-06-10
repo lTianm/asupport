@@ -95,7 +95,7 @@ bool  TreeSupportModel::updateSupportTipFaceId()
     return true;
 }
 //更新锚点 信息
-bool  TreeSupportModel::updateSupportTipImf(std::map<int,SupportTip>& idToSupportTipMapIn)
+bool  TreeSupportModel::updateSupportTipImf(std::map<int,SupportTip>& idToSupportTipMapIn,std::map<int,int>& oldFaceIndexToNewFaceIndexMap)
 {
 
     if(idToSupportTipMapIn.size() >0 )
@@ -103,9 +103,9 @@ bool  TreeSupportModel::updateSupportTipImf(std::map<int,SupportTip>& idToSuppor
         m_idToSupportTipMap = idToSupportTipMapIn;
         m_supportTipDescV.clear();
 #ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
-        updateSupportTipDesc(MAIN_MESH,idToSupportTipMapIn);
+        updateSupportTipDesc(MAIN_MESH,idToSupportTipMapIn,oldFaceIndexToNewFaceIndexMap);
 #else
-        updateSupportTipDesc(MAIN_MESH,idToSupportTipMapIn);
+        updateSupportTipDesc(MAIN_MESH,idToSupportTipMapIn,oldFaceIndexToNewFaceIndexMap);
 #endif
     }
     return true;
@@ -113,7 +113,7 @@ bool  TreeSupportModel::updateSupportTipImf(std::map<int,SupportTip>& idToSuppor
 }
 //只发生在追加支撑的时候，这时候有多个场景，比如刚更新了model，锚点信息与model特征信息不匹配，需要更新锚点信息。比如之前更新了model,后面进行了回退操作导致锚点信息与model 不匹配也需要更新锚点信息，所以追加支撑前统一更新锚点信息
 //自动支撑--》旋转--》删除支撑并重新生成--》回退到最初自动支撑的状态--》点击追加支撑（需要setmode），或者点击手动支撑再退出进行自动支撑， setmode会得到一个新的 model对象，里面的锚点信息是空的， 所以需要在 setmode 时进行锚点信息恢复
-bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::vector<SupportTip>& supportTipVFilter)
+bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::map<int,int>& oldFaceIndexToNewFaceIndexMap,std::vector<SupportTip>& supportTipVFilter)
 {
 
     //先自动支撑立即取消，再手动支撑添加一根，再追加支撑立即取消，再追加支撑，在追加支撑取消时会计算了部分 m_supportFaceVV，m_supportEdgeVV，m_supportVertV，导致再次追加支撑时不会再计算这类数据，但保留的之前的这个数据并不完整
@@ -131,7 +131,7 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
     //为了维持和 自动支撑一样的流程，继续使用不大好的老的写法
     tipSearchHelpler.samplingTipsNew(mesh,true, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap,m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,supportTipDescV,spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap); //spaceRelation 与m_spaceRelatio 有着相同的数据
 
-    updateSupportTipImf(idToSupportTipMapIn);
+    updateSupportTipImf(idToSupportTipMapIn,oldFaceIndexToNewFaceIndexMap);
 
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescVTemp;
     for(auto& ele:m_supportTipDescV) //追加支撑时再取消，可能已经有值写入了 m_supportTipDescV？？
@@ -152,7 +152,7 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
     return true;
 }
 
-bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::vector<SupportTip>& supportTipVFilter)
+bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::map<int,int>& oldFaceIndexToNewFaceIndexMap,std::vector<SupportTip>& supportTipVFilter)
 {
 
     //先自动支撑立即取消，再手动支撑添加一根，再追加支撑立即取消，再追加支撑，在追加支撑取消时会计算了部分 m_supportFaceVV，m_supportEdgeVV，m_supportVertV，导致再次追加支撑时不会再计算这类数据，但保留的之前的这个数据并不完整
@@ -230,7 +230,7 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
 
     tipSearchHelpler.samplingPartAreaTipsNewMerge(mesh,faceToTipsMapIn,false,supportFaceVVT, supportAndLowestFaceVVT,supportEdgeVVT,supportVertVT,supportLowestFaceVVT,supportLowestFaceDesVT,lowestFaceAreaFilterLowestVertMapT, supportDunPaiFaceVVT,belowMinAreaSupportFaceSetT,belowMinAreaSupportAndLowestFaceSetT,belowMinAreaLowestFaceSetT,supportTipV,supportTipDescV,spaceRelation,lowestVertToRangeFaceMapT,lowestLinesToRangeFaceMapT);
 
-    updateSupportTipImf(idToSupportTipMapIn);//更新原先已有的锚点 关于空间上的信息更新
+    updateSupportTipImf(idToSupportTipMapIn,oldFaceIndexToNewFaceIndexMap);//更新原先已有的锚点 关于空间上的信息更新
 
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescVTemp;
     /*
@@ -538,7 +538,7 @@ bool TreeSupportModel::updatePartSupportTipDescToWholeDesc(std::vector<SupportTi
 
 
 //归并悬垂区域和最低区域后的写法
-bool  TreeSupportModel::caculateAddNewTipMerge(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::vector<SupportTip>& supportTipVFilter)
+bool  TreeSupportModel::caculateAddNewTipMerge(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::map<int,int>& oldFaceIndexToNewFaceIndexMap,std::vector<SupportTip>& supportTipVFilter)
 {
 
     //先自动支撑立即取消，再手动支撑添加一根，再追加支撑立即取消，再追加支撑，在追加支撑取消时会计算了部分 m_supportFaceVV，m_supportEdgeVV，m_supportVertV，导致再次追加支撑时不会再计算这类数据，但保留的之前的这个数据并不完整
@@ -556,7 +556,7 @@ bool  TreeSupportModel::caculateAddNewTipMerge(MyMesh& mesh,GeomTrianglesType ty
     //tipSearchHelpler.samplingTipsNew(mesh,true, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap,m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,supportTipDescV,spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap); //spaceRelation 与m_spaceRelatio 有着相同的数据
     tipSearchHelpler.samplingTipsNewMerge(mesh,false,m_supportFaceVV, m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap, m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,m_supportTipDescV,m_spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
 
-    updateSupportTipImf(idToSupportTipMapIn);
+    updateSupportTipImf(idToSupportTipMapIn,oldFaceIndexToNewFaceIndexMap);
 
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescVTemp;
     for(auto& ele:m_supportTipDescV) //追加支撑时再取消，可能已经有值写入了 m_supportTipDescV？？
@@ -786,10 +786,11 @@ bool  TreeSupportModel::setCloneModelWithException()
     int loopCnt = -1;
     int stepProgress = (12 - 3)/modelMeshPtr->m_meshMap.size();
     std::map<int,SupportTip> idToSupportTipMap;
+    std::map<int,int> oldFaceIndexToNewFaceIndexMap;
     for(auto& mesh:modelMeshPtr->m_meshMap )
     {
         loopCnt++;
-        initSupportByMesh( mesh.second,mesh.first,idToSupportTipMap, loopCnt,stepProgress) ;
+        initSupportByMesh( mesh.second,mesh.first,idToSupportTipMap,oldFaceIndexToNewFaceIndexMap, loopCnt,stepProgress) ;
 
     }
 
@@ -806,13 +807,14 @@ bool  TreeSupportModel::calcuModelFeatrueWithException(bool isNeedClearModelFeat
     int stepProgress = 9;
     MyMesh& mesh = modelMeshPtr->m_meshMap[MAIN_MESH];
     std::map<int,SupportTip> idToSupportTipMap;
-    initSupportByMesh( mesh,MAIN_MESH, idToSupportTipMap,loopCnt,stepProgress) ;
+    std::map<int,int> oldFaceIndexToNewFaceIndexMap;
+    initSupportByMesh( mesh,MAIN_MESH, idToSupportTipMap,oldFaceIndexToNewFaceIndexMap,loopCnt,stepProgress) ;
     processManeger.isNeedInterupWithSave();
     if(processManeger.finishSetMode()) processManeger.setStopFlag(true);  //这个重构后会出问题？？？？？
     return true;
 }
 //这个函数成了 init的功能
-bool  TreeSupportModel::setModelWithException(const AnycubicSupport::SupportModelType &modelVec,std::map<int,SupportTip>& idToSupportTipMap,bool isNeedClearModel,bool isRecoverScene)
+bool  TreeSupportModel::setModelWithException(const AnycubicSupport::SupportModelType &modelVec,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& oldFaceIndexToNewFaceIndexMap,bool isNeedClearModel,bool isRecoverScene)
 {
 
 
@@ -826,7 +828,8 @@ bool  TreeSupportModel::setModelWithException(const AnycubicSupport::SupportMode
     int loopCnt = 1;
     int stepProgress = (12 - 3)/modelVec.size();
     MyMesh& mesh = modelMeshPtr->m_meshMap[MAIN_MESH];
-    initSupportByMesh( mesh,MAIN_MESH, idToSupportTipMap,loopCnt,stepProgress) ;
+
+    initSupportByMesh( mesh,MAIN_MESH, idToSupportTipMap,oldFaceIndexToNewFaceIndexMap,loopCnt,stepProgress) ;
     processManeger.isNeedInterupWithSave();
     if(processManeger.finishSetMode()) processManeger.setStopFlag(true);  //这个重构后会出问题？？？？？
     return true;
@@ -935,7 +938,7 @@ bool  TreeSupportModel::getPartAreaFeature(MyMesh& mesh,GeomTrianglesType meshTy
 }
 
 
-bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,std::map<int,SupportTip>& idToSupportTipMap,int loopCnt,int stepProgress)
+bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& oldFaceIndexToNewFaceIndexMap,int loopCnt,int stepProgress)
 {
     tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler,modelMeshPtr);
     MeshCommonArg::requestStatus(modelMeshPtr->m_meshMap[meshType]);
@@ -1098,18 +1101,18 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
            // ele.second->supportTip.faceId = m_triIndexToFaceIDMapS[MAIN_MESH][ele.second->supportTip.faceId];
        // }
 #ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
-        buildSpaceRelationMerge(meshType,m_idToSupportTipMap);
+        buildSpaceRelationMerge(meshType,m_idToSupportTipMap,oldFaceIndexToNewFaceIndexMap);
 #else
-        buildSpaceRelation(meshType,m_idToSupportTipMap);
+        buildSpaceRelation(meshType,m_idToSupportTipMap,oldFaceIndexToNewFaceIndexMap);
 #endif
     }
     else if(idToSupportTipMap.size() >0 && false) //关闭这种重新构建，因为在追加支撑时会更新锚点信息。
     {
         m_idToSupportTipMap = idToSupportTipMap;
 #ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
-        buildSpaceRelationMerge(meshType,idToSupportTipMap);
+        buildSpaceRelationMerge(meshType,idToSupportTipMap,oldFaceIndexToNewFaceIndexMap);
 #else
-        buildSpaceRelation(meshType,idToSupportTipMap);
+        buildSpaceRelation(meshType,idToSupportTipMap,oldFaceIndexToNewFaceIndexMap);
 #endif
     }
 
@@ -1309,8 +1312,9 @@ bool TreeSupportModel::calSupportTipAtrr(MyMesh& mesh,int faceId,SupportTip& tip
     return true;
 }
 //抽壳后传入的模型faceIndex 发生了改变，更新模型时先采用客户端没有通知支撑库是否抽壳，每次射线求交方式更新faceindex,如果发生执行中断是否需要回退 idToSupportTipMap 的faceindex 的修改？？？
-bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap)
+bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& oldFaceIndexToNewFaceIndexMap)
 {
+    //std::map<int,int> oldFaceIndexToNewFaceIndexMap;
     for(auto& ele:idToSupportTipMap)
     {
         if(ele.second.faceIndex == -1 || ele.second.faceId == -1)
@@ -1324,13 +1328,31 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
         bool res = modelMeshPtr->collisionCheckHelpler.intersect(ray_origin, -ray_direction, intersect_id, intersect_pt,isHitFront);
         if(res)
         {
-            int faceIndexNew = modelMeshPtr->m_faceIDToTriIndexMapS[type][intersect_id];
-            ele.second.faceIndex = faceIndexNew;
+            float dis = Math3DHelper::distance(ray_origin,intersect_pt);
+            if(dis< 1e-4)
+            {
+                int faceIndexNew = modelMeshPtr->m_faceIDToTriIndexMapS[type][intersect_id];
+                oldFaceIndexToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
+                ele.second.faceIndex = faceIndexNew;
+            }
+            else
+            {
+                //出现挖洞的情形 ,锚点属性修改
+                oldFaceIndexToNewFaceIndexMap[ele.second.tipId] = -1;
+                ele.second.faceIndex = -1;
+                ele.second.attr = INIT_SUPPORT_TIP_ARR;
+
+            }
+
         }
         else
         {
             //执行到此处是一个bug，因为如果只是抽壳，faceindexNew 一定能有射线求交得到
             res = res;
+            //出现挖洞的情形 ,锚点属性修改，  挖洞打穿了模型，导致整个射线射空了
+            oldFaceIndexToNewFaceIndexMap[ele.second.tipId] = -1;
+            ele.second.faceIndex = -1;
+            ele.second.attr = INIT_SUPPORT_TIP_ARR;
         }
     }
     return true;
@@ -1338,13 +1360,13 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
 
 //除了最低点 没有使用到 faceid，另外加强支撑的锚点也用不到faceid ,但为了统一，最低点支撑点信息中也附带上 faceId,相应的 需要faceindex
 // 把锚点信息idToSupportTipMap 绑定到当前模型特征信息上  ，比如导入的场景文件中的锚点信息绑定到构造的新mesh的特征上
-bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap)
+bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& oldFaceIndexToNewFaceIndexMap)
 {
      MyMesh& mesh = modelMeshPtr->m_meshMap[type];
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig(); //有待考虑，用的是什么时候的config,撤销时这种锚点信息还原按理要用当时的config才能准确的还原锚点描述信息？？？
     float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
     int indexCnt = 0;
-    updateSuppotTipFaceIndex(type,idToSupportTipMap);
+    updateSuppotTipFaceIndex(type,idToSupportTipMap,oldFaceIndexToNewFaceIndexMap);
     for(auto& ele:idToSupportTipMap) //并不能保证每个tip 都能成功绑定到 空间关系上，哪怕这是个正常的黏连在模型表面的支撑，所以需要注意这个逻辑，后期可以不断完善这种空间绑定
     {
         indexCnt++;
@@ -1866,7 +1888,7 @@ bool TreeSupportModel::updateSupportTipDescMerge(GeomTrianglesType type,std::map
 
 
 //导入场景时，重新setmode过程中会执行 buildSpaceRelation，重新建立支撑点与空间区域的关联关系，以便追加支撑时能做去重处理
-bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap)
+bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& oldFaceIndexToNewFaceIndexMap)
 {
 
     ///////////////////搜索支撑区域，建立空间关系
@@ -1876,11 +1898,11 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type,std::map<int,Su
     tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap,m_belowMinAreaSupportFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
     tipSearchHelpler.calSpaceRelation(mesh,m_supportFaceVV,m_supportEdgeVV, m_lowestLinesToRangeFaceMap, m_supportVertV, m_lowestVertToRangeFaceMap, m_supportLowestFaceVV,m_supportDunPaiFaceVV,m_spaceRelation);
     /////将支撑点关联到 支撑区域 上
-    updateSupportTipDesc(type,idToSupportTipMap);
+    updateSupportTipDesc(type,idToSupportTipMap,oldFaceIndexToNewFaceIndexMap);
     return true;
 }
 //归并最低面区域和 悬垂区域的写法
-bool TreeSupportModel::buildSpaceRelationMerge(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap)
+bool TreeSupportModel::buildSpaceRelationMerge(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& oldFaceIndexToNewFaceIndexMap)
 {
 
     ///////////////////搜索支撑区域，建立空间关系
@@ -1892,7 +1914,7 @@ bool TreeSupportModel::buildSpaceRelationMerge(GeomTrianglesType type,std::map<i
     tipSearchHelpler.searchSupportAreaMerge(mesh,type ,m_supportFaceVV,m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
     tipSearchHelpler.calSpaceRelation(mesh,m_supportFaceVV,m_supportEdgeVV, m_lowestLinesToRangeFaceMap, m_supportVertV, m_lowestVertToRangeFaceMap, m_supportLowestFaceVV,m_supportDunPaiFaceVV,m_spaceRelation);
     /////将支撑点关联到 支撑区域 上
-    updateSupportTipDesc(type,idToSupportTipMap);
+    updateSupportTipDesc(type,idToSupportTipMap,oldFaceIndexToNewFaceIndexMap);
     return true;
 }
 bool TreeSupportModel::calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,int lowestVertIndex,int i,float zPlane,float& areaOut,float& maxDegreeDownAreaOut,std::vector<OpenMesh::FaceHandle>& areaFaceVOut)

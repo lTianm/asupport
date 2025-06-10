@@ -31,10 +31,10 @@ public:
         modelConfigId = -1; //初始化一个model 对象时，默认的配置为 -1
         isDoSearchFeatureAgainWhenAddTree = false;
     };
-      bool  buildSpaceRelation(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMapIn);
-    bool buildSpaceRelationMerge(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap);
+      bool  buildSpaceRelation(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMapIn,std::map<int,int>& oldFaceIndexToNewFaceIndexMap);
+    bool buildSpaceRelationMerge(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& oldFaceIndexToNewFaceIndexMap);
 
-      bool  setModelWithException(const AnycubicSupport::SupportModelType &model,std::map<int,SupportTip>& idToSupportTipMapOut,bool isNeedClearModel=true,bool isRecoverScene = false);
+      bool  setModelWithException(const AnycubicSupport::SupportModelType &model,std::map<int,SupportTip>& idToSupportTipMapOut,std::map<int,int>& oldFaceIndexToNewFaceIndexMap,bool isNeedClearModel=true,bool isRecoverScene = false);
       bool  setCloneModelWithException();
       void clearMode();
       void clearModeFeatrue();
@@ -43,7 +43,7 @@ public:
       int getModeId();
       void setStopFlag(bool isNeedStopTemp);
       bool  calcuModelFeatrueWithException(bool isNeedClearModelFeatrue,bool isRecoverScene);
-      bool  initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,std::map<int,SupportTip>& idToSupportTipMap,int loopCnt,int stepProgress);
+      bool  initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& oldFaceIndexToNewFaceIndexMap,int loopCnt,int stepProgress);
       bool setProcessCallBack(ProgressCallback callbackFun);
       bool setProcessCallBack(ProgressCallbackWithReturn callbackFun);
       bool setProcessCallBack(ProgressCallback callbackFunOld,ProgressCallbackWithReturn callbackFun);
@@ -51,8 +51,8 @@ public:
       bool  caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV);
       bool  caculateTipNewMerge(MyMesh& mesh,GeomTrianglesType type,std::vector<SupportTip>& supportTipV);
 
-      bool  caculateAddNewTipMerge(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::vector<SupportTip>& supportTipVFilter);
-      bool  caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::vector<SupportTip>& supportTipV);
+      bool  caculateAddNewTipMerge(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::map<int,int>& oldFaceIndexToNewFaceIndexMap,std::vector<SupportTip>& supportTipVFilter);
+      bool  caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::map<int,int>& oldFaceIndexToNewFaceIndexMap,std::vector<SupportTip>& supportTipV);
       void  getSupportTipScene(SupportTipScene& supportTipSceneOut)
       {
           supportTipSceneOut.idToSupportTipMap = m_idToSupportTipMap;
@@ -69,19 +69,19 @@ public:
       bool calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,int lowestVertIndex,int i,float zPlane,float& areaOut,float& maxDegreeDownAreaOut,std::vector<OpenMesh::FaceHandle>& areaFaceVOut);
       bool isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,int vertCntIndex,std::vector<OpenMesh::FaceHandle>& areaFaceVOut,float& zPlaneHOut);
       bool  getPartAreaFeature(MyMesh& mesh,GeomTrianglesType meshType,bool isAllAreaFaceNeedSupport,std::vector<int>& areaFaceIndexV,std::set<OpenMesh::FaceHandle>& supportAndLowestFaceS,std::set<OpenMesh::FaceHandle>& supportFaceS,std::set<OpenMesh::FaceHandle>& lowestFaceS,std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceS,std::set<OpenMesh::FaceHandle>& upFaceS, std::map<int,int>& faceTextureMapOut);
-      bool  caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::vector<SupportTip>& supportTipVFilter);
+      bool  caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::map<int,int>& oldFaceIndexToNewFaceIndexMap,std::vector<SupportTip>& supportTipVFilter);
       bool updatePartSupportTipDescToWholeDesc(std::vector<SupportTip>& supportTipVFilter,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescVFilterOut);
 
-      bool updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap);
+      bool updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& oldFaceIndexToNewFaceIndexMap);
 
 
 
 
       static int createModelID();
   private:
-      bool  updateSupportTipImf(std::map<int,SupportTip>& idToSupportTipMapIn);
+      bool  updateSupportTipImf(std::map<int,SupportTip>& idToSupportTipMapIn,std::map<int,int>& oldFaceIndexToNewFaceIndexMap);
       bool  updateSupportTipFaceId();
-      bool updateSupportTipDesc(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap);
+      bool updateSupportTipDesc(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& oldFaceIndexToNewFaceIndexMap);
       bool updateSupportTipDescMerge(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap);
       bool calSupportTipAtrr(MyMesh& mesh,int faceId,SupportTip& tipInOut);
       bool calSupportTipAtrrMerge(MyMesh& mesh,int faceId,SupportTip& tipInOut);

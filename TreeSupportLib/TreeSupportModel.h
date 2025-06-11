@@ -35,14 +35,14 @@ public:
     bool buildSpaceRelationMerge(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& oldFaceIndexToNewFaceIndexMap);
 
       bool  setModelWithException(const AnycubicSupport::SupportModelType &model,std::map<int,SupportTip>& idToSupportTipMapOut,std::map<int,int>& oldFaceIndexToNewFaceIndexMap,bool isNeedClearModel=true,bool isRecoverScene = false);
-      bool  setCloneModelWithException();
+      bool  setCloneModelWithException(std::map<int,int>& oldFaceIndexToNewFaceIndexMap);
       void clearMode();
       void clearModeFeatrue();
       void  clearModeByCancelAddTree();
 
       int getModeId();
       void setStopFlag(bool isNeedStopTemp);
-      bool  calcuModelFeatrueWithException(bool isNeedClearModelFeatrue,bool isRecoverScene);
+      bool  calcuModelFeatrueWithException(bool isNeedClearModelFeatrue,bool isRecoverScene, std::map<int,int>& oldFaceIndexToNewFaceIndexMap);
       bool  initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshType,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& oldFaceIndexToNewFaceIndexMap,int loopCnt,int stepProgress);
       bool setProcessCallBack(ProgressCallback callbackFun);
       bool setProcessCallBack(ProgressCallbackWithReturn callbackFun);
@@ -119,7 +119,7 @@ public:
    //认真考虑是否把这两个变量当成零时变量，否则各种场景下要维护它们实在太复杂，需要时临时提取计算得到这两个数据？？？？？
    std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescV; //动态调整支撑点位置，手动添加支撑，没有去绑定支撑点与空间的关系？？？后面需要改进
    std::map<int,SupportTip> m_idToSupportTipMap;
-
+   std::map<int,int> m_oldFaceIndexToNewFaceIndexMap;
 
    VertLineFaceRelation m_spaceRelation;
    bool isFinishCaculateWhenSceneRecover;

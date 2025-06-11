@@ -775,7 +775,7 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
     return true;
 }
 //克隆时公用了 modelMeshPtr，需要把源对象中的 mesh 的特征数据在当前自身 TreeSupportModel 中重新计算得到
-bool  TreeSupportModel::setCloneModelWithException()
+bool  TreeSupportModel::setCloneModelWithException(std::map<int,int>& oldFaceIndexToNewFaceIndexMap)
 {
     if(processManeger.enterAgr()) processManeger.setStopFlag(true);
     if(modelMeshPtr->m_meshMap.size()==0)
@@ -786,7 +786,7 @@ bool  TreeSupportModel::setCloneModelWithException()
     int loopCnt = -1;
     int stepProgress = (12 - 3)/modelMeshPtr->m_meshMap.size();
     std::map<int,SupportTip> idToSupportTipMap;
-    std::map<int,int> oldFaceIndexToNewFaceIndexMap;
+    //std::map<int,int> oldFaceIndexToNewFaceIndexMap;
     for(auto& mesh:modelMeshPtr->m_meshMap )
     {
         loopCnt++;
@@ -797,7 +797,7 @@ bool  TreeSupportModel::setCloneModelWithException()
     return true;
 }
 
-bool  TreeSupportModel::calcuModelFeatrueWithException(bool isNeedClearModelFeatrue,bool isRecoverScene)
+bool  TreeSupportModel::calcuModelFeatrueWithException(bool isNeedClearModelFeatrue,bool isRecoverScene, std::map<int,int>& oldFaceIndexToNewFaceIndexMap)
 {
     if(processManeger.enterAgr()) processManeger.setStopFlag(true);
     //clearTreeSupport();  需要斟酌下这行代码过去写的用途？？？
@@ -807,7 +807,6 @@ bool  TreeSupportModel::calcuModelFeatrueWithException(bool isNeedClearModelFeat
     int stepProgress = 9;
     MyMesh& mesh = modelMeshPtr->m_meshMap[MAIN_MESH];
     std::map<int,SupportTip> idToSupportTipMap;
-    std::map<int,int> oldFaceIndexToNewFaceIndexMap;
     initSupportByMesh( mesh,MAIN_MESH, idToSupportTipMap,oldFaceIndexToNewFaceIndexMap,loopCnt,stepProgress) ;
     processManeger.isNeedInterupWithSave();
     if(processManeger.finishSetMode()) processManeger.setStopFlag(true);  //这个重构后会出问题？？？？？
@@ -1355,6 +1354,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             ele.second.attr = INIT_SUPPORT_TIP_ARR;
         }
     }
+    m_oldFaceIndexToNewFaceIndexMap = oldFaceIndexToNewFaceIndexMap;
     return true;
 }
 

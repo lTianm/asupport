@@ -154,11 +154,12 @@ bool  TreeSupportLib::setModel()
 
             return res;
         }
-        else
+        else //共享的mesh 已经构建，共享的中间数据model 也已经构建，那么更新 这个拷贝支撑对象中的支撑数据 m_idToSupportTipMap，其中的 faceIndex 按理也需要更新吗？？
         {
             if(true)
             {
                 initHelper();
+                updateTreeSupportTipFaceIndex(modelPtr->m_oldFaceIndexToNewFaceIndexMap);
                 if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
                 {
                      for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
@@ -202,12 +203,14 @@ bool  TreeSupportLib::setModelRecoverScene(const AnycubicSupport::SupportModelTy
 }
 bool  TreeSupportLib::calcuModelFeatrueWithException(bool isNeedClearModelFeatrue,bool isRecoverScene)
 {
+    std::map<int,int> oldFaceIndexToNewFaceIndexMap;
     modelPtr->setProcessCallBack(m_callbackFun,m_callbackFunWithReturn);
     try {
-        bool res = modelPtr->calcuModelFeatrueWithException(isNeedClearModelFeatrue,isRecoverScene);
+        bool res = modelPtr->calcuModelFeatrueWithException(isNeedClearModelFeatrue,isRecoverScene,oldFaceIndexToNewFaceIndexMap);
         if(res)
         {
             initHelper();
+            updateTreeSupportTipFaceIndex(oldFaceIndexToNewFaceIndexMap);
             if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系 faceId 进行更新
             {
                  for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
@@ -293,7 +296,8 @@ bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &m
         if(res)
         {
             initHelper();
-            //updateTreeSupportTipFaceId();//用于恢复 当前支撑拥有的锚点信息, 用不着干这个事情，只有追加支撑时需要用到 tree.supportTip.faceid，将其绑定到空间关系，严格讲 setmode中的 initMesh中不需要进行锚点到空间关系的绑定，因为只有追加时需要这种数据，那就追加时去更新这个数据就行
+            updateTreeSupportTipFaceIndex(oldFaceIndexToNewFaceIndexMap); //更新faceIndex
+            updateTreeSupportTipFaceId();//用于恢复 当前支撑拥有的锚点信息, 用不着干这个事情，只有追加支撑时需要用到 tree.supportTip.faceid，将其绑定到空间关系，严格讲 setmode中的 initMesh中不需要进行锚点到空间关系的绑定，因为只有追加时需要这种数据，那就追加时去更新这个数据就行
             if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系, 撤销重做时也可能设置model进来，如何考虑？？？
             {
                  for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
@@ -316,13 +320,14 @@ bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &m
 bool  TreeSupportLib::setCloneModel() //克隆操作的支撑对象进行的初始化
 {
     //qDebug()<<" setModel this=="<<this;
-
+    std::map<int,int> oldFaceIndexToNewFaceIndexMap;
     try {
         modelPtr->modelConfigId = m_modeConfigId;
-        bool res = modelPtr->setCloneModelWithException();
+        bool res = modelPtr->setCloneModelWithException(oldFaceIndexToNewFaceIndexMap);
         if(res)
         {
             initHelper();
+            updateTreeSupportTipFaceIndex(oldFaceIndexToNewFaceIndexMap);
             if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
             {
                 for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
@@ -342,7 +347,8 @@ bool  TreeSupportLib::setCloneModel() //克隆操作的支撑对象进行的初�
 bool  TreeSupportLib::setCloneModelWithException()
 {
     modelPtr->modelConfigId = m_modeConfigId;
-    return modelPtr->setCloneModelWithException();
+    std::map<int,int> oldFaceIndexToNewFaceIndexMap;
+    return modelPtr->setCloneModelWithException(oldFaceIndexToNewFaceIndexMap);
 
 }
 
@@ -3340,7 +3346,7 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
 #else
     modelPtr->caculatePartAreaNewTip(mesh,type,isAllAreaFaceNeedSupport,partAreaTipV,tipIdSet,idToSupportTipMapTemp,oldFaceIndexToNewFaceIndexMap,supportTipVFilter);
 #endif
-    updateTreeSupportTipFaceIndex(oldFaceIndexToNewFaceIndexMap);
+    //updateTreeSupportTipFaceIndex(oldFaceIndexToNewFaceIndexMap);
     updateTreeSupportTipFaceId();//更新之前的 tree中的 supportTip.faceid
     //drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);
     initHelper();
@@ -3686,7 +3692,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
 #else
     modelPtr->caculateAddNewTip(mesh,type,tipIdSet,idToSupportTipMapTemp,oldFaceIndexToNewFaceIndexMap,supportTipVFilter);
 #endif
-    updateTreeSupportTipFaceIndex(oldFaceIndexToNewFaceIndexMap);
+    //updateTreeSupportTipFaceIndex(oldFaceIndexToNewFaceIndexMap);
     updateTreeSupportTipFaceId();//更新之前的 tree中的 supportTip.faceid
     //drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);
     initHelper();

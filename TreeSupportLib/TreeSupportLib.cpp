@@ -159,7 +159,7 @@ bool  TreeSupportLib::setModel()
             if(true)
             {
                 initHelper();
-                updateTreeSupportTipFaceIndex(modelPtr->m_oldFaceIndexToNewFaceIndexMap);
+                updateTreeSupportTipFaceIndex(modelPtr->m_supoortTipIdToNewFaceIndexMap);
                 if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
                 {
                      for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
@@ -203,14 +203,14 @@ bool  TreeSupportLib::setModelRecoverScene(const AnycubicSupport::SupportModelTy
 }
 bool  TreeSupportLib::calcuModelFeatrueWithException(bool isNeedClearModelFeatrue,bool isRecoverScene)
 {
-    std::map<int,int> oldFaceIndexToNewFaceIndexMap;
+    std::map<int,int> supoortTipIdToNewFaceIndexMap;
     modelPtr->setProcessCallBack(m_callbackFun,m_callbackFunWithReturn);
     try {
-        bool res = modelPtr->calcuModelFeatrueWithException(isNeedClearModelFeatrue,isRecoverScene,oldFaceIndexToNewFaceIndexMap);
+        bool res = modelPtr->calcuModelFeatrueWithException(isNeedClearModelFeatrue,isRecoverScene,supoortTipIdToNewFaceIndexMap);
         if(res)
         {
             initHelper();
-            updateTreeSupportTipFaceIndex(oldFaceIndexToNewFaceIndexMap);
+            updateTreeSupportTipFaceIndex(supoortTipIdToNewFaceIndexMap);
             if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系 faceId 进行更新
             {
                  for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
@@ -275,7 +275,7 @@ bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &m
 {
     //qDebug()<<" setModel this=="<<this;
     std::map<int,SupportTip> idToSupportTipMapTemp;
-    std::map<int,int> oldFaceIndexToNewFaceIndexMap;
+    std::map<int,int> supoortTipIdToNewFaceIndexMap;
     if(isNeedCreateNewMode)
     {
         modelPtr = std::make_shared<TreeSupportModel>(); //原先使用过的 model 此时会智能内存管理，需要释放则会释放
@@ -292,11 +292,11 @@ bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &m
     }
     modelPtr->setProcessCallBack(m_callbackFun,m_callbackFunWithReturn);
     try {
-        bool res = modelPtr->setModelWithException(modelVec,idToSupportTipMapTemp,oldFaceIndexToNewFaceIndexMap,isNeedClearModel,isRecoverScene);
+        bool res = modelPtr->setModelWithException(modelVec,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,isNeedClearModel,isRecoverScene);
         if(res)
         {
             initHelper();
-            updateTreeSupportTipFaceIndex(oldFaceIndexToNewFaceIndexMap); //更新faceIndex
+            updateTreeSupportTipFaceIndex(supoortTipIdToNewFaceIndexMap); //更新faceIndex
             updateTreeSupportTipFaceId();//用于恢复 当前支撑拥有的锚点信息, 用不着干这个事情，只有追加支撑时需要用到 tree.supportTip.faceid，将其绑定到空间关系，严格讲 setmode中的 initMesh中不需要进行锚点到空间关系的绑定，因为只有追加时需要这种数据，那就追加时去更新这个数据就行
             if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系, 撤销重做时也可能设置model进来，如何考虑？？？
             {
@@ -320,14 +320,14 @@ bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &m
 bool  TreeSupportLib::setCloneModel() //克隆操作的支撑对象进行的初始化
 {
     //qDebug()<<" setModel this=="<<this;
-    std::map<int,int> oldFaceIndexToNewFaceIndexMap;
+    std::map<int,int> supoortTipIdToNewFaceIndexMap;
     try {
         modelPtr->modelConfigId = m_modeConfigId;
-        bool res = modelPtr->setCloneModelWithException(oldFaceIndexToNewFaceIndexMap);
+        bool res = modelPtr->setCloneModelWithException(supoortTipIdToNewFaceIndexMap);
         if(res)
         {
             initHelper();
-            updateTreeSupportTipFaceIndex(oldFaceIndexToNewFaceIndexMap);
+            updateTreeSupportTipFaceIndex(supoortTipIdToNewFaceIndexMap);
             if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
             {
                 for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
@@ -347,8 +347,8 @@ bool  TreeSupportLib::setCloneModel() //克隆操作的支撑对象进行的初�
 bool  TreeSupportLib::setCloneModelWithException()
 {
     modelPtr->modelConfigId = m_modeConfigId;
-    std::map<int,int> oldFaceIndexToNewFaceIndexMap;
-    return modelPtr->setCloneModelWithException(oldFaceIndexToNewFaceIndexMap);
+    std::map<int,int> supoortTipIdToNewFaceIndexMap;
+    return modelPtr->setCloneModelWithException(supoortTipIdToNewFaceIndexMap);
 
 }
 
@@ -3288,15 +3288,20 @@ bool TreeSupportLib::updateTreeSupportTipFaceId()
     }
     return true;
 }
-bool TreeSupportLib::updateTreeSupportTipFaceIndex(std::map<int,int>& oldFaceIndexToNewFaceIndexMap)
+bool TreeSupportLib::updateTreeSupportTipFaceIndex(std::map<int,int>& supoortTipIdToNewFaceIndexMap)
 {
     for(auto& ele:m_idToTreeMap)
     {
         if(!ele.second->isReinForceSingleTree)
         {
-            if(oldFaceIndexToNewFaceIndexMap.find(ele.second->supportTip.tipId) != oldFaceIndexToNewFaceIndexMap.end())
+            if(supoortTipIdToNewFaceIndexMap.find(ele.second->supportTip.tipId) != supoortTipIdToNewFaceIndexMap.end())
             {
-                ele.second->supportTip.faceIndex = oldFaceIndexToNewFaceIndexMap[ele.second->supportTip.tipId];
+                ele.second->supportTip.faceIndex = supoortTipIdToNewFaceIndexMap[ele.second->supportTip.tipId];
+                if(ele.second->supportTip.faceIndex == -1)
+                {
+                    ele.second->supportTip.attr = INIT_SUPPORT_TIP_ARR;
+                    ele.second->supportTip.attrChild = INIT_SUPPORT_TIP_ARR;
+                }
             }
         }
     }
@@ -3339,14 +3344,14 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
     std::set<int> tipIdSet;
     getCurrentTipSet(tipIdSet);
     std::map<int,SupportTip> idToSupportTipMapTemp;
-    std::map<int,int> oldFaceIndexToNewFaceIndexMap;
+    std::map<int,int> supoortTipIdToNewFaceIndexMap;
     generateSupportTipFromTree(idToSupportTipMapTemp);
 #ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
-    modelPtr->caculatePartAreaNewTip(mesh,type,isAllAreaFaceNeedSupport,partAreaTipV,tipIdSet,idToSupportTipMapTemp,oldFaceIndexToNewFaceIndexMap,supportTipVFilter);
+    modelPtr->caculatePartAreaNewTip(mesh,type,isAllAreaFaceNeedSupport,partAreaTipV,tipIdSet,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
 #else
-    modelPtr->caculatePartAreaNewTip(mesh,type,isAllAreaFaceNeedSupport,partAreaTipV,tipIdSet,idToSupportTipMapTemp,oldFaceIndexToNewFaceIndexMap,supportTipVFilter);
+    modelPtr->caculatePartAreaNewTip(mesh,type,isAllAreaFaceNeedSupport,partAreaTipV,tipIdSet,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
 #endif
-    //updateTreeSupportTipFaceIndex(oldFaceIndexToNewFaceIndexMap);
+    //updateTreeSupportTipFaceIndex(supoortTipIdToNewFaceIndexMap);
     updateTreeSupportTipFaceId();//更新之前的 tree中的 supportTip.faceid
     //drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);
     initHelper();
@@ -3685,14 +3690,14 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     std::set<int> tipIdSet;
     getCurrentTipSet(tipIdSet);
     std::map<int,SupportTip> idToSupportTipMapTemp;
-    std::map<int,int> oldFaceIndexToNewFaceIndexMap;
+    std::map<int,int> supoortTipIdToNewFaceIndexMap;
     generateSupportTipFromTree(idToSupportTipMapTemp);
 #ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
-    modelPtr->caculateAddNewTipMerge(mesh,type,tipIdSet,idToSupportTipMapTemp,oldFaceIndexToNewFaceIndexMap,supportTipVFilter);
+    modelPtr->caculateAddNewTipMerge(mesh,type,tipIdSet,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
 #else
-    modelPtr->caculateAddNewTip(mesh,type,tipIdSet,idToSupportTipMapTemp,oldFaceIndexToNewFaceIndexMap,supportTipVFilter);
+    modelPtr->caculateAddNewTip(mesh,type,tipIdSet,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
 #endif
-    //updateTreeSupportTipFaceIndex(oldFaceIndexToNewFaceIndexMap);
+    //updateTreeSupportTipFaceIndex(supoortTipIdToNewFaceIndexMap);
     updateTreeSupportTipFaceId();//更新之前的 tree中的 supportTip.faceid
     //drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);
     initHelper();

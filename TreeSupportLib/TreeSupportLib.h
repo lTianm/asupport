@@ -236,7 +236,7 @@ private:
     bool executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
     bool executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
 
-       bool adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para);
+    bool adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para);
     static int getID();
 //    void clearTreeSupport();  //清除所有动态申请的内存
     bool mergeTree(std::vector<TreeMy*>& treeVec);
@@ -265,7 +265,7 @@ private:
     bool writeSupport(int index);
     bool getCurrentTipSet(std::set<int>& tipIdSet);
     bool updateTreeSupportTipFaceId();
-    bool updateTreeSupportTipFaceIndex(std::map<int,int>& oldFaceIndexToNewFaceIndexMap);
+    bool updateTreeSupportTipFaceIndex(std::map<int,int>& supoortTipIdToNewFaceIndexMap);
 
 
     void deleteSingleTree(TreeMy* tree);

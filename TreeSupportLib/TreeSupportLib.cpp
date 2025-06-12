@@ -203,14 +203,13 @@ bool  TreeSupportLib::setModelRecoverScene(const AnycubicSupport::SupportModelTy
 }
 bool  TreeSupportLib::calcuModelFeatrueWithException(bool isNeedClearModelFeatrue,bool isRecoverScene)
 {
-    std::map<int,int> supoortTipIdToNewFaceIndexMap;
     modelPtr->setProcessCallBack(m_callbackFun,m_callbackFunWithReturn);
     try {
-        bool res = modelPtr->calcuModelFeatrueWithException(isNeedClearModelFeatrue,isRecoverScene,supoortTipIdToNewFaceIndexMap);
+        bool res = modelPtr->calcuModelFeatrueWithException(isNeedClearModelFeatrue,isRecoverScene);
         if(res)
         {
             initHelper();
-            updateTreeSupportTipFaceIndex(supoortTipIdToNewFaceIndexMap);
+            updateTreeSupportTipFaceIndex(modelPtr->m_supoortTipIdToNewFaceIndexMap);
             if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系 faceId 进行更新
             {
                  for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
@@ -274,12 +273,10 @@ bool  TreeSupportLib::generateSupportTipFromTree(std::map<int,SupportTip>& idToS
 bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &modelVec,bool isNeedClearModel,bool isNeedCreateNewMode,bool isRecoverScene) //isRecoverScene 场景恢复，或者克隆后再进入手动支撑时进行的setmode都可以设置这个值为 true
 {
     //qDebug()<<" setModel this=="<<this;
-    std::map<int,SupportTip> idToSupportTipMapTemp;
-    std::map<int,int> supoortTipIdToNewFaceIndexMap;
     if(isNeedCreateNewMode)
     {
         modelPtr = std::make_shared<TreeSupportModel>(); //原先使用过的 model 此时会智能内存管理，需要释放则会释放
-        modelPtr->modelConfigId = m_modeConfigId;
+        modelPtr->modelConfigId = m_modeConfigId; //配置id赋予给  TreeSupportModel
 
     }
     else
@@ -292,17 +289,18 @@ bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &m
     }
     modelPtr->setProcessCallBack(m_callbackFun,m_callbackFunWithReturn);
     try {
-        bool res = modelPtr->setModelWithException(modelVec,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,isNeedClearModel,isRecoverScene);
+        bool res = modelPtr->setModelWithException(modelVec,isNeedClearModel,isRecoverScene);
         if(res)
         {
             initHelper();
-            updateTreeSupportTipFaceIndex(supoortTipIdToNewFaceIndexMap); //更新faceIndex
+            updateTreeSupportTipFaceIndex(modelPtr->m_supoortTipIdToNewFaceIndexMap); //更新faceIndex
             updateTreeSupportTipFaceId();//用于恢复 当前支撑拥有的锚点信息, 用不着干这个事情，只有追加支撑时需要用到 tree.supportTip.faceid，将其绑定到空间关系，严格讲 setmode中的 initMesh中不需要进行锚点到空间关系的绑定，因为只有追加时需要这种数据，那就追加时去更新这个数据就行
             if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系, 撤销重做时也可能设置model进来，如何考虑？？？
             {
                  for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
                  {
-                     ele.second->supportTip.faceId = modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second->supportTip.faceId];
+                     //ele.second->supportTip.faceId = modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second->supportTip.faceId];
+                     ele.second->supportTip.faceId = modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second->supportTip.faceIndex];
                  }
             }
         }
@@ -320,19 +318,20 @@ bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &m
 bool  TreeSupportLib::setCloneModel() //克隆操作的支撑对象进行的初始化
 {
     //qDebug()<<" setModel this=="<<this;
-    std::map<int,int> supoortTipIdToNewFaceIndexMap;
     try {
         modelPtr->modelConfigId = m_modeConfigId;
-        bool res = modelPtr->setCloneModelWithException(supoortTipIdToNewFaceIndexMap);
+        bool res = modelPtr->setCloneModelWithException();
         if(res)
         {
             initHelper();
-            updateTreeSupportTipFaceIndex(supoortTipIdToNewFaceIndexMap);
+            updateTreeSupportTipFaceIndex(modelPtr->m_supoortTipIdToNewFaceIndexMap);
             if(modelPtr->m_idToSupportTipMap.size()>0) //进行初始化时支撑对象中就已经有了支撑点，所以这个支撑点只能是 场景恢复或者模型支撑克隆时就已经设置进来的，所以就需要重建数据上的关联关系
             {
+                //这段代码可以考虑舍弃
                 for(auto& ele:m_idToTreeMap) //后期需要优化这个数据冗余，全局保留一份 supportTip,用 id去映射
                 {
-                   ele.second->supportTip.faceId = modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second->supportTip.faceId];
+                   //ele.second->supportTip.faceId = modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second->supportTip.faceId];
+                    ele.second->supportTip.faceId = modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second->supportTip.faceIndex];
                 }
             }
             updateTreeSupportTipFaceId();
@@ -347,8 +346,7 @@ bool  TreeSupportLib::setCloneModel() //克隆操作的支撑对象进行的初�
 bool  TreeSupportLib::setCloneModelWithException()
 {
     modelPtr->modelConfigId = m_modeConfigId;
-    std::map<int,int> supoortTipIdToNewFaceIndexMap;
-    return modelPtr->setCloneModelWithException(supoortTipIdToNewFaceIndexMap);
+    return modelPtr->setCloneModelWithException();
 
 }
 

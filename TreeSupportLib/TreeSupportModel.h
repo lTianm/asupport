@@ -18,6 +18,8 @@ struct SupportTipScene{
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
     std::map<int,SupportTip> idToSupportTipMap;
     std::map<int,std::pair<bool,float>> tipThicknessMap;
+    std::map<int,int> supoortTipIdToNewFaceIndexMap;
+
 };
 
 class  TreeSupportModel
@@ -58,6 +60,8 @@ public:
           supportTipSceneOut.idToSupportTipMap = m_idToSupportTipMap;
           supportTipSceneOut.supportTipDescV = m_supportTipDescV;
           supportTipSceneOut.tipThicknessMap = tipSearchHelpler.m_tipThicknessMap;
+          supportTipSceneOut.supoortTipIdToNewFaceIndexMap = m_supoortTipIdToNewFaceIndexMap;
+
 
       }
       void  setSupportTipScene(SupportTipScene& supportTipSceneIn)
@@ -65,6 +69,7 @@ public:
           m_idToSupportTipMap = supportTipSceneIn.idToSupportTipMap;
           m_supportTipDescV = supportTipSceneIn.supportTipDescV;
           tipSearchHelpler.m_tipThicknessMap = supportTipSceneIn.tipThicknessMap;
+          m_supoortTipIdToNewFaceIndexMap = supportTipSceneIn.supoortTipIdToNewFaceIndexMap;
       }
       bool calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,int lowestVertIndex,int i,float zPlane,float& areaOut,float& maxDegreeDownAreaOut,std::vector<OpenMesh::FaceHandle>& areaFaceVOut);
       bool isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,int vertCntIndex,std::vector<OpenMesh::FaceHandle>& areaFaceVOut,float& zPlaneHOut);

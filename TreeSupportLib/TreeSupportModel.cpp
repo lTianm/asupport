@@ -42,6 +42,7 @@ void TreeSupportModel::clearModeFeatrue()
 
     m_supportTipDescV.clear();
     m_idToSupportTipMap.clear();
+    m_supoortTipIdToNewFaceIndexMap.clear();
     m_spaceRelation.clear();
 
     m_belowMinAreaSupportFaceSet.clear();

@@ -1310,6 +1310,8 @@ bool TreeSupportModel::calSupportTipAtrr(MyMesh& mesh,int faceId,SupportTip& tip
 bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& supoortTipIdToNewFaceIndexMap)
 {
     //std::map<int,int> supoortTipIdToNewFaceIndexMap;
+    int equalCnt = 0;
+    int noEqualCnt = 0;
     for(auto& ele:idToSupportTipMap)
     {
         if(ele.second.faceIndex == -1 || ele.second.faceId == -1)
@@ -1328,6 +1330,14 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             {
                 int faceIndexNew = modelMeshPtr->m_faceIDToTriIndexMapS[type][intersect_id];
                 supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
+                if(ele.second.faceIndex == faceIndexNew)
+                {
+                    equalCnt++;
+                }
+                else
+                {
+                    noEqualCnt++;
+                }
                 ele.second.faceIndex = faceIndexNew;
             }
             else

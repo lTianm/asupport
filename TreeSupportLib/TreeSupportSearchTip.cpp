@@ -8389,7 +8389,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         break;
                      }
                 }
-                 if(input_pathsShrinkOffset.size()==0)
+                 if(input_pathsShrinkOffset.size()==0)//缩进消失的区域按照狭长区域处理
                  {
                      //区域缩进消失，取消缩进,使用原先的区域
                      classifyContoursPolygonVec.push_back(paths);
@@ -8465,41 +8465,21 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     //缩进成两个区域，舍弃缩进,使用原先的区域
                    // classifyContoursPolygonVec.push_back(paths);
                     //classifyContoursPolygonPreAfterVec.emplace_back(false,paths,paths);
+                    std::vector<TreeSupportLib_ClipperLib::Paths> input_pathsShrinkOffsetClassify;
+                    MeshCommonArg::classifyContours(input_pathsShrinkOffset,input_pathsShrinkOffsetClassify);
+                    for(auto& contourGroupTemp: input_pathsShrinkOffsetClassify) //分裂成多个区域后，边缘线需要按区域重新分组，一组一个区域，后续需要判断支撑点是否分别落在每个区域内
+                    {
+                        classifyContoursPolygonVec.push_back(contourGroupTemp); //添加一组
+                    }
+                    if(longNarrowPathsClassifyTemp.size()>0)
+                    {
+                        std::copy(longNarrowPathsClassifyTemp.begin(),longNarrowPathsClassifyTemp.end(),std::back_inserter(allClasssifyLongNarrowAreaPolygonVec));
+                    }
 
-                    if(false && isFindNoDivideOffset)
-                    {//不再走这条逻辑
-                        std::vector<TreeSupportLib_ClipperLib::Paths> input_pathsBOffsetClassify;
-                        for(auto& contourGroupTemp: areaNoDivideOffsetClassifySearch) //分裂成多个区域后，边缘线需要按区域重新分组，一组一个区域，后续需要判断支撑点是否分别落在每个区域内
-                        {
-                            classifyContoursPolygonVec.push_back(contourGroupTemp);
-                        }
-                        if(longNarrowPathsClassifyTemp.size()>0)
-                        {
-                            std::copy(longNarrowPathsClassifyTemp.begin(),longNarrowPathsClassifyTemp.end(),std::back_inserter(allClasssifyLongNarrowAreaPolygonVec));
-                        }
+                    if(longNarrowPaths.size()>0)
                         std::copy(longNarrowPaths.begin(),longNarrowPaths.end(),std::back_inserter(allLongNarrowPaths));
 
-                        classifyContoursPolygonPreAfterVec.emplace_back(true,paths,areaNoDivideOffsetSearch,offSetTemp,true,areaNoDivideOffsetSearch,longNarrowPathsClassifyTemp,input_pathsShrinkOffsetHalfExpand,longNarrowShrinkOffsetVV); //修改为缩进分裂成两部分时也照样缩进边缘加支撑
-                    }
-                    else
-                    {
-                        std::vector<TreeSupportLib_ClipperLib::Paths> input_pathsShrinkOffsetClassify;
-                        MeshCommonArg::classifyContours(input_pathsShrinkOffset,input_pathsShrinkOffsetClassify);
-                        for(auto& contourGroupTemp: input_pathsShrinkOffsetClassify) //分裂成多个区域后，边缘线需要按区域重新分组，一组一个区域，后续需要判断支撑点是否分别落在每个区域内
-                        {
-                            classifyContoursPolygonVec.push_back(contourGroupTemp); //添加一组
-                        }
-                        if(longNarrowPathsClassifyTemp.size()>0)
-                        {
-                            std::copy(longNarrowPathsClassifyTemp.begin(),longNarrowPathsClassifyTemp.end(),std::back_inserter(allClasssifyLongNarrowAreaPolygonVec));
-                        }
-
-                        if(longNarrowPaths.size()>0)
-                            std::copy(longNarrowPaths.begin(),longNarrowPaths.end(),std::back_inserter(allLongNarrowPaths));
-
-                        classifyContoursPolygonPreAfterVec.emplace_back(true,paths,input_pathsShrinkOffset,offSetTemp,false,paths,longNarrowPathsClassifyTemp,input_pathsShrinkOffsetHalfExpand,longNarrowShrinkOffsetVV);
-                    }
-
+                    classifyContoursPolygonPreAfterVec.emplace_back(true,paths,input_pathsShrinkOffset,offSetTemp,false,paths,longNarrowPathsClassifyTemp,input_pathsShrinkOffsetHalfExpand,longNarrowShrinkOffsetVV);
                 }
                 else // classifyContoursPolygonVecTemp size 为 1 ，缩进后还是一个区域，但这个区域可能是中空的，有内外边缘线
                 { //只有一个区域，所以只有一组轮廓线，但该组可能存在内外边缘线，一个外层线，多个内层线

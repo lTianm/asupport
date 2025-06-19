@@ -1312,13 +1312,37 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
     //std::map<int,int> supoortTipIdToNewFaceIndexMap;
     int equalCnt = 0;
     int noEqualCnt = 0;
+
+
+#ifdef NEED_MODELOUT
+    std::vector<QVector3D> pointPathVec;
     for(auto& ele:idToSupportTipMap)
     {
+
         if(ele.second.faceIndex == -1 || ele.second.faceId == -1)
             continue; //单根加强支撑
         QVector3D ray_direction = {(float)ele.second.normnal[0],(float)ele.second.normnal[1],(float)ele.second.normnal[2]};
         QVector3D ray_origin = {(float)ele.second.point[0],(float)ele.second.point[1],(float)ele.second.point[2]};
-        ray_origin += 1e-5 *ray_direction;
+        QVector3D ray_origin2 = ray_origin + 1.f *ray_direction;
+        std::vector<QVector3D> linePointVec;
+        Math3DHelper::getLinePoint(ray_origin,ray_origin2,linePointVec);
+        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointPathVec) );
+
+    }
+    QString pathTemp2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\updateSuppotTipFaceIndex_";
+    pathTemp2 += ".obj";
+    MeshCommonArg::writePoints( pointPathVec,pathTemp2.toStdString());
+#endif
+    for(auto& ele:idToSupportTipMap)
+    {
+        int atrr = ele.second.attr;
+        int atrrChild = ele.second.attrChild;
+
+        if(ele.second.faceIndex == -1 || ele.second.faceId == -1)
+            continue; //单根加强支撑
+        QVector3D ray_direction = {(float)ele.second.normnal[0],(float)ele.second.normnal[1],(float)ele.second.normnal[2]};
+        QVector3D ray_origin = {(float)ele.second.point[0],(float)ele.second.point[1],(float)ele.second.point[2]};
+        ray_origin += 1e-4 *ray_direction;
         size_t intersect_id;
         QVector3D intersect_pt;
         bool isHitFront;
@@ -1326,7 +1350,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
         if(res)
         {
             float dis = Math3DHelper::distance(ray_origin,intersect_pt);
-            if(dis< 1e-4)
+            if(dis< 1e-3)
             {
                 int faceIndexNew = modelMeshPtr->m_faceIDToTriIndexMapS[type][intersect_id];
                 supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;

@@ -3140,6 +3140,7 @@ bool TreeSupportLib::executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std
     modelPtr->getSupportTipScene(supportTipScenePre);
     modelPtr->isDoSearchFeatureAgainWhenAddTree = false;
 
+    isAllAreaFaceNeedSupport = false;
     try {
 
 #ifdef NEED_MODELOUT
@@ -3153,7 +3154,8 @@ bool TreeSupportLib::executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std
         #ifdef NEW_LIB_VER
             OneStepRecord oneStepRecord;
             generateAddSupportRecord(supportImf,oneStepRecord);
-            redoUndoHelper.pushOneStepToHistory(oneStepRecord);
+            redoUndoHelper.pushBackOneStep(oneStepRecord);
+            //redoUndoHelper.pushOneStepToHistory(oneStepRecord);
         #endif
         }
         return res;
@@ -3168,9 +3170,11 @@ bool TreeSupportLib::executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std
         return false;
     }
 
+    //这段代码逻辑上不会跑到这来，可以考虑舍弃？？？？？
     oneStepRecord.PreAfterDataVecRecord[0].preData.baseGeo = preBaseGeoTemp;
     oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo = curBaseGeo;
-    redoUndoHelper.pushOneStepToHistory(oneStepRecord);
+    //redoUndoHelper.pushOneStepToHistory(oneStepRecord);
+    redoUndoHelper.pushBackOneStep(oneStepRecord);
 
 }
 
@@ -3250,7 +3254,8 @@ bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
         return false;
     }
 
-    oneStepRecord.PreAfterDataVecRecord[0].preData.baseGeo = preBaseGeoTemp;
+    //这段代码逻辑上不会跑到这来，可以考虑舍弃？？？？？
+    oneStepRecord.PreAfterDataVecRecord[0].preData.baseGeo = preBaseGeoTemp; //这段代码有些疑问，是 try快中成功后不要return，继续补充底阀数据，还是try块中正常返回false后补充这段撤销重做数据？？？
     oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo = curBaseGeo;
     redoUndoHelper.pushOneStepToHistory(oneStepRecord);
 

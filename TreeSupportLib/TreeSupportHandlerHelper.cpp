@@ -1755,7 +1755,27 @@ bool TreeSupportHandlerHelper::deleteOnePreviewTempTree(TreeMy* tree)
     tree = NULL;
     return true;
 }
-bool TreeSupportHandlerHelper::delTreeByHandle(const std::vector<int>& coneNodeIdVec,const std::vector<int>& crossIdVecIn,std::vector<int>& deleteTreeVec,std::vector<int>& deleteConnectTreeCrossbarVec,std::vector<int>& deleteDisConnectTreeCrossbarVec,std::vector<int>& deleteUpHalfCenterTreeVecOut,std::vector<PartTreeDele>&  deletePartTreeVecOut,std::vector<int>& deleteConeVecOut,std::vector<int>&  deleteSphereVecOut)
+/* 这个接口作废，原先误以为 手动绘制中有 区域删除的功能，后面确认没有这个功能
+bool TreeSupportHandlerHelper::delTreeByHandle(const std::vector<int>& treeIdVecIn,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteConnectTreeCrossbarVecOut,std::vector<int>& deleteDisConnectTreeCrossbarVecOut,std::vector<int>& deleteUpHalfCenterTreeVecOut,std::vector<PartTreeDele>&  deletePartTreeVecOut,std::vector<int>& deleteConeVecOut,std::vector<int>&  deleteSphereVecOut)
+{
+    //treeId 相关的coneid, 以及关联的 加强支撑
+    std::vector<int> coneNodeIdVec;
+    for(auto& treeIdTemp:treeIdVecIn)
+    {
+        if((*m_idToTreeMapPtr).find(treeIdTemp) == (*m_idToTreeMapPtr).end())
+            continue;
+        TreeMy* tree = (*m_idToTreeMapPtr)[treeIdTemp];
+        if(tree == NULL)
+            continue;
+        coneNodeIdVec.push_back(tree->stickNode->nodeId);
+    }
+
+    // tree关联的 crossbar
+    return true;
+}
+*/
+// deleteConnectTreeCrossbarVecOut 因为删除tree 引起的crossbar 的删除
+bool TreeSupportHandlerHelper::delTreeByHandle(const std::vector<int>& coneNodeIdVec,const std::vector<int>& crossIdVecIn,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteConnectTreeCrossbarVecOut,std::vector<int>& deleteDisConnectTreeCrossbarVecOut,std::vector<int>& deleteUpHalfCenterTreeVecOut,std::vector<PartTreeDele>&  deletePartTreeVecOut,std::vector<int>& deleteConeVecOut,std::vector<int>&  deleteSphereVecOut)
 {
     std::set<int> deleteConeSet;
     std::set<int>  deleteSphereSet;
@@ -1772,16 +1792,16 @@ bool TreeSupportHandlerHelper::delTreeByHandle(const std::vector<int>& coneNodeI
         delTreeByHandle(coneNodeId,deleteTreeVecTemp,deleteCrossbarVecTemp,deleteUpHalfCenterTreeVecTemp,deleteDownHalfCenterTreeVecTemp,preAfterRecord,deleteConeSet,deleteSphereSet);
         for(auto& treeIdTemp:deleteTreeVecTemp)
         {
-            if(std::find(deleteTreeVec.begin(),deleteTreeVec.end(),treeIdTemp) == deleteTreeVec.end())
+            if(std::find(deleteTreeVecOut.begin(),deleteTreeVecOut.end(),treeIdTemp) == deleteTreeVecOut.end())
             {
-                deleteTreeVec.push_back(treeIdTemp);
+                deleteTreeVecOut.push_back(treeIdTemp);
             }
         }
         for(auto& treeIdTemp:deleteDownHalfCenterTreeVecTemp)
         {
-            if(std::find(deleteTreeVec.begin(),deleteTreeVec.end(),treeIdTemp) == deleteTreeVec.end())
+            if(std::find(deleteTreeVecOut.begin(),deleteTreeVecOut.end(),treeIdTemp) == deleteTreeVecOut.end())
             {
-                deleteTreeVec.push_back(treeIdTemp);
+                deleteTreeVecOut.push_back(treeIdTemp);
             }
         }
         for(auto& treeIdTemp:deleteUpHalfCenterTreeVecTemp)
@@ -1793,15 +1813,15 @@ bool TreeSupportHandlerHelper::delTreeByHandle(const std::vector<int>& coneNodeI
         }
         for(auto& crossbarIdTemp:deleteCrossbarVecTemp)
         {
-            if(std::find(deleteConnectTreeCrossbarVec.begin(),deleteConnectTreeCrossbarVec.end(),crossbarIdTemp) == deleteConnectTreeCrossbarVec.end())
+            if(std::find(deleteConnectTreeCrossbarVecOut.begin(),deleteConnectTreeCrossbarVecOut.end(),crossbarIdTemp) == deleteConnectTreeCrossbarVecOut.end())
             {
-                deleteConnectTreeCrossbarVec.push_back(crossbarIdTemp);
+                deleteConnectTreeCrossbarVecOut.push_back(crossbarIdTemp);
             }
         }
     }
     for(auto& treeIdTemp:deleteUpHalfCenterTreeVec) //保证最后deleteUpHalfCenterTreeVecOut中的tree一定不是被其他情况完全删除的，一定需要留下下半部分的trunck
     {
-        if(std::find(deleteTreeVec.begin(),deleteTreeVec.end(),treeIdTemp) == deleteTreeVec.end())
+        if(std::find(deleteTreeVecOut.begin(),deleteTreeVecOut.end(),treeIdTemp) == deleteTreeVecOut.end()) //deleteTreeVecOut 存放完全删除的tree,里面没有那么才是半删除
         {
             deleteUpHalfCenterTreeVecOut.push_back(treeIdTemp);
         }
@@ -1829,7 +1849,7 @@ bool TreeSupportHandlerHelper::delTreeByHandle(const std::vector<int>& coneNodeI
         deletePartTreeVecOut.push_back(std::move(treeDel));
 
     }
-    deleteCrossBarByHandle( crossIdVecIn,deleteDisConnectTreeCrossbarVec, preAfterRecord); //因为之前删除 tree时已经删除过crossbar ，所以此时再删除能删除成功的肯定是独立于之前被删除的 tree。 独立的crossbar 被删除
+    deleteCrossBarByHandle( crossIdVecIn,deleteDisConnectTreeCrossbarVecOut, preAfterRecord); //因为之前删除 tree时已经删除过crossbar ，所以此时再删除能删除成功的肯定是独立于之前被删除的 tree。 独立的crossbar 被删除
     oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterRecord));
     redoUndoHelperPtr->pushBackOneStep(oneStepRecord);
 
@@ -2046,7 +2066,7 @@ bool TreeSupportHandlerHelper::delTreeByHandle(int coneDownNodeId,std::vector<in
         {
             TreeMy* needDelHalfTree = (*m_idToTreeMapPtr)[needDelHalfTreeId];
             deleteOneTree(needDelHalfTree,preAfterDataRecord);
-            deleteDownHalfCenterTreeVecOut.push_back(needDelHalfTreeId);
+            deleteDownHalfCenterTreeVecOut.push_back(needDelHalfTreeId); //deleteDownHalfCenterTreeVecOut  一颗树，trunck的上半部分是 tree1, tree1 嫁接在 中央支撑tree2上，但tree2的上半部分已经删除，删除，只剩下 下半部分，所以这个剩下下半部分的tree2 在 tree1 被删除时也要跟随被删除。
             testConnectData();
         }
     }

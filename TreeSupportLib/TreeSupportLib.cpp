@@ -3140,7 +3140,7 @@ bool TreeSupportLib::executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std
     modelPtr->getSupportTipScene(supportTipScenePre);
     modelPtr->isDoSearchFeatureAgainWhenAddTree = false;
 
-    isAllAreaFaceNeedSupport = false;
+    //isAllAreaFaceNeedSupport = true;
     try {
 
 #ifdef NEED_MODELOUT
@@ -3324,6 +3324,15 @@ bool TreeSupportLib::getCurrentTipSet(std::set<int>& tipIdSet)
 }
 bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
 {
+#ifdef NEED_MODELOUT
+   std::vector<QVector3D> pointVec;
+   for(auto& ele:partAreaTipV)
+   {
+       pointVec.push_back(ele.second);
+   }
+   MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\partAreaTipVIn.obj");
+#endif
+
     start_timer();
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     bool isReinforceSingleTreeEnable = curConfig.configNew._isReinforceSingleTreeEnable;

@@ -182,9 +182,18 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
             tipVTemp.push_back(ele.second);
             faceToTipsMapIn[faceId] = std::move(tipVTemp);
         }
-
-
     }
+
+#ifdef NEED_MODELOUT
+    std::vector<OpenMesh::FaceHandle> faceVec;
+    for(auto& faceIdTemp: areaFaceIndexV)
+    {
+        faceVec.push_back(OpenMesh::FaceHandle(faceIdTemp));
+    }
+    QString path =  "E:\\zyl\\modelData\\supportModelData\\outputData\\areaFaceIndexV.obj";
+    MeshCommonArg::writeOutFaceSet(mesh,faceVec,path.toStdString());
+#endif
+
     //对面片分类，及计算空间关系，再采样最低点，最低线，支撑区域点，再做归并。
 
     std::set<OpenMesh::FaceHandle> supportAndLowestFaceS;

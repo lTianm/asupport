@@ -1021,7 +1021,7 @@ public:
     virtual bool  setModel(const SupportModelType &model,bool is = false) = 0;
     virtual void  setModelTriData(const AnycubicSupport::SupportModelType &modelVec) =0;
     virtual bool  setModel()=0;
-    virtual bool  setCloneModel()=0;
+    virtual bool  setCloneModel()=0; //这可能是很老已经废弃的接口，客户端并没有找到调用地方，之后实际联调发现导入场景，克隆等操作都没有调用这个接口，这是很老的接口，可以作废。
     //virtual bool  setModelRecoverScene(const AnycubicSupport::SupportModelType &modelVec)=0;
 
 
@@ -1079,9 +1079,9 @@ public:
     virtual bool setComponentsStyle(std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn,EntityListImf& supportImfOut)=0;
 
     //局部区域绘制
-    virtual bool executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV, EntityListImf& supportImf)=0;
-    virtual bool executePartAreaAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,AnycubicSupport::EntityListImf& supportTriOutImf)=0;
-    virtual bool executePartAreaAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,AnycubicSupport::EntityListImf& supportTriOutImf)=0;
+    virtual bool executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV, float error,EntityListImf& supportImf)=0;
+    virtual bool executePartAreaAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,AnycubicSupport::EntityListImf& supportTriOutImf)=0;
+    virtual bool executePartAreaAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,AnycubicSupport::EntityListImf& supportTriOutImf)=0;
 
 };
 

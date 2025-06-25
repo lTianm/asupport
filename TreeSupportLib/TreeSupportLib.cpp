@@ -3096,7 +3096,7 @@ bool TreeSupportLib::executeAutoAddSupportWithNoParaSetModel(AnycubicSupport::En
     }
  return res;
 }
-bool TreeSupportLib::executePartAreaAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,AnycubicSupport::EntityListImf& supportTriOutImf)
+bool TreeSupportLib::executePartAreaAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,AnycubicSupport::EntityListImf& supportTriOutImf)
 {
 
      AnycubicSupport::EntityList supportTriOut;
@@ -3104,11 +3104,11 @@ bool TreeSupportLib::executePartAreaAddSupportWithNoParaSetModel(bool isAllAreaF
     bool res = false;
     if(setModelSuc) //setModelSuc 为false 时，return res 为返回 false
     {
-        res = executePartAreaAddSupport(isAllAreaFaceNeedSupport,partAreaTipV,supportTriOutImf);
+        res = executePartAreaAddSupport(isAllAreaFaceNeedSupport,partAreaTipV,error,supportTriOutImf);
     }
  return res;
 }
-bool TreeSupportLib::executePartAreaAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,AnycubicSupport::EntityListImf& supportTriOutImf)
+bool TreeSupportLib::executePartAreaAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,AnycubicSupport::EntityListImf& supportTriOutImf)
 {
 
      AnycubicSupport::EntityList supportTriOut;
@@ -3116,11 +3116,11 @@ bool TreeSupportLib::executePartAreaAddSupportWithSetModel(const AnycubicSupport
     bool res = false;
     if(setModelSuc) //setModelSuc 为false 时，return res 为返回 false
     {
-        res = executePartAreaAddSupport(isAllAreaFaceNeedSupport,partAreaTipV,supportTriOutImf);
+        res = executePartAreaAddSupport(isAllAreaFaceNeedSupport,partAreaTipV,error,supportTriOutImf);
     }
  return res;
 }
-bool TreeSupportLib::executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV, EntityListImf& supportImf)
+bool TreeSupportLib::executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV, float error,EntityListImf& supportImf)
 {
 
     // TreeSupportLib* a = new TreeSupportLib;
@@ -3144,9 +3144,9 @@ bool TreeSupportLib::executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std
     try {
 
 #ifdef NEED_MODELOUT
-        bool res = executePartAreaAddSupport(mesh, MAIN_MESH,isAllAreaFaceNeedSupport,partAreaTipV,entityList,supportImf);
+        bool res = executePartAreaAddSupport(mesh, MAIN_MESH,isAllAreaFaceNeedSupport,partAreaTipV,error,entityList,supportImf);
 #else
-        bool res = executePartAreaAddSupport(mesh, MAIN_MESH,isAllAreaFaceNeedSupport,partAreaTipV,entityList,supportImf,false);
+        bool res = executePartAreaAddSupport(mesh, MAIN_MESH,isAllAreaFaceNeedSupport,partAreaTipV,error,entityList,supportImf,false);
 #endif
         if(res) //执行成功才生成记录
         {
@@ -3202,7 +3202,8 @@ bool TreeSupportLib::executeAutoAddSupportTestPartAdd(EntityListImf& supportImf)
         }
 
     }
-    bool res = executePartAreaAddSupport(isAllAreaFaceNeedSupport, partAreaTipV,supportImf);
+    float error = 0.1f;
+    bool res = executePartAreaAddSupport(isAllAreaFaceNeedSupport, partAreaTipV,error,supportImf);
 
     return res;
 }
@@ -3322,7 +3323,7 @@ bool TreeSupportLib::getCurrentTipSet(std::set<int>& tipIdSet)
     }
     return true;
 }
-bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
+bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
 {
 #ifdef NEED_MODELOUT
    std::vector<QVector3D> pointVec;

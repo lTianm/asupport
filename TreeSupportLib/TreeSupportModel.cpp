@@ -1350,6 +1350,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
         if(ele.second.faceIndex == -1 || ele.second.faceId == -1)
             continue; //单根加强支撑
         QVector3D ray_direction = {(float)ele.second.normnal[0],(float)ele.second.normnal[1],(float)ele.second.normnal[2]};
+        //ray_direction.normalize(); //如果没有这行代码，手动绘制导出的自由女神模型会出现 mormal 数据错误的情况，需要检查
         QVector3D ray_origin = {(float)ele.second.point[0],(float)ele.second.point[1],(float)ele.second.point[2]};
         ray_origin += 1e-4 *ray_direction;
         size_t intersect_id;

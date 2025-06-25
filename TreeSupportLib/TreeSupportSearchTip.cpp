@@ -4826,7 +4826,6 @@ bool TreeSupportSearchTip::samplingPartAreaTipsNewMerge(MyMesh& mesh,std::map<in
     int lowestVertCnt = 0;
     #pragma omp parallel for
     for(int t=0;t<lowestVertV.size();t++)
-    //for(auto& vertTemp:lowestVertV)
     {
         OpenMesh::VertexHandle& vertTemp = lowestVertV[t];
         std::vector<SupportTip> vertAroundTip;
@@ -4966,6 +4965,8 @@ bool TreeSupportSearchTip::samplingPartAreaTipsNewMerge(MyMesh& mesh,std::map<in
     calSpaceRelation(mesh,supportFaceVV,lowestEdgeVV, lowestLinesToRangeFaceMapOut, lowestVertV, lowestVertToRangeFaceMapOut, supportLowestFaceVV,supportDunPaiFaceVV,spaceRelation);
     end_timer("calSpaceRelation time");
 
+
+    //手动绘制中不需要最低点加强，最低线加强，且最低点最低线点如果没有在绘制区域也不需要添加支撑，所以需要combineAllAreaTip 之前做一些处理数据清理
 
     //std::vector<SupportTip> supportTipV;
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -7704,6 +7705,7 @@ bool TreeSupportSearchTip::isSelfSupportOpenContour(MyMesh& mesh,const std::vect
 
     return false; //向下蔓延的高度不足，则认为是缺少向下蔓延的空间，则这种支撑线假定为不稳定的,但是韶钢模型的顶部旗帜位置，因为旗帜高度不足，厚度不足，会引起很多本该生效的支撑线被过滤
 }
+//将插值点 挑选出支撑点，并绑定到空间区域中。
 bool TreeSupportSearchTip::bindTipToArea(MyMesh& mesh, std::map<int,std::vector<QVector3D>>& faceToTipsMapIn,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipVOut,std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& lowestFaceTipVOut)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();

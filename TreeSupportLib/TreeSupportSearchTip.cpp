@@ -5119,6 +5119,8 @@ bool TreeSupportSearchTip::samplingPartAreaTipsNewMerge(MyMesh& mesh,std::map<in
             }
         }
     }
+    vertAroundTipVec.clear();
+    lowestLinesAroundTipVec.clear();
     combineAllAreaTipForPartArea(
             mesh,
              supportFaceTipV,

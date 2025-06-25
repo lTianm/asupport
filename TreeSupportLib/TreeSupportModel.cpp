@@ -154,7 +154,7 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
     return true;
 }
 
-bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::map<int,int>& supoortTipIdToNewFaceIndexMap,std::vector<SupportTip>& supportTipVFilter)
+bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::map<int,int>& supoortTipIdToNewFaceIndexMap,std::vector<SupportTip>& supportTipVFilter)
 {
 
     //先自动支撑立即取消，再手动支撑添加一根，再追加支撑立即取消，再追加支撑，在追加支撑取消时会计算了部分 m_supportFaceVV，m_supportEdgeVV，m_supportVertV，导致再次追加支撑时不会再计算这类数据，但保留的之前的这个数据并不完整
@@ -239,7 +239,7 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
     std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMapT;
     std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> lowestLinesToRangeFaceMapT;
 
-    tipSearchHelpler.samplingPartAreaTipsNewMerge(mesh,faceToTipsMapIn,false,supportFaceVVT, supportAndLowestFaceVVT,supportEdgeVVT,supportVertVT,supportLowestFaceVVT,supportLowestFaceDesVT,lowestFaceAreaFilterLowestVertMapT, supportDunPaiFaceVVT,belowMinAreaSupportFaceSetT,belowMinAreaSupportAndLowestFaceSetT,belowMinAreaLowestFaceSetT,supportTipV,supportTipDescV,spaceRelation,lowestVertToRangeFaceMapT,lowestLinesToRangeFaceMapT);
+    tipSearchHelpler.samplingPartAreaTipsNewMerge(mesh,faceToTipsMapIn,error,false,supportFaceVVT, supportAndLowestFaceVVT,supportEdgeVVT,supportVertVT,supportLowestFaceVVT,supportLowestFaceDesVT,lowestFaceAreaFilterLowestVertMapT, supportDunPaiFaceVVT,belowMinAreaSupportFaceSetT,belowMinAreaSupportAndLowestFaceSetT,belowMinAreaLowestFaceSetT,supportTipV,supportTipDescV,spaceRelation,lowestVertToRangeFaceMapT,lowestLinesToRangeFaceMapT);
 
     //因为可能重新计算 模型特征信息，m_supportFaceVV，m_supportEdgeVV等等，所以对原先的锚点描述信息m_supportTipDescV需要重新计算
     updateSupportTipImf(idToSupportTipMapIn,supoortTipIdToNewFaceIndexMap);//更新原先已有的锚点 关于空间上的信息更新

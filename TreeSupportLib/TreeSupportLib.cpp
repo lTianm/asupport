@@ -3360,9 +3360,9 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
     std::map<int,int> supoortTipIdToNewFaceIndexMap;
     generateSupportTipFromTree(idToSupportTipMapTemp);
 #ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
-    modelPtr->caculatePartAreaNewTip(mesh,type,isAllAreaFaceNeedSupport,partAreaTipV,tipIdSet,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
+    modelPtr->caculatePartAreaNewTip(mesh,type,isAllAreaFaceNeedSupport,partAreaTipV,error,tipIdSet,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
 #else
-    modelPtr->caculatePartAreaNewTip(mesh,type,isAllAreaFaceNeedSupport,partAreaTipV,tipIdSet,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
+    modelPtr->caculatePartAreaNewTip(mesh,type,isAllAreaFaceNeedSupport,partAreaTipV,error,tipIdSet,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
 #endif
     //updateTreeSupportTipFaceIndex(supoortTipIdToNewFaceIndexMap);
     updateTreeSupportTipFaceId();//更新之前的 tree中的 supportTip.faceid

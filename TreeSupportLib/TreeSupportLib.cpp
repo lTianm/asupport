@@ -3612,7 +3612,7 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
 
     }
 #ifdef NEED_MODELOUT
-    drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_add.obj");
+    drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_partArea.obj");
 #endif
 
     //connect， reinforce 里面有退出中断机制，后续的底阀生成因为不到一秒就不加入这种机制
@@ -3622,9 +3622,9 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
         m_idToCrossBarMap[ele.first] = ele.second;
     }
     end_timer("executeAutoAddSupport connect tree ===");
-
-    //drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList_add.obj");
-
+#ifdef NEED_MODELOUT
+    drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList_partArea.obj");
+#endif
 
     m_treeConnectVec.clear();
     m_reinforceTreeV.clear(); //手动支撑中删除支撑需要动态更新支撑点的删除，这样在追加支撑时删除的支撑点才不会影响到新支撑的插入位置。

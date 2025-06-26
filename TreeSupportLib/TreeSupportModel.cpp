@@ -1318,6 +1318,7 @@ bool TreeSupportModel::calSupportTipAtrr(MyMesh& mesh,int faceId,SupportTip& tip
 //抽壳后传入的模型faceIndex 发生了改变，更新模型时先采用客户端没有通知支撑库是否抽壳，每次射线求交方式更新faceindex,如果发生执行中断是否需要回退 idToSupportTipMap 的faceindex 的修改？？？
 bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& supoortTipIdToNewFaceIndexMap)
 {
+
     //std::map<int,int> supoortTipIdToNewFaceIndexMap;
     int equalCnt = 0;
     int noEqualCnt = 0;
@@ -1344,6 +1345,9 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
 #endif
     for(auto& ele:idToSupportTipMap)
     {
+        supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex; //不做faceindex 的调整，先让手动绘制功能测试方便些，通过后再放开做faceindex的更新
+        continue;
+
         int atrr = ele.second.attr;
         int atrrChild = ele.second.attrChild;
 

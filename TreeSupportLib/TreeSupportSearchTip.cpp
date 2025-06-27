@@ -1258,6 +1258,9 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     start_timer();
     findSupportAndLowestFacesArea(mesh,m_supportAndLowestFaceSMap[type],supportAndLowestFaceVVOut,belowMinAreaSupportAndLowestFaceSetOut);
+
+    MeshCommonArg::writeOutFaceSet(mesh,m_supportAndLowestFaceSMap[type],"E:\\zyl\\modelData\\supportModelData\\outputData\\m_supportAndLowestFaceSMap.obj");
+
     std::set<OpenMesh::FaceHandle> belowMinAreaSupportAndLowestFaceSetOutTemp;
     findSupportFacesArea(mesh,m_supportFaceSMap[type],supportFaceVVOut,belowMinAreaSupportAndLowestFaceSetOutTemp); //得到各个需要支撑的面片区域
 
@@ -8546,6 +8549,38 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
 
         samplingFaceTips(mesh, supportArea, supportFaceSamplingPointV);
         samplingFaceTips(mesh, LowestFaceArea, lowestFaceSamplingPointV);
+
+#ifdef NEED_LOG
+    std::vector<QVector3D> pointSamplingVecTemp;
+    for(int t=0;t<(supportFaceSamplingPointV.size());t++)
+    {
+        OpenMesh::Vec3d pTemp = supportFaceSamplingPointV[t].point;
+        pointSamplingVecTemp.emplace_back(pTemp[0],pTemp[1],pTemp[2]);
+    }
+    QString pathTemp3 = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportFaceSamplingPointV_";
+    pathTemp3 += QString::number(faceAreaIndex)+".obj";
+    MeshCommonArg::writePoints( pointSamplingVecTemp,pathTemp3.toStdString());
+    pointSamplingVecTemp.clear();
+    for(int t=0;t<(lowestFaceSamplingPointV.size());t++)
+    {
+        OpenMesh::Vec3d pTemp = lowestFaceSamplingPointV[t].point;
+        pointSamplingVecTemp.emplace_back(pTemp[0],pTemp[1],pTemp[2]);
+    }
+    pathTemp3 = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceSamplingPointV_";
+    pathTemp3 += QString::number(faceAreaIndex)+".obj";
+    MeshCommonArg::writePoints( pointSamplingVecTemp,pathTemp3.toStdString());
+    pathTemp3 = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceSampling_LowestFaceArea_";
+    pathTemp3 += QString::number(faceAreaIndex)+".obj";
+    MeshCommonArg::writeOutFaceSet(mesh,LowestFaceArea,pathTemp3.toStdString());
+    pathTemp3 = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceSampling_supportArea_";
+    pathTemp3 += QString::number(faceAreaIndex)+".obj";
+    MeshCommonArg::writeOutFaceSet(mesh,supportArea,pathTemp3.toStdString());
+    pathTemp3 = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceSampling_supportAndLowestArea_";
+    pathTemp3 += QString::number(faceAreaIndex)+".obj";
+    std::vector<OpenMesh::FaceHandle> supportAndLowestAreaCopy = supportAndLowestArea;
+    MeshCommonArg::writeOutFaceSet(mesh,supportAndLowestAreaCopy,pathTemp3.toStdString());
+#endif
+
         std::vector<int> lowestFaceIdArea;
         for(auto& faceTemp:LowestFaceArea)
         {

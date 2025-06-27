@@ -508,7 +508,196 @@ bool MeshCommonArg::GeomTrianglesPtrToGeomTriangle(const AnycubicSupport::GeomTr
     return true;
 }
 //调试发现 并没有达到多好的并发提速效果
+
 bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,QMatrix4x4& mat,MyMesh& mesh,std::map<int,int>& triIndexToFaceIDMap,std::map<int,int>& faceIDToTriIndexMap,std::function<bool()> isStopFun)
+{
+
+    start_timer();
+
+    std::vector<OpenMesh::VertexHandle> vhVec;
+    vhVec.resize(meshTri.vertsCount);
+    //同样的模型数据传入，并发下，多次对同一个模型面片的index 会对应到 不同的faceid，导致顶点绑定到空间关系上的逻辑因为是根据 faceid去做计算，所以会导致失效
+#pragma omp parallel for num_threads(2) schedule(dynamic,10000)
+    for(int vertIndexTemp=0;vertIndexTemp<meshTri.vertsCount;vertIndexTemp++)
+    {
+
+        if(isStopFun != NULL && isStopFun())
+        {
+            continue;
+        }
+        QVector4D q(meshTri.vertsPtr[vertIndexTemp*3+0], meshTri.vertsPtr[vertIndexTemp*3+1], meshTri.vertsPtr[vertIndexTemp*3+2],0);
+        q = mat*q;
+        OpenMesh::Vec3d p(q[0], q[1],q[2]);
+#pragma omp critical(noConcurrentArea)
+        {
+            OpenMesh::VertexHandle v = mesh.add_vertex(p);//mesh.add_vertex 不是线程安全
+            vhVec[vertIndexTemp] = std::move(v);
+        }
+
+    }
+    int vertIndex = -1;
+    int noValidFaceNum = 0;
+    int continueNum = 0;
+    std::vector< std::vector<int> > vhsFailVV;
+    std::vector<int> faceIndexFailV;
+#pragma omp parallel for num_threads(2) schedule(dynamic,10000)
+    for (int faceCnt=0;faceCnt<meshTri.faceCount;faceCnt++) // part_supportsVec 转成 part_supportsMesh
+    {
+        if(isStopFun != NULL && isStopFun())
+            continue;
+        std::vector<OpenMesh::VertexHandle> vhs;
+        std::vector<int> vhsIndexV;
+        for (int i = 0; i < 3; ++i)
+        {
+            vertIndex = meshTri.facesPtr[faceCnt*3+i];
+            vhs.push_back(vhVec[vertIndex]);
+            vhsIndexV.push_back(vertIndex);
+        }
+        if(vhs[0].idx()==vhs[1].idx()||vhs[2].idx()==vhs[1].idx()||vhs[0].idx()==vhs[2].idx()) //顶点相同的面片过滤，这个按理不该在支撑库中出现
+        {
+            continueNum++;
+            continue;
+        }
+#pragma omp critical(noConcurrentArea)
+        {
+            OpenMesh::FaceHandle face =  mesh.add_face(vhs);
+            if(!face.is_valid())
+            {
+                noValidFaceNum++;
+                vhsFailVV.push_back(vhsIndexV);
+                faceIndexFailV.push_back(faceCnt);
+            }
+            else
+            {
+                triIndexToFaceIDMap[faceCnt] = face.idx();
+                faceIDToTriIndexMap[face.idx()] = faceCnt;
+            }
+        }
+
+    }
+    std::vector<int> flagV;
+    flagV.resize(vhsFailVV.size(),false);
+    std::vector<MyMesh> meshV;
+    std::vector<std::map<int,int>> triIndexToFaceSourIDMapV;
+    std::vector<std::map<int,int>> sourFaceIDToTriIndexMapV;
+    while(true)
+    {
+        int remainFaceNum = 0;
+        for(int i=0;i<vhsFailVV.size();i++)
+        {
+            if(!flagV[i])
+            {
+                remainFaceNum++;
+            }
+        }
+        if(remainFaceNum < 1) //剩余面片全部加入了mesh
+            break;
+        MyMesh meshTemp;
+        std::vector<OpenMesh::VertexHandle> vhVec;
+        vhVec.resize(meshTri.vertsCount);
+        std::map<int,int> triIndexToSourFaceIDMapTemp;
+        std::map<int,int> sourFaceIDToTriIndexMapTemp;
+        std::map<int,int> faceIDSourTofaceIdDesMapTemp;
+        for(int vertIndexTemp=0;vertIndexTemp<meshTri.vertsCount;vertIndexTemp++)
+        {
+
+            if(isStopFun != NULL && isStopFun())
+            {
+                continue;
+            }
+            QVector4D q(meshTri.vertsPtr[vertIndexTemp*3+0], meshTri.vertsPtr[vertIndexTemp*3+1], meshTri.vertsPtr[vertIndexTemp*3+2],0);
+            q = mat*q;
+            OpenMesh::Vec3d p(q[0], q[1],q[2]);
+            {
+                OpenMesh::VertexHandle v = meshTemp.add_vertex(p);//mesh.add_vertex 不是线程安全
+                vhVec[vertIndexTemp] = std::move(v);
+            }
+
+        }
+        for(int i=0;i<vhsFailVV.size();i++)
+        {
+            if(!flagV[i])
+            {
+                std::vector<int>& vertIndexV = vhsFailVV[i];
+                std::vector<OpenMesh::VertexHandle> vhs;
+                std::vector<int> vhsIndexV;
+                for (int indexTemp = 0; indexTemp < 3; ++indexTemp)
+                {
+                    vhs.push_back(vhVec[ vertIndexV[indexTemp] ]);
+                }
+                OpenMesh::FaceHandle faceTemp =  meshTemp.add_face(vhs);
+                if(!faceTemp.is_valid()) //无效面片后续继续加入其他 mesh 中
+                {
+                    faceTemp = faceTemp;
+                }
+                else
+                {
+                    flagV[i] = true;
+                    triIndexToSourFaceIDMapTemp[faceIndexFailV[i]] = faceTemp.idx();
+                    sourFaceIDToTriIndexMapTemp[faceTemp.idx()] = faceIndexFailV[i];
+                }
+            }
+        }
+        triIndexToFaceSourIDMapV.push_back(std::move(triIndexToSourFaceIDMapTemp));
+        sourFaceIDToTriIndexMapV.push_back(std::move(sourFaceIDToTriIndexMapTemp));
+        meshV.push_back(std::move(meshTemp));
+    }
+    for(int i=0;i< meshV.size();i++) // meshV 加入 mesh 中， 损失拓扑结构，但不至于丢失面片
+    {
+        auto& meshTemp = meshV[i];
+        std::map<int,int> vertSour2DesMap;
+        for(auto& vertTemp:meshTemp.vertices())
+        {
+            int vertSourceId = vertTemp.idx();
+            OpenMesh::Vec3d pTemp = meshTemp.point(vertTemp);
+            OpenMesh::VertexHandle desVert = mesh.add_vertex(pTemp);
+            int vertDesId = desVert.idx();
+            vertSour2DesMap[vertSourceId] = vertDesId;
+        }
+        for(auto& faceTemp:meshTemp.faces())
+        {
+            std::vector<OpenMesh::VertexHandle> vhsVDesTemp;
+            for(const auto& vertTemp:meshTemp.fv_range(faceTemp))
+            {
+                OpenMesh::VertexHandle vertTempDes(vertSour2DesMap[vertTemp.idx()]);
+                vhsVDesTemp.push_back(vertTempDes);
+            }
+            OpenMesh::FaceHandle faceDesTemp = mesh.add_face(vhsVDesTemp);
+            if(!faceDesTemp.is_valid())
+            {
+                faceDesTemp = faceDesTemp;
+            }
+            else
+            {
+                triIndexToFaceIDMap[sourFaceIDToTriIndexMapV[i][faceTemp.idx()]] = faceDesTemp.idx();
+                faceIDToTriIndexMap[faceDesTemp.idx()] = sourFaceIDToTriIndexMapV[i][faceTemp.idx()];
+            }
+        }
+    }
+
+
+    int faceNum = mesh.n_faces();
+    int faceNumIn =  meshTri.faceCount;
+    noValidFaceNum = noValidFaceNum;
+    continueNum = continueNum;
+
+    /* //测试发现并发过程中triIndex 对应的 faceid的值会随机，不并发时 triIndex==faceid , 并发机制下不会等值对应，但faceid 的最大值是 triIndexToFaceIDMap.size()-1,说明映射关系只是打乱了
+    int minFaceId = std::numeric_limits<int>::max();
+    int maxFaceId = -1;
+    for(auto& ele:triIndexToFaceIDMap)
+    {
+        if(ele.second > maxFaceId)
+            maxFaceId = ele.second;
+        if(ele.second < minFaceId)
+            minFaceId = ele.second;
+
+    }
+    */
+    end_timer("MeshCommonArg::triToMesh time== ");
+    return true;
+}
+
+bool MeshCommonArg::triToMeshOld(const AnycubicSupport::GeomTrianglesPtr& meshTri,QMatrix4x4& mat,MyMesh& mesh,std::map<int,int>& triIndexToFaceIDMap,std::map<int,int>& faceIDToTriIndexMap,std::function<bool()> isStopFun)
 {
 
     start_timer();
@@ -535,6 +724,8 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
 
     }
     int vertIndex = -1;
+    int noValidFaceNum = 0;
+    int continueNum = 0;
      #pragma omp parallel for num_threads(2) schedule(dynamic,10000)
     for (int faceCnt=0;faceCnt<meshTri.faceCount;faceCnt++) // part_supportsVec 转成 part_supportsMesh
     {
@@ -548,13 +739,43 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
         }
         if(vhs[0].idx()==vhs[1].idx()||vhs[2].idx()==vhs[1].idx()||vhs[0].idx()==vhs[2].idx()) //顶点相同的面片过滤，这个按理不该在支撑库中出现
         {
-            continue;
+            //continue;
+            continueNum++;
         }
          #pragma omp critical(noConcurrentArea)
         {
             OpenMesh::FaceHandle face =  mesh.add_face(vhs);
             if(!face.is_valid())
             {
+                std::vector<OpenMesh::VertexHandle> vhsCopy;
+                vhsCopy.push_back(vhs[2]);
+                vhsCopy.push_back(vhs[1]);
+                vhsCopy.push_back(vhs[0]);
+                OpenMesh::FaceHandle face =  mesh.add_face(vhsCopy);
+                if(!face.is_valid())
+                {
+                    noValidFaceNum++;
+                    OpenMesh::Vec3d v0p = mesh.point(vhs[2]);
+                    OpenMesh::Vec3d v1p = mesh.point(vhs[1]);
+                    OpenMesh::Vec3d v2p = mesh.point(vhs[0]);
+
+                    int vertIndex0 = meshTri.facesPtr[faceCnt*3+0];
+                    int vertIndex1 = meshTri.facesPtr[faceCnt*3+1];
+                    int vertIndex2 = meshTri.facesPtr[faceCnt*3+2];
+
+                    QVector4D q0(meshTri.vertsPtr[vertIndex0*3+0], meshTri.vertsPtr[vertIndex0*3+1], meshTri.vertsPtr[vertIndex0*3+2],0);
+                    QVector4D q1(meshTri.vertsPtr[vertIndex1*3+0], meshTri.vertsPtr[vertIndex1*3+1], meshTri.vertsPtr[vertIndex1*3+2],0);
+                    QVector4D q2(meshTri.vertsPtr[vertIndex2*3+0], meshTri.vertsPtr[vertIndex2*3+1], meshTri.vertsPtr[vertIndex2*3+2],0);
+                    q0=q0;
+                    q1=q1;
+                    q2=q2;
+                    v2p = v2p;
+                }
+                else
+                {
+                    triIndexToFaceIDMap[faceCnt] = face.idx();
+                    faceIDToTriIndexMap[face.idx()] = faceCnt;
+                }
 
             }
             else
@@ -565,6 +786,10 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
         }
 
     }
+    int faceNum = mesh.n_faces();
+    int faceNumIn =  meshTri.faceCount;
+    noValidFaceNum = noValidFaceNum;
+    continueNum = continueNum;
     /* //测试发现并发过程中triIndex 对应的 faceid的值会随机，不并发时 triIndex==faceid , 并发机制下不会等值对应，但faceid 的最大值是 triIndexToFaceIDMap.size()-1,说明映射关系只是打乱了
     int minFaceId = std::numeric_limits<int>::max();
     int maxFaceId = -1;

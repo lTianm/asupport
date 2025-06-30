@@ -87,6 +87,7 @@ void TreeSupportModelMesh::getAvoidFaceIdVec(std::vector<int>& faceIndexVecIn,st
     MeshCommonArg::writeOutFaceSet(m_meshMap[MAIN_MESH],faceVec,path.toStdString());
 #endif
 }
+//1. 传入的网格数据如果有非流形，那么会分拆成没有拓扑关联的多个部分，这时 支撑区域的紧挨位置会作为不同支撑区域无法作为一个支撑区域，
 bool TreeSupportModelMesh::setModelMesh(const AnycubicSupport::SupportModelType &modelVec)
 {
     collisionCheckHelpler.clearCollisionCheck();

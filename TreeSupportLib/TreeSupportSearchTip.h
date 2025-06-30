@@ -445,6 +445,7 @@ public:
         return false;
     }
 #else
+    //mesh中两个没有拓扑关系的部分紧挨着一起，目前的互斥逻辑可以应对这种情况，比如同一个位置的最低点处有两个重合的支撑点，最低线因为不会作为网格拓扑边缘，所以也就很难出现两个mesh部分公用最低线，支撑区域公用的边缘线因为存在缩进且存在距离靠太近的过滤，所以也不用考虑这种情况
     bool operator()(const SupportTipWithRelation& ele1,const SupportTipWithRelation& ele2) const
     {
 

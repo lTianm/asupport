@@ -8465,6 +8465,76 @@ bool TreeSupportSearchTip::bindTipToArea(MyMesh& mesh, std::map<int,std::vector<
 
 }
 
+bool TreeSupportSearchTip::searchBoundaryBetweenSupportFaceAreaAndLowestFaceArea(MyMesh& mesh,std::vector<int>& lowestFaceIdAreaIn,std::vector<int>& supportFaceIdAreaIn,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& innerBoundaryV)
+{
+    std::map<OpenMesh::FaceHandle,int> oldFaceTextureMap;
+    for(auto& faceIdTemp:lowestFaceIdAreaIn)
+    {
+        OpenMesh::FaceHandle faceTemp = mesh.face_handle(faceIdTemp);
+        oldFaceTextureMap[faceTemp] = mesh.texture_index(faceTemp);
+        mesh.set_texture_index(faceTemp,1);
+    }
+    for(auto& faceIdTemp:supportFaceIdAreaIn)
+    {
+        OpenMesh::FaceHandle faceTemp = mesh.face_handle(faceIdTemp);
+        oldFaceTextureMap[faceTemp] = mesh.texture_index(faceTemp);
+        mesh.set_texture_index(faceTemp,2);
+    }
+    std::vector<OpenMesh::HalfedgeHandle> innerBoundaryEdgV; //所有的悬垂区域和支撑区域衔接的半边
+    std::vector<int> innerBoundaryEdgIdV;
+    for(auto& faceIdTemp:lowestFaceIdAreaIn)
+    {
+        OpenMesh::FaceHandle faceTemp = mesh.face_handle(faceIdTemp);
+        for(const auto& edgTemp:mesh.fh_range(faceTemp))
+        {
+           const auto& oppositeHfTemp = mesh.opposite_halfedge_handle(edgTemp);
+           OpenMesh::FaceHandle faceOppositeTemp = mesh.face_handle(oppositeHfTemp);
+           int textureIndexOppositeTemp = mesh.texture_index(faceOppositeTemp);
+           if(textureIndexOppositeTemp == 2)
+           {
+               innerBoundaryEdgV.push_back(edgTemp);
+               innerBoundaryEdgIdV.push_back(edgTemp.idx());
+           }
+        }
+    }
+    std::sort(innerBoundaryEdgIdV.begin(),innerBoundaryEdgIdV.end());
+
+    for(auto& hfEdgTemp:innerBoundaryEdgV)
+    {
+        if(mesh.status(hfEdgTemp).selected()) //已经纳入过boundary
+            continue;
+        std::vector<OpenMesh::HalfedgeHandle> oneBoundaryLine;
+        oneBoundaryLine.push_back(hfEdgTemp);
+        while(true)
+        {
+            OpenMesh::HalfedgeHandle seedHf = oneBoundaryLine[oneBoundaryLine.size()-1];
+            OpenMesh::VertexHandle toVertTemp = mesh.to_vertex_handle(seedHf);
+            bool isFindNextHf = false;
+            for(const auto& edgRangTemp: mesh.voh_range(toVertTemp))
+            {
+                if(mesh.to_vertex_handle(edgRangTemp) == mesh.from_vertex_handle(seedHf))
+                    continue;
+                if(std::find(innerBoundaryEdgIdV.begin(),innerBoundaryEdgIdV.end(),edgRangTemp.idx()) != innerBoundaryEdgIdV.end())
+                {
+                    oneBoundaryLine.push_back(edgRangTemp);
+                    isFindNextHf = true;
+                    break;
+                }
+            }
+            if(!isFindNextHf)
+                break;
+        }
+
+    }
+
+
+
+    for(auto& ele:oldFaceTextureMap)
+    {
+        mesh.set_texture_index(ele.first,ele.second);
+    }
+    return true;
+}
 //lowestFaceAreaFilterLowestVertMapIn 中的map 的key 值对应的是 lowestFaceVV 的索引，第几个序号的最低面区域
 bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh, std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapIn,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipVOut,std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& lowestFaceTipVOut)
 {
@@ -8587,6 +8657,12 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
             lowestFaceIdArea.push_back(faceTemp.idx());
         }
         std::sort(lowestFaceIdArea.begin(),lowestFaceIdArea.end());
+        std::vector<int> supportFaceIdArea;
+        for(auto& faceTemp:supportArea)
+        {
+            supportFaceIdArea.push_back(faceTemp.idx());
+        }
+        std::sort(supportFaceIdArea.begin(),supportFaceIdArea.end());
 
 
         // 偏置，边缘加强采样功能暂时关闭。

@@ -78,13 +78,13 @@ public:
       bool updatePartSupportTipDescToWholeDesc(std::vector<SupportTip>& supportTipVFilter,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescVFilterOut);
 
       bool updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& supoortTipIdToNewFaceIndexMap);
-
+      bool  updateSupportTipImf(std::map<int,SupportTip>& idToSupportTipMapIn);
 
 
 
       static int createModelID();
   private:
-      bool  updateSupportTipImf(std::map<int,SupportTip>& idToSupportTipMapIn,std::map<int,int>& supoortTipIdToNewFaceIndexMap);
+
       bool  updateSupportTipFaceId();
       bool updateSupportTipDesc(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap);
       bool updateSupportTipDescMerge(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap);
@@ -123,7 +123,7 @@ public:
 
    //认真考虑是否把这两个变量当成零时变量，否则各种场景下要维护它们实在太复杂，需要时临时提取计算得到这两个数据？？？？？
    std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescV; //动态调整支撑点位置，手动添加支撑，没有去绑定支撑点与空间的关系？？？后面需要改进
-   std::map<int,SupportTip> m_idToSupportTipMap;
+   std::map<int,SupportTip> m_idToSupportTipMap; //手动支撑添加时不会用到这个变量， setmodel 操作时会用这个变量判断是否有现存的支撑，有的话则需要更新这个支撑中的faceindex，faceid，
    std::map<int,int> m_supoortTipIdToNewFaceIndexMap;
 
    VertLineFaceRelation m_spaceRelation;

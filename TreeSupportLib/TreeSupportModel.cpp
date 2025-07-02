@@ -96,7 +96,7 @@ bool  TreeSupportModel::updateSupportTipFaceId()
     return true;
 }
 //更新锚点 信息
-bool  TreeSupportModel::updateSupportTipImf(std::map<int,SupportTip>& idToSupportTipMapIn,std::map<int,int>& supoortTipIdToNewFaceIndexMap)
+bool  TreeSupportModel::updateSupportTipImf(std::map<int,SupportTip>& idToSupportTipMapIn)
 {
 
     if(idToSupportTipMapIn.size() >0 )
@@ -133,7 +133,7 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
     tipSearchHelpler.samplingTipsNew(mesh,true, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap,m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,supportTipDescV,spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap); //spaceRelation 与m_spaceRelatio 有着相同的数据
 
     //因为可能重新计算 模型特征信息，m_supportFaceVV，m_supportEdgeVV等等，所以对原先的锚点描述信息m_supportTipDescV需要重新计算
-    updateSupportTipImf(idToSupportTipMapIn,supoortTipIdToNewFaceIndexMap);
+    updateSupportTipImf(idToSupportTipMapIn);
 
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescVTemp;
     for(auto& ele:m_supportTipDescV) //追加支撑时再取消，可能已经有值写入了 m_supportTipDescV？？
@@ -242,7 +242,7 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
     tipSearchHelpler.samplingPartAreaTipsNewMerge(mesh,faceToTipsMapIn,error,false,supportFaceVVT, supportAndLowestFaceVVT,supportEdgeVVT,supportVertVT,supportLowestFaceVVT,supportLowestFaceDesVT,lowestFaceAreaFilterLowestVertMapT, supportDunPaiFaceVVT,belowMinAreaSupportFaceSetT,belowMinAreaSupportAndLowestFaceSetT,belowMinAreaLowestFaceSetT,supportTipV,supportTipDescV,spaceRelation,lowestVertToRangeFaceMapT,lowestLinesToRangeFaceMapT);
 
     //因为可能重新计算 模型特征信息，m_supportFaceVV，m_supportEdgeVV等等，所以对原先的锚点描述信息m_supportTipDescV需要重新计算
-    updateSupportTipImf(idToSupportTipMapIn,supoortTipIdToNewFaceIndexMap);//更新原先已有的锚点 关于空间上的信息更新
+    updateSupportTipImf(idToSupportTipMapIn);//更新原先已有的锚点 关于空间上的信息更新
 
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescVTemp;
     /*
@@ -572,7 +572,7 @@ bool  TreeSupportModel::caculateAddNewTipMerge(MyMesh& mesh,GeomTrianglesType ty
 
 
     //因为可能重新计算 模型特征信息，m_supportFaceVV，m_supportEdgeVV等等，所以对原先的锚点描述信息m_supportTipDescV需要重新计算
-    updateSupportTipImf(idToSupportTipMapIn,supoortTipIdToNewFaceIndexMap); //为何要做这个处理， setmode时处理更合适，重新计算 锚点及描述信息
+    updateSupportTipImf(idToSupportTipMapIn); //为何要做这个处理， setmode时处理更合适，重新计算 锚点及描述信息
 
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescVTemp;
     for(auto& ele:m_supportTipDescV) //追加支撑时再取消，可能已经有值写入了 m_supportTipDescV？？
@@ -1345,8 +1345,8 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
 #endif
     for(auto& ele:idToSupportTipMap)
     {
-        supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex; //不做faceindex 的调整，先让手动绘制功能测试方便些，通过后再放开做faceindex的更新
-        continue;
+        //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex; //不做faceindex 的调整，先让手动绘制功能测试方便些，通过后再放开做faceindex的更新
+       // continue;
 
         int atrr = ele.second.attr;
         int atrrChild = ele.second.attrChild;

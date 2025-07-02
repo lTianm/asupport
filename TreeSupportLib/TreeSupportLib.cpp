@@ -265,8 +265,12 @@ bool  TreeSupportLib::generateSupportTipFromTree(std::map<int,SupportTip>& idToS
 {
     for(auto& treeTemp:m_idToTreeMap) //单根过长支撑加强没做特殊考虑
     {
-        treeTemp.second->supportTip.faceId = modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][treeTemp.second->supportTip.faceIndex];
-        idToSupportTipMapOut[treeTemp.second->supportTip.tipId] = treeTemp.second->supportTip;
+        if(!treeTemp.second->isReinForceSingleTree && !treeTemp.second->isHalfTree) //单根过长的tree不考虑， 删除上半部分只留下下半部分的半树不考虑支撑点
+        {
+            treeTemp.second->supportTip.faceId = modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][treeTemp.second->supportTip.faceIndex];
+            idToSupportTipMapOut[treeTemp.second->supportTip.tipId] = treeTemp.second->supportTip;
+        }
+
     }
     return true;
 }
@@ -289,6 +293,9 @@ bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &m
     }
     modelPtr->setProcessCallBack(m_callbackFun,m_callbackFunWithReturn);
     try {
+        std::map<int,SupportTip> idToSupportTipMapTemp;
+        generateSupportTipFromTree(idToSupportTipMapTemp);
+        modelPtr->updateSupportTipImf(idToSupportTipMapTemp); //更新 model 中的 m_idToSupportTipMap，这个变量用于 setModelWithException 进行更新faceindex
         bool res = modelPtr->setModelWithException(modelVec,isNeedClearModel,isRecoverScene);
         if(res)
         {

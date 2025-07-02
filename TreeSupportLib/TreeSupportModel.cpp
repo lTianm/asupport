@@ -114,6 +114,7 @@ bool  TreeSupportModel::updateSupportTipImf(std::map<int,SupportTip>& idToSuppor
 }
 //只发生在追加支撑的时候，这时候有多个场景，比如刚更新了model，锚点信息与model特征信息不匹配，需要更新锚点信息。比如之前更新了model,后面进行了回退操作导致锚点信息与model 不匹配也需要更新锚点信息，所以追加支撑前统一更新锚点信息
 //自动支撑--》旋转--》删除支撑并重新生成--》回退到最初自动支撑的状态--》点击追加支撑（需要setmode），或者点击手动支撑再退出进行自动支撑， setmode会得到一个新的 model对象，里面的锚点信息是空的， 所以需要在 setmode 时进行锚点信息恢复
+//老的那套接口，不做悬垂区域，最低面区域归并的写法
 bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::map<int,int>& supoortTipIdToNewFaceIndexMap,std::vector<SupportTip>& supportTipVFilter)
 {
 
@@ -158,7 +159,7 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
 {
 
     //先自动支撑立即取消，再手动支撑添加一根，再追加支撑立即取消，再追加支撑，在追加支撑取消时会计算了部分 m_supportFaceVV，m_supportEdgeVV，m_supportVertV，导致再次追加支撑时不会再计算这类数据，但保留的之前的这个数据并不完整
-    if(m_supportFaceVV.size()==0 &&m_supportEdgeVV.size()==0 && m_supportVertV.size()==0) //导入模型，直接手动支撑，再退出手动支撑直接自动支撑的追加生成模式下的逻辑
+    if(m_supportAndLowestFaceVV.size()==0 &&m_supportEdgeVV.size()==0 && m_supportVertV.size()==0) //导入模型，直接手动支撑，再退出手动支撑直接自动支撑的追加生成模式下的逻辑
     {
         isDoSearchFeatureAgainWhenAddTree = true;
         tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler,modelMeshPtr);
@@ -554,7 +555,7 @@ bool  TreeSupportModel::caculateAddNewTipMerge(MyMesh& mesh,GeomTrianglesType ty
 {
 
     //先自动支撑立即取消，再手动支撑添加一根，再追加支撑立即取消，再追加支撑，在追加支撑取消时会计算了部分 m_supportFaceVV，m_supportEdgeVV，m_supportVertV，导致再次追加支撑时不会再计算这类数据，但保留的之前的这个数据并不完整
-    if(m_supportFaceVV.size()==0 &&m_supportEdgeVV.size()==0 && m_supportVertV.size()==0) //导入模型，直接手动支撑，再退出手动支撑直接自动支撑的追加生成模式下的逻辑
+    if(m_supportAndLowestFaceVV.size()==0 &&m_supportEdgeVV.size()==0 && m_supportVertV.size()==0) //导入模型，直接手动支撑，再退出手动支撑直接自动支撑的追加生成模式下的逻辑
     {
         isDoSearchFeatureAgainWhenAddTree = true;
         tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler,modelMeshPtr);

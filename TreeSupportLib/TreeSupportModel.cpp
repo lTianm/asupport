@@ -96,7 +96,7 @@ bool  TreeSupportModel::updateSupportTipFaceId()
     return true;
 }
 //更新锚点 信息
-bool  TreeSupportModel::updateSupportTipImf(std::map<int,SupportTip>& idToSupportTipMapIn)
+bool  TreeSupportModel::updateSupportTipAndDescImf(std::map<int,SupportTip>& idToSupportTipMapIn)
 {
 
     if(idToSupportTipMapIn.size() >0 )
@@ -112,6 +112,19 @@ bool  TreeSupportModel::updateSupportTipImf(std::map<int,SupportTip>& idToSuppor
     return true;
 
 }
+
+bool  TreeSupportModel::updateSupportTipImf(std::map<int,SupportTip>& idToSupportTipMapIn)
+{
+
+    if(idToSupportTipMapIn.size() >0 )
+    {
+        m_idToSupportTipMap = idToSupportTipMapIn;
+        m_supportTipDescV.clear();
+    }
+    return true;
+
+}
+
 //只发生在追加支撑的时候，这时候有多个场景，比如刚更新了model，锚点信息与model特征信息不匹配，需要更新锚点信息。比如之前更新了model,后面进行了回退操作导致锚点信息与model 不匹配也需要更新锚点信息，所以追加支撑前统一更新锚点信息
 //自动支撑--》旋转--》删除支撑并重新生成--》回退到最初自动支撑的状态--》点击追加支撑（需要setmode），或者点击手动支撑再退出进行自动支撑， setmode会得到一个新的 model对象，里面的锚点信息是空的， 所以需要在 setmode 时进行锚点信息恢复
 //老的那套接口，不做悬垂区域，最低面区域归并的写法
@@ -134,7 +147,7 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
     tipSearchHelpler.samplingTipsNew(mesh,true, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap,m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,supportTipDescV,spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap); //spaceRelation 与m_spaceRelatio 有着相同的数据
 
     //因为可能重新计算 模型特征信息，m_supportFaceVV，m_supportEdgeVV等等，所以对原先的锚点描述信息m_supportTipDescV需要重新计算
-    updateSupportTipImf(idToSupportTipMapIn);
+    updateSupportTipAndDescImf(idToSupportTipMapIn);
 
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescVTemp;
     for(auto& ele:m_supportTipDescV) //追加支撑时再取消，可能已经有值写入了 m_supportTipDescV？？
@@ -159,7 +172,7 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
 {
 
     //先自动支撑立即取消，再手动支撑添加一根，再追加支撑立即取消，再追加支撑，在追加支撑取消时会计算了部分 m_supportFaceVV，m_supportEdgeVV，m_supportVertV，导致再次追加支撑时不会再计算这类数据，但保留的之前的这个数据并不完整
-    if(m_supportAndLowestFaceVV.size()==0 &&m_supportEdgeVV.size()==0 && m_supportVertV.size()==0) //导入模型，直接手动支撑，再退出手动支撑直接自动支撑的追加生成模式下的逻辑
+    if(m_supportFaceVV.size()==0 && m_supportAndLowestFaceVV.size()==0 &&m_supportEdgeVV.size()==0 && m_supportVertV.size()==0) //导入模型，直接手动支撑，再退出手动支撑直接自动支撑的追加生成模式下的逻辑
     {
         isDoSearchFeatureAgainWhenAddTree = true;
         tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler,modelMeshPtr);
@@ -243,7 +256,7 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
     tipSearchHelpler.samplingPartAreaTipsNewMerge(mesh,faceToTipsMapIn,error,false,supportFaceVVT, supportAndLowestFaceVVT,supportEdgeVVT,supportVertVT,supportLowestFaceVVT,supportLowestFaceDesVT,lowestFaceAreaFilterLowestVertMapT, supportDunPaiFaceVVT,belowMinAreaSupportFaceSetT,belowMinAreaSupportAndLowestFaceSetT,belowMinAreaLowestFaceSetT,supportTipV,supportTipDescV,spaceRelation,lowestVertToRangeFaceMapT,lowestLinesToRangeFaceMapT);
 
     //因为可能重新计算 模型特征信息，m_supportFaceVV，m_supportEdgeVV等等，所以对原先的锚点描述信息m_supportTipDescV需要重新计算
-    updateSupportTipImf(idToSupportTipMapIn);//更新原先已有的锚点 关于空间上的信息更新
+    updateSupportTipAndDescImf(idToSupportTipMapIn);//更新原先已有的锚点 关于空间上的信息更新
 
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescVTemp;
     /*
@@ -555,7 +568,7 @@ bool  TreeSupportModel::caculateAddNewTipMerge(MyMesh& mesh,GeomTrianglesType ty
 {
 
     //先自动支撑立即取消，再手动支撑添加一根，再追加支撑立即取消，再追加支撑，在追加支撑取消时会计算了部分 m_supportFaceVV，m_supportEdgeVV，m_supportVertV，导致再次追加支撑时不会再计算这类数据，但保留的之前的这个数据并不完整
-    if(m_supportAndLowestFaceVV.size()==0 &&m_supportEdgeVV.size()==0 && m_supportVertV.size()==0) //导入模型，直接手动支撑，再退出手动支撑直接自动支撑的追加生成模式下的逻辑
+    if(m_supportFaceVV.size()==0 && m_supportAndLowestFaceVV.size()==0 &&m_supportEdgeVV.size()==0 && m_supportVertV.size()==0) //导入模型，直接手动支撑，再退出手动支撑直接自动支撑的追加生成模式下的逻辑
     {
         isDoSearchFeatureAgainWhenAddTree = true;
         tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler,modelMeshPtr);
@@ -573,7 +586,7 @@ bool  TreeSupportModel::caculateAddNewTipMerge(MyMesh& mesh,GeomTrianglesType ty
 
 
     //因为可能重新计算 模型特征信息，m_supportFaceVV，m_supportEdgeVV等等，所以对原先的锚点描述信息m_supportTipDescV需要重新计算
-    updateSupportTipImf(idToSupportTipMapIn); //为何要做这个处理， setmode时处理更合适，重新计算 锚点及描述信息
+    updateSupportTipAndDescImf(idToSupportTipMapIn); //为何要做这个处理， setmode时处理更合适，重新计算 锚点及描述信息
 
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> m_supportTipDescVTemp;
     for(auto& ele:m_supportTipDescV) //追加支撑时再取消，可能已经有值写入了 m_supportTipDescV？？
@@ -1317,7 +1330,7 @@ bool TreeSupportModel::calSupportTipAtrr(MyMesh& mesh,int faceId,SupportTip& tip
     return true;
 }
 //抽壳后传入的模型faceIndex 发生了改变，更新模型时先采用客户端没有通知支撑库是否抽壳，每次射线求交方式更新faceindex,如果发生执行中断是否需要回退 idToSupportTipMap 的faceindex 的修改？？？
-bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& supoortTipIdToNewFaceIndexMap)
+bool TreeSupportModel::updateSuppotTipFaceIndexOld(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& supoortTipIdToNewFaceIndexMap)
 {
 
     //std::map<int,int> supoortTipIdToNewFaceIndexMap;
@@ -1344,6 +1357,8 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
     pathTemp2 += ".obj";
     MeshCommonArg::writePoints( pointPathVec,pathTemp2.toStdString());
 #endif
+    std::vector<QVector3D> failPointOutDesVec;
+    std::vector<QVector3D> failPointNoIntersectVec;
     for(auto& ele:idToSupportTipMap)
     {
         //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex; //不做faceindex 的调整，先让手动绘制功能测试方便些，通过后再放开做faceindex的更新
@@ -1387,6 +1402,8 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
                 ele.second.attr = INIT_SUPPORT_TIP_ARR;
                 ele.second.attrChild = INIT_SUPPORT_TIP_ARR;
 
+                failPointOutDesVec.push_back(ray_origin);
+
             }
 
         }
@@ -1399,8 +1416,202 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             ele.second.faceIndex = -1;
             ele.second.attr = INIT_SUPPORT_TIP_ARR;
             ele.second.attrChild = INIT_SUPPORT_TIP_ARR;
+
+            failPointNoIntersectVec.push_back(ray_origin);
         }
     }
+#ifdef NEED_MODELOUT
+    QString pathTemp3 = "E:\\zyl\\modelData\\supportModelData\\outputData\\failPointNoIntersectVec_";
+    pathTemp3 += ".obj";
+    MeshCommonArg::writePoints( failPointNoIntersectVec,pathTemp3.toStdString());
+
+    QString pathTemp4 = "E:\\zyl\\modelData\\supportModelData\\outputData\\failPointOutDesVec_";
+    pathTemp4 += ".obj";
+    MeshCommonArg::writePoints( failPointOutDesVec,pathTemp4.toStdString());
+#endif
+
+    return true;
+}
+
+bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& supoortTipIdToNewFaceIndexMap)
+{
+
+    //std::map<int,int> supoortTipIdToNewFaceIndexMap;
+    int equalCnt = 0;
+    int noEqualCnt = 0;
+    MyMesh& mesh = modelMeshPtr->m_meshMap[type];
+
+#ifdef NEED_MODELOUT
+    std::vector<QVector3D> pointPathVec;
+    for(auto& ele:idToSupportTipMap)
+    {
+
+        if(ele.second.faceIndex == -1 || ele.second.faceId == -1)
+            continue; //单根加强支撑
+        QVector3D ray_direction = {(float)ele.second.normnal[0],(float)ele.second.normnal[1],(float)ele.second.normnal[2]};
+        QVector3D ray_origin = {(float)ele.second.point[0],(float)ele.second.point[1],(float)ele.second.point[2]};
+        QVector3D ray_origin2 = ray_origin + 1.f *ray_direction;
+        std::vector<QVector3D> linePointVec;
+        Math3DHelper::getLinePoint(ray_origin,ray_origin2,linePointVec);
+        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointPathVec) );
+
+    }
+    QString pathTemp2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\updateSuppotTipFaceIndex_";
+    pathTemp2 += ".obj";
+    MeshCommonArg::writePoints( pointPathVec,pathTemp2.toStdString());
+#endif
+    std::vector<QVector3D> failPointOutDesVec;
+    std::vector<QVector3D> failPointNoIntersectVec;
+    for(auto& ele:idToSupportTipMap)
+    {
+        //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex; //不做faceindex 的调整，先让手动绘制功能测试方便些，通过后再放开做faceindex的更新
+        // continue;
+
+        int atrr = ele.second.attr;
+        int atrrChild = ele.second.attrChild;
+
+        if(ele.second.faceIndex == -1 || ele.second.faceId == -1)
+            continue; //单根加强支撑
+        QVector3D ray_direction = {(float)ele.second.normnal[0],(float)ele.second.normnal[1],(float)ele.second.normnal[2]};
+        ray_direction.normalize(); //如果没有这行代码，手动绘制导出的自由女神模型会出现 mormal 数据错误的情况，需要检查
+
+        QVector3D supportPoint = {(float)ele.second.point[0],(float)ele.second.point[1],(float)ele.second.point[2]};
+        QVector3D ray_origin = supportPoint + 1e-4 *ray_direction;
+        std::vector<OpenMesh::Vec3d> roundPointVec;
+        float circleR = 1e-4;
+        OpenMesh::Vec3d dirVec3d = {ray_direction[0],ray_direction[1],ray_direction[2]};
+        Math3DHelper::getRoundPointVec(ele.second.point,dirVec3d,circleR,10, roundPointVec);
+        std::map<size_t,std::vector<QVector3D>> intersectResMap;
+        for(auto& rangeP:roundPointVec)
+        {
+            size_t intersect_id;
+            QVector3D intersect_pt;
+            bool isHitFront;
+            QVector3D rangePQ = {(float)rangeP[0],(float)rangeP[1],(float)rangeP[2]};
+            QVector3D ray_directionAround = rangePQ - ray_origin;
+            ray_directionAround.normalize();
+            bool res = modelMeshPtr->collisionCheckHelpler.intersect(ray_origin, ray_directionAround, intersect_id, intersect_pt,isHitFront);
+            if(res)
+            {
+                if(intersectResMap.find(intersect_id) != intersectResMap.end())
+                {
+                    intersectResMap[intersect_id].push_back(intersect_pt);
+                }
+                else
+                {
+                    std::vector<QVector3D> intersectVTemp;
+                    intersectVTemp.push_back(intersect_pt);
+                    intersectResMap[intersect_id] = intersectVTemp;
+                }
+            }
+        }
+        for(auto& intersectEle:intersectResMap)
+        {
+            std::sort(intersectEle.second.begin(),intersectEle.second.end(),[&](QVector3D p1,QVector3D p2){
+                return Math3DHelper::distance(p1,supportPoint) < Math3DHelper::distance(p2,supportPoint);
+            });
+        }
+        if(intersectResMap.size()==1)
+        {
+
+            float disTemp = Math3DHelper::distance(intersectResMap.begin()->second[0],supportPoint);
+            if(disTemp < 1e-3) //锥线全部交到一个面片上，且交点距离 原始支撑点 足够近
+            {
+                int faceIndexNew = modelMeshPtr->m_faceIDToTriIndexMapS[type][intersectResMap.begin()->first];
+                supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
+                ele.second.faceIndex = faceIndexNew;
+            }
+            else //挖孔处的位置
+            {
+                //出现挖洞的情形 ,锚点属性修改
+                supoortTipIdToNewFaceIndexMap[ele.second.tipId] = -1;
+                ele.second.faceIndex = -1;
+                ele.second.attr = INIT_SUPPORT_TIP_ARR;
+                ele.second.attrChild = INIT_SUPPORT_TIP_ARR;
+
+                failPointOutDesVec.push_back(ray_origin);
+            }
+        }
+        else if(intersectResMap.size()==0) //锥线交到 0 个面片上，悬空支撑，比如做过 挖洞
+        {
+            //出现挖洞的情形 ,锚点属性修改
+            supoortTipIdToNewFaceIndexMap[ele.second.tipId] = -1;
+            ele.second.faceIndex = -1;
+            ele.second.attr = INIT_SUPPORT_TIP_ARR;
+            ele.second.attrChild = INIT_SUPPORT_TIP_ARR;
+
+            failPointOutDesVec.push_back(ray_origin);
+        }
+        else //锥线交到 多个 个面片上，
+        {
+            std::vector<size_t> validFaceIdV;
+            for(auto& intersectEle:intersectResMap)
+            {
+                /*
+                std::sort(intersectEle.second.begin(),intersectEle.second.end(),[&](QVector3D p1,QVector3D p2){
+                    return Math3DHelper::distance(p1,supportPoint) < Math3DHelper::distance(p2,supportPoint);
+                });
+                */
+                float disToCenterTemp = Math3DHelper::distance(intersectEle.second[0],supportPoint);
+                if(disToCenterTemp < 1e-3)
+                {
+                    int faceIdTemp = intersectEle.first;
+                    OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(mesh.face_handle(faceIdTemp));
+                    if(fnTemp[2] < 0 ) //面片朝下，但有的手动支撑可以对稍微朝上的法向的面片添加支撑，需要考虑这个细节？？？
+                    {
+                        validFaceIdV.push_back(intersectEle.first);
+                    }
+
+                }
+            }
+            if(validFaceIdV.size()==1)
+            {
+                int faceIndexNew = modelMeshPtr->m_faceIDToTriIndexMapS[type][intersectResMap.begin()->first];
+                supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
+                ele.second.faceIndex = faceIndexNew;
+            }
+            else if(validFaceIdV.size()==0)
+            {
+                //执行到此处是一个bug，因为如果只是抽壳，faceindexNew 一定能有射线求交得到
+                //出现挖洞的情形 ,锚点属性修改，  挖洞打穿了模型，导致整个射线射空了
+                supoortTipIdToNewFaceIndexMap[ele.second.tipId] = -1;
+                ele.second.faceIndex = -1;
+                ele.second.attr = INIT_SUPPORT_TIP_ARR;
+                ele.second.attrChild = INIT_SUPPORT_TIP_ARR;
+
+                failPointNoIntersectVec.push_back(ray_origin);
+            }
+            else //多个有效的面片，从中挑选一个合理的面片，根据支撑属性，如果支撑点是顶点，还需要判断三角面片中是否包含该顶点？？？需要吗？？
+            {
+                OpenMesh::Vec3d verticalN(0,0,-1);
+                float maxDotValue = std::numeric_limits<float>::min();
+                int maxDotFaceId = -1;
+                for(auto& validFaceIdTemp:validFaceIdV)
+                {
+                    OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(mesh.face_handle(validFaceIdTemp));
+                    float dotValueTemp = Math3DHelper::dotProduct(verticalN,fnTemp);
+                    if(dotValueTemp > maxDotValue)
+                    {
+                        maxDotValue = dotValueTemp;
+                        maxDotFaceId = validFaceIdTemp;
+                    }
+                }
+                int faceIndexNew = modelMeshPtr->m_faceIDToTriIndexMapS[type][maxDotFaceId];
+                supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
+                ele.second.faceIndex = faceIndexNew;
+            }
+        }
+    }
+#ifdef NEED_MODELOUT
+    QString pathTemp3 = "E:\\zyl\\modelData\\supportModelData\\outputData\\failPointNoIntersectVec_";
+    pathTemp3 += ".obj";
+    MeshCommonArg::writePoints( failPointNoIntersectVec,pathTemp3.toStdString());
+
+    QString pathTemp4 = "E:\\zyl\\modelData\\supportModelData\\outputData\\failPointOutDesVec_";
+    pathTemp4 += ".obj";
+    MeshCommonArg::writePoints( failPointOutDesVec,pathTemp4.toStdString());
+#endif
+
     return true;
 }
 

@@ -116,7 +116,11 @@ NLOHMANN_JSON_SERIALIZE_ENUM( SupportTipAttr, {
                                               {LOWEST_FACE_POINT_Impendency, 7},
                                               {LOWEST_FACE_POINT_NoImpendency, 8},
                                               {REINFORCE_SINGLE_TREE_SUPPORTTIP, 9},
-
+                                              {SUPPORTFACE_BOUNDARY_VERT, 10},
+                                              {LOWESTFACE_BOUNDARY_VERT, 11},
+                                              {SUPPORT_AND_LOWESTFACE_BOUNDARY_VERT, 12},
+                                              {HOLLOW_REMAIN_SUPPORT_TIP, 13},
+                                              {FAIL_BIND_TO_SPACE_RELATION_SUPPORT_TIP, 14},
                                               });//是否需要考虑兼容已经发布的版本
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(SupportTipImp,
                                                 point,

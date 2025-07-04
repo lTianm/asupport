@@ -1186,6 +1186,7 @@ bool TreeSupportHandlerHelper::deleteCrossBarByHandle(std::vector<int> crossBarI
 //移动link顶端的 支撑点位置，移动link 会影响到整颗树的粗细形态，从而间接导致crossbar 与树支撑的trunck 不协调，这个问题以后看情况优化，
 //目前简单处理，只重新生成树，crossbar 保留以前一样的，所以不做更新，支撑锚点与支撑区域的空间关系也不做考虑，否则逻辑会非常复杂。
 //不会影响到 crossbar
+//移动uplink 没有去更新锚点的属性，比如最低点，悬垂点，锚点落在的faceid ，只是单纯修改锚点的坐标，这种修改简化了逻辑，会造成一些支撑追加互斥时的异常，但这种异常是小问题。
 bool TreeSupportHandlerHelper::moveSupportTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut, OneTreeMoveHandleEntityImf& entityOutImf)
 {
     //start_timer();

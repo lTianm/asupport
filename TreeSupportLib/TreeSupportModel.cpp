@@ -104,9 +104,9 @@ bool  TreeSupportModel::updateSupportTipAndDescImf(std::map<int,SupportTip>& idT
         m_idToSupportTipMap = idToSupportTipMapIn;
         m_supportTipDescV.clear();
 #ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
-        updateSupportTipDesc(MAIN_MESH,idToSupportTipMapIn);
+        updateSupportTipDesc(MAIN_MESH,idToSupportTipMapIn,m_supoortTipIdToNewFaceIndexMap);
 #else
-        updateSupportTipDesc(MAIN_MESH,idToSupportTipMapIn);
+        updateSupportTipDesc(MAIN_MESH,idToSupportTipMapIn,m_supoortTipIdToNewFaceIndexMap);
 #endif
     }
     return true;
@@ -1126,6 +1126,7 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
        // {
            // ele.second->supportTip.faceId = m_triIndexToFaceIDMapS[MAIN_MESH][ele.second->supportTip.faceId];
        // }
+        m_supoortTipIdToNewFaceIndexMap.clear();
 #ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
         buildSpaceRelationMerge(meshType,m_idToSupportTipMap,m_supoortTipIdToNewFaceIndexMap);
 #else
@@ -1464,8 +1465,8 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
     std::vector<QVector3D> failPointNoIntersectVec;
     for(auto& ele:idToSupportTipMap)
     {
-        //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex; //不做faceindex 的调整，先让手动绘制功能测试方便些，通过后再放开做faceindex的更新
-        // continue;
+        supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex; //不做faceindex 的调整，先让手动绘制功能测试方便些，通过后再放开做faceindex的更新
+         continue;
 
         int atrr = ele.second.attr;
         int atrrChild = ele.second.attrChild;
@@ -1478,7 +1479,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
         QVector3D supportPoint = {(float)ele.second.point[0],(float)ele.second.point[1],(float)ele.second.point[2]};
         QVector3D ray_origin = supportPoint + 1e-4 *ray_direction;
         std::vector<OpenMesh::Vec3d> roundPointVec;
-        float circleR = 1e-4;
+        float circleR = 1e-4; // 支撑点浮起  1e-4 的距离，再以半径 circleR = 1e-4 的锥线，这种情况锥线若相交到多个面片则支撑点必定处于 面片顶点或者两个面的交线上。因为手动添加支撑无法这么精细范围添加，自动支撑也只有采样到最低点和最低线时才有这种情况发生
         OpenMesh::Vec3d dirVec3d = {ray_direction[0],ray_direction[1],ray_direction[2]};
         Math3DHelper::getRoundPointVec(ele.second.point,dirVec3d,circleR,10, roundPointVec);
         std::map<size_t,std::vector<QVector3D>> intersectResMap;
@@ -1515,19 +1516,19 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
         {
 
             float disTemp = Math3DHelper::distance(intersectResMap.begin()->second[0],supportPoint);
-            if(disTemp < 1e-3) //锥线全部交到一个面片上，且交点距离 原始支撑点 足够近
+            if(disTemp < 1e-3) //锥线全部交到一个面片上，且距离中心点最近的交点的距离  足够近
             {
                 int faceIndexNew = modelMeshPtr->m_faceIDToTriIndexMapS[type][intersectResMap.begin()->first];
                 supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
                 ele.second.faceIndex = faceIndexNew;
             }
-            else //挖孔处的位置
+            else //
             {
                 //出现挖洞的情形 ,锚点属性修改
                 supoortTipIdToNewFaceIndexMap[ele.second.tipId] = -1;
                 ele.second.faceIndex = -1;
-                ele.second.attr = INIT_SUPPORT_TIP_ARR;
-                ele.second.attrChild = INIT_SUPPORT_TIP_ARR;
+                ele.second.attr = HOLLOW_REMAIN_SUPPORT_TIP;
+                ele.second.attrChild = HOLLOW_REMAIN_SUPPORT_TIP;
 
                 failPointOutDesVec.push_back(ray_origin);
             }
@@ -1537,8 +1538,8 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             //出现挖洞的情形 ,锚点属性修改
             supoortTipIdToNewFaceIndexMap[ele.second.tipId] = -1;
             ele.second.faceIndex = -1;
-            ele.second.attr = INIT_SUPPORT_TIP_ARR;
-            ele.second.attrChild = INIT_SUPPORT_TIP_ARR;
+            ele.second.attr = HOLLOW_REMAIN_SUPPORT_TIP;
+            ele.second.attrChild = HOLLOW_REMAIN_SUPPORT_TIP;
 
             failPointOutDesVec.push_back(ray_origin);
         }
@@ -1557,7 +1558,8 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
                 {
                     int faceIdTemp = intersectEle.first;
                     OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(mesh.face_handle(faceIdTemp));
-                    if(fnTemp[2] < 0 ) //面片朝下，但有的手动支撑可以对稍微朝上的法向的面片添加支撑，需要考虑这个细节？？？
+                    //if(fnTemp[2] < 0 ) //面片朝下，但有的手动支撑可以对稍微朝上的法向的面片添加支撑，需要考虑这个细节？？？
+                    if(fnTemp[2] < 1e-2 )
                     {
                         validFaceIdV.push_back(intersectEle.first);
                     }
@@ -1576,9 +1578,8 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
                 //出现挖洞的情形 ,锚点属性修改，  挖洞打穿了模型，导致整个射线射空了
                 supoortTipIdToNewFaceIndexMap[ele.second.tipId] = -1;
                 ele.second.faceIndex = -1;
-                ele.second.attr = INIT_SUPPORT_TIP_ARR;
-                ele.second.attrChild = INIT_SUPPORT_TIP_ARR;
-
+                ele.second.attr = HOLLOW_REMAIN_SUPPORT_TIP;
+                ele.second.attrChild = HOLLOW_REMAIN_SUPPORT_TIP;
                 failPointNoIntersectVec.push_back(ray_origin);
             }
             else //多个有效的面片，从中挑选一个合理的面片，根据支撑属性，如果支撑点是顶点，还需要判断三角面片中是否包含该顶点？？？需要吗？？
@@ -1586,7 +1587,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
                 OpenMesh::Vec3d verticalN(0,0,-1);
                 float maxDotValue = std::numeric_limits<float>::min();
                 int maxDotFaceId = -1;
-                for(auto& validFaceIdTemp:validFaceIdV)
+                for(auto& validFaceIdTemp:validFaceIdV) //挑选一个最需要加支撑的角度的面片作为 该点所在的面片，但这个面片也可能不准确，比如悬垂区域最小面积被过滤的刚好就这个面片，与实际导入的场景文件中原先的所在面片不一致，最好引入面片法向量用于匹配
                 {
                     OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(mesh.face_handle(validFaceIdTemp));
                     float dotValueTemp = Math3DHelper::dotProduct(verticalN,fnTemp);
@@ -1602,7 +1603,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             }
         }
     }
-#ifdef NEED_MODELOUT
+//#ifdef NEED_MODELOUT
     QString pathTemp3 = "E:\\zyl\\modelData\\supportModelData\\outputData\\failPointNoIntersectVec_";
     pathTemp3 += ".obj";
     MeshCommonArg::writePoints( failPointNoIntersectVec,pathTemp3.toStdString());
@@ -1610,14 +1611,14 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
     QString pathTemp4 = "E:\\zyl\\modelData\\supportModelData\\outputData\\failPointOutDesVec_";
     pathTemp4 += ".obj";
     MeshCommonArg::writePoints( failPointOutDesVec,pathTemp4.toStdString());
-#endif
+//#endif
 
     return true;
 }
 
 //除了最低点 没有使用到 faceid，另外加强支撑的锚点也用不到faceid ,但为了统一，最低点支撑点信息中也附带上 faceId,相应的 需要faceindex
 // 把锚点信息idToSupportTipMap 绑定到当前模型特征信息上  ，比如导入的场景文件中的锚点信息绑定到构造的新mesh的特征上
-bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap)
+bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& supoortTipIdToNewFaceIndexMap)
 {
      MyMesh& mesh = modelMeshPtr->m_meshMap[type];
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig(); //有待考虑，用的是什么时候的config,撤销时这种锚点信息还原按理要用当时的config才能准确的还原锚点描述信息？？？
@@ -1629,6 +1630,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
         indexCnt++;
         SupportTip& tipTemp = ele.second;
         SupportTipWithRelation relationTemp;
+        bool isBindToSpaceRelationSuc = true;
         if(tipTemp.faceIndex >=0 ) //更新 idToSupportTipMap 中的faceid， 为-1 时是加强支撑的支撑点
         {
             tipTemp.faceId = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][tipTemp.faceIndex];
@@ -1661,7 +1663,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
             if(!isFind)
             {
                 //没找到的情况需要处理，不在悬垂面上。需要考虑落在倾斜角很大的朝下的面片上，或者统一归为一类支撑点
-                indexCnt = indexCnt;
+                isBindToSpaceRelationSuc = false;
             }
         }
         else if(tipTemp.attr == LOWEST_VERT_POINT)
@@ -1691,7 +1693,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
             }
             else
             {
-                 indexCnt = indexCnt;
+                isBindToSpaceRelationSuc = false;
             }
         }
         else if(tipTemp.attr ==  LOWEST_FACE_POINT) //归并后不会再走这套逻辑，但是可以保留用于后续对比效果
@@ -1717,7 +1719,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
             }
             if(!isFind)
             {
-                indexCnt = indexCnt;
+                isBindToSpaceRelationSuc = false;
             }
         }
         else if(tipTemp.attr == LOWEST_VERT_AROUND_POINT)
@@ -1752,7 +1754,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
             }
             else
             {
-                indexCnt = indexCnt;
+                isBindToSpaceRelationSuc = false;
             }
         }
         else if(tipTemp.attr == LOWEST_LINE_POINT) //最低线性质的点，通过faceid 找到所在的边，再通过这个边去索引m_supportEdgeVV
@@ -1823,7 +1825,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
                 }
                 else
                 {
-                    indexCnt = indexCnt;
+                    isBindToSpaceRelationSuc = false;
                 }
             }
 
@@ -1881,13 +1883,27 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
             }
             else
             {
-                indexCnt = indexCnt;
+                isBindToSpaceRelationSuc = false;
             }
 
         }
         else // INIT_SUPPORT_TIP_ARR 手动编辑生成支撑的支撑点暂时没有绑定到空间关系中，后面需要改进。
         {
             indexCnt = indexCnt;
+        }
+
+        if(!isBindToSpaceRelationSuc) //导入场景文件时，如果支撑点绑定到空间关系失败，则修改锚点中的属性值
+        {
+            indexCnt = indexCnt;
+            // 导入带支撑的场景文件，执行到此处时还没有计算 最低点，最低线周围的面片，导致无法绑定上去，这个问题有待解决？？？
+            tipTemp.faceIndex = -1;
+            tipTemp.faceId = -1;
+            tipTemp.attr = FAIL_BIND_TO_SPACE_RELATION_SUPPORT_TIP;
+            tipTemp.attrChild = FAIL_BIND_TO_SPACE_RELATION_SUPPORT_TIP;
+            //supoortTipIdToNewFaceIndexMap 抽壳打孔后再次进入支撑，锚点需要更新faceindex,对于关联到空间关系失败的锚点考虑将 faceindex，faceid 设为 -1
+            if(supoortTipIdToNewFaceIndexMap.find(tipTemp.tipId) != supoortTipIdToNewFaceIndexMap.end())
+                supoortTipIdToNewFaceIndexMap[tipTemp.tipId] = -1;
+
         }
     }
     return true;
@@ -2156,7 +2172,7 @@ bool TreeSupportModel::buildSpaceRelation(GeomTrianglesType type,std::map<int,Su
     tipSearchHelpler.calSpaceRelation(mesh,m_supportFaceVV,m_supportEdgeVV, m_lowestLinesToRangeFaceMap, m_supportVertV, m_lowestVertToRangeFaceMap, m_supportLowestFaceVV,m_supportDunPaiFaceVV,m_spaceRelation);
     /////将支撑点关联到 支撑区域 上
     updateSuppotTipFaceIndex(type,idToSupportTipMap,supoortTipIdToNewFaceIndexMap);
-    updateSupportTipDesc(type,idToSupportTipMap);
+    updateSupportTipDesc(type,idToSupportTipMap,supoortTipIdToNewFaceIndexMap);
     return true;
 }
 //归并最低面区域和 悬垂区域的写法
@@ -2173,7 +2189,7 @@ bool TreeSupportModel::buildSpaceRelationMerge(GeomTrianglesType type,std::map<i
     tipSearchHelpler.calSpaceRelation(mesh,m_supportFaceVV,m_supportEdgeVV, m_lowestLinesToRangeFaceMap, m_supportVertV, m_lowestVertToRangeFaceMap, m_supportLowestFaceVV,m_supportDunPaiFaceVV,m_spaceRelation);
     /////将支撑点关联到 支撑区域 上
     updateSuppotTipFaceIndex(type,idToSupportTipMap,supoortTipIdToNewFaceIndexMap);
-    updateSupportTipDesc(type,idToSupportTipMap);
+    updateSupportTipDesc(type,idToSupportTipMap,supoortTipIdToNewFaceIndexMap);
     return true;
 }
 bool TreeSupportModel::calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,int lowestVertIndex,int i,float zPlane,float& areaOut,float& maxDegreeDownAreaOut,std::vector<OpenMesh::FaceHandle>& areaFaceVOut)

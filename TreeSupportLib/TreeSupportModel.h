@@ -90,7 +90,7 @@ public:
 
       bool  updateSupportTipFaceId();
       bool updateSupportTipDesc(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& supoortTipIdToNewFaceIndexMap);
-      bool updateSupportTipDescMerge(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap);
+      bool updateSupportTipDescMerge(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& supoortTipIdToNewFaceIndexMap);
       bool calSupportTipAtrr(MyMesh& mesh,int faceId,SupportTip& tipInOut);
       bool calSupportTipAtrrMerge(MyMesh& mesh,int faceId,SupportTip& tipInOut);
 

@@ -101,7 +101,7 @@ void  TreeSupportLib::setModelTriData(const AnycubicSupport::SupportModelType &m
     if(modelPtr.get()==nullptr)
     {
         modelPtr = std::make_shared<TreeSupportModel>();
-        modelPtr->modelConfigId = m_modeConfigId;
+        modelPtr->m_modelConfigId = m_modeConfigId;
     }
     modelPtr->modelMeshPtr->setModelTriData(modelVec);
     //drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);
@@ -133,7 +133,7 @@ bool  TreeSupportLib::setModel()
         {
             modelPtr->modelMeshPtr->isExchangeTriToMesh = true;
             modelPtr->isFinishCaculateWhenSceneRecover = true;
-            modelPtr->modelConfigId = m_modeConfigId;
+            modelPtr->m_modelConfigId = m_modeConfigId;
             bool res = setModelPrivate(modelPtr->modelMeshPtr->m_modelVec,false,false,true);
             if(res)
             {
@@ -146,7 +146,7 @@ bool  TreeSupportLib::setModel()
         else if(!modelPtr->isFinishCaculateWhenSceneRecover) //如果共享的mesh被构造过，但没有共享model的中间数据，那么此处需要计算中间数据
         {
             modelPtr->isFinishCaculateWhenSceneRecover = true;
-            modelPtr->modelConfigId = m_modeConfigId;
+            modelPtr->m_modelConfigId = m_modeConfigId;
             bool res = calcuModelFeatrueWithException(true,true);
 
             //writeModel(m_supportId);
@@ -186,19 +186,19 @@ bool  TreeSupportLib::setModel(const AnycubicSupport::SupportModelType &modelVec
     if(!isRecoverScene)
     {
         m_modeConfigId = TreeSupportConfigHelper::getCurConfigId(); //不是恢复场景时，使用的 m_modeConfigId 就是新设置进来的参数
-        modelPtr->modelConfigId = m_modeConfigId;
+        modelPtr->m_modelConfigId = m_modeConfigId;
         return setModelPrivate(modelVec,false,true,false);
     }
     else
     {
-        modelPtr->modelConfigId = m_modeConfigId;    //恢复场景则使用恢复时导入的那个modeconfig的值
+        modelPtr->m_modelConfigId = m_modeConfigId;    //恢复场景则使用恢复时导入的那个modeconfig的值
         return setModelPrivate(modelVec,false,false,true);
     }
     return true;
 }
 bool  TreeSupportLib::setModelRecoverScene(const AnycubicSupport::SupportModelType &modelVec)
 {
-    modelPtr->modelConfigId = m_modeConfigId;
+    modelPtr->m_modelConfigId = m_modeConfigId;
     return setModelPrivate(modelVec,false,false,true);
 }
 bool  TreeSupportLib::calcuModelFeatrueWithException(bool isNeedClearModelFeatrue,bool isRecoverScene)
@@ -284,7 +284,7 @@ bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &m
     if(isNeedCreateNewMode)
     {
         modelPtr = std::make_shared<TreeSupportModel>(); //原先使用过的 model 此时会智能内存管理，需要释放则会释放
-        modelPtr->modelConfigId = m_modeConfigId; //配置id赋予给  TreeSupportModel
+        modelPtr->m_modelConfigId = m_modeConfigId; //配置id赋予给  TreeSupportModel
 
     }
     else
@@ -292,7 +292,7 @@ bool  TreeSupportLib::setModelPrivate(const AnycubicSupport::SupportModelType &m
         if(modelPtr.get()==nullptr) //场景导入时的第一份模型数据在恢复时需要创建model
         {
             modelPtr = std::make_shared<TreeSupportModel>();
-            modelPtr->modelConfigId = m_modeConfigId;
+            modelPtr->m_modelConfigId = m_modeConfigId;
         }
     }
     modelPtr->setProcessCallBack(m_callbackFun,m_callbackFunWithReturn);
@@ -330,7 +330,7 @@ bool  TreeSupportLib::setCloneModel() //克隆操作的支撑对象进行的初�
 {
     //qDebug()<<" setModel this=="<<this;
     try {
-        modelPtr->modelConfigId = m_modeConfigId;
+        modelPtr->m_modelConfigId = m_modeConfigId;
         bool res = modelPtr->setCloneModelWithException();
         if(res)
         {
@@ -356,7 +356,7 @@ bool  TreeSupportLib::setCloneModel() //克隆操作的支撑对象进行的初�
 
 bool  TreeSupportLib::setCloneModelWithException()
 {
-    modelPtr->modelConfigId = m_modeConfigId;
+    modelPtr->m_modelConfigId = m_modeConfigId;
     return modelPtr->setCloneModelWithException();
 
 }

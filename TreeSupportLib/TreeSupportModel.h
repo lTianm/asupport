@@ -29,8 +29,8 @@ public:
     {
         modelMeshPtr = std::make_shared<TreeSupportModelMesh>();
         isFinishCaculateWhenSceneRecover = false;
-        modelId = createModelID();
-        modelConfigId = -1; //初始化一个model 对象时，默认的配置为 -1
+        m_modelId = createModelID();
+        m_modelConfigId = -1; //初始化一个model 对象时，默认的配置为 -1
         isDoSearchFeatureAgainWhenAddTree = false;
     };
       bool  buildSpaceRelation(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMapIn,std::map<int,int>& supoortTipIdToNewFaceIndexMap);
@@ -139,11 +139,11 @@ public:
 public:
    ProcessManager processManeger; //mode 有自己独立的进度，支撑模块也有自己独立的进度，因为mode模块可以被过个支撑模块共享一份，必须做到进度独立
    TreeSupportSearchTip tipSearchHelpler;
-   int modelId;
+   int m_modelId;
    static int ms_modelId;
    static std::mutex modelIdMutex;
 
-   int modelConfigId;
+   int m_modelConfigId;
    bool isDoSearchFeatureAgainWhenAddTree;
 
    //std::vector<float>     m_triVertsVec;

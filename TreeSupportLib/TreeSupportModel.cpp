@@ -104,7 +104,8 @@ bool  TreeSupportModel::updateSupportTipAndDescImf(std::map<int,SupportTip>& idT
         m_idToSupportTipMap = idToSupportTipMapIn;
         m_supportTipDescV.clear();
 #ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
-        updateSupportTipDescMerge(MAIN_MESH,idToSupportTipMapIn,m_supoortTipIdToNewFaceIndexMap);
+        //updateSupportTipDescMerge(MAIN_MESH,idToSupportTipMapIn,m_supoortTipIdToNewFaceIndexMap); //这个函数不需要使用，因为锚点绑定到空间关系的过程对于悬垂点和最低面点仍旧是绑定到 悬垂区域和最低面区域，而不会绑定到合并后的支撑区域，合并的支撑区域只是用来合并采样，采样后的点仍旧继续绑定到分开的悬垂区域和最低面区域
+        updateSupportTipDesc(MAIN_MESH,idToSupportTipMapIn,m_supoortTipIdToNewFaceIndexMap);
 #else
         updateSupportTipDesc(MAIN_MESH,idToSupportTipMapIn,m_supoortTipIdToNewFaceIndexMap);
 #endif
@@ -1525,9 +1526,12 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             {
                 int faceIndexNew = modelMeshPtr->m_faceIDToTriIndexMapS[type][intersectResMap.begin()->first];
                 supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
-                ele.second.faceIndex = faceIndexNew;
+                if(faceIndexNew != ele.second.faceIndex)
+                    faceIndexNew = faceIndexNew;
                 if(intersectResMap.begin()->first== -1)
                     faceIndexNew = faceIndexNew;
+
+                ele.second.faceIndex = faceIndexNew;
                 newFaceIdV.push_back(intersectResMap.begin()->first);
             }
             else //
@@ -1578,9 +1582,12 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             {
                 int faceIndexNew = modelMeshPtr->m_faceIDToTriIndexMapS[type][intersectResMap.begin()->first];
                 supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
-                ele.second.faceIndex = faceIndexNew;
+                if(faceIndexNew != ele.second.faceIndex)
+                    faceIndexNew = faceIndexNew;
                 if(intersectResMap.begin()->first== -1)
                     faceIndexNew = faceIndexNew;
+
+                ele.second.faceIndex = faceIndexNew;
                 newFaceIdV.push_back(intersectResMap.begin()->first);
             }
             else if(validFaceIdV.size()==0)
@@ -1839,12 +1846,22 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
                         break;
                     }
                 }
+
+
                 if(isFindFaceIndexSuc)
                 {
                     int faceIndexNew = modelMeshPtr->m_faceIDToTriIndexMapS[type][findFaceIdRes];
                     supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
+                    if(faceIndexNew != ele.second.faceIndex)
+                        faceIndexNew = faceIndexNew;
                     ele.second.faceIndex = faceIndexNew;
-                    break;
+                }
+                else
+                {
+                    supoortTipIdToNewFaceIndexMap[ele.second.tipId] = -1;
+                    ele.second.faceIndex = -1;
+                    ele.second.attr = FAIL_BIND_TO_SPACE_RELATION_SUPPORT_TIP;
+                    ele.second.attrChild = FAIL_BIND_TO_SPACE_RELATION_SUPPORT_TIP;
                 }
 
             }
@@ -2206,7 +2223,8 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
     return true;
 }
 
-//悬垂区域和最低区域归并后的写法
+//悬垂区域和最低区域归并后的写法,这个函数不需要使用，因为锚点绑定到空间关系的过程对于悬垂点和最低面点仍旧是绑定到 悬垂区域和最低面区域，而不会绑定到合并后的支撑区域，合并的支撑区域只是用来合并采样，采样后的点仍旧继续绑定到分开的悬垂区域和最低面区域
+//这个函数不需要使用
 bool TreeSupportModel::updateSupportTipDescMerge(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& supoortTipIdToNewFaceIndexMap)
 {
     MyMesh& mesh = modelMeshPtr->m_meshMap[type];
@@ -2525,7 +2543,8 @@ bool TreeSupportModel::buildSpaceRelationMerge(GeomTrianglesType type,std::map<i
     tipSearchHelpler.calSpaceRelation(mesh,m_supportFaceVV,m_supportEdgeVV, m_lowestLinesToRangeFaceMap, m_supportVertV, m_lowestVertToRangeFaceMap, m_supportLowestFaceVV,m_supportDunPaiFaceVV,m_spaceRelation);
     /////将支撑点关联到 支撑区域 上
     updateSuppotTipFaceIndex(type,idToSupportTipMap,supoortTipIdToNewFaceIndexMap);
-    updateSupportTipDescMerge(type,idToSupportTipMap,supoortTipIdToNewFaceIndexMap);
+    //updateSupportTipDescMerge(type,idToSupportTipMap,supoortTipIdToNewFaceIndexMap); //这个函数不需要使用，因为锚点绑定到空间关系的过程对于悬垂点和最低面点仍旧是绑定到 悬垂区域和最低面区域，而不会绑定到合并后的支撑区域，合并的支撑区域只是用来合并采样，采样后的点仍旧继续绑定到分开的悬垂区域和最低面区域
+    updateSupportTipDesc(type,idToSupportTipMap,supoortTipIdToNewFaceIndexMap);
     return true;
 }
 bool TreeSupportModel::calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,int lowestVertIndex,int i,float zPlane,float& areaOut,float& maxDegreeDownAreaOut,std::vector<OpenMesh::FaceHandle>& areaFaceVOut)

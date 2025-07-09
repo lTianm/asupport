@@ -5200,7 +5200,8 @@ bool TreeSupportSearchTip::samplingPartAreaTipsNewMerge(MyMesh& mesh,std::map<in
 
 bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSampling, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapIn,std::vector<std::vector<OpenMesh::FaceHandle>>& supportDunPaiFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<SupportTip>& supportTipV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV,VertLineFaceRelation& spaceRelation,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMapOut,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapOut)
 {
-
+    bool isLowestLinesToRangeFaceMapOutEmpty = lowestLinesToRangeFaceMapOut.empty()?true: false; //如果传入的 最低点，最低面周围面片有数据，则当前函数中不再重复设置值给 lowestLinesToRangeFaceMapOut，lowestVertToRangeFaceMapOut
+    bool isLowestVertToRangeFaceMapOutEmpty = lowestVertToRangeFaceMapOut.empty()?true:false;
     std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> supportFaceTipV;
     std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> lowestFaceTipV;
 
@@ -5259,7 +5260,8 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         samplingLowestVertTips(mesh, vertTemp,faceInBallVec,vertAroundTip);
         #pragma omp critical(noConcurrentArea)
         {
-            lowestVertToRangeFaceMapOut[vertTemp] = std::move(faceInBallVec);
+            if(isLowestVertToRangeFaceMapOutEmpty)
+                lowestVertToRangeFaceMapOut[vertTemp] = std::move(faceInBallVec);
             vertAroundTipVec.emplace_back(vertTemp,std::move(vertAroundTip));
         }
 
@@ -5314,7 +5316,8 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         #pragma omp critical(noConcurrentArea)
         {
             //lowestLinesToRangeFaceMapOut[i] = lineRangeFaceV[i].second;
-            lowestLinesToRangeFaceMapOut[i] = lineNoFilterRangeFaceV[i].second; //使用未过滤的最低线边缘，这样可以更好的获取空间关系
+            if(isLowestLinesToRangeFaceMapOutEmpty)
+                lowestLinesToRangeFaceMapOut[i] = lineNoFilterRangeFaceV[i].second; //使用未过滤的最低线边缘，这样可以更好的获取空间关系
             //if(isNeedSampling) //出货模型-牛魔王.stl  盔甲位置很难判断最低线是否要加强
                 lowestLinesAroundTipVec.emplace_back(i,std::move(lowestLinesAroundTip));
         }
@@ -7338,7 +7341,7 @@ bool TreeSupportSearchTip::searchLowestVertAroundFaces(MyMesh& mesh,OpenMesh::Ve
     bool reinforceLowestPtsFlag = curConfig.configOld.supportParaBar.reinforceLowestPts;
     //std::set<OpenMesh::FaceHandle> faceInBallVecOut;
     OpenMesh::Vec3d centerVertP = mesh.point(centerVert);
-    if(reinforceLowestPtsFlag)
+    //if(reinforceLowestPtsFlag)//不论是否加强，最低点的周围面片作为空间特征需要计算出来，不加强可以后续不对周围面片采样点即可
     {
         MeshCommonArg::getBallRegionFacesByVertHandle(mesh,centerVert,reinforceBallR, faceInBallVecOut); //有一种情况，球体半径范围内内环朝下，中环朝上，外环再朝下，这样外环也会被搜索出来加支撑，这种情况认为是合理的。
     }
@@ -12513,7 +12516,7 @@ bool TreeSupportSearchTip::searchLowestLineAroundFaces(MyMesh& mesh,std::set<std
     float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
     bool reinforceLowestLine = curConfig.configNew.reinforceLowestLine;
     //std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> lineRangeFaceVOut;
-    if(reinforceLowestLine)
+    //if(reinforceLowestLine) //不论是否加强，最低线的周围面片作为空间特征需要计算出来，不加强可以后续不对周围面片采样点即可
     {
         for(auto& line:supportEdgeVV)
         {

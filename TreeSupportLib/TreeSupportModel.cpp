@@ -1469,11 +1469,14 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
     std::vector<QVector3D> failPointOutDesVec;
     std::vector<QVector3D> failPointNoIntersectVec;
     std::vector<int> newFaceIdV;
+    std::vector<int> oldFaceIdV;
     for(auto& ele:idToSupportTipMap)
     {
-       // supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex; //不做faceindex 的调整，先让手动绘制功能测试方便些，通过后再放开做faceindex的更新
-        // continue;
+        //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex; //不做faceindex 的调整，先让手动绘制功能测试方便些，通过后再放开做faceindex的更新
+         //continue;
 
+        int oldFaceId = modelMeshPtr->m_triIndexToFaceIDMapS[type][ele.second.faceIndex];
+        oldFaceIdV.push_back(oldFaceId);
         int atrr = ele.second.attr;
         int atrrChild = ele.second.attrChild;
 
@@ -1524,14 +1527,16 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             float disTemp = Math3DHelper::distance(intersectResMap.begin()->second[0],supportPoint);
             if(disTemp < 1e-3) //锥线全部交到一个面片上，且距离中心点最近的交点的距离  足够近
             {
+                int intersectResId = intersectResMap.begin()->first;
                 int faceIndexNew = modelMeshPtr->m_faceIDToTriIndexMapS[type][intersectResMap.begin()->first];
-                supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
-                if(faceIndexNew != ele.second.faceIndex)
+                if(faceIndexNew != ele.second.faceIndex) //存在最低点，最低线上的支撑点进行faceindex挑选时可能挑选到的和原先的不一致，但这种不一致也需要前后faceindex关于支撑点相邻，另外支撑区域中边缘三角面片边上 的支撑点进行faceindex更新时也可能出现多个射中的面片，但有效的法向向下的面片就只有一个
                     faceIndexNew = faceIndexNew;
                 if(intersectResMap.begin()->first== -1)
                     faceIndexNew = faceIndexNew;
 
-                ele.second.faceIndex = faceIndexNew;
+               // supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex;
+                supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
+                ele.second.faceIndex = faceIndexNew; //使用原先的faceindex
                 newFaceIdV.push_back(intersectResMap.begin()->first);
             }
             else //
@@ -1558,8 +1563,10 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
         else //锥线交到 多个 个面片上，
         {
             std::vector<size_t> validFaceIdV;
+            std::vector<size_t> intersectResFaceIdV;
             for(auto& intersectEle:intersectResMap)
             {
+                intersectResFaceIdV.push_back(intersectEle.first);
                 /*
                 std::sort(intersectEle.second.begin(),intersectEle.second.end(),[&](QVector3D p1,QVector3D p2){
                     return Math3DHelper::distance(p1,supportPoint) < Math3DHelper::distance(p2,supportPoint);
@@ -1581,12 +1588,13 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             if(validFaceIdV.size()==1)
             {
                 int faceIndexNew = modelMeshPtr->m_faceIDToTriIndexMapS[type][intersectResMap.begin()->first];
-                supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
                 if(faceIndexNew != ele.second.faceIndex)
                     faceIndexNew = faceIndexNew;
                 if(intersectResMap.begin()->first== -1)
                     faceIndexNew = faceIndexNew;
 
+                //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex;
+                supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
                 ele.second.faceIndex = faceIndexNew;
                 newFaceIdV.push_back(intersectResMap.begin()->first);
             }
@@ -1644,8 +1652,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
                     {
                         for(auto itr=m_supportAndLowestFaceVV.begin();itr!=m_supportAndLowestFaceVV.end();itr++)
                         {
-                            int tempFaceID = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second.faceIndex];
-                            if(std::find(itr->begin(),itr->end(),OpenMesh::FaceHandle(tempFaceID) ) != itr->end())
+                            if(std::find(itr->begin(),itr->end(),OpenMesh::FaceHandle(validFaceIdTemp) ) != itr->end())
                             {
                                 isFindFaceIndexSuc = true;
                                 findFaceIdRes = validFaceIdTemp;
@@ -1697,8 +1704,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
                             if(dis < reinforceBallR)
                             {
                                 std::set<OpenMesh::FaceHandle>& faceArea = itr->second;
-                                int tempFaceID = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second.faceIndex];
-                                if(faceArea.find(OpenMesh::FaceHandle(tempFaceID)) != faceArea.end())
+                                if(faceArea.find(OpenMesh::FaceHandle(validFaceIdTemp)) != faceArea.end())
                                 {
                                     vertFind = itr->first;
                                     isFind = true;
@@ -1718,8 +1724,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
                     }
                     else if(ele.second.attr == LOWEST_LINE_POINT) //最低线性质的点，通过faceid 找到所在的边，再通过这个边去索引m_supportEdgeVV
                     {
-                        int tempFaceID = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second.faceIndex];
-                        OpenMesh::FaceHandle face = mesh.face_handle(tempFaceID);
+                        OpenMesh::FaceHandle face = mesh.face_handle(validFaceIdTemp);
                         OpenMesh::HalfedgeHandle hfFind;
                         bool isFindEdg = false;
                         for(const auto& hfe:mesh.fh_range(face))
@@ -1740,7 +1745,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
                                 break;
                             }
                         }
-                        if(isFindEdg)
+                        if(isFindEdg) //找到了支撑点所落在的边
                         {
                             OpenMesh::VertexHandle vertFind;
                             bool isFind = false;
@@ -1797,8 +1802,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
                             for(auto& faceVVEle:faceVV)
                             {
                                 const std::set<OpenMesh::FaceHandle>& faceS = faceVVEle.second;
-                                int tempFaceID = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second.faceIndex];
-                                if(faceS.find(OpenMesh::FaceHandle(tempFaceID)) != faceS.end() )
+                                if(faceS.find(OpenMesh::FaceHandle(validFaceIdTemp)) != faceS.end() )
                                 {
                                     OpenMesh::HalfedgeHandle hf = faceVVEle.first;
                                     OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(hf);
@@ -1851,10 +1855,65 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
                 if(isFindFaceIndexSuc)
                 {
                     int faceIndexNew = modelMeshPtr->m_faceIDToTriIndexMapS[type][findFaceIdRes];
-                    supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
+                    newFaceIdV.push_back(findFaceIdRes);
                     if(faceIndexNew != ele.second.faceIndex)
+                    {
+                        if(ele.second.attr == SUPPORT_FACE_POINT)
+                        {
+                            //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex;
+                            supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
+                            ele.second.faceIndex = faceIndexNew;
+                            faceIndexNew = faceIndexNew;
+                        }
+                        else if(ele.second.attr == LOWEST_FACE_POINT)
+                        {
+                            //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex;
+                            supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
+                            ele.second.faceIndex = faceIndexNew;
+                            faceIndexNew = faceIndexNew;
+                        }
+                        else if(ele.second.attr == LOWEST_VERT_POINT)
+                        {
+                            //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex;
+                            supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
+                            ele.second.faceIndex = faceIndexNew;
+                            faceIndexNew = faceIndexNew;
+                        }
+                        else if(ele.second.attr == LOWEST_VERT_AROUND_POINT)
+                        {
+                            //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex;
+                            supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
+                            ele.second.faceIndex = faceIndexNew;
+                            faceIndexNew = faceIndexNew;
+                        }
+                        else if(ele.second.attr == LOWEST_LINE_POINT)
+                        {
+                            //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex;
+                            supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
+                            ele.second.faceIndex = faceIndexNew;
+                            faceIndexNew = faceIndexNew;
+                        }
+                        else if(ele.second.attr == LOWEST_LINE_AROUND_POINT)
+                        {
+                            //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex;
+                            supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
+                            ele.second.faceIndex = faceIndexNew;
+                            faceIndexNew = faceIndexNew;
+                        }
+
+                        int atrrTemp = ele.second.attr;
+                        int atrrChildTemp = ele.second.attrChild;
                         faceIndexNew = faceIndexNew;
-                    ele.second.faceIndex = faceIndexNew;
+                    }
+                    else
+                    {
+                        supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
+                        ele.second.faceIndex = faceIndexNew;
+                    }
+
+                    //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex;
+                    //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
+                    //ele.second.faceIndex = faceIndexNew;
                 }
                 else
                 {
@@ -1892,7 +1951,23 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
 
     }
     MeshCommonArg::writeOutFaceSet(mesh,faceTempV,"E:\\zyl\\modelData\\supportModelData\\outputData\\updateSupportTipFaceId.obj");
-   // #endif
+    std::vector<OpenMesh::FaceHandle> oldfaceTempV;
+    for(auto& faceIdTemp: oldFaceIdV)
+    {
+        OpenMesh::FaceHandle faceTemp = mesh.face_handle(faceIdTemp);
+        if(faceTemp.is_valid())
+        {
+            oldfaceTempV.push_back(faceTemp);
+        }
+        else
+        {
+            faceTemp = faceTemp;
+        }
+
+    }
+    MeshCommonArg::writeOutFaceSet(mesh,oldfaceTempV,"E:\\zyl\\modelData\\supportModelData\\outputData\\oldSupportTipFaceId.obj");
+
+    // #endif
 
     return true;
 }

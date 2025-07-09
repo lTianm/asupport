@@ -1259,7 +1259,7 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
     start_timer();
     findSupportAndLowestFacesArea(mesh,m_supportAndLowestFaceSMap[type],supportAndLowestFaceVVOut,belowMinAreaSupportAndLowestFaceSetOut);
 
-    MeshCommonArg::writeOutFaceSet(mesh,m_supportAndLowestFaceSMap[type],"E:\\zyl\\modelData\\supportModelData\\outputData\\m_supportAndLowestFaceSMap.obj");
+    //MeshCommonArg::writeOutFaceSet(mesh,m_supportAndLowestFaceSMap[type],"E:\\zyl\\modelData\\supportModelData\\outputData\\m_supportAndLowestFaceSMap.obj");
 
     std::set<OpenMesh::FaceHandle> belowMinAreaSupportAndLowestFaceSetOutTemp;
     findSupportFacesArea(mesh,m_supportFaceSMap[type],supportFaceVVOut,belowMinAreaSupportAndLowestFaceSetOutTemp); //得到各个需要支撑的面片区域

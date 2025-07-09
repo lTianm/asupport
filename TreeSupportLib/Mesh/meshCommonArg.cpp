@@ -646,6 +646,8 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
         sourFaceIDToTriIndexMapV.push_back(std::move(sourFaceIDToTriIndexMapTemp));
         meshV.push_back(std::move(meshTemp));
     }
+
+    meshV.clear();
     for(int i=0;i< meshV.size();i++) // meshV 加入 mesh 中， 损失拓扑结构，但不至于丢失面片
     {
         auto& meshTemp = meshV[i];

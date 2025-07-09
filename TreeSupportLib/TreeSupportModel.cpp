@@ -1434,7 +1434,9 @@ bool TreeSupportModel::updateSuppotTipFaceIndexOld(GeomTrianglesType type,std::m
 
     return true;
 }
-
+//即便引入 面片中心作为特征去挑选faceindex，但因为需要兼容老的数据，老的数据仍旧走 updateSuppotTipFaceIndex，再或者需要识别数据版本，老的数据就不兼容抽壳打孔的功能，但这样会把客户端搞得极其复杂，原理上就是需要能
+//兼容好老的数据版本，做到 updateSuppotTipFaceIndex 至少要数据正常无bug，效果可以适当包容。
+//如果 锥线找到的一组faceindex 中没有目标面片，那即便引入面片中心也没用，必须做到没被挖洞的区域锥线找到的faceindexVec一定存在目标面片。
 bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& supoortTipIdToNewFaceIndexMap)
 {
 
@@ -1470,6 +1472,10 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
     std::vector<QVector3D> failPointNoIntersectVec;
     std::vector<int> newFaceIdV;
     std::vector<int> oldFaceIdV;
+    std::vector<int> noHasFaceIdV;
+    int hasDesFaceIndexCnt = 0;
+    int noHasDesFaceIndexCnt = 0;
+
     for(auto& ele:idToSupportTipMap)
     {
         //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex; //不做faceindex 的调整，先让手动绘制功能测试方便些，通过后再放开做faceindex的更新
@@ -1486,11 +1492,11 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
         ray_direction.normalize(); //如果没有这行代码，手动绘制导出的自由女神模型会出现 mormal 数据错误的情况，需要检查
 
         QVector3D supportPoint = {(float)ele.second.point[0],(float)ele.second.point[1],(float)ele.second.point[2]};
-        QVector3D ray_origin = supportPoint + 1e-4 *ray_direction;
+        QVector3D ray_origin = supportPoint + 1e-3 *ray_direction;
         std::vector<OpenMesh::Vec3d> roundPointVec;
-        float circleR = 1e-4; // 支撑点浮起  1e-4 的距离，再以半径 circleR = 1e-4 的锥线，这种情况锥线若相交到多个面片则支撑点必定处于 面片顶点或者两个面的交线上。因为手动添加支撑无法这么精细范围添加，自动支撑也只有采样到最低点和最低线时才有这种情况发生
+        float circleR = 1e-5; // 支撑点浮起  1e-4 的距离，再以半径 circleR = 1e-4 的锥线，这种情况锥线若相交到多个面片则支撑点必定处于 面片顶点或者两个面的交线上。因为手动添加支撑无法这么精细范围添加，自动支撑也只有采样到最低点和最低线时才有这种情况发生
         OpenMesh::Vec3d dirVec3d = {ray_direction[0],ray_direction[1],ray_direction[2]};
-        Math3DHelper::getRoundPointVec(ele.second.point,dirVec3d,circleR,10, roundPointVec);
+        Math3DHelper::getRoundPointVec(ele.second.point,dirVec3d,circleR,500, roundPointVec);
         std::map<size_t,std::vector<QVector3D>> intersectResMap;
         for(auto& rangeP:roundPointVec)
         {
@@ -1501,7 +1507,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             QVector3D ray_directionAround = rangePQ - ray_origin;
             ray_directionAround.normalize();
             bool res = modelMeshPtr->collisionCheckHelpler.intersect(ray_origin, ray_directionAround, intersect_id, intersect_pt,isHitFront);
-            if(res)
+            if(res && isHitFront)
             {
                 if(intersectResMap.find(intersect_id) != intersectResMap.end())
                 {
@@ -1521,6 +1527,27 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
                 return Math3DHelper::distance(p1,supportPoint) < Math3DHelper::distance(p2,supportPoint);
             });
         }
+        // 测试锥线找到的faceindexV 中一定存在 目标面片
+        int desIntersect_id = modelMeshPtr->m_triIndexToFaceIDMapS[type][ele.second.faceIndex];
+        if(intersectResMap.find(desIntersect_id) != intersectResMap.end())
+        {
+            desIntersect_id = desIntersect_id;
+            hasDesFaceIndexCnt++;
+        }
+        else
+        {
+            OpenMesh::Vec3d oldFaceNormal =  mesh.calc_face_normal(OpenMesh::FaceHandle(desIntersect_id));
+            desIntersect_id = desIntersect_id;
+            noHasDesFaceIndexCnt++;
+
+            if(atrr==LOWEST_FACE_POINT)
+            {
+                noHasFaceIdV.push_back(desIntersect_id);
+            }
+
+        }
+
+
         if(intersectResMap.size()==1) //只相交到一个面片
         {
 
@@ -1966,6 +1993,22 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
 
     }
     MeshCommonArg::writeOutFaceSet(mesh,oldfaceTempV,"E:\\zyl\\modelData\\supportModelData\\outputData\\oldSupportTipFaceId.obj");
+
+    std::vector<OpenMesh::FaceHandle> noHasFaceIdVTempV;
+    for(auto& faceIdTemp: noHasFaceIdV) // 15个元素，但只有 4个面片，一个面片多个支撑点
+    {
+        OpenMesh::FaceHandle faceTemp = mesh.face_handle(faceIdTemp);
+        if(faceTemp.is_valid())
+        {
+            noHasFaceIdVTempV.push_back(faceTemp);
+        }
+        else
+        {
+            faceTemp = faceTemp;
+        }
+
+    }
+    MeshCommonArg::writeOutFaceSet(mesh,noHasFaceIdVTempV,"E:\\zyl\\modelData\\supportModelData\\outputData\\noHasFaceIdV.obj");
 
     // #endif
 

@@ -1473,9 +1473,13 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
     std::vector<int> newFaceIdV;
     std::vector<int> oldFaceIdV;
     std::vector<int> noHasFaceIdV;
+    std::vector<int> noHasFaceNewFindFaceIdV;
+    std::vector<int> noHasFaceNewFindIntersectBehindFaceIdV;
+    std::vector<int> noHasFaceNewFindOppositeIntersectFaceIdV;
     int hasDesFaceIndexCnt = 0;
     int noHasDesFaceIndexCnt = 0;
-
+    std::map<int,SupportTip> noHasFaceId_idToSupportTipMap;
+    std::vector<int> supportTipIdVecTest;
     for(auto& ele:idToSupportTipMap)
     {
         //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex; //不做faceindex 的调整，先让手动绘制功能测试方便些，通过后再放开做faceindex的更新
@@ -1488,16 +1492,33 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
 
         if(ele.second.faceIndex == -1 || ele.second.faceId == -1)
             continue; //单根加强支撑
-        QVector3D ray_direction = {(float)ele.second.normnal[0],(float)ele.second.normnal[1],(float)ele.second.normnal[2]};
-        ray_direction.normalize(); //如果没有这行代码，手动绘制导出的自由女神模型会出现 mormal 数据错误的情况，需要检查
+        QVector3D tipFaceNormal = {(float)ele.second.normnal[0],(float)ele.second.normnal[1],(float)ele.second.normnal[2]};
+        tipFaceNormal.normalize(); //如果没有这行代码，手动绘制导出的自由女神模型会出现 mormal 数据错误的情况，需要检查
+        OpenMesh::Vec3d verticalN(0,0,-1);
+        QVector3D verticalNQ(0,0,-1);
 
         QVector3D supportPoint = {(float)ele.second.point[0],(float)ele.second.point[1],(float)ele.second.point[2]};
-        QVector3D ray_origin = supportPoint + 1e-3 *ray_direction;
+        QVector3D ray_origin = supportPoint + 1e-3 *tipFaceNormal;
+        QVector3D verticalRayOrigin = supportPoint + 1e-3 *verticalNQ;
+
+        QVector3D ray_originOpposite = supportPoint - 1e-3 *tipFaceNormal;
         std::vector<OpenMesh::Vec3d> roundPointVec;
+        std::vector<OpenMesh::Vec3d> verticalRoundPointVec;
         float circleR = 1e-5; // 支撑点浮起  1e-4 的距离，再以半径 circleR = 1e-4 的锥线，这种情况锥线若相交到多个面片则支撑点必定处于 面片顶点或者两个面的交线上。因为手动添加支撑无法这么精细范围添加，自动支撑也只有采样到最低点和最低线时才有这种情况发生
-        OpenMesh::Vec3d dirVec3d = {ray_direction[0],ray_direction[1],ray_direction[2]};
+        OpenMesh::Vec3d dirVec3d = {tipFaceNormal[0],tipFaceNormal[1],tipFaceNormal[2]};
         Math3DHelper::getRoundPointVec(ele.second.point,dirVec3d,circleR,500, roundPointVec);
+        Math3DHelper::getRoundPointVec(ele.second.point,verticalN,circleR,500, verticalRoundPointVec);
+
         std::map<size_t,std::vector<QVector3D>> intersectResMap;
+        std::map<size_t,std::vector<QVector3D>> behindFromFaceIntersectResMap;
+        std::map<size_t,std::vector<QVector3D>> oppositeIntersectResMap;
+
+        int oldFaceId_id2 = modelMeshPtr->m_triIndexToFaceIDMapS[type][ele.second.faceIndex];
+        if(oldFaceId_id2 == 28271)
+        {
+            ele.second.faceIndex = ele.second.faceIndex;
+
+        }
         for(auto& rangeP:roundPointVec)
         {
             size_t intersect_id;
@@ -1507,7 +1528,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             QVector3D ray_directionAround = rangePQ - ray_origin;
             ray_directionAround.normalize();
             bool res = modelMeshPtr->collisionCheckHelpler.intersect(ray_origin, ray_directionAround, intersect_id, intersect_pt,isHitFront);
-            if(res && isHitFront)
+            if(res && isHitFront) //调试自由女神模型时，发现导入的场景文件后出现支撑点所在的面片紧贴着下方有个法向朝上的面片，按理这种支撑没法生成，需要实际打印查看异常支撑的情景，但从逻辑上存在这种探测faceindex遇到锥线射中紧贴原先面片正下方的法向向上的面片
             {
                 if(intersectResMap.find(intersect_id) != intersectResMap.end())
                 {
@@ -1520,6 +1541,100 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
                     intersectResMap[intersect_id] = intersectVTemp;
                 }
             }
+            else if(res && !isHitFront)
+            {
+                if(behindFromFaceIntersectResMap.find(intersect_id) != behindFromFaceIntersectResMap.end())
+                {
+                    behindFromFaceIntersectResMap[intersect_id].push_back(intersect_pt);
+                }
+                else
+                {
+                    std::vector<QVector3D> intersectVTemp;
+                    intersectVTemp.push_back(intersect_pt);
+                    behindFromFaceIntersectResMap[intersect_id] = intersectVTemp;
+                }
+            }
+        }
+        for(auto& rangeP:verticalRoundPointVec)
+        {
+            size_t intersect_id;
+            QVector3D intersect_pt;
+            bool isHitFront;
+            QVector3D rangePQ = {(float)rangeP[0],(float)rangeP[1],(float)rangeP[2]};
+            QVector3D ray_directionAround = rangePQ - verticalRayOrigin;
+            ray_directionAround.normalize();
+            bool res = modelMeshPtr->collisionCheckHelpler.intersect(verticalRayOrigin, ray_directionAround, intersect_id, intersect_pt,isHitFront);
+            if(res && isHitFront) //调试自由女神模型时，发现导入的场景文件后出现支撑点所在的面片紧贴着下方有个法向朝上的面片，按理这种支撑没法生成，需要实际打印查看异常支撑的情景，但从逻辑上存在这种探测faceindex遇到锥线射中紧贴原先面片正下方的法向向上的面片
+            {
+                if(intersectResMap.find(intersect_id) != intersectResMap.end())
+                {
+                    intersectResMap[intersect_id].push_back(intersect_pt);
+                }
+                else
+                {
+                    std::vector<QVector3D> intersectVTemp;
+                    intersectVTemp.push_back(intersect_pt);
+                    intersectResMap[intersect_id] = intersectVTemp;
+                }
+            }
+            else if(res && !isHitFront)
+            {
+                if(behindFromFaceIntersectResMap.find(intersect_id) != behindFromFaceIntersectResMap.end())
+                {
+                    behindFromFaceIntersectResMap[intersect_id].push_back(intersect_pt);
+                }
+                else
+                {
+                    std::vector<QVector3D> intersectVTemp;
+                    intersectVTemp.push_back(intersect_pt);
+                    behindFromFaceIntersectResMap[intersect_id] = intersectVTemp;
+                }
+            }
+        }
+        if((oldFaceId_id2 == 28271) && !intersectResMap.empty())
+        {
+            int intersectIdTemp = intersectResMap.begin()->first;
+            intersectIdTemp = intersectIdTemp;
+        }
+
+        if(intersectResMap.empty()) //自由女神模型存在上下面片无缝重叠在一起的现象，正反面棉片堆叠
+        {
+            if((oldFaceId_id2 == 28271))
+            {
+                supportTipIdVecTest.push_back(ele.second.tipId);
+            }
+            /*
+            for(auto& rangeP:roundPointVec)
+            {
+                size_t intersect_id;
+                QVector3D intersect_pt;
+                bool isHitFront;
+                QVector3D rangePQ = {(float)rangeP[0],(float)rangeP[1],(float)rangeP[2]};
+                QVector3D ray_directionAround = rangePQ - ray_originOpposite;
+                ray_directionAround.normalize();
+                bool res = modelMeshPtr->collisionCheckHelpler.intersect(ray_originOpposite, ray_directionAround, intersect_id, intersect_pt,isHitFront);
+                if(res && !isHitFront) //到支撑点所在面片的背面去照射求交
+                {
+                    if(oppositeIntersectResMap.find(intersect_id) != oppositeIntersectResMap.end())
+                    {
+                        //intersectResMap[intersect_id].push_back(intersect_pt);
+                        oppositeIntersectResMap[intersect_id].push_back(intersect_pt);
+                    }
+                    else
+                    {
+                        std::vector<QVector3D> intersectVTemp;
+                        intersectVTemp.push_back(intersect_pt);
+                        //intersectResMap[intersect_id] = intersectVTemp;
+                        oppositeIntersectResMap[intersect_id] = intersectVTemp;
+                    }
+
+                }
+                else if(res && isHitFront)
+                {
+
+                }
+            }
+            */
         }
         for(auto& intersectEle:intersectResMap) //求交 信息进行排序，距离模型表面支撑点越近的排前面
         {
@@ -1528,21 +1643,35 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             });
         }
         // 测试锥线找到的faceindexV 中一定存在 目标面片
-        int desIntersect_id = modelMeshPtr->m_triIndexToFaceIDMapS[type][ele.second.faceIndex];
-        if(intersectResMap.find(desIntersect_id) != intersectResMap.end())
+        int oldFaceId_id = modelMeshPtr->m_triIndexToFaceIDMapS[type][ele.second.faceIndex];
+        if(intersectResMap.find(oldFaceId_id) != intersectResMap.end())//搜索到的面片集合中存在 原先老的那个面片，这段测试前提是不做抽壳打孔，保持原样的模型输入
         {
-            desIntersect_id = desIntersect_id;
+            oldFaceId_id = oldFaceId_id;
             hasDesFaceIndexCnt++;
         }
-        else
+        else // intersectResMap 没有找到原先面片id，有这几个原因： 1.intersectResMap为空（这个原因可能是两个面片上下堆叠），2.最低点搜寻中因为限定了只搜寻法向朝下的面片，老的面片是法向向上的， 3.最低点的加强点刚好在两个面的公共边上，而原先老的面片法向向上
         {
-            OpenMesh::Vec3d oldFaceNormal =  mesh.calc_face_normal(OpenMesh::FaceHandle(desIntersect_id));
-            desIntersect_id = desIntersect_id;
+            OpenMesh::Vec3d oldFaceNormal =  mesh.calc_face_normal(OpenMesh::FaceHandle(oldFaceId_id));
+            oldFaceId_id = oldFaceId_id;
             noHasDesFaceIndexCnt++;
 
             if(atrr==LOWEST_FACE_POINT)
             {
-                noHasFaceIdV.push_back(desIntersect_id);
+                noHasFaceIdV.push_back(oldFaceId_id);
+                noHasFaceId_idToSupportTipMap[ele.first] = ele.second;
+                for(auto& intersectEle:intersectResMap)
+                {
+                    noHasFaceNewFindFaceIdV.push_back(intersectEle.first);
+                }
+                for(auto& intersectEle:behindFromFaceIntersectResMap)
+                {
+                    noHasFaceNewFindIntersectBehindFaceIdV.push_back(intersectEle.first);
+                }
+                for(auto& intersectEle:oppositeIntersectResMap)
+                {
+                    noHasFaceNewFindOppositeIntersectFaceIdV.push_back(intersectEle.first);
+                }
+
             }
 
         }
@@ -1552,6 +1681,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
         {
 
             float disTemp = Math3DHelper::distance(intersectResMap.begin()->second[0],supportPoint);
+
             if(disTemp < 1e-3) //锥线全部交到一个面片上，且距离中心点最近的交点的距离  足够近
             {
                 int intersectResId = intersectResMap.begin()->first;
@@ -1577,7 +1707,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
                 failPointOutDesVec.push_back(ray_origin);
             }
         }
-        else if(intersectResMap.size()==0) //锥线交到 0 个面片上，悬空支撑，比如做过 挖洞
+        else if(intersectResMap.size()==0) //锥线交到 0 个面片上，悬空支撑，比如做过 挖洞，  或者有上下面片重合叠放，上面的是原先支撑点输入的面片，下面是射线求交的面片，即便射线求交跌倒到 原先面片的上方也一样射线交不到老的面片，这是调试发现的
         {
             //出现挖洞的情形 ,锚点属性修改
             supoortTipIdToNewFaceIndexMap[ele.second.tipId] = -1;
@@ -1953,7 +2083,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             }
         }
     }
-//#ifdef NEED_MODELOUT
+#ifdef NEED_MODELOUT
     QString pathTemp3 = "E:\\zyl\\modelData\\supportModelData\\outputData\\failPointNoIntersectVec_";
     pathTemp3 += ".obj";
     MeshCommonArg::writePoints( failPointNoIntersectVec,pathTemp3.toStdString());
@@ -1961,8 +2091,8 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
     QString pathTemp4 = "E:\\zyl\\modelData\\supportModelData\\outputData\\failPointOutDesVec_";
     pathTemp4 += ".obj";
     MeshCommonArg::writePoints( failPointOutDesVec,pathTemp4.toStdString());
-//#endif
-    //#ifdef NEED_MODELOUT
+#endif
+    #ifdef NEED_MODELOUT
     std::vector<OpenMesh::FaceHandle> faceTempV;
     for(auto& faceIdTemp: newFaceIdV)
     {
@@ -2001,6 +2131,12 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
         if(faceTemp.is_valid())
         {
             noHasFaceIdVTempV.push_back(faceTemp);
+            std::vector<OpenMesh::FaceHandle> OneNoHasFaceIdVTempV;
+            OneNoHasFaceIdVTempV.push_back(faceTemp);
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\OneNoHasFaceIdVTempV_";
+            pathTemp+= QString::number(faceIdTemp) +".obj";
+            MeshCommonArg::writeOutFaceSet(mesh,OneNoHasFaceIdVTempV,pathTemp.toStdString());
+
         }
         else
         {
@@ -2010,7 +2146,76 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
     }
     MeshCommonArg::writeOutFaceSet(mesh,noHasFaceIdVTempV,"E:\\zyl\\modelData\\supportModelData\\outputData\\noHasFaceIdV.obj");
 
-    // #endif
+
+
+    std::vector<OpenMesh::FaceHandle> noHasFaceNewFindFaceIdVTempV;
+    for(auto& faceIdTemp: noHasFaceNewFindFaceIdV) // 15个元素，但只有 4个面片，一个面片多个支撑点
+    {
+        OpenMesh::FaceHandle faceTemp = mesh.face_handle(faceIdTemp);
+        if(faceTemp.is_valid())
+        {
+            noHasFaceNewFindFaceIdVTempV.push_back(faceTemp);
+        }
+        else
+        {
+            faceTemp = faceTemp;
+        }
+
+    }
+    MeshCommonArg::writeOutFaceSet(mesh,noHasFaceNewFindFaceIdVTempV,"E:\\zyl\\modelData\\supportModelData\\outputData\\noHasFaceNewFindFaceIdVTempV.obj");
+
+    std::vector<OpenMesh::FaceHandle> noHasFaceNewFindIntersectBehindFaceIdVTempV;
+    for(auto& faceIdTemp: noHasFaceNewFindIntersectBehindFaceIdV) // 15个元素，但只有 4个面片，一个面片多个支撑点
+    {
+        OpenMesh::FaceHandle faceTemp = mesh.face_handle(faceIdTemp);
+        if(faceTemp.is_valid())
+        {
+            noHasFaceNewFindIntersectBehindFaceIdVTempV.push_back(faceTemp);
+        }
+        else
+        {
+            faceTemp = faceTemp;
+        }
+
+    }
+    MeshCommonArg::writeOutFaceSet(mesh,noHasFaceNewFindIntersectBehindFaceIdVTempV,"E:\\zyl\\modelData\\supportModelData\\outputData\\noHasFaceNewFindIntersectBehindFaceIdVTempV.obj");
+
+    std::vector<OpenMesh::FaceHandle> noHasFaceNewFindOppositeIntersectFaceIdVTempV;
+    for(auto& faceIdTemp: noHasFaceNewFindOppositeIntersectFaceIdV)
+    {
+        OpenMesh::FaceHandle faceTemp = mesh.face_handle(faceIdTemp);
+        if(faceTemp.is_valid())
+        {
+            noHasFaceNewFindOppositeIntersectFaceIdVTempV.push_back(faceTemp);
+        }
+        else
+        {
+            faceTemp = faceTemp;
+        }
+
+    }
+    MeshCommonArg::writeOutFaceSet(mesh,noHasFaceNewFindOppositeIntersectFaceIdVTempV,"E:\\zyl\\modelData\\supportModelData\\outputData\\noHasFaceNewFindOppositeIntersectFaceIdV.obj");
+     #endif
+
+#ifdef NEED_MODELOUT
+    std::vector<QVector3D> noHasFaceId_pointPathVec;
+    for(auto& ele:noHasFaceId_idToSupportTipMap)
+    {
+
+        if(ele.second.faceIndex == -1 || ele.second.faceId == -1)
+            continue; //单根加强支撑
+        QVector3D ray_direction = {(float)ele.second.normnal[0],(float)ele.second.normnal[1],(float)ele.second.normnal[2]};
+        QVector3D ray_origin = {(float)ele.second.point[0],(float)ele.second.point[1],(float)ele.second.point[2]};
+        QVector3D ray_origin2 = ray_origin + 1.f *ray_direction;
+        std::vector<QVector3D> linePointVec;
+        Math3DHelper::getLinePoint(ray_origin,ray_origin2,linePointVec);
+        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(noHasFaceId_pointPathVec) );
+
+    }
+    QString noHasFaceId_pointPathVec_pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\noHasFaceId_pointPathVec";
+    noHasFaceId_pointPathVec_pathTemp += ".obj";
+    MeshCommonArg::writePoints( noHasFaceId_pointPathVec,noHasFaceId_pointPathVec_pathTemp.toStdString());
+#endif
 
     return true;
 }

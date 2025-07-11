@@ -1498,10 +1498,10 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
 
         if(ele.second.faceIndex == -1 )
             continue; //单根加强支撑
-        if(ele.second.faceId == -1)
+        if(ele.second.faceId == -1)// 按理 faceIndex 有正常值就行
         {
             std::cout<<"zyl updateSuppotTipFaceIndex ele.second.faceId == -1" <<std::endl;
-            continue;
+            //continue;
         }
         QVector3D tipFaceNormal = {(float)ele.second.normnal[0],(float)ele.second.normnal[1],(float)ele.second.normnal[2]};
         tipFaceNormal.normalize(); //如果没有这行代码，手动绘制导出的自由女神模型会出现 mormal 数据错误的情况，需要检查
@@ -2269,6 +2269,22 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
         SupportTip& tipTemp = ele.second;
         SupportTipWithRelation relationTemp;
         bool isBindToSpaceRelationSuc = true;
+        if(tipTemp.faceIndex <0) //加强支撑的tip是否会到此处？  绑定空间关系失败，挖空位置的支撑点会走到此处
+        {
+            if(tipTemp.attr == HOLLOW_REMAIN_SUPPORT_TIP )
+            {
+
+            }
+            else if(tipTemp.attr == FAIL_BIND_TO_SPACE_RELATION_SUPPORT_TIP)
+            {
+                //考虑需要保留到空间关系中去用于互斥
+            }
+            else if(tipTemp.attr == REINFORCE_SINGLE_TREE_SUPPORTTIP) //这种可以认为就是加强支撑
+            {
+
+            }
+            continue;
+        }
         if(tipTemp.faceIndex >=0 ) //更新 idToSupportTipMap 中的faceid， 为-1 时是加强支撑的支撑点
         {
             tipTemp.faceId = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][tipTemp.faceIndex];
@@ -2551,7 +2567,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
         if(!isBindToSpaceRelationSuc) //导入场景文件时，如果支撑点绑定到空间关系失败，则修改锚点中的属性值
         {
             indexCnt = indexCnt;
-            /*
+
             // 导入带支撑的场景文件，执行到此处时还没有计算 最低点，最低线周围的面片，导致无法绑定上去，这个问题有待解决？？？
             tipTemp.faceIndex = -1;
             tipTemp.faceId = -1;
@@ -2560,7 +2576,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
             //supoortTipIdToNewFaceIndexMap 抽壳打孔后再次进入支撑，锚点需要更新faceindex,对于关联到空间关系失败的锚点考虑将 faceindex，faceid 设为 -1
             if(supoortTipIdToNewFaceIndexMap.find(tipTemp.tipId) != supoortTipIdToNewFaceIndexMap.end())
                 supoortTipIdToNewFaceIndexMap[tipTemp.tipId] = -1;
-            */
+
            // int tempFaceID = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][tipTemp.faceIndex];
            // failBindFaceV.push_back(mesh.face_handle(tempFaceID));
         }

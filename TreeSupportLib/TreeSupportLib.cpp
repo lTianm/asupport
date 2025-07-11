@@ -3298,7 +3298,12 @@ bool TreeSupportLib::updateTreeSupportTipFaceId()
     {
         if(!ele.second->isReinForceSingleTree)//此处需要区别 faceindex==-1????,抽壳挖空后的faceid更新
         {
-            ele.second->supportTip.faceId = modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second->supportTip.faceIndex];
+            if(ele.second->supportTip.faceIndex >=0)
+                ele.second->supportTip.faceId = modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second->supportTip.faceIndex];
+            else
+            {
+                ele.second->supportTip.faceId = -1; //faceindex 为 -1 的话，那么faceid 也需要修改为 -1 ， 比如一些挖空区域的支撑，或者faceindex更新时没有匹配到空间关系的支撑，这类支撑目前不考虑参与互斥
+            }
         }
     }
     return true;
@@ -3312,10 +3317,10 @@ bool TreeSupportLib::updateTreeSupportTipFaceIndex(std::map<int,int>& supoortTip
             if(supoortTipIdToNewFaceIndexMap.find(ele.second->supportTip.tipId) != supoortTipIdToNewFaceIndexMap.end())
             {
                 ele.second->supportTip.faceIndex = supoortTipIdToNewFaceIndexMap[ele.second->supportTip.tipId];
-                if(ele.second->supportTip.faceIndex == -1)
+                if(ele.second->supportTip.faceIndex == -1) //使用m_idToSupportTipMap 中的atrr, attrChild 进行更新
                 {
-                    ele.second->supportTip.attr = INIT_SUPPORT_TIP_ARR;
-                    ele.second->supportTip.attrChild = INIT_SUPPORT_TIP_ARR;
+                    ele.second->supportTip.attr = modelPtr->m_idToSupportTipMap[ele.second->supportTip.tipId].attr;
+                    ele.second->supportTip.attrChild = modelPtr->m_idToSupportTipMap[ele.second->supportTip.tipId].attrChild;
                 }
             }
         }

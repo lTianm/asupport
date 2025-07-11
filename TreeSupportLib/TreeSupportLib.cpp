@@ -3296,7 +3296,7 @@ bool TreeSupportLib::updateTreeSupportTipFaceId()
 {
     for(auto& ele:m_idToTreeMap)
     {
-        if(!ele.second->isReinForceSingleTree)
+        if(!ele.second->isReinForceSingleTree)//此处需要区别 faceindex==-1????,抽壳挖空后的faceid更新
         {
             ele.second->supportTip.faceId = modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][ele.second->supportTip.faceIndex];
         }
@@ -3736,6 +3736,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
 
     std::vector<int> avoidFaceIdV;
     modelPtr->modelMeshPtr->getAvoidFaceIdVec(m_avoidFaceIndexV,avoidFaceIdV);
+    std::cout <<"zyl executeAutoAddSupport supportTipVFilter.size =="<<supportTipVFilter.size()<<std::endl;
 #pragma omp parallel for num_threads(5) schedule(dynamic,100)
     for(int i=0;i<supportTipVFilter.size();i++)
     {
@@ -4040,6 +4041,42 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     //drawHelper.writeSupportBase(baseTriGeo,"E:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity_add.obj");
 
 
+    /*
+     //测试自由女神模型存在上下面片完全重叠，导致faceindex更新异常的情况，将这种异常面片上的支撑打印出来
+    TreeEntityList treeEntityListTest;
+    for(auto& ele:m_idToTreeMap) //更新 m_treeConnectVec  m_reinforceTreeV ，防止随后的底座更新崩溃。
+    {
+        TreeMy* tree = ele.second;
+        if(tree ==NULL) continue;
+        if(tree->supportTip.tipId == 5415 ||
+                tree->supportTip.tipId == 5416 ||
+                tree->supportTip.tipId == 5417 ||
+                tree->supportTip.tipId == 5420 ||
+                tree->supportTip.tipId == 5421 ||
+                tree->supportTip.tipId == 5423 ||
+                tree->supportTip.tipId == 5424 ||
+                tree->supportTip.tipId == 5431 ||
+                tree->supportTip.tipId == 5437 ||
+                tree->supportTip.tipId == 5440
+                )
+        {
+            TreeEntity supportTreeTri;
+            TreeEntityImf supportTreeTriImf;
+
+            bool isAdaptivePara = false;
+            float scale = 1.f;
+            float upLinkScale = 1.f;
+            DrawTreePara para;
+
+            drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,false,para);
+            drawHelper.drawTree(tree,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
+            treeEntityListTest.push_back(std::move(supportTreeTri));
+        }
+    }
+#ifdef NEED_MODELOUT
+    drawHelper.writeTreeEntityList(treeEntityListTest,"E:\\zyl\\modelData\\supportModelData\\outputData\\someTreeEntityListTest.obj");
+#endif
+*/
     return true;
 }
 

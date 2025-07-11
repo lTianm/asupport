@@ -647,7 +647,7 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
         meshV.push_back(std::move(meshTemp));
     }
 
-    meshV.clear();
+    //meshV.clear(); //关闭非流形功能的支持
     for(int i=0;i< meshV.size();i++) // meshV 加入 mesh 中， 损失拓扑结构，但不至于丢失面片
     {
         auto& meshTemp = meshV[i];

@@ -1483,15 +1483,26 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
     for(auto& ele:idToSupportTipMap)
     {
         //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex; //不做faceindex 的调整，先让手动绘制功能测试方便些，通过后再放开做faceindex的更新
-         //continue;
+        // continue;
+        OpenMesh::Vec3d testP(-45.6656,   -3.60701,   43.5048);
+        float disTest = Math3DHelper::distance( ele.second.point ,testP);
+        if(disTest<1e-3)
+        {
+            disTest = disTest;
+        }
 
         int oldFaceId = modelMeshPtr->m_triIndexToFaceIDMapS[type][ele.second.faceIndex];
         oldFaceIdV.push_back(oldFaceId);
         int atrr = ele.second.attr;
         int atrrChild = ele.second.attrChild;
 
-        if(ele.second.faceIndex == -1 || ele.second.faceId == -1)
+        if(ele.second.faceIndex == -1 )
             continue; //单根加强支撑
+        if(ele.second.faceId == -1)
+        {
+            std::cout<<"zyl updateSuppotTipFaceIndex ele.second.faceId == -1" <<std::endl;
+            continue;
+        }
         QVector3D tipFaceNormal = {(float)ele.second.normnal[0],(float)ele.second.normnal[1],(float)ele.second.normnal[2]};
         tipFaceNormal.normalize(); //如果没有这行代码，手动绘制导出的自由女神模型会出现 mormal 数据错误的情况，需要检查
         OpenMesh::Vec3d verticalN(0,0,-1);
@@ -1804,10 +1815,27 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
                 int findFaceIdRes = -1;
                 for(auto& validFaceIdTemp:validFaceIdV)
                 {
-
-                    if(ele.second.attr == SUPPORT_FACE_POINT || ele.second.attr ==  LOWEST_FACE_POINT) //if(tipTemp.attr == SUPPORT_FACE_POINT) 这是最低面和悬垂面归并前的
+                    //m_supportAndLowestFaceVV 如果判断点落在m_supportAndLowestFaceVV范围内，支撑点因为不能进一步判断落在悬垂区域或者最低面区域，会导致悬垂与最低面交界处出现误判，原先的最低点误使用悬垂面上的faceindex, 但又因为悬垂区域，最低面区域存在最小面积过滤的情况，这会导致落在支撑区域的最低面点可能无法锁定最低面区域的faceindex
+                    if(ele.second.attr == SUPPORT_FACE_POINT) //if(tipTemp.attr == SUPPORT_FACE_POINT) 这是最低面和悬垂面归并前的
                     {
-                        for(auto itr=m_supportAndLowestFaceVV.begin();itr!=m_supportAndLowestFaceVV.end();itr++)
+                        for(auto itr=m_supportFaceVV.begin();itr!=m_supportFaceVV.end();itr++)
+                        {
+                            if(std::find(itr->begin(),itr->end(),OpenMesh::FaceHandle(validFaceIdTemp) ) != itr->end())
+                            {
+                                isFindFaceIndexSuc = true;
+                                findFaceIdRes = validFaceIdTemp;
+                                break;
+                            }
+                            else//没能绑定到支撑区域的支撑点则记录映射信息，后续该支撑点不纳入排斥作用。
+                            {
+
+                            }
+                        }
+
+                    }
+                    else if( ele.second.attr ==  LOWEST_FACE_POINT) //if(tipTemp.attr == SUPPORT_FACE_POINT) 这是最低面和悬垂面归并前的
+                    {
+                        for(auto itr=m_supportLowestFaceVV.begin();itr!=m_supportLowestFaceVV.end();itr++)
                         {
                             if(std::find(itr->begin(),itr->end(),OpenMesh::FaceHandle(validFaceIdTemp) ) != itr->end())
                             {

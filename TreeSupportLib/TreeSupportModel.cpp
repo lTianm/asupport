@@ -1484,6 +1484,8 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
     {
         //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex; //不做faceindex 的调整，先让手动绘制功能测试方便些，通过后再放开做faceindex的更新
         // continue;
+
+
         OpenMesh::Vec3d testP(-45.6656,   -3.60701,   43.5048);
         float disTest = Math3DHelper::distance( ele.second.point ,testP);
         if(disTest<1e-3)
@@ -2296,6 +2298,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
         if(tipTemp.attr == SUPPORT_FACE_POINT)
         {
             bool isFind = false;
+            int cntTemp = 0;
             for(auto itr=m_supportFaceVV.begin();itr!=m_supportFaceVV.end();itr++)
             {
                 int tempFaceID = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][tipTemp.faceIndex];
@@ -2307,6 +2310,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
                     relationTemp.point = tipTemp.point;
                     m_supportTipDescV.emplace_back(relationTemp,tipTemp);
                     isFind = true;
+                    cntTemp++;
                     break;
                 }
                 else//没能绑定到支撑区域的支撑点则记录映射信息，后续该支撑点不纳入排斥作用。
@@ -2314,16 +2318,19 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
 
                 }
             }
+            if(cntTemp>1)
+                cntTemp = cntTemp;
             if(!isFind)
             {
                 //没找到的情况需要处理，不在悬垂面上。需要考虑落在倾斜角很大的朝下的面片上，或者统一归为一类支撑点
                 isBindToSpaceRelationSuc = false;
             }
         }
-        else if(tipTemp.attr == LOWEST_VERT_POINT)
+        else if(tipTemp.attr == LOWEST_VERT_POINT) //因为支持非流行模型数据导入，导致可能两个重叠的最低点出现，因为非流行结构被拆分成两个最低点，评估这种情况产生的风险？？？
         {
             OpenMesh::VertexHandle vertFind;
             bool isFind = false;
+            int cntTemp = 0;
             for(auto itr=m_supportVertV.begin();itr!=m_supportVertV.end();itr++)
             {
                 OpenMesh::VertexHandle vertTemp = *itr;
@@ -2333,10 +2340,13 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
                 {
                     vertFind = vertTemp;
                     isFind = true;
+                    cntTemp++;
                     break;
 
                 }
             }
+            if(cntTemp>1)
+                cntTemp = cntTemp;
             if(isFind)
             {
                 relationTemp.lowestVertH = vertFind;
@@ -2368,6 +2378,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
         else if(tipTemp.attr ==  LOWEST_FACE_POINT) //归并后不会再走这套逻辑，但是可以保留用于后续对比效果
         {
             bool isFind = false;
+            int cntTemp = 0;
             for(auto itr=m_supportLowestFaceVV.begin();itr!=m_supportLowestFaceVV.end();itr++)
             {
                 int tempFaceID = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][tipTemp.faceIndex];
@@ -2379,6 +2390,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
                     relationTemp.point = tipTemp.point;
                     m_supportTipDescV.emplace_back(relationTemp,tipTemp);
                     isFind = true;
+                    cntTemp++;
                     break;
                 }
                 else
@@ -2386,15 +2398,18 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
 
                 }
             }
+            if(cntTemp>1)
+                cntTemp = cntTemp;
             if(!isFind)
             {
                 isBindToSpaceRelationSuc = false;
             }
         }
-        else if(tipTemp.attr == LOWEST_VERT_AROUND_POINT)
+        else if(tipTemp.attr == LOWEST_VERT_AROUND_POINT) //调试发现 cape模型场景文件导入后追加支撑，有很多支撑点匹配到很多符合要求的最低点区域，那么到底应该归类哪个最低点？？即便导出它对应的最低点坐标，也可以因为挖洞挖去所属的最低点，如何解决这个问题，该问题直接导致导入场景文件的追加支撑会出现新增支撑。
         {
             OpenMesh::VertexHandle vertFind;
             bool isFind = false;
+            int cntTemp = 0;
             for(auto itr=m_lowestVertToRangeFaceMap.begin();itr!=m_lowestVertToRangeFaceMap.end();itr++)
             {
                 OpenMesh::VertexHandle vertTemp = itr->first;
@@ -2408,11 +2423,14 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
                     {
                         vertFind = itr->first;
                         isFind = true;
+                        cntTemp++;
                         break;
                     }
                 }
 
             }
+            if(cntTemp>1)
+                cntTemp = cntTemp;
             if(isFind)
             {
                 relationTemp.lowestVertH = vertFind;
@@ -2457,6 +2475,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
                 bool isFind = false;
                 int lowestLineGroupIndexFind = -1;
                 int lowestLineGroupIndex = -1;
+                int cntTemp = 0;
                 for( auto itr=m_supportEdgeVV.begin();itr!=m_supportEdgeVV.end();itr++)
                 {
                     lowestLineGroupIndex++;
@@ -2482,9 +2501,12 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
                     }
                     if(isBreak2)
                     {
+                        cntTemp++;
                         break;
                     }
                 }
+                if(cntTemp>1)
+                    cntTemp = cntTemp;
                 if(isFind)
                 {
                     relationTemp.lowestLineGroupIndex = lowestLineGroupIndexFind;
@@ -2504,6 +2526,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
         {
             bool isFind = false;
             int lowestLineGroupIndex = -1;
+            int cntTemp = 0;
             for( auto& ele:m_lowestLinesToRangeFaceMap)
             {
                 std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>& faceVV = ele.second;
@@ -2540,9 +2563,12 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
                 }
                 if(isBreak1)
                 {
+                    cntTemp++;
                     break;
                 }
             }
+            if(cntTemp>1)
+                cntTemp = cntTemp;
             if(isFind)
             {
                 relationTemp.lowestLineGroupIndex = lowestLineGroupIndex;

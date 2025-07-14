@@ -642,7 +642,19 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
     end_timer("getSupportSceneWithUndoRedo getSupportScene 4:");
 
     // end
-    //treeDataJsonOut = generateJson(treeDataOut);  //需要时再转换
+    /*
+    //1000个config的导入导出测试debug模式下是 8秒完成，release模式大概就一秒完成
+    TreeSupportConfigG configTempTest = treeDataOut.config.configsContainer.configVec[0];
+    for(int i=0;i<10000;i++)
+    {
+        treeDataOut.config.configsContainer.configVec.push_back(configTempTest);
+    }
+    treeDataJsonOut = generateJson(treeDataOut);  //需要时再转换
+    AnycubicSupport::TreeGroup treeDataIn;
+    bool parseRes = parseJson(treeDataJsonOut,treeDataIn);
+    if(!parseRes)
+        return false;
+    */
     end_timer("getSupportSceneWithUndoRedo getSupportScene 5:");
 
     return true;

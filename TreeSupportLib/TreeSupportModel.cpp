@@ -1440,6 +1440,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndexOld(GeomTrianglesType type,std::m
 bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& supoortTipIdToNewFaceIndexMap)
 {
 
+   // start_timer();
     //std::map<int,int> supoortTipIdToNewFaceIndexMap;
     int equalCnt = 0;
     int noEqualCnt = 0;
@@ -1506,6 +1507,13 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             //continue;
         }
         QVector3D tipFaceNormal = {(float)ele.second.normnal[0],(float)ele.second.normnal[1],(float)ele.second.normnal[2]};
+        QVector3D zeroQ(0,0,0);
+        float lenNormalTest = Math3DHelper::distance( tipFaceNormal ,zeroQ);
+        if(lenNormalTest>(1.f+1e-3))
+        {
+            std::cout<<"zyl updateSuppotTipFaceIndex lenNormalTest>(1.f+1e-3)" <<std::endl;
+            lenNormalTest = lenNormalTest;
+        }
         tipFaceNormal.normalize(); //如果没有这行代码，手动绘制导出的自由女神模型会出现 mormal 数据错误的情况，需要检查
         OpenMesh::Vec3d verticalN(0,0,-1);
         QVector3D verticalNQ(0,0,-1);
@@ -1519,19 +1527,20 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
         std::vector<OpenMesh::Vec3d> verticalRoundPointVec;
         float circleR = 1e-5; // 支撑点浮起  1e-4 的距离，再以半径 circleR = 1e-4 的锥线，这种情况锥线若相交到多个面片则支撑点必定处于 面片顶点或者两个面的交线上。因为手动添加支撑无法这么精细范围添加，自动支撑也只有采样到最低点和最低线时才有这种情况发生
         OpenMesh::Vec3d dirVec3d = {tipFaceNormal[0],tipFaceNormal[1],tipFaceNormal[2]};
-        Math3DHelper::getRoundPointVec(ele.second.point,dirVec3d,circleR,500, roundPointVec);
-        Math3DHelper::getRoundPointVec(ele.second.point,verticalN,circleR,500, verticalRoundPointVec);
+        Math3DHelper::getRoundPointVec(ele.second.point,dirVec3d,circleR,360, roundPointVec);
+        Math3DHelper::getRoundPointVec(ele.second.point,verticalN,circleR,360, verticalRoundPointVec);
 
         std::map<size_t,std::vector<QVector3D>> intersectResMap;
         std::map<size_t,std::vector<QVector3D>> behindFromFaceIntersectResMap;
         std::map<size_t,std::vector<QVector3D>> oppositeIntersectResMap;
-
+        /*
         int oldFaceId_id2 = modelMeshPtr->m_triIndexToFaceIDMapS[type][ele.second.faceIndex];
         if(oldFaceId_id2 == 28271)
         {
             ele.second.faceIndex = ele.second.faceIndex;
 
         }
+        */
         for(auto& rangeP:roundPointVec)
         {
             size_t intersect_id;
@@ -1556,6 +1565,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             }
             else if(res && !isHitFront)
             {
+                /*
                 if(behindFromFaceIntersectResMap.find(intersect_id) != behindFromFaceIntersectResMap.end())
                 {
                     behindFromFaceIntersectResMap[intersect_id].push_back(intersect_pt);
@@ -1566,6 +1576,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
                     intersectVTemp.push_back(intersect_pt);
                     behindFromFaceIntersectResMap[intersect_id] = intersectVTemp;
                 }
+                */
             }
         }
         for(auto& rangeP:verticalRoundPointVec)
@@ -1592,6 +1603,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             }
             else if(res && !isHitFront)
             {
+                /*
                 if(behindFromFaceIntersectResMap.find(intersect_id) != behindFromFaceIntersectResMap.end())
                 {
                     behindFromFaceIntersectResMap[intersect_id].push_back(intersect_pt);
@@ -1602,20 +1614,24 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
                     intersectVTemp.push_back(intersect_pt);
                     behindFromFaceIntersectResMap[intersect_id] = intersectVTemp;
                 }
+                */
             }
         }
+        /*
         if((oldFaceId_id2 == 28271) && !intersectResMap.empty())
         {
             int intersectIdTemp = intersectResMap.begin()->first;
             intersectIdTemp = intersectIdTemp;
-        }
+        }*/
 
         if(intersectResMap.empty()) //自由女神模型存在上下面片无缝重叠在一起的现象，正反面棉片堆叠
         {
+            /*
             if((oldFaceId_id2 == 28271))
             {
                 supportTipIdVecTest.push_back(ele.second.tipId);
             }
+            */
             /*
             for(auto& rangeP:roundPointVec)
             {
@@ -1656,6 +1672,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             });
         }
         // 测试锥线找到的faceindexV 中一定存在 目标面片
+        /*
         int oldFaceId_id = modelMeshPtr->m_triIndexToFaceIDMapS[type][ele.second.faceIndex];
         if(intersectResMap.find(oldFaceId_id) != intersectResMap.end())//搜索到的面片集合中存在 原先老的那个面片，这段测试前提是不做抽壳打孔，保持原样的模型输入
         {
@@ -1687,7 +1704,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
 
             }
 
-        }
+        }*/
 
 
         if(intersectResMap.size()==1) //只相交到一个面片
@@ -1699,12 +1716,13 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             {
                 int intersectResId = intersectResMap.begin()->first;
                 int faceIndexNew = modelMeshPtr->m_faceIDToTriIndexMapS[type][intersectResMap.begin()->first];
+                /*
                 if(faceIndexNew != ele.second.faceIndex) //存在最低点，最低线上的支撑点进行faceindex挑选时可能挑选到的和原先的不一致，但这种不一致也需要前后faceindex关于支撑点相邻，另外支撑区域中边缘三角面片边上 的支撑点进行faceindex更新时也可能出现多个射中的面片，但有效的法向向下的面片就只有一个
                     faceIndexNew = faceIndexNew;
                 if(intersectResMap.begin()->first== -1)
                     faceIndexNew = faceIndexNew;
-
-               // supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex;
+                */
+                //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex;
                 supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
                 ele.second.faceIndex = faceIndexNew; //使用原先的faceindex
                 newFaceIdV.push_back(intersectResMap.begin()->first);
@@ -1737,11 +1755,6 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             for(auto& intersectEle:intersectResMap)
             {
                 intersectResFaceIdV.push_back(intersectEle.first);
-                /*
-                std::sort(intersectEle.second.begin(),intersectEle.second.end(),[&](QVector3D p1,QVector3D p2){
-                    return Math3DHelper::distance(p1,supportPoint) < Math3DHelper::distance(p2,supportPoint);
-                });
-                */
                 float disToCenterTemp = Math3DHelper::distance(intersectEle.second[0],supportPoint); //相交到的面片上的一系列点中， 距离 支撑点最近的距离
                 if(disToCenterTemp < 1e-3)
                 {
@@ -1758,11 +1771,12 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             if(validFaceIdV.size()==1)
             {
                 int faceIndexNew = modelMeshPtr->m_faceIDToTriIndexMapS[type][intersectResMap.begin()->first];
+                /*
                 if(faceIndexNew != ele.second.faceIndex)
                     faceIndexNew = faceIndexNew;
                 if(intersectResMap.begin()->first== -1)
                     faceIndexNew = faceIndexNew;
-
+                */
                 //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex;
                 supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
                 ele.second.faceIndex = faceIndexNew;
@@ -1780,39 +1794,6 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             }
             else //多个有效的面片，从中挑选一个合理的面片，根据支撑属性，如果支撑点是顶点，还需要判断三角面片中是否包含该顶点？？？需要吗？？
             {
-                /*
-                OpenMesh::Vec3d verticalN(0,0,-1);
-                float maxDotValue = -std::numeric_limits<float>::max();
-                int maxDotFaceId = -1;
-                for(auto& validFaceIdTemp:validFaceIdV) //挑选一个最需要加支撑的角度的面片作为 该点所在的面片，但这个面片也可能不准确，比如悬垂区域最小面积被过滤的刚好就这个面片，与实际导入的场景文件中原先的所在面片不一致，最好引入面片法向量用于匹配
-                {
-                    OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(mesh.face_handle(validFaceIdTemp));
-                    float dotValueTemp = Math3DHelper::dotProduct(verticalN,fnTemp);
-                    if(dotValueTemp > maxDotValue)
-                    {
-                        maxDotValue = dotValueTemp;
-                        maxDotFaceId = validFaceIdTemp;
-                    }
-                }
-                int faceIndexNew = modelMeshPtr->m_faceIDToTriIndexMapS[type][maxDotFaceId];
-                supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
-                ele.second.faceIndex = faceIndexNew;
-                if(maxDotFaceId== -1)
-                {
-                    maxDotFaceId = maxDotFaceId;
-                    for(auto& validFaceIdTemp:validFaceIdV) //test
-                    {
-                        OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(mesh.face_handle(validFaceIdTemp));
-                        float dotValueTemp = Math3DHelper::dotProduct(verticalN,fnTemp);
-                        if(dotValueTemp > maxDotValue)
-                        {
-                            maxDotValue = dotValueTemp;
-                            maxDotFaceId = validFaceIdTemp;
-                        }
-                    }
-                }
-                newFaceIdV.push_back(maxDotFaceId);
-                */
                 bool isFindFaceIndexSuc = false;
                 int findFaceIdRes = -1;
                 for(auto& validFaceIdTemp:validFaceIdV)
@@ -2045,52 +2026,47 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
                     newFaceIdV.push_back(findFaceIdRes);
                     if(faceIndexNew != ele.second.faceIndex)
                     {
+                        /*
                         if(ele.second.attr == SUPPORT_FACE_POINT)
                         {
                             //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex;
                             supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
                             ele.second.faceIndex = faceIndexNew;
-                            faceIndexNew = faceIndexNew;
                         }
                         else if(ele.second.attr == LOWEST_FACE_POINT)
                         {
                             //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex;
                             supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
                             ele.second.faceIndex = faceIndexNew;
-                            faceIndexNew = faceIndexNew;
                         }
                         else if(ele.second.attr == LOWEST_VERT_POINT)
                         {
                             //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex;
                             supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
                             ele.second.faceIndex = faceIndexNew;
-                            faceIndexNew = faceIndexNew;
                         }
                         else if(ele.second.attr == LOWEST_VERT_AROUND_POINT)
                         {
                             //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex;
                             supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
                             ele.second.faceIndex = faceIndexNew;
-                            faceIndexNew = faceIndexNew;
                         }
                         else if(ele.second.attr == LOWEST_LINE_POINT)
                         {
                             //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex;
                             supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
                             ele.second.faceIndex = faceIndexNew;
-                            faceIndexNew = faceIndexNew;
                         }
                         else if(ele.second.attr == LOWEST_LINE_AROUND_POINT)
                         {
                             //supoortTipIdToNewFaceIndexMap[ele.second.tipId] = ele.second.faceIndex;
                             supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
                             ele.second.faceIndex = faceIndexNew;
-                            faceIndexNew = faceIndexNew;
                         }
+                        */
+                        supoortTipIdToNewFaceIndexMap[ele.second.tipId] = faceIndexNew;
+                        ele.second.faceIndex = faceIndexNew;
 
-                        int atrrTemp = ele.second.attr;
-                        int atrrChildTemp = ele.second.attrChild;
-                        faceIndexNew = faceIndexNew;
                     }
                     else
                     {
@@ -2113,6 +2089,8 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             }
         }
     }
+    //end_timer("zyl updateSuppotTipFaceIndex time==");
+
 #ifdef NEED_MODELOUT
     QString pathTemp3 = "E:\\zyl\\modelData\\supportModelData\\outputData\\failPointNoIntersectVec_";
     pathTemp3 += ".obj";

@@ -6921,6 +6921,65 @@ bool TreeSupportLib::setBaseStyle(int configIdNew,GeomTriangles& baseTriGeoImf)
     }
     return true;
 }
+bool TreeSupportLib::setComponentsStyle(std::vector<std::tuple< std::vector<int>,std::vector<int>,bool ,TreeSupportConfigG> >& configSetOperatorVIn,EntityListImf& supportImfOut)
+{
+    OneStepRecord oneStepRecordMove;
+    PreAfterDataRecord preAfterDataRecordMove;
+    for(int i=0;i<configSetOperatorVIn.size();i++)
+    {
+        std::tuple< std::vector<int>,std::vector<int>,bool ,TreeSupportConfigG>& configSetOperatorEle = configSetOperatorVIn[i];
+        std::vector<int>& treeIdV = std::get<0>(configSetOperatorEle);
+        std::vector<int>& crossBarIdV = std::get<1>(configSetOperatorEle);
+        bool isNeedSetBaseStyle = std::get<2>(configSetOperatorEle);
+        TreeSupportConfigG& configIn = std::get<3>(configSetOperatorEle);
+        setComponentsStyle(treeIdV,crossBarIdV,isNeedSetBaseStyle,configIn,preAfterDataRecordMove,supportImfOut); //前后如果有相同的支撑id，那么以后面的支撑id为准
+    }
+    oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
+    redoUndoHelper.pushBackOneStep(oneStepRecordMove);
+}
+
+bool TreeSupportLib::setComponentsStyle(std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn,PreAfterDataRecord& preAfterDataRecordMove,EntityListImf& supportImfOut)
+{
+
+    int configIdNew = TreeSupportConfigHelper::addConfig(configIn);
+    for(int treeIdtemp:treeIdV)
+    {
+        if(m_idToTreeMap.find(treeIdtemp) == m_idToTreeMap.end())
+            continue;
+        TreeMy* tree = m_idToTreeMap[treeIdtemp];
+        if(tree == nullptr)
+            continue;
+        preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelper.exchangeToTreeRecordData(tree),DATA_MODIFY);
+        setTreeStyle(treeIdtemp,configIdNew,supportImfOut);
+        preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelper.exchangeToTreeRecordData(tree),DATA_MODIFY);
+
+    }
+    for(int crossBarIdTemp:crossBarIdV)
+    {
+        auto itr = m_idToCrossBarMap.find(crossBarIdTemp);
+        if(itr == m_idToCrossBarMap.end())
+            continue;
+        if(m_idToCrossBarMap[crossBarIdTemp]==NULL)
+            continue;
+        CrossBarMy* crossBar = itr->second;
+        preAfterDataRecordMove.preData.crossBarRecordVec.emplace_back(redoUndoHelper.exchangeToCrossBarRecordData(crossBar),DATA_MODIFY);
+        setCrossBarStyle(crossBarIdTemp,configIdNew,supportImfOut);
+        preAfterDataRecordMove.afterData.crossBarRecordVec.emplace_back(redoUndoHelper.exchangeToCrossBarRecordData(crossBar),DATA_MODIFY);
+
+    }
+    if(isNeedSetBaseStyle)
+    {
+        preAfterDataRecordMove.preData.baseGeo = curBaseGeo;
+        setBaseStyle(configIdNew,supportImfOut.baseTriGeo);
+        preAfterDataRecordMove.afterData.baseGeo = supportImfOut.baseTriGeo;
+        preBaseGeo = curBaseGeo;
+        curBaseGeo = supportImfOut.baseTriGeo;
+    }
+    //oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
+    //redoUndoHelper.pushBackOneStep(oneStepRecordMove);
+    return true;
+}
+
 bool TreeSupportLib::setComponentsStyle(std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn,EntityListImf& supportImfOut)
 {
     OneStepRecord oneStepRecordMove;

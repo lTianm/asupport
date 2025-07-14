@@ -223,6 +223,7 @@ public:
     bool setBaseStyle(TreeSupportConfigG& configOut,GeomTriangles& baseTriGeoOut);
     bool setBaseStyle(int configIdNew,GeomTriangles& baseTriGeoImf);
     bool setComponentsStyle(std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn,EntityListImf& supportImfOut);
+    bool setComponentsStyle(std::vector<std::tuple< std::vector<int>,std::vector<int>,bool ,TreeSupportConfigG> >& configSetIn,EntityListImf& supportImfOut);
 
 private:
     //////////////////////新增返回骨架的接口
@@ -273,6 +274,7 @@ private:
     bool  generateSupportTipFromTree(std::map<int,SupportTip>& idToSupportTipMapTemp);
 
 
+    bool setComponentsStyle(std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn,PreAfterDataRecord& preAfterDataRecordMove,EntityListImf& supportImfOut);
 
 
     bool isShortFilter(TreeMy* tree);

@@ -8983,8 +8983,6 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
             MeshCommonArg::classifyContours(longNarrowPaths,longNarrowPathsClassifyTemp2); //longNarrowPathsClassifyTemp里面有多组
             for(auto& pathsEle:longNarrowPathsClassifyTemp2)
             {
-                if(faceAreaIndex == 1)
-                    faceAreaIndex = faceAreaIndex;
 
                 constexpr float kScale = 1.0e6f;
                 double areaValue = TreeSupportLib_ClipperLib::Area(pathsEle[0]) /(kScale*kScale);
@@ -9020,9 +9018,6 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                 }
                 longNarrowShrinkOffsetVV.push_back(std::move(longNarrowShrinkOffsetV));
             }
-
-            if(faceAreaIndex == 6)
-                faceAreaIndex = faceAreaIndex;
 
             float offSetTemp = supportAreaBoundaryOffsetDis;
             if(input_pathsShrinkOffset.size()==0) //收缩导致消失的情况，区域太小，可以当成狭长区域对待，不需要寻找探测新的缩进距离，而且缩进距离如果太小范围反而不合理，相当于最终支撑偏置跟没有做偏置效果接近
@@ -9997,8 +9992,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         //filterAreaTipsForSupportAndLowestFace(mesh,faceAreaIndex,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,boundarySupportTipVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec,oneAreaTip);
 
         // classifyContoursPolygonVec 若果存在缩进则是缩进后的边缘线
-        if(faceAreaIndex==0)
-            faceAreaIndex = faceAreaIndex;
+
         std::vector<std::vector<QVector3D>> validNoImdepencyOpenContourThickVec;
         for(auto& lineTemp:validNoImdepencyOpenContourVec)
         {

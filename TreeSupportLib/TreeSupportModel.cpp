@@ -893,9 +893,9 @@ bool  TreeSupportModel::getPartAreaFeature(MyMesh& mesh,GeomTrianglesType meshTy
 #pragma omp parallel for num_threads(2) schedule(dynamic,30000)
         //  #pragma omp parallel for schedule(dynamic,100)
     //for(int index=0; index< mesh.n_faces();index++)
-    for(auto& faceId:areaFaceIndexV)
+    for(int i=0;i<areaFaceIndexV.size();i++)
     {
-
+        auto& faceId = areaFaceIndexV[i];
         if(processManeger.isNeedStop)
         {
             continue;

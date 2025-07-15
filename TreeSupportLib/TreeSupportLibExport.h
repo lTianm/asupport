@@ -1078,7 +1078,8 @@ public:
     virtual bool getCrossBarStyle(int crossBarId,TreeSupportConfigG& configOut)=0;
     virtual bool getBaseStyle(TreeSupportConfigG& configOut)=0;
     //supportImfOut 用 exchangeEntityImf2Topo 换成成topo 数据
-    virtual bool setComponentsStyle(std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn,EntityListImf& supportImfOut)=0;
+    //std::tuple中的元素按照顺序为：  std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn
+    virtual bool setComponentsStyle(std::vector<std::tuple< std::vector<int>,std::vector<int>,bool ,TreeSupportConfigG> >& configSetIn,EntityListImf& supportImfOut) = 0;
 
     //局部区域绘制
     virtual bool executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV, float error,EntityListImf& supportImf)=0;

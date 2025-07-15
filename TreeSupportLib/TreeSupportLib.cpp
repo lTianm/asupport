@@ -6828,7 +6828,6 @@ bool TreeSupportLib::setTreeStyle(int treeId,int configIdNew,EntityListImf& supp
 {
     TreeEntityListImf& treeEntityListImf = supportImfOut.treeEntityList;
     CrossBarEntityListImf& crossBarEntityListImf = supportImfOut.crossBarEntityList;
-    GeomTriangles& baseTriGeoImf= supportImfOut.baseTriGeo;
     //先创建加入config， 再tree替换configid, 再生成新的绘制para， 再用新的 para 生成新的 treeImf, 再转换成 topo 导出。
     if(m_idToTreeMap.find(treeId) == m_idToTreeMap.end())
         return false;
@@ -6856,7 +6855,6 @@ bool TreeSupportLib::setCrossBarStyle(int crossBarId,int configIdNew,EntityListI
      //先创建加入config， 再crossbar替换configid, 再生成新的绘制参数， 再用新的 绘制参数 生成新的 crossimfImf, 再转换成 topo 导出。
     TreeEntityListImf& treeEntityListImf = supportImfOut.treeEntityList;
     CrossBarEntityListImf& crossBarEntityListImf = supportImfOut.crossBarEntityList;
-    GeomTriangles& baseTriGeoImf= supportImfOut.baseTriGeo;
     auto itr = m_idToCrossBarMap.find(crossBarId);
     if(itr == m_idToCrossBarMap.end())
         return false;
@@ -6921,10 +6919,12 @@ bool TreeSupportLib::setBaseStyle(int configIdNew,GeomTriangles& baseTriGeoImf)
     }
     return true;
 }
+//std::tuple中的元素按照顺序为：  std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn
 bool TreeSupportLib::setComponentsStyle(std::vector<std::tuple< std::vector<int>,std::vector<int>,bool ,TreeSupportConfigG> >& configSetOperatorVIn,EntityListImf& supportImfOut)
 {
     OneStepRecord oneStepRecordMove;
     PreAfterDataRecord preAfterDataRecordMove;
+    EntityListImf supportImfTemp;
     for(int i=0;i<configSetOperatorVIn.size();i++)
     {
         std::tuple< std::vector<int>,std::vector<int>,bool ,TreeSupportConfigG>& configSetOperatorEle = configSetOperatorVIn[i];
@@ -6932,10 +6932,34 @@ bool TreeSupportLib::setComponentsStyle(std::vector<std::tuple< std::vector<int>
         std::vector<int>& crossBarIdV = std::get<1>(configSetOperatorEle);
         bool isNeedSetBaseStyle = std::get<2>(configSetOperatorEle);
         TreeSupportConfigG& configIn = std::get<3>(configSetOperatorEle);
-        setComponentsStyle(treeIdV,crossBarIdV,isNeedSetBaseStyle,configIn,preAfterDataRecordMove,supportImfOut); //前后如果有相同的支撑id，那么以后面的支撑id为准
+        setComponentsStyle(treeIdV,crossBarIdV,isNeedSetBaseStyle,configIn,preAfterDataRecordMove,supportImfTemp); //前后如果有相同的支撑id，那么以后面的支撑id为准
     }
+    //去除重复组件id的 骨架数据，同一个组件以最后一份样式为准，每次写入样式的前提是先读取原先的样式再修改再写入，所以多次的修改会重复执行上述操作，这样就以最后一次样式为准。
+    TreeEntityListImf& treeEntityListImfTemp = supportImfOut.treeEntityList;
+    CrossBarEntityListImf& crossBarEntityListImfTemp = supportImfOut.crossBarEntityList;
+    std::vector<int> treeIdV;
+    std::vector<bool> crossIdV;
+    for(int i=treeEntityListImfTemp.size()-1;i>=0;i--)
+    {
+        if(std::find(treeIdV.begin(),treeIdV.end(),treeEntityListImfTemp[i].treeId) == treeIdV.end()) //没有存入则有效的支撑
+        {
+            treeEntityListImfTemp.push_back(treeEntityListImfTemp[i]);
+            treeIdV.push_back(treeEntityListImfTemp[i].treeId);
+        }
+    }
+    for(int i=crossBarEntityListImfTemp.size()-1;i>=0;i--)
+    {
+        if(std::find(crossIdV.begin(),crossIdV.end(),crossBarEntityListImfTemp[i].id) == crossIdV.end()) //没有存入则有效的支撑
+        {
+            crossBarEntityListImfTemp.push_back(crossBarEntityListImfTemp[i]);
+            crossIdV.push_back(crossBarEntityListImfTemp[i].id);
+        }
+    }
+    supportImfOut.baseTriGeo = supportImfTemp.baseTriGeo;
+
     oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
     redoUndoHelper.pushBackOneStep(oneStepRecordMove);
+    return true;
 }
 
 bool TreeSupportLib::setComponentsStyle(std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn,PreAfterDataRecord& preAfterDataRecordMove,EntityListImf& supportImfOut)
@@ -6975,8 +6999,6 @@ bool TreeSupportLib::setComponentsStyle(std::vector<int>& treeIdV,std::vector<in
         preBaseGeo = curBaseGeo;
         curBaseGeo = supportImfOut.baseTriGeo;
     }
-    //oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
-    //redoUndoHelper.pushBackOneStep(oneStepRecordMove);
     return true;
 }
 

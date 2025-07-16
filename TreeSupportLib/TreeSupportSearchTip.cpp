@@ -1528,7 +1528,11 @@ bool TreeSupportSearchTip::findSupportFacesArea(MyMesh& mesh,std::set<OpenMesh::
         {
             sumArea += mesh.calc_face_area(faceTemp);
         }
+#ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
+        if( sumArea > 0.01f) // 最低面 和悬垂面合并后，合并区域用最小面积过滤， 单独的悬垂区域不做过滤完全保留，因为存在悬垂区域低于阈值但它所属的合并区域是超出阈值的
+#else
         if( sumArea > curConfig.configNew._supportFacesMinArea)
+#endif
             supportFaceVV.insert(area);
         else
         {
@@ -4085,7 +4089,11 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
 
         if(sumArea < curConfig.configNew._supportLowestFacesMinArea && !isBelowAreaTooLong) //小于最小面积，且非长条形
         */
+#ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
+        if( sumArea < 0.01f) // 最低面 和悬垂面合并后，合并区域用最小面积过滤， 单独的悬垂区域不做过滤完全保留，因为存在悬垂区域低于阈值但它所属的合并区域是超出阈值的
+#else
         if(sumArea < curConfig.configNew._supportLowestFacesMinArea )
+#endif
         {
             for(auto& faceTemp:area) //把低于最低面积区域被过滤的区域汇总
             {
@@ -8467,9 +8475,27 @@ bool TreeSupportSearchTip::bindTipToArea(MyMesh& mesh, std::map<int,std::vector<
     return true;
 
 }
-
+//支撑区域中最低面和悬垂面区域的交界线
 bool TreeSupportSearchTip::searchBoundaryBetweenSupportFaceAreaAndLowestFaceArea(MyMesh& mesh,std::vector<int>& lowestFaceIdAreaIn,std::vector<int>& supportFaceIdAreaIn,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& innerBoundaryV)
 {
+    //是否是悬垂的最低面面片，hf是最低面与悬垂面交接的半边，hf属于最低面的半边
+    auto isImdependencyHfFun = [&](OpenMesh::HalfedgeHandle hf)->bool{
+        OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(hf);
+        OpenMesh::HalfedgeHandle oppositeNextHf = mesh.next_halfedge_handle(oppositeHf);
+        OpenMesh::VertexHandle oppositeThirdVert = mesh.to_vertex_handle(oppositeNextHf);
+        OpenMesh::Vec3d oppositeThirdVertP = mesh.point(oppositeThirdVert);
+        OpenMesh::HalfedgeHandle nextHf = mesh.next_halfedge_handle(hf);
+        OpenMesh::VertexHandle firstVert = mesh.from_vertex_handle(hf);
+        OpenMesh::VertexHandle secondVert = mesh.to_vertex_handle(hf);
+        OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
+        OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
+        if((firstVertP[2]-oppositeThirdVertP[2])>1e-6 && (secondVertP[2]-oppositeThirdVertP[2])>1e-6) //hf对应的面片受到了更低处的区域支撑，所以该线 hf 是非悬垂的 noImdepency
+        {
+            return false;
+        }
+        return true;
+
+    };
     std::map<OpenMesh::FaceHandle,int> oldFaceTextureMap;
     for(auto& faceIdTemp:lowestFaceIdAreaIn)
     {
@@ -8493,7 +8519,7 @@ bool TreeSupportSearchTip::searchBoundaryBetweenSupportFaceAreaAndLowestFaceArea
            const auto& oppositeHfTemp = mesh.opposite_halfedge_handle(edgTemp);
            OpenMesh::FaceHandle faceOppositeTemp = mesh.face_handle(oppositeHfTemp);
            int textureIndexOppositeTemp = mesh.texture_index(faceOppositeTemp);
-           if(textureIndexOppositeTemp == 2)
+           if(textureIndexOppositeTemp == 2)//找到了最低面与悬垂面的交界线
            {
                innerBoundaryEdgV.push_back(edgTemp);
                innerBoundaryEdgIdV.push_back(edgTemp.idx());
@@ -8517,20 +8543,33 @@ bool TreeSupportSearchTip::searchBoundaryBetweenSupportFaceAreaAndLowestFaceArea
             {
                 if(mesh.to_vertex_handle(edgRangTemp) == mesh.from_vertex_handle(seedHf))
                     continue;
-                if(std::find(innerBoundaryEdgIdV.begin(),innerBoundaryEdgIdV.end(),edgRangTemp.idx()) != innerBoundaryEdgIdV.end())
+                if(!mesh.status(hfEdgTemp).selected()) //已经纳入过boundary
                 {
-                    oneBoundaryLine.push_back(edgRangTemp);
-                    isFindNextHf = true;
-                    break;
+                    if(std::find(innerBoundaryEdgIdV.begin(),innerBoundaryEdgIdV.end(),edgRangTemp.idx()) != innerBoundaryEdgIdV.end())
+                    {
+                        if(isImdependencyHfFun(edgRangTemp))
+                        {
+                            oneBoundaryLine.push_back(edgRangTemp);
+                            isFindNextHf = true;
+                            mesh.status(hfEdgTemp).set_selected(true);
+                            break;
+                        }
+
+                    }
                 }
+
             }
             if(!isFindNextHf)
                 break;
         }
+        innerBoundaryV.push_back(std::move(oneBoundaryLine));
 
     }
 
-
+    for(auto& hfEdgTemp:innerBoundaryEdgV)
+    {
+        mesh.status(hfEdgTemp).set_selected(false);
+    }
 
     for(auto& ele:oldFaceTextureMap)
     {

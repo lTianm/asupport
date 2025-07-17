@@ -8752,7 +8752,23 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         //oppositeNoImdepencyLineResVec.clear();
         //noImdepencyOpenboundaryResVec.clear();
         //noImdepencyCloseLinePairVec.clear();
-
+        //筛选出 最低面边缘的自支撑线，最低面边缘加强支撑时需要对自支撑性质的边缘线取消加强
+#ifdef NEED_LOWEST_FACE_AREA_BOUNDARY_REIFORCE
+        std::vector<OpenMesh::HalfedgeHandle> lowestFaceAreaNoImdepencyBoundaryHfV;
+        for(auto& lineVTemp:noImdepencyOpenboundaryResVec)
+        {
+            for(auto& hfTemp:lineVTemp)
+            {
+                OpenMesh::FaceHandle faceTemp = mesh.face_handle(hfTemp);
+                if(mesh.texture_index(faceTemp) ==LOWEST_FACE_INDEX)
+                {
+                    lowestFaceAreaNoImdepencyBoundaryHfV.push_back(hfTemp);
+                }
+            }
+        }
+        std::vector<std::vector<OpenMesh::HalfedgeHandle>> supportAreaAndLowestAreaInnerBoundaryV;
+        searchBoundaryBetweenSupportFaceAreaAndLowestFaceArea(mesh,lowestFaceIdArea, supportFaceIdArea,supportAreaAndLowestAreaInnerBoundaryV);
+#endif
         ///
 
 
@@ -12390,7 +12406,7 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(std::vector<std::vector<QVecto
         clipper.AddPaths(input_pathsA,TreeSupportLib_ClipperLib::ptSubject,true);
         clipper.AddPaths(supportOffsetpathsOffset,TreeSupportLib_ClipperLib::ptClip,true);
         //TreeSupportLib_ClipperLib::Paths output_paths;
-        clipper.Execute(TreeSupportLib_ClipperLib::ctDifference, output_paths,TreeSupportLib_ClipperLib::pftNonZero);
+        clipper.Execute(TreeSupportLib_ClipperLib::ctDifference, output_paths,TreeSupportLib_ClipperLib::pftNonZero); //做减法
 
 
     }

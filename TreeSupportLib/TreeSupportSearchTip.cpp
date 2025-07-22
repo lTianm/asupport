@@ -8805,25 +8805,25 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                 Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                 for(auto& pTemp:linePointVec)
                 {
-                    SupportTip tipFromTemp;
+                    SupportTip tipTemp;
                     OpenMesh::HalfedgeHandle hf = line[index];
-                    tipFromTemp.point = pTemp;
-                    tipFromTemp.faceId = mesh.face_handle(hf).idx();
-                    tipFromTemp.faceIndex = m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][tipFromTemp.faceId];
-                    tipFromTemp.attr = LOWEST_FACE_POINT;
-                    tipFromTemp.attrChild = LOWEST_FACE_POINT;
-                    tipFromTemp.normnal = faceNormalTemp;
-                    tipFromTemp.tipId = TreeSupportConfigHelper::getTipID();
-                    supportAreaAndLowestAreaInnerBoundaryPointVec.push_back(tipFromTemp);
+                    tipTemp.point = pTemp;
+                    tipTemp.faceId = faceTemp.idx();
+                    tipTemp.faceIndex = m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][tipTemp.faceId];
+                    tipTemp.attr = LOWEST_FACE_POINT;
+                    tipTemp.attrChild = LOWEST_FACE_POINT;
+                    tipTemp.normnal = faceNormalTemp;
+                    tipTemp.tipId = TreeSupportConfigHelper::getTipID();
+                    supportAreaAndLowestAreaInnerBoundaryPointVec.push_back(tipTemp);
                 }
                 SupportTip tipToTemp;
-                tipFromTemp.point = pTo;
-                tipFromTemp.faceId = mesh.face_handle(hf).idx();
-                tipFromTemp.faceIndex = m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][tipFromTemp.faceId];
-                tipFromTemp.attr = LOWEST_FACE_POINT;
-                tipFromTemp.attrChild = LOWEST_FACE_POINT;
-                tipFromTemp.normnal = faceNormalTemp;
-                tipFromTemp.tipId = TreeSupportConfigHelper::getTipID();
+                tipToTemp.point = pTo;
+                tipToTemp.faceId = faceTemp.idx();
+                tipToTemp.faceIndex = m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][tipToTemp.faceId];
+                tipToTemp.attr = LOWEST_FACE_POINT;
+                tipToTemp.attrChild = LOWEST_FACE_POINT;
+                tipToTemp.normnal = faceNormalTemp;
+                tipToTemp.tipId = TreeSupportConfigHelper::getTipID();
                 supportAreaAndLowestAreaInnerBoundaryPointVec.push_back(tipToTemp);
             }
         }
@@ -16116,7 +16116,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float borderOffset = curConfig.configOld.supportParaBar.borderOffset;
-    float lowestBorderReiforceDis = 0.2f;
+    float lowestBorderReiforceDis = 1.f;
     if(faceAreaIndex==1) // faceAreaIndex==8 || faceAreaIndex==9 || faceAreaIndex==10
         faceAreaIndex = faceAreaIndex;
     std::vector<SupportTip> shrinkPreBoundarySupportTipVec; //用于外层边缘偏置过滤周边点, 最外层，和偏置offset 距离线的中间那条 0.5*offset 偏置线
@@ -16230,6 +16230,27 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         QString pathTemp4 = "E:\\zyl\\modelData\\supportModelData\\outputData\\boundarySupportTipVec_";
         pathTemp4 += QString::number(faceAreaIndex)+".obj";
         MeshCommonArg::writePoints( pointSamplingVecTemp2,pathTemp4.toStdString());
+
+        std::vector<QVector3D> pointSamplingVecTemp3;
+        for(int t=0;t<(supportAreaAndLowestAreaInnerBoundaryPointVec.size());t++)
+        {
+            OpenMesh::Vec3d pTemp = supportAreaAndLowestAreaInnerBoundaryPointVec[t].point;
+            pointSamplingVecTemp3.emplace_back(pTemp[0],pTemp[1],pTemp[2]);
+        }
+        QString pathTemp5 = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportAreaAndLowestAreaInnerBoundaryPointVec_";
+        pathTemp5 += QString::number(faceAreaIndex)+".obj";
+        MeshCommonArg::writePoints( pointSamplingVecTemp3,pathTemp5.toStdString());
+
+        std::vector<QVector3D> pointSamplingVecTemp4;
+        for(int t=0;t<(lowestFaceAreaNoImdepencyBoundaryPointVec.size());t++)
+        {
+            OpenMesh::Vec3d pTemp = lowestFaceAreaNoImdepencyBoundaryPointVec[t];
+            pointSamplingVecTemp4.emplace_back(pTemp[0],pTemp[1],pTemp[2]);
+        }
+        QString pathTemp6 = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceAreaNoImdepencyBoundaryPointVec_";
+        pathTemp6 += QString::number(faceAreaIndex)+".obj";
+        MeshCommonArg::writePoints( pointSamplingVecTemp4,pathTemp6.toStdString());
+
 
     #endif
 
@@ -16406,8 +16427,14 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
     int size6 = size5+ allLongNarrowSupportTipVec.size(); //allLongNarrowSupportTipVec 这个点不再处理，因为longNarrowShrinkPSize里面已经包含狭长线作为最外层线
 
     int sizeLongNarrowShrink = size6+longNarrowShrinkPSize;
-    int size8 = sizeLongNarrowShrink +lowestFaceAreaNoImdepencyBoundaryPointVec.size();
+    int size8 = sizeLongNarrowShrink +lowestFaceAreaNoImdepencyBoundaryPointVec.size(); //只是用来做过滤附近点的作用，不对 lowestFaceAreaNoImdepencyBoundaryPointVec 进行采样
     int size9 = size8 +supportAreaAndLowestAreaInnerBoundaryPointVec.size();
+
+    if(supportAreaAndLowestAreaInnerBoundaryPointVec.size() >10 )
+    {
+        std::cout<<"zyl filterAreaTipsForSupportAndLowestFaceNewWithReiforeLowestArea "<<std::endl;
+    }
+
 
 
 
@@ -16490,7 +16517,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                cnt09_10rV[indexTemp]++;
            }
 
-           if(indexTemp>=size2&&indexTemp<size3)
+
+           if(indexTemp>=size2&&indexTemp<size3) //当前点附近的边缘点直接设置边缘加强性质的覆盖，被覆盖的点不会被选择为边缘加强点，被覆盖的这类点后续还会被 扩张过滤且水平悬空这类约束条件筛选一次
            {
                if(disSqTemp <std::pow(lowestBorderReiforceDis,2))
                {
@@ -16580,6 +16608,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
            return true;
        };
 
+        //取消影响时，悬垂区域与最低面区域的交界线如何处理？？？
         auto cancelSupportTipInfluence = [&](float disSqTemp,int indexTemp)
         {
             if(disSqTemp <std::pow(0.5*supportAreaKdSearchR,2))
@@ -17014,9 +17043,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                 auto& priEle = supplementPriorityV[i];
                 for(int k=size3;k<size5;k++) //t>=size3 && t<size5
                 {
-                    if(forbidAddFlagV[k])
+                    if(forbidAddFlagV[k]) //不需要做补充采样的点直接跳过
                         continue;
-                    if(!isFlagLegalFun(priEle,k))
+                    if(!isFlagLegalFun(priEle,k)) //如果满足补充采样的条件则向下继续执行
                         continue;
                     {
                         selectFlagV[k] = true;
@@ -17029,7 +17058,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                         kdtree.radiusSearch(centerPTemp,supportAreaKdSearchR*supportAreaKdSearchR,indexDistances);
                         for(auto& j:indexDistances)
                         {
-                            if(j.first >=size1 && j.first < size5) //不去影响狭长区域
+                            if( (j.first >=size1 && j.first < size5) ||
+                                  (j.first >=size8 && j.first < size9)  ) //不去影响狭长区域
                             {
                                 updateFlagFun(j.second,j.first);
 
@@ -17058,7 +17088,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                 remainSupportTipIndexV.push_back(t); // filterSupportTipIndexV 被选中的点
                 for(auto& j:indexDistances) //对于内侧边缘线内部的点，只要这个点没有被内侧边缘kd半径过滤，那么就一定会被遍历到，遍历这种点时，半径会可能搜索到内侧边缘线上的点，这时selectFlagV[j.first] = true;也没关系，因为内侧边缘点已经早前加入了 remainSupportTipIndexV
                 {
-                    if(j.first>=size1 && j.first <size5)
+                    if((j.first>=size1 && j.first <size5)||
+                            (j.first >=size8 && j.first < size9))
                     {
                         updateFlagFun(j.second,j.first);
 
@@ -17091,7 +17122,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                         kdtree.radiusSearch(centerPTemp,supportAreaKdSearchR*supportAreaKdSearchR,indexDistances);
                         for(auto& j:indexDistances)
                         {
-                            if(j.first >=size1 && j.first < size5) //不去影响狭长区域
+                            if((j.first >=size1 && j.first < size5)||
+                                    (j.first >=size8 && j.first < size9)) //不去影响狭长区域
                             {
                                 updateFlagFun(j.second,j.first);
                             }
@@ -17121,7 +17153,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             std::vector<std::pair<uint32_t, Scalar>> indexDistances;
             for(int k=sizeLongNarrowShrink;k<size8;k++)
             {
-                if(selfSupportLineSelectFlag[k-size2])
+                if(selfSupportLineSelectFlag[k-sizeLongNarrowShrink])
                     continue;
                 Vector centerPTemp;
                 centerPTemp[0] =pointCloud.pts[k].x;
@@ -17133,7 +17165,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                 {
                     if(j.first >=sizeLongNarrowShrink && j.first <size8) //自支撑线上的点
                     {
-                        if(j.second <std::pow(1.5*0.7,2))
+                        if(j.second <std::pow(1.5*0.7,2)) //自支撑线上遍历的点前进的半径 1.5*0.7，
                         {
                             selfSupportLineSelectFlag[j.first-sizeLongNarrowShrink] = true;
                         }
@@ -17265,6 +17297,16 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             rSpR = supportAreaKdSearchR;
             rSq = rSpR*rSpR;
         }
+        if(t>=sizeLongNarrowShrink && t<size8) //这段点集合只用于过滤周围点，不需要进行采样
+        {
+            rSpR = 0.f;
+            rSq = rSpR*rSpR;
+        }
+        if(t>=size8 && t<size9)//这段点集合，不需要去排斥周围点，而是被周围点排斥，所以也不需要遍历时进行搜索
+        {
+            rSpR = 0.f;
+            rSq = rSpR*rSpR;
+        }
 
         /*
         float distest = Math3DHelper::distance(QVector3D(centerP[0],centerP[1],centerP[2]), QVector3D(-10.2728,   6.69827,   15.9443) );
@@ -17290,14 +17332,14 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                 if(j.first<size0 || (j.first>=size2 && j.first<size3)  || (j.first>=size5 && j.first<size6) ||  (j.first>=size6 && j.first<sizeLongNarrowShrink)) //不去影响这三类偏置线上的点，当前偏置线shrinkPreBoundarySupportTipVec 可以过滤；邻近点
                     continue; //|| (j.first>=size2 && j.first<size3) 不影响内部偏置线 boundarySupportTipVec
                 selectFlagV[j.first] = true;
-                if(j.first>=size3 && j.first <size5)
+                if( j.first>=size3 && j.first <size5)
                 {
                     forbidAddFlagV[j.first] = true;
                 }
 
             }
         }
-        else if(t>=size1 && t<size2) //必须有这种区间，可以什么也不做
+        else if(t>=size1 && t<size2) //必须有这种区间，可以什么也不做  , 支撑区域内部的保留下来的最低点，这类点需要优先采样
         {
             remainSupportTipIndexV.push_back(t);
             selectFlagV[t] = true;
@@ -17305,7 +17347,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             kdtree.radiusSearch(centerP,rSq,indexDistances);
             for(auto& j:indexDistances) //对于内侧边缘线内部的点，只要这个点没有被内侧边缘kd半径过滤，那么就一定会被遍历到，遍历这种点时，半径会可能搜索到内侧边缘线上的点，这时selectFlagV[j.first] = true;也没关系，因为内侧边缘点已经早前加入了 remainSupportTipIndexV
             {
-                if(j.first>=size1 && j.first <size5)
+                if((j.first>=size1 && j.first <size5)||
+                         (j.first >=size8 && j.first < size9))
                 {
                     updateFlagFun(j.second,j.first);
                 }
@@ -17352,11 +17395,16 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                  for(auto& j:indexDistances)
                  {
                      //selectFlagV[j.first] = true;
-                     if(j.first >= size5) //保留 allLongNarrowSupportTipVec 边缘线, 如果这样做的话， R_E_R_F-01 模型的 allLongNarrowSupportTipVec 存在 十万多个点，会影响后期 combineAllAreaTip 的效率
+                     if(j.first >= size5 &&j.first <sizeLongNarrowShrink) //保留 allLongNarrowSupportTipVec 边缘线, 如果这样做的话， R_E_R_F-01 模型的 allLongNarrowSupportTipVec 存在 十万多个点，会影响后期 combineAllAreaTip 的效率
                      {
                          selectFlagV[j.first] = true; //简单处理
                      }
-                     else
+                     else if(j.first >= size8 &&j.first <size9) //悬垂与水平区域的交界线，如果当前点附近存在 (j.first >= size8 &&j.first <size9) 点，即交界线点，则把交界线点过滤
+                     {
+                         updateFlagFun(j.second,j.first);
+                         selectFlagV[j.first] = true;
+                     }
+                     else if(j.first < size5)
                      {
                          updateFlagFun(j.second,j.first);
                          selectFlagV[j.first] = true; //当遍历到狭长区域内部的采样点时，会半径范围过滤周边的所有点，包括 allLongNarrowSupportTipVec 中的点
@@ -17370,7 +17418,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         {
             selectFlagV[t] = true;
         }
-        else
+        else //大于 size6的所有点，直接省略遍历
         {
             selectFlagV[t] = true;
         }
@@ -17419,12 +17467,13 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
     }
     for(auto& supportTipIndex:reinforceBoundaryPV)
     {
-       // continue;
+        //continue;
         SupportTip p;
          if(supportTipIndex >=size2 &&supportTipIndex<size3)
          {
              p = boundarySupportTipVec[supportTipIndex-size2];
             // p.attrChild = SUPPORTFACE_BOUNDARY_VERT;
+
              areaFliterTipOut.push_back(p);
          }
          else if(supportTipIndex >=size8 )
@@ -17585,7 +17634,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         kdtree.radiusSearch(centerP,rSq,indexDistances);
         for(auto& j:indexDistances)
         {
-            if(j.first>=size1 && j.first <size5)
+            if((j.first>=size1 && j.first <size5)||
+                    (j.first>=size8 && j.first <size9))
             {
                 cancelSupportTipInfluence(j.second,j.first);
                 selectFlagV[j.first] = true;
@@ -17615,7 +17665,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                     kdtree.radiusSearch(centerPTemp,supportAreaKdSearchR*supportAreaKdSearchR,indexDistances);
                     for(auto& j:indexDistances)
                     {
-                        if(j.first >=size1 && j.first < size5) //不去影响狭长区域
+                        if((j.first >=size1 && j.first < size5)||
+                                (j.first >=size8 && j.first < size9)) //不去影响狭长区域
                         {
                             updateFlagFun(j.second,j.first);
                         }
@@ -18580,7 +18631,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                         kdtree.radiusSearch(centerPTemp,supportAreaKdSearchR*supportAreaKdSearchR,indexDistances);
                         for(auto& j:indexDistances)
                         {
-                            if(j.first >=size1 && j.first < size5) //不去影响狭长区域
+                            if((j.first >=size1 && j.first < size5)) //不去影响狭长区域
                             {
                                 updateFlagFun(j.second,j.first);
 

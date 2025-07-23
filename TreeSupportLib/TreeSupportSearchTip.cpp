@@ -16116,7 +16116,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float borderOffset = curConfig.configOld.supportParaBar.borderOffset;
-    float lowestBorderReiforceDis = 1.f;
+    float lowestBorderReiforceDis = 0.5f;
     if(faceAreaIndex==1) // faceAreaIndex==8 || faceAreaIndex==9 || faceAreaIndex==10
         faceAreaIndex = faceAreaIndex;
     std::vector<SupportTip> shrinkPreBoundarySupportTipVec; //用于外层边缘偏置过滤周边点, 最外层，和偏置offset 距离线的中间那条 0.5*offset 偏置线
@@ -17134,112 +17134,6 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             }
         }
 
-        if(t==sizeLongNarrowShrink)//用水平扩张线过滤 支撑区域水平局部边缘线，剩下的水平区域边缘线进行加密处理
-        {
-            //1.挑选出 水平区域的边缘线
-            std::vector<int> lowestFaceAreaBoundaryIndexV;
-            std::vector<bool> selfSupportLineSelectFlag(size8-sizeLongNarrowShrink,false);
-            std::vector<bool> boundaryNoImdepencySelectFlag(size3-size2,false);
-
-            for(int k=size2;k<size3;k++)//边缘线
-            {
-                OpenMesh::FaceHandle faceTemp =mesh.face_handle(boundarySupportTipVec[k-size2].faceId);
-                if(mesh.texture_index(faceTemp)== LOWEST_FACE_INDEX)
-                {
-                    lowestFaceAreaBoundaryIndexV.push_back(k);
-                }
-            }
-            //2. 用扩张线过滤水平区域边缘线，剩下没被扩张过滤的水平边缘线
-            std::vector<std::pair<uint32_t, Scalar>> indexDistances;
-            for(int k=sizeLongNarrowShrink;k<size8;k++)
-            {
-                if(selfSupportLineSelectFlag[k-sizeLongNarrowShrink])
-                    continue;
-                Vector centerPTemp;
-                centerPTemp[0] =pointCloud.pts[k].x;
-                centerPTemp[1] = pointCloud.pts[k].y;
-                centerPTemp[2] = pointCloud.pts[k].z;
-                indexDistances.clear();
-                kdtree.radiusSearch(centerPTemp,1.5f*1.5f,indexDistances); //搜索半径需要保证能覆盖到最外层，次次外层附近的点，这三条线间距最大的是 0.2间距，但次次层线的支撑覆盖范围是 0.5r,超出这个间距的外层点则视为 次狭长区域
-                for(auto& j:indexDistances)
-                {
-                    if(j.first >=sizeLongNarrowShrink && j.first <size8) //自支撑线上的点
-                    {
-                        if(j.second <std::pow(1.5*0.7,2)) //自支撑线上遍历的点前进的半径 1.5*0.7，
-                        {
-                            selfSupportLineSelectFlag[j.first-sizeLongNarrowShrink] = true;
-                        }
-                    }
-                    else if(j.first >= size2 && j.first <size3)
-                    {
-                        if(j.second <std::pow(1.5f,2))
-                        {
-                            boundaryNoImdepencySelectFlag[j.first-size2] = true; //被扩张过滤的边缘点
-                        }
-                    }
-
-                }
-            }
-            std::vector<int> lowestFaceAreaImdepencyBoundaryIndexV;
-            for(auto& pIndexTemp:lowestFaceAreaBoundaryIndexV)
-            {
-                if(!boundaryNoImdepencySelectFlag[pIndexTemp-size2])
-                {
-                    lowestFaceAreaImdepencyBoundaryIndexV.push_back(pIndexTemp); //水平边缘被扩张过滤后剩余的部分
-                }
-            }
-            //3.对剩下的水平边缘线进行采样插值加密处理
-
-            for(auto& indexTemp:lowestFaceAreaImdepencyBoundaryIndexV)
-            {
-                if(selectFlagReinforcerV[indexTemp]) // 加强距离范围内已经有支撑点了，所以当前这个点不能作为加强支撑点
-                    continue;
-                reinforceBoundaryPV.push_back(indexTemp); //插值密集加强的支撑点
-                Vector centerPTemp;
-                centerPTemp[0] =pointCloud.pts[indexTemp].x;
-                centerPTemp[1] = pointCloud.pts[indexTemp].y;
-                centerPTemp[2] = pointCloud.pts[indexTemp].z;
-                indexDistances.clear();
-                kdtree.radiusSearch(centerPTemp,lowestBorderReiforceDis*lowestBorderReiforceDis,indexDistances); //搜索半径需要保证能覆盖到最外层，次次外层附近的点，这三条线间距最大的是 0.2间距，但次次层线的支撑覆盖范围是 0.5r,超出这个间距的外层点则视为 次狭长区域
-                for(auto& j:indexDistances)
-                {
-                    if(j.first>=size2 && j.first <size3)
-                    {
-                        selectFlagReinforcerV[indexTemp] = true;
-                    }
-                    else if(j.first>=size8 && j.first <size9)
-                    {
-                        selectFlagReinforcerV[j.first] = true;
-                    }
-
-                }
-
-            }
-        }
-        if(t==size8)
-        {
-            std::vector<std::pair<uint32_t, Scalar>> indexDistances;
-            for(int k=size8;k<size9;k++)
-            {
-                if(selectFlagReinforcerV[k])
-                    continue;
-                reinforceBoundaryPV.push_back(k);
-                Vector centerPTemp;
-                centerPTemp[0] =pointCloud.pts[k].x;
-                centerPTemp[1] = pointCloud.pts[k].y;
-                centerPTemp[2] = pointCloud.pts[k].z;
-                indexDistances.clear();
-                kdtree.radiusSearch(centerPTemp,lowestBorderReiforceDis*lowestBorderReiforceDis,indexDistances); //支撑区域中的悬垂与水平子区域交界处的加强点采集
-                for(auto& j:indexDistances)
-                {
-                    if(j.first>=size8 && j.first <size9)
-                    {
-                        selectFlagReinforcerV[j.first] = true;
-                    }
-
-                }
-            }
-        }
         if(t==int(pointCloud.pts.size())) //调试发现在存在 size5==pointCloud.pts.size()  的情况
             continue;
         if(selectFlagV[t])
@@ -17408,11 +17302,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                      {
                          updateFlagFun(j.second,j.first);
                          selectFlagV[j.first] = true; //当遍历到狭长区域内部的采样点时，会半径范围过滤周边的所有点，包括 allLongNarrowSupportTipVec 中的点
-
                      }
                  }
-
-
         }
         else  if(t>=size5 && t<size6)// 最后对狭长区域找回支撑点，找狭长区域内部的点。
         {
@@ -17465,25 +17356,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
          }
 
     }
-    for(auto& supportTipIndex:reinforceBoundaryPV)
-    {
-        //continue;
-        SupportTip p;
-         if(supportTipIndex >=size2 &&supportTipIndex<size3)
-         {
-             p = boundarySupportTipVec[supportTipIndex-size2];
-            // p.attrChild = SUPPORTFACE_BOUNDARY_VERT;
 
-             areaFliterTipOut.push_back(p);
-         }
-         else if(supportTipIndex >=size8 )
-         {
-             p = supportAreaAndLowestAreaInnerBoundaryPointVec[supportTipIndex-size8];
-            // p.attrChild = SUPPORTFACE_BOUNDARY_VERT;
-             areaFliterTipOut.push_back(p);
-         }
-
-    }
     std::vector<int> noValidPIndexV;
     if(faceAreaIndex == 6)
         faceAreaIndex = faceAreaIndex;
@@ -17654,6 +17527,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             {
                 if(!isFlagLegalFun(priEle,k))
                     continue;
+                //if(selectFlagReinforcerV[k]) //如果附近有边界密集加强点则也不纳入
+                  //  continue;
                 {
                     selectFlagV[k] = true;
                     remainSupportTipIndexAddAgainV.push_back(k); //remainSupportTipIndexAddV
@@ -17678,7 +17553,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
     }
 
 
-    //remainSupportTipIndexAddAgainV.clear();
+    remainSupportTipIndexAddAgainV.clear();
     for(auto& supportTipIndex:remainSupportTipIndexAddAgainV)
      {
         //continue;
@@ -17746,6 +17621,136 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         }
 
      }
+
+    //if(t==sizeLongNarrowShrink)//用水平扩张线过滤 支撑区域水平局部边缘线，剩下的水平区域边缘线进行加密处理
+    {
+        //1.挑选出 水平区域的边缘线
+        std::vector<int> lowestFaceAreaBoundaryIndexV;
+        std::vector<bool> selfSupportLineSelectFlag(size8-sizeLongNarrowShrink,false);
+        std::vector<bool> boundaryNoImdepencySelectFlag(size3-size2,false);
+
+        for(int k=size2;k<size3;k++)//边缘线
+        {
+            OpenMesh::FaceHandle faceTemp =mesh.face_handle(boundarySupportTipVec[k-size2].faceId);
+            if(mesh.texture_index(faceTemp)== LOWEST_FACE_INDEX)
+            {
+                lowestFaceAreaBoundaryIndexV.push_back(k);
+            }
+        }
+        //2. 用扩张线过滤水平区域边缘线，剩下没被扩张过滤的水平边缘线
+        std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+        for(int k=sizeLongNarrowShrink;k<size8;k++)
+        {
+            if(selfSupportLineSelectFlag[k-sizeLongNarrowShrink])
+                continue;
+            Vector centerPTemp;
+            centerPTemp[0] =pointCloud.pts[k].x;
+            centerPTemp[1] = pointCloud.pts[k].y;
+            centerPTemp[2] = pointCloud.pts[k].z;
+            indexDistances.clear();
+            kdtree.radiusSearch(centerPTemp,1.5f*1.5f,indexDistances); //搜索半径需要保证能覆盖到最外层，次次外层附近的点，这三条线间距最大的是 0.2间距，但次次层线的支撑覆盖范围是 0.5r,超出这个间距的外层点则视为 次狭长区域
+            for(auto& j:indexDistances)
+            {
+                if(j.first >=sizeLongNarrowShrink && j.first <size8) //自支撑线上的点
+                {
+                    if(j.second <std::pow(1.5*0.7,2)) //自支撑线上遍历的点前进的半径 1.5*0.7，
+                    {
+                        selfSupportLineSelectFlag[j.first-sizeLongNarrowShrink] = true;
+                    }
+                }
+                else if(j.first >= size2 && j.first <size3)
+                {
+                    if(j.second <std::pow(1.5f,2))
+                    {
+                        boundaryNoImdepencySelectFlag[j.first-size2] = true; //被扩张过滤的边缘点
+                    }
+                }
+
+            }
+        }
+        std::vector<int> lowestFaceAreaImdepencyBoundaryIndexV;
+        for(auto& pIndexTemp:lowestFaceAreaBoundaryIndexV)
+        {
+            if(!boundaryNoImdepencySelectFlag[pIndexTemp-size2])
+            {
+                lowestFaceAreaImdepencyBoundaryIndexV.push_back(pIndexTemp); //水平边缘被扩张过滤后剩余的部分
+            }
+        }
+        //3.对剩下的水平边缘线进行采样插值加密处理
+
+        for(auto& indexTemp:lowestFaceAreaImdepencyBoundaryIndexV)
+        {
+            if(selectFlagReinforcerV[indexTemp]) // 加强距离范围内已经有支撑点了，所以当前这个点不能作为加强支撑点
+                continue;
+            reinforceBoundaryPV.push_back(indexTemp); //插值密集加强的支撑点
+            Vector centerPTemp;
+            centerPTemp[0] =pointCloud.pts[indexTemp].x;
+            centerPTemp[1] = pointCloud.pts[indexTemp].y;
+            centerPTemp[2] = pointCloud.pts[indexTemp].z;
+            indexDistances.clear();
+            kdtree.radiusSearch(centerPTemp,lowestBorderReiforceDis*lowestBorderReiforceDis,indexDistances); //搜索半径需要保证能覆盖到最外层，次次外层附近的点，这三条线间距最大的是 0.2间距，但次次层线的支撑覆盖范围是 0.5r,超出这个间距的外层点则视为 次狭长区域
+            for(auto& j:indexDistances)
+            {
+                if(j.first>=size2 && j.first <size3)
+                {
+                    selectFlagReinforcerV[j.first] = true;
+                    cntReinforcerV[j.first]++;
+                }
+                else if(j.first>=size8 && j.first <size9)
+                {
+                    selectFlagReinforcerV[j.first] = true;
+                    cntReinforcerV[j.first]++;
+                }
+
+            }
+
+        }
+    }
+    //if(t==size8)
+    {
+        std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+        for(int k=size8;k<size9;k++)
+        {
+            if(selectFlagReinforcerV[k])
+                continue;
+            reinforceBoundaryPV.push_back(k);
+            Vector centerPTemp;
+            centerPTemp[0] =pointCloud.pts[k].x;
+            centerPTemp[1] = pointCloud.pts[k].y;
+            centerPTemp[2] = pointCloud.pts[k].z;
+            indexDistances.clear();
+            kdtree.radiusSearch(centerPTemp,lowestBorderReiforceDis*lowestBorderReiforceDis,indexDistances); //支撑区域中的悬垂与水平子区域交界处的加强点采集
+            for(auto& j:indexDistances)
+            {
+                if(j.first>=size8 && j.first <size9)
+                {
+                    selectFlagReinforcerV[j.first] = true;
+                    cntReinforcerV[j.first]++;
+                }
+
+            }
+        }
+    }
+    for(auto& supportTipIndex:reinforceBoundaryPV)
+    {
+        //continue;
+        SupportTip p;
+         if(supportTipIndex >=size2 &&supportTipIndex<size3)
+         {
+             p = boundarySupportTipVec[supportTipIndex-size2];
+            // p.attrChild = SUPPORTFACE_BOUNDARY_VERT;
+
+             areaFliterTipOut.push_back(p);
+         }
+         else if(supportTipIndex >=size8 )
+         {
+             p = supportAreaAndLowestAreaInnerBoundaryPointVec[supportTipIndex-size8];
+            // p.attrChild = SUPPORTFACE_BOUNDARY_VERT;
+             areaFliterTipOut.push_back(p);
+         }
+
+    }
+
 
 #ifdef NEED_LOG
    std::vector<QVector3D> pointareaFliterTipVec;

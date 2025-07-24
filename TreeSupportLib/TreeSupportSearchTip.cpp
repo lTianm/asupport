@@ -17538,6 +17538,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
 
      }
 
+#ifdef NEED_LOWEST_FACE_AREA_BOUNDARY_REIFORCE
     //if(t==sizeLongNarrowShrink)//用水平扩张线过滤 支撑区域水平局部边缘线，剩下的水平区域边缘线进行加密处理
     {
         //1.挑选出 水平区域的边缘线
@@ -17667,7 +17668,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
          }
 
     }
-
+#endif
 
 #ifdef NEED_LOG
    std::vector<QVector3D> pointareaFliterTipVec;

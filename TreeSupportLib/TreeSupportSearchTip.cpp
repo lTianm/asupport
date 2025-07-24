@@ -16255,9 +16255,21 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
     #endif
 
     //边缘线上的点，越下方越优先采样
-    std::sort(boundarySupportTipVec.begin(),boundarySupportTipVec.end(),[&](SupportTip& ele1,SupportTip& ele2){
-        return ele1.point[2] < ele2.point[2];
+    std::vector<std::pair<SupportTip,int>> boundarySupportTipVecCopy;
+    for(int i=0;i<boundarySupportTipVec.size();i++)
+    {
+        boundarySupportTipVecCopy.emplace_back(boundarySupportTipVec[i],i);
+    }
+
+    std::sort(boundarySupportTipVecCopy.begin(),boundarySupportTipVecCopy.end(),[&](const std::pair<SupportTip,int>& ele1,const std::pair<SupportTip,int>& ele2){
+        return ele1.first.point[2] < ele2.first.point[2];
     });
+    std::map<int,int> boundaryOriginalIndexToSortIndexMap; //最初的序号 映射到 排序后的序号
+    for(int i=0;i<boundarySupportTipVecCopy.size();i++)
+    {
+        boundaryOriginalIndexToSortIndexMap[boundarySupportTipVecCopy[i].second] = i;
+    }
+
     /*
     std::sort(supportFaceSamplingPointV.begin(),supportFaceSamplingPointV.end(),[&](SupportTip& ele1,SupportTip& ele2){
         return ele1.point[2] < ele2.point[2];
@@ -16327,15 +16339,15 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         pointCloud.pts.push_back(kdp);
     });
 
-    //boundarySupportTipVec.clear();
+    //boundarySupportTipVecCopy.clear();
 
     //先保证边缘一定有支撑点,边缘采样优先级很重要，可以使得精准保护边缘内部的支撑点不至于被边缘外面的支撑点给互斥掉。
 
-    for_each(boundarySupportTipVec.begin(),boundarySupportTipVec.end(),[&](const SupportTip& p){
+    for_each(boundarySupportTipVecCopy.begin(),boundarySupportTipVecCopy.end(),[&](const std::pair<SupportTip,int>& p){
         KdTree::Point kdp ;
-        kdp.x = p.point[0];
-        kdp.y = p.point[1];
-        kdp.z = p.point[2];
+        kdp.x = p.first.point[0];
+        kdp.y = p.first.point[1];
+        kdp.z = p.first.point[2];
         pointCloud.pts.push_back(kdp);
     });
 
@@ -16421,7 +16433,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
     int size0 = noDivideOffsetBoundarySupportTipVec.size();
     int size1 = noDivideOffsetBoundarySupportTipVec.size()+shrinkPreBoundarySupportTipVec.size();
     int size2 = noDivideOffsetBoundarySupportTipVec.size()+shrinkPreBoundarySupportTipVec.size() + lowestFaceAreaFilterLowestVertSupportTipVec.size();
-    int size3 = noDivideOffsetBoundarySupportTipVec.size()+shrinkPreBoundarySupportTipVec.size() + lowestFaceAreaFilterLowestVertSupportTipVec.size()+boundarySupportTipVec.size();
+    int size3 = noDivideOffsetBoundarySupportTipVec.size()+shrinkPreBoundarySupportTipVec.size() + lowestFaceAreaFilterLowestVertSupportTipVec.size()+boundarySupportTipVecCopy.size();
     int size4 = size3 +lowestFaceSamplingPointV.size();
     int size5 = size4+supportFaceSamplingPointV.size();
     int size6 = size5+ allLongNarrowSupportTipVec.size(); //allLongNarrowSupportTipVec 这个点不再处理，因为longNarrowShrinkPSize里面已经包含狭长线作为最外层线
@@ -16485,7 +16497,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         */
        //supplementPriorityV.emplace_back(0,1,1,2,2,2);
 
-       auto updateFlagFun = [&](float disSqTemp,int indexTemp){
+       auto updateFlagFun = [&](float disSqTemp,int indexTemp,bool isUpdateReiforce=true){
            if(disSqTemp <std::pow(0.5*supportAreaKdSearchR,2))
            {
                selectFlag05rV[indexTemp] = true;
@@ -16522,8 +16534,12 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
            {
                if(disSqTemp <std::pow(lowestBorderReiforceDis,2))
                {
-                   selectFlagReinforcerV[indexTemp] = true;
-                   cntReinforcerV[indexTemp]++;
+                   if(isUpdateReiforce)
+                   {
+                       selectFlagReinforcerV[indexTemp] = true;
+                       cntReinforcerV[indexTemp]++;
+                   }
+
                }
            }
            else if(indexTemp>=size8&&indexTemp<size9)
@@ -17381,7 +17397,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         }
         else if(supportTipIndex < (size3))
         {
-            p = boundarySupportTipVec[supportTipIndex-(size2)];
+            p = boundarySupportTipVecCopy[supportTipIndex-(size2)].first;
         }
         else if(supportTipIndex < (size4))
         {
@@ -17449,7 +17465,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         else if(supportTipIndex < (size3))
         {
 
-            p = boundarySupportTipVec[supportTipIndex-(size2)];
+            p = boundarySupportTipVecCopy[supportTipIndex-(size2)].first;
         }
         else if(supportTipIndex < (size4))
         {
@@ -17553,7 +17569,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
     }
 
 
-    remainSupportTipIndexAddAgainV.clear();
+    //remainSupportTipIndexAddAgainV.clear();
     for(auto& supportTipIndex:remainSupportTipIndexAddAgainV)
      {
         //continue;
@@ -17576,7 +17592,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
          else if(supportTipIndex < (size3))
          {
 
-             p = boundarySupportTipVec[supportTipIndex-(size2)];
+             p = boundarySupportTipVecCopy[supportTipIndex-(size2)].first;
          }
          else if(supportTipIndex < (size4))
          {
@@ -17631,10 +17647,10 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
 
         for(int k=size2;k<size3;k++)//边缘线
         {
-            OpenMesh::FaceHandle faceTemp =mesh.face_handle(boundarySupportTipVec[k-size2].faceId);
+            OpenMesh::FaceHandle faceTemp =mesh.face_handle(boundarySupportTipVec[k-size2].faceId); //沿着边缘顺序方向检测
             if(mesh.texture_index(faceTemp)== LOWEST_FACE_INDEX)
             {
-                lowestFaceAreaBoundaryIndexV.push_back(k);
+                lowestFaceAreaBoundaryIndexV.push_back( boundaryOriginalIndexToSortIndexMap[k-size2]+size2 ); //沿着边缘方向顺序得到每个点对应到 kd中的索引
             }
         }
         //2. 用扩张线过滤水平区域边缘线，剩下没被扩张过滤的水平边缘线
@@ -17737,7 +17753,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         SupportTip p;
          if(supportTipIndex >=size2 &&supportTipIndex<size3)
          {
-             p = boundarySupportTipVec[supportTipIndex-size2];
+             p = boundarySupportTipVecCopy[supportTipIndex-size2].first;
             // p.attrChild = SUPPORTFACE_BOUNDARY_VERT;
 
              areaFliterTipOut.push_back(p);

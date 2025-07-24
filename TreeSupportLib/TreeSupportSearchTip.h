@@ -88,14 +88,24 @@ public:
 };
 class SupportTipComparatorWithRelation
 {
+
+private:
+    static float _distance; //此处没有去设置静态初值，导致set没法编译时匹配到操作重载函数，报错信息与实际错误不符。
+    static VertLineFaceRelation relation;
+    static float _supportFaceAnchDis;
+    static float _lowestFaceAnchDis;
+    static float _supportAndLowestFaceAnchDis;
+    static float _lowestFaceBoundaryReinforceAnchDis;
 public:
 
     static void updateDistance(float distance) {
         _distance = distance;
     }
-
     static void updateSupportFacTipAnchDis(float supportFaceAnchDis) {
         _supportFaceAnchDis = supportFaceAnchDis;
+    }
+    static void updateLowestFaceBoundaryReinforceAnchDis(float lowestFaceBoundaryReinforceAnchDis) {
+        _lowestFaceBoundaryReinforceAnchDis = lowestFaceBoundaryReinforceAnchDis;
     }
     static void updateLowestFacTipAnchDis(float lowestFaceAnchDis) {
         _lowestFaceAnchDis = lowestFaceAnchDis;
@@ -1262,12 +1272,6 @@ low 点是  LOWEST_LINE_POINT 点:
 #endif
 
 
-private:
-    static float _distance; //此处没有去设置静态初值，导致set没法编译时匹配到操作重载函数，报错信息与实际错误不符。
-    static VertLineFaceRelation relation;
-    static float _supportFaceAnchDis;
-    static float _lowestFaceAnchDis;
-    static float _supportAndLowestFaceAnchDis;
 
 };
 
@@ -1466,7 +1470,7 @@ private:
         std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV
         );
 
-    void TreeSupportSearchTip::combineAllAreaTipForPartArea(
+    void combineAllAreaTipForPartArea(
         MyMesh& mesh,
         std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV,
         std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<SupportTip>>>& lowestFaceAreaTipVec,
@@ -1485,6 +1489,17 @@ private:
         std::vector<SupportTip>& supportTipV,
         std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV
             );
+    void selectTipFromAllAreaTip(MyMesh& mesh,std::vector<SupportTip>& supportTipVCloud,VertLineFaceRelation& spaceRelation, std::vector<SupportTipWithRelation>& supportTipWithRelationVCloud,       float lowestAnchorDistance,
+                                                       float lowestFaceAnchorDistance,
+                                                       float anchorDistance,
+                                                       int lowestPSize,
+                                                       int lowestEdgePSize,
+                                                       int lowestVertAroudPSize,
+                                                       int lowestLineAroudPSize,
+                                                       int lowestFacePSize,
+                                                       int supporFacePSize,
+                                                       int dunpaiFacePSize,
+                                                       std::set<int>& remainSupportTipIndexVOut)
     bool judgeFilterRangeSupportTip(MyMesh& mesh,float distance, const SupportTipWithRelation& ele1,const SupportTip& supportEle1 ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2, SupportTip& supportTipFilterOut);
     bool judgeFilterRangeSupportTipPlug(MyMesh& mesh,float lowestAnchorDistance,float lowestFaceAnchorDistance, float anchorDistance,const SupportTipWithRelation& ele1,const SupportTip& supportEle1In ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2In, SupportTip& supportTipFilterOut);
     bool isTipAround(MyMesh& mesh,float ballR,const SupportTip& supportEle1, const SupportTip& supportEle2);

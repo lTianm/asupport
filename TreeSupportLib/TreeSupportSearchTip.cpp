@@ -16,6 +16,7 @@ float SupportTipComparatorWithRelation::_distance = 0.f;
 float SupportTipComparatorWithRelation::_supportFaceAnchDis= 0.f;
 float SupportTipComparatorWithRelation::_lowestFaceAnchDis= 0.f;
 float SupportTipComparatorWithRelation::_supportAndLowestFaceAnchDis= 0.f;
+float SupportTipComparatorWithRelation::_lowestFaceBoundaryReinforceAnchDis= 0.f;
 
 void TreeSupportSearchTip::clearTreeSupportTipSearchByCancelAddTree()
 {
@@ -6389,7 +6390,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
     isStopTipSearch();
     for(auto& lowestFaceAreaTipTemp:lowestFaceAreaTipVec) //悬垂区域和水平区域归并后，不会再有lowestFaceAreaTipVec支撑点，也就不会再有 LOWEST_FACE_POINT 生成，兼容老版本导入的场景文件时这类点会关联到 悬垂区域 上。
     {
-        for(auto& tipTemp:lowestFaceAreaTipTemp.second)
+        for(auto& tipTemp:lowestFaceAreaTipTemp.second) //水平区域边缘加强点，水平与悬垂区域交界处的加强点，两类都是 LOWEST_FACE_POINT，子属性是 LOWEST_FACE_BOUNDARY_REINFORCE_TIP
         {
 
             SupportTipWithRelation tipRelaTemp;
@@ -6449,146 +6450,19 @@ void TreeSupportSearchTip::combineAllAreaTip(
     }
     isStopTipSearch();
 
-
-
-    KdTree kdtree;
-    KdTree::PointCloud pointCloud;
-
-    for_each(supportTipVCloud.begin(),supportTipVCloud.end(),[&](const SupportTip& p){
-        KdTree::Point kdp ;
-        kdp.x = p.point[0];
-        kdp.y = p.point[1];
-        kdp.z = p.point[2];
-        pointCloud.pts.push_back(std::move(kdp));
-    });
-    kdtree.buildIndex(pointCloud);
-    std::vector<bool> selectFlagV(pointCloud.pts.size(),false);
-    std::set<int> remainSupportTipIndexV;
-    SupportTipComparatorWithRelation::updateSpaceRelation(spaceRelation);
-    SupportTipComparatorWithRelation::updateDistance(lowestAnchorDistance);
-    SupportTipComparatorWithRelation comp;
-    std::vector<std::pair<uint32_t, Scalar>> indexDistances;
-    Vector centerP;
-    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float supportAndLowestFaceAnchDis = std::min(anchorDistance,lowestFaceAnchorDistance);
-    SupportTipComparatorWithRelation::updateSupportAndLowestFaceAnchDis(supportAndLowestFaceAnchDis);
-    SupportTipComparatorWithRelation::updateSupportFacTipAnchDis(anchorDistance);
-    SupportTipComparatorWithRelation::updateLowestFacTipAnchDis(lowestFaceAnchorDistance);
-    for(int t=0;t<pointCloud.pts.size();t++)
-    {
-
-        if(selectFlagV[t])
-            continue;
-        indexDistances.clear();
-        centerP[0] =pointCloud.pts[t].x;
-        centerP[1] = pointCloud.pts[t].y;
-        centerP[2] = pointCloud.pts[t].z;
-        float anchorDistanceTemp = 0.f;
-        if(t<(lowestPSize+lowestEdgePSize+lowestVertAroudPSize+lowestLineAroudPSize)) //t 序号落在局部最低性质的点序号范围内
-        {
-            anchorDistanceTemp = lowestAnchorDistance;
-            SupportTipComparatorWithRelation::updateDistance(anchorDistanceTemp);
-        }
-        else if(t<(lowestPSize+lowestEdgePSize+lowestVertAroudPSize+lowestLineAroudPSize+lowestFacePSize))
-        {
-            anchorDistanceTemp = lowestFaceAnchorDistance;
-            SupportTipComparatorWithRelation::updateDistance(anchorDistanceTemp);
-        }
-        else if(t<(lowestPSize+lowestEdgePSize+lowestVertAroudPSize+lowestLineAroudPSize+lowestFacePSize+supporFacePSize))
-        {
-            anchorDistanceTemp = anchorDistance;
-            SupportTipComparatorWithRelation::updateDistance(anchorDistanceTemp);
-        }
-        else //盾牌区域锚点
-        {
-            anchorDistanceTemp = anchorDistance;
-            SupportTipComparatorWithRelation::updateDistance(anchorDistanceTemp);
-        }
-        float rSq = anchorDistanceTemp*anchorDistanceTemp; //这个值不该写死
-        kdtree.radiusSearch(centerP,rSq,indexDistances);
-        std::vector<int> selectIndexTempV;
-        bool isFilterCurCenterP = false;
-        for(auto& j:indexDistances)
-        {
-            SupportTip supportTipFilter;
-            bool isFilterRangSupportTip = false;
-            if(selectFlagV[j.first]) //遇到周围已经之前要么被确定保留的点（这个点之前作为中心点筛选周围点），或者要么已经被互斥过滤的点，那么直接不重复处理互斥，防止最低点没能互斥去除悬垂面点，但悬垂面点却互斥去除了最低点，相同的两个点不做两次互斥
-            {
-                continue;
-            }
-            if(j.first != t )
-            {
-                isFilterRangSupportTip = judgeFilterRangeSupportTip(mesh,lowestAnchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
-                if( false &&  isFilterRangSupportTip)//judgeFilterRangeSupportTip输出要删除的加强点
-                {
-                    if(Math3DHelper::distance(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
-                    {
-                        isFilterCurCenterP = true; //过滤当前点
-                        break;
-                    }
-                    else
-                    {
-                        selectIndexTempV.push_back(j.first); //过滤当前点的周边点
-                    }
-                }
-            }
-            bool setEleFilter = false;
-            if(!isFilterRangSupportTip)
-            {
-                if(j.first != t ) //做排斥检测  j.first==t 时会comp为true 会把当前中心点给过滤掉
-                {
-                    setEleFilter = comp(supportTipWithRelationVCloud[j.first],supportTipWithRelationVCloud[t]);
-                    if( false && setEleFilter)
-                    {
-                        if(remainSupportTipIndexV.find(j.first) != remainSupportTipIndexV.end()) //t 当前点，j.first 周围点，已经之前被保留，所以过滤当前点
-                        {//过滤过程遇到当前点被周围已经确定的固定点过滤的情况
-                            isFilterCurCenterP = true;
-                            break;
-                        }
-                        else
-                        {
-                            selectIndexTempV.push_back(j.first); //过滤当前点的周边点
-                        }
-                    }
-
-                }
-            }
-
-            bool  isFilterRangSupportTipPlug = false;
-            if(!isFilterRangSupportTip && !setEleFilter &&j.first != t) // 再补充过滤，有些点仍旧靠得近
-            {
-                float reforcePToRoundPDisScale =  TreeSupportConfigHelper::treeSupportConfig.reforcePToRoundPDisScale;
-                isFilterRangSupportTipPlug = judgeFilterRangeSupportTipPlug(mesh,lowestAnchorDistance,lowestFaceAnchorDistance, anchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
-                if(false && isFilterRangSupportTipPlug)
-                {
-                    if(Math3DHelper::distance(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
-                    {
-                        isFilterCurCenterP = true;
-                        break;
-                    }
-                    else
-                    {
-                        selectIndexTempV.push_back(j.first); //过滤周围点
-                    }
-                }
-            }
-
-
-        }
-        if(isFilterCurCenterP) //过滤当前点
-        {
-            selectFlagV[t] = true;
-        }
-        else // 过滤周围点，保留当前点
-        {
-            remainSupportTipIndexV.insert(t); //剩余点
-            for(auto& indexTemp:selectIndexTempV)
-            {
-                 selectFlagV[indexTemp] = true;// selectFlagV[j.first] 被过滤
-            }
-            selectFlagV[t] = true; //当前点被保留后，不能再被其他点用于互斥
-        }
-    }
+   std::set<int> remainSupportTipIndexV;
+    selectTipFromAllAreaTip(mesh,supportTipVCloud,spaceRelation, supportTipWithRelationVCloud,
+                                                       lowestAnchorDistance,
+                                                       lowestFaceAnchorDistance,
+                                                       anchorDistance,
+                                                       lowestPSize,
+                                                       lowestEdgePSize,
+                                                       lowestVertAroudPSize,
+                                                       lowestLineAroudPSize,
+                                                       lowestFacePSize,
+                                                       supporFacePSize,
+                                                       dunpaiFacePSize,
+                            remainSupportTipIndexV);
     isStopTipSearch();
     for(auto& index : remainSupportTipIndexV)
     {
@@ -6837,144 +6711,19 @@ void TreeSupportSearchTip::combineAllAreaTipForPartArea(
 
 
 
-    KdTree kdtree;
-    KdTree::PointCloud pointCloud;
-
-    for_each(supportTipVCloud.begin(),supportTipVCloud.end(),[&](const SupportTip& p){
-        KdTree::Point kdp ;
-        kdp.x = p.point[0];
-        kdp.y = p.point[1];
-        kdp.z = p.point[2];
-        pointCloud.pts.push_back(std::move(kdp));
-    });
-    kdtree.buildIndex(pointCloud);
-    std::vector<bool> selectFlagV(pointCloud.pts.size(),false);
     std::set<int> remainSupportTipIndexV;
-    SupportTipComparatorWithRelation::updateSpaceRelation(spaceRelation);
-    SupportTipComparatorWithRelation::updateDistance(lowestAnchorDistance);
-    SupportTipComparatorWithRelation comp;
-    std::vector<std::pair<uint32_t, Scalar>> indexDistances;
-    Vector centerP;
-    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float supportAndLowestFaceAnchDis = std::min(anchorDistance,lowestFaceAnchorDistance);
-    SupportTipComparatorWithRelation::updateSupportAndLowestFaceAnchDis(supportAndLowestFaceAnchDis);
-    SupportTipComparatorWithRelation::updateSupportFacTipAnchDis(anchorDistance);
-    SupportTipComparatorWithRelation::updateLowestFacTipAnchDis(lowestFaceAnchorDistance);
-    for(int t=0;t<pointCloud.pts.size();t++)
-    {
-
-        if(selectFlagV[t])
-            continue;
-        indexDistances.clear();
-        centerP[0] =pointCloud.pts[t].x;
-        centerP[1] = pointCloud.pts[t].y;
-        centerP[2] = pointCloud.pts[t].z;
-        float anchorDistanceTemp = 0.f;
-        if(t<(lowestPSize+lowestEdgePSize+lowestVertAroudPSize+lowestLineAroudPSize)) //t 序号落在局部最低性质的点序号范围内
-        {
-            anchorDistanceTemp = lowestAnchorDistance;
-            SupportTipComparatorWithRelation::updateDistance(anchorDistanceTemp);
-        }
-        else if(t<(lowestPSize+lowestEdgePSize+lowestVertAroudPSize+lowestLineAroudPSize+lowestFacePSize))
-        {
-            anchorDistanceTemp = lowestFaceAnchorDistance;
-            SupportTipComparatorWithRelation::updateDistance(anchorDistanceTemp);
-        }
-        else if(t<(lowestPSize+lowestEdgePSize+lowestVertAroudPSize+lowestLineAroudPSize+lowestFacePSize+supporFacePSize))
-        {
-            anchorDistanceTemp = anchorDistance;
-            SupportTipComparatorWithRelation::updateDistance(anchorDistanceTemp);
-        }
-        else //盾牌区域锚点
-        {
-            anchorDistanceTemp = anchorDistance;
-            SupportTipComparatorWithRelation::updateDistance(anchorDistanceTemp);
-        }
-        float rSq = anchorDistanceTemp*anchorDistanceTemp; //这个值不该写死
-        kdtree.radiusSearch(centerP,rSq,indexDistances);
-        std::vector<int> selectIndexTempV;
-        bool isFilterCurCenterP = false;
-        for(auto& j:indexDistances)
-        {
-            SupportTip supportTipFilter;
-            bool isFilterRangSupportTip = false;
-            if(selectFlagV[j.first]) //遇到周围已经之前要么被确定保留的点（这个点之前作为中心点筛选周围点），或者要么已经被互斥过滤的点，那么直接不重复处理互斥，防止最低点没能互斥去除悬垂面点，但悬垂面点却互斥去除了最低点，相同的两个点不做两次互斥
-            {
-                continue;
-            }
-            if(j.first != t )
-            {
-                isFilterRangSupportTip = judgeFilterRangeSupportTip(mesh,lowestAnchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
-                if( true &&  isFilterRangSupportTip)//judgeFilterRangeSupportTip输出要删除的加强点
-                {
-                    if(Math3DHelper::distance(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
-                    {
-                        isFilterCurCenterP = true; //过滤当前点
-                        break;
-                    }
-                    else
-                    {
-                        selectIndexTempV.push_back(j.first); //过滤当前点的周边点
-                    }
-                }
-            }
-            bool setEleFilter = false;
-            if(!isFilterRangSupportTip)
-            {
-                if(j.first != t ) //做排斥检测  j.first==t 时会comp为true 会把当前中心点给过滤掉
-                {
-                    setEleFilter = comp(supportTipWithRelationVCloud[j.first],supportTipWithRelationVCloud[t]);
-                    if( true && setEleFilter)
-                    {
-                        if(remainSupportTipIndexV.find(j.first) != remainSupportTipIndexV.end()) //t 当前点，j.first 周围点，已经之前被保留，所以过滤当前点
-                        {//过滤过程遇到当前点被周围已经确定的固定点过滤的情况
-                            isFilterCurCenterP = true;
-                            break;
-                        }
-                        else
-                        {
-                            selectIndexTempV.push_back(j.first); //过滤当前点的周边点
-                        }
-                    }
-
-                }
-            }
-
-            bool  isFilterRangSupportTipPlug = false;
-            if(!isFilterRangSupportTip && !setEleFilter &&j.first != t) // 再补充过滤，有些点仍旧靠得近
-            {
-                float reforcePToRoundPDisScale =  TreeSupportConfigHelper::treeSupportConfig.reforcePToRoundPDisScale;
-                isFilterRangSupportTipPlug = judgeFilterRangeSupportTipPlug(mesh,lowestAnchorDistance,lowestFaceAnchorDistance, anchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
-                if(true && isFilterRangSupportTipPlug)
-                {
-                    if(Math3DHelper::distance(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
-                    {
-                        isFilterCurCenterP = true;
-                        break;
-                    }
-                    else
-                    {
-                        selectIndexTempV.push_back(j.first); //过滤周围点
-                    }
-                }
-            }
-
-
-        }
-        if(isFilterCurCenterP) //过滤当前点
-        {
-            selectFlagV[t] = true;
-        }
-        else // 过滤周围点，保留当前点
-        {
-            remainSupportTipIndexV.insert(t); //剩余点
-            for(auto& indexTemp:selectIndexTempV)
-            {
-                 selectFlagV[indexTemp] = true;// selectFlagV[j.first] 被过滤
-            }
-            selectFlagV[t] = true; //当前点被保留后，不能再被其他点用于互斥
-        }
-    }
+    selectTipFromAllAreaTip(mesh,supportTipVCloud,spaceRelation, supportTipWithRelationVCloud,
+                                                       lowestAnchorDistance,
+                                                       lowestFaceAnchorDistance,
+                                                       anchorDistance,
+                                                       lowestPSize,
+                                                       lowestEdgePSize,
+                                                       lowestVertAroudPSize,
+                                                       lowestLineAroudPSize,
+                                                       lowestFacePSize,
+                                                       supporFacePSize,
+                                                       dunpaiFacePSize,
+                            remainSupportTipIndexV);
     isStopTipSearch();
     for(auto& index : remainSupportTipIndexV)
     {
@@ -7041,6 +6790,159 @@ void TreeSupportSearchTip::combineAllAreaTipForPartArea(
     }
 
     isStopTipSearch();
+}
+
+void TreeSupportSearchTip::selectTipFromAllAreaTip(MyMesh& mesh,std::vector<SupportTip>& supportTipVCloud,VertLineFaceRelation& spaceRelation, std::vector<SupportTipWithRelation>& supportTipWithRelationVCloud,       float lowestAnchorDistance,
+                                                   float lowestFaceAnchorDistance,
+                                                   float anchorDistance,
+                                                   int lowestPSize,
+                                                   int lowestEdgePSize,
+                                                   int lowestVertAroudPSize,
+                                                   int lowestLineAroudPSize,
+                                                   int lowestFacePSize,
+                                                   int supporFacePSize,
+                                                   int dunpaiFacePSize,
+                                                   std::set<int>& remainSupportTipIndexVOut)
+{
+    KdTree kdtree;
+    KdTree::PointCloud pointCloud;
+
+    for_each(supportTipVCloud.begin(),supportTipVCloud.end(),[&](const SupportTip& p){
+        KdTree::Point kdp ;
+        kdp.x = p.point[0];
+        kdp.y = p.point[1];
+        kdp.z = p.point[2];
+        pointCloud.pts.push_back(std::move(kdp));
+    });
+    kdtree.buildIndex(pointCloud);
+    std::vector<bool> selectFlagV(pointCloud.pts.size(),false);
+    //std::set<int> remainSupportTipIndexV;
+    SupportTipComparatorWithRelation::updateSpaceRelation(spaceRelation);
+    SupportTipComparatorWithRelation::updateDistance(lowestAnchorDistance);
+    SupportTipComparatorWithRelation comp;
+    std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+    Vector centerP;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float supportAndLowestFaceAnchDis = std::min(anchorDistance,lowestFaceAnchorDistance);
+    SupportTipComparatorWithRelation::updateSupportAndLowestFaceAnchDis(supportAndLowestFaceAnchDis);
+    SupportTipComparatorWithRelation::updateSupportFacTipAnchDis(anchorDistance);
+    SupportTipComparatorWithRelation::updateLowestFacTipAnchDis(lowestFaceAnchorDistance);
+    SupportTipComparatorWithRelation::updateLowestFaceBoundaryReinforceAnchDis(1.f);
+    for(int t=0;t<pointCloud.pts.size();t++)
+    {
+
+        if(selectFlagV[t])
+            continue;
+        indexDistances.clear();
+        centerP[0] =pointCloud.pts[t].x;
+        centerP[1] = pointCloud.pts[t].y;
+        centerP[2] = pointCloud.pts[t].z;
+        float anchorDistanceTemp = 0.f;
+        if(t<(lowestPSize+lowestEdgePSize+lowestVertAroudPSize+lowestLineAroudPSize)) //t 序号落在局部最低性质的点序号范围内
+        {
+            anchorDistanceTemp = lowestAnchorDistance;
+            SupportTipComparatorWithRelation::updateDistance(anchorDistanceTemp);
+        }
+        else if(t<(lowestPSize+lowestEdgePSize+lowestVertAroudPSize+lowestLineAroudPSize+lowestFacePSize))
+        {
+            anchorDistanceTemp = lowestFaceAnchorDistance;
+            SupportTipComparatorWithRelation::updateDistance(anchorDistanceTemp);
+        }
+        else if(t<(lowestPSize+lowestEdgePSize+lowestVertAroudPSize+lowestLineAroudPSize+lowestFacePSize+supporFacePSize))
+        {
+            anchorDistanceTemp = anchorDistance;
+            SupportTipComparatorWithRelation::updateDistance(anchorDistanceTemp);
+        }
+        else //盾牌区域锚点
+        {
+            anchorDistanceTemp = anchorDistance;
+            SupportTipComparatorWithRelation::updateDistance(anchorDistanceTemp);
+        }
+        float rSq = anchorDistanceTemp*anchorDistanceTemp; //这个值不该写死
+        kdtree.radiusSearch(centerP,rSq,indexDistances);
+        std::vector<int> selectIndexTempV;
+        bool isFilterCurCenterP = false;
+        for(auto& j:indexDistances)
+        {
+            SupportTip supportTipFilter;
+            bool isFilterRangSupportTip = false;
+            if(selectFlagV[j.first]) //遇到周围已经之前要么被确定保留的点（这个点之前作为中心点筛选周围点），或者要么已经被互斥过滤的点，那么直接不重复处理互斥，防止最低点没能互斥去除悬垂面点，但悬垂面点却互斥去除了最低点，相同的两个点不做两次互斥
+            {
+                continue;
+            }
+            if(j.first != t )
+            {
+                isFilterRangSupportTip = judgeFilterRangeSupportTip(mesh,lowestAnchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
+                if( true &&  isFilterRangSupportTip)//judgeFilterRangeSupportTip输出要删除的加强点
+                {
+                    if(Math3DHelper::distance(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
+                    {
+                        isFilterCurCenterP = true; //过滤当前点
+                        break;
+                    }
+                    else
+                    {
+                        selectIndexTempV.push_back(j.first); //过滤当前点的周边点
+                    }
+                }
+            }
+            bool setEleFilter = false;
+            if(!isFilterRangSupportTip)
+            {
+                if(j.first != t ) //做排斥检测  j.first==t 时会comp为true 会把当前中心点给过滤掉
+                {
+                    setEleFilter = comp(supportTipWithRelationVCloud[j.first],supportTipWithRelationVCloud[t]);
+                    if( true && setEleFilter)
+                    {
+                        if(remainSupportTipIndexVOut.find(j.first) != remainSupportTipIndexVOut.end()) //t 当前点，j.first 周围点，已经之前被保留，所以过滤当前点
+                        {//过滤过程遇到当前点被周围已经确定的固定点过滤的情况
+                            isFilterCurCenterP = true;
+                            break;
+                        }
+                        else
+                        {
+                            selectIndexTempV.push_back(j.first); //过滤当前点的周边点
+                        }
+                    }
+
+                }
+            }
+
+            bool  isFilterRangSupportTipPlug = false;
+            if(!isFilterRangSupportTip && !setEleFilter &&j.first != t) // 再补充过滤，有些点仍旧靠得近
+            {
+                float reforcePToRoundPDisScale =  TreeSupportConfigHelper::treeSupportConfig.reforcePToRoundPDisScale;
+                isFilterRangSupportTipPlug = judgeFilterRangeSupportTipPlug(mesh,lowestAnchorDistance,lowestFaceAnchorDistance, anchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
+                if(true && isFilterRangSupportTipPlug)
+                {
+                    if(Math3DHelper::distance(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
+                    {
+                        isFilterCurCenterP = true;
+                        break;
+                    }
+                    else
+                    {
+                        selectIndexTempV.push_back(j.first); //过滤周围点
+                    }
+                }
+            }
+
+
+        }
+        if(isFilterCurCenterP) //过滤当前点
+        {
+            selectFlagV[t] = true;
+        }
+        else // 过滤周围点，保留当前点
+        {
+            remainSupportTipIndexVOut.insert(t); //剩余点
+            for(auto& indexTemp:selectIndexTempV)
+            {
+                 selectFlagV[indexTemp] = true;// selectFlagV[j.first] 被过滤
+            }
+            selectFlagV[t] = true; //当前点被保留后，不能再被其他点用于互斥
+        }
+    }
 }
 
 
@@ -8796,7 +8698,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                 tipFromTemp.faceId = faceTemp.idx();//是否需要考虑无效面片？？？但逻辑上支撑区域计算得到的半边不存无效面片的问题
                 tipFromTemp.faceIndex = m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][tipFromTemp.faceId];
                 tipFromTemp.attr = LOWEST_FACE_POINT;
-                tipFromTemp.attrChild = LOWEST_FACE_POINT;
+                tipFromTemp.attrChild = LOWEST_FACE_BOUNDARY_REINFORCE_TIP;
                 tipFromTemp.normnal = faceNormalTemp;
                 tipFromTemp.tipId = TreeSupportConfigHelper::getTipID();
                 supportAreaAndLowestAreaInnerBoundaryPointVec.push_back(tipFromTemp);
@@ -8811,7 +8713,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     tipTemp.faceId = faceTemp.idx();
                     tipTemp.faceIndex = m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][tipTemp.faceId];
                     tipTemp.attr = LOWEST_FACE_POINT;
-                    tipTemp.attrChild = LOWEST_FACE_POINT;
+                    tipTemp.attrChild = LOWEST_FACE_BOUNDARY_REINFORCE_TIP;
                     tipTemp.normnal = faceNormalTemp;
                     tipTemp.tipId = TreeSupportConfigHelper::getTipID();
                     supportAreaAndLowestAreaInnerBoundaryPointVec.push_back(tipTemp);
@@ -8821,7 +8723,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                 tipToTemp.faceId = faceTemp.idx();
                 tipToTemp.faceIndex = m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][tipToTemp.faceId];
                 tipToTemp.attr = LOWEST_FACE_POINT;
-                tipToTemp.attrChild = LOWEST_FACE_POINT;
+                tipToTemp.attrChild = LOWEST_FACE_BOUNDARY_REINFORCE_TIP;
                 tipToTemp.normnal = faceNormalTemp;
                 tipToTemp.tipId = TreeSupportConfigHelper::getTipID();
                 supportAreaAndLowestAreaInnerBoundaryPointVec.push_back(tipToTemp);
@@ -16116,7 +16018,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float borderOffset = curConfig.configOld.supportParaBar.borderOffset;
-    float lowestBorderReiforceDis = 0.5f;
+    float lowestBorderReiforceDis = 2.f;
     if(faceAreaIndex==1) // faceAreaIndex==8 || faceAreaIndex==9 || faceAreaIndex==10
         faceAreaIndex = faceAreaIndex;
     std::vector<SupportTip> shrinkPreBoundarySupportTipVec; //用于外层边缘偏置过滤周边点, 最外层，和偏置offset 距离线的中间那条 0.5*offset 偏置线
@@ -17543,8 +17445,6 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             {
                 if(!isFlagLegalFun(priEle,k))
                     continue;
-                //if(selectFlagReinforcerV[k]) //如果附近有边界密集加强点则也不纳入
-                  //  continue;
                 {
                     selectFlagV[k] = true;
                     remainSupportTipIndexAddAgainV.push_back(k); //remainSupportTipIndexAddV
@@ -17754,14 +17654,15 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
          if(supportTipIndex >=size2 &&supportTipIndex<size3)
          {
              p = boundarySupportTipVecCopy[supportTipIndex-size2].first;
-            // p.attrChild = SUPPORTFACE_BOUNDARY_VERT;
-
+             p.attr = LOWEST_FACE_POINT;
+             p.attrChild = LOWEST_FACE_BOUNDARY_REINFORCE_TIP;
              areaFliterTipOut.push_back(p);
          }
          else if(supportTipIndex >=size8 )
          {
              p = supportAreaAndLowestAreaInnerBoundaryPointVec[supportTipIndex-size8];
-            // p.attrChild = SUPPORTFACE_BOUNDARY_VERT;
+             p.attr = LOWEST_FACE_POINT;
+             p.attrChild = LOWEST_FACE_BOUNDARY_REINFORCE_TIP;
              areaFliterTipOut.push_back(p);
          }
 

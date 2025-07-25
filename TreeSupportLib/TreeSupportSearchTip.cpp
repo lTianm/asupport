@@ -5873,8 +5873,8 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTip(MyMesh& mesh,float distanc
 
     if((eleLower.atrr==SUPPORT_FACE_POINT || eleLower.atrr==LOWEST_FACE_POINT )
         && (eleHigher.atrr==LOWEST_LINE_AROUND_POINT  ||  eleHigher.atrr==LOWEST_VERT_AROUND_POINT )
-        )
-    { //????
+        ) // eleLower.atrr==LOWEST_FACE_POINT  中如果有水平区域边缘加强点， 此时默认不处理，继续按照正常的水平面点做处理
+    { //加强点与 悬垂或者水平点靠太近则去除加强点，如果这个水平点是边缘加强点则去除附近的加强点更没有问题，因为这个这个边缘加强点最低点最底线的加强点可能靠得更近，更不影响删除 LOWEST_VERT_AROUND_POINT和LOWEST_LINE_AROUND_POINT
         distance = lowestAnchorDistance * reforcePToRoundPDisScale; //加强点与 周围最地面和悬垂点的互斥距离调整，避免过滤了有一定距离的悬垂点，导致该悬垂点周围一大片空白区域
     }
 
@@ -5884,7 +5884,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTip(MyMesh& mesh,float distanc
     if(dis > distance) //挨着很远，不用进行过滤，直接插入set
         return false;
 
-    //过滤加强点，将 supportEleHigher 点过滤掉
+    //过滤加强点，加强点如果是 supportEleHigher则过滤supportEleHigher，如果是supportEleLower则过滤supportEleLower
     bool isAround = false;
     if(eleHigher.atrr == LOWEST_VERT_AROUND_POINT ||eleHigher.atrr == LOWEST_LINE_AROUND_POINT )
     {
@@ -5931,6 +5931,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTip(MyMesh& mesh,float distanc
 
 bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float lowestAnchorDistance,float lowestFaceAnchorDistance, float anchorDistance, const SupportTipWithRelation& ele1,const SupportTip& supportEle1In ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2In, SupportTip& supportTipFilterOut)
 {
+    float lowestBorderReiforceDis = 0.5f;
     const SupportTipWithRelation& eleLower = (ele1.atrr > ele2.atrr)?ele2:ele1;
     const SupportTipWithRelation& eleHigher = (ele1.atrr > ele2.atrr)?ele1:ele2;
     const SupportTip& supportEleLower = (ele1.atrr > ele2.atrr)?supportEle2In:supportEle1In;
@@ -5949,6 +5950,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
         return true; //靠太近直接过滤
     if(dis > distance) //挨着很远，不用进行过滤，直接插入set
         return false;
+
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float reforcePToRoundPDisScale =  TreeSupportConfigHelper::treeSupportConfig.reforcePToRoundPDisScale;
     float supportAreaRepelDisScale = TreeSupportConfigHelper::treeSupportConfig.supportAreaRepelDisScale;
@@ -5966,7 +5968,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
         {
             if(eleLower.atrr != LOWEST_LINE_POINT && eleLower.atrr != LOWEST_VERT_POINT && eleLower.atrr != LOWEST_FACE_POINT)
             {
-                if(dis<lowestAnchorDistance*reforcePToRoundPDisScale)
+                if(dis<lowestAnchorDistance*reforcePToRoundPDisScale) //最低点周围的点不是最低性质点，且距离小于 lowestAnchorDistance*reforcePToRoundPDisScale，则过滤周围点
                 {
                     supportTipFilterOut = supportEleLower;
                     isFilter = true;
@@ -5991,7 +5993,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
         {
             if(eleLower.atrr != LOWEST_LINE_POINT && eleLower.atrr != LOWEST_VERT_POINT && eleLower.atrr != LOWEST_FACE_POINT)
             {
-                if(dis<lowestAnchorDistance*reforcePToRoundPDisScale)
+                if(dis<lowestAnchorDistance*reforcePToRoundPDisScale)//最低线点周围的点不是最低性质点，且距离小于 lowestAnchorDistance*reforcePToRoundPDisScale，则过滤周围点
                 {
                     supportTipFilterOut = supportEleLower;
                     isFilter = true;
@@ -6011,7 +6013,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
 
             }
         }
-        else if(eleHigher.atrr == LOWEST_FACE_POINT)
+        else if(eleHigher.atrr == LOWEST_FACE_POINT && eleHigher.atrrChild != LOWEST_FACE_BOUNDARY_REINFORCE_TIP) //普通的水平点
         {
             if(eleLower.atrr != LOWEST_LINE_POINT && eleLower.atrr != LOWEST_VERT_POINT && eleLower.atrr != LOWEST_FACE_POINT)
             {
@@ -6025,6 +6027,42 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
             else if(eleLower.atrr == LOWEST_FACE_POINT)
             {
                 if(dis<lowestFaceAnchorDistance*supportAreaRepelDisScale)
+                {
+                    if(supportEleLower.point[2] >= supportEleHigher.point[2] )
+                    {
+                        supportTipFilterOut = supportEleLower;
+                    }
+                    else
+                    {
+                         supportTipFilterOut = supportEleHigher;
+                    }
+                    isFilter = true;
+                }
+
+            }
+            else if(eleLower.atrr == LOWEST_VERT_POINT)
+            {
+
+            }
+            else if(eleLower.atrr == LOWEST_LINE_POINT)
+            {
+
+            }
+        }
+        else if(eleHigher.atrr == LOWEST_FACE_POINT && eleHigher.atrrChild == LOWEST_FACE_BOUNDARY_REINFORCE_TIP) //最低面边缘加强点
+        {
+            if(eleLower.atrr != LOWEST_LINE_POINT && eleLower.atrr != LOWEST_VERT_POINT && eleLower.atrr != LOWEST_FACE_POINT)
+            {
+                if(dis<lowestBorderReiforceDis*0.9f)
+                {
+                    supportTipFilterOut = supportEleLower;
+                    isFilter = true;
+                }
+
+            }
+            else if(eleLower.atrr == LOWEST_FACE_POINT)
+            {
+                if(dis<lowestBorderReiforceDis*0.9f)
                 {
                     if(supportEleLower.point[2] >= supportEleHigher.point[2] )
                     {
@@ -6095,11 +6133,36 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
 
                 }
             }
-            else if(eleLower.atrr == LOWEST_FACE_POINT)
+            else if(eleLower.atrr == LOWEST_FACE_POINT && eleLower.atrrChild != LOWEST_FACE_BOUNDARY_REINFORCE_TIP) //普通的水平点
             {
                 if(eleHigher.atrr != LOWEST_LINE_POINT && eleHigher.atrr != LOWEST_VERT_POINT && eleLower.atrr != LOWEST_FACE_POINT)
                 {
                     if(dis<lowestFaceAnchorDistance*supportAreaRepelDisScale)
+                    {
+                        supportTipFilterOut = supportEleHigher;
+                        isFilter = true;
+                    }
+
+
+                }
+                else if(eleHigher.atrr == LOWEST_FACE_POINT)
+                {
+
+                }
+                else if(eleHigher.atrr == LOWEST_VERT_POINT)
+                {
+
+                }
+                else if(eleHigher.atrr == LOWEST_LINE_POINT)
+                {
+
+                }
+            }
+            else if(eleLower.atrr == LOWEST_FACE_POINT&& eleLower.atrrChild == LOWEST_FACE_BOUNDARY_REINFORCE_TIP)//水平区域边缘加强点
+            {
+                if(eleHigher.atrr != LOWEST_LINE_POINT && eleHigher.atrr != LOWEST_VERT_POINT && eleLower.atrr != LOWEST_FACE_POINT)
+                {
+                    if(dis<lowestBorderReiforceDis*0.9f)
                     {
                         supportTipFilterOut = supportEleHigher;
                         isFilter = true;
@@ -6125,7 +6188,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
                 if(eleLower.atrr == LOWEST_LINE_AROUND_POINT ||eleLower.atrr == LOWEST_VERT_AROUND_POINT ||eleHigher.atrr == LOWEST_LINE_AROUND_POINT ||eleHigher.atrr == LOWEST_VERT_AROUND_POINT)
                 {
                     if( (eleLower.atrr == LOWEST_LINE_AROUND_POINT ||eleLower.atrr == LOWEST_VERT_AROUND_POINT) && (eleHigher.atrr == LOWEST_LINE_AROUND_POINT ||eleHigher.atrr == LOWEST_VERT_AROUND_POINT))
-                    {
+                    {// eleLower 是加强点， eleHigher也是加强点
                         if(dis<lowestAnchorDistance*reforcePToRoundPDisScale)
                         {
                             //过滤高处位置的点  eleHigher  eleLower 都是非最低性质点
@@ -6153,7 +6216,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
 
 
                 }
-                else //两个点都不是加强点，也不是最低性质点
+                else //两个点都不是加强点，也不是最低性质点，最低性质点的逻辑上方已经处理，此处不可能有水平区域边缘加强点的出现
                 {
                     if(dis<anchorDistance*supportAreaRepelDisScale)
                     {
@@ -6806,6 +6869,7 @@ void TreeSupportSearchTip::selectTipFromAllAreaTip(MyMesh& mesh,std::vector<Supp
 {
     KdTree kdtree;
     KdTree::PointCloud pointCloud;
+    float lowestBorderReiforceDis = 0.5f;
 
     for_each(supportTipVCloud.begin(),supportTipVCloud.end(),[&](const SupportTip& p){
         KdTree::Point kdp ;
@@ -6827,7 +6891,7 @@ void TreeSupportSearchTip::selectTipFromAllAreaTip(MyMesh& mesh,std::vector<Supp
     SupportTipComparatorWithRelation::updateSupportAndLowestFaceAnchDis(supportAndLowestFaceAnchDis);
     SupportTipComparatorWithRelation::updateSupportFacTipAnchDis(anchorDistance);
     SupportTipComparatorWithRelation::updateLowestFacTipAnchDis(lowestFaceAnchorDistance);
-    SupportTipComparatorWithRelation::updateLowestFaceBoundaryReinforceAnchDis(1.f);
+    SupportTipComparatorWithRelation::updateLowestFaceBoundaryReinforceAnchDis(lowestBorderReiforceDis);
     for(int t=0;t<pointCloud.pts.size();t++)
     {
 
@@ -16018,7 +16082,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float borderOffset = curConfig.configOld.supportParaBar.borderOffset;
-    float lowestBorderReiforceDis = 2.f;
+    float horizontalLineSelfFilterDis = curConfig.configNew.lowestFaceExpandOffset;
+    float lowestBorderReiforceDis = 0.5f;
     if(faceAreaIndex==1) // faceAreaIndex==8 || faceAreaIndex==9 || faceAreaIndex==10
         faceAreaIndex = faceAreaIndex;
     std::vector<SupportTip> shrinkPreBoundarySupportTipVec; //用于外层边缘偏置过滤周边点, 最外层，和偏置offset 距离线的中间那条 0.5*offset 偏置线
@@ -17555,6 +17620,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             }
         }
         //2. 用扩张线过滤水平区域边缘线，剩下没被扩张过滤的水平边缘线
+        //float borderOffset = curConfig.configOld.supportParaBar.borderOffset;
+        //float horizontalLineSelfFilterDis = curConfig.configNew.lowestFaceExpandOffset;
         std::vector<std::pair<uint32_t, Scalar>> indexDistances;
         for(int k=sizeLongNarrowShrink;k<size8;k++)
         {
@@ -17565,19 +17632,19 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             centerPTemp[1] = pointCloud.pts[k].y;
             centerPTemp[2] = pointCloud.pts[k].z;
             indexDistances.clear();
-            kdtree.radiusSearch(centerPTemp,1.5f*1.5f,indexDistances); //搜索半径需要保证能覆盖到最外层，次次外层附近的点，这三条线间距最大的是 0.2间距，但次次层线的支撑覆盖范围是 0.5r,超出这个间距的外层点则视为 次狭长区域
+            kdtree.radiusSearch(centerPTemp,(horizontalLineSelfFilterDis+borderOffset)*(horizontalLineSelfFilterDis+borderOffset),indexDistances); //搜索半径需要保证能覆盖到最外层，次次外层附近的点，这三条线间距最大的是 0.2间距，但次次层线的支撑覆盖范围是 0.5r,超出这个间距的外层点则视为 次狭长区域
             for(auto& j:indexDistances)
             {
                 if(j.first >=sizeLongNarrowShrink && j.first <size8) //自支撑线上的点
                 {
-                    if(j.second <std::pow(1.5*0.7,2)) //自支撑线上遍历的点前进的半径 1.5*0.7，
+                    if(j.second <std::pow((horizontalLineSelfFilterDis+borderOffset)*0.7f,2)) //自支撑线上遍历的点前进的半径 1.5*0.7，
                     {
                         selfSupportLineSelectFlag[j.first-sizeLongNarrowShrink] = true;
                     }
                 }
                 else if(j.first >= size2 && j.first <size3)
                 {
-                    if(j.second <std::pow(1.5f,2))
+                    if(j.second <std::pow((horizontalLineSelfFilterDis+borderOffset),2))
                     {
                         boundaryNoImdepencySelectFlag[j.first-size2] = true; //被扩张过滤的边缘点
                     }

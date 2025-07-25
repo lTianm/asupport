@@ -84,7 +84,7 @@ typedef struct _TreeSupportConfigMy
      int _unionCollideCheckNum = 10; //所有的碰撞检测统一为一个参数，逻辑上的参数和界面显示的分割参数独立对待
      float  innerPToBoundayDisScale =  0.5; //悬垂及最低面区域边缘内部的点距离边缘的距离 相对于 悬垂区域锚点间距的 比例值。
      float  reforcePToRoundPDisScale = 0.95f;  // 加强点距离周围点的距离 相对 悬垂区域锚点间距的 比例值
-     float  supportAreaRepelDisScale = 0.6f; //悬垂区域，最低面区域的排斥间距比例
+     float  supportAreaRepelDisScale = 0.6f; //悬垂区域，最低面区域的排斥间距比例，这个值是根据锚点做综合挑选过滤时的原理中的精度得到的。
      enum ConnectTipTypeMy
      {
          VERTICAL = 0, //竖直向下

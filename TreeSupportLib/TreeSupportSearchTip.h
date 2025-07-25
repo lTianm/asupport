@@ -532,7 +532,11 @@ public:
         float supportAreaRepelDisScale =  TreeSupportConfigHelper::treeSupportConfig.supportAreaRepelDisScale;
         float distance = _distance*supportAreaRepelDisScale; //在添加锚点时就已经尽量做好间距控制，到这步做互斥时，反而要宽松
 
-
+        if((eleLower.atrr==LOWEST_FACE_POINT && eleLower.atrrChild==LOWEST_FACE_BOUNDARY_REINFORCE_TIP )||
+            (eleHigher.atrr==LOWEST_FACE_POINT && eleHigher.atrrChild==LOWEST_FACE_BOUNDARY_REINFORCE_TIP ))
+        {
+            distance = _lowestFaceBoundaryReinforceAnchDis;
+        }
 
         if((eleLower.atrr==SUPPORT_FACE_POINT || eleLower.atrr==LOWEST_FACE_POINT )
             && (eleHigher.atrr==LOWEST_LINE_AROUND_POINT || eleHigher.atrr==LOWEST_LINE_POINT || eleHigher.atrr==LOWEST_VERT_POINT|| eleHigher.atrr==LOWEST_VERT_AROUND_POINT )

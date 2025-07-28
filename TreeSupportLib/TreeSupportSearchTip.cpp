@@ -8444,7 +8444,7 @@ bool TreeSupportSearchTip::bindTipToArea(MyMesh& mesh, std::map<int,std::vector<
 //支撑区域中最低面和悬垂面区域的交界线
 bool TreeSupportSearchTip::searchBoundaryBetweenSupportFaceAreaAndLowestFaceArea(MyMesh& mesh,std::vector<int>& lowestFaceIdAreaIn,std::vector<int>& supportFaceIdAreaIn,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& innerBoundaryV)
 {
-    //是否是悬垂的最低面面片，hf是最低面与悬垂面交接的半边，hf属于最低面的半边
+    //是否是悬空的最低面面片，hf是最低面与悬垂面交接的半边，hf属于最低面的半边
     auto isImdependencyHfFun = [&](OpenMesh::HalfedgeHandle hf)->bool{
         OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(hf);
         OpenMesh::HalfedgeHandle oppositeNextHf = mesh.next_halfedge_handle(oppositeHf);
@@ -8455,7 +8455,7 @@ bool TreeSupportSearchTip::searchBoundaryBetweenSupportFaceAreaAndLowestFaceArea
         OpenMesh::VertexHandle secondVert = mesh.to_vertex_handle(hf);
         OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
         OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
-        if((firstVertP[2]-oppositeThirdVertP[2])>1e-6 && (secondVertP[2]-oppositeThirdVertP[2])>1e-6) //hf对应的面片受到了更低处的区域支撑，所以该线 hf 是非悬垂的 noImdepency
+        if((firstVertP[2]-oppositeThirdVertP[2])>1e-6 && (secondVertP[2]-oppositeThirdVertP[2])>1e-6) //hf对应的面片受到了更低处的区域支撑，所以该线 hf 是非悬空的 noImdepency
         {
             return false;
         }
@@ -8485,9 +8485,9 @@ bool TreeSupportSearchTip::searchBoundaryBetweenSupportFaceAreaAndLowestFaceArea
            const auto& oppositeHfTemp = mesh.opposite_halfedge_handle(edgTemp);
            OpenMesh::FaceHandle faceOppositeTemp = mesh.face_handle(oppositeHfTemp);
            int textureIndexOppositeTemp = mesh.texture_index(faceOppositeTemp);
-           if(textureIndexOppositeTemp == 2)//找到了最低面与悬垂面的交界线
+           if(textureIndexOppositeTemp == 2)//找到了最低面与悬垂面的交界线  faceOppositeTemp是悬垂面
            {
-               innerBoundaryEdgV.push_back(edgTemp);
+               innerBoundaryEdgV.push_back(edgTemp); //最低面的半边
                innerBoundaryEdgIdV.push_back(edgTemp.idx());
            }
         }
@@ -8499,36 +8499,46 @@ bool TreeSupportSearchTip::searchBoundaryBetweenSupportFaceAreaAndLowestFaceArea
         if(mesh.status(hfEdgTemp).selected()) //已经纳入过boundary
             continue;
         std::vector<OpenMesh::HalfedgeHandle> oneBoundaryLine;
-        oneBoundaryLine.push_back(hfEdgTemp);
-        while(true)
+        if(isImdependencyHfFun(hfEdgTemp))
         {
-            OpenMesh::HalfedgeHandle seedHf = oneBoundaryLine[oneBoundaryLine.size()-1];
-            OpenMesh::VertexHandle toVertTemp = mesh.to_vertex_handle(seedHf);
-            bool isFindNextHf = false;
-            for(const auto& edgRangTemp: mesh.voh_range(toVertTemp))
+            oneBoundaryLine.push_back(hfEdgTemp);
+            mesh.status(hfEdgTemp).set_selected(true);
+            while(true)
             {
-                if(mesh.to_vertex_handle(edgRangTemp) == mesh.from_vertex_handle(seedHf))
-                    continue;
-                if(!mesh.status(hfEdgTemp).selected()) //已经纳入过boundary
+                OpenMesh::HalfedgeHandle seedHf = oneBoundaryLine[oneBoundaryLine.size()-1];
+                OpenMesh::VertexHandle toVertTemp = mesh.to_vertex_handle(seedHf);
+                bool isFindNextHf = false;
+                for(const auto& edgRangTemp: mesh.voh_range(toVertTemp))
                 {
-                    if(std::find(innerBoundaryEdgIdV.begin(),innerBoundaryEdgIdV.end(),edgRangTemp.idx()) != innerBoundaryEdgIdV.end())
+                    if(mesh.to_vertex_handle(edgRangTemp) == mesh.from_vertex_handle(seedHf))
+                        continue;
+                    if(!mesh.status(edgRangTemp).selected()) //已经纳入过boundary
                     {
-                        if(isImdependencyHfFun(edgRangTemp))
+                        if(std::find(innerBoundaryEdgIdV.begin(),innerBoundaryEdgIdV.end(),edgRangTemp.idx()) != innerBoundaryEdgIdV.end())
                         {
-                            oneBoundaryLine.push_back(edgRangTemp);
-                            isFindNextHf = true;
-                            mesh.status(hfEdgTemp).set_selected(true);
-                            break;
+                            if(isImdependencyHfFun(edgRangTemp))
+                            {
+                                oneBoundaryLine.push_back(edgRangTemp);
+                                isFindNextHf = true;
+                                mesh.status(edgRangTemp).set_selected(true);
+                                break;
+                            }
+
                         }
-
                     }
-                }
 
+                }
+                if(!isFindNextHf)
+                    break;
             }
-            if(!isFindNextHf)
-                break;
         }
-        innerBoundaryV.push_back(std::move(oneBoundaryLine));
+        else
+        {
+            mesh.status(hfEdgTemp).set_selected(true);
+        }
+
+        if(!oneBoundaryLine.empty())
+            innerBoundaryV.push_back(std::move(oneBoundaryLine));
 
     }
 
@@ -8693,13 +8703,13 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         //NoImpendency 非悬空
 
         getSupportAndLowestFaceAreaNoImpendencyPartBoundary(mesh,boundaryLineResVec,needFilterAllNoImpencyBoundarIndexV,noImdepencyOpenboundaryResVec,oppositeNoImdepencyLineResVec,noImdepencyCloseLinePairVec,insideNoImdepencyboundaryIndexSet);
-
+        std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyOpenboundaryResOriginalVec = noImdepencyOpenboundaryResVec;
         //////////////////////////
 
          //这种向下蔓延，根据蔓延效果进行过滤自支撑线的处理方法因为支撑线实在太多，导致严重影响效率，这个方法可以用于处理最低面的情况，最低面的自支撑线相对会少很多。
         // 此处优化后发现运行速度已经足够快，也就不需要对中空区域挑选代表支撑线进行蔓延检测，直接对中空区域的所有支撑线蔓延检测，不合格的过滤掉。
 
-
+        ///* //关闭自支撑过滤机制
         std::vector<int> validNoImdepencyOpenboundaryIndexV;
         filterSelfSupportOpenContour(mesh,supportAndLowestArea,belowMinAreaSupportAndLowestFaceSetIn,belowMinAreaLowestFaceSetIn,noImdepencyOpenboundaryResVec,insideNoImdepencyboundaryIndexSet,validNoImdepencyOpenboundaryIndexV,faceAreaIndex);
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyOpenboundaryResVecTemp;
@@ -8714,22 +8724,34 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         oppositeNoImdepencyLineResVec = oppositeNoImdepencyLineResVecTemp;
         noImdepencyOpenboundaryResVec = noImdepencyOpenboundaryResVecTemp;
         noImdepencyCloseLinePairVec = noImdepencyCloseLinePairVecTemp;
+        //*/
 
         //oppositeNoImdepencyLineResVec.clear();
         //noImdepencyOpenboundaryResVec.clear();
         //noImdepencyCloseLinePairVec.clear();
         //筛选出 最低面边缘的自支撑线，最低面边缘加强支撑时需要对自支撑性质的边缘线取消加强
 #ifdef NEED_LOWEST_FACE_AREA_BOUNDARY_REIFORCE
+        if(faceAreaIndex == 2)
+            faceAreaIndex = faceAreaIndex;
         std::vector<OpenMesh::HalfedgeHandle> lowestFaceAreaNoImdepencyBoundaryHfV; //里面的半边是不连续的
-        for(auto& lineVTemp:noImdepencyOpenboundaryResVec)
+        for(auto& lineVTemp:noImdepencyOpenboundaryResOriginalVec) //noImdepencyOpenboundaryResVec
         {
             for(auto& hfTemp:lineVTemp)
             {
                 OpenMesh::FaceHandle faceTemp = mesh.face_handle(hfTemp);
+                OpenMesh::FaceHandle oppositeFaceTemp = mesh.face_handle( mesh.opposite_halfedge_handle(hfTemp) );
+                
+                //lowestFaceAreaNoImdepencyBoundaryHfV.push_back(hfTemp);
+
                 if(mesh.texture_index(faceTemp) ==LOWEST_FACE_INDEX)
                 {
                     lowestFaceAreaNoImdepencyBoundaryHfV.push_back(hfTemp);
                 }
+                else if(oppositeFaceTemp.is_valid() && mesh.texture_index(oppositeFaceTemp) ==LOWEST_FACE_INDEX)
+                {
+                    lowestFaceAreaNoImdepencyBoundaryHfV.push_back(hfTemp);
+                }
+
             }
         }
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> supportAreaAndLowestAreaInnerBoundaryV;
@@ -8749,6 +8771,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         }
 
         std::vector<SupportTip> supportAreaAndLowestAreaInnerBoundaryPointVec;
+        //supportAreaAndLowestAreaInnerBoundaryV.clear(); //关闭 交界线处的加强
         for(auto& line:supportAreaAndLowestAreaInnerBoundaryV)
         {
             for(int index=0;index<line.size();index++)
@@ -8928,10 +8951,10 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         std::vector<std::vector<QVector3D>> noImdepencyContourVecCalOut;
         std::vector<std::vector<QVector3D>> noImdepencyOpenContourVecForTest = noImdepencyOpenContourVec;
         //filterNoImdepencyCurContourBySortNew     filterNoImdepencyCurContourNew
-
+        ///* 关闭减小自支撑线的影响范围的机制
         filterNoImdepencyCurContourBySortNew(noImdepencyOpenContourVec,validContoursBIndexV,noImdepencyContourVecCalOut );
         noImdepencyOpenContourVec = noImdepencyContourVecCalOut;
-
+        //*/
 
         std::vector<std::vector<QVector3D>> validOppositeNoImdepencyCloseContourVec;
         std::vector<std::vector<QVector3D>> validNoImdepencyOpenContourVec;
@@ -17606,6 +17629,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
 #ifdef NEED_LOWEST_FACE_AREA_BOUNDARY_REIFORCE
     //if(t==sizeLongNarrowShrink)//用水平扩张线过滤 支撑区域水平局部边缘线，剩下的水平区域边缘线进行加密处理
     {
+        if(faceAreaIndex==2)
+            faceAreaIndex = faceAreaIndex;
         //1.挑选出 水平区域的边缘线
         std::vector<int> lowestFaceAreaBoundaryIndexV;
         std::vector<bool> selfSupportLineSelectFlag(size8-sizeLongNarrowShrink,false);
@@ -17737,7 +17762,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
     }
 #endif
 
-#ifdef NEED_LOG
+//#ifdef NEED_LOG
    std::vector<QVector3D> pointareaFliterTipVec;
    for(auto& ele:areaFliterTipOut)
    {
@@ -17746,7 +17771,20 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
    QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\pointareaFliterTipVec_";
    path2 += QString::number(faceAreaIndex)+".obj";
    MeshCommonArg::writePoints( pointareaFliterTipVec,path2.toStdString());
-#endif
+
+   std::vector<QVector3D> lowestFaceAreaNoImdepencyBoundaryTipVec;
+   for(int i=sizeLongNarrowShrink;i<size8;i++)
+   {
+       Vector centerPTemp;
+       centerPTemp[0] =pointCloud.pts[i].x;
+       centerPTemp[1] = pointCloud.pts[i].y;
+       centerPTemp[2] = pointCloud.pts[i].z;
+       lowestFaceAreaNoImdepencyBoundaryTipVec.emplace_back(pointCloud.pts[i].x,pointCloud.pts[i].y,pointCloud.pts[i].z);
+   }
+   QString path3 = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceAreaNoImdepencyBoundaryTipVec_";
+   path3 += QString::number(faceAreaIndex)+".obj";
+   MeshCommonArg::writePoints( lowestFaceAreaNoImdepencyBoundaryTipVec,path3.toStdString());
+//#endif
 
     return true;
 }

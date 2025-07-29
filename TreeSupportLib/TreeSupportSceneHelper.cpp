@@ -37,7 +37,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeSupportConfigNew,
                                                 minSupportUpLinkUpWidth,
                                                 mergePosDropDis,
                                                 lowestFaceAnchorDistance,
-                                                isCanTreeAdpative
+                                                isCanTreeAdpative,
+                                                lowestBorderReiforceDis
                                                 );
 namespace AnycubicSupport{
 
@@ -384,6 +385,19 @@ bool TreeSupportSceneHelper::parseJson(std::string jsonStr, AnycubicSupport::Tre
         for(auto& ele: treeDataOut.config.configsContainer.configVec)
         {
             ele.configNew.isCanTreeAdpative = true; //兼容新增字段 isCanTreeAdpative,没有这个字段，这默认值为 允许自适应
+        }
+    }
+    bool isHasLowestBorderReiforceDis = true;
+    for(auto& ele:itr.items())
+    {
+        isHasLowestBorderReiforceDis = ele.value()["configNew"].contains("lowestBorderReiforceDis"); //false 就是没有这个字段
+        break;
+    }
+    if(!isHasLowestBorderReiforceDis)
+    {
+        for(auto& ele: treeDataOut.config.configsContainer.configVec)
+        {
+            ele.configNew.lowestBorderReiforceDis = 10.f; //兼容新增字段 lowestBorderReiforceDis, 设置很大的值则相当于取消了边缘加强功能
         }
     }
 

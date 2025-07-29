@@ -5931,7 +5931,8 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTip(MyMesh& mesh,float distanc
 
 bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float lowestAnchorDistance,float lowestFaceAnchorDistance, float anchorDistance, const SupportTipWithRelation& ele1,const SupportTip& supportEle1In ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2In, SupportTip& supportTipFilterOut)
 {
-    float lowestBorderReiforceDis = 1.0f;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float lowestBorderReiforceDis =  curConfig.configNew.lowestBorderReiforceDis;
     const SupportTipWithRelation& eleLower = (ele1.atrr > ele2.atrr)?ele2:ele1;
     const SupportTipWithRelation& eleHigher = (ele1.atrr > ele2.atrr)?ele1:ele2;
     const SupportTip& supportEleLower = (ele1.atrr > ele2.atrr)?supportEle2In:supportEle1In;
@@ -5951,7 +5952,6 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
     if(dis > distance) //挨着很远，不用进行过滤，直接插入set
         return false;
 
-    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float reforcePToRoundPDisScale =  TreeSupportConfigHelper::treeSupportConfig.reforcePToRoundPDisScale;
     float supportAreaRepelDisScale = TreeSupportConfigHelper::treeSupportConfig.supportAreaRepelDisScale;
 
@@ -6869,7 +6869,8 @@ void TreeSupportSearchTip::selectTipFromAllAreaTip(MyMesh& mesh,std::vector<Supp
 {
     KdTree kdtree;
     KdTree::PointCloud pointCloud;
-    float lowestBorderReiforceDis = 1.0f;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float lowestBorderReiforceDis =  curConfig.configNew.lowestBorderReiforceDis;
 
     for_each(supportTipVCloud.begin(),supportTipVCloud.end(),[&](const SupportTip& p){
         KdTree::Point kdp ;
@@ -6886,7 +6887,6 @@ void TreeSupportSearchTip::selectTipFromAllAreaTip(MyMesh& mesh,std::vector<Supp
     SupportTipComparatorWithRelation comp;
     std::vector<std::pair<uint32_t, Scalar>> indexDistances;
     Vector centerP;
-    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float supportAndLowestFaceAnchDis = std::min(anchorDistance,lowestFaceAnchorDistance);
     SupportTipComparatorWithRelation::updateSupportAndLowestFaceAnchDis(supportAndLowestFaceAnchDis);
     SupportTipComparatorWithRelation::updateSupportFacTipAnchDis(anchorDistance);
@@ -16127,7 +16127,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float borderOffset = curConfig.configOld.supportParaBar.borderOffset;
     float horizontalLineSelfFilterDis = curConfig.configNew.lowestFaceExpandOffset;
-    float lowestBorderReiforceDis = 1.0f;
+    float lowestBorderReiforceDis = curConfig.configNew.lowestBorderReiforceDis;
     if(faceAreaIndex==1) // faceAreaIndex==8 || faceAreaIndex==9 || faceAreaIndex==10
         faceAreaIndex = faceAreaIndex;
     std::vector<SupportTip> shrinkPreBoundarySupportTipVec; //用于外层边缘偏置过滤周边点, 最外层，和偏置offset 距离线的中间那条 0.5*offset 偏置线
@@ -17783,7 +17783,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
     }
 #endif
 
-//#ifdef NEED_LOG
+#ifdef NEED_LOG
    std::vector<QVector3D> pointareaFliterTipVec;
    for(auto& ele:areaFliterTipOut)
    {
@@ -17805,7 +17805,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
    QString path3 = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceAreaNoImdepencyBoundaryTipVec_";
    path3 += QString::number(faceAreaIndex)+".obj";
    MeshCommonArg::writePoints( lowestFaceAreaNoImdepencyBoundaryTipVec,path3.toStdString());
-//#endif
+#endif
 
     return true;
 }

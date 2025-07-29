@@ -3340,10 +3340,18 @@ void MeshCommonArg::offset_openContours6(std::vector<std::vector<QVector3D>> &co
     constexpr float kScale = 1.0e6f;
     // contours -> input_paths
     TreeSupportLib_ClipperLib::Paths input_paths;
+    int cnt = 0;
+    int addValue = 1;
     std::for_each(contours.cbegin(), contours.cend(), [&](const std::vector<QVector3D> &contour) {
         TreeSupportLib_ClipperLib::Path input_path;
         std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
-            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+            cnt++;
+            if(cnt%2==0)
+                addValue = 0;
+            else
+                addValue = 1;
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale +addValue), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale +addValue)));
+
         });
         input_paths.push_back(std::move(input_path));
     });

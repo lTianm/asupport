@@ -9017,8 +9017,6 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         {
             supportFaceExpandOffset = curConfig.configNew.lowestFaceExpandOffset;
         }
-
-
         contoursADecreaseOpenB(contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec, m_supportAreaToNoDepencyBoundaryMap[faceAreaIndex],supportFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
 
 
@@ -9334,6 +9332,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         int cntTemp = 0;
         constexpr float kScale = 1.0e6f;
         cntTemp++;
+        //samplingSupportFaceAreasTipsFastNewMerge
     {
 #ifdef NEED_SUPPORTFACE_CONTOUR_MODELOUT_SUPPORTFACE
         // for(auto& contoursPolygen:classifyContoursPolygonVec) // 悬垂区域边缘线
@@ -9472,7 +9471,6 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                     std::vector<QVector3D> linePointVec;
                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
-                    pointVec.emplace_back(p[0],p[1],p[2]);
                     std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
                     OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
@@ -9515,7 +9513,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                     std::vector<QVector3D> linePointVec;
                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
-                    pointVec.emplace_back(p[0],p[1],p[2]);
+                    //pointVec.emplace_back(p[0],p[1],p[2]);
                     std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
                     OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
@@ -9523,7 +9521,6 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                     std::vector<QVector3D> linePointVec2;
                     Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
-                    pointxyVec.emplace_back(p[0],p[1],0);
                     std::copy(linePointVec2.begin(),linePointVec2.end(), std::back_inserter(pointxyVec) );
                 }
                 QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\validNoImdepencyOpenContour_";
@@ -9532,7 +9529,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                 MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
 
                 QString pathTemp1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\validNoImdepencyOpenContour_XY_";
-                pathTemp1 +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp)+ QString::number(i);
+                pathTemp1 +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp)+"_"+QString::number(i);
                 pathTemp1 += ".obj";
                 MeshCommonArg::writePoints( pointxyVec,pathTemp1.toStdString());
             }
@@ -9779,6 +9776,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         }
         {
             std::vector<QVector3D> pointVec;
+            std::vector<QVector3D> pointThickenVec;
             {
                 for(auto& path:clip_contoursBOffsetOriginalPath)//需要偏置的区域的偏置结果， 自支撑线单侧扩张的结果，这个结果并没有做过滤
                 {
@@ -9786,25 +9784,33 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     {
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
+                        pointThickenVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
                         OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
                         OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
-                        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
+                        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointThickenVec) );
+                        pointVec.emplace_back((float)pTo[0],(float)pTo[1],0);
+                        pointThickenVec.emplace_back((float)pTo[0],(float)pTo[1],0);
 
 
                     }
                 }
             }
-            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportLineExpandAndUnionRes_";
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportLineExpandAndUnionResThicken_";
             pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp);
             pathTemp += ".obj";
-            MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+            MeshCommonArg::writePoints( pointThickenVec,pathTemp.toStdString());
+            QString pathTemp2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportLineExpandAndUnionRes_";
+            pathTemp2 +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp);
+            pathTemp2 += ".obj";
+            MeshCommonArg::writePoints( pointVec,pathTemp2.toStdString());
 
         }
         {
             std::vector<QVector3D> pointVec;
+            std::vector<QVector3D> pointThickenVec;
             {
                 for(auto& path:clip_contoursBOffsetIntersectionPath)//需要偏置的区域的偏置结果， 自支撑线单侧扩张的结果，这个结果并没有做过滤
                 {
@@ -9812,12 +9818,15 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     {
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
+                        pointThickenVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
                         OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
                         OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
-                        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
+                        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointThickenVec) );
+                        pointVec.emplace_back((float)pTo[0],(float)pTo[1],0);
+                        pointThickenVec.emplace_back((float)pTo[0],(float)pTo[1],0);
 
 
                     }
@@ -9827,6 +9836,10 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
             pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp);
             pathTemp += ".obj";
             MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+            QString pathTemp2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportLineExpandAndIntersectionResThicken_";
+            pathTemp2 +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp);
+            pathTemp2 += ".obj";
+            MeshCommonArg::writePoints( pointThickenVec,pathTemp2.toStdString());
 
         }
 
@@ -9976,7 +9989,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         {
                             if(faceAreaIndex==1 && (i==18 || i==17|| i==14|| i==12) )
                                 i=i;
-                            auto& line = validNoImdepencyOpenContourVec_inex[0];
+                            auto& line = validNoImdepencyOpenContourVec_inex[0]; //就是 validNoImdepencyOpenContourVec[i]
                             for(int index=0;index<line.size();index++)
                             {
                                 //if(index==(line.size()-1)) //不是封闭的
@@ -10684,7 +10697,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
         int cntTemp = 0;
         constexpr float kScale = 1.0e6f;
         cntTemp++;
-
+//samplingSupportFaceAreasTipsFastNew
 #ifdef NEED_SUPPORTFACE_CONTOUR_MODELOUT_SUPPORTFACE
         // for(auto& contoursPolygen:classifyContoursPolygonVec) // 悬垂区域边缘线
         {
@@ -12360,10 +12373,17 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(std::vector<std::vector<QVecto
 {
     constexpr float kScale = 1.0e6f;
     TreeSupportLib_ClipperLib::Paths input_pathsA;
+    int cnt = 0;
+    int addValue = 1;
     std::for_each(contoursA.cbegin(), contoursA.cend(), [&](const std::vector<QVector3D> &contour) {
         TreeSupportLib_ClipperLib::Path input_path;
         std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
-            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+            cnt++;
+            if(cnt%2==0)
+                addValue = 0;
+            else
+                addValue = 1;
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale+addValue), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale+addValue)));
         });
         input_pathsA.push_back(std::move(input_path));
     });
@@ -12379,10 +12399,10 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(std::vector<std::vector<QVecto
         // contoursBIn支撑线的外层一领域的线条落在contoursA的那一侧，这种情况是否可能？？在寻找支撑线的逻辑判断中把这种情况的支撑线排除了，需要确定下寻找支撑线的逻辑中是否真不会出现这种情况，否则扩张过滤中减去支撑线膨胀区域的逻辑就错了，减去的会是外层一领域的膨胀区域
         //MeshCommonArg::offset_openContours4(contoursBIn, offsetDis,input_pathsBOffset);
         MeshCommonArg::offset_openContours6(contoursBIn, validIsLeftDirVec,offsetDis,input_pathsBOffset); //改用向模型内侧进行偏置
-        clip_contoursBOffsetOriginalPath = input_pathsBOffset;
+        clip_contoursBOffsetOriginalPath = input_pathsBOffset; //此处会对直线上的点进行简化，去除直线上的点，导致接下来的 nodepencyEdgeSet.find(std::make_pair(p1,p2)) != nodepencyEdgeSet.end()  出现错误，丢失了一些水平区域的自支撑线
         TreeSupportLib_ClipperLib::Clipper clipper;
         TreeSupportLib_ClipperLib::Paths supportOffsetpathsOffsetTemp;
-        clipper.AddPaths(input_pathsA,TreeSupportLib_ClipperLib::ptSubject,true);
+        clipper.AddPaths(input_pathsA,TreeSupportLib_ClipperLib::ptSubject,true); //input_pathsA中也需要做坐标的漂移，防止被cliper库简化
         clipper.AddPaths(input_pathsBOffset,TreeSupportLib_ClipperLib::ptClip,true);
 
         //TreeSupportLib_ClipperLib::Paths output_paths;
@@ -12419,7 +12439,7 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(std::vector<std::vector<QVecto
                     for(int i=0;i<supportOffsetpathsOffsetClssfyTemp.size();i++)//分组后，一组中一条线上包含了 自支撑线则认为该分组有效的被扩张区域，但这个逻辑存在问题？？？ 为何该分组中不包含的部分为何不能略去？？
                     {
                         TreeSupportLib_ClipperLib::Path pathTemp = supportOffsetpathsOffsetClssfyTemp[i];
-                        for(int j=0;j<pathTemp.size();j++)
+                        for(int j=0;j<pathTemp.size();j++) //遍历一组中的一条线是否包含 非悬垂性质的线段
                         {
                             TreeSupportLib_ClipperLib::IntPoint p1 = pathTemp[j];
                             TreeSupportLib_ClipperLib::IntPoint p2 = pathTemp[(j+1)%pathTemp.size()];
@@ -12434,12 +12454,12 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(std::vector<std::vector<QVecto
                         {
                             break;
                         }
-                        if(!isfind)
+                        if(!isfind) //继续遍历该组中的其他线，看看是否存在某个线包含非悬垂性质的线段
                         {
                             //过滤不要的path
                         }
                     }
-                    if(isfind)
+                    if(isfind)//该组中包含了非悬垂性质的线段，所以保留
                     {
                         for(int i=0;i<supportOffsetpathsOffsetClssfyTemp.size();i++)
                         {

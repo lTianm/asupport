@@ -5931,7 +5931,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTip(MyMesh& mesh,float distanc
 
 bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float lowestAnchorDistance,float lowestFaceAnchorDistance, float anchorDistance, const SupportTipWithRelation& ele1,const SupportTip& supportEle1In ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2In, SupportTip& supportTipFilterOut)
 {
-    float lowestBorderReiforceDis = 0.5f;
+    float lowestBorderReiforceDis = 1.0f;
     const SupportTipWithRelation& eleLower = (ele1.atrr > ele2.atrr)?ele2:ele1;
     const SupportTipWithRelation& eleHigher = (ele1.atrr > ele2.atrr)?ele1:ele2;
     const SupportTip& supportEleLower = (ele1.atrr > ele2.atrr)?supportEle2In:supportEle1In;
@@ -6024,7 +6024,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
                 }
 
             }
-            else if(eleLower.atrr == LOWEST_FACE_POINT)
+            else if(eleLower.atrr == LOWEST_FACE_POINT && eleLower.atrrChild != LOWEST_FACE_BOUNDARY_REINFORCE_TIP)
             {
                 if(dis<lowestFaceAnchorDistance*supportAreaRepelDisScale)
                 {
@@ -6145,9 +6145,9 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
 
 
                 }
-                else if(eleHigher.atrr == LOWEST_FACE_POINT)
+                else if(eleHigher.atrr == LOWEST_FACE_POINT && eleHigher.atrrChild != LOWEST_FACE_BOUNDARY_REINFORCE_TIP)
                 {
-
+                    //上面流程中出现对称的情景已经做了处理，此处不用重复处理
                 }
                 else if(eleHigher.atrr == LOWEST_VERT_POINT)
                 {
@@ -6172,7 +6172,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
                 }
                 else if(eleHigher.atrr == LOWEST_FACE_POINT)
                 {
-
+                    //上面流程中出现对称的情景已经做了处理，此处不用重复处理
                 }
                 else if(eleHigher.atrr == LOWEST_VERT_POINT)
                 {
@@ -6869,7 +6869,7 @@ void TreeSupportSearchTip::selectTipFromAllAreaTip(MyMesh& mesh,std::vector<Supp
 {
     KdTree kdtree;
     KdTree::PointCloud pointCloud;
-    float lowestBorderReiforceDis = 0.5f;
+    float lowestBorderReiforceDis = 1.0f;
 
     for_each(supportTipVCloud.begin(),supportTipVCloud.end(),[&](const SupportTip& p){
         KdTree::Point kdp ;
@@ -8734,22 +8734,22 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         if(faceAreaIndex == 2)
             faceAreaIndex = faceAreaIndex;
         std::vector<OpenMesh::HalfedgeHandle> lowestFaceAreaNoImdepencyBoundaryHfV; //里面的半边是不连续的
-        for(auto& lineVTemp:noImdepencyOpenboundaryResOriginalVec) //noImdepencyOpenboundaryResVec
+        for(auto& lineVTemp:noImdepencyOpenboundaryResOriginalVec) //noImdepencyOpenboundaryResVec  //支撑区域中的边缘中的水平边缘，如果该水平边缘悬空则会纳入 lowestFaceAreaNoImdepencyBoundaryHfV，最终用 lowestFaceAreaNoImdepencyBoundaryHfV 对扩张区域中的水平边缘加强点进行过滤
         {
             for(auto& hfTemp:lineVTemp)
             {
                 OpenMesh::FaceHandle faceTemp = mesh.face_handle(hfTemp);
                 OpenMesh::FaceHandle oppositeFaceTemp = mesh.face_handle( mesh.opposite_halfedge_handle(hfTemp) );
-                
-                //lowestFaceAreaNoImdepencyBoundaryHfV.push_back(hfTemp);
-
+                // 1. 这种方法不会有错误加密边缘的情况，但会漏加密，有些可以加强的水平边缘被 悬垂区域支撑线给扩张过滤了
+                lowestFaceAreaNoImdepencyBoundaryHfV.push_back(hfTemp); //悬垂自支撑线和 水平子区域自支撑线全部纳入
+                // 2. 使用下面这种方法则 悬垂区域的自支撑线不会参与 对水平边缘的扩张过滤，但有可能一个悬垂区域边缘经过扩张过滤和缩进后边缘支撑刚好所落在的面片是水平面片，从而这种边缘在采样支撑点函数中错误地判断为 水平区域边缘，从而对这类边缘错误地做了加强处理，需要平衡 1， 2 中的矛盾，在 “测试支撑.stl”模型中有例子。
                 if(mesh.texture_index(faceTemp) ==LOWEST_FACE_INDEX)
                 {
-                    lowestFaceAreaNoImdepencyBoundaryHfV.push_back(hfTemp);
+                    //lowestFaceAreaNoImdepencyBoundaryHfV.push_back(hfTemp);
                 }
-                else if(oppositeFaceTemp.is_valid() && mesh.texture_index(oppositeFaceTemp) ==LOWEST_FACE_INDEX)
+                else if(oppositeFaceTemp.is_valid() && mesh.texture_index(oppositeFaceTemp) ==LOWEST_FACE_INDEX) // 这种情况不大可能，因为 faceTemp落在支撑区域，如果相邻面片是水平面，则这个水平面也会包含进入该支撑区域，从而当前这个 faceTemp不会成为边缘面片
                 {
-                    lowestFaceAreaNoImdepencyBoundaryHfV.push_back(hfTemp);
+                    //lowestFaceAreaNoImdepencyBoundaryHfV.push_back(hfTemp);
                 }
 
             }
@@ -8758,7 +8758,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         searchBoundaryBetweenSupportFaceAreaAndLowestFaceArea(mesh,lowestFaceIdArea, supportFaceIdArea,supportAreaAndLowestAreaInnerBoundaryV);
 
         std::vector<OpenMesh::Vec3d> lowestFaceAreaNoImdepencyBoundaryPointVec;
-        for(int index=0;index<lowestFaceAreaNoImdepencyBoundaryHfV.size();index++)
+        for(int index=0;index<lowestFaceAreaNoImdepencyBoundaryHfV.size();index++)//支撑区域中的边缘中的水平边缘，如果该水平边缘悬空则会纳入 lowestFaceAreaNoImdepencyBoundaryHfV，最终用 lowestFaceAreaNoImdepencyBoundaryHfV 对扩张区域中的水平边缘加强点进行过滤
         {
             OpenMesh::HalfedgeHandle hf = lowestFaceAreaNoImdepencyBoundaryHfV[index];
             OpenMesh::Vec3d& pFrom = mesh.point(mesh.from_vertex_handle(hf));
@@ -10128,6 +10128,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >> classifyContoursSupportTipPreAfterVec;
         getPreAfterBoundaryTip( mesh, faceIdArea,classifyContoursPolygonPreAfterVec, classifyContoursSupportTipPreAfterVec,faceAreaIndex,cntTemp,0);
 #ifdef NEED_LOWEST_FACE_AREA_BOUNDARY_REIFORCE
+        //lowestFaceAreaNoImdepencyBoundaryPointVec 支撑区域中水平边缘自支撑线，这个一定要拿到充分的数据才能过滤干净不必要的加强点
         filterAreaTipsForSupportAndLowestFaceNewWithReiforeLowestArea(mesh,faceAreaIndex,true,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,validNoImdepencyOpenContourThickVec,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec,lowestFaceAreaNoImdepencyBoundaryPointVec, supportAreaAndLowestAreaInnerBoundaryPointVec,oneAreaTip);//classifyContoursPolygonVec 偏置 0ffset  的轮廓线
 #else
         filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,true,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,validNoImdepencyOpenContourThickVec,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);//classifyContoursPolygonVec 偏置 0ffset  的轮廓线
@@ -16126,7 +16127,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float borderOffset = curConfig.configOld.supportParaBar.borderOffset;
     float horizontalLineSelfFilterDis = curConfig.configNew.lowestFaceExpandOffset;
-    float lowestBorderReiforceDis = 0.5f;
+    float lowestBorderReiforceDis = 1.0f;
     if(faceAreaIndex==1) // faceAreaIndex==8 || faceAreaIndex==9 || faceAreaIndex==10
         faceAreaIndex = faceAreaIndex;
     std::vector<SupportTip> shrinkPreBoundarySupportTipVec; //用于外层边缘偏置过滤周边点, 最外层，和偏置offset 距离线的中间那条 0.5*offset 偏置线
@@ -17656,10 +17657,10 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         std::vector<bool> selfSupportLineSelectFlag(size8-sizeLongNarrowShrink,false);
         std::vector<bool> boundaryNoImdepencySelectFlag(size3-size2,false);
 
-        for(int k=size2;k<size3;k++)//边缘线
+        for(int k=size2;k<size3;k++)//边缘线  这个边缘线是发生了缩进及扩张过滤后的结果
         {
             OpenMesh::FaceHandle faceTemp =mesh.face_handle(boundarySupportTipVec[k-size2].faceId); //沿着边缘顺序方向检测
-            if(mesh.texture_index(faceTemp)== LOWEST_FACE_INDEX)
+            if(mesh.texture_index(faceTemp)== LOWEST_FACE_INDEX)//有可能这个线的另一侧或者外侧附近是一个 MAX_DEGREE_DOWN_INDEX 面片，且能撑住faceTemp，这样会导致本质上是非边缘的线上加上了加强点。
             {
                 lowestFaceAreaBoundaryIndexV.push_back( boundaryOriginalIndexToSortIndexMap[k-size2]+size2 ); //沿着边缘方向顺序得到每个点对应到 kd中的索引
             }
@@ -17677,7 +17678,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             centerPTemp[1] = pointCloud.pts[k].y;
             centerPTemp[2] = pointCloud.pts[k].z;
             indexDistances.clear();
-            kdtree.radiusSearch(centerPTemp,(horizontalLineSelfFilterDis+borderOffset)*(horizontalLineSelfFilterDis+borderOffset),indexDistances); //搜索半径需要保证能覆盖到最外层，次次外层附近的点，这三条线间距最大的是 0.2间距，但次次层线的支撑覆盖范围是 0.5r,超出这个间距的外层点则视为 次狭长区域
+            kdtree.radiusSearch(centerPTemp,(horizontalLineSelfFilterDis+borderOffset)*(horizontalLineSelfFilterDis+borderOffset)*2*2,indexDistances); //搜索半径需要保证能覆盖到最外层，次次外层附近的点，这三条线间距最大的是 0.2间距，但次次层线的支撑覆盖范围是 0.5r,超出这个间距的外层点则视为 次狭长区域
             for(auto& j:indexDistances)
             {
                 if(j.first >=sizeLongNarrowShrink && j.first <size8) //自支撑线上的点
@@ -17689,7 +17690,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                 }
                 else if(j.first >= size2 && j.first <size3)
                 {
-                    if(j.second <std::pow((horizontalLineSelfFilterDis+borderOffset),2))
+                    if(j.second <std::pow((horizontalLineSelfFilterDis+borderOffset)*1.5f,2))
                     {
                         boundaryNoImdepencySelectFlag[j.first-size2] = true; //被扩张过滤的边缘点
                     }
@@ -17698,7 +17699,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             }
         }
         std::vector<int> lowestFaceAreaImdepencyBoundaryIndexV;
-        for(auto& pIndexTemp:lowestFaceAreaBoundaryIndexV)
+        for(auto& pIndexTemp:lowestFaceAreaBoundaryIndexV) //水平边缘中，属于悬垂性质的 边缘点留下存入 lowestFaceAreaImdepencyBoundaryIndexV
         {
             if(!boundaryNoImdepencySelectFlag[pIndexTemp-size2])
             {
@@ -17738,7 +17739,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
     //if(t==size8)
     {
         std::vector<std::pair<uint32_t, Scalar>> indexDistances;
-        for(int k=size8;k<size9;k++)
+        for(int k=size8;k<size9;k++) //水平和悬垂交界线上的加强处理
         {
             if(selectFlagReinforcerV[k])
                 continue;

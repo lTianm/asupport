@@ -210,9 +210,10 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
     int cnt5=0;
     for(auto& vert:supportVertV)//小于最小面积的最低面，悬空 和 非悬空之分，非悬空的则过滤掉最低点，因为扩张过滤效果， 悬空的则保留最低点
     {
+        // :  moveFlag== leafNode=  1.07877   0.552287   5.01892  treeId== 3503  tipId== 3493  attr== 5  attrChild== 0  attrChild== 0
         /*
         OpenMesh::Vec3d vertPTemp = mesh.point(vert);
-        OpenMesh::Vec3d testP(0.782455, 30.471783, 19.385429);
+        OpenMesh::Vec3d testP( 1.07877f,   0.552287f,   5.01892f );
         if(Math3DHelper::distance(vertPTemp,testP) < 0.01)
         {
             testP = testP;
@@ -799,7 +800,8 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh,GeomTrianglesType typ
     start_timer();
 
     //将最低面区域和 悬垂区域合并成一类区域，最低面区域接下来的寻找只是为了过滤最低点使用
-    findSupportFacesArea(mesh,m_supportFaceSMap[type],supportFaceVV,belowMinAreaSupportFaceSetOut); //得到各个需要支撑的面片区域
+    std::set<OpenMesh::FaceHandle> emptySetTemp;
+    findSupportFacesArea(mesh,m_supportFaceSMap[type],emptySetTemp,supportFaceVV,belowMinAreaSupportFaceSetOut); //得到各个需要支撑的面片区域
     end_timer("searchSupportArea seperatorFaces time==");
     findLowestVertFast(mesh, m_bigDegreeDownFaceSMap[type],m_supportFaceSMap[type],m_lowestFaceSMap[type],supportVertV);
     //std::vector<OpenMesh::VertexHandle> supportVertV2;
@@ -1026,7 +1028,7 @@ bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh,GeomTrianglesType t
     start_timer();
     findSupportAndLowestFacesArea(mesh,supportAndLowestFaceS,supportAndLowestFaceVVOut,belowMinAreaSupportAndLowestFaceSetOut);
     std::set<OpenMesh::FaceHandle> belowMinAreaSupportAndLowestFaceSetOutTemp;
-    findSupportFacesArea(mesh,supportFaceS,supportFaceVVOut,belowMinAreaSupportAndLowestFaceSetOutTemp); //得到各个需要支撑的面片区域
+    findSupportFacesArea(mesh,supportFaceS,belowMinAreaSupportAndLowestFaceSetOut,supportFaceVVOut,belowMinAreaSupportAndLowestFaceSetOutTemp); //得到各个需要支撑的面片区域
 
     //将最低面区域和 悬垂区域合并成一类区域，最低面区域接下来的寻找只是为了过滤最低点使用
     //findSupportFacesArea(mesh,m_supportFaceSMap[type],supportFaceVV,belowMinAreaSupportFaceSetOut); //得到各个需要支撑的面片区域
@@ -1262,8 +1264,8 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
 
     //MeshCommonArg::writeOutFaceSet(mesh,m_supportAndLowestFaceSMap[type],"E:\\zyl\\modelData\\supportModelData\\outputData\\m_supportAndLowestFaceSMap.obj");
 
-    std::set<OpenMesh::FaceHandle> belowMinAreaSupportAndLowestFaceSetOutTemp;
-    findSupportFacesArea(mesh,m_supportFaceSMap[type],supportFaceVVOut,belowMinAreaSupportAndLowestFaceSetOutTemp); //得到各个需要支撑的面片区域
+    std::set<OpenMesh::FaceHandle> belowMinAreaSupportFaceSetTemp;
+    findSupportFacesArea(mesh,m_supportFaceSMap[type],belowMinAreaSupportAndLowestFaceSetOut,supportFaceVVOut,belowMinAreaSupportFaceSetTemp); //得到各个需要支撑的面片区域
 
     //将最低面区域和 悬垂区域合并成一类区域，最低面区域接下来的寻找只是为了过滤最低点使用
     //findSupportFacesArea(mesh,m_supportFaceSMap[type],supportFaceVV,belowMinAreaSupportFaceSetOut); //得到各个需要支撑的面片区域
@@ -1503,7 +1505,7 @@ bool TreeSupportSearchTip::findSupportAndLowestFacesArea(MyMesh& mesh,std::set<O
         {
             sumArea += mesh.calc_face_area(faceTemp);
         }
-        if(sumArea > curConfig.configNew._supportFacesMinArea)
+        if(sumArea > curConfig.configNew._supportFacesMinArea) //curConfig.configNew._supportFacesMinArea
             supportAndLowestFaceVV.insert(area);
         else
         {
@@ -1515,7 +1517,7 @@ bool TreeSupportSearchTip::findSupportAndLowestFacesArea(MyMesh& mesh,std::set<O
     }
     return true;
 }
-bool TreeSupportSearchTip::findSupportFacesArea(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetOut)
+bool TreeSupportSearchTip::findSupportFacesArea(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetIn,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetOut)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVVTemp;  //内部设置局部变量，释放set时会影响效率
@@ -1529,8 +1531,13 @@ bool TreeSupportSearchTip::findSupportFacesArea(MyMesh& mesh,std::set<OpenMesh::
         {
             sumArea += mesh.calc_face_area(faceTemp);
         }
+        bool isBelowMinArea = false;
+        if(std::find(belowMinAreaSupportAndLowestFaceSetIn.begin(),belowMinAreaSupportAndLowestFaceSetIn.end(),area[0]) != belowMinAreaSupportAndLowestFaceSetIn.end())
+            isBelowMinArea = true; //该悬垂面区域对应的支撑区域的最小面积没达到阈值，支撑区域会被过滤，连带会过滤悬垂面区域
+
 #ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
-        if( sumArea > 0.01f) // 最低面 和悬垂面合并后，合并区域用最小面积过滤， 单独的悬垂区域不做过滤完全保留，因为存在悬垂区域低于阈值但它所属的合并区域是超出阈值的
+        if( !isBelowMinArea) // 最低面 和悬垂面合并后，合并区域用最小面积过滤， 单独的悬垂区域不做过滤完全保留，因为存在悬垂区域低于阈值但它所属的合并区域是超出阈值的
+
 #else
         if( sumArea > curConfig.configNew._supportFacesMinArea)
 #endif
@@ -1935,7 +1942,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
         //neighborNum = 20;
         float neighborSearchR = TreeSupportConfigHelper::treeSupportConfig._neighborSearchR;
         float lowestPointSearchHorizontalError = curConfig.configNew.lowestPointSearchHorizontalError;
-        lowestPointSearchHorizontalError = 0.1f; // Klee_torso.stl 模型对 0.05可以找到充足的最低点，但 0.1 会丢失细节最低点
+        //lowestPointSearchHorizontalError = 0.1f; // Klee_torso.stl 模型对 0.05可以找到充足的最低点，但 0.1 会丢失细节最低点
         //neighborSearchR = 2.f;// 2.f; // 0.2f; 在 neighborSearchR 的极小范围内，周围点都比当前点高，那么当前点就是最低点，以前这个参数是 2.f，后面 孙悟空.stl 模型发现有更细微的最低点，所以将半径进一步缩小
 
 
@@ -2108,7 +2115,11 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                 {
                     #pragma omp critical(noConcurrentArea)
                     {
-                        supportVertVOut.push_back(vert);
+                        int rangeFaceNum = 0;
+                        for(const auto& faceTemp: mesh.vf_range(vert))
+                            rangeFaceNum++;
+                        if(rangeFaceNum>=3)
+                            supportVertVOut.push_back(vert);
                     }
                 }
 
@@ -4078,6 +4089,9 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
             sumArea += mesh.calc_face_area(faceTemp);
         }
         areaVec.push_back(sumArea);
+        bool isBelowMinArea = false;
+        if(std::find(belowMinAreaSupportFaceSetIn.begin(),belowMinAreaSupportFaceSetIn.end(),area[0]) != belowMinAreaSupportFaceSetIn.end())
+            isBelowMinArea = true; //该最低面区域对应的支撑区域的最小面积没达到阈值，支撑区域会被过滤，连带会过滤水平面区域
         /*
         bool isBelowAreaTooLong = false;
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> boundaryLineResVec;
@@ -4091,7 +4105,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
         if(sumArea < curConfig.configNew._supportLowestFacesMinArea && !isBelowAreaTooLong) //小于最小面积，且非长条形
         */
 #ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
-        if( sumArea < 0.01f) // 最低面 和悬垂面合并后，合并区域用最小面积过滤， 单独的悬垂区域不做过滤完全保留，因为存在悬垂区域低于阈值但它所属的合并区域是超出阈值的
+        if( isBelowMinArea) // 最低面 和悬垂面合并后，合并区域用最小面积过滤， 单独的水平区域不做过滤而完全保留，因为存在水平区域低于阈值但它所属的合并区域是超出阈值的
 #else
         if(sumArea < curConfig.configNew._supportLowestFacesMinArea )
 #endif
@@ -4137,7 +4151,14 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
         }
         if(sumArea < curConfig.configNew._supportLowestFacesMinArea && !isBelowAreaTooLong)
         */
+        bool isBelowMinArea = false;
+        if(std::find(belowMinAreaSupportFaceSetIn.begin(),belowMinAreaSupportFaceSetIn.end(),area[0]) != belowMinAreaSupportFaceSetIn.end())
+            isBelowMinArea = true; //该最低面区域对应的支撑区域的最小面积没达到阈值，支撑区域会被过滤，连带会过滤水平面区域
+#ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
+        if( isBelowMinArea) // 最低面 和悬垂面合并后，合并区域用最小面积过滤， 单独的水平区域不做过滤而完全保留，因为存在水平区域低于阈值但它所属的合并区域是超出阈值的
+#else
         if(sumArea < curConfig.configNew._supportLowestFacesMinArea )
+#endif
         {
             //有一些很细小狭长的最低面，最低面边缘（若处于短的宽位置，而不是长位置）支撑线若是稳定的，那么目前逻辑会把整个最低面上的最低点过滤，但实际膨胀自支撑线又覆盖不到最低点位置，导致物理上需要保留的最低点被过滤掉了。
             //比如 spider_丢失最低点 模型背部盔甲位置
@@ -4357,7 +4378,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
             std::vector<TreeSupportLib_ClipperLib::Paths> expandFilterclassifyContoursPolygonVec;
             MeshCommonArg::classifyContours(remainAreaPaths,classifyContoursPolygonVec);
             bool isOffsetDisapear = false;
-            if(remainAreaPaths.size() > 0) //能单侧扩张保留的则作为最低面，单侧扩张消失的是否保持其中的局部最低点，这需要做悬空判断，有的局部最低面中没有最低点
+            if(remainAreaPaths.size() > 0) //能单侧扩张保留的则作为最低面，单侧扩张消失的是否保持其中的局部最低点，这需要做悬空isImpendency判断，有的局部最低面中没有最低点
             {
                 // supportLowestFaceVV.emplace_back(isImpendency,isOffsetDisapear,area,offsetPaths);
                 supportLowestFaceVV.emplace_back(area);

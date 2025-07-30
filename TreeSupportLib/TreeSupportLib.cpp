@@ -72,9 +72,12 @@ bool TreeSupportLib::initConfig(const TreeSupportConfigG &config)
         return true;
     TreeSupportConfigMy configMy;
     setTreeSupportConfig(configMy);
-   // return TreeSupportConfigHelper::initConfig(config);
-   // TreeSupportConfig configTemp;
-     TreeSupportConfigHelper::initConfig(config);
+/*
+   TreeSupportConfigG configTemp = config;
+    configTemp.configNew.lowestBorderReiforceDis = 0.5f;
+    TreeSupportConfigHelper::initConfig(configTemp);
+*/
+    TreeSupportConfigHelper::initConfig(config);
      return true;
 }
 bool  TreeSupportLib::updateConfig(const TreeSupportConfigG &config)
@@ -2968,6 +2971,7 @@ bool TreeSupportLib::getSupportPoint(std::vector<std::pair<QVector3D,int>>& lowe
 //要么老版本中克隆模型，同时会克隆支撑点空间关系信息，也可以setmode后进行追加支撑，此外setmode 就需要重新生成支撑。
 bool TreeSupportLib::executeAgainAutoSupportClick(const AnycubicSupport::SupportModelType &modelVec,AnycubicSupport::EntityListImf& supportTriOutImf)
 {
+
     GeomTriangles preBaseGeoTemp = preBaseGeo;
      AnycubicSupport::EntityList supportTriOut;
      OneStepRecord oneStepRecord;

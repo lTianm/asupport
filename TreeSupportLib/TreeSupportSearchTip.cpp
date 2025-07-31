@@ -5996,9 +5996,16 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
                 }
 
             }
-            else if(eleLower.atrr == LOWEST_FACE_POINT)
+            else if(eleLower.atrr == LOWEST_FACE_POINT)//最低点 和最低面点若拓扑结构上相邻，若最低点比最低面点更低，则最低点支撑能撑住最低面点的位置，但最低面点周围的位置却不一定能被最低点支撑牢固，这个问题该如何解决？？
             {
-
+                 if(dis<lowestAnchorDistance*reforcePToRoundPDisScale*0.7f)//过滤范围太大担心最低点无法替代被过滤的最低面点对周围的支撑作用
+                 { // lowestAnchorDistance*reforcePToRoundPDisScale*0.7f ,0.7f 是防止万一距离比较远的最低面点被过滤却无法通过最低点去代替它的作用范围
+                     if(eleHigher.point[2] < eleLower.point[2] )//最低面的点比最低点更低不大可能，否则最低点就不会判断成最低点。最低点与最低面交界处按理会有自支撑线，但这种自支撑线可能在做过滤时因为探测到的自支撑延展区域的深度不足，导致判断为无效自支撑线。
+                     {
+                         supportTipFilterOut = supportEleHigher;
+                         isFilter = true;
+                     }
+                 }
             }
             else if(eleLower.atrr == LOWEST_VERT_POINT)
             {
@@ -6097,7 +6104,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
                 }
 
             }
-            else if(eleLower.atrr == LOWEST_VERT_POINT)
+            else if(eleLower.atrr == LOWEST_VERT_POINT) //不会发生这类情况 eleHigher.atrr == LOWEST_FACE_POINT,则 eleLower.atrr 为 SUPPORT_FACE_POINT INIT_SUPPORT_TIP_ARR
             {
 
             }

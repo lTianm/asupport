@@ -1947,12 +1947,17 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
 
 
         OpenMesh::Vec3d centerVertP = mesh.point(vert);
-        OpenMesh::Vec3d testP1(25.012962f, 1.612942f, 125.474144f);
-        OpenMesh::Vec3d testP2(18.802700, -0.131758, 120.624138); //刺背龙牙齿侧面最低点
+        OpenMesh::Vec3d testP1( -11.15,   -21.1,   6.85566);
+        OpenMesh::Vec3d testP2(-46.15,   17.8395,   6.85566 ); //生效不是最低点
         bool isTest = false;
         if(Math3DHelper::distance(centerVertP,testP1) < 0.01f)
         {
-            //testP1 = testP1;
+            testP1 = testP1;
+            //isTest = true;
+        }
+        if(Math3DHelper::distance(centerVertP,testP2) < 0.01f)
+        {
+            testP1 = testP1;
             //isTest = true;
         }
 
@@ -1971,7 +1976,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                 double disTemp = Math3DHelper::distance(vertSeedTempP,centerVertP);
                 if(disTemp > neighborSearchR)//距离中心点太远了，可以不用再继续生长了
                 {
-
+                    disTemp = disTemp;
                 }
                 else
                 {
@@ -1991,14 +1996,18 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                             {
 
                                 //增加这个0.5 --1.0 之间的陡峭点作为最低点，对韶钢模型的影响需要评估，会引入新增多少不必要的最低点。
-                                if(std::abs(heightDis) > 0.5f*lowestPointSearchHorizontalError && Math3DHelper::distance(centerVertP,vertRangeTempP) > heightDis/(std::sin(Math3DHelper::angleToRadian(60))))
+                                //0.5f*lowestPointSearchHorizontalError
+                                float disTemp = Math3DHelper::distance(centerVertP,vertRangeTempP);
+                                if(std::abs(heightDis) > 0.5f*lowestPointSearchHorizontalError && disTemp > heightDis/(std::sin(Math3DHelper::angleToRadian(60))))
                                 {
+                                    heightDis = heightDis;
                                     //45度认为是陡峭的
                                     //遇到高度落差高于 0.5f*lowestPointSearchHorizontalError 且比较陡峭的点，则认为是曲率比较大的最低点，这种最低点虽然和周围高度落差不大，但比较陡峭，所以也保留作为最低点，这时候这个方向就不要向前继续生长比如 Klee_torso.stl中花束位置
+                                    //陡峭上升的情况则符合最低点要求，所以不需要再从这个邻居点继续探测
                                 }
                                 else
                                 {
-                                    nextHorizontalGrowVertSetTemp.insert(vertRangeTemp);
+                                    nextHorizontalGrowVertSetTemp.insert(vertRangeTemp);//需要从这个邻居点继续四周探测
                                     allHorizontalGrowVertSet.insert(vertRangeTemp);
                                 }
 
@@ -2009,8 +2018,22 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                                 isLowestVertGetSupportFindNew = true;
                                 break;
                             }
-                            else
+                            else// (vertRangeTempP[2]>centerVertP[2] && std::abs(heightDis) > lowestPointSearchHorizontalError) 或者 vertRangeTempP[2]=centerVertP[2] ，取相等时应该是cad软件设计出的模型可以做到完全相等
                             {
+                                if(std::abs(heightDis) < 1e-4) //lowestPointSearchHorizontalError 至少为0.05，所以vertRangeTempP[2]=centerVertP[2] ，取相等时应该是cad软件设计出的模型可以做到完全相等
+                                {
+                                    //完全相等时继续向前延伸，要么判断成非最低点，要么判断成最低点，若是能判断成最低点那么整个一条线上的所有点都可以判断成最低点，比如刀刃水平放置，整个刀刃上的所有点都会是最低点，
+                                    //同理水平区域中的完成水平的一条线上的所有点，悬垂区域中的边缘上的一条水平线上的所有点都可判断成最低点。水平区域中可以用最低点优先采样方式，悬垂区域也用这个方式，归并后的支撑区域也用最低点优先采样，其中优先采样的最低点对周围附近的最低点进行作用范围覆盖。
+                                    //最低线上需要增加对整条水平线上的最低点的考虑。以上考虑才能避免最低点在这条水平线上出现密集的问题。
+                                    //以下这段代码新增不会对过去的正确现象干扰为错误，因为绝对的水平方向继续延伸要么判断成非最低点，则将过去的错误扭转为正确结果，要么向前继续不断延伸，这条线路逻辑上没有遇到更低点，效果等同于没有这段代码的效果。
+                                    nextHorizontalGrowVertSetTemp.insert(vertRangeTemp);
+                                    allHorizontalGrowVertSet.insert(vertRangeTemp);
+                                }
+                                else
+                                {
+                                     heightDis = heightDis;
+                                }
+
                                 // vertRangeTempP 在  centerVertP之上，停止这个种子点的继续扩张，不要纳入下一次的扩张边缘即可
                             }
                         }

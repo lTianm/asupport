@@ -3130,8 +3130,9 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::set<OpenMesh::F
             return false;
         OpenMesh::Vec3d hfeSeedFaceNormal = mesh.calc_face_normal(hfeSeedFace);
         OpenMesh::Vec3d hfeCrossDown = Math3DHelper::crossProduct(hfeSeedFaceNormal,OpenMesh::Vec3d(0,0,-1));
-
-        if(Math3DHelper::dotProduct(hfeCrossDown,hfeDir) <= 1e-4 || !oppositFace.is_valid())//hfeSeed的面片位于该半边下方，或者 hfeSeed 是边界边，对于边界边直接避开，不作为支撑线
+        float cosThreValue = std::cos(Math3DHelper::angleToRadian(2));//
+        //cosThreValue = 1e-4; //这是原先严格的阈值，但会带来一些误差，导致一些可以不作为最低线的地方成了最低线。需要结合自支撑线的查找逻辑重新审视最低线的查找逻辑，当前这个逻辑感觉不是那么精确，存在一定偏差？？？
+        if(Math3DHelper::dotProduct(hfeCrossDown,hfeDir) <= cosThreValue || !oppositFace.is_valid())//hfeSeed的面片位于该半边下方，或者 hfeSeed 是边界边，对于边界边直接避开，不作为支撑线
         {
             return false;
         }
@@ -3141,7 +3142,7 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::set<OpenMesh::F
         OpenMesh::Vec3d oppositFaceNormal = mesh.calc_face_normal(oppositFace);
 
         OpenMesh::Vec3d oppositHfeCrossDown = Math3DHelper::crossProduct(oppositFaceNormal,OpenMesh::Vec3d(0,0,-1));
-        if(Math3DHelper::dotProduct(oppositHfeCrossDown,hfeDir) >= -1e-4 )//hfeSeed的对向面片位于该半边下方
+        if(Math3DHelper::dotProduct(oppositHfeCrossDown,hfeDir) >= -cosThreValue )//  -1e-4 hfeSeed的对向面片位于该半边下方
         {
             return false;
         }
@@ -8756,10 +8757,8 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         getSupportAndLowestFaceAreaNoImpendencyPartBoundary(mesh,boundaryLineResVec,needFilterAllNoImpencyBoundarIndexV,noImdepencyOpenboundaryResVec,oppositeNoImdepencyLineResVec,noImdepencyCloseLinePairVec,insideNoImdepencyboundaryIndexSet);
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyOpenboundaryResOriginalVec = noImdepencyOpenboundaryResVec;
         //////////////////////////
-
          //这种向下蔓延，根据蔓延效果进行过滤自支撑线的处理方法因为支撑线实在太多，导致严重影响效率，这个方法可以用于处理最低面的情况，最低面的自支撑线相对会少很多。
         // 此处优化后发现运行速度已经足够快，也就不需要对中空区域挑选代表支撑线进行蔓延检测，直接对中空区域的所有支撑线蔓延检测，不合格的过滤掉。
-
         ///* //关闭自支撑过滤机制
         std::vector<int> validNoImdepencyOpenboundaryIndexV;
         filterSelfSupportOpenContour(mesh,supportAndLowestArea,belowMinAreaSupportAndLowestFaceSetIn,belowMinAreaLowestFaceSetIn,noImdepencyOpenboundaryResVec,insideNoImdepencyboundaryIndexSet,validNoImdepencyOpenboundaryIndexV,faceAreaIndex);

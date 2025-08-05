@@ -3335,7 +3335,7 @@ void MeshCommonArg::offset_openContours5(TreeSupportLib_ClipperLib::Paths input_
 
 }
 //contours 开放非封闭的线向单侧 ，侵入模型内部的那侧进行单侧扩张。所以如果 contours 是封闭线就可能出问题
-void MeshCommonArg::offset_openContours6(std::vector<std::vector<QVector3D>> &contours, std::vector<bool>& validIsLeftDirVec,double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths)
+void MeshCommonArg::offset_openContours6(std::vector<std::vector<QVector3D>> &contours, std::vector<bool>& validIsLeftDirVec,double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths,std::vector<TreeSupportLib_ClipperLib::IntPoint>& addValuePIntVecInOut)
 {
     constexpr float kScale = 1.0e6f;
     // contours -> input_paths
@@ -3349,8 +3349,11 @@ void MeshCommonArg::offset_openContours6(std::vector<std::vector<QVector3D>> &co
             if(cnt%2==0)
                 addValue = 0;
             else
+            {
                 addValue = 1;
-            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale +addValue), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale +addValue)));
+                addValuePIntVecInOut.emplace_back(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale )+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale )+addValue);
+            }
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale )+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale )+addValue));
 
         });
         input_paths.push_back(std::move(input_path));

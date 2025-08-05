@@ -4698,7 +4698,8 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
                         i=i;
                     }
                     TreeSupportLib_ClipperLib::Paths openLineHalfExpandpathsTest;
-                    MeshCommonArg::offset_openContours6(validNoImdepencyOpenContourVec_inex,validIsLeftDirVec_index, 2.0,openLineHalfExpandpathsTest);
+                    std::vector<TreeSupportLib_ClipperLib::IntPoint> addValuePIntVec;
+                    MeshCommonArg::offset_openContours6(validNoImdepencyOpenContourVec_inex,validIsLeftDirVec_index, 2.0,openLineHalfExpandpathsTest,addValuePIntVec);
                     {
                         std::vector<QVector3D> pointVec;
                         std::vector<QVector3D> pointxyVec;
@@ -9067,6 +9068,8 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         {
             supportFaceExpandOffset = curConfig.configNew.lowestFaceExpandOffset;
         }
+        if(faceAreaIndex==11)
+            faceAreaIndex = faceAreaIndex;
         contoursADecreaseOpenB(contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec, m_supportAreaToNoDepencyBoundaryMap[faceAreaIndex],supportFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
 
 
@@ -9573,7 +9576,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                     std::copy(linePointVec2.begin(),linePointVec2.end(), std::back_inserter(pointxyVec) );
                 }
-                QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\validNoImdepencyOpenContour_";
+                QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\validNoImdepencyOpenContour_XYZ_";
                 pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp)+"_"+ QString::number(i);
                 pathTemp += ".obj";
                 MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
@@ -10030,7 +10033,8 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     {
                         i=i;
                     }
-                    MeshCommonArg::offset_openContours6(validNoImdepencyOpenContourVec_inex,validIsLeftDirVec_index, 2.0,openLineHalfExpandpathsTest);
+                    std::vector<TreeSupportLib_ClipperLib::IntPoint> addValuePIntVec;
+                    MeshCommonArg::offset_openContours6(validNoImdepencyOpenContourVec_inex,validIsLeftDirVec_index, 2.0,openLineHalfExpandpathsTest,addValuePIntVec);
                     {
                         std::vector<QVector3D> pointVec;
                         std::vector<QVector3D> pointxyVec;
@@ -11229,7 +11233,8 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                     {
                         i=i;
                     }
-                    MeshCommonArg::offset_openContours6(validNoImdepencyOpenContourVec_inex,validIsLeftDirVec_index, 2.0,openLineHalfExpandpathsTest);
+                    std::vector<TreeSupportLib_ClipperLib::IntPoint> addValuePIntVec;
+                    MeshCommonArg::offset_openContours6(validNoImdepencyOpenContourVec_inex,validIsLeftDirVec_index, 2.0,openLineHalfExpandpathsTest,addValuePIntVec);
                     {
                         std::vector<QVector3D> pointVec;
                         std::vector<QVector3D> pointxyVec;
@@ -12426,6 +12431,7 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(std::vector<std::vector<QVecto
     TreeSupportLib_ClipperLib::Paths input_pathsA;
     int cnt = 0;
     int addValue = 1;
+    std::vector<TreeSupportLib_ClipperLib::IntPoint> addValuePIntVec;
     std::for_each(contoursA.cbegin(), contoursA.cend(), [&](const std::vector<QVector3D> &contour) {
         TreeSupportLib_ClipperLib::Path input_path;
         std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
@@ -12433,8 +12439,11 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(std::vector<std::vector<QVecto
             if(cnt%2==0)
                 addValue = 0;
             else
+            {
                 addValue = 1;
-            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale+addValue), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale+addValue)));
+                addValuePIntVec.emplace_back(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale)+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)+addValue);
+            }
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale)+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)+addValue));
         });
         input_pathsA.push_back(std::move(input_path));
     });
@@ -12449,7 +12458,7 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(std::vector<std::vector<QVecto
         //contoursBIn支撑线与外层一领域区域围成的封闭曲线可能是竖直的，平行于Z轴的，这类线条无法水平方向扩张，所以input_pathsBOffset结果会为空，暂时忽略这种情况，简化逻辑。？？？？
         // contoursBIn支撑线的外层一领域的线条落在contoursA的那一侧，这种情况是否可能？？在寻找支撑线的逻辑判断中把这种情况的支撑线排除了，需要确定下寻找支撑线的逻辑中是否真不会出现这种情况，否则扩张过滤中减去支撑线膨胀区域的逻辑就错了，减去的会是外层一领域的膨胀区域
         //MeshCommonArg::offset_openContours4(contoursBIn, offsetDis,input_pathsBOffset);
-        MeshCommonArg::offset_openContours6(contoursBIn, validIsLeftDirVec,offsetDis,input_pathsBOffset); //改用向模型内侧进行偏置
+        MeshCommonArg::offset_openContours6(contoursBIn, validIsLeftDirVec,offsetDis,input_pathsBOffset,addValuePIntVec); //改用向模型内侧进行偏置
         clip_contoursBOffsetOriginalPath = input_pathsBOffset; //此处会对直线上的点进行简化，去除直线上的点，导致接下来的 nodepencyEdgeSet.find(std::make_pair(p1,p2)) != nodepencyEdgeSet.end()  出现错误，丢失了一些水平区域的自支撑线
         TreeSupportLib_ClipperLib::Clipper clipper;
         TreeSupportLib_ClipperLib::Paths supportOffsetpathsOffsetTemp;
@@ -12537,6 +12546,18 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(std::vector<std::vector<QVecto
     else
     {
         output_paths = input_pathsA;
+    }
+    for(auto& pathTemp:output_paths) //将之前 +1 的点恢复坐标，否则 车底电控箱.STL 这个模型会有出现最低面丢失支撑点的现象，因为当前函数输出的 remainPath 会用于后续的流程，比如狭长区域的处理，+1 会引起计算误差跳跃性增大，但具体在哪个环节出的问题没有深究，此处通过纠正数据解决这个 问题。
+    {
+        for(auto& p:pathTemp) //IntPoint
+        {
+            if( std::find(addValuePIntVec.begin(),addValuePIntVec.end(),p) != addValuePIntVec.end())
+            {
+                p.X -= 1;
+                p.Y -= 1;
+            }
+
+        }
     }
 
     return true;

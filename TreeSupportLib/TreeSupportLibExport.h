@@ -483,7 +483,7 @@ typedef struct CrossBar
 } CrossBar;
 
 //支撑点相关
-enum SupportTipAttr
+enum SupportTipAttr //结构体变量的值不要轻易修改，要注意与线上老版本的兼容
 { // 枚举值发布版本后不能再改取值，否则不能兼容老版本
     DUNPAI_FACE_POINT = -5,
     INIT_SUPPORT_TIP_ARR = 0,

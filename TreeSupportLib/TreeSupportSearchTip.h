@@ -1318,6 +1318,30 @@ public:
             std::abs(ele1.second.Y-ele2.second.Y )<10
             )
             return true;
+        else
+        {
+            TreeSupportLib_ClipperLib::DoublePoint dir1 = {double(ele1.first.X-ele1.second.X) , double(ele1.first.Y-ele1.second.Y)};
+            TreeSupportLib_ClipperLib::DoublePoint dir2 = {double(ele2.first.X-ele2.second.X) , double(ele2.first.Y-ele2.second.Y)};
+
+            double f1 = 1 *1.0/ std::sqrt( dir1.X*dir1.X + dir1.Y*dir1.Y );
+            double f2 = 1 *1.0/ std::sqrt( dir2.X*dir2.X + dir2.Y*dir2.Y );
+            dir1.X = dir1.X*f1; //*std::abs(m_delta) ; //dir1 单位化
+            dir1.Y = dir1.Y*f1;//*std::abs(m_delta);
+            dir2.X = dir2.X*f2; //*std::abs(m_delta) ; //dir1 单位化
+            dir2.Y = dir2.Y*f2;
+            double cosValue = std::abs(dir1.X*dir2.X + dir1.Y*dir2.Y); //+1 或者 -1 则为平行
+            if(std::abs( std::abs(cosValue)-1)< std::cos(Math3DHelper::angleToRadian(1))) //两个向量平行
+            {
+                // ele1 是输入set中需要比较的对象，ele2 是set中已经有的对象， 没有固定的谁是set中已有的元素
+                return false;
+            }
+            else
+            {
+                return false;
+            }
+
+
+        }
         return false;
     }
 };

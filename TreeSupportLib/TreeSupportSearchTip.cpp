@@ -11510,7 +11510,7 @@ void   TreeSupportSearchTip::getPreAfterBoundaryTip(MyMesh& mesh, std::vector<in
                 for(auto& longNarrowOffsetPaths:longNarrowOffsetPathsV )
                 {
                     std::vector<SupportTip> oneLongNarrowOffsetSupportTipVec;
-                    if(longNarrowOffsetPaths.size()>0)
+                    if(longNarrowOffsetPaths.size()>0) //调试发现，bishop5.stl模型若contoursADecreaseOpenB计算过程中采样path每个点先做稍微的偏移，扩张计算完成后再将偏移还原会引起下面这行代码getOnePathsBoundaryTip耽误效率，原因应该是：path 点做偏移的点虽然计算完成后重新还原回原先位置，但path过程中的线段在计算过程中可能会截断补点，补的点因为线段偏移而偏移，但这个点计算完成后无法做还原，最终这个点可能偏移到外侧而无法与模型做射线求交。
                         getOnePathsBoundaryTip(mesh,faceIdArea,longNarrowOffsetPaths,oneLongNarrowOffsetSupportTipVec);
                     oneLongNarrowAreaTipV.push_back(std::move(oneLongNarrowOffsetSupportTipVec));
                 }
@@ -12425,6 +12425,7 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<Q
 // input_pathsBOffset 自支撑线单侧扩张的结果
 //clip_contoursBOffsetFilterPath 自支撑线单侧膨胀后与 外围边缘线 contoursA做交集，交集结果中不包含自支撑线的区域过滤去除后得到的结果
 //contoursA 减去 clip_contoursBOffsetIntersectionPath遗留有效的区域 =  output_paths区域
+//调试发现，bishop5.stl模型若contoursADecreaseOpenB计算过程中采样path每个点先做稍微的偏移，扩张计算完成后再将偏移还原会引起下面这行代码getOnePathsBoundaryTip耽误效率，原因应该是：path 点做偏移的点虽然计算完成后重新还原回原先位置，但path过程中的线段在计算过程中可能会截断补点，补的点因为线段偏移而偏移，但这个点计算完成后无法做还原，最终这个点可能偏移到外侧而无法与模型做射线求交。
 bool TreeSupportSearchTip::contoursADecreaseOpenB(std::vector<std::vector<QVector3D>> &contoursA,std::vector<std::vector<QVector3D>> &contoursBIn,std::vector<bool>& validIsLeftDirVec, const std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator>& nodepencyEdgeSet,float offsetDis,TreeSupportLib_ClipperLib::Paths& clip_contoursBOffsetFilterPath,TreeSupportLib_ClipperLib::Paths& clip_contoursBOffsetOriginalPath,TreeSupportLib_ClipperLib::Paths& clip_contoursBOffsetIntersectionPath ,TreeSupportLib_ClipperLib::Paths& output_paths)
 {
     constexpr float kScale = 1.0e6f;
@@ -12433,20 +12434,32 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(std::vector<std::vector<QVecto
     int addValue = 1;
     std::vector<TreeSupportLib_ClipperLib::IntPoint> addValuePIntVec;
     std::for_each(contoursA.cbegin(), contoursA.cend(), [&](const std::vector<QVector3D> &contour) {
-        TreeSupportLib_ClipperLib::Path input_path;
-        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
-            cnt++;
-            if(cnt%2==0)
-                addValue = 0;
-            else
-            {
-                addValue = 1;
-                addValuePIntVec.emplace_back(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale)+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)+addValue);
-            }
-            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale)+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)+addValue));
-        });
-        input_pathsA.push_back(std::move(input_path));
-    });
+           TreeSupportLib_ClipperLib::Path input_path;
+           std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+               cnt++;
+               if(cnt%2==0)
+                   addValue = 0;
+               else
+               {
+                   addValue = 0;
+                   //addValuePIntVec.emplace_back(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale)+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)+addValue,1);
+                   addValuePIntVec.emplace_back(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale)+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)+addValue);
+               }
+               input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale)+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)+addValue,static_cast<TreeSupportLib_ClipperLib::cInt>(addValue),static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale) )); //static_cast<TreeSupportLib_ClipperLib::cInt>(addValue) 若传入的是 addValue会造成程序卡顿，运行效率直线下降
+               if(input_path.size()>1)
+               {
+                   TreeSupportLib_ClipperLib::IntPoint last = input_path[input_path.size()-1];
+                   TreeSupportLib_ClipperLib::IntPoint lastPre = input_path[input_path.size()-2];
+                   if(std::abs(last.X-lastPre.X)<10 &&std::abs(last.Y-lastPre.Y)<10)
+                   {
+                       last.X = last.X;
+                   }
+               }
+               //input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale)+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)+addValue,static_cast<TreeSupportLib_ClipperLib::cInt>(addValue))); //static_cast<TreeSupportLib_ClipperLib::cInt>(addValue) 若传入的是 addValue会造成程序卡顿，运行效率直线下降
+               //input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale)+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)+addValue));
+           });
+           input_pathsA.push_back(std::move(input_path));
+       });
 
     //计算长度，准备做过滤
     std::vector<std::vector<QVector3D>> validContoursB;
@@ -12547,21 +12560,113 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(std::vector<std::vector<QVecto
     {
         output_paths = input_pathsA;
     }
-    for(auto& pathTemp:output_paths) //将之前 +1 的点恢复坐标，否则 车底电控箱.STL 这个模型会有出现最低面丢失支撑点的现象，因为当前函数输出的 remainPath 会用于后续的流程，比如狭长区域的处理，+1 会引起计算误差跳跃性增大，但具体在哪个环节出的问题没有深究，此处通过纠正数据解决这个 问题。
-    {
-        for(auto& p:pathTemp) //IntPoint
+    std::sort(addValuePIntVec.begin(),addValuePIntVec.end(),[&](const TreeSupportLib_ClipperLib::IntPoint& ele1,const TreeSupportLib_ClipperLib::IntPoint& ele2)
         {
-            if( std::find(addValuePIntVec.begin(),addValuePIntVec.end(),p) != addValuePIntVec.end())
+            if(ele1.X < ele2.X)
+                return true;
+            else if(ele1.X > ele2.X)
+                return false;
+            else
             {
-                p.X -= 1;
-                p.Y -= 1;
+                if(ele1.Y < ele2.Y)
+                    return true;
+                else if(ele1.Y > ele2.Y)
+                    return false;
             }
+            return false;
+        });
 
+
+        for(auto& pathTemp:output_paths) //将之前 +1 的点恢复坐标，否则 车底电控箱.STL 这个模型会有出现最低面丢失支撑点的现象，因为当前函数输出的 remainPath 会用于后续的流程，比如狭长区域的处理，+1 会引起计算误差跳跃性增大，但具体在哪个环节出的问题没有深究，此处通过纠正数据解决这个 问题。
+        {
+            for(auto& p:pathTemp) //IntPoint
+            {
+
+                //if( std::find(addValuePIntVec.begin(),addValuePIntVec.end(),p) != addValuePIntVec.end())
+                bool isFind = std::binary_search(addValuePIntVec.begin(),addValuePIntVec.end(),p,[&](const TreeSupportLib_ClipperLib::IntPoint& ele1,const TreeSupportLib_ClipperLib::IntPoint& ele2){
+                                if(ele1.X < ele2.X)
+                                    return true;
+                                else if(ele1.X > ele2.X)
+                                    return false;
+                                else
+                                {
+                                    if(ele1.Y < ele2.Y)
+                                        return true;
+                                    else if(ele1.Y > ele2.Y)
+                                        return false;
+                                }
+                                return false;
+                        });
+                if(isFind)
+                {
+                    //调试发现，bishop5.stl模型若contoursADecreaseOpenB计算过程中采样path每个点先做稍微的偏移，扩张计算完成后再将偏移还原会引起下面这行代码getOnePathsBoundaryTip耽误效率，原因应该是：path 点做偏移的点虽然计算完成后重新还原回原先位置，但path过程中的线段在计算过程中可能会截断补点，补的点因为线段偏移而偏移，但这个点计算完成后无法做还原，最终这个点可能偏移到外侧而无法与模型做射线求交。
+                    p.X =p.X-1;
+                    p.Y =p.Y-1;
+                   // p.X =p.X+1;
+                   // p.Y =p.Y+1;
+                }
+                if(false && isFind)
+                {
+                   if(p.ZZ == static_cast<TreeSupportLib_ClipperLib::cInt>(1))
+                   {
+                       if( (p.X-p.XOld) == TreeSupportLib_ClipperLib::cInt(1))
+                       {
+                           p.X =p.X;
+                       }
+                       else
+                       {
+                           p.X =p.X;
+                       }
+                       if( (p.Y-p.YOld) == TreeSupportLib_ClipperLib::cInt(1))
+                       {
+                           p.Y =p.Y;
+                       }
+                       else
+                       {
+                           p.X =p.X;
+                       }
+                   }
+                   else
+                   {
+                       p.ZZ = p.ZZ;
+                   }
+                }
+
+                /*
+                if(p.ZZ == static_cast<TreeSupportLib_ClipperLib::cInt>(1))
+                {
+                    TreeSupportLib_ClipperLib::cInt x = p.X;
+                    TreeSupportLib_ClipperLib::cInt y = p.Y;
+                    TreeSupportLib_ClipperLib::cInt t = static_cast<TreeSupportLib_ClipperLib::cInt>(1);
+                    double t1 = double(p.X)-1;
+                    double t2 = double(p.Y)-1;
+                    p.X = static_cast<TreeSupportLib_ClipperLib::cInt>(t1);
+                    p.Y = static_cast<TreeSupportLib_ClipperLib::cInt>(t2);
+                    t1 = t1;
+                     p.X = x;
+                     p.Y = y;
+                     p.ZZ = p.ZZ;
+                    //p.Y = p.Y - t;
+                    //p.X = static_cast<TreeSupportLib_ClipperLib::cInt>(p.X - static_cast<TreeSupportLib_ClipperLib::cInt>(1));
+                    //p.Y = static_cast<TreeSupportLib_ClipperLib::cInt>(p.Y - static_cast<TreeSupportLib_ClipperLib::cInt>(1)) ;
+                }
+                else if(p.ZZ == static_cast<TreeSupportLib_ClipperLib::cInt>(0) )
+                {
+                    p.ZZ = p.ZZ;
+                }
+                else
+                {
+                    p.ZZ = p.ZZ;
+                }
+
+                p.ZZ = static_cast<TreeSupportLib_ClipperLib::cInt>(0);
+                */
+            }
         }
-    }
 
-    return true;
-}
+
+        return true;
+    }
 
 //此处对于小区域内每个线段都很短，但弯曲又很厉害的情况，插值可以考虑更好的方法？？
 void TreeSupportSearchTip::boundary2DInterpolation(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<QVector2D>>& contoursOut)

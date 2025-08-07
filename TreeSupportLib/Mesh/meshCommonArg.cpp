@@ -3350,11 +3350,21 @@ void MeshCommonArg::offset_openContours6(std::vector<std::vector<QVector3D>> &co
                 addValue = 0;
             else
             {
-                addValue = 1;
+                addValue = 0;
                 addValuePIntVecInOut.emplace_back(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale )+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale )+addValue);
             }
-            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale )+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale )+addValue));
-
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale )+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale )+addValue,static_cast<TreeSupportLib_ClipperLib::cInt>(addValue),static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale ), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale ) ));
+            //input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale )+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale )+addValue,static_cast<TreeSupportLib_ClipperLib::cInt>(addValue) ));
+            //input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale )+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale )+addValue));
+            if(input_path.size()>1)
+            {
+                TreeSupportLib_ClipperLib::IntPoint last = input_path[input_path.size()-1];
+                TreeSupportLib_ClipperLib::IntPoint lastPre = input_path[input_path.size()-2];
+                if(std::abs(last.X-lastPre.X)<10 &&std::abs(last.Y-lastPre.Y)<10)
+                {
+                    last.X = last.X;
+                }
+            }
         });
         input_paths.push_back(std::move(input_path));
     });

@@ -9160,16 +9160,33 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         continue;
                     }
                     TreeSupportLib_ClipperLib::Paths longNarrowShrinkOffsetTemp;
-                    if(isShrinkToEnd)
+                    if(isShrinkToEnd) //加入空的元素到 longNarrowShrinkOffsetV
                     {
                         longNarrowShrinkOffsetV.push_back(std::move(longNarrowShrinkOffsetTemp));
                         continue;
                     }
 
                     MeshCommonArg::offset_openContours5(longNarrowPathsTemp, (-1.f)*longNarrowAreaShrinkStep*m,longNarrowShrinkOffsetTemp);
-                    if(longNarrowShrinkOffsetTemp.size() ==0)
+                    if(longNarrowShrinkOffsetTemp.size() ==0 && !isShrinkToEnd)
+                    {
                         isShrinkToEnd = true;
-                    longNarrowShrinkOffsetV.push_back(std::move(longNarrowShrinkOffsetTemp));
+                        //探测一条内部线，只要一条即可，因为存在太过狭长的区域只有一条最外层边缘，这时会导致最终支撑在在最外层边缘上
+                        for(int n=0;n<0;n++) //for(int n=0;n<10;n++)  关闭这个循环
+                        {
+                            float offSetTemp = longNarrowAreaShrinkStep*(m-1) + longNarrowAreaShrinkStep*std::pow(0.85,n+1);
+                            MeshCommonArg::offset_openContours5(longNarrowPathsTemp, (-1.f)*offSetTemp,longNarrowShrinkOffsetTemp);
+                            if(longNarrowShrinkOffsetTemp.size() > 0 )
+                            {
+                                longNarrowShrinkOffsetV.push_back(std::move(longNarrowShrinkOffsetTemp));
+                                break;
+                            }
+
+                        }
+                    }
+                    else
+                    {
+                        longNarrowShrinkOffsetV.push_back(std::move(longNarrowShrinkOffsetTemp));
+                    }
                 }
                 longNarrowShrinkOffsetVV.push_back(std::move(longNarrowShrinkOffsetV));
             }
@@ -9219,9 +9236,26 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                              }
 
                              MeshCommonArg::offset_openContours5(longNarrowPathsTemp, (-1.f)*longNarrowAreaShrinkStep*m,longNarrowShrinkOffsetTemp);
-                             if(longNarrowShrinkOffsetTemp.size() ==0)
+                             if(longNarrowShrinkOffsetTemp.size() ==0 && !isShrinkToEnd)
+                             {
                                  isShrinkToEnd = true;
-                             longNarrowShrinkOffsetV.push_back(std::move(longNarrowShrinkOffsetTemp));
+                                 //探测一条内部线，只要一条即可，因为存在太过狭长的区域只有一条最外层边缘，这时会导致最终支撑在在最外层边缘上
+                                 for(int n=0;n<0;n++)//for(int n=0;n<10;n++)  关闭这个循环
+                                 {
+                                     float offSetTemp = longNarrowAreaShrinkStep*(m-1) + longNarrowAreaShrinkStep*std::pow(0.85,n+1);
+                                     MeshCommonArg::offset_openContours5(longNarrowPathsTemp, (-1.f)*offSetTemp,longNarrowShrinkOffsetTemp);
+                                     if(longNarrowShrinkOffsetTemp.size() > 0 )
+                                     {
+                                         longNarrowShrinkOffsetV.push_back(std::move(longNarrowShrinkOffsetTemp));
+                                         break;
+                                     }
+
+                                 }
+                             }
+                             else
+                             {
+                                 longNarrowShrinkOffsetV.push_back(std::move(longNarrowShrinkOffsetTemp));
+                             }
                          }
                          longNarrowShrinkOffsetVV.push_back(std::move(longNarrowShrinkOffsetV));
 
@@ -9324,9 +9358,26 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                                 }
 
                                 MeshCommonArg::offset_openContours5(longNarrowPathsTemp, (-1.f)*longNarrowAreaShrinkStep*m,longNarrowShrinkOffsetTemp);
-                                if(longNarrowShrinkOffsetTemp.size() ==0)
+                                if(longNarrowShrinkOffsetTemp.size() ==0 && !isShrinkToEnd)
+                                {
                                     isShrinkToEnd = true;
-                                longNarrowShrinkOffsetV.push_back(std::move(longNarrowShrinkOffsetTemp));
+                                    //探测一条内部线，只要一条即可，因为存在太过狭长的区域只有一条最外层边缘，这时会导致最终支撑在在最外层边缘上
+                                    for(int n=0;n<0;n++)//for(int n=0;n<10;n++)  关闭这个循环
+                                    {
+                                        float offSetTemp = longNarrowAreaShrinkStep*(m-1) + longNarrowAreaShrinkStep*std::pow(0.85,n+1);
+                                        MeshCommonArg::offset_openContours5(longNarrowPathsTemp, (-1.f)*offSetTemp,longNarrowShrinkOffsetTemp);
+                                        if(longNarrowShrinkOffsetTemp.size() > 0 )
+                                        {
+                                            longNarrowShrinkOffsetV.push_back(std::move(longNarrowShrinkOffsetTemp));
+                                            break;
+                                        }
+
+                                    }
+                                }
+                                else
+                                {
+                                    longNarrowShrinkOffsetV.push_back(std::move(longNarrowShrinkOffsetTemp));
+                                }
                             }
                             longNarrowShrinkOffsetVV.push_back(std::move(longNarrowShrinkOffsetV));
 
@@ -11512,9 +11563,11 @@ void   TreeSupportSearchTip::getPreAfterBoundaryTip(MyMesh& mesh, std::vector<in
                     std::vector<SupportTip> oneLongNarrowOffsetSupportTipVec;
                     if(longNarrowOffsetPaths.size()>0) //调试发现，bishop5.stl模型若contoursADecreaseOpenB计算过程中采样path每个点先做稍微的偏移，扩张计算完成后再将偏移还原会引起下面这行代码getOnePathsBoundaryTip耽误效率，原因应该是：path 点做偏移的点虽然计算完成后重新还原回原先位置，但path过程中的线段在计算过程中可能会截断补点，补的点因为线段偏移而偏移，但这个点计算完成后无法做还原，最终这个点可能偏移到外侧而无法与模型做射线求交。
                         getOnePathsBoundaryTip(mesh,faceIdArea,longNarrowOffsetPaths,oneLongNarrowOffsetSupportTipVec);
-                    oneLongNarrowAreaTipV.push_back(std::move(oneLongNarrowOffsetSupportTipVec));
+                    if(oneLongNarrowOffsetSupportTipVec.size() >0)
+                        oneLongNarrowAreaTipV.push_back(std::move(oneLongNarrowOffsetSupportTipVec));
                 }
-                oneLongNarrowAreaTipVV.push_back(std::move(oneLongNarrowAreaTipV));
+                if(oneLongNarrowAreaTipV.size()>0)
+                    oneLongNarrowAreaTipVV.push_back(std::move(oneLongNarrowAreaTipV));
             }
             if(isOffset && isDivideSomeArea)
             {
@@ -18044,11 +18097,11 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
         }
 
-        std::vector<std::vector<std::vector<SupportTip>> >& oneLongNarrowShrinkVGroup = std::get<8>(ele);
-        std::copy(oneLongNarrowShrinkVGroup.begin(),oneLongNarrowShrinkVGroup.end(),std::back_inserter(longNarrowShrinkVGroupPre ));
+        std::vector<std::vector<std::vector<SupportTip>> >& oneLongNarrowShrinkVGroup = std::get<8>(ele);// 一个支撑区域中可能有多个单连通的狭长子区域
+        std::copy(oneLongNarrowShrinkVGroup.begin(),oneLongNarrowShrinkVGroup.end(),std::back_inserter(longNarrowShrinkVGroupPre )); //longNarrowShrinkVGroupPre存放的是每个单连通的狭长子区域
 
     }
-    for(auto& oneGroup: longNarrowShrinkVGroupPre)
+    for(auto& oneGroup: longNarrowShrinkVGroupPre) // longNarrowShrinkVGroupPre 有多组狭长区域
     {
         std::vector<std::vector<SupportTip>> oneGroupNew;
         if(oneGroup.size()>3)//偏置线大于3条
@@ -18092,8 +18145,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             if(i<2)//最外层的 两 条偏置线 按照低到高排序，因为存在这个狭长区域被扩张过滤了一部分，被扩张过滤的那一侧位置更低，这样就可以从内侧优先采样
             {
                 std::sort(oneOffsetV.begin(),oneOffsetV.end(),[&](SupportTip& ele1,SupportTip& ele2){
-                    //return  -ele1.normnal[2] > (-ele2.normnal[2]) ; // normal 与 （0,0，-1） 向量乘积越大则 夹角越小，则越需要加支撑
-                    return ele1.point[2] < ele2.point[2];
+                    return  -ele1.normnal[2] > (-ele2.normnal[2]) ; // normal 与 （0,0，-1） 向量乘积越大则 夹角越小，则越需要加支撑
+                   // return ele1.point[2] < ele2.point[2];
                 });
             }
             else

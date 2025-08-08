@@ -1293,25 +1293,31 @@ public:
 
     bool operator()(const std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>& ele1,const std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>& ele2) const
     {
-        /*
-        if(ele1.first.X < ele2.first.X)
+        //判断点是否在线段内部
+        auto isPOnlineFun = [&](const std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>& line,const TreeSupportLib_ClipperLib::IntPoint& p)->bool{
+            TreeSupportLib_ClipperLib::DoublePoint dir1 = {double(p.X-ele1.second.X) , double(p.Y-ele1.second.Y)};
+            TreeSupportLib_ClipperLib::DoublePoint dir2 = {double(p.X-ele2.second.X) , double(p.Y-ele2.second.Y)};
+            double cosValue = dir1.X*dir2.X + dir1.Y*dir2.Y;
+            if(cosValue < 0) //若存在P 点与 线段的端点重合则 cosValue 的值会为 0
+            {
+                if( (std::abs(line.first.X-p.X )<10 &&
+                     std::abs(line.first.Y-p.Y )<10 ) ||
+                    (std::abs(line.second.X-p.X )<10 && std::abs(line.second.Y-p.Y )<10 ) )
+                { //出现与端点接近重合的现象
+                    return false;
+                }
+                else
+                {
+                    return true;
+                }
+            }
+            else
+            {
+                return false;
+            }
             return false;
-        else if(ele1.first.X > ele2.first.X)
-            return false;
-        else if(ele1.first.Y < ele2.first.Y)
-            return false;
-        else if(ele1.first.Y > ele2.first.Y)
-            return false;
-        else if(ele1.second.X < ele2.second.X)
-            return false;
-        else if(ele1.second.X > ele2.second.X)
-            return false;
-        else if(ele1.second.Y < ele2.second.Y)
-            return false;
-        else if(ele1.second.Y > ele2.second.Y)
-            return false;
-        return true;
-*/
+        };
+
         if(std::abs(ele1.first.X-ele2.first.X )<10 &&
             std::abs(ele1.first.Y-ele2.first.Y )<10 &&
             std::abs(ele1.second.X-ele2.second.X )<10 &&
@@ -1333,14 +1339,19 @@ public:
             if(std::abs( std::abs(cosValue)-1)< std::cos(Math3DHelper::angleToRadian(1))) //两个向量平行
             {
                 // ele1 是输入set中需要比较的对象，ele2 是set中已经有的对象， 没有固定的谁是set中已有的元素
-                return false;
+                if(isPOnlineFun(ele1,ele2.first) || isPOnlineFun(ele1,ele2.second) || isPOnlineFun(ele2,ele1.first) || isPOnlineFun(ele2,ele1.second) )
+                {
+                    return true; //ele1 与 ele2 存在交集
+                }
+                else
+                {
+                    return false;
+                }
             }
             else
             {
                 return false;
             }
-
-
         }
         return false;
     }

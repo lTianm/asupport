@@ -90,13 +90,8 @@ enum PolyFillType { pftEvenOdd, pftNonZero, pftPositive, pftNegative };
       cInt Z;
       IntPoint(cInt x = 0, cInt y = 0, cInt z = 0): X(x), Y(y), Z(z) {};
 #else
-      cInt XOld;
-      cInt YOld;
-      cInt ZZ;
-      //IntPoint(cInt x = 0, cInt y = 0): X(x), Y(y) {};
-      //IntPoint(cInt x = 0, cInt y = 0, cInt z = 0): X(x), Y(y), ZZ(z) {};
-      IntPoint(cInt x = 0, cInt y = 0, cInt z = 0,cInt xOld = 0,cInt yOld = 0): X(x), Y(y), ZZ(z),XOld(xOld),YOld(yOld) {};
-#endif
+      IntPoint(cInt x = 0, cInt y = 0): X(x), Y(y) {};
+   #endif
 
   friend inline bool operator== (const IntPoint& a, const IntPoint& b)
   {

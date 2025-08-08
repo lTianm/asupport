@@ -12445,18 +12445,9 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(std::vector<std::vector<QVecto
                    //addValuePIntVec.emplace_back(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale)+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)+addValue,1);
                    addValuePIntVec.emplace_back(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale)+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)+addValue);
                }
-               input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale)+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)+addValue,static_cast<TreeSupportLib_ClipperLib::cInt>(addValue),static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale) )); //static_cast<TreeSupportLib_ClipperLib::cInt>(addValue) 若传入的是 addValue会造成程序卡顿，运行效率直线下降
-               if(input_path.size()>1)
-               {
-                   TreeSupportLib_ClipperLib::IntPoint last = input_path[input_path.size()-1];
-                   TreeSupportLib_ClipperLib::IntPoint lastPre = input_path[input_path.size()-2];
-                   if(std::abs(last.X-lastPre.X)<10 &&std::abs(last.Y-lastPre.Y)<10)
-                   {
-                       last.X = last.X;
-                   }
-               }
+               //input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale)+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)+addValue,static_cast<TreeSupportLib_ClipperLib::cInt>(addValue),static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale) )); //static_cast<TreeSupportLib_ClipperLib::cInt>(addValue) 若传入的是 addValue会造成程序卡顿，运行效率直线下降
                //input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale)+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)+addValue,static_cast<TreeSupportLib_ClipperLib::cInt>(addValue))); //static_cast<TreeSupportLib_ClipperLib::cInt>(addValue) 若传入的是 addValue会造成程序卡顿，运行效率直线下降
-               //input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale)+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)+addValue));
+               input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale)+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)+addValue));
            });
            input_pathsA.push_back(std::move(input_path));
        });
@@ -12560,6 +12551,7 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(std::vector<std::vector<QVecto
     {
         output_paths = input_pathsA;
     }
+    /*
     std::sort(addValuePIntVec.begin(),addValuePIntVec.end(),[&](const TreeSupportLib_ClipperLib::IntPoint& ele1,const TreeSupportLib_ClipperLib::IntPoint& ele2)
         {
             if(ele1.X < ele2.X)
@@ -12632,7 +12624,7 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(std::vector<std::vector<QVecto
                    }
                 }
 
-                /*
+
                 if(p.ZZ == static_cast<TreeSupportLib_ClipperLib::cInt>(1))
                 {
                     TreeSupportLib_ClipperLib::cInt x = p.X;
@@ -12660,13 +12652,13 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(std::vector<std::vector<QVecto
                 }
 
                 p.ZZ = static_cast<TreeSupportLib_ClipperLib::cInt>(0);
-                */
+
             }
         }
-
+    */
 
         return true;
-    }
+}
 
 //此处对于小区域内每个线段都很短，但弯曲又很厉害的情况，插值可以考虑更好的方法？？
 void TreeSupportSearchTip::boundary2DInterpolation(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<QVector2D>>& contoursOut)

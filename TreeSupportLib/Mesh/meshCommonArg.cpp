@@ -4604,7 +4604,7 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
         OpenMesh::Vec3d lowestVertP = mesh.point(lowestVert);
         OpenMesh::Vec3d faceEnhanceN = mesh.calc_face_normal(faceEnhanceIn);
         OpenMesh::Vec3d faceJudgeN = mesh.calc_face_normal(faceJudgeIn);
-        OpenMesh::Vec3d faceJudgeInCenterP;
+        OpenMesh::Vec3d faceJudgeInCenterP; //面片中心
         mesh.calc_face_centroid(faceJudgeIn,faceJudgeInCenterP);
         float angleCos = Math3DHelper::dotProduct(faceEnhanceN,faceJudgeN);
         OpenMesh::Vec3d crossDir = Math3DHelper::crossProduct(faceEnhanceN,faceJudgeN);
@@ -4634,8 +4634,8 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
         OpenMesh::Vec3d verticalUpDir(0,0,h);
         OpenMesh::Vec3d  horizontalDir = verticalUpDir - lowestToFaceCentrerDir;
         float flag = Math3DHelper::dotProduct(faceJudgeN,horizontalDir);
-        if(flag > 0)
-            return true;
+        if(flag > 0) //这段代码是在 splider模型丢失最低点时添加的代码，好像是要解决触角丢失加强支撑的问题，4.0版本再次调试注释这段代码发现不会再丢失加强支撑点
+            return true; //重新考虑这段代码是否需要删除？？
 
 
         return false;

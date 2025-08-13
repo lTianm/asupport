@@ -4589,8 +4589,59 @@ bool MeshCommonArg::getBallRegionFacesByVertHandleOld(MyMesh& mesh,OpenMesh::Ver
     return true;
 }
 
-bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec)
+bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec,std::vector<OpenMesh::HalfedgeHandle>& downFlexBoundaryHfVOut)
 {
+
+    //开口向下的弯折，边缘线的两侧面片开口向下的弯折
+    auto isDowmFlexFaceHfFun = [&](MyMesh& mesh,OpenMesh::FaceHandle seedFace,OpenMesh::HalfedgeHandle seedFaceHf)->bool
+    {
+        OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(seedFaceHf);
+        OpenMesh::FaceHandle opppositeFace = mesh.face_handle(oppositeHf);
+        if(!opppositeFace.is_valid())
+            return false;
+        OpenMesh::HalfedgeHandle nextHf = mesh.next_halfedge_handle(seedFaceHf);
+        OpenMesh::VertexHandle thirdVert= mesh.to_vertex_handle(nextHf);
+        OpenMesh::VertexHandle firstVert = mesh.from_vertex_handle(seedFaceHf);
+        OpenMesh::VertexHandle secondVert = mesh.to_vertex_handle(seedFaceHf);
+
+        OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
+        OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
+        OpenMesh::Vec3d thirdVertP = mesh.point(thirdVert);
+        OpenMesh::FaceHandle supportFace = mesh.face_handle(seedFaceHf);//最低点生长的种子面片
+        OpenMesh::Vec3d faceNormal = mesh.calc_face_normal(supportFace);
+
+        OpenMesh::HalfedgeHandle oppositeNextHf = mesh.next_halfedge_handle(oppositeHf);
+        OpenMesh::VertexHandle oppositeThirdVert = mesh.to_vertex_handle(oppositeNextHf);
+
+        OpenMesh::Vec3d hfDir = secondVertP - firstVertP;
+        OpenMesh::Vec3d hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
+        hfH.normalize();
+
+        OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+        OpenMesh::Vec3d oppositeHfDir = -hfDir;
+        OpenMesh::Vec3d oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
+        oppositeHfH.normalize();
+        OpenMesh::Vec3d vericalDowm(0,0,-1);
+
+        float upDownFlag = Math3DHelper::dotProduct(hfH,vericalDowm);//upDownFlag>0 seedFace面片在下方
+        float upDownFlagError = std::cos(Math3DHelper::angleToRadian(88)); //88 度就认为是水平
+        float oppositeUpDownFlag = Math3DHelper::dotProduct(oppositeHfH,vericalDowm); //oppositeUpDownFlag>0 seedFace领接面片弯折向下    float oppositeUpDownFlagError = std::cos(Math3DHelper::angleToRadian(92)); // 92度的误差
+        //if(oppositeUpDownFlag>oppositeUpDownFlagError && upDownFlag< upDownFlagError) // if(oppositeUpDownFlag>0 && upDownFlag< 0)
+        if(oppositeUpDownFlag>0 && upDownFlag> 0)
+        {
+            OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+            float dotValue = Math3DHelper::dotProduct(faceNormal,oppositeFaceNormal);
+            float valueTemp = std::cos(Math3DHelper::angleToRadian(80));
+            float dotValueError = std::cos(Math3DHelper::angleToRadian(92));
+            //if(dotValue > dotValueError) //if(dotValue > 0)
+            if(dotValue > 0)
+            {
+                return true;
+            }
+        }
+        return false;
+    };
+
     if (!centerVertHandle.is_valid())
         return false;
     OpenMesh::Vec3d centerVertP = mesh.point(centerVertHandle);
@@ -4668,6 +4719,7 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
             }
         }
     }
+    //std::vector<OpenMesh::HalfedgeHandle> downFlexBoundaryHfVOut;
     while(growFaceInBallSet.size()>0) //种子生长，找出球内部的面片
     {
         OpenMesh::FaceHandle oneFace = *growFaceInBallSet.begin();
@@ -4677,6 +4729,16 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
             if(visiteFaceInBallSet.find(rangeFace) == visiteFaceInBallSet.end())
             {
                 OpenMesh::Vec3d rangeFaceN = mesh.calc_face_normal(rangeFace);
+                //此处可以找出加强点不能超出的边缘线
+                for(const auto& hfTemp:mesh.fh_range(oneFace))
+                {
+                    OpenMesh::FaceHandle rangFaceTemp = mesh.face_handle(mesh.opposite_halfedge_handle(hfTemp));
+                    if(rangFaceTemp.is_valid() && rangFaceTemp==rangeFace)
+                    {
+                        downFlexBoundaryHfVOut.push_back(hfTemp);
+                        break;
+                    }
+                }
                 if(rangeFaceN[2]>0)
                 {
                     visiteFaceInBallSet.insert(rangeFace);

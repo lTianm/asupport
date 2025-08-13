@@ -3545,6 +3545,56 @@ bool TreeSupportSearchTip::getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& me
     }
     return true;
 }
+//开口向下的弯折，边缘线的两侧面片开口向下的弯折
+bool TreeSupportSearchTip::isDowmFlexFaceHf(MyMesh& mesh,OpenMesh::FaceHandle seedFace,OpenMesh::HalfedgeHandle seedFaceHf)
+{
+    OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(seedFaceHf);
+    OpenMesh::FaceHandle opppositeFace = mesh.face_handle(oppositeHf);
+    if(!opppositeFace.is_valid())
+        return false;
+    OpenMesh::HalfedgeHandle nextHf = mesh.next_halfedge_handle(seedFaceHf);
+    OpenMesh::VertexHandle thirdVert= mesh.to_vertex_handle(nextHf);
+    OpenMesh::VertexHandle firstVert = mesh.from_vertex_handle(seedFaceHf);
+    OpenMesh::VertexHandle secondVert = mesh.to_vertex_handle(seedFaceHf);
+
+    OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
+    OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
+    OpenMesh::Vec3d thirdVertP = mesh.point(thirdVert);
+    OpenMesh::FaceHandle supportFace = mesh.face_handle(seedFaceHf);//最低点生长的种子面片
+    OpenMesh::Vec3d faceNormal = mesh.calc_face_normal(supportFace);
+
+    OpenMesh::HalfedgeHandle oppositeNextHf = mesh.next_halfedge_handle(oppositeHf);
+    OpenMesh::VertexHandle oppositeThirdVert = mesh.to_vertex_handle(oppositeNextHf);
+
+    OpenMesh::Vec3d hfDir = secondVertP - firstVertP;
+    OpenMesh::Vec3d hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
+    hfH.normalize();
+
+    OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+    OpenMesh::Vec3d oppositeHfDir = -hfDir;
+    OpenMesh::Vec3d oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
+    oppositeHfH.normalize();
+    OpenMesh::Vec3d vericalDowm(0,0,-1);
+
+    float upDownFlag = Math3DHelper::dotProduct(hfH,vericalDowm);//upDownFlag>0 seedFace面片在下方
+    float upDownFlagError = std::cos(Math3DHelper::angleToRadian(88)); //88 度就认为是水平
+    float oppositeUpDownFlag = Math3DHelper::dotProduct(oppositeHfH,vericalDowm); //oppositeUpDownFlag>0 seedFace领接面片弯折向下    float oppositeUpDownFlagError = std::cos(Math3DHelper::angleToRadian(92)); // 92度的误差
+    //if(oppositeUpDownFlag>oppositeUpDownFlagError && upDownFlag< upDownFlagError) // if(oppositeUpDownFlag>0 && upDownFlag< 0)
+    if(oppositeUpDownFlag>0 && upDownFlag> 0)
+    {
+        OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+        float dotValue = Math3DHelper::dotProduct(faceNormal,oppositeFaceNormal);
+        float valueTemp = std::cos(Math3DHelper::angleToRadian(80));
+        float dotValueError = std::cos(Math3DHelper::angleToRadian(92));
+        //if(dotValue > dotValueError) //if(dotValue > 0)
+        if(dotValue > 0)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 //自支撐沿着模型表面去判断是否能自支撑，会涉及到误差。
 bool TreeSupportSearchTip::isDowmSupportFace(MyMesh& mesh,OpenMesh::FaceHandle upFace,OpenMesh::HalfedgeHandle upFaceHf)
 {
@@ -7370,7 +7420,8 @@ bool TreeSupportSearchTip::searchLowestVertAroundFaces(MyMesh& mesh,OpenMesh::Ve
     OpenMesh::Vec3d centerVertP = mesh.point(centerVert);
     //if(reinforceLowestPtsFlag)//不论是否加强，最低点的周围面片作为空间特征需要计算出来，不加强可以后续不对周围面片采样点即可
     {
-        MeshCommonArg::getBallRegionFacesByVertHandle(mesh,centerVert,reinforceBallR, faceInBallVecOut); //有一种情况，球体半径范围内内环朝下，中环朝上，外环再朝下，这样外环也会被搜索出来加支撑，这种情况认为是合理的。
+        std::vector<OpenMesh::HalfedgeHandle> downFlexBoundaryHfV;
+        MeshCommonArg::getBallRegionFacesByVertHandle(mesh,centerVert,reinforceBallR, faceInBallVecOut,downFlexBoundaryHfV); //有一种情况，球体半径范围内内环朝下，中环朝上，外环再朝下，这样外环也会被搜索出来加支撑，这种情况认为是合理的。
     }
 
     return true;
@@ -7392,9 +7443,21 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
         testP = testP;
     }
     //if(reinforceLowestPtsFlag)
-    { //可以参考最低线，也计算不带约束生长寻找的周围面片，这样与 其他性质的区域可以建立更准确的空间关系
-        MeshCommonArg::getBallRegionFacesByVertHandle(mesh,centerVert,reinforceBallR, faceInBallVecOut); //有一种情况，球体半径范围内内环朝下，中环朝上，外环再朝下，这样外环也会被搜索出来加支撑，这种情况认为是合理的。
+    //可以参考最低线，也计算不带约束生长寻找的周围面片，这样与 其他性质的区域可以建立更准确的空间关系
+    std::vector<OpenMesh::HalfedgeHandle> downFlexBoundaryHfV;
+    MeshCommonArg::getBallRegionFacesByVertHandle(mesh,centerVert,reinforceBallR, faceInBallVecOut,downFlexBoundaryHfV); //有一种情况，球体半径范围内内环朝下，中环朝上，外环再朝下，这样外环也会被搜索出来加支撑，这种情况认为是合理的。
+    float hMin = std::numeric_limits<float>::max();
+    for(auto& hfTemp: downFlexBoundaryHfV)
+    {
+        OpenMesh::Vec3d pFrom = mesh.point(mesh.from_vertex_handle(hfTemp));
+        OpenMesh::Vec3d pTo = mesh.point(mesh.to_vertex_handle(hfTemp));
+        if(pFrom[2] < hMin)
+            hMin = pFrom[2];
+        if(pTo[2] < hMin)
+            hMin = pTo[2];
     }
+
+
     if(reinforceLowestPtsFlag)
     {
         std::vector<SupportTip> faceSamplingPointV;
@@ -7425,6 +7488,8 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
             if(Math3DHelper::distance(supportPTemp.point,centerVertP) > reinforceBallR)
                 continue;
             if(supportPTemp.point[2] < centerVertP[2]) //中心点以下的点作为加强点没有意义
+                continue;
+            if(supportPTemp.point[2] > hMin) //不超出加强区域允许的最高边界
                 continue;
             const auto& res = tempSet.insert(supportPTemp);
             if(res.second)

@@ -46,6 +46,12 @@ double Math3DHelper::distanceInXY(const QVector3D& p1, const QVector3D &p2)
                     (p1[1] - p2[1]) * (p1[1] - p2[1])
                         );
 }
+double Math3DHelper::distanceInXY(const OpenMesh::Vec3d& p1, const OpenMesh::Vec3d &p2)
+{
+    return std::sqrt((p1[0] - p2[0]) * (p1[0] - p2[0])  +
+                     (p1[1] - p2[1]) * (p1[1] - p2[1])
+                     );
+}
 double Math3DHelper::distanceSquare(const OpenMesh::Vec3d &p1, const OpenMesh::Vec3d &p2)
 {
    return (p1[0] - p2[0]) * (p1[0] - p2[0])  +

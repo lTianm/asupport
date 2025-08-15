@@ -4603,7 +4603,55 @@ bool MeshCommonArg::getBallRegionFacesByVertHandleOld(MyMesh& mesh,OpenMesh::Ver
     }
     return true;
 }
+bool MeshCommonArg::getXYBallBelowRegionPointsByVertHandle(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float xyBallR,std::set<OpenMesh::Vec3d>& pointInXYBallVec)
+{
+    OpenMesh::Vec3d centerVertP = mesh.point(centerVertHandle);
+    std::set<OpenMesh::VertexHandle> vertGrowSet;
+    std::set<OpenMesh::VertexHandle> vertVisiteSet;
 
+    vertGrowSet.insert(centerVertHandle);
+    vertVisiteSet.insert(centerVertHandle);
+    while(vertGrowSet.size()>0)
+    {
+        auto itr = vertGrowSet.begin();
+        OpenMesh::VertexHandle seedVert = *itr;
+        vertGrowSet.erase(itr);
+        OpenMesh::Vec3d seedVertPTemp = mesh.point(seedVert);
+        for(const auto& vertRangTemp:mesh.vv_range(seedVert))
+        {
+            OpenMesh::Vec3d vertRangPTemp = mesh.point(vertRangTemp);
+            if(vertRangPTemp[2] > centerVertP[2])
+                continue;
+            float disTemp = Math3DHelper::distanceInXY(centerVertP,vertRangPTemp);
+            if(disTemp < xyBallR)
+            {
+                if(vertVisiteSet.find(vertRangTemp) == vertVisiteSet.end())
+                {
+                    vertGrowSet.insert(vertRangTemp);
+                    vertVisiteSet.insert(vertRangTemp);
+                    pointInXYBallVec.insert(vertRangPTemp);
+                }
+            }
+            else
+            {
+                //需要在 seedVert  到 vertRangTemp 之间不断插值点
+                float step = 0.2f;
+                int cnt = disTemp/step;
+                for(int i=1;i<=cnt;i++)
+                {
+                   OpenMesh::Vec3d tempP = seedVertPTemp+ (vertRangPTemp-seedVertPTemp)*float(i)/cnt ;
+                   float disTemp2 = Math3DHelper::distanceInXY(centerVertP,tempP);
+                   if(disTemp < xyBallR)
+                   {
+                       pointInXYBallVec.insert(tempP);
+                   }
+                }
+            }
+        }
+
+    }
+    return true;
+}
 bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec,std::vector<OpenMesh::HalfedgeHandle>& downFlexBoundaryHfVOut)
 {
 

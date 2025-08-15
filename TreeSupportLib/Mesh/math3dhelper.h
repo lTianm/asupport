@@ -35,6 +35,7 @@ public:
     static double distance(const OpenMesh::Vec3d &p1, const OpenMesh::Vec3d &p2);
     static double distance(const QVector3D& p1, const QVector3D &p2);
     static double distanceInXY(const QVector3D& p1, const QVector3D &p2);
+    static double distanceInXY(const OpenMesh::Vec3d& p1, const OpenMesh::Vec3d &p2);
 
     static float distance(const OpenMesh::Vec3f &p1, const OpenMesh::Vec3f &p2);
     static double distanceSquare(const OpenMesh::Vec3d &p1, const OpenMesh::Vec3d &p2);

@@ -129,7 +129,22 @@ bool MeshCommonArg::writePoints(std::vector<QVector3D>& pointVec,const std::stri
     }
 
      return true;
+}
+bool MeshCommonArg::writePoints(std::vector<OpenMesh::Vec3d>& pointVec,const std::string &filename)
+{
+    if(isOpenWriteFile)
+    {
+        MyMesh mesh;
+        for(auto pQ:pointVec)
+        {
+            OpenMesh::Vec3d p(pQ[0],pQ[1],pQ[2]);
+            mesh.add_vertex(p);
 
+        }
+        MeshCommonArg::write(mesh,filename);
+    }
+
+    return true;
 }
 bool MeshCommonArg::writeOutFaceSet(MyMesh& mesh,std::vector<OpenMesh::FaceHandle>& faceVec,std::string wholePath)
 {
@@ -4614,6 +4629,7 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
         OpenMesh::VertexHandle oppositeThirdVert = mesh.to_vertex_handle(oppositeNextHf);
 
         OpenMesh::Vec3d hfDir = secondVertP - firstVertP;
+        hfDir.normalize();
         OpenMesh::Vec3d hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
         hfH.normalize();
 
@@ -4628,6 +4644,7 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
         float oppositeUpDownFlag = Math3DHelper::dotProduct(oppositeHfH,vericalDowm); //oppositeUpDownFlag>0 seedFace领接面片弯折向下    float oppositeUpDownFlagError = std::cos(Math3DHelper::angleToRadian(92)); // 92度的误差
         //if(oppositeUpDownFlag>oppositeUpDownFlagError && upDownFlag< upDownFlagError) // if(oppositeUpDownFlag>0 && upDownFlag< 0)
         if(oppositeUpDownFlag>0 && upDownFlag> 0)
+        //if(oppositeUpDownFlag<0 && upDownFlag< 0)
         {
             OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
             float dotValue = Math3DHelper::dotProduct(faceNormal,oppositeFaceNormal);
@@ -4638,6 +4655,14 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
             {
                 return true;
             }
+            float hfDirDotVertical = Math3DHelper::dotProduct(hfDir,vericalDowm);
+            if(std::abs(hfDirDotVertical) > std::cos(Math3DHelper::angleToRadian(30)))
+                return true;
+            if(faceNormal[2] > 0)
+                return true;
+            if(oppositeFaceNormal[2] > 0)
+                return true;
+
         }
         return false;
     };
@@ -4688,7 +4713,6 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
         if(flag > 0) //这段代码是在 splider模型丢失最低点时添加的代码，好像是要解决触角丢失加强支撑的问题，4.0版本再次调试注释这段代码发现不会再丢失加强支撑点
             return true; //重新考虑这段代码是否需要删除？？
 
-
         return false;
     };
 
@@ -4730,15 +4754,22 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
             {
                 OpenMesh::Vec3d rangeFaceN = mesh.calc_face_normal(rangeFace);
                 //此处可以找出加强点不能超出的边缘线
-                for(const auto& hfTemp:mesh.fh_range(oneFace))
+                /*
+                for(const auto& hfTemp:mesh.fh_range(oneFace)) //为解决 bitshop 出现不必要的加强点的问题添加的代码
                 {
                     OpenMesh::FaceHandle rangFaceTemp = mesh.face_handle(mesh.opposite_halfedge_handle(hfTemp));
                     if(rangFaceTemp.is_valid() && rangFaceTemp==rangeFace)
                     {
-                        downFlexBoundaryHfVOut.push_back(hfTemp);
-                        break;
+                        bool isDowmFlexFaceHfFlag = isDowmFlexFaceHfFun(mesh,oneFace,hfTemp);
+                        if(isDowmFlexFaceHfFlag)
+                        {
+                            downFlexBoundaryHfVOut.push_back(hfTemp);
+                            break;
+                        }
+
                     }
                 }
+                */
                 if(rangeFaceN[2]>0)
                 {
                     visiteFaceInBallSet.insert(rangeFace);
@@ -4810,6 +4841,33 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
         }
 
     }
+
+/* //因为加强点区域和模型表面可能没有拓扑结构，这种寻找边界的方法不可取，需要改用射线探测地形的方式
+    std::vector<OpenMesh::FaceHandle> faceInBallVecCopy;
+    for(auto& faceTemp: faceInBallVec)
+    {
+        faceInBallVecCopy.push_back(faceTemp);
+    }
+    std::vector<std::vector<OpenMesh::HalfedgeHandle>> boundaryLineResVec;
+    std::vector<int> needFilterAllNoImpencyBoundarIndexV;
+    getFaceAreaBoundary(mesh,faceInBallVecCopy,boundaryLineResVec, needFilterAllNoImpencyBoundarIndexV);
+    if(boundaryLineResVec.size()>0)
+    {
+        auto outsideBoundary = boundaryLineResVec[0];
+        for(auto& hfTemp:outsideBoundary)
+        {
+            OpenMesh::FaceHandle faceTemp = mesh.face_handle(hfTemp);
+            if(!faceTemp.is_valid())
+                continue;
+            bool isDowmFlexFaceHfFlag = isDowmFlexFaceHfFun(mesh,faceTemp,hfTemp);
+            if(isDowmFlexFaceHfFlag)
+            {
+                downFlexBoundaryHfVOut.push_back(hfTemp);
+                break;
+            }
+        }
+    }
+    */
     return true;
 }
 

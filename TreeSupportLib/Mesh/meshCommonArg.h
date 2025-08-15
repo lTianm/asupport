@@ -141,6 +141,7 @@ public:
     static bool  writeOutFaceSet(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& faceInBallSet,std::string wholePath);
     static bool writeOutFaceSet(MyMesh& mesh,std::vector<OpenMesh::FaceHandle>& faceVec,std::string wholePath);
     static bool writePoints(std::vector<QVector3D>& pointVec,const std::string &filename);
+    static bool writePoints(std::vector<OpenMesh::Vec3d>& pointVec,const std::string &filename);
 
     static bool getVertsToCircleDis(MyMesh& mesh,std::set<OpenMesh::VertexHandle>& originalVertInBallSet,OpenMesh::VertexHandle centerVertHandle,float ballR,OpenMesh::Vec3d moveDir,std::map<OpenMesh::VertexHandle,double> outVertToCircleDisMap);
 

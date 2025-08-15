@@ -7429,6 +7429,8 @@ bool TreeSupportSearchTip::searchLowestVertAroundFaces(MyMesh& mesh,OpenMesh::Ve
 
 bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexHandle centerVert,std::set<OpenMesh::FaceHandle>& faceInBallVecOut,std::vector<SupportTip>& vertAroundTip)
 {
+    static int funCnt = 0;
+    funCnt++;
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
     float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
@@ -7516,6 +7518,25 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
             pointVec.emplace_back(centerVertP[0],centerVertP[1],centerVertP[2]);
             MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVertAndAroundTest.obj");
         }
+
+#ifdef NEED_LOG
+        std::vector<OpenMesh::Vec3d> contour;
+        for(auto& hfTemp:downFlexBoundaryHfV)
+        {
+            OpenMesh::Vec3d pFrom = mesh.point(mesh.from_vertex_handle(hfTemp));
+            OpenMesh::Vec3d pTo = mesh.point(mesh.to_vertex_handle(hfTemp));
+            std::vector<OpenMesh::Vec3d> linePointVec;
+            Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
+            std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(contour) );
+        }
+        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\downFlexBoundaryHfV";
+        path += QString::number(funCnt) +".obj";
+        MeshCommonArg::writePoints( contour,path.toStdString());
+        QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVertRoundFaceSet";
+        path2 += QString::number(funCnt) +".obj";
+        MeshCommonArg::writeOutFaceSet(mesh,faceInBallVecOut,path2.toStdString());
+#endif
+
     }
 
 

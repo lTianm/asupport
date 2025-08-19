@@ -7456,8 +7456,11 @@ bool TreeSupportSearchTip::searchLowestVertAroundFaces(MyMesh& mesh,OpenMesh::Ve
     return true;
 }
 //判断一个点位置是否能自支撑稳定，如果可以，这个点如果是加强点则可以省略,采用射线探测地形的方式。
-bool TreeSupportSearchTip::isVertSelfSupportStable(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,std::set<OpenMesh::Vec3d>& pointCheckSet ,std::set<OpenMesh::FaceHandle>& filterFaceSet)
+bool TreeSupportSearchTip::isVertSelfSupportStable(MyMesh& mesh,OpenMesh::VertexHandle lowestVertHandle,OpenMesh::VertexHandle reinforceVertHandle,std::set<OpenMesh::Vec3d>& pointCheckSet ,std::set<OpenMesh::FaceHandle>& filterFaceSet)
 {
+    OpenMesh::Vec3d lowestVertP = mesh.point(lowestVertHandle);
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
     bool isStableVert = false;
     QVector3D ray_direction(0,0,-1);
     for(auto& pTemp:pointCheckSet)
@@ -7468,7 +7471,7 @@ bool TreeSupportSearchTip::isVertSelfSupportStable(MyMesh& mesh,OpenMesh::Vertex
         Math3DHelper::getRoundPointVec(pTemp,dirVec3d,circleR,10, roundPointVec);
         bool isNeedContinueCheck = false;
 
-        for(auto& rangeP:roundPointVec)
+        for(auto& rangeP:roundPointVec)//初步判断是否周围有没落在 filterFaceSet 中的射线
         {
             size_t intersect_id;
             QVector3D intersect_pt;
@@ -7498,7 +7501,7 @@ bool TreeSupportSearchTip::isVertSelfSupportStable(MyMesh& mesh,OpenMesh::Vertex
                 OpenMesh::Vec3d dirSearch = roundPTemp - pTemp; //沿着这个单位方向不断向前寻找 射线的起点，从射线起点向下做射线探测地形
                 float step = 0.1f;
                 bool isSearchValidDir = false;
-                for(int i=0;i<20;i++)
+                for(int i=0;i<20;i++) //总长度  2.f 取探测
                 {
                     OpenMesh::Vec3d ray_originVec3d = pTemp + dirSearch*step*(i+1);
                     QVector3D ray_origin2 = {(float)ray_originVec3d[0],(float)ray_originVec3d[1],(float)ray_originVec3d[2]};
@@ -7510,21 +7513,32 @@ bool TreeSupportSearchTip::isVertSelfSupportStable(MyMesh& mesh,OpenMesh::Vertex
                     if(res )
                     {
                         OpenMesh::FaceHandle faceIntersect(intersect_id);
-                        if(isHitFront)
+                        if(isHitFront) //射到正面面片，则这个方向无法具备自支撑性质
                         {
                             isSearchValidDir = false;
                             break;
                         }
                         else
                         {
-                            if(filterFaceSet.find(faceIntersect) != filterFaceSet.end())
+                            if(filterFaceSet.find(faceIntersect) != filterFaceSet.end())//射到了自身 filterFaceSet 上，则该方向不具备自支撑稳定性质
                             {
                                 isSearchValidDir = false;
                                 break;
                             }
-                            else
+                            else //可能具备自稳定性质的 方向
                             {
-                                isSearchValidDir = true;
+                                // 如果射中的交点落在 最低点的上半部分加强球体外，则具备自稳定性质
+                                OpenMesh::Vec3d intersect_ptVec3d = {intersect_pt[0],intersect_pt[1],intersect_pt[2]};
+                                if(intersect_ptVec3d[2] < lowestVertP[2])
+                                {
+                                    float disTemp = Math3DHelper::distance(lowestVertP,intersect_ptVec3d);
+                                    if(disTemp > reinforceBallR)
+                                    {
+                                        isSearchValidDir = true;
+                                        break;
+                                    }
+                                }
+
                             }
                         }
                     }
@@ -7546,7 +7560,7 @@ bool TreeSupportSearchTip::isVertSelfSupportStable(MyMesh& mesh,OpenMesh::Vertex
     }
     return isStableVert;
 }
-bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexHandle centerVert,std::set<OpenMesh::FaceHandle>& faceInBallVecOut,std::vector<SupportTip>& vertAroundTip)
+bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexHandle centerVert,std::set<OpenMesh::FaceHandle>& faceInBallVecOut,std::vector<SupportTip>& vertAroundTipFilter)
 {
     static int funCnt = 0;
     funCnt++;
@@ -7558,7 +7572,7 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
     OpenMesh::Vec3d centerVertP = mesh.point(centerVert);
     //OpenMesh::Vec3d testP(25.5815 ,  -22.161,   25.9186);//splider 触角位置
     OpenMesh::Vec3d testP(-0.420001,   2.238,   8.288); //
-
+    std::vector<SupportTip> vertAroundTip;
     if(Math3DHelper::distance(centerVertP,testP)<0.01) //splider 触角位置的调试
     {
         testP = testP;
@@ -7632,9 +7646,22 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
         for(auto& reinforceP:vertAroundTip)
         {
             OpenMesh::FaceHandle faceTemp = mesh.face_handle( reinforceP.faceId );
+            bool isStable = false;
             for(const auto& vertTemp: mesh.fv_range(faceTemp))
             {
-                //todo 取三角面片最高处的点，输入  isVertSelfSupportStable
+                //todo 取三角面片最高处的点，输入  isVertSelfSupportStable， 暂时取每个点判断是否自稳定
+                std::set<OpenMesh::Vec3d> pointInXYBallVec;
+                MeshCommonArg::getXYBallBelowRegionPointsByVertHandle(mesh,vertTemp,2.f,pointInXYBallVec);
+                bool isStableTemp = isVertSelfSupportStable(mesh,centerVert,vertTemp,pointInXYBallVec ,faceInBallVecOut);
+                if(isStableTemp)
+                {
+                    isStable = true;
+                    break;
+                }
+            }
+            if(!isStable)
+            {
+                vertAroundTipFilter.push_back(reinforceP);
             }
         }
 

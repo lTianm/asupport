@@ -169,7 +169,7 @@ bool  TreeSupportModel::caculateAddNewTip(MyMesh& mesh,GeomTrianglesType type,st
     return true;
 }
 
-bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::map<int,int>& supoortTipIdToNewFaceIndexMap,std::vector<SupportTip>& supportTipVFilter)
+bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,std::set<int>& allFaceIndexSetIn,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::map<int,int>& supoortTipIdToNewFaceIndexMap,std::vector<SupportTip>& supportTipVFilter)
 {
 
     //先自动支撑立即取消，再手动支撑添加一根，再追加支撑立即取消，再追加支撑，在追加支撑取消时会计算了部分 m_supportFaceVV，m_supportEdgeVV，m_supportVertV，导致再次追加支撑时不会再计算这类数据，但保留的之前的这个数据并不完整
@@ -192,12 +192,19 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
         }
         else
         {
-            areaFaceIndexV.push_back(faceId);
+           // areaFaceIndexV.push_back(faceId);
             std::vector<QVector3D> tipVTemp;
             tipVTemp.push_back(ele.second);
             faceToTipsMapIn[faceId] = std::move(tipVTemp);
         }
     }
+
+    for(auto& faceIndexTemp: allFaceIndexSetIn)
+    {
+        int faceIdTemp = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][faceIndexTemp];
+        areaFaceIndexV.push_back(faceIdTemp);
+    }
+
 
 #ifdef NEED_MODELOUT
     std::vector<OpenMesh::FaceHandle> faceVec;

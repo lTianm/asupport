@@ -3111,7 +3111,7 @@ bool TreeSupportLib::executeAutoAddSupportWithNoParaSetModel(AnycubicSupport::En
     }
  return res;
 }
-bool TreeSupportLib::executePartAreaAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,AnycubicSupport::EntityListImf& supportTriOutImf)
+bool TreeSupportLib::executePartAreaAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,std::set<int>& allFaceIndexSetIn,AnycubicSupport::EntityListImf& supportTriOutImf)
 {
 
      AnycubicSupport::EntityList supportTriOut;
@@ -3119,11 +3119,11 @@ bool TreeSupportLib::executePartAreaAddSupportWithNoParaSetModel(bool isAllAreaF
     bool res = false;
     if(setModelSuc) //setModelSuc 为false 时，return res 为返回 false
     {
-        res = executePartAreaAddSupport(isAllAreaFaceNeedSupport,partAreaTipV,error,supportTriOutImf);
+        res = executePartAreaAddSupport(isAllAreaFaceNeedSupport,partAreaTipV,error,allFaceIndexSetIn,supportTriOutImf);
     }
  return res;
 }
-bool TreeSupportLib::executePartAreaAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,AnycubicSupport::EntityListImf& supportTriOutImf)
+bool TreeSupportLib::executePartAreaAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,std::set<int>& allFaceIndexSetIn,AnycubicSupport::EntityListImf& supportTriOutImf)
 {
 
      AnycubicSupport::EntityList supportTriOut;
@@ -3131,11 +3131,11 @@ bool TreeSupportLib::executePartAreaAddSupportWithSetModel(const AnycubicSupport
     bool res = false;
     if(setModelSuc) //setModelSuc 为false 时，return res 为返回 false
     {
-        res = executePartAreaAddSupport(isAllAreaFaceNeedSupport,partAreaTipV,error,supportTriOutImf);
+        res = executePartAreaAddSupport(isAllAreaFaceNeedSupport,partAreaTipV,error,allFaceIndexSetIn,supportTriOutImf);
     }
  return res;
 }
-bool TreeSupportLib::executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV, float error,EntityListImf& supportImf)
+bool TreeSupportLib::executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,std::set<int>& allFaceIndexSetIn, EntityListImf& supportImf)
 {
 
     // TreeSupportLib* a = new TreeSupportLib;
@@ -3159,9 +3159,9 @@ bool TreeSupportLib::executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std
     try {
 
 #ifdef NEED_MODELOUT
-        bool res = executePartAreaAddSupport(mesh, MAIN_MESH,isAllAreaFaceNeedSupport,partAreaTipV,error,entityList,supportImf);
+        bool res = executePartAreaAddSupport(mesh, MAIN_MESH,isAllAreaFaceNeedSupport,partAreaTipV,error,allFaceIndexSetIn,entityList,supportImf);
 #else
-        bool res = executePartAreaAddSupport(mesh, MAIN_MESH,isAllAreaFaceNeedSupport,partAreaTipV,error,entityList,supportImf,false);
+        bool res = executePartAreaAddSupport(mesh, MAIN_MESH,isAllAreaFaceNeedSupport,partAreaTipV,error,allFaceIndexSetIn,entityList,supportImf,false);
 #endif
         if(res) //执行成功才生成记录
         {
@@ -3218,9 +3218,9 @@ bool TreeSupportLib::executeAutoAddSupportTestPartAdd(EntityListImf& supportImf)
 
     }
     float error = 0.1f;
-    bool res = executePartAreaAddSupport(isAllAreaFaceNeedSupport, partAreaTipV,error,supportImf);
+    //bool res = executePartAreaAddSupport(isAllAreaFaceNeedSupport, partAreaTipV,error,supportImf);
 
-    return res;
+    return true;
 }
 bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
 {
@@ -3343,7 +3343,8 @@ bool TreeSupportLib::getCurrentTipSet(std::set<int>& tipIdSet)
     }
     return true;
 }
-bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
+//error 1倍的体素边长，最终会有 0.2f的长度，如果用户放大模型则可能误差变大
+bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,std::set<int>& allFaceIndexSetIn,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
 {
 #ifdef NEED_MODELOUT
    std::vector<QVector3D> pointVec;
@@ -3380,9 +3381,9 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
     std::map<int,int> supoortTipIdToNewFaceIndexMap;
     generateSupportTipFromTree(idToSupportTipMapTemp);
 #ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
-    modelPtr->caculatePartAreaNewTip(mesh,type,isAllAreaFaceNeedSupport,partAreaTipV,error,tipIdSet,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
+    modelPtr->caculatePartAreaNewTip(mesh,type,isAllAreaFaceNeedSupport,partAreaTipV,error,allFaceIndexSetIn,tipIdSet,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
 #else
-    modelPtr->caculatePartAreaNewTip(mesh,type,isAllAreaFaceNeedSupport,partAreaTipV,error,tipIdSet,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
+    modelPtr->caculatePartAreaNewTip(mesh,type,isAllAreaFaceNeedSupport,partAreaTipV,error,,allFaceIndexSetIn,tipIdSet,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
 #endif
     //updateTreeSupportTipFaceIndex(supoortTipIdToNewFaceIndexMap);
     updateTreeSupportTipFaceId();//更新之前的 tree中的 supportTip.faceid

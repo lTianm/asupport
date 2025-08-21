@@ -2165,7 +2165,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                         std::set<OpenMesh::Vec3d> pointInXYBallVec;
                         MeshCommonArg::getHorizontalAroundRegionVerts(mesh,vert,2.f, pointInXYBallVec);
                         bool isStable = isLowestVertSelfSupportStable(mesh,vert,pointInXYBallVec);
-                        if(isStable)
+                        if(isStable) //自稳定的最低点过滤
                             isFilter = true;
                     }
                 }
@@ -18540,27 +18540,75 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
 
     }
-    for(auto& oneGroup: longNarrowShrinkVGroup) //每条偏置线内部从低到高排序 . 修改为 面片倾斜角度优先，与竖直向下方向夹角越小的面片越优先加支撑
+    for(auto& oneGroup: longNarrowShrinkVGroup)
     {
-        //for(auto& oneOffsetV: oneGroup)
+        bool isHorizontal = true;
+        OpenMesh::Vec3d verticalDir(0,0,-1);
         for(int i=0;i<oneGroup.size();i++)
         {
             auto& oneOffsetV = oneGroup[i];
-            if(i<2)//最外层的 两 条偏置线 按照低到高排序，因为存在这个狭长区域被扩张过滤了一部分，被扩张过滤的那一侧位置更低，这样就可以从内侧优先采样
+            for(auto& tipTemp:oneOffsetV)
             {
-                std::sort(oneOffsetV.begin(),oneOffsetV.end(),[&](SupportTip& ele1,SupportTip& ele2){
-                    return  -ele1.normnal[2] > (-ele2.normnal[2]) ; // normal 与 （0,0，-1） 向量乘积越大则 夹角越小，则越需要加支撑
-                   // return ele1.point[2] < ele2.point[2];
-                });
+                float dotValueTemp = Math3DHelper::dotProduct(tipTemp.normnal,verticalDir);
+                if(dotValueTemp < std::cos(Math3DHelper::angleToRadian(5)))
+                {
+                    isHorizontal = false;
+                    break;
+                }
             }
-            else
-            {
-                std::sort(oneOffsetV.begin(),oneOffsetV.end(),[&](SupportTip& ele1,SupportTip& ele2){
-                    return  -ele1.normnal[2] > (-ele2.normnal[2]) ; // normal 与 （0,0，-1） 向量乘积越大则 夹角越小，则越需要加支撑
-                });
-            }
-
+            if(!isHorizontal)
+                break;
         }
+        if(isHorizontal)     //判断此处是否都是接近水平的面片。水平区域则居中采样，由内而外的排序
+        {
+            OpenMesh::Vec3d avgTipP(0,0,0);
+            int sizeTemp =0;
+            for(int i=0;i<oneGroup.size();i++)
+            {
+                auto& oneOffsetV = oneGroup[i];
+                for(auto& tipTemp:oneOffsetV)
+                {
+                    avgTipP += tipTemp.point;
+                    sizeTemp++;
+                }
+            }
+            avgTipP /= sizeTemp;
+            for(int i=0;i<oneGroup.size();i++)
+            {
+                //判断此处是否都是接近水平的面片。水平区域则居中采样，由内而外的排序？？？？？
+                auto& oneOffsetV = oneGroup[i];
+                std::sort(oneOffsetV.begin(),oneOffsetV.end(),[&](SupportTip& ele1,SupportTip& ele2){
+                   float dis1 = Math3DHelper::distance(ele1.point,avgTipP);
+                   float dis2 = Math3DHelper::distance(ele2.point,avgTipP);
+                   return dis1 < dis2 ;
+                });
+            }
+        }
+        else
+        {
+            //for(auto& oneOffsetV: oneGroup)
+            for(int i=0;i<oneGroup.size();i++)
+            {
+                auto& oneOffsetV = oneGroup[i];
+                if(i<2)//最外层的 两 条偏置线 按照低到高排序，因为存在这个狭长区域被扩张过滤了一部分，被扩张过滤的那一侧位置更低，这样就可以从内侧优先采样
+                {
+                    std::sort(oneOffsetV.begin(),oneOffsetV.end(),[&](SupportTip& ele1,SupportTip& ele2){
+                        return  -ele1.normnal[2] > (-ele2.normnal[2]) ; // normal 与 （0,0，-1） 向量乘积越大则 夹角越小，则越需要加支撑
+                       // return ele1.point[2] < ele2.point[2];
+                    });
+                }
+                else
+                {
+                    std::sort(oneOffsetV.begin(),oneOffsetV.end(),[&](SupportTip& ele1,SupportTip& ele2){
+                        return  -ele1.normnal[2] > (-ele2.normnal[2]) ; // normal 与 （0,0，-1） 向量乘积越大则 夹角越小，则越需要加支撑
+                    });
+                }
+
+            }
+        }
+
+
+
     }
 
 
@@ -18600,6 +18648,24 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
        return  -ele1.normnal[2] > (-ele2.normnal[2]) ; // normal 与 （0,0，-1） 向量乘积越大则 夹角越小，则越需要加支撑
        // return ele1.point[2] < ele2.point[2];
     });
+    if(supportFaceSamplingPointV.size()==0) //如果支撑区域只有最低面区域，那么对最低面区域做 距离中心的由近到远的排序
+    {
+        if(lowestFaceSamplingPointV.size() >0)
+        {
+            OpenMesh::Vec3d avgTipP(0,0,0);
+            for(auto& tipTemp:lowestFaceSamplingPointV)
+            {
+                avgTipP += tipTemp.point;
+            }
+            avgTipP /= lowestFaceSamplingPointV.size();
+            std::sort(lowestFaceSamplingPointV.begin(),lowestFaceSamplingPointV.end(),[&](SupportTip& ele1,SupportTip& ele2){
+               float dis1 = Math3DHelper::distance(ele1.point,avgTipP);
+               float dis2 = Math3DHelper::distance(ele2.point,avgTipP);
+               return dis1 < dis2 ;
+            });
+        }
+
+    }
     constexpr float kScale = 1.0e6f;
     std::vector<SupportTip> lowestFaceAreaFilterLowestVertSupportTipVec;
     for(auto& vertTemp:lowestFaceAreaFilterLowestVertVecIn) //局部最低面 上过滤掉的局部最低点，虽然会保留其他的点支撑这个最低面，但肯定是当前这个最低点优先采样加支撑更加合理
@@ -18673,7 +18739,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     });
 
 
-
+    // 如果没有悬垂区域点，只有最低区域点，则可以对最低面区域排序，居中采样，由近到远的顺序的排序。
     for_each(lowestFaceSamplingPointV.begin(),lowestFaceSamplingPointV.end(),[&](const SupportTip& p){
         KdTree::Point kdp ;
         kdp.x = p.point[0];

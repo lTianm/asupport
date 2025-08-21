@@ -4621,7 +4621,7 @@ bool MeshCommonArg::getHorizontalAroundRegionVerts(MyMesh& mesh,OpenMesh::Vertex
         for(const auto& vertRangTemp:mesh.vv_range(seedVert))
         {
             OpenMesh::Vec3d vertRangPTemp = mesh.point(vertRangTemp);
-            if(std::abs(vertRangPTemp[2] - centerVertP[2]) > 0.1f)
+            if(std::abs(vertRangPTemp[2] - centerVertP[2]) > 0.05f) // 0.05f  0.1f
                 continue;
             float disTemp = Math3DHelper::distanceInXY(centerVertP,vertRangPTemp);
             if(disTemp < xyBallR) //接近水平方向的生长，生长半径小于 xyBallR

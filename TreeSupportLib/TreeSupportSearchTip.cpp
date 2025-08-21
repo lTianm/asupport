@@ -2162,6 +2162,16 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                 {
 
                     {
+                        /*
+                        OpenMesh::Vec3d vertP = mesh.point(vert);
+                        OpenMesh::Vec3d testP1(-14.3742,   2.39641 ,  25.612 ); //生效不是最低点
+                        if(Math3DHelper::distance(vertP,testP1) < 0.001f)
+                        {
+                            testP1 = testP1;
+                            //isTest = true;
+                        }
+                        */
+
                         std::set<OpenMesh::Vec3d> pointInXYBallVec;
                         MeshCommonArg::getHorizontalAroundRegionVerts(mesh,vert,2.f, pointInXYBallVec);
                         bool isStable = isLowestVertSelfSupportStable(mesh,vert,pointInXYBallVec);
@@ -7506,12 +7516,12 @@ bool TreeSupportSearchTip::isLowestVertSelfSupportStable(MyMesh& mesh,OpenMesh::
     QVector3D ray_direction(0,0,-1);
     for(auto& pTemp:pointCheckSet)
     {
+        /*
         std::vector<OpenMesh::Vec3d> roundPointVec;
         float circleR = 0.1f;
         OpenMesh::Vec3d dirVec3d = {0,0,-1};
         Math3DHelper::getRoundPointVec(pTemp,dirVec3d,circleR,10, roundPointVec);
         bool isNeedContinueCheck = false;
-/*
         for(auto& rangeP:roundPointVec)//初步判断是否周围有没落在 filterFaceSet 中的射线
         {
             size_t intersect_id;
@@ -7543,7 +7553,7 @@ bool TreeSupportSearchTip::isLowestVertSelfSupportStable(MyMesh& mesh,OpenMesh::
                 OpenMesh::Vec3d dirSearch = roundPTemp - pTemp; //沿着这个单位方向不断向前寻找 射线的起点，从射线起点向下做射线探测地形
                 float step = 0.1f;
                 bool isSearchValidDir = false;
-                for(int i=0;i<10;i++) //总长度  2.f 取探测
+                for(int i=0;i<10;i++) //总长度 1.f  2.f 取探测
                 {
                     OpenMesh::Vec3d ray_originVec3d = pTemp + dirSearch*step*(i+1);
                     QVector3D ray_origin2 = {(float)ray_originVec3d[0],(float)ray_originVec3d[1],(float)ray_originVec3d[2]};
@@ -7578,15 +7588,15 @@ bool TreeSupportSearchTip::isLowestVertSelfSupportStable(MyMesh& mesh,OpenMesh::
                                 bool res3 = collisionCheckHelpler->intersect(ray_origin3, ray_direction, intersect_id3, intersect_pt3,isHitFront3);
                                 if(res3 )
                                 {
-                                    if(isHitFront) //射到正面面片，则这个方向无法具备自支撑性质
+                                    if(isHitFront3) //射到正面面片，则这个方向无法具备自支撑性质
                                     {
                                         isSearchValidDir = false;
                                         break;
                                     }
                                     else
                                     {
-                                        OpenMesh::Vec3d intersect_ptVec3d = {intersect_pt3[0],intersect_pt3[1],intersect_pt3[2]};
-                                        if( (lowestVertP[2]-intersect_ptVec3d[2]) > 0.2f ) //intersect_ptVec3d 交点落在 最低点 竖直方向的下方 至少 0.2f 距离
+                                        OpenMesh::Vec3d intersect_ptVec3d2 = {intersect_pt3[0],intersect_pt3[1],intersect_pt3[2]};
+                                        if( (lowestVertP[2]-intersect_ptVec3d2[2]) > 0.2f ) //intersect_ptVec3d 交点落在 最低点 竖直方向的下方 至少 0.2f 距离
                                         {
                                             isSearchValidDir = true;
                                             break;

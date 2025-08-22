@@ -2151,8 +2151,9 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                             {
                                 if(mesh.is_boundary(hfTemp)) //最低点的领接半边存在边界边，则该最低点无效
                                 {
-                                    isFilter = true;
-                                    break;
+                                    //存在拓扑上是边界边，但实际上最低点周围区域又是严格封闭没有镂空破洞的，拓扑数据上的异常，但如果用 mesh.is_boundary(hfTemp) 判断则可能误判为无效的最低点，比如 spider.stl 的右边触角的最低点遗漏
+                                   // isFilter = true;
+                                   // break;
                                 }
                             }
                         }
@@ -2162,19 +2163,22 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                 {
 
                     {
-                        /*
+
                         OpenMesh::Vec3d vertP = mesh.point(vert);
-                        OpenMesh::Vec3d testP1(-14.3742,   2.39641 ,  25.612 ); //生效不是最低点
+                       // OpenMesh::Vec3d testP1(-14.3742,   2.39641 ,  25.612 ); //刻字的最低点，生效不是最低点
+                        OpenMesh::Vec3d testP1(10.8868,   4.80969,   5);
+
                         if(Math3DHelper::distance(vertP,testP1) < 0.001f)
                         {
                             testP1 = testP1;
                             //isTest = true;
                         }
-                        */
+
 
                         std::set<OpenMesh::Vec3d> pointInXYBallVec;
                         MeshCommonArg::getHorizontalAroundRegionVerts(mesh,vert,2.f, pointInXYBallVec);
                         bool isStable = isLowestVertSelfSupportStable(mesh,vert,pointInXYBallVec);
+                        //isStable = false;
                         if(isStable) //自稳定的最低点过滤
                             isFilter = true;
                     }
@@ -7613,10 +7617,10 @@ bool TreeSupportSearchTip::isLowestVertSelfSupportStable(MyMesh& mesh,OpenMesh::
                                         }
                                     }
                                 }
-                                else
+                                else //第一次射线打在最低点的持平面片上，继续向下延伸打射线则打空，这时可以继续沿着这个探测方向探测后续的点
                                 {
-                                    isSearchValidDir = true;
-                                    break;
+                                    //继续沿着这个方向延伸做探测
+                                    continue;
                                 }
 
                             }

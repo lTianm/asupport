@@ -3753,14 +3753,19 @@ bool TreeSupportSearchTip::getSupportAndLowestFaceAreaNoImpendencyPartBoundary(M
                 float upDownFlag = Math3DHelper::dotProduct(hfH,vericalDowm);//upDownFlag<0 悬垂面片在上方， 两张面片沿着交线翻书一样翻开，面片内部逆时针，悬垂面在上方，hfH 是垂直面片交线的方向，该方向终止于 thirdVertP。
                 float oppositeUpDownFlag = Math3DHelper::dotProduct(oppositeHfH,vericalDowm); //oppositeUpDownFlag>0 支撑面片在下方      oppositeHfH 该方向垂直交线，终止于 oppositeThirdVert
                 ////// oppositeUpDownFlag<0 时也存在 自支撑线判定为 true 的情况，为了解决 bomb_big模型边缘窄边上的多余支撑的简化添加的代码考虑，但并未解决这个bug，是其他原因。
-                /*
+
                 OpenMesh::Vec3d hfHCrossVertical = Math3DHelper::crossProduct(hfH,vericalDowm);
                 OpenMesh::Vec3d oppositeHfHCrossVertical = Math3DHelper::crossProduct(oppositeHfH,vericalDowm);
                 float isSameBeside = Math3DHelper::dotProduct(hfHCrossVertical,oppositeHfHCrossVertical);
                 bool isAnotherKindSelfSupport = false;
-                if( (oppositeUpDownFlag > upDownFlag) && upDownFlag<0 && oppositeUpDownFlag<0 && isSameBeside )
+                if( (oppositeUpDownFlag > upDownFlag) && upDownFlag<0 && oppositeUpDownFlag<0 && isSameBeside ) //下支撑面片和 被支撑面片都斜着向上的情况也可能出现自稳定情况
                     isAnotherKindSelfSupport = true;
-                    */
+
+
+                bool isAnotherKindSelfSupport2 = false;
+                float dotHfdirAndVertical = Math3DHelper::dotProduct(hfDir,vericalDowm);
+                if(  std::abs(dotHfdirAndVertical)>std::cos(Math3DHelper::angleToRadian(85)) && upDownFlag>0 && oppositeUpDownFlag>0  )
+                    isAnotherKindSelfSupport2 = true; //被支撑的面片倒下在水平方向下方，但如果hfDir有一定的倾斜那也可以完成自支撑稳定
                 ///
 
                 bool isLowestFaceBoundary = false;
@@ -3800,7 +3805,7 @@ bool TreeSupportSearchTip::getSupportAndLowestFaceAreaNoImpendencyPartBoundary(M
                         }
                     }
                 }
-                else if( (oppositeUpDownFlag>0 && upDownFlag<0) ) // || isAnotherKindSelfSupport    oppositeUpDownFlag>0 保证了 opppositeFace不会超出到水平面上方，就在水平面下方摆动
+                else if( (oppositeUpDownFlag>0 && upDownFlag<0) ||isAnotherKindSelfSupport || isAnotherKindSelfSupport2) // || isAnotherKindSelfSupport    oppositeUpDownFlag>0 保证了 opppositeFace不会超出到水平面上方，就在水平面下方摆动
                 {
                     OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
                     float dotValue = Math3DHelper::dotProduct(faceNormal,oppositeFaceNormal);

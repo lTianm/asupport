@@ -219,7 +219,9 @@ public:
     bool setTreeStyle(int treeId,int configIdNew,EntityListImf& supportImfOut);
     bool setCrossBarStyle(int crossBarId,TreeSupportConfigG& configIn,EntityListImf& supportImfOut);
     bool setCrossBarStyle(int crossBarId,int configIdNew,EntityListImf& supportImfOut);
-
+    int getTreeConfigId(int treeId);
+    int getCrossBarConfigId(int crossBarId);
+    int getBaseConfigId();
     bool setBaseStyle(TreeSupportConfigG& configOut,GeomTriangles& baseTriGeoOut);
     bool setBaseStyle(int configIdNew,GeomTriangles& baseTriGeoImf);
     bool setComponentsStyle(std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn,EntityListImf& supportImfOut);

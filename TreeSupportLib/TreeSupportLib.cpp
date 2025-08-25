@@ -6750,6 +6750,29 @@ bool TreeSupportLib::exchangeCrossBarEntityListImf2Topo(bool isPreview,CrossBarE
     }
     return true;
 }
+int TreeSupportLib::getTreeConfigId(int treeId)
+{
+    if(m_idToTreeMap.find(treeId) == m_idToTreeMap.end())
+        return -1;
+    TreeMy* tree = m_idToTreeMap[treeId];
+    if(tree == nullptr)
+        return -1;
+    return tree->configId;
+}
+int TreeSupportLib::getCrossBarConfigId(int crossBarId)
+{
+    auto itr = m_idToCrossBarMap.find(crossBarId);
+    if(itr == m_idToCrossBarMap.end())
+        return -1;
+    if(m_idToCrossBarMap[crossBarId]==NULL)
+        return -1;
+    CrossBarMy* crossBar = itr->second;
+    return  crossBar->configId;
+}
+int TreeSupportLib::getBaseConfigId()
+{
+    return TreeSupportConfigHelper::getCurConfigId();
+}
 ///////手动编辑中的样式功能，样式的显示，样式的修改，撤销重做，等等
 //treeFeatureOut 给客户端判断是小柱子，落地支撑，等等性质
 bool TreeSupportLib::getTreeStyle(int treeId,TreeFeature& treeFeatureOut,TreeSupportConfigG& configOut)

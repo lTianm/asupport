@@ -1079,6 +1079,9 @@ public:
     virtual bool getTreeStyle(int treeId,TreeFeature& treeFeatureOut,TreeSupportConfigG& configOut)=0;
     virtual bool getCrossBarStyle(int crossBarId,TreeSupportConfigG& configOut)=0;
     virtual bool getBaseStyle(TreeSupportConfigG& configOut)=0;
+    virtual int getTreeConfigId(int treeId)=0;
+    virtual int getCrossBarConfigId(int crossBarId)=0;
+    virtual int getBaseConfigId()=0;
     //supportImfOut 用 exchangeEntityImf2Topo 换成成topo 数据
     //std::tuple中的元素按照顺序为：  std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn
     virtual bool setComponentsStyle(std::vector<std::tuple< std::vector<int>,std::vector<int>,bool ,TreeSupportConfigG> >& configSetIn,EntityListImf& supportImfOut) = 0;

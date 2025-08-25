@@ -6944,6 +6944,20 @@ bool TreeSupportLib::setBaseStyle(int configIdNew,GeomTriangles& baseTriGeoImf)
     }
     return true;
 }
+bool TreeSupportLib::setComponentsStyle(std::map<int, std::tuple<std::vector<int>, std::vector<int>, TreeSupportConfigG>>&  selectedConfigIdsMap, std::pair<bool,TreeSupportConfigG>& baseNewConfig ,EntityListImf& supportImfOut)
+{
+    std::vector<std::tuple< std::vector<int>,std::vector<int>,bool ,TreeSupportConfigG> > configSetOperatorVIn;
+    for(auto& ele:selectedConfigIdsMap)
+    {
+        configSetOperatorVIn.emplace_back(std::get<0>( ele.second),std::get<1>( ele.second),false,std::get<2>( ele.second));
+    }
+    if(baseNewConfig.first)
+    {
+        std::vector<int> emptyVec;
+        configSetOperatorVIn.emplace_back(emptyVec,emptyVec,true,baseNewConfig.second);
+    }
+    return setComponentsStyle(configSetOperatorVIn,supportImfOut);
+}
 //std::tuple中的元素按照顺序为：  std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn
 bool TreeSupportLib::setComponentsStyle(std::vector<std::tuple< std::vector<int>,std::vector<int>,bool ,TreeSupportConfigG> >& configSetOperatorVIn,EntityListImf& supportImfOut)
 {

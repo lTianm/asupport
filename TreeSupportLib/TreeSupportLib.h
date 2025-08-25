@@ -226,6 +226,7 @@ public:
     bool setBaseStyle(int configIdNew,GeomTriangles& baseTriGeoImf);
     bool setComponentsStyle(std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn,EntityListImf& supportImfOut);
     bool setComponentsStyle(std::vector<std::tuple< std::vector<int>,std::vector<int>,bool ,TreeSupportConfigG> >& configSetIn,EntityListImf& supportImfOut);
+    bool setComponentsStyle(std::map<int, std::tuple<std::vector<int>, std::vector<int>, TreeSupportConfigG>>&  selectedConfigIdsMap, std::pair<bool,TreeSupportConfigG>& baseNewConfig ,EntityListImf& supportImfOut);
 
 private:
     //////////////////////新增返回骨架的接口

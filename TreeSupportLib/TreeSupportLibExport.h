@@ -1085,6 +1085,8 @@ public:
     //supportImfOut 用 exchangeEntityImf2Topo 换成成topo 数据
     //std::tuple中的元素按照顺序为：  std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn
     virtual bool setComponentsStyle(std::vector<std::tuple< std::vector<int>,std::vector<int>,bool ,TreeSupportConfigG> >& configSetIn,EntityListImf& supportImfOut) = 0;
+    //int 需要修改的原始的configid, std::vector<int>& treeIdV,std::vector<int>& crossBarIdV(使用了这个configid 的 tree, crossbar),TreeSupportConfigG& configIn 。   std::pair<bool,TreeSupportConfigG>& baseNewConfig: （是否需要修改底阀，修改的底阀变更样式）
+    virtual bool setComponentsStyle(std::map<int, std::tuple<std::vector<int>, std::vector<int>, TreeSupportConfigG>>&  selectedConfigIdsMap, std::pair<bool,TreeSupportConfigG>& baseNewConfig ,EntityListImf& supportImfOut) = 0;
 
     //局部区域绘制  这个allFaceIndexSetIn参数要求是能包含红色区域覆盖到的所有面片
     virtual bool executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV, float error,std::set<int>& allFaceIndexSetIn,EntityListImf& supportImf)=0;

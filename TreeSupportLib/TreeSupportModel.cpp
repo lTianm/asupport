@@ -201,8 +201,65 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
 
     for(auto& faceIndexTemp: allFaceIndexSetIn)
     {
-        int faceIdTemp = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][faceIndexTemp];
-        areaFaceIndexV.push_back(faceIdTemp);
+        //int faceIdTemp = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][faceIndexTemp];
+       // areaFaceIndexV.push_back(faceIdTemp);
+    }
+    //用生长法计算插值区域覆盖的所有面片， kdtree 用于约束生长程度
+    std::set<OpenMesh::FaceHandle> seedFaceSet;
+    std::set<OpenMesh::FaceHandle> visiteFaceSet;
+    float rSq = 2*error*2*error;
+    KdTree kdtree;
+    KdTree::PointCloud pointCloud;
+    std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+    Vector kdCenterP;
+    for(auto& ele:faceToTipsMapIn)
+    {
+        seedFaceSet.insert(OpenMesh::FaceHandle(ele.first));
+        visiteFaceSet.insert(OpenMesh::FaceHandle(ele.first));
+        for(auto& p:ele.second)
+        {
+            KdTree::Point kdp;
+            kdp.x = p[0];
+            kdp.y = p[1];
+            kdp.z = p[2];
+            pointCloud.pts.push_back(std::move(kdp));
+        }
+    }
+    kdtree.buildIndex(pointCloud);
+    while(seedFaceSet.size()>0)
+    {
+        auto itr = seedFaceSet.begin();
+        OpenMesh::FaceHandle seedFace = *itr;
+        seedFaceSet.erase(itr);
+        for(const auto& faceTemp:mesh.ff_range(seedFace))
+        {
+            if(visiteFaceSet.find(faceTemp) == visiteFaceSet.end())
+            {
+                bool isInKdArea = false;
+                for(const auto& vertTemp: mesh.fv_range(faceTemp))
+                {
+                    OpenMesh::Vec3d p = mesh.point(vertTemp);
+                    kdCenterP[0] = p[0];
+                    kdCenterP[1] = p[1];
+                    kdCenterP[2] = p[2];
+                    kdtree.radiusSearch(kdCenterP,rSq,indexDistances);
+                    if(indexDistances.size() !=0) //最低点的加强点没有落在绘制区域
+                    {
+                        isInKdArea = true;
+                        break;
+                    }
+                }
+                if(isInKdArea)
+                {
+                    seedFaceSet.insert(faceTemp);
+                    visiteFaceSet.insert(faceTemp);
+                }
+            }
+        }
+    }
+    for(auto& faceTemp: visiteFaceSet)
+    {
+        areaFaceIndexV.push_back(faceTemp.idx());
     }
 
 

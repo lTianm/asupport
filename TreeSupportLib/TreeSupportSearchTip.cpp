@@ -211,15 +211,15 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
     for(auto& vert:supportVertV)//小于最小面积的最低面，悬空 和 非悬空之分，非悬空的则过滤掉最低点，因为扩张过滤效果， 悬空的则保留最低点
     {
         // :  moveFlag== leafNode=  1.07877   0.552287   5.01892  treeId== 3503  tipId== 3493  attr== 5  attrChild== 0  attrChild== 0
-        /*
+
         OpenMesh::Vec3d vertPTemp = mesh.point(vert);
-        OpenMesh::Vec3d testP( 1.07877f,   0.552287f,   5.01892f );
+        OpenMesh::Vec3d testP( 24.1188f,   0.946896f,   125.113f );
         if(Math3DHelper::distance(vertPTemp,testP) < 0.01)
         {
             testP = testP;
             testP[2] = testP[2];
         }
-        */
+
         bool isNeedFilter = false;
         int textureType = -1;
         for(const auto& face: mesh.vf_range(vert)) //计算顶点的面片综合属性
@@ -1362,7 +1362,7 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
         OpenMesh::Vec3d p = mesh.point(vertTemp);
         pointVecT.emplace_back(p[0],p[1],p[2]);
     }
-//    MeshCommonArg::writePoints( pointVecT,"E:\\test_output\\supportLowestPoint.obj");
+    MeshCommonArg::writePoints( pointVecT,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestPoint.obj");
     std::vector<QVector3D> lineVec;
     for(auto& oneClusterEle: supportEdgeVVVOut)
     {
@@ -1890,6 +1890,270 @@ bool TreeSupportSearchTip::findLowestVert(MyMesh& mesh, std::set<OpenMesh::FaceH
     return true;
 }
 
+//3.6.5版本的
+bool TreeSupportSearchTip::findLowestVertFast_pre(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::set<OpenMesh::FaceHandle>& lowestFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut)
+{
+
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    std::vector<OpenMesh::VertexHandle> supportVertTest;
+
+    std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
+    std::vector<OpenMesh::VertexHandle> allVertVec;
+    std::set<OpenMesh::VertexHandle> allVertSet;
+    for(const auto& face:bigDegreeDownFaceSet)
+    {
+        for(const auto& vert: mesh.fv_range(face))
+        {
+            allVertSet.insert(vert);
+        }
+    }
+    for(const auto& face:supportFaceSet)
+    {
+        for(const auto& vert: mesh.fv_range(face))
+        {
+            allVertSet.insert(vert);
+        }
+    }
+    for(const auto& face:lowestFaceSet)
+    {
+        for(const auto& vert: mesh.fv_range(face))
+        {
+            allVertSet.insert(vert);
+        }
+    }
+    for(auto& vert:allVertSet)
+    {
+        allVertVec.push_back(vert);
+    }
+    #pragma omp parallel for num_threads(10) schedule(dynamic,3000)
+    for(int t=0;t<allVertVec.size();t++)  //此处可以想想如何改成可独立并发，不会相互影响
+    {
+        if(m_processManegerPtr->isNeedStop)
+        {
+            continue;
+        }
+        #pragma omp critical(noConcurrentArea)
+        {
+
+            if(m_processManegerPtr->tipSearchIng()) m_processManegerPtr->setStopFlag(true);
+        }
+
+        OpenMesh::VertexHandle vert =  allVertVec[t];
+        int neighborNum = TreeSupportConfigHelper::treeSupportConfig._neighborSearchNum;
+        //neighborNum = 20;
+        float neighborSearchR = TreeSupportConfigHelper::treeSupportConfig._neighborSearchR;
+        float lowestPointSearchHorizontalError = curConfig.configNew.lowestPointSearchHorizontalError;
+        lowestPointSearchHorizontalError = 0.1f; // Klee_torso.stl 模型对 0.05可以找到充足的最低点，但 0.1 会丢失细节最低点
+        //neighborSearchR = 2.f;// 2.f; // 0.2f; 在 neighborSearchR 的极小范围内，周围点都比当前点高，那么当前点就是最低点，以前这个参数是 2.f，后面 孙悟空.stl 模型发现有更细微的最低点，所以将半径进一步缩小
+
+
+        OpenMesh::Vec3d centerVertP = mesh.point(vert);
+        OpenMesh::Vec3d testP1(25.012962f, 1.612942f, 125.474144f);
+        OpenMesh::Vec3d testP2(18.802700, -0.131758, 120.624138); //刺背龙牙齿侧面最低点
+        bool isTest = false;
+        if(Math3DHelper::distance(centerVertP,testP1) < 0.01f)
+        {
+            //testP1 = testP1;
+            //isTest = true;
+        }
+
+        std::set<OpenMesh::VertexHandle> horizontalBoundaryGrowVertSet;
+        std::set<OpenMesh::VertexHandle> allHorizontalGrowVertSet;
+        horizontalBoundaryGrowVertSet.insert(vert);
+        allHorizontalGrowVertSet.insert(vert);
+        //继续水平方向生长，尝试寻找能支撑住 vertp 的更低点
+        bool isLowestVertGetSupportFindNew = false;
+        for(int i=0; i<neighborNum;i++)
+        {
+            std::set<OpenMesh::VertexHandle> nextHorizontalGrowVertSetTemp;
+            for(auto& vertSeedTemp:horizontalBoundaryGrowVertSet)//最外层的水平方向生长边缘的点
+            {
+                OpenMesh::Vec3d vertSeedTempP = mesh.point(vertSeedTemp);
+                double disTemp = Math3DHelper::distance(vertSeedTempP,centerVertP);
+                if(disTemp > neighborSearchR)//距离中心点太远了，可以不用再继续生长了
+                {
+
+                }
+                else
+                {
+                    for(const auto& vertRangeTemp:mesh.vv_range(vertSeedTemp))
+                    {
+                        if(allHorizontalGrowVertSet.find(vertRangeTemp)!=allHorizontalGrowVertSet.end())
+                        {
+                            continue;
+                        }
+                        else
+                        {
+                            OpenMesh::Vec3d vertRangeTempP = mesh.point(vertRangeTemp);
+                            //刺背龙模型牙齿位置，10*1e-2 会导致丢失一个最低点，但 5*1e-2 又太精确会导致增加很多最低点
+                            //chiguotianwang  模型 5*1e-2会引起大量最低点出现，10*1e-2 会相对好很多
+                            float heightDis = vertRangeTempP[2]-centerVertP[2];
+                            if(vertRangeTempP[2]>centerVertP[2] && std::abs(heightDis) < lowestPointSearchHorizontalError)
+                            {
+
+                                //增加这个0.5 --1.0 之间的陡峭点作为最低点，对韶钢模型的影响需要评估，会引入新增多少不必要的最低点。
+                                if(std::abs(heightDis) > 0.5f*lowestPointSearchHorizontalError && Math3DHelper::distance(centerVertP,vertRangeTempP) > heightDis/(std::sin(Math3DHelper::angleToRadian(60))))
+                                {
+                                    //45度认为是陡峭的
+                                    //遇到高度落差高于 0.5f*lowestPointSearchHorizontalError 且比较陡峭的点，则认为是曲率比较大的最低点，这种最低点虽然和周围高度落差不大，但比较陡峭，所以也保留作为最低点，这时候这个方向就不要向前继续生长比如 Klee_torso.stl中花束位置
+                                }
+                                else
+                                {
+                                    nextHorizontalGrowVertSetTemp.insert(vertRangeTemp);
+                                    allHorizontalGrowVertSet.insert(vertRangeTemp);
+                                }
+
+                            }
+                            else if(vertRangeTempP[2] < centerVertP[2]) //vertRangeTempP[2] <= centerVertP[2] bitshop5 模型腰部缝隙位置，取等号会不再出现最低点密集集中的现象，但这种做法不合理，因为存在最低面上的所有点的z轴坐标相等的情况，所以只能在后期做点综合处理时过滤这部分的最低点
+                            {
+                                // vertRangeTempP 能支撑住 当前的 centerVert,centerVert 不是最低点
+                                isLowestVertGetSupportFindNew = true;
+                                break;
+                            }
+                            else
+                            {
+                                // vertRangeTempP 在  centerVertP之上，停止这个种子点的继续扩张，不要纳入下一次的扩张边缘即可
+                            }
+                        }
+                    }
+                    if(isLowestVertGetSupportFindNew)
+                        break;
+
+                }
+            }
+            if(isLowestVertGetSupportFindNew)
+                break;
+            //还没找到支撑centerVert的点，所以继续水平扩张
+            horizontalBoundaryGrowVertSet = nextHorizontalGrowVertSetTemp; //下一次的扩张边缘,nextHorizontalGrowVertSetTemp 可以为空，则不会再继续扩张
+
+
+        }
+        if(isTest)
+        {
+            #ifdef NEED_LOG
+               std::vector<QVector3D> lowestPointVec2;
+                for(auto& vertTemp : allHorizontalGrowVertSet)
+                {
+                    OpenMesh::Vec3d point = mesh.point(vertTemp);
+                    lowestPointVec2.emplace_back(point[0],point[1],point[2]);
+                    std::vector<QVector3D> lowestPointVecTemp;
+                    lowestPointVecTemp.emplace_back(point[0],point[1],point[2]);
+                }
+                MeshCommonArg::writePoints( lowestPointVec2,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_findOutManyanSearch.obj");
+            #endif
+            isTest = false;
+        }
+        if(isLowestVertGetSupportFindNew) //如果上述方法一直扩张，在水平方向扩张，扩张最大允许半径是 2.f，都没有找到一个更低点，那么这个centerVert点就是最低点
+        {
+            continue; //结束当前点，当前点不是最低点
+        }
+
+        if(!isLowestVertGetSupportFindNew)
+        {
+            #pragma omp critical(noConcurrentArea)
+            {
+                supportVertTest.push_back(vert);
+            }
+            OpenMesh::Vec3d vertN = MeshCommonArg::calVertNormalByAvgAngle(mesh,vert);
+            //if(vertN[2] < 0 ) //存在顶点平均法向向上的最低点，比如头发末端位置，一些尖端顶点的领域面片向上，一些向下，平均可能就向上。但探测的顶点本身就是取朝向下的面片进行探测，所以不会去取到一大片向上的面片区域中的凹陷点，不用担心这种情况
+            {
+                //局部最低面可以是cad软件绘制出来的最低点，可以做到与周围点的z轴坐标完全一样，这种情况也需要考虑，其上会有很多最低点，这时 sumVeritcalDis/NeighborVertNum 几乎可以认为就是 0，
+                //这种情况得到的最低点在最地面上会有很多，若最低面大于最小面积阈值则最低点全部过滤，若最低面小于阈值，则悬空的则保留最低点（这种情况中的最低点保留一个即可，其他点去除），非悬空的则过滤最低点。
+                bool isFilter = false;
+                {
+                    OpenMesh::Vec3d vertP = mesh.point(vert);
+                    OpenMesh::Vec3d segDir(0,0,-1);
+                    OpenMesh::Vec3d originalP = vertP + segDir*1e-3 ;
+                    segDir.normalize();
+                    bool isFront = false;
+                    OpenMesh::Vec3d intersect_pt;
+                    size_t intersect_id;
+                    bool isHitTemp = collisionCheckHelpler->checkRayCollision(originalP,segDir, intersect_pt,intersect_id,isFront);
+                    //射中模型内部，这种点不作为最低点，这会导致有些模型有缝隙的，射线刚好从缝隙射入模型内部，而射线的起点原本是局部最低点，如此最低点会丢失
+                    //最好的逻辑是顶点周围面片朝内，或者朝外的几何关系判断。
+                    if(isHitTemp && !isFront)
+                    {
+                        isFilter = true;
+                    }
+                    else if(isHitTemp)
+                    {
+                        float dis = Math3DHelper::distance(intersect_pt,vertP);//夹在缝隙中的最低点
+                        if(dis < 1e-1)
+                            isFilter = true;
+
+                    }
+                }
+                if(!isFilter)//上述竖直方向缝隙的判断过滤没有被过滤，再水平方向进行过滤检测
+                {
+                    OpenMesh::Vec3d vertP = mesh.point(vert);
+                    OpenMesh::Vec3d segDir(0,0,-1);
+                    OpenMesh::Vec3d originalP = vertP + segDir*1e-3 ;
+                    float circleR = 1.f;
+                    int port = 360;
+                    std::vector<OpenMesh::Vec3d> roundPointVec;
+                    Math3DHelper::getRoundPointVec(vertP,segDir,circleR,port,roundPointVec);
+                    for(auto& pTemp:roundPointVec)
+                    {
+                        OpenMesh::Vec3d dirTemp = pTemp - vertP;
+                        dirTemp.normalized();
+                        bool isFront = false;
+                        OpenMesh::Vec3d intersect_pt;
+                        size_t intersect_id;
+                        bool isHitTemp = collisionCheckHelpler->checkRayCollision(originalP,dirTemp, intersect_pt,intersect_id,isFront);
+                        if(isHitTemp)
+                        {
+                            float dis = Math3DHelper::distance(intersect_pt,vertP);
+                            if(dis < 0.05f) //水平方向靠模型表面太近，过滤
+                            {
+                                isFilter = true;
+                                break;
+                            }
+                        }
+                    }
+
+                }
+                if(!isFilter)
+                {
+                    #pragma omp critical(noConcurrentArea)
+                    {
+                        supportVertVOut.push_back(vert);
+                    }
+                }
+
+            }
+
+        }
+
+    }
+    isStopTipSearch();
+
+#ifdef NEED_LOG
+    std::vector<QVector3D> lowestPointVec;
+    for(auto& vertTemp:supportVertTest)
+    {
+        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        lowestPointVec.emplace_back(point[0],point[1],point[2]);
+    }
+    MeshCommonArg::writePoints( lowestPointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_findTest.obj");
+    std::vector<QVector3D> lowestPointVec2;
+    for(int indexTemp=0;indexTemp <supportVertVOut.size();indexTemp++)
+    {
+        auto& vertTemp = supportVertVOut[indexTemp];
+        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        lowestPointVec2.emplace_back(point[0],point[1],point[2]);
+        std::vector<QVector3D> lowestPointVecTemp;
+        lowestPointVecTemp.emplace_back(point[0],point[1],point[2]);
+        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_findOut_"+QString::number(indexTemp)+".obj" ;
+        MeshCommonArg::writePoints( lowestPointVecTemp,path.toStdString());
+    }
+    MeshCommonArg::writePoints( lowestPointVec2,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_findOut.obj");
+#endif
+
+
+    return true;
+}
+
+
 bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::set<OpenMesh::FaceHandle>& lowestFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut)
 {
 
@@ -2144,8 +2408,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                         //if(rangeFaceNum>=3)
                          //   supportVertVOut.push_back(vert);
                         if(rangeFaceNum <3)
-                            isFilter = true;
-                        else
+                            isFilter = true;                        else
                         {
                             for(const auto& hfTemp:mesh.ve_range(vert))
                             {
@@ -9055,12 +9318,19 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
     constexpr float kScale = 1.0e6f;
     //  for_each(supportFaceVV.begin(),supportFaceVV.end(),[&]( const std::vector<OpenMesh::FaceHandle>& supportArea){ //每次处理一个悬垂面联通区域
 
-    std::set<OpenMesh::VertexHandle> lowestFaceAreaFilterLowestVertSet;
+    std::set<OpenMesh::VertexHandle> lowestFaceAreaFilterLowestVertSet;  //存放整个模型全局的所有的最低面区域过滤的最低点
     for(auto ele:lowestFaceAreaFilterLowestVertMapIn)
     {
         for(auto& vertTemp:ele.second)
         {
             lowestFaceAreaFilterLowestVertSet.insert(vertTemp);
+
+            OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
+
+            OpenMesh::Vec3d testP(  24.1188f,   0.946896f ,  125.113f     );
+             float disTest = Math3DHelper::distance( pTemp ,testP);
+            if(disTest < 1e-3)
+                disTest = disTest;
         }
     }
 
@@ -18623,7 +18893,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                 if(i<2)//最外层的 两 条偏置线 按照低到高排序，因为存在这个狭长区域被扩张过滤了一部分，被扩张过滤的那一侧位置更低，这样就可以从内侧优先采样
                 {
                     std::sort(oneOffsetV.begin(),oneOffsetV.end(),[&](SupportTip& ele1,SupportTip& ele2){
-                        return  -ele1.normnal[2] > (-ele2.normnal[2]) ; // normal 与 （0,0，-1） 向量乘积越大则 夹角越小，则越需要加支撑
+                        return  -ele1.normnal[2] > (-ele2.normnal[2]) ; // 越接近水平的面片越需要优先加支撑，normal 与 （0,0，-1） 向量乘积越大则 夹角越小，则越需要加支撑
                        // return ele1.point[2] < ele2.point[2];
                     });
                 }
@@ -18699,11 +18969,17 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     constexpr float kScale = 1.0e6f;
     std::vector<SupportTip> lowestFaceAreaFilterLowestVertSupportTipVec;
     for(auto& vertTemp:lowestFaceAreaFilterLowestVertVecIn) //局部最低面 上过滤掉的局部最低点，虽然会保留其他的点支撑这个最低面，但肯定是当前这个最低点优先采样加支撑更加合理
-    {
+    { //lowestFaceAreaFilterLowestVertVecIn 这是整个模型全局的所有的最低面过滤掉的最低点
         OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
-        TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pTemp[0]*kScale),static_cast<long long>(pTemp[1]*kScale) );
-        bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
-        if(isInArea) //大力2002.STL 模型只有最低面区域，最低点也都在边缘，如果不做判断边缘最低点会被采集但又被classifyContoursPolygonVec 过滤掉，所以需要先把 classifyContoursPolygonVec 外的最低点去除
+
+        OpenMesh::Vec3d testP( 24.1188,   0.946896 ,  125.113   ); //( 0.523004,   -0.21464,   5 )   (  24.1188,   0.946896 ,  125.113     )
+         float disTest = Math3DHelper::distance( pTemp ,testP);
+        if(disTest < 1e-3)
+            disTest = disTest;
+
+        //TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pTemp[0]*kScale),static_cast<long long>(pTemp[1]*kScale) );
+        //bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
+        //if(isInArea) //大力2002.STL 模型只有最低面区域，最低点也都在边缘，如果不做判断边缘最低点会被采集但又被classifyContoursPolygonVec 过滤掉，所以需要先把 classifyContoursPolygonVec 外的最低点去除
         {
             for(const auto& faceTemp: mesh.vf_range(vertTemp))
             {
@@ -18712,10 +18988,30 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                     int faceId = faceTemp.idx(); //存在最低点刚好是两个最低面区域衔接紧挨着的点，需要确定好这个点所属的面片id，否则错误的面片id在后续确定空间关系时会出错
                     if(std::find(faceIdArea.begin(),faceIdArea.end(),faceId) != faceIdArea.end())
                     {
-                        OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+                        if(disTest < 1e-3)
+                            disTest = disTest;
+                        std::set<OpenMesh::Vec3d> pointInXYBallVec;
+                        float xyBallR = 2.f;
+                        MeshCommonArg::getHorizontalAroundRegionVerts(mesh,vertTemp,xyBallR, pointInXYBallVec);
+                        bool isSelfStable = false;
+                        for(auto& horizontalAroundPtemp:pointInXYBallVec)
+                        {
+                            TreeSupportLib_ClipperLib::IntPoint polygonPTemp(static_cast<long long>(horizontalAroundPtemp[0]*kScale),static_cast<long long>(horizontalAroundPtemp[1]*kScale) );
+                            bool isInAreaTemp = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonPTemp);
+                            if(isInAreaTemp)
+                            {
+                                //自稳定的外围先前被最低面过滤的最低点，
+                                isSelfStable = true;
+                                break;
+                            }
+                        }
+                        if(!isSelfStable)
+                        {
+                            OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+                            int faceId = faceTemp.idx();
+                            lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
 
-                        int faceId = faceTemp.idx();
-                        lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
+                        }
 
                     }
                 }
@@ -19748,7 +20044,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
        //areaFliterTipOut.push_back(p);
        //continue;
-       if(isNeedBoundaryFilter)
+       if(isNeedBoundaryFilter && !(supportTipIndex < size2 && supportTipIndex >= size1))
        {
            TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
            bool isInLongNarowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
@@ -19816,7 +20112,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
        //p.attrChild = SUPPORTFACE_BOUNDARY_VERT;
        //areaFliterTipOut.push_back(p);
        //continue;
-       if(isNeedBoundaryFilter)
+       if(isNeedBoundaryFilter && !(supportTipIndex < size2 && supportTipIndex >= size1))
        {
            TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
            bool isInLongNarowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
@@ -19939,7 +20235,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         //p.attrChild = SUPPORTFACE_BOUNDARY_VERT;
         //areaFliterTipOut.push_back(p);
        // continue;
-        if(isNeedBoundaryFilter)
+        if(isNeedBoundaryFilter && !(supportTipIndex < size2 && supportTipIndex >= size1))
         {
             TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
             bool isInLongNarowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);

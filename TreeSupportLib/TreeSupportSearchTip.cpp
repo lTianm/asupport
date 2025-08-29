@@ -6387,11 +6387,11 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
     const SupportTip& supportEleLower = (ele1.atrr > ele2.atrr)?supportEle2In:supportEle1In;
     const SupportTip& supportEleHigher = (ele1.atrr > ele2.atrr)?supportEle1In:supportEle2In;
 
-    OpenMesh::Vec3d testP13( -4.70857,   -3.8674,   6.6958 );
-    OpenMesh::Vec3d testP14( -4.54181,   -3.78282,   6.61123  ); //最低线
+    OpenMesh::Vec3d testP13(  24.8442,   1.06532,   125.033 );
+    OpenMesh::Vec3d testP14(24.8442,   1.06532,   125.033  ); //最低线
     float disTest13 = Math3DHelper::distance( eleLower.point ,testP13);
     float disTest14 = Math3DHelper::distance( eleHigher.point ,testP14);
-    if(disTest13 < 1e-3 && disTest14 < 1e-3)
+    if(disTest13 < 1e-3 || disTest14 < 1e-3)
         disTest13 = disTest13;
 
     float dis = Math3DHelper::distance( ele1.point ,ele2.point);
@@ -6426,14 +6426,22 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
             }
             else if(eleLower.atrr == LOWEST_FACE_POINT)//最低点 和最低面点若拓扑结构上相邻，若最低点比最低面点更低，则最低点支撑能撑住最低面点的位置，但最低面点周围的位置却不一定能被最低点支撑牢固，这个问题该如何解决？？
             {
-                 if(dis<lowestAnchorDistance*reforcePToRoundPDisScale*0.7f)//过滤范围太大担心最低点无法替代被过滤的最低面点对周围的支撑作用
-                 { // lowestAnchorDistance*reforcePToRoundPDisScale*0.7f ,0.7f 是防止万一距离比较远的最低面点被过滤却无法通过最低点去代替它的作用范围
-                     if(eleHigher.point[2] < eleLower.point[2] )//最低面的点比最低点更低不大可能，否则最低点就不会判断成最低点。最低点与最低面交界处按理会有自支撑线，但这种自支撑线可能在做过滤时因为探测到的自支撑延展区域的深度不足，导致判断为无效自支撑线。
-                     {
-                         supportTipFilterOut = supportEleHigher;
-                         isFilter = true;
-                     }
-                 }
+                if(eleLower.atrrChild == LOWEST_FACE_LOWESTVERT_CHILD_ATTR)
+                {
+                    //elelower 是最低面上的最低点，本质上就是最低点，所以两个最低点不做互斥
+                }
+                else
+                {
+                    if(dis<lowestAnchorDistance*reforcePToRoundPDisScale*0.7f)//过滤范围太大担心最低点无法替代被过滤的最低面点对周围的支撑作用
+                    { // lowestAnchorDistance*reforcePToRoundPDisScale*0.7f ,0.7f 是防止万一距离比较远的最低面点被过滤却无法通过最低点去代替它的作用范围
+                        if(eleHigher.point[2] < eleLower.point[2] )//最低面的点比最低点更低不大可能，否则最低点就不会判断成最低点。最低点与最低面交界处按理会有自支撑线，但这种自支撑线可能在做过滤时因为探测到的自支撑延展区域的深度不足，导致判断为无效自支撑线。
+                        {
+                            supportTipFilterOut = supportEleLower;
+                            isFilter = true;
+                        }
+                    }
+                }
+
             }
             else if(eleLower.atrr == LOWEST_VERT_POINT)
             {
@@ -18981,6 +18989,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         //bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
         //if(isInArea) //大力2002.STL 模型只有最低面区域，最低点也都在边缘，如果不做判断边缘最低点会被采集但又被classifyContoursPolygonVec 过滤掉，所以需要先把 classifyContoursPolygonVec 外的最低点去除
         {
+            //极小面积的最低面上有最低点，这个最低面融合紧挨着的悬垂区域构成支撑区域，支撑区域收缩刚好将最低面上的最低点排除在 收缩后的边缘外，导致这种最低点被过滤
+            //解决方法： 判断这类最低面上的最低点相对支撑区域收缩后的部分能否实现自稳定，能自稳定的则过滤这类最低点，不能自稳定的需要对这类点加支撑
+            //细节：因为采样的排序是面片越接近水平越优先采样，所以vertTemp周围的水平点集合如果落进了 classifyContoursPolygonVec，则衔接位置根据插值点采样排序规则会优先生成支撑点，所以衔接位置能保证稳定，这样衔接位置就能延伸支撑住vertTemp
             for(const auto& faceTemp: mesh.vf_range(vertTemp))
             {
                 if(mesh.texture_index(faceTemp) == LOWEST_FACE_INDEX)
@@ -20024,6 +20035,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         else if(supportTipIndex < (size2))
         {
             p = lowestFaceAreaFilterLowestVertSupportTipVec[supportTipIndex-size1];
+            p.attrChild = LOWEST_FACE_LOWESTVERT_CHILD_ATTR;
         }
         else if(supportTipIndex < (size3))
         {
@@ -20091,6 +20103,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         else if(supportTipIndex < (size2))
         {
             p = lowestFaceAreaFilterLowestVertSupportTipVec[supportTipIndex-size1];
+            p.attrChild = LOWEST_FACE_LOWESTVERT_CHILD_ATTR;
         }
         else if(supportTipIndex < (size3))
         {
@@ -20214,6 +20227,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
          else if(supportTipIndex < (size2))
          {
              p = lowestFaceAreaFilterLowestVertSupportTipVec[supportTipIndex-size1];
+             p.attrChild = LOWEST_FACE_LOWESTVERT_CHILD_ATTR;
+
          }
          else if(supportTipIndex < (size3))
          {

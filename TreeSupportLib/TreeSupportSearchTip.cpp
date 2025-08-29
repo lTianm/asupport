@@ -18980,7 +18980,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     { //lowestFaceAreaFilterLowestVertVecIn 这是整个模型全局的所有的最低面过滤掉的最低点
         OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
 
-        OpenMesh::Vec3d testP( 24.1188,   0.946896 ,  125.113   ); //( 0.523004,   -0.21464,   5 )   (  24.1188,   0.946896 ,  125.113     )
+        OpenMesh::Vec3d testP( -2.93307,   32.473,   63.603  ); //( 0.523004,   -0.21464,   5 )   (  24.1188,   0.946896 ,  125.113     )
          float disTest = Math3DHelper::distance( pTemp ,testP);
         if(disTest < 1e-3)
             disTest = disTest;
@@ -19001,28 +19001,40 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                     {
                         if(disTest < 1e-3)
                             disTest = disTest;
-                        std::set<OpenMesh::Vec3d> pointInXYBallVec;
-                        float xyBallR = 2.f;
-                        MeshCommonArg::getHorizontalAroundRegionVerts(mesh,vertTemp,xyBallR, pointInXYBallVec);
-                        bool isSelfStable = false;
-                        for(auto& horizontalAroundPtemp:pointInXYBallVec)
-                        {
-                            TreeSupportLib_ClipperLib::IntPoint polygonPTemp(static_cast<long long>(horizontalAroundPtemp[0]*kScale),static_cast<long long>(horizontalAroundPtemp[1]*kScale) );
-                            bool isInAreaTemp = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonPTemp);
-                            if(isInAreaTemp)
-                            {
-                                //自稳定的外围先前被最低面过滤的最低点，
-                                isSelfStable = true;
-                                break;
-                            }
-                        }
-                        if(!isSelfStable)
+                        TreeSupportLib_ClipperLib::IntPoint polygonPTemp(static_cast<long long>(pTemp[0]*kScale),static_cast<long long>(pTemp[1]*kScale) );
+                        bool isInAreaTemp = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonPTemp);
+                        if(isInAreaTemp) //最低面上的最低点直接落在 classifyContoursPolygonVec 内部则直接保留下来作为支撑点
                         {
                             OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
                             int faceId = faceTemp.idx();
                             lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
-
                         }
+                        else
+                        {
+                            std::set<OpenMesh::Vec3d> pointInXYBallVec;
+                            float xyBallR = 2.f; //这需要改成可设置的值 ？？？？
+                            MeshCommonArg::getHorizontalAroundRegionVerts(mesh,vertTemp,xyBallR, pointInXYBallVec);
+                            bool isSelfStable = false;
+                            for(auto& horizontalAroundPtemp:pointInXYBallVec)
+                            {
+                                TreeSupportLib_ClipperLib::IntPoint polygonPTemp(static_cast<long long>(horizontalAroundPtemp[0]*kScale),static_cast<long long>(horizontalAroundPtemp[1]*kScale) );
+                                bool isInAreaTemp = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonPTemp);
+                                if(isInAreaTemp)
+                                {
+                                    //自稳定的外围先前被最低面过滤的最低点，
+                                    isSelfStable = true;
+                                    break;
+                                }
+                            }
+                            if(!isSelfStable)
+                            {
+                                OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+                                int faceId = faceTemp.idx();
+                                lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
+
+                            }
+                        }
+
 
                     }
                 }

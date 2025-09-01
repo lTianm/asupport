@@ -19022,7 +19022,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                         else
                         {
                             std::set<OpenMesh::Vec3d> pointInXYBallVec;
-                            float xyBallR = 2.f; //这需要改成可设置的值 ？？？？
+                            float xyBallR = 1.f; //这需要改成可设置的值 ？？？？
                             MeshCommonArg::getHorizontalAroundRegionVerts(mesh,vertTemp,xyBallR, pointInXYBallVec);
                             bool isSelfStable = false;
                             for(auto& horizontalAroundPtemp:pointInXYBallVec)

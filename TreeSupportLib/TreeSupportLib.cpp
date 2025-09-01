@@ -4465,7 +4465,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         //OpenMesh::Vec3d testP2(-2.92584,3.80802,10.2989);//boy1模型鞋子位置的最低点bug坐标
 
         //OpenMesh::Vec3d testP1(-23.8062,-7.29975,30.2937);
-        OpenMesh::Vec3d testP1(2.80817,  -5.45036,  9.61550);
+        OpenMesh::Vec3d testP1(-2.93307,   32.473,   63.603);
         OpenMesh::Vec3d testP2(2.85521,  -2.13063,  9.61694); //刺背龙右边牙齿  v 25.112644 2.062984 125.368507
         OpenMesh::Vec3d testP3(2.90581,  1.21281,  9.61715); // head.stl 模型局部最低点的加强点丢失的测试
         OpenMesh::Vec3d testP7(2.679740 ,  0.999256,   12.66791);
@@ -6822,7 +6822,7 @@ bool TreeSupportLib::getTreeStyle(int treeId,TreeFeature& treeFeatureOut,TreeSup
 
     configOut.configOld.supportParaBar.structure.connect.top.ballDiameter=para.upEmbedBallDiameter ;
     configOut.configOld.supportParaBar.structure.connect.bottom.ballDiameter=para.downEmbedBallDiameter ;
-    configOut.configNew.isCanTreeAdpative = false; //这个配置如果用户要修改后再设置进来，则这个false会使得支撑库直接严格按照这个config 进行显示，而不做自适应
+    //configOut.configNew.isCanTreeAdpative = false; //这个设置由客户端设置传进支撑库，客户端操作可以将整个配置脚本参数应用到支撑设置， 这个配置如果用户要修改后再设置进来，则这个false会使得支撑库直接严格按照这个config 进行显示，而不做自适应
     return true;
 }
 bool TreeSupportLib::getCrossBarStyle(int crossBarId,TreeSupportConfigG& configOut)

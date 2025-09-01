@@ -18974,6 +18974,16 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
 
     }
+    else //因为最低面中的最低点可能在 缩进后的区域外围，存在过滤这类点的考虑，一旦这类点被过滤则需要附近的最低面从最低点优先采样，比如解决 haizeiwang 模型螺旋位置丢失最低点的问题
+    {
+
+        if(lowestFaceSamplingPointV.size() >0)
+        {
+            std::sort(lowestFaceSamplingPointV.begin(),lowestFaceSamplingPointV.end(),[&](SupportTip& ele1,SupportTip& ele2){
+               return ele1.point[2] < ele2.point[2];
+            });
+        }
+    }
     constexpr float kScale = 1.0e6f;
     std::vector<SupportTip> lowestFaceAreaFilterLowestVertSupportTipVec;
     for(auto& vertTemp:lowestFaceAreaFilterLowestVertVecIn) //局部最低面 上过滤掉的局部最低点，虽然会保留其他的点支撑这个最低面，但肯定是当前这个最低点优先采样加支撑更加合理

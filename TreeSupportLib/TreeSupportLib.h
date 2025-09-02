@@ -198,10 +198,11 @@ public:
 
 
     //////////////////////////////////////////////////////////////
-     bool exchangeEntityImf2Topo(EntityListImf& supportTri,TreeEntityTopo& topoDataOut);
+     bool exchangeEntityImf2Topo(EntityListImf& supportTri,TreeEntityTopo& topoDataOut);//用于完整的tree的数据转换，比如手动绘制区域的树生成，自动追加支撑的树生成，自动生成树的 数据转换，对于数据不完备的上半颗树用这个接口会崩溃在 assert校验上。
      bool exchangeOneTreeCreateHandleEntityImf2Topo(bool isPreview,OneTreeCreateHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut);
      bool exchangeOneTreeMoveHandleEntityImf2Topo(OneTreeMoveHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut);
      bool exchangeCrossBarEntityListImf2Topo(bool isPreview,CrossBarEntityListImf& supportTri,TreeEntityTopo& topoDataOut);
+     bool exchangeStyleEditEntityImf2Topo(EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut);
 
      int isStopMergePosSearch( std::vector<DrawTreePara>& drawTreeParaVec,int eleFirst,std::vector<int>& eleSecond,std::vector<std::tuple<int,TreeMy*,OpenMesh::Vec3d>>& mergeImfV, OpenMesh::Vec3d centerTreeStickNodeP,OpenMesh::Vec3d centerTreeTrunkDowmNodeP,int nearestTreeIndex,float mergePosOffsetDis,int maxBranchNum);
 
@@ -215,8 +216,8 @@ public:
     bool getTreeStyle(int treeId,TreeFeature& treeFeatureOut,TreeSupportConfigG& configOut);
     bool getCrossBarStyle(int crossBarId,TreeSupportConfigG& configOut);
     bool getBaseStyle(TreeSupportConfigG& configOut);
-    bool setTreeStyle(int treeId,TreeSupportConfigG& configIn,EntityListImf& supportImfOut);
-    bool setTreeStyle(int treeId,int configIdNew,EntityListImf& supportImfOut);
+    bool setTreeStyle(int treeId,TreeSupportConfigG& configIn,TreeEntityList& treeEntityListOut,EntityListImf& supportImfOut);
+    bool setTreeStyle(int treeId,int configIdNew,TreeEntityList& treeEntityListOut,EntityListImf& supportImfOut);
     bool setCrossBarStyle(int crossBarId,TreeSupportConfigG& configIn,EntityListImf& supportImfOut);
     bool setCrossBarStyle(int crossBarId,int configIdNew,EntityListImf& supportImfOut);
     int getTreeConfigId(int treeId);
@@ -224,7 +225,7 @@ public:
     int getBaseConfigId();
     bool setBaseStyle(TreeSupportConfigG& configOut,GeomTriangles& baseTriGeoOut);
     bool setBaseStyle(int configIdNew,GeomTriangles& baseTriGeoImf);
-    bool setComponentsStyle(std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn,EntityListImf& supportImfOut);
+    bool setComponentsStyle(std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn,TreeEntityList& treeEntityListOut,EntityListImf& supportImfOut);
     bool setComponentsStyle(std::vector<std::tuple< std::vector<int>,std::vector<int>,bool ,TreeSupportConfigG> >& configSetIn,EntityListImf& supportImfOut);
     bool setComponentsStyle(std::map<int, std::tuple<std::vector<int>, std::vector<int>, TreeSupportConfigG>>&  selectedConfigIdsMap, std::pair<bool,TreeSupportConfigG>& baseNewConfig ,EntityListImf& supportImfOut);
 
@@ -277,7 +278,7 @@ private:
     bool  generateSupportTipFromTree(std::map<int,SupportTip>& idToSupportTipMapTemp);
 
 
-    bool setComponentsStyle(std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn,PreAfterDataRecord& preAfterDataRecordMove,EntityListImf& supportImfOut);
+    bool setComponentsStyle(std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn,PreAfterDataRecord& preAfterDataRecordMove,TreeEntityList& treeEntityListOut,EntityListImf& supportImfOut);
 
 
     bool isShortFilter(TreeMy* tree);

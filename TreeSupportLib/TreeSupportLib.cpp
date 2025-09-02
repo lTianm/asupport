@@ -5779,6 +5779,7 @@ bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTriIn,TreeEnti
 {
     return exchangeEntityImf2Topo(true,supportTriIn,topoDataOut);
 }
+//不允许上半部分的单颗树这类数据不完备的局部数据输入进行转换，否则需要将将 isTest 设置为 false，否则会崩溃在 assert检查机制上。因为这种半颗树的下部 cylinder没有
 bool TreeSupportLib::exchangeEntityImf2Topo(bool isTest,EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut)
 {
     start_timer();
@@ -6750,6 +6751,158 @@ bool TreeSupportLib::exchangeCrossBarEntityListImf2Topo(bool isPreview,CrossBarE
     }
     return true;
 }
+
+bool TreeSupportLib::exchangeStyleEditEntityImf2Topo(EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut)
+{
+
+    exchangeEntityImf2Topo(false,supportTriIn, topoDataOut);
+
+    if(true)
+    {
+        for(auto& ele:topoDataOut.mCrossS)
+        {
+            assert(ele.first >= 0);
+            assert(ele.second.mCrossConnectId>=0);
+            assert(ele.second.mCrossId>=0);
+            assert(ele.second.mEndTreeConnectId>=0);
+            assert(ele.second.mStartTreeConnectId>=0);
+            //assert(ele.second.mPoints[0].mNodeId>=0); //可以为 -1
+            //(ele.second.mPoints[1].mNodeId>=0);
+            if( (topoDataOut.mTreeConnects.find(ele.second.mStartTreeConnectId) == topoDataOut.mTreeConnects.end()) && (topoDataOut.mTreeConnects.find(ele.second.mEndTreeConnectId) == topoDataOut.mTreeConnects.end())  )
+            {
+                assert(!(topoDataOut.mTreeConnects.find(ele.second.mStartTreeConnectId) == topoDataOut.mTreeConnects.end()));
+            }
+
+            if(topoDataOut.mCrossS.find(ele.second.mCrossId) == topoDataOut.mCrossS.end())
+            {
+                assert(!(topoDataOut.mCrossS.find(ele.second.mCrossId) == topoDataOut.mCrossS.end()));
+            }
+        }
+        for(auto& ele:topoDataOut.mForest)
+        {
+            assert(ele.first >= 0);
+            assert(ele.second.mTreeConnectId>=0);
+            assert(ele.second.mCylinderConnectId>=0);
+            assert(ele.second.mCylinderId>=0);
+            assert(ele.second.mPoints[0].mNodeId>=0);
+            assert(ele.second.mPoints[1].mNodeId>=0);
+            if(topoDataOut.mTreeConnects.find(ele.second.mTreeConnectId) == topoDataOut.mTreeConnects.end())
+            {
+                assert(!(topoDataOut.mTreeConnects.find(ele.second.mTreeConnectId) == topoDataOut.mTreeConnects.end()));
+            }
+            auto& cylinderConnect = topoDataOut.mTreeConnects[ele.second.mTreeConnectId].mCylinderConnects;
+            if(cylinderConnect.find(ele.second.mCylinderConnectId) == cylinderConnect.end())
+            {
+                assert(!(cylinderConnect.find(ele.second.mCylinderConnectId) == cylinderConnect.end()));
+            }
+            if(topoDataOut.mForest.find(ele.second.mCylinderId) == topoDataOut.mForest.end())
+            {
+                assert(!(topoDataOut.mForest.find(ele.second.mCylinderId) == topoDataOut.mForest.end()));
+            }
+
+        }
+        for(auto& ele:topoDataOut.mSpheres)
+        {
+            assert(ele.first >= 0);
+            assert(ele.second.mSphereConnectId >= 0);
+            assert(ele.second.mSphereId >= 0);
+            assert(ele.second.mTreeConnectId >= 0);
+
+            auto& sphereConnects = topoDataOut.mTreeConnects[ele.second.mTreeConnectId].mSphereConnects;
+            if(sphereConnects.find(ele.second.mSphereConnectId) == sphereConnects.end())
+            {
+                assert(!(sphereConnects.find(ele.second.mSphereConnectId) == sphereConnects.end()));
+            }
+            if(topoDataOut.mSpheres.find(ele.second.mSphereId) == topoDataOut.mSpheres.end())
+            {
+                assert(!(topoDataOut.mSpheres.find(ele.second.mSphereId) == topoDataOut.mSpheres.end()));
+            }
+        }
+        for(auto& ele:topoDataOut.mTreeConnects)
+        {
+            assert(ele.first >= 0);
+            assert(ele.second.mTreeConnectId >= 0);
+            for(auto& crossConnectEle: ele.second.mCrossConnects)
+            {
+                TreeEntityTopo::CrossConnect& crossConnect = crossConnectEle.second;
+                assert(crossConnect.mCrossConnectId >= 0);
+                assert(crossConnectEle.first >= 0);
+                if(topoDataOut.mCrossS.find(crossConnect.mCrossId) == topoDataOut.mCrossS.end())
+                {
+                    assert(!(topoDataOut.mCrossS.find(crossConnect.mCrossId) == topoDataOut.mCrossS.end()));
+                }
+                if((topoDataOut.mTreeConnects.find(crossConnect.mEndTreeConnectId) == topoDataOut.mTreeConnects.end()) &&
+                        (topoDataOut.mTreeConnects.find(crossConnect.mStartTreeConnectId) == topoDataOut.mTreeConnects.end()) )
+                {
+                    assert(!(topoDataOut.mTreeConnects.find(crossConnect.mEndTreeConnectId) == topoDataOut.mTreeConnects.end()));
+                }
+            }
+            for(auto& sphereConnectEle: ele.second.mSphereConnects)
+            {
+                TreeEntityTopo::SphereConnect& sphereConnect = sphereConnectEle.second;
+                assert(sphereConnect.mSphereConnectId >= 0);
+                assert(sphereConnectEle.first >= 0);
+                if(topoDataOut.mSpheres.find(sphereConnect.mSphereId) == topoDataOut.mSpheres.end())
+                {
+                    assert((topoDataOut.mSpheres.find(sphereConnect.mSphereId) == topoDataOut.mSpheres.end()));
+                }
+                /*
+                for(auto& cylinderId: sphereConnect.mConnectCylinderIds)
+                {
+                    if(topoDataOut.mForest.find(cylinderId) == topoDataOut.mForest.end())
+                    {
+                        assert(!(topoDataOut.mForest.find(cylinderId) == topoDataOut.mForest.end()));
+                    }
+                }
+                */
+            }
+            for(auto& cylinderConnectEle: ele.second.mCylinderConnects)
+            {
+                TreeEntityTopo::CylinderConnect& cylinderConnect = cylinderConnectEle.second;
+                assert(cylinderConnect.mCylinderConnectId >= 0);
+                assert(cylinderConnectEle.first >= 0);
+                /*
+                for(auto& cylinderId: cylinderConnect.mTopCylinderIds)
+                {
+                    if(topoDataOut.mForest.find(cylinderId) == topoDataOut.mForest.end())
+                    {
+                        assert(!(topoDataOut.mForest.find(cylinderId) == topoDataOut.mForest.end()));
+                    }
+                }
+                for(auto& cylinderId: cylinderConnect.mBottCylinderIds)
+                {
+                    int type = cylinderConnect.mCylinderType;
+                    if(topoDataOut.mForest.find(cylinderId) == topoDataOut.mForest.end())
+                    {
+                        assert(!(topoDataOut.mForest.find(cylinderId) == topoDataOut.mForest.end()));
+                    }
+                }*/
+                /*
+                for(auto& sphereId: cylinderConnect.mSphereIds)
+                {
+                    if(topoDataOut.mSpheres.find(sphereId) == topoDataOut.mSpheres.end())
+                    {
+                        assert(!(topoDataOut.mSpheres.find(sphereId) == topoDataOut.mSpheres.end()));
+                    }
+                }
+                */
+                if(topoDataOut.mForest.find(cylinderConnect.mCylinderId) == topoDataOut.mForest.end())
+                {
+                    assert(!(topoDataOut.mForest.find(cylinderConnect.mCylinderId) == topoDataOut.mForest.end()));
+                }
+
+
+            }
+        }
+
+    }
+
+    return true;
+}
+
+
+
+
 int TreeSupportLib::getTreeConfigId(int treeId)
 {
     if(m_idToTreeMap.find(treeId) == m_idToTreeMap.end())
@@ -6844,12 +6997,12 @@ bool TreeSupportLib::getBaseStyle(TreeSupportConfigG& configOut)
     return true;
 }
 // supportImfOut 调用 exchangeEntityImf2Topo 转换成 TreeEntityTopo
-bool TreeSupportLib::setTreeStyle(int treeId,TreeSupportConfigG& configIn,EntityListImf& supportImfOut)
+bool TreeSupportLib::setTreeStyle(int treeId,TreeSupportConfigG& configIn,TreeEntityList& treeEntityListOut,EntityListImf& supportImfOut)
 {
     int configIdNew = TreeSupportConfigHelper::addConfig(configIn);
-    return setTreeStyle(treeId,configIdNew,supportImfOut);
+    return setTreeStyle(treeId,configIdNew,treeEntityListOut,supportImfOut);
 }
-bool TreeSupportLib::setTreeStyle(int treeId,int configIdNew,EntityListImf& supportImfOut)
+bool TreeSupportLib::setTreeStyle(int treeId,int configIdNew,TreeEntityList& treeEntityListOut,EntityListImf& supportImfOut)
 {
     TreeEntityListImf& treeEntityListImf = supportImfOut.treeEntityList;
     CrossBarEntityListImf& crossBarEntityListImf = supportImfOut.crossBarEntityList;
@@ -6862,11 +7015,13 @@ bool TreeSupportLib::setTreeStyle(int treeId,int configIdNew,EntityListImf& supp
     tree->configId = configIdNew;
     DrawTreePara para;
     drawHelper.calDrawtreePara(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,true,para);
-    TreeEntityList treeEntityList;
+    //TreeEntityList treeEntityListOut;
     TreeEntity supportTreeTri;
     TreeEntityImf supportTreeImf;
     drawHelper.drawTree(tree,para,supportTreeTri,supportTreeImf);
     treeEntityListImf.push_back(std::move(supportTreeImf));
+    treeEntityListOut.push_back(std::move(supportTreeTri));
+
 
     return true;
 }
@@ -6956,21 +7111,21 @@ bool TreeSupportLib::setComponentsStyle(std::map<int, std::tuple<std::vector<int
         std::vector<int> emptyVec;
         configSetOperatorVIn.emplace_back(emptyVec,emptyVec,true,baseNewConfig.second);
     }
+
     bool res = setComponentsStyle(configSetOperatorVIn,supportImfOut);
-//#ifdef NEED_MODELOUT
-    //drawHelper.writeTreeEntityList(supportImfOut.treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
-    //drawHelper.writeTreeEntityListToModel(treeEntityList,origin_supportModel);
-    //MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
-//#endif
+
 
     return res;
 }
 //std::tuple中的元素按照顺序为：  std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn
 bool TreeSupportLib::setComponentsStyle(std::vector<std::tuple< std::vector<int>,std::vector<int>,bool ,TreeSupportConfigG> >& configSetOperatorVIn,EntityListImf& supportImfOut)
 {
+    static int cnt = 0;
+    cnt++;
     OneStepRecord oneStepRecordMove;
     PreAfterDataRecord preAfterDataRecordMove;
     EntityListImf supportImfTemp;
+    TreeEntityList treeEntityListTemp;
     for(int i=0;i<configSetOperatorVIn.size();i++)
     {
         std::tuple< std::vector<int>,std::vector<int>,bool ,TreeSupportConfigG>& configSetOperatorEle = configSetOperatorVIn[i];
@@ -6978,7 +7133,7 @@ bool TreeSupportLib::setComponentsStyle(std::vector<std::tuple< std::vector<int>
         std::vector<int>& crossBarIdV = std::get<1>(configSetOperatorEle);
         bool isNeedSetBaseStyle = std::get<2>(configSetOperatorEle);
         TreeSupportConfigG& configIn = std::get<3>(configSetOperatorEle);
-        setComponentsStyle(treeIdV,crossBarIdV,isNeedSetBaseStyle,configIn,preAfterDataRecordMove,supportImfTemp); //前后如果有相同的支撑id，那么以后面的支撑id为准
+        setComponentsStyle(treeIdV,crossBarIdV,isNeedSetBaseStyle,configIn,preAfterDataRecordMove,treeEntityListTemp,supportImfTemp); //前后如果有相同的支撑id，那么以后面的支撑id为准
     }
     //去除重复组件id的 骨架数据，同一个组件以最后一份样式为准，每次写入样式的前提是先读取原先的样式再修改再写入，所以多次的修改会重复执行上述操作，这样就以最后一次样式为准。
     TreeEntityListImf& treeEntityListImfTemp = supportImfTemp.treeEntityList;
@@ -7005,10 +7160,20 @@ bool TreeSupportLib::setComponentsStyle(std::vector<std::tuple< std::vector<int>
 
     oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
     redoUndoHelper.pushBackOneStep(oneStepRecordMove);
+
+
+    #ifdef NEED_LOG
+        QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\modifyTreeStyle_"+QString::number(cnt)+".obj";
+        drawHelper.writeTreeEntityList(treeEntityListTemp,pathTemp.toStdString());
+        //drawHelper.writeTreeEntityListToModel(treeEntityList,origin_supportModel);
+        //MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
+    #endif
+
+
     return true;
 }
 
-bool TreeSupportLib::setComponentsStyle(std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn,PreAfterDataRecord& preAfterDataRecordMove,EntityListImf& supportImfOut)
+bool TreeSupportLib::setComponentsStyle(std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn,PreAfterDataRecord& preAfterDataRecordMove,TreeEntityList& treeEntityListOut,EntityListImf& supportImfOut)
 {
 
     int configIdNew = TreeSupportConfigHelper::addConfig(configIn);
@@ -7020,7 +7185,7 @@ bool TreeSupportLib::setComponentsStyle(std::vector<int>& treeIdV,std::vector<in
         if(tree == nullptr)
             continue;
         preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelper.exchangeToTreeRecordData(tree),DATA_MODIFY);
-        setTreeStyle(treeIdtemp,configIdNew,supportImfOut);
+        setTreeStyle(treeIdtemp,configIdNew, treeEntityListOut,supportImfOut);
         preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelper.exchangeToTreeRecordData(tree),DATA_MODIFY);
 
     }
@@ -7048,7 +7213,7 @@ bool TreeSupportLib::setComponentsStyle(std::vector<int>& treeIdV,std::vector<in
     return true;
 }
 
-bool TreeSupportLib::setComponentsStyle(std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn,EntityListImf& supportImfOut)
+bool TreeSupportLib::setComponentsStyle(std::vector<int>& treeIdV,std::vector<int>& crossBarIdV,bool isNeedSetBaseStyle,TreeSupportConfigG& configIn,TreeEntityList& treeEntityListOut,EntityListImf& supportImfOut)
 {
     OneStepRecord oneStepRecordMove;
     PreAfterDataRecord preAfterDataRecordMove;
@@ -7061,7 +7226,7 @@ bool TreeSupportLib::setComponentsStyle(std::vector<int>& treeIdV,std::vector<in
         if(tree == nullptr)
             continue;
         preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelper.exchangeToTreeRecordData(tree),DATA_MODIFY);
-        setTreeStyle(treeIdtemp,configIdNew,supportImfOut);
+        setTreeStyle(treeIdtemp,configIdNew,treeEntityListOut,supportImfOut);
         preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelper.exchangeToTreeRecordData(tree),DATA_MODIFY);
 
     }

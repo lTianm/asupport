@@ -780,7 +780,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
     ConeEntityImf coneEntImf;
     SphereEntityImf sphereEntImf;
 
-    if( !(tree->isMergeFrom && !tree->isMergeTo)) //单根支撑，或者主干中央支撑
+    if( !(tree->isMergeFrom && !tree->isMergeTo)) //单根支撑，或者主干中央支撑， 绘制树的下半部分，trunkUp 以下的的部分。
     {
         if(tree->isGroundTree)
         {
@@ -986,7 +986,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
 
     }
 
-    if(!tree->isHalfTree) //半树
+    if(!tree->isHalfTree) //不是半树，只有trunkUP以下的部分则为半树，有下半部分没有上半部分， 此处表示存在上半部分的树，则绘制上半部分
     {
         OpenMesh::Vec3d dirUpLinkTemp;
         std::set<NodeMy*> drawNodeSet;

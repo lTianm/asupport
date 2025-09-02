@@ -951,6 +951,8 @@ public:
     virtual bool exchangeOneTreeCreateHandleEntityImf2Topo(bool isPreview,OneTreeCreateHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut)=0;
     virtual bool exchangeOneTreeMoveHandleEntityImf2Topo(OneTreeMoveHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut)=0;
     virtual bool exchangeCrossBarEntityListImf2Topo(bool isPreview, CrossBarEntityListImf& supportTri,TreeEntityTopo& topoDataOut)=0;
+    virtual bool exchangeStyleEditEntityImf2Topo(EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut)=0;
+
     virtual void setAvoidArea(const std::vector<int>& faceIndexV)=0;
     virtual bool  executeAutoSupport(EntityListImf& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
     virtual bool executeAutoAddSupport(EntityListImf& entityList) = 0;

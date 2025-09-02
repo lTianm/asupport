@@ -6757,7 +6757,7 @@ bool TreeSupportLib::exchangeStyleEditEntityImf2Topo(EntityListImf& supportTriIn
 
     exchangeEntityImf2Topo(false,supportTriIn, topoDataOut);
 
-    if(true)
+    if(false)
     {
         for(auto& ele:topoDataOut.mCrossS)
         {

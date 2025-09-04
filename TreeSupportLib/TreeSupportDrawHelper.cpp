@@ -115,6 +115,36 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
         para.upEmbedBallDiameter = curConfig.configOld.supportParaBar.structure.connect.top.ballDiameter ;
         para.downEmbedBallDiameter = curConfig.configOld.supportParaBar.structure.connect.bottom.ballDiameter ;
 
+        tree->upEmbedDistanceInPart = para.upEmbedDistanceInPart;
+        float smallPillarWidth = curConfig.configNew._smallPillarWidth;
+        if(tree->isSmallPillar) //小柱子的设置需要根据小柱子宽度调整各项参数
+        {
+            float minLen = smallPillarWidth;
+            para.trunckDowmCircleR = minLen*0.5; //1.0会导致补充碰撞检测中会有支撑被过滤，
+            //para.treeDowmBaseCircleR = para.trunckDowmCircleR; //再如何退化，落地支撑不能影响到底座的上下宽度
+            //para.bottomBaseUpR = para.treeDowmBaseCircleR;
+            //para.trunckUpCircleR = para.trunckDowmCircleR;
+            para.trunckUpCircleR = para.trunckDowmCircleR;
+            //para.supportStickDownCircleR = 1.0*para.trunckUpCircleR;
+            para.supportStickDownCircleR = para.trunckDowmCircleR;
+            //para.supportStickUpCircleR = 0.7*para.trunckUpCircleR; //0.7
+            para.supportStickUpCircleR =  para.trunckDowmCircleR;
+            //para.supportUpLinkDownCircleR = para.supportStickUpCircleR;
+            para.supportUpLinkDownCircleR = para.trunckDowmCircleR;
+
+            para.supportUpLinkUpCircleR = para.trunckDowmCircleR;
+            para.upEmbedWidthInPart = 0.2*para.supportUpLinkUpCircleR;
+            para.downEmbedWidthInPart = para.upEmbedWidthInPart;
+            //para.supportDownLinkUpCircleR = para.supportUpLinkDownCircleR;  //暂时沿用上方link的宽度，后期需要自适应计算
+            para.supportDownLinkUpCircleR = para.trunckDowmCircleR;
+            //para.supportDownLinkDownCircleR = para.supportUpLinkUpCircleR;
+            para.supportDownLinkDownCircleR = para.trunckDowmCircleR;
+            float upEmbedBallDiameterScale =  (para.supportUpLinkUpCircleR/para.supportUpLinkUpCircleRFromSet)* para.upEmbedBallDiameter;
+            float downEmbedBallDiameterScale = (para.supportDownLinkDownCircleR/para.supportDownLinkDownCircleRFromSet)* para.downEmbedBallDiameter;
+            para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR*2.f,upEmbedBallDiameterScale );
+            para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR*2.f,downEmbedBallDiameterScale) ;
+
+        }
         return true;
     }
 

@@ -7167,6 +7167,11 @@ bool TreeSupportLib::setComponentsStyle(std::vector<std::tuple< std::vector<int>
         drawHelper.writeTreeEntityList(treeEntityListTemp,pathTemp.toStdString());
         //drawHelper.writeTreeEntityListToModel(treeEntityList,origin_supportModel);
         //MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
+
+        QList<GeomTriangle> origin_supportModel;
+        QString pathTemp2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\modifyBaseStyle_"+QString::number(cnt)+".obj";
+        drawHelper.writeSupportBaseToModel(supportImfOut.baseTriGeo,origin_supportModel);
+        util::saveToObj(origin_supportModel,pathTemp2.toStdString().c_str());
     #endif
 
 

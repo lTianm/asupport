@@ -213,7 +213,7 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
         // :  moveFlag== leafNode=  1.07877   0.552287   5.01892  treeId== 3503  tipId== 3493  attr== 5  attrChild== 0  attrChild== 0
 
         OpenMesh::Vec3d vertPTemp = mesh.point(vert);
-        OpenMesh::Vec3d testP( 24.1188f,   0.946896f,   125.113f );
+        OpenMesh::Vec3d testP( 11.4575f,   6.68534f,   10.f );
         if(Math3DHelper::distance(vertPTemp,testP) < 0.01)
         {
             testP = testP;
@@ -2408,15 +2408,16 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                         //if(rangeFaceNum>=3)
                          //   supportVertVOut.push_back(vert);
                         if(rangeFaceNum <3)
-                            isFilter = true;                        else
+                            isFilter = true;
+                        else
                         {
                             for(const auto& hfTemp:mesh.ve_range(vert))
                             {
                                 if(mesh.is_boundary(hfTemp)) //最低点的领接半边存在边界边，则该最低点无效
                                 {
                                     //存在拓扑上是边界边，但实际上最低点周围区域又是严格封闭没有镂空破洞的，拓扑数据上的异常，但如果用 mesh.is_boundary(hfTemp) 判断则可能误判为无效的最低点，比如 spider.stl 的右边触角的最低点遗漏
-                                   // isFilter = true;
-                                   // break;
+                                    //isFilter = true;
+                                    //break;
                                 }
                             }
                         }
@@ -2439,7 +2440,8 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
 
 
                         std::set<OpenMesh::Vec3d> pointInXYBallVec;
-                        MeshCommonArg::getHorizontalAroundRegionVerts(mesh,vert,2.f, pointInXYBallVec);
+                        std::set<OpenMesh::VertexHandle> vertHorizontalAroundSet;
+                        MeshCommonArg::getHorizontalAroundRegionVerts(mesh,vert,2.f, pointInXYBallVec,vertHorizontalAroundSet);
                         bool isStable = isLowestVertSelfSupportStable(mesh,vert,pointInXYBallVec);
                         //isStable = false;
                         if(isStable) //自稳定的最低点过滤
@@ -6445,6 +6447,26 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
             }
             else if(eleLower.atrr == LOWEST_VERT_POINT)
             {
+                //对于在接近一个水平面，且连通的最低点可以执行过滤一些靠太近的最低点
+                if(std::abs(eleLower.point[2]-eleHigher.point[2]) < 0.05 )
+                {
+                    std::set<OpenMesh::Vec3d> pointInXYBallVec;
+                    std::set<OpenMesh::VertexHandle> vertHorizontalAroundSet;
+                    MeshCommonArg::getHorizontalAroundRegionVerts(mesh,eleLower.lowestVertH,1.f,pointInXYBallVec,vertHorizontalAroundSet);
+                    if(vertHorizontalAroundSet.find(eleHigher.lowestVertH) != vertHorizontalAroundSet.end())
+                    {
+                        if(eleHigher.point[2] < eleLower.point[2] )
+                        {
+                            supportTipFilterOut = supportEleLower;
+                        }
+                        else
+                        {
+                            supportTipFilterOut = supportEleHigher;
+                        }
+                        isFilter = true;
+
+                    }
+                }
 
             }
             else if(eleLower.atrr == LOWEST_LINE_POINT)
@@ -19023,7 +19045,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                         {
                             std::set<OpenMesh::Vec3d> pointInXYBallVec;
                             float xyBallR = 1.f; //这需要改成可设置的值 ？？？？
-                            MeshCommonArg::getHorizontalAroundRegionVerts(mesh,vertTemp,xyBallR, pointInXYBallVec);
+                            std::set<OpenMesh::VertexHandle> vertHorizontalAroundSet;
+                            MeshCommonArg::getHorizontalAroundRegionVerts(mesh,vertTemp,xyBallR, pointInXYBallVec,vertHorizontalAroundSet);
                             bool isSelfStable = false;
                             for(auto& horizontalAroundPtemp:pointInXYBallVec)
                             {

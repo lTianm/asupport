@@ -4603,7 +4603,7 @@ bool MeshCommonArg::getBallRegionFacesByVertHandleOld(MyMesh& mesh,OpenMesh::Ver
     }
     return true;
 }
-bool MeshCommonArg::getHorizontalAroundRegionVerts(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float xyBallR,std::set<OpenMesh::Vec3d>& pointInXYBallVec)
+bool MeshCommonArg::getHorizontalAroundRegionVerts(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float xyBallR,std::set<OpenMesh::Vec3d>& pointInXYBallVec,std::set<OpenMesh::VertexHandle>& vertHorizontalAroundSetOut)
 {
 
     OpenMesh::Vec3d centerVertP = mesh.point(centerVertHandle);
@@ -4651,6 +4651,7 @@ bool MeshCommonArg::getHorizontalAroundRegionVerts(MyMesh& mesh,OpenMesh::Vertex
         }
 
     }
+    vertHorizontalAroundSetOut = vertVisiteSet;
     return true;
 }
 

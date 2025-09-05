@@ -614,7 +614,7 @@ public:
                             }
                         }
 
-                        /*
+                        /* //此处为何是注释状态？？？
                         if(relation.lowestVertToSupportFaceMap.find(eleLower.lowestVertH) != relation.lowestVertToSupportFaceMap.end() && relation.lowestVertToSupportFaceMap.find(eleHigher.lowestVertH) != relation.lowestVertToSupportFaceMap.end())
                         {
                              //局部最低点或最低点的加强点来自于相同的悬垂面，那么此时因为距离太近也需要过滤掉
@@ -627,6 +627,7 @@ public:
                             }
                         }
                         */
+
                         // 如果两个附近的最低点落在同一个悬垂区域上，其悬垂区域是U型弯曲，最低点落在U 型两端，这时若两端距离很小，且Z轴值几乎相等，那么也会进入以下逻辑被错误过滤，这种情况对于软件设计出的模型可能会出现
                         if( !((eleLower.atrr==LOWEST_VERT_POINT)&&(eleHigher.atrr==LOWEST_VERT_POINT)) || ((eleLower.atrr==LOWEST_VERT_POINT)&&(eleHigher.atrr==LOWEST_VERT_POINT) && dis<1.f && std::abs(ele1.point[2]-ele2.point[2])<1e-5f) ) //刺背龙模型口中的门牙右边牙齿，注释这行代码会最低点被过滤，但加上这行代码后又会导致 bitshop5 模型腰部出现大量同一个最低面区域的最密集最低点，bitshop5模型腰部缝隙中的密集最低点有个特点就是z轴值完全相等。
                         {//在两个点不同时为 最低点时，可以进行以下过滤，同时为最低点时则需要保留，虽然两个最低点挨得很近也需要保留

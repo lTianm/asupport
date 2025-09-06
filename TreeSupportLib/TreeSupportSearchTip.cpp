@@ -20003,7 +20003,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                     updateFlagFun(j.second,j.first);
                     selectFlagV[j.first] = true;
                 }
-                else if(j.first>=size1 && j.first < size2 && j.first != t)
+                else if(j.first>=size1 && j.first < size2 )//&& j.first != t  可以不用加这个条件，j与t 同一个点也可以走下述逻辑
                 {
                     //判断两个点是否落在同一个最低面区域
                     SupportTip& tp = lowestFaceAreaFilterLowestVertSupportTipVec[t-size1];
@@ -20021,6 +20021,10 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                         updateFlagFun(j.second,j.first);
                         selectFlagV[j.first] = true;
                     }
+                }
+                else
+                {
+                    selectFlagV[j.first] = true;
                 }
 
             }

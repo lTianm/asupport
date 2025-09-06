@@ -213,7 +213,8 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
         // :  moveFlag== leafNode=  1.07877   0.552287   5.01892  treeId== 3503  tipId== 3493  attr== 5  attrChild== 0  attrChild== 0
 
         OpenMesh::Vec3d vertPTemp = mesh.point(vert);
-        OpenMesh::Vec3d testP( 11.4575f,   6.68534f,   10.f );
+        //OpenMesh::Vec3d testP( 11.4575f,   6.68534f,   10.f ); //
+         OpenMesh::Vec3d testP( -2.50558f,   3.95395f,   5.55802f  );
         if(Math3DHelper::distance(vertPTemp,testP) < 0.01)
         {
             testP = testP;
@@ -9094,6 +9095,15 @@ bool TreeSupportSearchTip::bindTipToArea(MyMesh& mesh, std::map<int,std::vector<
        // samplingFaceTips(mesh, supportArea, supportFaceSamplingPointV); //从 faceToTipsMapIn 中获取 supportFaceSamplingPointV
        // samplingFaceTips(mesh, LowestFaceArea, lowestFaceSamplingPointV);
 
+        std::vector<std::set<OpenMesh::FaceHandle>> seperatorlowestFaceAreaV;
+        std::set<OpenMesh::FaceHandle> lowestFaceAreaSet;
+        for(auto& faceTemp:LowestFaceArea) //需要在做采样点筛选时，同一个支撑区域中可能出现多个不联通的最低面区域，这些最低面区域中的优先采样的最低点之间不能进行kdTree的影响。
+        {
+            lowestFaceAreaSet.insert(faceTemp);
+        }
+        MeshCommonArg::seperatorFaces(mesh,lowestFaceAreaSet,seperatorlowestFaceAreaV);
+
+
         std::vector<int> lowestFaceIdArea;
         for(auto& faceTemp:LowestFaceArea)
         {
@@ -9116,7 +9126,7 @@ bool TreeSupportSearchTip::bindTipToArea(MyMesh& mesh, std::map<int,std::vector<
 
         std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >> classifyContoursSupportTipPreAfterVec;
        // getPreAfterBoundaryTip( mesh, faceIdArea,classifyContoursPolygonPreAfterVec, classifyContoursSupportTipPreAfterVec,faceAreaIndex,cntTemp,0);
-        filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,false,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,validNoImdepencyOpenContourThickVec,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);
+        filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,false,lowestFaceIdArea,seperatorlowestFaceAreaV,lowestFaceAreaFilterLowestVertSet,validNoImdepencyOpenContourThickVec,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);
 
 
 
@@ -9424,6 +9434,14 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
 
         samplingFaceTips(mesh, supportArea, supportFaceSamplingPointV);
         samplingFaceTips(mesh, LowestFaceArea, lowestFaceSamplingPointV);
+
+        std::set<OpenMesh::FaceHandle> lowestFaceAreaSet;
+        for(auto& faceTemp:LowestFaceArea) //需要在做采样点筛选时，同一个支撑区域中可能出现多个不联通的最低面区域，这些最低面区域中的优先采样的最低点之间不能进行kdTree的影响。
+        {
+            lowestFaceAreaSet.insert(faceTemp);
+        }
+        std::vector<std::set<OpenMesh::FaceHandle>> seperatorlowestFaceAreaV;
+        MeshCommonArg::seperatorFaces(mesh,lowestFaceAreaSet,seperatorlowestFaceAreaV);
 
 #ifdef NEED_LOG
     std::vector<QVector3D> pointSamplingVecTemp;
@@ -10970,7 +10988,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         //lowestFaceAreaNoImdepencyBoundaryPointVec 支撑区域中水平边缘自支撑线，这个一定要拿到充分的数据才能过滤干净不必要的加强点
         filterAreaTipsForSupportAndLowestFaceNewWithReiforeLowestArea(mesh,faceAreaIndex,true,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,validNoImdepencyOpenContourThickVec,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec,lowestFaceAreaNoImdepencyBoundaryPointVec, supportAreaAndLowestAreaInnerBoundaryPointVec,oneAreaTip);//classifyContoursPolygonVec 偏置 0ffset  的轮廓线
 #else
-        filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,true,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,validNoImdepencyOpenContourThickVec,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);//classifyContoursPolygonVec 偏置 0ffset  的轮廓线
+        filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,true,lowestFaceIdArea,seperatorlowestFaceAreaV,lowestFaceAreaFilterLowestVertSet,validNoImdepencyOpenContourThickVec,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip);//classifyContoursPolygonVec 偏置 0ffset  的轮廓线
         //用偏置发生前的区域边缘进行过滤支撑点，因为偏置前的边缘周围一定半径距离内会进行过滤，后面补点时会可能找到偏置线外围附近的点进行补充，这样老的  classifyContoursPolygonVec会把这种偏置线附近外围点过滤掉，
         //filterAreaTipsForSupportAndLowestFaceNew(mesh,faceAreaIndex,true,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,expandFilterclassifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, oneAreaTip); //expandFilterclassifyContoursPolygonVec 偏置前 的轮廓线
 
@@ -18784,7 +18802,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
 //用偏置发生前的区域边缘进行过滤支撑点，因为偏置前的边缘周围一定半径距离内会进行过滤，后面补点时会可能找到偏置线外围附近的点进行补充，这样老的  classifyContoursPolygonVec会把这种偏置线附近外围点过滤掉，
 //isNeedBoundaryFilter 局部区域绘制添加支撑时，不需要这个边缘偏置过滤的功能，所以设置关闭
 // validNoImdepencyOpenContourThickVecIn 扩张过滤的自支撑线在锚点筛选过程中对周围点过滤，但过滤半径没法确定，扩张过滤的范围是基于二维平面的，但如果不能在筛选的早期把偏置线外围点过滤掉，那么外围点被选定支撑点则立即影响到了偏置线内部的采样，虽然后续外围支撑点被去除，但内部不会再重新采样，而是对偏置边缘线再次采样，这样内部区域的锚点采样优先级就没有体现出来。这个问题需要考虑解决？？？？
-bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh,int faceAreaIndex,bool isNeedBoundaryFilter,std::vector<int>& faceIdArea,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<std::vector<QVector3D>>& validNoImdepencyOpenContourThickVecIn,std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >>& classifyContoursSupportTipPreAfterVec,std::vector<SupportTip>& supportFaceSamplingPointV,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointV,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<TreeSupportLib_ClipperLib::Paths>& longNarrowAreaPolygonVec,std::vector<SupportTip>& areaFliterTipOut)
+bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh,int faceAreaIndex,bool isNeedBoundaryFilter,std::vector<int>& faceIdArea,std::vector<std::set<OpenMesh::FaceHandle>>& seperatorlowestFaceAreaVIn,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<std::vector<QVector3D>>& validNoImdepencyOpenContourThickVecIn,std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >>& classifyContoursSupportTipPreAfterVec,std::vector<SupportTip>& supportFaceSamplingPointV,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointV,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<TreeSupportLib_ClipperLib::Paths>& longNarrowAreaPolygonVec,std::vector<SupportTip>& areaFliterTipOut)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float borderOffset = curConfig.configOld.supportParaBar.borderOffset;
@@ -19012,7 +19030,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     { //lowestFaceAreaFilterLowestVertVecIn 这是整个模型全局的所有的最低面过滤掉的最低点
         OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
 
-        OpenMesh::Vec3d testP( -2.93307,   32.473,   63.603  ); //( 0.523004,   -0.21464,   5 )   (  24.1188,   0.946896 ,  125.113     )
+        OpenMesh::Vec3d testP( -2.50558f,   3.95395f,   5.55802f   ); //( 0.523004,   -0.21464,   5 )   (  24.1188,   0.946896 ,  125.113     )
          float disTest = Math3DHelper::distance( pTemp ,testP);
         if(disTest < 1e-3)
             disTest = disTest;
@@ -19947,11 +19965,38 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             kdtree.radiusSearch(centerP,rSq,indexDistances);
             for(auto& j:indexDistances) //对于内侧边缘线内部的点，只要这个点没有被内侧边缘kd半径过滤，那么就一定会被遍历到，遍历这种点时，半径会可能搜索到内侧边缘线上的点，这时selectFlagV[j.first] = true;也没关系，因为内侧边缘点已经早前加入了 remainSupportTipIndexV
             {
+                /*
                 if(j.first>=size1 && j.first <size5)
                 {
                     updateFlagFun(j.second,j.first);
                 }
                 selectFlagV[j.first] = true;
+                */
+                if(j.first>=size2 && j.first <size5)
+                {
+                    updateFlagFun(j.second,j.first);
+                    selectFlagV[j.first] = true;
+                }
+                else if(j.first>=size1 && j.first < size2 && j.first != t)
+                {
+                    //判断两个点是否落在同一个最低面区域
+                    SupportTip& tp = lowestFaceAreaFilterLowestVertSupportTipVec[t-size1];
+                    SupportTip& jp = lowestFaceAreaFilterLowestVertSupportTipVec[j.first-size1];
+                    bool isInSameLowestArea = false;
+                    for(auto& lowestAreaSetTemp: seperatorlowestFaceAreaVIn)
+                    {
+                        if(lowestAreaSetTemp.find(OpenMesh::FaceHandle(tp.faceId)) != lowestAreaSetTemp.end() && lowestAreaSetTemp.find(OpenMesh::FaceHandle(jp.faceId)) != lowestAreaSetTemp.end())
+                        {
+                            isInSameLowestArea = true;
+                        }
+                    }
+                    if(isInSameLowestArea) //落在同一个最低面区域的最低点才能发生kd影响
+                    {
+                        updateFlagFun(j.second,j.first);
+                        selectFlagV[j.first] = true;
+                    }
+                }
+
             }
         }
         else if( (t >= (size2) && t<(size3))  ) //边缘上的上点, 如果是边缘点，那么边缘点周围的点需要判断是否也是边缘点，如果周围点是边缘点则保持距离锚点半径进行过滤，如果是边缘内部的点则保持0.5倍锚点半径进行过滤

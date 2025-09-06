@@ -203,6 +203,8 @@ public:
 
     static bool getBallRegionFacesByVertHandleOld(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec);
     static bool getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec,std::vector<OpenMesh::HalfedgeHandle>& downFlexBoundaryHfVOut);
+    static bool getValidReinforceBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec);
+
     static bool getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::HalfedgeHandle halfEdeHandle,float cylinderR,std::set<OpenMesh::FaceHandle>& faceInCylinderSet, std::set<OpenMesh::FaceHandle>& faceInCylinderSetNoFilter);
     static bool getCylinderRegionFacesByHalfedgOld(MyMesh& mesh,OpenMesh::HalfedgeHandle halfEdeHandle,float cylinderR,std::set<OpenMesh::FaceHandle>& faceInCylinderVec);
     static bool getXYBallBelowRegionPointsByVertHandle(MyMesh& mesh,float reinforceBallR,OpenMesh::VertexHandle centerVertHandle,float xyBallR,std::set<OpenMesh::Vec3d>& pointInXYBallVec);
@@ -218,6 +220,7 @@ public:
     static bool findAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,float zLine,std::vector<OpenMesh::FaceHandle>& areaFaceInnerV,std::vector<OpenMesh::FaceHandle>& areaFaceBoundaryV);
 
     static bool isDowmSupportFace(MyMesh& mesh,OpenMesh::FaceHandle upFace,OpenMesh::HalfedgeHandle upFaceHf);
+    static bool isDowmFaceSupportUpFace(MyMesh& mesh,OpenMesh::FaceHandle downFace,OpenMesh::FaceHandle upFace);
 
 private:
     static std::pair<int,int> getEdgeVertIdPair(int firstVertId,int secondVertId);

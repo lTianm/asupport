@@ -6422,8 +6422,34 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
             {
                 if(dis<lowestAnchorDistance*reforcePToRoundPDisScale) //最低点周围的点不是最低性质点，且距离小于 lowestAnchorDistance*reforcePToRoundPDisScale，则过滤周围点
                 {
-                    supportTipFilterOut = supportEleLower;
-                    isFilter = true;
+                    //supportTipFilterOut = supportEleLower;
+                    //isFilter = true;
+                    OpenMesh::Vec3d testP( -1.75659,   1.57203,   5.97746  ); //最低线
+                    float disTest = Math3DHelper::distance( supportEleLower.point ,testP);
+                    if(disTest<1e-3)
+                    {
+                        disTest = disTest;
+                    }
+                    std::set<OpenMesh::FaceHandle> faceInBallVec;
+                    MeshCommonArg::getValidReinforceBallRegionFacesByVertHandle(mesh,eleHigher.lowestVertH,lowestAnchorDistance ,faceInBallVec);
+                    /*
+                    if(disTest<1e-3)
+                    {
+                        disTest = disTest;
+                        MeshCommonArg::writeOutFaceSet(mesh,faceInBallVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\reinforceValidAroundArea.stl");
+                    }*/
+                    if(faceInBallVec.find(OpenMesh::FaceHandle(supportEleLower.faceId)) != faceInBallVec.end())
+                    {
+                        supportTipFilterOut = supportEleLower;
+                        isFilter = true;
+
+                    }
+                    else
+                    {
+                        //不做互斥处理，最低点的支撑对这种情况的悬垂点构不成支撑效果。
+                    }
+
+
                 }
 
             }

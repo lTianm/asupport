@@ -4390,6 +4390,25 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedgFilterUpFace(MyMesh& mesh,Ope
     return true;
 }
 
+bool MeshCommonArg::isDowmFaceSupportUpFace(MyMesh& mesh,OpenMesh::FaceHandle downFace,OpenMesh::FaceHandle upFace)
+{
+    OpenMesh::HalfedgeHandle upFaceHf;
+    bool isFindValidHf  = false;
+    for(const auto hfTemp:mesh.fh_range(upFace))
+    {
+        OpenMesh::FaceHandle faceOpposite = mesh.face_handle(mesh.opposite_halfedge_handle(hfTemp));
+        if(downFace == faceOpposite)
+        {
+            upFaceHf = hfTemp;
+            isFindValidHf = true;
+        }
+    }
+    if(isFindValidHf)
+    {
+        return isDowmSupportFace(mesh,upFace,upFaceHf);
+    }
+    return false;
+}
 //自支撐沿着模型表面去判断是否能自支撑，会涉及到误差。
 bool MeshCommonArg::isDowmSupportFace(MyMesh& mesh,OpenMesh::FaceHandle upFace,OpenMesh::HalfedgeHandle upFaceHf)
 {
@@ -4973,6 +4992,261 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
         }
     }
     */
+    return true;
+}
+
+
+bool MeshCommonArg::getValidReinforceBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec)
+{
+
+    //开口向下的弯折，边缘线的两侧面片开口向下的弯折
+    auto isDowmFlexFaceHfFun = [&](MyMesh& mesh,OpenMesh::FaceHandle seedFace,OpenMesh::HalfedgeHandle seedFaceHf)->bool
+    {
+        OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(seedFaceHf);
+        OpenMesh::FaceHandle opppositeFace = mesh.face_handle(oppositeHf);
+        if(!opppositeFace.is_valid())
+            return false;
+        OpenMesh::HalfedgeHandle nextHf = mesh.next_halfedge_handle(seedFaceHf);
+        OpenMesh::VertexHandle thirdVert= mesh.to_vertex_handle(nextHf);
+        OpenMesh::VertexHandle firstVert = mesh.from_vertex_handle(seedFaceHf);
+        OpenMesh::VertexHandle secondVert = mesh.to_vertex_handle(seedFaceHf);
+
+        OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
+        OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
+        OpenMesh::Vec3d thirdVertP = mesh.point(thirdVert);
+        OpenMesh::FaceHandle supportFace = mesh.face_handle(seedFaceHf);//最低点生长的种子面片
+        OpenMesh::Vec3d faceNormal = mesh.calc_face_normal(supportFace);
+
+        OpenMesh::HalfedgeHandle oppositeNextHf = mesh.next_halfedge_handle(oppositeHf);
+        OpenMesh::VertexHandle oppositeThirdVert = mesh.to_vertex_handle(oppositeNextHf);
+
+        OpenMesh::Vec3d hfDir = secondVertP - firstVertP;
+        hfDir.normalize();
+        OpenMesh::Vec3d hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
+        hfH.normalize();
+
+        OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+        OpenMesh::Vec3d oppositeHfDir = -hfDir;
+        OpenMesh::Vec3d oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
+        oppositeHfH.normalize();
+        OpenMesh::Vec3d vericalDowm(0,0,-1);
+
+        float upDownFlag = Math3DHelper::dotProduct(hfH,vericalDowm);//upDownFlag>0 seedFace面片在下方
+        float upDownFlagError = std::cos(Math3DHelper::angleToRadian(88)); //88 度就认为是水平
+        float oppositeUpDownFlag = Math3DHelper::dotProduct(oppositeHfH,vericalDowm); //oppositeUpDownFlag>0 seedFace领接面片弯折向下    float oppositeUpDownFlagError = std::cos(Math3DHelper::angleToRadian(92)); // 92度的误差
+        //if(oppositeUpDownFlag>oppositeUpDownFlagError && upDownFlag< upDownFlagError) // if(oppositeUpDownFlag>0 && upDownFlag< 0)
+        if(oppositeUpDownFlag>0 && upDownFlag> 0)
+        //if(oppositeUpDownFlag<0 && upDownFlag< 0)
+        {
+            OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+            float dotValue = Math3DHelper::dotProduct(faceNormal,oppositeFaceNormal);
+            float valueTemp = std::cos(Math3DHelper::angleToRadian(80));
+            float dotValueError = std::cos(Math3DHelper::angleToRadian(92));
+            //if(dotValue > dotValueError) //if(dotValue > 0)
+            if(dotValue > 0)
+            {
+                return true;
+            }
+            float hfDirDotVertical = Math3DHelper::dotProduct(hfDir,vericalDowm);
+            if(std::abs(hfDirDotVertical) > std::cos(Math3DHelper::angleToRadian(30)))
+                return true;
+            if(faceNormal[2] > 0)
+                return true;
+            if(oppositeFaceNormal[2] > 0)
+                return true;
+
+        }
+        return false;
+    };
+
+    if (!centerVertHandle.is_valid())
+        return false;
+    OpenMesh::Vec3d centerVertP = mesh.point(centerVertHandle);
+    std::set<OpenMesh::FaceHandle> growFaceInBallSet;
+    std::set<OpenMesh::FaceHandle> visiteFaceInBallSet;
+    std::set<OpenMesh::VertexHandle> inBallVertSet;
+    std::set<OpenMesh::VertexHandle> outBallVertSet;
+    OpenMesh::Vec3d  vertticalN(0,0,-1);
+    //faceJudgeIn 的法向是朝下的
+    auto isFilterFace = [&](OpenMesh::VertexHandle lowestVert, OpenMesh::FaceHandle faceEnhanceIn,OpenMesh::FaceHandle faceJudgeIn)->bool{
+        OpenMesh::Vec3d lowestVertP = mesh.point(lowestVert);
+        OpenMesh::Vec3d faceEnhanceN = mesh.calc_face_normal(faceEnhanceIn);
+        OpenMesh::Vec3d faceJudgeN = mesh.calc_face_normal(faceJudgeIn);
+        OpenMesh::Vec3d faceJudgeInCenterP; //面片中心
+        mesh.calc_face_centroid(faceJudgeIn,faceJudgeInCenterP);
+        float angleCos = Math3DHelper::dotProduct(faceEnhanceN,faceJudgeN);
+        OpenMesh::Vec3d crossDir = Math3DHelper::crossProduct(faceEnhanceN,faceJudgeN);
+        float crossDirDotVertical = Math3DHelper::dotProduct(crossDir,vertticalN);
+        /* //这种约束条件不如用 下述的 std::abs(crossDirDotVertical)进行约束更合理，而且这个约束会导致 bitshop5模型的盾牌位置没有了最低点的加强点
+        if(angleCos > std::cos(Math3DHelper::angleToRadian(80))) //种子面片 faceEnhanceIn 生长的目标面片 faceJudgeIn 之间的夹角太大，则不去生长
+        {
+            return true;
+        }
+        */
+        if(std::abs(crossDirDotVertical) > std::cos(Math3DHelper::angleToRadian(30))) //小于30 度,刻字位置会有垂直到模型表面的刻字区域的面片，这个面片有可能成为加强面片，它不能再生长到模型表面上去
+        {
+            return true;
+        }
+        OpenMesh::Vec3d dir1 = Math3DHelper::crossProduct(faceEnhanceN,vertticalN);
+        dir1 = dir1.normalize();
+        OpenMesh::Vec3d dir2 = Math3DHelper::crossProduct(faceJudgeN,vertticalN);
+        dir2 = dir2.normalize();
+        float flagValue = Math3DHelper::dotProduct(dir1,dir2);
+        if(flagValue <0) //调试了很多模型，弱化这个约束条件并没有发现支撑有明显某个地方增多的情况，所以考虑注释这个约束条件
+        {
+            //return true; //原先的
+        }
+
+        OpenMesh::Vec3d lowestToFaceCentrerDir = faceJudgeInCenterP - lowestVertP;
+        float h = faceJudgeInCenterP[2]-lowestVertP[2];
+        OpenMesh::Vec3d verticalUpDir(0,0,h);
+        OpenMesh::Vec3d  horizontalDir = verticalUpDir - lowestToFaceCentrerDir;
+        float flag = Math3DHelper::dotProduct(faceJudgeN,horizontalDir);
+        if(flag > 0) //这段代码是在 splider模型丢失最低点时添加的代码，好像是要解决触角丢失加强支撑的问题，4.0版本再次调试注释这段代码发现不会再丢失加强支撑点
+            return true; //重新考虑这段代码是否需要删除？？
+
+        return false;
+    };
+
+    inBallVertSet.insert(centerVertHandle);
+    for(auto face:mesh.vf_range(centerVertHandle))
+    {
+        OpenMesh::Vec3d faceN = mesh.calc_face_normal(face);
+        if(faceN[2]>0) //法向朝上的面片不作为种子
+        {
+            visiteFaceInBallSet.insert(face);
+            //growFaceInBallSet.insert(face); //关闭这行代码splider模型触角尖端继续有加强点，孙悟空.stl会卡死如果放开这行代码 修改为允许作为种子生长，但不能纳入球体加强点的面片范围，这种法向向上的面片是可能向上生长遇到能加支撑点的面片的
+            continue;
+        }
+        faceInBallVec.insert(face);
+        growFaceInBallSet.insert(face);
+        visiteFaceInBallSet.insert(face);
+        for(auto vert:mesh.fv_range(face))
+        {
+            if(inBallVertSet.find(vert)==inBallVertSet.end() && outBallVertSet.find(vert)==outBallVertSet.end())
+            {
+                OpenMesh::Vec3d p = mesh.point(vert);
+                float disSquare = Math3DHelper::distanceSquare(p,centerVertP);
+                if(disSquare < ballR*ballR)
+                    inBallVertSet.insert(vert);
+                else
+                    outBallVertSet.insert(vert);
+
+            }
+        }
+    }
+    //std::vector<OpenMesh::HalfedgeHandle> downFlexBoundaryHfVOut;
+    while(growFaceInBallSet.size()>0) //种子生长，找出球内部的面片
+    {
+        OpenMesh::FaceHandle oneFace = *growFaceInBallSet.begin();
+        growFaceInBallSet.erase(growFaceInBallSet.begin());
+        for(auto rangeFace:mesh.ff_range(oneFace))
+        {
+            if(visiteFaceInBallSet.find(rangeFace) == visiteFaceInBallSet.end())
+            {
+                OpenMesh::Vec3d rangeFaceN = mesh.calc_face_normal(rangeFace);
+                //此处可以找出加强点不能超出的边缘线
+                /*
+                bool isDowmFlexFaceHfFlag = false;
+                for(const auto& hfTemp:mesh.fh_range(oneFace))
+                {
+                    OpenMesh::FaceHandle rangFaceTemp = mesh.face_handle(mesh.opposite_halfedge_handle(hfTemp));
+                    if(rangFaceTemp.is_valid() && rangFaceTemp==rangeFace) //找到 rangeFace对应的那个半边 hfTemp
+                    {
+                        bool isDowmFlexFaceHfFlag = isDowmFlexFaceHfFun(mesh,oneFace,hfTemp);
+                        if(isDowmFlexFaceHfFlag)
+                        {
+                            isDowmFlexFaceHfFlag = true;
+                            break;
+                        }
+
+                    }
+                }
+                if(isDowmFlexFaceHfFlag)
+                {
+                    //visiteFaceInBallSet.insert(rangeFace);//生长不过去的时候不要打标识，因为其他种子可能能生长过去。
+                    continue;
+                }
+                */
+                bool isCanSupport = MeshCommonArg::isDowmFaceSupportUpFace(mesh,oneFace,rangeFace);
+                if(!isCanSupport)
+                {
+                    continue;
+                }
+
+
+                if(rangeFaceN[2]>0)
+                {
+                    visiteFaceInBallSet.insert(rangeFace);
+                    //growFaceInBallSet.insert(rangeFace); //关闭这行代码splider模型触角尖端继续有加强点，孙悟空.stl会卡死如果放开这行代码  修改为允许作为种子生长，但不能纳入球体加强点的面片范围，这种法向向上的面片是可能向上生长遇到能加支撑点的面片的
+                    continue;
+                }
+                if(isFilterFace(centerVertHandle,oneFace,rangeFace)) //生长不过去的时候不要打标识，因为其他种子可能能生长过去。
+                {
+                    //visiteFaceInBallSet.insert(rangeFace);
+                    continue; //这种情况不要加入到 visiteFaceInBallSet ，因为其他种子面片说不定可以合理的生长到这个 rangeFace
+                }
+                visiteFaceInBallSet.insert(rangeFace);
+                int cntInBall = 0;
+                for(auto vert:mesh.fv_range(rangeFace)) //对面片性质分析
+                {
+                    if(inBallVertSet.find(vert)!=inBallVertSet.end() )
+                    {
+                        cntInBall++;
+                    }
+                    else if(outBallVertSet.find(vert)!=outBallVertSet.end())
+                    {
+
+                    }
+                    else
+                    {
+                        OpenMesh::Vec3d p = mesh.point(vert);
+                        float disSquare = Math3DHelper::distanceSquare(p,centerVertP);
+                        if(disSquare < ballR*ballR)//不取等于号，这样后续加密处理时不需要考虑点在球面上的情况
+                        {
+                            inBallVertSet.insert(vert);
+                            cntInBall++;
+                        }
+                        else
+                            outBallVertSet.insert(vert);
+
+                    }
+
+                }
+                if(cntInBall==0) //存在面片边穿过球体，但三个顶点不在球体内的情况
+                {
+                    for(const auto& hfe:mesh.fh_range(rangeFace))
+                    {
+                        OpenMesh::Vec3d startP = mesh.point(mesh.from_vertex_handle(hfe));
+                        OpenMesh::Vec3d endP = mesh.point(mesh.to_vertex_handle(hfe));
+                        OpenMesh::Vec3d dir = endP-startP;
+                        OpenMesh::Vec3d crossP;
+                        crossP = Math3DHelper::getVerticalPoint(startP,dir, centerVertP);
+                        if(Math3DHelper::distanceSquare(crossP,centerVertP)>=ballR*ballR)
+                            continue;
+                        OpenMesh::Vec3d seg1 = crossP - startP;
+                        OpenMesh::Vec3d seg2 = crossP - endP;
+                        if(Math3DHelper::dotProduct(seg1,seg2) < 0)
+                        {
+
+                            growFaceInBallSet.insert(rangeFace);
+                            faceInBallVec.insert(rangeFace);
+                        }
+
+
+                    }
+                }
+                else  //rangeFace有顶点落在球内的新增面片
+                {
+                    growFaceInBallSet.insert(rangeFace);
+                    faceInBallVec.insert(rangeFace);
+                }
+
+            }
+        }
+
+    }
+
     return true;
 }
 

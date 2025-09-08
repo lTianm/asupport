@@ -8079,6 +8079,8 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
     float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
     float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
     bool reinforceLowestPtsFlag = curConfig.configOld.supportParaBar.reinforceLowestPts;
+    float canNotReinforceFaceAngleThreshold = TreeSupportConfigHelper::treeSupportConfig.canNotReinforceFaceAngleThreshold;
+
     //std::set<OpenMesh::FaceHandle> faceInBallVecOut;
     OpenMesh::Vec3d centerVertP = mesh.point(centerVert);
     //OpenMesh::Vec3d testP(25.5815 ,  -22.161,   25.9186);//splider 触角位置
@@ -8115,7 +8117,7 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
             if(mesh.texture_index(faceTemp) == UP_FACE_INDEX)
                 continue;
             OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
-            if(Math3DHelper::dotProduct(fnTemp,verticalDir) < std::cos(Math3DHelper::angleToRadian(60)) ) //大于75 度的面片不添加加强点
+            if(Math3DHelper::dotProduct(fnTemp,verticalDir) < std::cos(Math3DHelper::angleToRadian(canNotReinforceFaceAngleThreshold)) ) //大于60 度的面片不添加加强点
             {
                 continue;
             }
@@ -13761,6 +13763,8 @@ bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,int index,std::ve
     float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
     float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
     bool reinforceLowestLine = curConfig.configNew.reinforceLowestLine;
+    float canNotReinforceFaceAngleThreshold = TreeSupportConfigHelper::treeSupportConfig.canNotReinforceFaceAngleThreshold;
+
     std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>& lineNoFilterRangeFaceVEle = lineNoFilterRangeFaceVVIn[index].second;
     std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>& lineRangeFaceVEle = lineRangeFaceV[index].second;
     /*
@@ -13828,7 +13832,7 @@ bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,int index,std::ve
                 fnTemp = mesh.calc_face_normal(faceTemp);
                 if(std::abs(Math3DHelper::dotProduct(fnTemp,hfDir)) > std::cos(Math3DHelper::angleToRadian(70)))//这类面片不在该边的两侧，两侧面片的法向垂直hfDir，而是顶点附近的面片，角度上不需要加强支撑的区域
                     continue;
-                if(Math3DHelper::dotProduct(fnTemp,verticalDir) < std::cos(Math3DHelper::angleToRadian(60)) ) //大于75 度的面片不添加加强点
+                if(Math3DHelper::dotProduct(fnTemp,verticalDir) < std::cos(Math3DHelper::angleToRadian(canNotReinforceFaceAngleThreshold)) ) //大于75 度的面片不添加加强点
                 {
                     continue;
                 }

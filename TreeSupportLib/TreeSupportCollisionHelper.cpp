@@ -20,7 +20,7 @@ float TreeSupportCollisionHelper::getAntiCollisionR(OpenMesh::Vec3d centerp1, fl
     return increaseR;
 }
 //heightError 是底部误差 ,默认为0，不做底部误差考虑，只有在探测uplink 时才做这种考虑
-bool TreeSupportCollisionHelper::checkConeCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel,float heightError)
+bool TreeSupportCollisionHelper::checkConeCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel,float heightError,float coneCollErrorScal)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float criticalAngle = curConfig.configOld.supportParaBar.criticalAngle;
@@ -28,7 +28,7 @@ bool TreeSupportCollisionHelper::checkConeCollisionWithError(OpenMesh::Vec3d cen
     float increaseR = getAntiCollisionR(centerp1, r1, centerp2, r2, antiCollision);
     if(std::isnan(increaseR))
         return false;
-    float coneCollErrorScal = TreeSupportConfigHelper::treeSupportConfig._coneCollErrorScal;
+    //float coneCollErrorScal = TreeSupportConfigHelper::treeSupportConfig._coneCollErrorScal;
     float firstInsectError  = 1.f*coneCollErrorScal; //cone 的顶部误差 firstInsectError
 
     if(isUplink ) //这个误差值会导致link 与模型接触的挨紧程度。需要调试出一个好的参数值，挨太近可以缩小支撑进行探测。
@@ -107,7 +107,7 @@ bool TreeSupportCollisionHelper::checkConeCollisionWithError(OpenMesh::Vec3d cen
     return checkConeCollisionWithError(centerp1,  r1,centerp2, r2, isUplink,connectType,antiCollision, port, isSomeSegInModel);
 }
 
-bool TreeSupportCollisionHelper::checkUplinkCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,float heightError)
+bool TreeSupportCollisionHelper::checkUplinkCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,float heightError,float coneCollErrorScal)
 {
     float uplinkLen = Math3DHelper::distance(centerp1,centerp2);
     OpenMesh::Vec3d uplinkDir = centerp2 - centerp1;
@@ -116,15 +116,15 @@ bool TreeSupportCollisionHelper::checkUplinkCollisionWithError(OpenMesh::Vec3d c
     if(uplinkLen < connectLen)
     {
         float antiCollisionConnect = std::min(0.5f,antiCollision); //如果设置的避障距离比 0.5还小，那么就用设置的距离
-        return checkConeDoubleCollisionWithError(centerp1,  r1, centerp2, r2, isUplink,connectType, antiCollisionConnect, port, heightError);
+        return checkConeDoubleCollisionWithError(centerp1,  r1, centerp2, r2, isUplink,connectType, antiCollisionConnect, port, heightError,coneCollErrorScal);
     }
     else
     {
         OpenMesh::Vec3d centerMiddle = centerp1 + connectLen*uplinkDir;
         float rMiddle = (connectLen/uplinkLen)*r2 + ((uplinkLen-connectLen)/uplinkLen)*r1;
         float antiCollisionConnect = std::min(0.5f,antiCollision);
-        bool res1 = checkConeDoubleCollisionWithError(centerp1,  r1, centerMiddle, rMiddle, isUplink,connectType, antiCollisionConnect, port, heightError);
-        bool res2 = checkConeDoubleCollisionWithError(centerMiddle,  rMiddle, centerp2, r2, isUplink,connectType, antiCollision, port, heightError);
+        bool res1 = checkConeDoubleCollisionWithError(centerp1,  r1, centerMiddle, rMiddle, isUplink,connectType, antiCollisionConnect, port, heightError,coneCollErrorScal);
+        bool res2 = checkConeDoubleCollisionWithError(centerMiddle,  rMiddle, centerp2, r2, isUplink,connectType, antiCollision, port, heightError,coneCollErrorScal);
         if(res1 || res2)
             return true;
         else
@@ -138,15 +138,15 @@ bool TreeSupportCollisionHelper::checkUplinkCollisionWithError(OpenMesh::Vec3d c
 // heightError 是cone的下方点在cone 的延长方向上的误差，cone的底部误差，
 // antiCollision 是膨胀避障误差
 //firstInsectError  是顶部误差
-bool TreeSupportCollisionHelper::checkConeDoubleCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,float heightError)
+bool TreeSupportCollisionHelper::checkConeDoubleCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,float heightError,float coneCollErrorScal)
 {
     bool isSomeSegInModel;
-    bool isColl1 = checkConeCollisionWithError(centerp1,  r1,centerp2, r2, isUplink,connectType,0, port, isSomeSegInModel,heightError);
+    bool isColl1 = checkConeCollisionWithError(centerp1,  r1,centerp2, r2, isUplink,connectType,0, port, isSomeSegInModel,heightError,coneCollErrorScal);
     if(isColl1)
         return true;
     else
     {
-        bool isColl2 = checkConeCollisionWithError(centerp1,  r1,centerp2, r2, isUplink,connectType,antiCollision, port, isSomeSegInModel,heightError);
+        bool isColl2 = checkConeCollisionWithError(centerp1,  r1,centerp2, r2, isUplink,connectType,antiCollision, port, isSomeSegInModel,heightError,coneCollErrorScal);
         if(isColl2)
             return true;
 

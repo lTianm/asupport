@@ -62,7 +62,8 @@ VERSION_MINOR = 1
 VERSION_REVISION = 1
 VERSION_BUILD = 2
 #Target version
-VERSION = $${VERSION_MAJOR}.$${VERSION_MINOR}.$${VERSION_REVISION}.$${VERSION_BUILD}
+#加入版本信息时dll 文件会出现后缀，怎么改配置代码都无法消除这个数字后缀，之后手动去除，结果引起客户端奇怪的崩溃问题。
+#VERSION = $${VERSION_MAJOR}.$${VERSION_MINOR}.$${VERSION_REVISION}.$${VERSION_BUILD}
 
 INSTALLS+= target
 

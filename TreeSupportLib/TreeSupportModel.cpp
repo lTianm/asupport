@@ -1040,7 +1040,7 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getChildConfig(m_modelConfigId);
     float maxFaceDegree = curConfig.configOld.supportParaBar.criticalAngle;
     //float maxSupportFaceDegree = std::cos( Math3DHelper::angleToRadian(maxFaceDegree+0.1) ); //+0.1，使得 maxFaceDegree 取到等于号
-    float maxSupportFaceDegree = std::cos( Math3DHelper::angleToRadian(maxFaceDegree) ); //+0.1，使得 maxFaceDegree 取到等于号
+    float maxSupportFaceDegree = std::cos( Math3DHelper::angleToRadian(maxFaceDegree) )-0.0001; //+0.1，使得 maxFaceDegree 取到等于号
     start_timer();
     std::set<OpenMesh::FaceHandle> supportAndLowestFaceS;
     std::set<OpenMesh::FaceHandle> supportFaceS;

@@ -954,8 +954,8 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     for(auto& treeId:updateTreeVec)//重新生成树，客户端更新treeid 对应的数据
     {
         TreeMy* treeTemp = (*m_idToTreeMapPtr)[treeId];
-        DrawTreePara para;
-        drawHelperPtr->calDrawtreePara(treeTemp,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,true,para);
+        DrawTreePara para; //TreeSupportConfigHelper::getCurConfigId()
+        drawHelperPtr->calDrawtreePara(treeTemp,treeTemp->configId,tree->isAdaptivePara,tree->wholeScale,true,para);
         TreeEntity supportTreeTri;
         TreeEntityImf supportTreeTriImf;
         drawHelperPtr->drawTree(treeTemp,para,supportTreeTri,supportTreeTriImf);
@@ -1229,8 +1229,8 @@ bool TreeSupportHandlerHelper::moveSupportTipNodeByHandle(MoveFlag moveFlag,int 
     preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
 
     //faceid 求交获取
-    DrawTreePara para;
-    drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,true,para);
+    DrawTreePara para;//TreeSupportConfigHelper::getCurConfigId()
+    drawHelperPtr->calDrawtreePara(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,true,para);
     TreeEntity supportTreeTri;
     TreeEntityImf supportTreeTriImf;
     drawHelperPtr->drawTree(tree,para,supportTreeTri,supportTreeTriImf);
@@ -1280,8 +1280,8 @@ bool TreeSupportHandlerHelper::moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int
     preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
 
     //faceid 求交获取
-    DrawTreePara para;
-    drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,true,para);
+    DrawTreePara para;//TreeSupportConfigHelper::getCurConfigId()
+    drawHelperPtr->calDrawtreePara(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,true,para);
     TreeEntity supportTreeTri;
     TreeEntityImf supportTreeTriImf;
     drawHelperPtr->drawTree(tree,para,supportTreeTri,supportTreeTriImf);
@@ -1363,8 +1363,8 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
 
     if(operatorType==2)//会出现移动该关节点导致trunck部位变细的可能，比如移动中央支撑的stick就会产生这种问题。
     {
-        trunckUpNode->childNodeList[0]->point = {newPos[0],newPos[1],newPos[2]};
-        drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,true,para);
+        trunckUpNode->childNodeList[0]->point = {newPos[0],newPos[1],newPos[2]}; //TreeSupportConfigHelper::getCurConfigId()
+        drawHelperPtr->calDrawtreePara(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,true,para);
         TreeEntity supportTreeTri;
         TreeEntityImf supportTreeTriImf;
         drawHelperPtr->drawTree(tree,para,supportTreeTri,supportTreeTriImf);
@@ -1390,8 +1390,8 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
         newTrunckDownNodePos[2] = newPos[2];
         OpenMesh::Vec3d botP = tree->bottomPointVec[0]->point;
         OpenMesh::Vec3d dir = newTrunckDownNodePos - botP;
-        dir.normalize();
-        drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,true,para);
+        dir.normalize();//TreeSupportConfigHelper::getCurConfigId()
+        drawHelperPtr->calDrawtreePara(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,true,para);
         roundLineVec.clear();
         Math3DHelper::getRoundLine(botP,para.supportDownLinkDownCircleR,newTrunckDownNodePos,para.supportDownLinkUpCircleR,dir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
 
@@ -1442,8 +1442,8 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
                     isUpLink = true;
                 }
                 OpenMesh::Vec3d dir =  newTrunckUpNodePos - trunckUChildNodeP ;
-                dir.normalize();
-                drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,true,para);
+                dir.normalize(); //TreeSupportConfigHelper::getCurConfigId()
+                drawHelperPtr->calDrawtreePara(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,true,para);
                 roundLineVec.clear();
                 if(isUpLink)
                 {
@@ -1524,8 +1524,8 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
     for(auto& treeId:updateTreeVec)//重新生成树，客户端更新treeid 对应的数据
     {
         TreeMy* treeTemp = (*m_idToTreeMapPtr)[treeId];
-        DrawTreePara para;
-        drawHelperPtr->calDrawtreePara(treeTemp,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,true,para);
+        DrawTreePara para;//TreeSupportConfigHelper::getCurConfigId()
+        drawHelperPtr->calDrawtreePara(treeTemp,tree->configId,tree->isAdaptivePara,tree->wholeScale,true,para);
         TreeEntity supportTreeTri;
         TreeEntityImf supportTreeTriImf;
         drawHelperPtr->drawTree(treeTemp,para,supportTreeTri,supportTreeTriImf);

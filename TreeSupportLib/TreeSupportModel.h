@@ -93,6 +93,7 @@ public:
       bool updateSupportTipDescMerge(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& supoortTipIdToNewFaceIndexMap);
       bool calSupportTipAtrr(MyMesh& mesh,int faceId,SupportTip& tipInOut);
       bool calSupportTipAtrrMerge(MyMesh& mesh,int faceId,SupportTip& tipInOut);
+      bool filtePartAreaSamplingTip(std::map<int,std::vector<QVector3D>>& faceToSeedTipsMapIn,float error,std::vector<SupportTip>& faceSamplingPointV,std::map<int,std::vector<QVector3D>>& faceToValidSamplingTipsMapOut);
 
 
 

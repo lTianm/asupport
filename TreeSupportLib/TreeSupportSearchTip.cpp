@@ -2164,7 +2164,7 @@ bool TreeSupportSearchTip::findLowestVertFast_pre(MyMesh& mesh, std::set<OpenMes
     return true;
 }
 
-
+//最低点寻找，不适合用顶点遍历打上 select属性值的方式，因为并发状态下这个属性值会被多个线程抢占，另外用select属性则需要提前对所有顶点select状态进行备份和新的初始化为false，结束函数前还需要还原属性，这种遍历模型所有顶点的过程也很消耗时间，最终发现这个思路进行性能优化不可取。
 bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::set<OpenMesh::FaceHandle>& lowestFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut)
 {
 
@@ -3534,7 +3534,7 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::set<OpenMesh::F
     //end_timer("init allHfEdgeVec");
     std::set<OpenMesh::HalfedgeHandle> hfEdgeSet;
     #pragma omp parallel for num_threads(3) schedule(dynamic,10000)
-    for(int i=0;i<allHfEdgeVec.size();i++) //花去 1.5 秒，时间主要消耗在这
+    for(int i=0;i<allHfEdgeVec.size();i++) //花去 1.5 秒，时间主要消耗在这   计算所有最低性质的边
     {
         if(m_processManegerPtr->isNeedStop)
         {
@@ -3568,7 +3568,7 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::set<OpenMesh::F
     //end_timer("init hfEdgeSet");
 
     std::set<std::vector<OpenMesh::HalfedgeHandle>> supportEdgeVV;
-    while(hfEdgeSet.size()>0)// 全部处理最低线,计算最低线 200ms
+    while(hfEdgeSet.size()>0)// 全部处理最低线,计算最低线 200ms   最低性质的边进行生长得到最低线
     {
         auto itr = hfEdgeSet.begin();
         OpenMesh::HalfedgeHandle hfeSeed = *itr;

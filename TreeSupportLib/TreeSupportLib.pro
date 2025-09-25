@@ -198,7 +198,6 @@ HEADERS += \
     Utils/Graham/Pointbase.h \
     Utils/ModuleRegionDef.h \
     Utils/PointInPolygon.h \
-    Utils/ThreadIndices.h \
     Utils/clipper.hpp \
     Utils/concaveHull.h \
     Utils/homeyraft.h \

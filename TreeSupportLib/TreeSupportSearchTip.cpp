@@ -8392,8 +8392,10 @@ bool TreeSupportSearchTip::isInsideSelfSupportOpenContourByRayDetection(MyMesh& 
                     int faceArr = mesh.texture_index(intersectFace);
                     if(faceArr == SUPPORT_FACE_INDEX || faceArr == LOWEST_FACE_INDEX) //此处可以进一步找到所在的悬垂区域或者最低面区域，判断这个区域的面积需要足够大，保证这个区域不会因为太小而过滤不加支撑？？？
                     {
-                      //  if(belowMinAreaSupportFaceSetIn.find(intersectFace) ==belowMinAreaSupportFaceSetIn.end() &&
-                         if(mesh.texture_index(intersectFace) != BELOW_MIN_AREA_FACE_INDEX &&
+
+                        //if(mesh.texture_index(intersectFace) != BELOW_MIN_AREA_FACE_INDEX && //此处因为还有对悬垂区域进行采样时会用到当前这个函数，其他地方不一定实现做 BELOW_MIN_AREA_FACE_INDEX 的初始化，
+                        //所以不适合在这个函数用这个标识检测写法，当前函数内部进行单独初始化 BELOW_MIN_AREA_FACE_INDEX。但因为当下这个逻辑执行的次数少，set.find 运行次数少，所以没必要用标识判断的方法
+                        if(belowMinAreaSupportFaceSetIn.find(intersectFace) ==belowMinAreaSupportFaceSetIn.end() &&
                                 belowMinAreaLowestFaceSetIn.find(intersectFace) ==belowMinAreaLowestFaceSetIn.end() ) //没有落在被过滤的区域， 合并最低面悬垂面的逻辑后可能没落在 belowMinAreaSupportFaceSetIn，但落在了 belowMinAreaLowestFaceSetIn 中，这时最多也就是丧失一条自支撑线段的稳定性判断，错误判断为非稳定的，导致多几根支撑而已，评估下来影响不大
                         {
                             //实际调试韶钢模型中发现最低面上的中空内壁支撑线模块只有一次进入这个逻辑产生了支撑线判定为稳定，所以这类情况对最低面中空区域的内壁支撑线基本不起作用

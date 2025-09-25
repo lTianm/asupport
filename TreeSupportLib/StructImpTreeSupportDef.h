@@ -58,6 +58,7 @@ enum TextureIndex{
     GROUP_NUM_INIT = 6,
     VISIT_FLAG = 7,
     LOWEST_FACE_INDEX = 8, //局部最低面
+    BELOW_MIN_AREA_FACE_INDEX = 9, //小于最小面积阈值的区域中的面片
     GROUP_NUM_RELEATION_INIT = 100
 
 

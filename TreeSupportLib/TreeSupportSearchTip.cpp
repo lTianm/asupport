@@ -1524,7 +1524,12 @@ bool TreeSupportSearchTip::findSupportFacesArea(MyMesh& mesh,std::set<OpenMesh::
     std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVVTemp;  //内部设置局部变量，释放set时会影响效率
     seperatorFaces(mesh,SUPPORT_FACE_INDEX,supportFaceSet,supportFaceVVTemp); //得到各个需要支撑的面片区域
     isStopTipSearch();
-
+    std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
+    for(auto& facetemp:belowMinAreaSupportAndLowestFaceSetIn)
+    {
+        faceTextrueMap[facetemp] = mesh.texture_index(facetemp);
+        mesh.set_texture_index(facetemp,BELOW_MIN_AREA_FACE_INDEX);
+    }
     for(auto& area:supportFaceVVTemp)
     {
         float sumArea = 0.f;
@@ -1533,7 +1538,8 @@ bool TreeSupportSearchTip::findSupportFacesArea(MyMesh& mesh,std::set<OpenMesh::
             sumArea += mesh.calc_face_area(faceTemp);
         }
         bool isBelowMinArea = false;
-        if(std::find(belowMinAreaSupportAndLowestFaceSetIn.begin(),belowMinAreaSupportAndLowestFaceSetIn.end(),area[0]) != belowMinAreaSupportAndLowestFaceSetIn.end())
+       // if(std::find(belowMinAreaSupportAndLowestFaceSetIn.begin(),belowMinAreaSupportAndLowestFaceSetIn.end(),area[0]) != belowMinAreaSupportAndLowestFaceSetIn.end())
+        if(mesh.texture_index(area[0]) == BELOW_MIN_AREA_FACE_INDEX)
             isBelowMinArea = true; //该悬垂面区域对应的支撑区域的最小面积没达到阈值，支撑区域会被过滤，连带会过滤悬垂面区域
 
 #ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
@@ -1550,6 +1556,10 @@ bool TreeSupportSearchTip::findSupportFacesArea(MyMesh& mesh,std::set<OpenMesh::
                 belowMinAreaSupportFaceSetOut.insert(faceTemp);
             }
         }
+    }
+    for(auto& facetemp:faceTextrueMap)
+    {
+        mesh.set_texture_index(facetemp.first,facetemp.second);
     }
     return true;
 }
@@ -4480,6 +4490,12 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
         supportLowestFaceVV.push_back(area);
     }
 */
+    std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
+    for(auto& facetemp:belowMinAreaSupportFaceSetIn)
+    {
+        faceTextrueMap[facetemp] = mesh.texture_index(facetemp);
+        mesh.set_texture_index(facetemp,BELOW_MIN_AREA_FACE_INDEX);
+    }
     int faceAreaIndex = -1;
     std::vector<double> areaVec;
     for(auto& area:supportLowestFaceVS) //与后文做了重复计算，后期需要优化这段效率，减少重复计算
@@ -4491,7 +4507,8 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
         }
         areaVec.push_back(sumArea);
         bool isBelowMinArea = false;
-        if(std::find(belowMinAreaSupportFaceSetIn.begin(),belowMinAreaSupportFaceSetIn.end(),area[0]) != belowMinAreaSupportFaceSetIn.end())
+       // if(std::find(belowMinAreaSupportFaceSetIn.begin(),belowMinAreaSupportFaceSetIn.end(),area[0]) != belowMinAreaSupportFaceSetIn.end())
+        if(mesh.texture_index(area[0]) == BELOW_MIN_AREA_FACE_INDEX)
             isBelowMinArea = true; //该最低面区域对应的支撑区域的最小面积没达到阈值，支撑区域会被过滤，连带会过滤水平面区域
         /*
         bool isBelowAreaTooLong = false;
@@ -4553,7 +4570,8 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
         if(sumArea < curConfig.configNew._supportLowestFacesMinArea && !isBelowAreaTooLong)
         */
         bool isBelowMinArea = false;
-        if(std::find(belowMinAreaSupportFaceSetIn.begin(),belowMinAreaSupportFaceSetIn.end(),area[0]) != belowMinAreaSupportFaceSetIn.end())
+        //if(std::find(belowMinAreaSupportFaceSetIn.begin(),belowMinAreaSupportFaceSetIn.end(),area[0]) != belowMinAreaSupportFaceSetIn.end())
+        if(mesh.texture_index(area[0]) == BELOW_MIN_AREA_FACE_INDEX)
             isBelowMinArea = true; //该最低面区域对应的支撑区域的最小面积没达到阈值，支撑区域会被过滤，连带会过滤水平面区域
 #ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
         if( isBelowMinArea) // 最低面 和悬垂面合并后，合并区域用最小面积过滤， 单独的水平区域不做过滤而完全保留，因为存在水平区域低于阈值但它所属的合并区域是超出阈值的
@@ -5163,6 +5181,10 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
     }
 
 
+    for(auto& facetemp:faceTextrueMap)
+    {
+        mesh.set_texture_index(facetemp.first,facetemp.second);
+    }
     isStopTipSearch();
     return true;
 }
@@ -8370,7 +8392,8 @@ bool TreeSupportSearchTip::isInsideSelfSupportOpenContourByRayDetection(MyMesh& 
                     int faceArr = mesh.texture_index(intersectFace);
                     if(faceArr == SUPPORT_FACE_INDEX || faceArr == LOWEST_FACE_INDEX) //此处可以进一步找到所在的悬垂区域或者最低面区域，判断这个区域的面积需要足够大，保证这个区域不会因为太小而过滤不加支撑？？？
                     {
-                        if(belowMinAreaSupportFaceSetIn.find(intersectFace) ==belowMinAreaSupportFaceSetIn.end() &&
+                      //  if(belowMinAreaSupportFaceSetIn.find(intersectFace) ==belowMinAreaSupportFaceSetIn.end() &&
+                         if(mesh.texture_index(intersectFace) != BELOW_MIN_AREA_FACE_INDEX &&
                                 belowMinAreaLowestFaceSetIn.find(intersectFace) ==belowMinAreaLowestFaceSetIn.end() ) //没有落在被过滤的区域， 合并最低面悬垂面的逻辑后可能没落在 belowMinAreaSupportFaceSetIn，但落在了 belowMinAreaLowestFaceSetIn 中，这时最多也就是丧失一条自支撑线段的稳定性判断，错误判断为非稳定的，导致多几根支撑而已，评估下来影响不大
                         {
                             //实际调试韶钢模型中发现最低面上的中空内壁支撑线模块只有一次进入这个逻辑产生了支撑线判定为稳定，所以这类情况对最低面中空区域的内壁支撑线基本不起作用

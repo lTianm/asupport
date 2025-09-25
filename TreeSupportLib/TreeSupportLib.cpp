@@ -7084,7 +7084,7 @@ bool TreeSupportLib::setBaseStyle(int configIdNew,GeomTriangles& baseTriGeoImf)
             bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
         }
 
-        m_baseConfigId = configIdNew;
+        m_baseConfigId = configIdNew;//?? 是否需要更新影响自动支撑使用的 m_baseConfigId ，后面测试后看效果？？
         GeomTriangles baseTriGeo;
         supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
         baseTriGeoImf = baseTriGeo;

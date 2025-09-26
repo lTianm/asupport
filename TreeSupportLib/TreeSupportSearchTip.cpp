@@ -1569,6 +1569,7 @@ void TreeSupportSearchTip::isStopTipSearch()
     if(m_processManegerPtr->tipSearchIng()) m_processManegerPtr->setStopFlag(true);
     m_processManegerPtr->isNeedInterupWithSave();
 }
+//种子面生长的方式获取一个个连通区域，使用属性设置机制，性能已经最优
 bool TreeSupportSearchTip::seperatorFaces(MyMesh& mesh,int type,std::set<OpenMesh::FaceHandle> allFaceSet,std::set<std::vector<OpenMesh::FaceHandle>>& faceAreaSet)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -2165,6 +2166,7 @@ bool TreeSupportSearchTip::findLowestVertFast_pre(MyMesh& mesh, std::set<OpenMes
 }
 
 //最低点寻找，不适合用顶点遍历打上 select属性值的方式，因为并发状态下这个属性值会被多个线程抢占，另外用select属性则需要提前对所有顶点select状态进行备份和新的初始化为false，结束函数前还需要还原属性，这种遍历模型所有顶点的过程也很消耗时间，最终发现这个思路进行性能优化不可取。
+//考虑给顶点引入自定义的property属性机制，并发寻找最低点，每个顶点判定过程向四周生长都采样当前点特有的property属性.可能会快一些
 bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::set<OpenMesh::FaceHandle>& lowestFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut)
 {
 
@@ -7995,6 +7997,14 @@ bool TreeSupportSearchTip::isReinforceVertSelfSupportStable(MyMesh& mesh,OpenMes
     float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
     bool isStableVert = false;
     QVector3D ray_direction(0,0,-1);
+        /*
+    std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
+    for(auto& facetemp:filterFaceSet)
+    {
+        faceTextrueMap[facetemp] = mesh.texture_index(facetemp);
+        mesh.set_texture_index(facetemp,GROUP_NUM_INIT);
+    }
+    */
     for(auto& pTemp:pointCheckSet)
     {
         std::vector<OpenMesh::Vec3d> roundPointVec;
@@ -8015,7 +8025,8 @@ bool TreeSupportSearchTip::isReinforceVertSelfSupportStable(MyMesh& mesh,OpenMes
             {
                 OpenMesh::FaceHandle faceIntersect(intersect_id);
 
-                if(filterFaceSet.find(faceIntersect) == filterFaceSet.end() ) //这个检测点周围有非filterFaceSet 面片，需要退出做进一步的地形检测
+                //if(filterFaceSet.find(faceIntersect) == filterFaceSet.end() ) //这个检测点周围有非filterFaceSet 面片，需要退出做进一步的地形检测
+                if(mesh.texture_index(faceIntersect) != GROUP_NUM_INIT)
                 {
                     isNeedContinueCheck = true;
                     break;
@@ -8052,7 +8063,8 @@ bool TreeSupportSearchTip::isReinforceVertSelfSupportStable(MyMesh& mesh,OpenMes
                         }
                         else
                         {
-                            if(filterFaceSet.find(faceIntersect) != filterFaceSet.end())//射到了自身 filterFaceSet 上，则该方向不具备自支撑稳定性质
+                            //if(filterFaceSet.find(faceIntersect) != filterFaceSet.end())//射到了自身 filterFaceSet 上，则该方向不具备自支撑稳定性质
+                            if(mesh.texture_index(faceIntersect) == GROUP_NUM_INIT)
                             {
                                 isSearchValidDir = false;
                                 break;
@@ -8090,6 +8102,12 @@ bool TreeSupportSearchTip::isReinforceVertSelfSupportStable(MyMesh& mesh,OpenMes
         if(isStableVert)
             break;
     }
+    /*
+    for(auto& facetemp:faceTextrueMap)
+    {
+        mesh.set_texture_index(facetemp.first,facetemp.second);
+    }
+    */
     return isStableVert;
 }
 
@@ -8178,6 +8196,12 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
             }
 
         }
+        std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
+        for(auto& facetemp:faceInBallVecOut)
+        {
+            faceTextrueMap[facetemp] = mesh.texture_index(facetemp);
+            mesh.set_texture_index(facetemp,GROUP_NUM_INIT);
+        }
         for(auto& reinforceP:vertAroundTip)
         {
             OpenMesh::FaceHandle faceTemp = mesh.face_handle( reinforceP.faceId );
@@ -8199,7 +8223,10 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
                 vertAroundTipFilter.push_back(reinforceP);
             }
         }
-
+        for(auto& facetemp:faceTextrueMap)
+        {
+            mesh.set_texture_index(facetemp.first,facetemp.second);
+        }
         if(isPrint)
         {
             std::vector<QVector3D> pointVec;

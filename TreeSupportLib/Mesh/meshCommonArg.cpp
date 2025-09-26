@@ -4673,16 +4673,17 @@ bool MeshCommonArg::getHorizontalAroundRegionVerts(MyMesh& mesh,OpenMesh::Vertex
     vertHorizontalAroundSetOut = vertVisiteSet;
     return true;
 }
-
+//对修改过的点的select 属性恢复，不能影响后续的使用，这个属性用完就恢复为 false, 使用这个性质需要做到前提是进入该函数时，所有点的select属性都是false
 bool MeshCommonArg::getXYBallBelowRegionPointsByVertHandle(MyMesh& mesh,float reinforceBallR,OpenMesh::VertexHandle centerVertHandle,float xyBallR,std::set<OpenMesh::Vec3d>& pointInXYBallVec)
 {
 
     OpenMesh::Vec3d centerVertP = mesh.point(centerVertHandle);
     std::set<OpenMesh::VertexHandle> vertGrowSet;
     std::set<OpenMesh::VertexHandle> vertVisiteSet;
-
     vertGrowSet.insert(centerVertHandle);
     vertVisiteSet.insert(centerVertHandle);
+    mesh.status(centerVertHandle).set_selected(true);
+
     while(vertGrowSet.size()>0)
     {
         auto itr = vertGrowSet.begin();
@@ -4700,10 +4701,12 @@ bool MeshCommonArg::getXYBallBelowRegionPointsByVertHandle(MyMesh& mesh,float re
             float disTemp = Math3DHelper::distanceInXY(centerVertP,vertRangPTemp);
             if(disTemp < xyBallR)
             {
-                if(vertVisiteSet.find(vertRangTemp) == vertVisiteSet.end())
+                //if(vertVisiteSet.find(vertRangTemp) == vertVisiteSet.end())
+                if(!mesh.status(vertRangTemp).selected())
                 {
                     vertGrowSet.insert(vertRangTemp);
                     vertVisiteSet.insert(vertRangTemp);
+                    mesh.status(vertRangTemp).set_selected(true);
                     pointInXYBallVec.insert(vertRangPTemp);
                 }
             }
@@ -4725,9 +4728,13 @@ bool MeshCommonArg::getXYBallBelowRegionPointsByVertHandle(MyMesh& mesh,float re
         }
 
     }
+   for(auto& vert:vertVisiteSet) //对修改过的点的select 属性恢复，不能影响后续的使用，这个属性用完就恢复为 false
+   {
+        mesh.status(vert).set_selected(false);
+   }
     return true;
 }
-
+//visiteFaceInBallSet 顶点周围的面片数量不多，所以set的find执行会很快，耽误不了多少时间，所以改用属性值标识也不一定能快多少。inBallVertSet，outBallVertSet 考虑引入自定义property标识可能可以提速一些
 bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec,std::vector<OpenMesh::HalfedgeHandle>& downFlexBoundaryHfVOut)
 {
 

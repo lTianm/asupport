@@ -8025,8 +8025,8 @@ bool TreeSupportSearchTip::isReinforceVertSelfSupportStable(MyMesh& mesh,OpenMes
             {
                 OpenMesh::FaceHandle faceIntersect(intersect_id);
 
-                //if(filterFaceSet.find(faceIntersect) == filterFaceSet.end() ) //这个检测点周围有非filterFaceSet 面片，需要退出做进一步的地形检测
-                if(mesh.texture_index(faceIntersect) != GROUP_NUM_INIT)
+                if(filterFaceSet.find(faceIntersect) == filterFaceSet.end() ) //这个检测点周围有非filterFaceSet 面片，需要退出做进一步的地形检测
+               // if(mesh.texture_index(faceIntersect) != GROUP_NUM_INIT)
                 {
                     isNeedContinueCheck = true;
                     break;
@@ -8063,8 +8063,8 @@ bool TreeSupportSearchTip::isReinforceVertSelfSupportStable(MyMesh& mesh,OpenMes
                         }
                         else
                         {
-                            //if(filterFaceSet.find(faceIntersect) != filterFaceSet.end())//射到了自身 filterFaceSet 上，则该方向不具备自支撑稳定性质
-                            if(mesh.texture_index(faceIntersect) == GROUP_NUM_INIT)
+                            if(filterFaceSet.find(faceIntersect) != filterFaceSet.end())//射到了自身 filterFaceSet 上，则该方向不具备自支撑稳定性质
+                            //if(mesh.texture_index(faceIntersect) == GROUP_NUM_INIT)
                             {
                                 isSearchValidDir = false;
                                 break;
@@ -8196,12 +8196,14 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
             }
 
         }
+        /*
         std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
         for(auto& facetemp:faceInBallVecOut)
         {
             faceTextrueMap[facetemp] = mesh.texture_index(facetemp);
             mesh.set_texture_index(facetemp,GROUP_NUM_INIT);
         }
+        */
         for(auto& reinforceP:vertAroundTip)
         {
             OpenMesh::FaceHandle faceTemp = mesh.face_handle( reinforceP.faceId );
@@ -8223,10 +8225,11 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
                 vertAroundTipFilter.push_back(reinforceP);
             }
         }
+        /*
         for(auto& facetemp:faceTextrueMap)
         {
             mesh.set_texture_index(facetemp.first,facetemp.second);
-        }
+        }*/
         if(isPrint)
         {
             std::vector<QVector3D> pointVec;

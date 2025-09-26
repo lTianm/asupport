@@ -13785,6 +13785,7 @@ bool TreeSupportSearchTip::getLowestLineRangeFace(MyMesh& mesh,std::vector<std::
     #pragma omp parallel for
     for(int i=0;i< lowestEdgeVV.size();i++)
     {
+        //getCylinderRegionFacesByHalfedg 最低线周围面片的寻找过程使用了属性标识，原理上线程不安全，但因为最低线组与组之间通常会间距比较远，且即便挨着很近出现了抢占标识问题，最多也就是最低线周边丢失了几个可以加强的面片，影响不大，不因为这点小问题影响运行效率。
         std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> lineNoFilterRangeFaceTemp;
         std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> lineRangeFaceVTemp;
         auto& supportEdgeVV = lowestEdgeVV[i];

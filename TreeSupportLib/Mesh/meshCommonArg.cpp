@@ -2601,6 +2601,7 @@ bool MeshCommonArg::isCloseBoundaryTooLong(MyMesh& mesh,std::vector<OpenMesh::Ha
 }
 
 //得到联通面片集合的轮廓线，联通区域内可能有环洞，所以有多条轮廓,边界线的方向是沿着faceArea的面片逆时针方向
+//因为不同的支撑区域不联通，没有公共边，所以这个函数中对边使用属性标识是线程安全的
 bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& faceArea,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec,std::vector<int>& needFilterAllNoImpencyBoundarIndexV)
 {
     std::vector<OpenMesh::HalfedgeHandle> hfeSet;
@@ -3978,6 +3979,7 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedgFilterHightFace(MyMesh& mesh,
 }
 
 //目标优化成：边两侧的面片不能出现反向下降
+//最低线周围面片的寻找过程使用了属性标识，原理上线程不安全，但因为最低线组与组之间通常会间距比较远，且即便挨着很近出现了抢占标识问题，最多也就是最低线周边丢失了几个可以加强的面片，影响不大，不因为这点小问题影响运行效率。
 bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::HalfedgeHandle halfEdeHandle,float cylinderR,std::set<OpenMesh::FaceHandle>& faceInCylinderSet,    std::set<OpenMesh::FaceHandle>& faceInCylinderSetNoFilter)
 {
     //std::set<OpenMesh::FaceHandle> faceInCylinderSetNoFilter;

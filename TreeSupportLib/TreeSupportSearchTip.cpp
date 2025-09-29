@@ -9903,8 +9903,8 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         {
             supportFaceExpandOffset = curConfig.configNew.lowestFaceExpandOffset;
         }
-        if(faceAreaIndex==11)
-            faceAreaIndex = faceAreaIndex;
+        //if(faceAreaIndex==11)
+          //  faceAreaIndex = faceAreaIndex;
         contoursADecreaseOpenB(contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec, m_supportAreaToNoDepencyBoundaryMap[faceAreaIndex],supportFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
 
 
@@ -11153,25 +11153,28 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     if(std::find(supportLowestFaceV.begin(),supportLowestFaceV.end(),tipFace) != supportLowestFaceV.end() )
                     { //采样到的最低点落在 supportLowestFaceV 上
                         bool isFindEle = false;
-                        for(auto& ele:lowestFaceTipVOut) //
+                        #pragma omp critical(noConcurrentArea)
                         {
-                            if(ele.first == supportLowestFaceVVItr) // 之前 lowestFaceTipVOut 中已经有这个最低区域关联的存储vec
+                            for(auto& ele:lowestFaceTipVOut) //
                             {
-                                #pragma omp critical(noConcurrentArea)
+                                if(ele.first == supportLowestFaceVVItr) // 之前 lowestFaceTipVOut 中已经有这个最低区域关联的存储vec
                                 {
-                                    ele.second.push_back(supportTipTemp);
+                                   // #pragma omp critical(noConcurrentArea)
+                                    {
+                                        ele.second.push_back(supportTipTemp);
+                                    }
+                                    isFindEle = true;
+                                    break;
                                 }
-                                isFindEle = true;
-                                break;
                             }
-                        }
-                        if(!isFindEle)
-                        {
-                            oneLowestFaceAreaTip.clear();
-                            oneLowestFaceAreaTip.push_back(supportTipTemp);
-                            #pragma omp critical(noConcurrentArea)
+                            if(!isFindEle)
                             {
-                                lowestFaceTipVOut.emplace_back(supportLowestFaceVVItr,oneLowestFaceAreaTip);
+                                oneLowestFaceAreaTip.clear();
+                                oneLowestFaceAreaTip.push_back(supportTipTemp);
+                                //#pragma omp critical(noConcurrentArea)
+                                {
+                                    lowestFaceTipVOut.emplace_back(supportLowestFaceVVItr,oneLowestFaceAreaTip);
+                                }
                             }
                         }
                         isFindBelongLowestFaceArea = true;
@@ -11192,26 +11195,29 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     {
 
                         bool isFindEle = false;
-                        for(auto& ele:supportFaceTipVOut)
+                        #pragma omp critical(noConcurrentArea2)
                         {
-                            if(ele.first == supportFaceVVItr)
+                            for(auto& ele:supportFaceTipVOut) //存在其他地方正在存入元素到 supportFaceTipVOut，但又没有完全存入完毕，这时可能ele.first == supportFaceVVItr 中的 ele.first 值异常引起错误。
                             {
-                                #pragma omp critical(noConcurrentArea)
+                                if(ele.first == supportFaceVVItr)
                                 {
-                                    ele.second.push_back(supportTipTemp);
+                                   // #pragma omp critical(noConcurrentArea)
+                                    {
+                                        ele.second.push_back(supportTipTemp);
+                                    }
+                                    isFindEle = true;
+                                    break;
                                 }
-                                isFindEle = true;
-                                break;
                             }
-                        }
-                        if(!isFindEle)
-                        {
-                            oneSupportFaceAreaTip.clear();
-                            oneSupportFaceAreaTip.push_back(supportTipTemp);
-                            #pragma omp critical(noConcurrentArea)
+                            if(!isFindEle)
                             {
-                                supportFaceTipVOut.emplace_back(supportFaceVVItr,oneSupportFaceAreaTip);
+                                oneSupportFaceAreaTip.clear();
+                                oneSupportFaceAreaTip.push_back(supportTipTemp);
+                                //#pragma omp critical(noConcurrentArea)
+                                {
+                                    supportFaceTipVOut.emplace_back(supportFaceVVItr,oneSupportFaceAreaTip);
 
+                                }
                             }
                         }
                         isFindBelongSupportFaceArea = true;

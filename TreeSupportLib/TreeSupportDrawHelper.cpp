@@ -171,8 +171,8 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
         return true;
     }
 
-    float trunckLen;
-    float minLen;
+    float trunckLen = 1.0f;
+    float minLen = 1.0f;
     float stickMinLen = std::numeric_limits<float>::max();
     float stickLenTemp = 0.f;
     float botMinLen = std::numeric_limits<float>::max();

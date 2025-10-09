@@ -2454,6 +2454,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
 
                         std::set<OpenMesh::Vec3d> pointInXYBallVec;
                         std::set<OpenMesh::VertexHandle> vertHorizontalAroundSet;
+                        //std::vector<OpenMesh::VertexHandle> vertHorizontalAroundSet;
                         MeshCommonArg::getHorizontalAroundRegionVerts(mesh,vert,2.f, pointInXYBallVec,vertHorizontalAroundSet);
                         bool isStable = isLowestVertSelfSupportStable(mesh,vert,pointInXYBallVec);
                         //isStable = false;
@@ -6503,8 +6504,10 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
                 {
                     std::set<OpenMesh::Vec3d> pointInXYBallVec;
                     std::set<OpenMesh::VertexHandle> vertHorizontalAroundSet;
+                    //std::vector<OpenMesh::VertexHandle> vertHorizontalAroundSet;
                     MeshCommonArg::getHorizontalAroundRegionVerts(mesh,eleLower.lowestVertH,1.f,pointInXYBallVec,vertHorizontalAroundSet);
                     if(vertHorizontalAroundSet.find(eleHigher.lowestVertH) != vertHorizontalAroundSet.end())
+                    //if(std::binary_search(vertHorizontalAroundSet.begin(),vertHorizontalAroundSet.end(),eleHigher.lowestVertH))
                     {
                         if(eleHigher.point[2] < eleLower.point[2] )
                         {
@@ -19156,6 +19159,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                             std::set<OpenMesh::Vec3d> pointInXYBallVec;
                             float xyBallR = 1.f; //这需要改成可设置的值 ？？？？
                             std::set<OpenMesh::VertexHandle> vertHorizontalAroundSet;
+                            //std::vector<OpenMesh::VertexHandle> vertHorizontalAroundSet;
                             MeshCommonArg::getHorizontalAroundRegionVerts(mesh,vertTemp,xyBallR, pointInXYBallVec,vertHorizontalAroundSet);
                             bool isSelfStable = false;
                             for(auto& horizontalAroundPtemp:pointInXYBallVec)

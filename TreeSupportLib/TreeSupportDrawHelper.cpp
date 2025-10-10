@@ -10,6 +10,11 @@ void TreeSupportDrawHelper::initTreeSupportDrawHelper(TreeSupportSearchTip* tipS
 }
 
 //合并支撑会带来参数计算的紊乱，需要想清楚这块的逻辑
+//原理上计算支撑显示参数不能影响到 tree中的数据，由使用位置根据实际情况来定夺。原理上需要按这种思路，但需要大量改动？？？
+//最好这个函数拆分成两类，一类会动态生成自适应的一些参数值，比如 tree->upEmbedDistanceInPart = para.upEmbedDistanceInPart， tree->retrogradeScale = retrogradeScale，
+//还有一类是单纯只生成 绘制参数，不会去更新上述的两个值。会更新的则使用该函数后更新tree，不会生成这两个参数值的则直接拿这个绘制参数去绘制即可。
+//tree->upEmbedDistanceInPart 如果有计算插入深度的数值，那么每次都会用原先计算出的值进行赋值，相当于没有改变tree中的数值。
+//isSaveRetrogradeScale 这个变量需要注意使用，因为可能会改变 tree 中的数值
 bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAdaptivePara,float scaleIn,bool isSaveRetrogradeScale,DrawTreePara& para)
 {
      auto getThicknessValue = [&](SupportTip& supportTip)->float{
@@ -36,6 +41,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
     if(tree->isMergeFrom && !tree->isMergeTo)//怀疑这个引起了自由女神存在单根落模型的支撑uplink 在merge处理后突然变大？？？？
     {
         scale = tree->wholeScale*tree->retrogradeScale; //需要嫁接的树的比例值
+        //scale = tree->wholeScale; //????????该如何初始化这个scale 值
         //scale = tree->upLinkScale;
     }
     //const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -153,7 +159,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
     float upEmbDistanceScaleInDepth = curConfig.configNew._upEmbDistanceScaleInDepth;
     float minUpEmbDistanceInDepth = curConfig.configNew._minUpEmbDistanceInDepth;
 
-    if(tree->isMergeFrom && !tree->isMergeTo && !tree->isReinForceSingleTree) //合并的支撑只需要用到上述参数，不需要考虑自适应退化的问题。
+    if(tree->isMergeFrom && !tree->isMergeTo && !tree->isReinForceSingleTree) //,!tree->isReinForceSingleTree不是单根加强支撑， 合并的支撑只需要用到上述参数，不需要考虑自适应退化的问题。
     {//这会带来原先一个落模型的细小支撑在合并到周围树上去后变粗。而中央支撑又是自适应细小的支撑。此处这么做的原因是去共享中央树的trunck，合并树只需要绘制trunck以上的部分，trunck及以下的部分共享中央支撑的
         //此处需要增加插入深度的自适应？？？
         if(tipSearchHelpler != nullptr  && tipSearchHelpler->m_tipThicknessMap.size()>0)
@@ -360,8 +366,8 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
         }
 
     }
-    if(isSaveRetrogradeScale)
-        tree->retrogradeScale = scale*retrogradeScale;//此处是否写  tree->retrogradeScale = retrogradeScale; 更合适？？？
+    if(isSaveRetrogradeScale) //要防止tree->retrogradeScale = retrogradeScale 与上述scale = tree->wholeScale*tree->retrogradeScale;的不断累乘叠加，因为多次调用当前函数有可能发生，此处的修改可以保证每次 retrogradeScale 都是重新计算得到的，不会累加
+        tree->retrogradeScale = retrogradeScale;// scale*retrogradeScale;//此处是否写  tree->retrogradeScale = retrogradeScale; 更合适？？？
     //后面需要删除这段代码
     para.trunckLen = trunckLen;
     para.minLen = minLen;

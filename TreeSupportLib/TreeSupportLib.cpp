@@ -4440,7 +4440,6 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     for(int i=0;i<supportTipV.size();i++)
     {
 
-        testIdNode();
         if(processManeger.isNeedStop)
         {
             continue;
@@ -4502,7 +4501,6 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
             float upLinkScale = 1.f;
             bool isDecreaseAntiCollision = false;// 这种create 一旦成功，涉及到向全局map 中添加数据，这种是否涉及抢占资源
             int res;
-            testIdNode();
             //#pragma omp critical(noConcurrentArea) //注释会崩溃
             {
                 //std::lock_guard<std::mutex> locker(m_supportLibMutex);
@@ -4567,11 +4565,9 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                             deleteSingleTree(tree);
                             }
                         }
-                         testIdNode();
 
                 }
                 else{
-                     testIdNode();
                     //落平台的支撑不会出现二次检测穿模，除非前后用的检测的圆分割段数值不同，这会引起误差，导致最初生成时不穿模，二次检测时穿模，有遇到过这个bug.
                     if(filterType == 1) //落模型支撑的底部link中心线出现穿模，因为之前的最高点探测区域中有竖直墙壁，此处穿的就是竖直墙壁，修正底部点即可。
                     {
@@ -4625,7 +4621,6 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                     adjustRes = adjustTrunck(mesh,tree,para);
                                     }
                                 }
-                             testIdNode();
 
                             }
                             if(adjustRes) //最低性质的点也可能微调失败，仍旧会穿模，海贼王模型中确实出现了这种情况
@@ -4651,7 +4646,6 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                         deleteSingleTree(tree);
                                     }
                                 }
-                                 testIdNode();
                             }
                             else
                             {
@@ -4673,7 +4667,6 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                             deleteSingleTree(tree);
                                         }
                                     }
-                                     testIdNode();
                                 }
                                 else
                                 {
@@ -4686,9 +4679,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                         treeEntityImfListFilter.push_back(std::move(supportTreeImf));
                                     }
                                     deleteSingleTree(tree);
-                                     testIdNode();
                                 }
-                                testIdNode();
 
                             }
                         }
@@ -4704,7 +4695,6 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                 treeEntityImfListFilter.push_back(std::move(supportTreeImf));
                             }
                             deleteSingleTree(tree);
-                         testIdNode();
 
                         }
                     }
@@ -4719,7 +4709,6 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                             treeEntityImfListFilter.push_back(std::move(supportTreeImf));
                         }
                         deleteSingleTree(tree);
-                         testIdNode();
                     }
                 }
             }
@@ -4731,16 +4720,13 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                // int res = oneTreeHelper.createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
 
             }
-            testIdNode();
         }
-        testIdNode();
     }
     processManeger.isNeedInterupWithSave();
 
 
 
     oneTreeHelper.m_idToNodeMapSizeVec.push_back(m_idToNodeMap.size());
-    testIdNode(true);
     if(processManeger.finishSupportGenerate()) processManeger.setStopFlag(true);
 
     end_timer("ctreat tree time ===");

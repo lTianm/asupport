@@ -2023,7 +2023,6 @@ void TreeSupportOneTreeHelper::testIdNode()
 
 bool TreeSupportOneTreeHelper::allocationTreeMemory(OriginalTreeDataMy& treeDataOut,TreeMy*& tree,bool isNeedSave)
 {
-    testIdNode();
 
     if(treeDataOut.isHasStick)
     {
@@ -2166,7 +2165,6 @@ bool TreeSupportOneTreeHelper::allocationTreeMemory(OriginalTreeDataMy& treeData
 
         }
     }
-    testIdNode();
 
     return true;
 }
@@ -2257,12 +2255,23 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
         crossLineVec.clear();
         roundLineVecWithNoErr.clear();
         crossLineVecWithNoErr.clear(); //求交线全部在roundLineVec roundLineVecWithNoErr 中
+        /* //以前为何要用 std::max(para.trunckDowmCircleR,para.trunckUpCircleR)？？
         float collR = std::max(para.trunckDowmCircleR,para.trunckUpCircleR) + antiCollision; //trunck的碰撞检测，带防碰撞距离的
         //Math3DHelper::getRoundAndCrossLine(tree->stickNode->point,collR,trunckDowmCenter,collR,verticalDir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec,crossLineVec);
         checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
         Math3DHelper::getRoundAndCrossLine(tree->stickNode->point,collR,trunckDowmCenter,collR,verticalDir,checkCollPort,roundLineVec,crossLineVec);
         float collRWithNoErr = std::max(para.trunckDowmCircleR,para.trunckUpCircleR);//trunck的碰撞检测，没有防碰撞距离的
         Math3DHelper::getRoundAndCrossLine(tree->stickNode->point,collRWithNoErr,trunckDowmCenter,collRWithNoErr,verticalDir,checkCollPort,roundLineVecWithNoErr,crossLineVecWithNoErr);
+        */
+        //采用以下方案后需要留意会不会引发穿模，目前逻辑上看着是不会的。
+        //para.trunckDowmCircleR 设置得比较大，用以下方法不会穿模，但用std::max(para.trunckDowmCircleR,para.trunckUpCircleR) 会穿模，为何以前取最大值？？
+        float trunckUpCollR = para.trunckUpCircleR + antiCollision;
+        float trunckDownCollR = para.trunckDowmCircleR + antiCollision;
+        checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+        Math3DHelper::getRoundAndCrossLine(tree->stickNode->point,trunckUpCollR,trunckDowmCenter,trunckDownCollR,verticalDir,checkCollPort,roundLineVec,crossLineVec);
+        float trunckUpCollRWithNoErr = para.trunckUpCircleR;//trunck的碰撞检测，没有防碰撞距离的
+        float trunckDownCollRWithNoErr = para.trunckDowmCircleR;//trunck的碰撞检测，没有防碰撞距离的
+        Math3DHelper::getRoundAndCrossLine(tree->stickNode->point,trunckUpCollRWithNoErr,trunckDowmCenter,trunckDownCollRWithNoErr,verticalDir,checkCollPort,roundLineVecWithNoErr,crossLineVecWithNoErr);
 
         //test
         /*

@@ -803,6 +803,7 @@ void Math3DHelper::getLinePoint(OpenMesh::Vec3d pFrom,OpenMesh::Vec3d pTo,std::v
 {
     float len = Math3DHelper::distance(pFrom,pTo);
     int cnt = std::ceil(len/0.1f);
+    //int cnt = std::ceil(len/0.2f); //用这个0.2f 可以减少一些狭长区域边缘的点，chiguotianwang模型支撑区域采样点函数执行debug非并发从56秒下降为28秒，但release并发模式并没有明显的性能提升，所以暂时不考虑这种优化。
     linePointVec.emplace_back(pFrom[0],pFrom[1],pFrom[2]);
     for(int i=1;i<=cnt;i++)
     {

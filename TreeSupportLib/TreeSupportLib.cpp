@@ -4434,7 +4434,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         SupportTip& supportTip = supportTipV[i]; //supportTip 作为全局资源，在传入子函数时需要参数用 const限制，防止并发处理中，子函数对 全局资源不小心做修改
         if(std::binary_search(avoidFaceIdV.begin(),avoidFaceIdV.end(),supportTip.faceId))
             continue; //支撑点落在需要避开的支撑区域
-
+        /*
         if(supportTip.tipId == 120784 || supportTip.tipId == 120783 )
         {
             int test=0;
@@ -4469,7 +4469,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
             testP2 = testP2;
             isTest = true;
         }
-
+        */
 
 
         TreeMy* tree;

@@ -211,7 +211,7 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
     for(auto& vert:supportVertV)//小于最小面积的最低面，悬空 和 非悬空之分，非悬空的则过滤掉最低点，因为扩张过滤效果， 悬空的则保留最低点
     {
         // :  moveFlag== leafNode=  1.07877   0.552287   5.01892  treeId== 3503  tipId== 3493  attr== 5  attrChild== 0  attrChild== 0
-
+        /*
         OpenMesh::Vec3d vertPTemp = mesh.point(vert);
         //OpenMesh::Vec3d testP( 11.4575f,   6.68534f,   10.f ); //
          OpenMesh::Vec3d testP( -2.50558f,   3.95395f,   5.55802f  );
@@ -220,7 +220,7 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
             testP = testP;
             testP[2] = testP[2];
         }
-
+        */
         bool isNeedFilter = false;
         int textureType = -1;
         for(const auto& face: mesh.vf_range(vert)) //计算顶点的面片综合属性
@@ -2253,7 +2253,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                 double disTemp = Math3DHelper::distance(vertSeedTempP,centerVertP);
                 if(disTemp > neighborSearchR)//距离中心点太远了，可以不用再继续生长了
                 {
-                    disTemp = disTemp;
+                    //disTemp = disTemp;
                 }
                 else
                 {
@@ -2440,7 +2440,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                 {
 
                     {
-
+                        /*
                         OpenMesh::Vec3d vertP = mesh.point(vert);
                        // OpenMesh::Vec3d testP1(-14.3742,   2.39641 ,  25.612 ); //刻字的最低点，生效不是最低点
                         OpenMesh::Vec3d testP1(10.8868,   4.80969,   5);
@@ -2450,7 +2450,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                             testP1 = testP1;
                             //isTest = true;
                         }
-
+                        */
 
                         std::set<OpenMesh::Vec3d> pointInXYBallVec;
                         std::set<OpenMesh::VertexHandle> vertHorizontalAroundSet;
@@ -9450,13 +9450,13 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         for(auto& vertTemp:ele.second)
         {
             lowestFaceAreaFilterLowestVertSet.insert(vertTemp);
-
+            /*
             OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
-
             OpenMesh::Vec3d testP(  24.1188f,   0.946896f ,  125.113f     );
              float disTest = Math3DHelper::distance( pTemp ,testP);
             if(disTest < 1e-3)
                 disTest = disTest;
+                */
         }
     }
 
@@ -19134,11 +19134,12 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     for(auto& vertTemp:lowestFaceAreaFilterLowestVertVecIn) //局部最低面 上过滤掉的局部最低点，虽然会保留其他的点支撑这个最低面，但肯定是当前这个最低点优先采样加支撑更加合理
     { //lowestFaceAreaFilterLowestVertVecIn 这是整个模型全局的所有的最低面过滤掉的最低点
         OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
-
+        /*
         OpenMesh::Vec3d testP( -2.50558f,   3.95395f,   5.55802f   ); //( 0.523004,   -0.21464,   5 )   (  24.1188,   0.946896 ,  125.113     )
          float disTest = Math3DHelper::distance( pTemp ,testP);
         if(disTest < 1e-3)
             disTest = disTest;
+        */
 
         //TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pTemp[0]*kScale),static_cast<long long>(pTemp[1]*kScale) );
         //bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
@@ -19154,8 +19155,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                     int faceId = faceTemp.idx(); //存在最低点刚好是两个最低面区域衔接紧挨着的点，需要确定好这个点所属的面片id，否则错误的面片id在后续确定空间关系时会出错
                     if(std::find(faceIdArea.begin(),faceIdArea.end(),faceId) != faceIdArea.end())
                     {
-                        if(disTest < 1e-3)
-                            disTest = disTest;
+
                         TreeSupportLib_ClipperLib::IntPoint polygonPTemp(static_cast<long long>(pTemp[0]*kScale),static_cast<long long>(pTemp[1]*kScale) );
                         bool isInAreaTemp = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonPTemp);
                         if(isInAreaTemp) //最低面上的最低点直接落在 classifyContoursPolygonVec 内部则直接保留下来作为支撑点
@@ -19600,6 +19600,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     std::vector<int> longNarrowInsideSupportSearchBoundaryPV;
     for(int t=0;t<(pointCloud.pts.size()+1);t++) //这种写法对于边缘外的采样点计算效率慢，所以速度上并没有充分提升，需要在边缘优先插入点，优先进行kdtree过滤，就会优先被保留下来。
     {
+        /*
         if(t<pointCloud.pts.size() && false)
         {
             OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
@@ -19610,6 +19611,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             if(disTest14 < 1e-3)
                 disTest13 = disTest13;
         }
+        */
 
         if(t==size1)
         {

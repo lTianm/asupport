@@ -3358,6 +3358,7 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
     start_timer();
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     bool isReinforceSingleTreeEnable = curConfig.configNew._isReinforceSingleTreeEnable;
+    bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
     TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = std::min(curConfig.configOld.supportParaBar.anchorDistance,curConfig.configOld.supportParaBar.borderAnchorDistance)/3;
     float areaInsideDensity1 = std::max(curConfig.configOld.supportParaBar.anchorDistance,0.6f)/3;
     float areaInsideDensity2 = std::max(curConfig.configOld.supportParaBar.lowestAnchorDistance,0.6f)/3; //要兼顾最低点加强区域，悬垂面，最低面区域的采样间距，做到统一的采样间距，且比各种类型的锚点间距要小。
@@ -3593,7 +3594,10 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
         }
     }
     std::map<int,CrossBarMy*> idToCrossBarMap;
-    connectTree(treeNeedConnectVec,idToCrossBarMap);
+    if(crossBarEnable) //加强支撑与被加强支撑之间也有crossBarEnable控制 crossbar的连接。
+    {
+        connectTree(treeNeedConnectVec,idToCrossBarMap);
+    }
     std::vector<TreeMy*> reinforceTreeV;
     if(isReinforceSingleTreeEnable)
     {
@@ -3694,6 +3698,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     start_timer();
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     bool isReinforceSingleTreeEnable = curConfig.configNew._isReinforceSingleTreeEnable;
+    bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
     TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = std::min(curConfig.configOld.supportParaBar.anchorDistance,curConfig.configOld.supportParaBar.borderAnchorDistance)/3;
     float areaInsideDensity1 = std::max(curConfig.configOld.supportParaBar.anchorDistance,0.6f)/3;
     float areaInsideDensity2 = std::max(curConfig.configOld.supportParaBar.lowestAnchorDistance,0.6f)/3; //要兼顾最低点加强区域，悬垂面，最低面区域的采样间距，做到统一的采样间距，且比各种类型的锚点间距要小。
@@ -3931,7 +3936,10 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
         }
     }
     std::map<int,CrossBarMy*> idToCrossBarMap;
-    connectTree(treeNeedConnectVec,idToCrossBarMap);
+    if(crossBarEnable)//加强支撑与被加强支撑之间也有crossBarEnable控制 crossbar的连接。
+    {
+        connectTree(treeNeedConnectVec,idToCrossBarMap);
+    }
     std::vector<TreeMy*> reinforceTreeV;
     if(isReinforceSingleTreeEnable)
     {
@@ -4800,7 +4808,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 
 
     start_timer();
-    if(crossBarEnable)
+    if(crossBarEnable)//加强支撑与被加强支撑之间也有crossBarEnable控制 crossbar的连接。
     {
         connectTree(m_treeConnectVec,m_idToCrossBarMap); //暂时关闭，自测性能
     }

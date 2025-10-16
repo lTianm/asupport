@@ -26,6 +26,7 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
     int maxBranchNum = curConfig.configOld.supportParaBar.structure.bar.brunch.maxBrunchNum;
     float mergeTreeSearchAroundR = TreeSupportConfigHelper::treeSupportConfig._mergeTreeSearchAroundR;
     float _connectTreeSearchR = TreeSupportConfigHelper::treeSupportConfig._connectTreeSearchR;
+    float stickMaxHorizontalLength = curConfig.configNew._stickMaxHorizontalLength;
 
     mergeTreeSearchAroundR *= 2;
 
@@ -110,6 +111,11 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
         {
             continue;
         }
+        double horizontalDis = Math3DHelper::distanceInXY( oneTree->leafNodeVec[0]->pre->point,groundTreeTemp->jointPointVec[0]->point);
+        if(horizontalDis > stickMaxHorizontalLength)//水平方向到支撑杆的距离超出了允许的stick的最大长度，这个变量作为阈值不合理，存在问题，需求上是锚点到主干的水平距离而不是stick的水平距离
+        {
+            continue;
+        }
         if(!groundTreeTemp->isMergeFrom && !groundTreeTemp->isMergeTo)//独立支撑
         {
             if(maxBranchNum>1) //最大允许归并数量至少要为 1，否则如果设置值是 1 ，那么不允许做归并
@@ -173,6 +179,9 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
             {
                 continue;
             }
+            double horizontalDis = Math3DHelper::distanceInXY( oneTree->leafNodeVec[0]->pre->point,modelTreeTemp->jointPointVec[0]->point);
+            if(horizontalDis > stickMaxHorizontalLength)//水平方向到支撑杆的距离超出了允许的stick的最大长度，这个变量作为阈值不合理，存在问题，需求上是锚点到主干的水平距离而不是stick的水平距离
+                continue;
             if(!modelTreeTemp->isMergeFrom && !modelTreeTemp->isMergeTo)//独立支撑
             {
                 mergeToTreeSearch = modelTreeTemp;

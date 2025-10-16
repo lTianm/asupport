@@ -1670,7 +1670,7 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
     float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
     mergeTreeSearchAroundR = anchorDistance*4; //改用锚点间距的4倍距离进行搜索 , 过去是 4* 2=8，对应这锚点间距 2.0
     float stickMinAngleToHorizontal = curConfig.configOld.supportParaBar.structure.bar.trunk.maxBranchAngle;
-
+    float stickMaxHorizontalLength = curConfig.configNew._stickMaxHorizontalLength;
     float mergePosOffsetDis = TreeSupportConfigHelper::treeSupportConfig._mergePosOffsetDis;
 
 
@@ -1840,6 +1840,9 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
                 if(visitFlagVec[treeIndex])
                     continue;
                 TreeMy* & treeCur = treeVec[treeIndex];
+                double stickHorizontalDis = Math3DHelper::distanceInXY( treeCur->leafNodeVec[0]->pre->point,treeCenter->jointPointVec[0]->point);
+                if(stickHorizontalDis > stickMaxHorizontalLength)//水平方向到支撑杆的距离超出了允许的stick的最大长度，这个变量作为阈值不合理，存在问题，需求上是锚点到主干的水平距离而不是stick的水平距离
+                    continue;
                 OpenMesh::Vec3d mergePos;
                 //中央支撑树自己合并到自己身上
                 if(treeIndex == nearestTreeIndex)//周围树合并到中央支撑后，中央支撑的数据结构也需要做调整，改变内部的节点关系

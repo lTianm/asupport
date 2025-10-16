@@ -20,7 +20,7 @@
 class TreeSupportCollisionHelper
 {
 public:
-    bool checkSegmentGroupCollision(OpenMesh::Vec3d coneDir,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec,float firstInsectError, bool& isSomeSegInModel,float heightError=0.f);
+    bool checkSegmentGroupCollision(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,OpenMesh::Vec3d coneDir,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec,float firstInsectError, bool& isSomeSegInModel,float heightError=0.f);
     float getAntiCollisionR(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,float antiCollision);
     bool checkConeCollision(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel);
 

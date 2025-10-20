@@ -4363,9 +4363,329 @@ void TreeSupportLib::testIdNode(bool needTest )
 
 
 }
-bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
+/*
+// 点集适配器（同上）
+struct DynamicPointCloud {
+    std::vector<std::vector<double>> points;  // 每个点是 {x, y, z}
+
+    // 必须实现的接口
+    size_t kdtree_get_point_count() const { return points.size(); }
+    double kdtree_get_pt(const size_t i, const size_t dim) const {
+        return points[i][dim];  // dim=0→x, dim=1→y, dim=2→z
+    }
+    template <class BBOX> bool kdtree_get_bbox(BBOX&) const { return false; }
+};
+*/
+/*
+template <typename num_t>
+void kdtree_demo(const size_t N)
+{
+    PointCloud<num_t> cloud;
+
+    // construct a kd-tree index:
+    using my_kd_tree_t = nanoflann::KDTreeSingleIndexDynamicAdaptor<
+        nanoflann::L2_Simple_Adaptor<num_t, PointCloud<num_t>>,
+        PointCloud<num_t>, 3
+        >;
+
+    dump_mem_usage();
+
+    my_kd_tree_t index(3, cloud, {10});
+
+    // Generate points:
+    generateRandomPointCloud(cloud, N);
+
+    num_t query_pt[3] = {0.5, 0.5, 0.5};
+
+    // add points in chunks at a time
+    size_t chunk_size = 100;
+    for (size_t i = 0; i < N; i = i + chunk_size)
+    {
+        size_t end = std::min<size_t>(i + chunk_size, N - 1);
+        // Inserts all points from [i, end]
+        index.addPoints(i, end);
+    }
+
+    // remove a point
+    size_t removePointIndex = N - 1;
+    index.removePoint(removePointIndex);
+
+    dump_mem_usage();
+    {
+        std::cout << "Searching for 1 element..." << std::endl;
+        // do a knn search
+        const size_t                   num_results = 1;
+        size_t                         ret_index;
+        num_t                          out_dist_sqr;
+        nanoflann::KNNResultSet<num_t> resultSet(num_results);
+        resultSet.init(&ret_index, &out_dist_sqr);
+        index.findNeighbors(resultSet, query_pt, {10});
+
+        std::cout << "knnSearch(nn=" << num_results << "): \n";
+        std::cout << "ret_index=" << ret_index
+                  << " out_dist_sqr=" << out_dist_sqr << std::endl;
+        std::cout << "point: ("
+                  << "point: (" << cloud.pts[ret_index].x << ", "
+                  << cloud.pts[ret_index].y << ", " << cloud.pts[ret_index].z
+                  << ")" << std::endl;
+        std::cout << std::endl;
+    }
+    {
+        // do a knn search searching for more than one result
+        const size_t num_results = 5;
+        std::cout << "Searching for " << num_results << " elements"
+                  << std::endl;
+        size_t                         ret_index[num_results];
+        num_t                          out_dist_sqr[num_results];
+        nanoflann::KNNResultSet<num_t> resultSet(num_results);
+        resultSet.init(ret_index, out_dist_sqr);
+        index.findNeighbors(resultSet, query_pt);
+
+        std::cout << "knnSearch(nn=" << num_results << "): \n";
+        std::cout << "Results: " << std::endl;
+        for (size_t i = 0; i < resultSet.size(); ++i)
+        {
+            std::cout << "#" << i << ",\t"
+                      << "index: " << ret_index[i] << ",\t"
+                      << "dist: " << out_dist_sqr[i] << ",\t"
+                      << "point: (" << cloud.pts[ret_index[i]].x << ", "
+                      << cloud.pts[ret_index[i]].y << ", "
+                      << cloud.pts[ret_index[i]].z << ")" << std::endl;
+        }
+        std::cout << std::endl;
+    }
+    {
+        // Unsorted radius search:
+        std::cout << "Unsorted radius search" << std::endl;
+        const num_t                                       radiusSqr = 1;
+        std::vector<nanoflann::ResultItem<size_t, num_t>> indices_dists;
+        nanoflann::RadiusResultSet<num_t, size_t>         resultSet(
+                    radiusSqr, indices_dists);
+
+        index.findNeighbors(resultSet, query_pt);
+
+        nanoflann::ResultItem<size_t, num_t> worst_pair =
+            resultSet.worst_item();
+        std::cout << "Worst pair: idx=" << worst_pair.first
+                  << " dist=" << worst_pair.second << std::endl;
+        std::cout << "point: (" << cloud.pts[worst_pair.first].x << ", "
+                  << cloud.pts[worst_pair.first].y << ", "
+                  << cloud.pts[worst_pair.first].z << ")" << std::endl;
+        std::cout << std::endl;
+    }
+}
+        */
+void test()
 {
 
+    /////////////////////////////111111走通不做改动
+    /*
+        const int D = 3;
+
+        // 点集对象
+        KdTree::PointCloud cloud;
+
+        // 初始化动态 kdTree（参数：点集、树的配置）
+        // 配置参数：叶子节点最大点数（影响性能，通常设 10-20）
+
+
+        nanoflann::KDTreeSingleIndexDynamicAdaptor<nanoflann::L2_Simple_Adaptor<double, KdTree::PointCloud>,KdTree::PointCloud, 3> kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+       // nanoflann::KDTreeSingleIndexDynamicAdaptor_<nanoflann::L2_Simple_Adaptor<double, KdTree::PointCloud>,KdTree::PointCloud, 3> kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+
+
+      //  nanoflann::KDTreeSingleIndexDynamicAdaptor<
+          //     nanoflann::L2_Simple_Adaptor<double, KdTree::PointCloud>,
+          //     KdTree::PointCloud, 3
+          //     >  kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+
+        cloud.pts.push_back({1.0, 2.0, 3.0});  // 先添加到点集容器
+        kdtree2.addPoints(cloud.pts.size() - 1, cloud.pts.size() - 1);  // 通知 kdTree 插入最后一个点
+
+        // 批量插入（例如插入 3 个新点）
+        cloud.pts.push_back({4.0, 5.0, 6.0});
+        cloud.pts.push_back({7.0, 8.0, 9.0});
+        cloud.pts.push_back({10.0, 11.0, 12.0});
+        kdtree2.addPoints(cloud.pts.size() - 3, cloud.pts.size() - 1);  // 插入索引范围 [start, end] 的点
+        // KNN 查询示例（查找距离 (0,0,0) 最近的 2 个点）
+        std::vector<size_t> ret_indexes(2);  // 存储结果点的索引
+        //std::vector<double> out_dist_sqr(2);  // 存储结果点的平方距离
+        size_t                         ret_index[10];
+        double                          out_dist_sqr[10];
+        nanoflann::KNNResultSet<double> resultSet(10);
+        resultSet.init(ret_index, out_dist_sqr);
+        double query_pt[3] = {0.5, 0.5, 0.5};
+        SearchParams searchParams;
+        kdtree2.findNeighbors(resultSet, query_pt,searchParams);
+        */
+    //////////////////////////////////////////33333333333333333333333
+    /// //////////////////////////
+
+        const int D = 3;
+
+        // 点集对象
+        KdTree::PointCloud cloud;
+
+        // 初始化动态 kdTree（参数：点集、树的配置）
+        // 配置参数：叶子节点最大点数（影响性能，通常设 10-20）
+
+
+        nanoflann::KDTreeSingleIndexDynamicAdaptor<nanoflann::L2_Simple_Adaptor<double, KdTree::PointCloud>,KdTree::PointCloud, 3> kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+       // nanoflann::KDTreeSingleIndexDynamicAdaptor_<nanoflann::L2_Simple_Adaptor<double, KdTree::PointCloud>,KdTree::PointCloud, 3> kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+
+        /*
+        // 2. 配置模板参数
+           using Distance = L2_Simple_Adaptor<double, DynamicPointCloud>;  // 距离类型
+           using DynamicKDTree = KDTreeSingleIndexDynamicAdaptor_<
+               Distance,       // 模板参数 1：距离类型
+               DynamicPointCloud,  // 模板参数 2：适配器类型
+               3 ,           // 模板参数 3：固定维度（3D）
+               size_t          // 模板参数 4：索引类型（默认）
+           >;
+
+
+
+           // 3. 初始化点集适配器（可空）
+           DynamicPointCloud cloud2;
+
+           // 4. 配置树参数（叶子节点最大点数=10）
+          // KDTreeSingleIndexAdaptorParams params(10);
+              KDTreeSingleIndexAdaptorParams params;
+              params.leaf_max_size = 10;  // 显式设置叶子节点大小
+           // 5. 构造动态 kdTree（关键步骤）
+           DynamicKDTree kdtree(
+               3,              // 构造参数 1：维度（与模板参数 Dims 一致）
+               cloud2,          // 构造参数 2：点集适配器实例
+               params          // 构造参数 3：树配置
+           );
+           */
+        //KDTreeSingleIndexDynamicAdaptor<float, KdTree::PointCloud> kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+
+      //  nanoflann::KDTreeSingleIndexDynamicAdaptor<
+          //     nanoflann::L2_Simple_Adaptor<double, KdTree::PointCloud>,
+          //     KdTree::PointCloud, 3
+          //     >  kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+
+        cloud.pts.push_back({1.0, 2.0, 3.0});  // 先添加到点集容器
+        kdtree2.addPoints(cloud.pts.size() - 1, cloud.pts.size() - 1);  // 通知 kdTree 插入最后一个点
+
+        // 批量插入（例如插入 3 个新点）
+        cloud.pts.push_back({4.0, 5.0, 6.0});
+        cloud.pts.push_back({7.0, 8.0, 9.0});
+        cloud.pts.push_back({10.0, 11.0, 12.0});
+        kdtree2.addPoints(cloud.pts.size() - 3, cloud.pts.size() - 1);  // 插入索引范围 [start, end] 的点
+        // KNN 查询示例（查找距离 (0,0,0) 最近的 2 个点）
+        std::vector<size_t> ret_indexes(2);  // 存储结果点的索引
+        //std::vector<double> out_dist_sqr(2);  // 存储结果点的平方距离
+        size_t                         ret_index[10];
+        double                          out_dist_sqr[10];
+        nanoflann::KNNResultSet<double> resultSet(10);
+        resultSet.init(ret_index, out_dist_sqr);
+        double query_pt[3] = {0.5, 0.5, 0.5};
+        SearchParams searchParams;
+        kdtree2.findNeighbors(resultSet, query_pt,searchParams);
+
+    //////////////////////////
+
+    //////////////////////////////////222222222222222222222
+    /*
+        const int D = 3;
+
+        // 点集对象
+        KdTree::PointCloud cloud;
+
+        // 初始化动态 kdTree（参数：点集、树的配置）
+        // 配置参数：叶子节点最大点数（影响性能，通常设 10-20）
+       // nanoflann::KDTreeSingleIndexDynamicAdaptor<nanoflann::L2_Simple_Adaptor<double, KdTree::PointCloud>,KdTree::PointCloud, 3> kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+        //nanoflann::KDTreeSingleIndexDynamicAdaptor_<nanoflann::L2_Simple_Adaptor<double, KdTree::PointCloud>,KdTree::PointCloud, 3> kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+        nanoflann::KDTreeSingleIndexDynamicAdaptor_<nanoflann::L2_Simple_Adaptor<double, KdTree::PointCloud>,KdTree::PointCloud, 3> kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+
+        //KDTreeSingleIndexDynamicAdaptor<float, KdTree::PointCloud> kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+
+       // nanoflann::KDTreeSingleIndexDynamicAdaptor<
+         //      nanoflann::L2_Simple_Adaptor<double, KdTree::PointCloud>,
+        //       KdTree::PointCloud, 3
+         //      >  kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+
+        cloud.pts.push_back({1.0, 2.0, 3.0});  // 先添加到点集容器
+        kdtree2.buildIndex();
+       // kdtree2.addPoints(cloud.pts.size() - 1, cloud.pts.size() - 1);  // 通知 kdTree 插入最后一个点
+
+        // 批量插入（例如插入 3 个新点）
+        cloud.pts.push_back({4.0, 5.0, 6.0});
+        cloud.pts.push_back({7.0, 8.0, 9.0});
+        cloud.pts.push_back({10.0, 11.0, 12.0});
+        //kdtree2.addPoints(cloud.pts.size() - 3, cloud.pts.size() - 1);  // 插入索引范围 [start, end] 的点
+
+        kdtree2.buildIndex();
+        // KNN 查询示例（查找距离 (0,0,0) 最近的 2 个点）
+        std::vector<size_t> ret_indexes(2);  // 存储结果点的索引
+        //std::vector<double> out_dist_sqr(2);  // 存储结果点的平方距离
+        size_t                         ret_index[10];
+        double                          out_dist_sqr[10];
+        nanoflann::KNNResultSet<double> resultSet(10);
+        resultSet.init(ret_index, out_dist_sqr);
+        double query_pt[3] = {0.5, 0.5, 0.5};
+        SearchParams searchParams;
+        kdtree2.findNeighbors(resultSet, query_pt,searchParams);
+        std::vector<std::pair<uint32_t, double>> indexDistancesTemp;
+
+        kdtree2.radiusSearch(query_pt,4.0f,indexDistancesTemp,searchParams);
+
+    */
+
+    /*
+        using Distance = L2_Simple_Adaptor<double, DynamicPointCloud>;
+            using DynamicKDTree = KDTreeSingleIndexDynamicAdaptor_<
+                Distance, DynamicPointCloud, 3, size_t
+            >;
+
+            // 2. 初始化点集和 kdTree 参数
+            DynamicPointCloud cloud;
+            KDTreeSingleIndexAdaptorParams params;
+            params.leaf_max_size = 10;  // 叶子节点最大点数
+
+            // 3. 初始化动态 kdTree
+            DynamicKDTree kdtree2(3, cloud, params);
+
+            // 4. 动态插入点
+            cloud.points.push_back({1.0, 2.0, 3.0});  // 添加点到容器
+            kdtree.addPoints(0, 0);  // 插入索引 0 的点
+
+            cloud.points.push_back({4.0, 5.0, 6.0});
+            cloud.points.push_back({7.0, 8.0, 9.0});
+            kdtree.addPoints(1, 2);  // 插入索引 1-2 的点
+    */
+    /*
+        using Distance = L2_Simple_Adaptor<double, DynamicPointCloud>;
+
+            // 2. 直接使用底层模板类 KDTreeSingleIndexDynamicAdaptor_
+            // 模板参数：距离类型、适配器类型、维度（3D）、索引类型（size_t）
+            using DynamicKDTree = KDTreeSingleIndexDynamicAdaptor_<Distance, DynamicPointCloud, 3, size_t>;
+
+            // 3. 初始化点集和 kdTree
+            DynamicPointCloud cloud;
+            // 构造函数参数：维度、点集适配器、叶子节点参数
+            //DynamicKDTree kdtree(3, cloud, KDTreeSingleIndexAdaptorParams(10));
+            KDTreeSingleIndexDynamicAdaptor_<double, KdTree::PointCloud> kdtree2(3, cloud, KDTreeSingleIndexAdaptorParams(10));
+
+            // 4. 动态插入点（同上）
+            cloud.points.push_back({1.0, 2.0, 3.0});
+            kdtree.addPoints(0, 0);  // 插入索引 0 的点
+
+        // 查询（参数：查询点、返回数量、结果索引、结果距离平方）
+        kdtree2.knnSearch(&cloud.pts[0], 2, &ret_indexes[0], &out_dist_sqr[0]);
+
+        // 输出结果
+        for (size_t i = 0; i < ret_indexes.size(); ++i) {
+            std::cout << "第 " << i+1 << " 近点：索引 " << ret_indexes[i]
+                      << "，距离平方：" << out_dist_sqr[i] << std::endl;
+        }
+        */
+
+
+}
+bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
+{
 
 #ifdef NEED_MODELOUT
     QList<GeomTriangle> origin_supportModel;

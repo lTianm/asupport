@@ -442,12 +442,16 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(OpenMesh::Vec3d cent
                             float h_3 = dis1_3/length *dis0;
                             if(h_3 < firstInsectError)
                             {
-                                //此处判断是薄片类型，还是确实穿模了一个靠着uplink顶部很近的模型局部。
+                                //此处判断与模型的相交是薄片类型，还是非薄片类型，薄片类型则纳入误差考虑，非薄片则视为穿模
+                                //薄片位置以下方法肯定能判断准确，非薄片位置假定下述方法存在一定可能性判断为薄片则会出现轻微穿模的支撑，不至于支撑丢失。非薄片形态误判为薄片的情形很难出现，这类地形逻辑上很奇怪。
                                 bool isThickArea = false;
                                 {
                                     //判断方法：
                                     float hitFrontHeighest = std::numeric_limits<float>::min();
                                     float hitBehindLowest = std::numeric_limits<float>::max();
+                                    QVector3D hitFrontHeighestP;
+                                    QVector3D originalHeighestP;
+                                    QVector3D hitBehindLowestP;
                                     size_t intersect_idTemp;
                                     QVector3D intersect_ptTemp;
                                     bool isHitTemp = false;
@@ -466,6 +470,8 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(OpenMesh::Vec3d cent
                                                 if(intersect_ptTemp[2]>hitFrontHeighest)
                                                 {
                                                     hitFrontHeighest = intersect_ptTemp[2];
+                                                    hitFrontHeighestP = intersect_ptTemp;
+                                                    originalHeighestP = originalTemp;
                                                 }
                                             }
                                             else
@@ -473,19 +479,64 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(OpenMesh::Vec3d cent
                                                 if(intersect_ptTemp[2]<hitBehindLowest)
                                                 {
                                                     hitBehindLowest = intersect_ptTemp[2];
+                                                    hitBehindLowestP = intersect_ptTemp;
                                                 }
                                             }
                                         }
                                     }
-                                    if(hitFrontHeighest >= hitBehindLowest)
+                                    /*
+                                    QVector3D dir1Temp = endQp - hitFrontHeighestP;
+                                    QVector3D dir2Temp = startQp - hitFrontHeighestP;
+                                    dir1Temp.normalized();
+                                    dir2Temp.normalized();
+                                    float dotValueTemp = Math3DHelper::dotProduct(dir1Temp,dir2Temp); //hitFrontHeighestP 接近落在 （startQp,endQp）线段上，这是薄片位置会出现的特征，加上这个特征可以减少误判
+                                    */
+                                    float disTemp = Math3DHelper::distance(originalHeighestP,hitFrontHeighestP); //对非薄片没有影响
+                                    if(hitFrontHeighest >= hitBehindLowest && disTemp < 0.2f)
                                     {
                                         isThickArea = true;
+                                    }
+                                    else // [hitFrontHeighest,hitBehindLowest] 之间属于空隙位置，这个空隙区域没有模型面片与其相交，所以视为 非薄片
+                                    {
+
                                     }
 
 
                                 }
-                                if(!isThickArea)
+                                isThickArea = true; //关闭这段新增的约束，自测还未通过
+                                if(!isThickArea)//不是薄片则这种射线探测的地形结果认为是穿模，否则如果是薄片则按照老的逻辑继续向下执行
+                                {
+                                    bool resTemp = false;
+                                    original = intersect_pt + 0.01*dir; //极小的距离认为此刻 original在模型外面
+                                    isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);//从反面穿出后，继续相交模型表面的正面
+                                    if(isHit)
+                                    {
+                                        if(isHitFront)
+                                        {
+                                            float dis1_4 = Math3DHelper::distance(original,intersect_pt);
+                                            float h_4 = dis1_4/length *dis0;
+                                            if(h_4 < firstInsectError) //仍然属于误差范围
+                                            {
+
+                                            }
+                                            else
+                                            {
+                                                if( Math3DHelper::distance(original,intersect_pt) < (Math3DHelper::distance(original,target)+heightError) )
+                                                    resTemp = true;
+                                            }
+
+                                        }
+                                    }
+                                    if(resTemp)//上述逻辑没有产生实质影响
+                                    {
+                                        resTemp = resTemp;
+                                    }
+                                    else
+                                    {
+                                        resTemp = resTemp;
+                                    }
                                     return true;
+                                }
 
                                 original = intersect_pt + 0.01*dir; //极小的距离认为此刻 original在模型外面
                                 isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);//从反面穿出后，继续相交模型表面的正面

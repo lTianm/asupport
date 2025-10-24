@@ -523,6 +523,11 @@ struct GeomTriangles{
      int                         vertcount;
     std::vector<std::array<int, 3>>   faces;
      int                         facecount;
+    GeomTriangles()
+    {
+        facecount = 0;
+        vertcount = 0;
+    }
     void clear()
      {
         vertices.clear();

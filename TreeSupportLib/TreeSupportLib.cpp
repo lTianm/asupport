@@ -7369,11 +7369,26 @@ bool TreeSupportLib::setBaseStyle(int configIdNew,GeomTriangles& baseTriGeoImf)
     if(configIn.configOld.supportParaBase.enabled ){
         ACSlicer::SupportBase supportBase(configIn.configOld.supportParaBase, &modelPtr->modelMeshPtr->collisionCheckHelpler);
         vector<QVector3D> bottomPoints;
-        for(auto& tree:m_treeConnectVec)
+        m_treeConnectVec.clear();
+        m_reinforceTreeV.clear();
+        for(auto& ele:m_idToTreeMap) //更新 m_treeConnectVec  m_reinforceTreeV ，防止随后的底座更新崩溃。
+        {
+            TreeMy* tree = ele.second;
+            if(tree ==NULL) continue;
+            if(!tree->isReinForceSingleTree && ( (!tree->isMergeFrom && tree->isMergeTo) || (!tree->isMergeFrom && !tree->isMergeTo) ) )//归并的支撑或者未做归并的独立支撑
+            {
+                m_treeConnectVec.push_back(tree);
+            }
+            if(tree->isReinForceSingleTree)
+            {
+                m_reinforceTreeV.push_back(tree);
+            }
+        }
+        for(auto& tree:m_treeConnectVec) //撤销重做中不会去维护这个 m_treeConnectVec，这个变量是用的时候从 m_idToTreeMap临时计算得到
         {
             OpenMesh::Vec3d bot;
             bool isMainTree = false;
-            if(tree->isMergeTo || (!tree->isMergeFrom && !tree->isMergeTo))
+            if((!tree->isMergeFrom && tree->isMergeTo) || (!tree->isMergeFrom && !tree->isMergeTo))
             {
                 isMainTree = true;
             }

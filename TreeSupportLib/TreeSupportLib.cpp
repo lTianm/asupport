@@ -7446,15 +7446,23 @@ bool TreeSupportLib::setComponentsStyle(std::vector<std::tuple< std::vector<int>
     PreAfterDataRecord preAfterDataRecordMove;
     EntityListImf supportImfTemp;
     TreeEntityList treeEntityListTemp;
+    int treeIdVNum = 0;
+    int crossIdVNum = 0;
+    bool isNeedSetBaseStyleValue = false;
     for(int i=0;i<configSetOperatorVIn.size();i++)
     {
         std::tuple< std::vector<int>,std::vector<int>,bool ,TreeSupportConfigG>& configSetOperatorEle = configSetOperatorVIn[i];
         std::vector<int>& treeIdV = std::get<0>(configSetOperatorEle);
         std::vector<int>& crossBarIdV = std::get<1>(configSetOperatorEle);
         bool isNeedSetBaseStyle = std::get<2>(configSetOperatorEle);
+        treeIdVNum += treeIdV.size();
+        crossIdVNum += crossBarIdV.size();
+        isNeedSetBaseStyleValue |= isNeedSetBaseStyle;
         TreeSupportConfigG& configIn = std::get<3>(configSetOperatorEle);
         setComponentsStyle(treeIdV,crossBarIdV,isNeedSetBaseStyle,configIn,preAfterDataRecordMove,treeEntityListTemp,supportImfTemp); //前后如果有相同的支撑id，那么以后面的支撑id为准
     }
+    if(treeIdVNum==0 && crossIdVNum==0 && !isNeedSetBaseStyleValue)
+        return false;
     //去除重复组件id的 骨架数据，同一个组件以最后一份样式为准，每次写入样式的前提是先读取原先的样式再修改再写入，所以多次的修改会重复执行上述操作，这样就以最后一次样式为准。
     TreeEntityListImf& treeEntityListImfTemp = supportImfTemp.treeEntityList;
     CrossBarEntityListImf& crossBarEntityListImfTemp = supportImfTemp.crossBarEntityList;

@@ -5463,7 +5463,7 @@ bool TreeSupportLib::adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
                    continue; //微调后的link 太接近水平，微调的link 倾斜角度可以放宽些 75度比如
                //bitshop5 模型中的最低线点在自适应时出现uplink穿模但通过这个碰撞检测，需要考虑优化？？？？？
                port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
-               bool isUpLinkCollision = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeDoubleCollisionWithError(upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port);
+               bool isUpLinkCollision = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeDoubleCollisionWithError(true,upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port);
                if(!isUpLinkCollision)
                {
                    return true; //微调成功，tree数据已经更新

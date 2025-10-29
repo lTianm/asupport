@@ -130,6 +130,16 @@ bool MeshCommonArg::writePoints(std::vector<QVector3D>& pointVec,const std::stri
 
      return true;
 }
+bool MeshCommonArg::writeSegmentPoints(std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec,const std::string &filename)
+{
+    std::vector<OpenMesh::Vec3d> pointVec;
+    for(auto& line:segmentVec)
+    {
+        Math3DHelper::getLinePoint(line.first,line.second,pointVec);
+    }
+    writePoints( pointVec,filename);
+    return true;
+}
 bool MeshCommonArg::writePoints(std::vector<OpenMesh::Vec3d>& pointVec,const std::string &filename)
 {
     if(isOpenWriteFile)

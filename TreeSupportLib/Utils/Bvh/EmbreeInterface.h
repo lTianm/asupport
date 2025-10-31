@@ -79,4 +79,6 @@ private:
     static bool _isHitFront;
     //static Vector3 from_mesh_pt(const QVector3D &pt) { return Vector3(pt[0], pt[1], pt[2]); }
 
+    Vertex* m_verticesPtr;
+    Triangle* m_trianglesPtr;
 };

@@ -1030,7 +1030,7 @@ public:
     virtual bool  executeAutoSupport(EntityList& supportTriOut) = 0;  //id - GeomTriangles 映射表，适应手动支撑;
     //只有函数返回 true 才会添加一条操作历史
     virtual bool executeAutoAddSupport(EntityList& entityList) = 0;
-    virtual bool  setModel(const SupportModelType &model,bool is = false) = 0;
+    virtual bool  setModel(const SupportModelType &model,bool isRecoverScene = false) = 0;
     virtual void  setModelTriData(const AnycubicSupport::SupportModelType &modelVec) =0;
     virtual bool  setModel()=0;
     virtual bool  setCloneModel()=0; //这可能是很老已经废弃的接口，客户端并没有找到调用地方，之后实际联调发现导入场景，克隆等操作都没有调用这个接口，这是很老的接口，可以作废。

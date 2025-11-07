@@ -52,14 +52,16 @@ void EmbreeInterface::build(const MyMesh &mesh,std::function<bool()> isStopFun)
     _triangles.clear();
     _verticeVec.clear();
     _triIndexToFaceHandlerMap.clear();
-    _triangles.resize(mesh.n_faces());
-    _verticeVec.resize(mesh.n_vertices());
+    //_triangles.resize(mesh.n_faces());
+    //_verticeVec.resize(mesh.n_vertices());
 
     RTCGeometry geom = rtcNewGeometry(device, RTC_GEOMETRY_TYPE_TRIANGLE);
     int vertNum = mesh.n_vertices();
     int faceNum =  mesh.n_faces();
-    Vertex* vertices = (Vertex*) rtcSetNewGeometryBuffer(geom, RTC_BUFFER_TYPE_VERTEX, 0, RTC_FORMAT_FLOAT3, sizeof(Vertex), vertNum);
-    Triangle* triangles = (Triangle*) rtcSetNewGeometryBuffer(geom, RTC_BUFFER_TYPE_INDEX, 0, RTC_FORMAT_UINT3, sizeof(Triangle), faceNum);
+    //Vertex* vertices = (Vertex*) rtcSetNewGeometryBuffer(geom, RTC_BUFFER_TYPE_VERTEX, 0, RTC_FORMAT_FLOAT3, sizeof(Vertex), vertNum);
+    //Triangle* triangles = (Triangle*) rtcSetNewGeometryBuffer(geom, RTC_BUFFER_TYPE_INDEX, 0, RTC_FORMAT_UINT3, sizeof(Triangle), faceNum);
+    m_verticesPtr = (Vertex*) rtcSetNewGeometryBuffer(geom, RTC_BUFFER_TYPE_VERTEX, 0, RTC_FORMAT_FLOAT3, sizeof(Vertex), vertNum);
+    m_trianglesPtr = (Triangle*) rtcSetNewGeometryBuffer(geom, RTC_BUFFER_TYPE_INDEX, 0, RTC_FORMAT_UINT3, sizeof(Triangle), faceNum);
 
     std::mutex mutex;
     start_timer();
@@ -74,10 +76,10 @@ void EmbreeInterface::build(const MyMesh &mesh,std::function<bool()> isStopFun)
         OpenMesh::Vec3d p = mesh.point(vert);
         #pragma omp critical(noConcurrentArea)
         {
-            _verticeVec[i] = p;
-            vertices[i].x = p[0];
-            vertices[i].y = p[1];
-            vertices[i].z = p[2];
+            //_verticeVec[i] = p;
+            m_verticesPtr[i].x = p[0];
+            m_verticesPtr[i].y = p[1];
+            m_verticesPtr[i].z = p[2];
         }
 
     }
@@ -99,18 +101,18 @@ void EmbreeInterface::build(const MyMesh &mesh,std::function<bool()> isStopFun)
             //faceVertV.emplace_back(vertId);
             if(cnt==0)
             {
-                triangles[i].v0 = vertId;
-                _triangles[i].v0 = vertId;
+                m_trianglesPtr[i].v0 = vertId;
+                //_triangles[i].v0 = vertId;
             }
             else if(cnt==1)
             {
-                triangles[i].v1 = vertId;
-                 _triangles[i].v1 = vertId;
+                m_trianglesPtr[i].v1 = vertId;
+                 //_triangles[i].v1 = vertId;
             }
             else if(cnt==2)
             {
-                triangles[i].v2 = vertId;
-                  _triangles[i].v2 = vertId;
+                m_trianglesPtr[i].v2 = vertId;
+                  //_triangles[i].v2 = vertId;
             }
             cnt++;
         }
@@ -239,12 +241,20 @@ bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ra
     bool res = intersect(ray_origin, ray_direction, intersect_id, intersect_pt);
     if(res)
     {
+        /*
         int v0 = _triangles[intersect_id].v0;
         int v1 = _triangles[intersect_id].v1;
         int v2 = _triangles[intersect_id].v2;
         QVector3D qp0( _verticeVec[v0][0],_verticeVec[v0][1],_verticeVec[v0][2]);
         QVector3D qp1( _verticeVec[v1][0],_verticeVec[v1][1],_verticeVec[v1][2]);
         QVector3D qp2( _verticeVec[v2][0],_verticeVec[v2][1],_verticeVec[v2][2]);
+        */
+        int v0 = m_trianglesPtr[intersect_id].v0;
+        int v1 = m_trianglesPtr[intersect_id].v1;
+        int v2 = m_trianglesPtr[intersect_id].v2;
+        QVector3D qp0( m_verticesPtr[v0].x,m_verticesPtr[v0].y,m_verticesPtr[v0].z);
+        QVector3D qp1( m_verticesPtr[v1].x,m_verticesPtr[v1].y,m_verticesPtr[v1].z);
+        QVector3D qp2( m_verticesPtr[v2].x,m_verticesPtr[v2].y,m_verticesPtr[v2].z);
         QVector3D normal = Math3DHelper::getNormal(qp0,qp1,qp2);
         if(Math3DHelper::dotProduct(normal,ray_direction) < 0)
         {
@@ -264,12 +274,21 @@ bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ra
     bool res = intersect(ray_origin, ray_direction, intersect_id, intersect_pt);
     if(res)
     {
+        /*
         int v0 = _triangles[intersect_id].v0;
         int v1 = _triangles[intersect_id].v1;
         int v2 = _triangles[intersect_id].v2;
         QVector3D qp0( _verticeVec[v0][0],_verticeVec[v0][1],_verticeVec[v0][2]);
         QVector3D qp1( _verticeVec[v1][0],_verticeVec[v1][1],_verticeVec[v1][2]);
         QVector3D qp2( _verticeVec[v2][0],_verticeVec[v2][1],_verticeVec[v2][2]);
+        */
+        int v0 = m_trianglesPtr[intersect_id].v0;
+        int v1 = m_trianglesPtr[intersect_id].v1;
+        int v2 = m_trianglesPtr[intersect_id].v2;
+        QVector3D qp0( m_verticesPtr[v0].x,m_verticesPtr[v0].y,m_verticesPtr[v0].z);
+        QVector3D qp1( m_verticesPtr[v1].x,m_verticesPtr[v1].y,m_verticesPtr[v1].z);
+        QVector3D qp2( m_verticesPtr[v2].x,m_verticesPtr[v2].y,m_verticesPtr[v2].z);
+
         QVector3D normal = Math3DHelper::getNormal(qp0,qp1,qp2);
         if(Math3DHelper::dotProduct(normal,ray_direction) < 0)
         {

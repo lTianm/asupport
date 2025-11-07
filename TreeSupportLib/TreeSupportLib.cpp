@@ -1670,7 +1670,7 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
     float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
     mergeTreeSearchAroundR = anchorDistance*4; //改用锚点间距的4倍距离进行搜索 , 过去是 4* 2=8，对应这锚点间距 2.0
     float stickMinAngleToHorizontal = curConfig.configOld.supportParaBar.structure.bar.trunk.maxBranchAngle;
-
+    float stickMaxHorizontalLength = curConfig.configNew._stickMaxHorizontalLength;
     float mergePosOffsetDis = TreeSupportConfigHelper::treeSupportConfig._mergePosOffsetDis;
 
 
@@ -1840,6 +1840,9 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
                 if(visitFlagVec[treeIndex])
                     continue;
                 TreeMy* & treeCur = treeVec[treeIndex];
+                double stickHorizontalDis = Math3DHelper::distanceInXY( treeCur->leafNodeVec[0]->pre->point,treeCenter->jointPointVec[0]->point);
+                if(stickHorizontalDis > stickMaxHorizontalLength)//水平方向到支撑杆的距离超出了允许的stick的最大长度，这个变量作为阈值不合理，存在问题，需求上是锚点到主干的水平距离而不是stick的水平距离
+                    continue;
                 OpenMesh::Vec3d mergePos;
                 //中央支撑树自己合并到自己身上
                 if(treeIndex == nearestTreeIndex)//周围树合并到中央支撑后，中央支撑的数据结构也需要做调整，改变内部的节点关系
@@ -3358,6 +3361,7 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
     start_timer();
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     bool isReinforceSingleTreeEnable = curConfig.configNew._isReinforceSingleTreeEnable;
+    bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
     TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = std::min(curConfig.configOld.supportParaBar.anchorDistance,curConfig.configOld.supportParaBar.borderAnchorDistance)/3;
     float areaInsideDensity1 = std::max(curConfig.configOld.supportParaBar.anchorDistance,0.6f)/3;
     float areaInsideDensity2 = std::max(curConfig.configOld.supportParaBar.lowestAnchorDistance,0.6f)/3; //要兼顾最低点加强区域，悬垂面，最低面区域的采样间距，做到统一的采样间距，且比各种类型的锚点间距要小。
@@ -3403,7 +3407,6 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
 #pragma omp parallel for num_threads(5) schedule(dynamic,100)
     for(int i=0;i<supportTipVFilter.size();i++)
     {
-        testIdNode();
         if(processManeger.isNeedStop)
         {
             continue;
@@ -3436,7 +3439,6 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
             bool isDecreaseAntiCollision = false;
             int res = -1;
              res = oneTreeHelper.createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-            testIdNode();
 
             // int res = oneTreeHelper.createOneTree_old(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
             if(res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑
@@ -3448,7 +3450,6 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
                     upLinkScale = 1.f;
                     isDecreaseAntiCollision = true;
                     res = oneTreeHelper.createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-                    testIdNode();
 
                 }
             }
@@ -3482,8 +3483,6 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
                     {
                         deleteSingleTree(tree);
                     }
-                    testIdNode();
-
                 }
                 else{
 
@@ -3502,7 +3501,6 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
                         {
                             deleteSingleTree(tree);
                         }
-                        testIdNode();
 
                     }
                     else
@@ -3538,7 +3536,6 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
                                 }
 
                             }
-                            testIdNode();
 
                         }
                         else
@@ -3552,7 +3549,6 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
                                 treeEntityListFilter.push_back(std::move(supportTreeTri));
                                 treeEntityListFilterImf.push_back(std::move(supportTreeTriImf));
                             }
-                            testIdNode();
 
                         }
                     }
@@ -3566,13 +3562,11 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
                 // int res = oneTreeHelper.createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
 
             }
-            testIdNode();
 
         }
     }
     if(processManeger.finishSupportGenerate()) processManeger.setStopFlag(true);
     end_timer("executeAutoAddSupport create tree ===");
-    testIdNode();
 
 
     modelPtr->tipSearchHelpler.calTipThickness(mesh,supportTipVFilter);
@@ -3603,7 +3597,10 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
         }
     }
     std::map<int,CrossBarMy*> idToCrossBarMap;
-    connectTree(treeNeedConnectVec,idToCrossBarMap);
+    if(crossBarEnable) //加强支撑与被加强支撑之间也有crossBarEnable控制 crossbar的连接。
+    {
+        connectTree(treeNeedConnectVec,idToCrossBarMap);
+    }
     std::vector<TreeMy*> reinforceTreeV;
     if(isReinforceSingleTreeEnable)
     {
@@ -3704,6 +3701,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     start_timer();
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     bool isReinforceSingleTreeEnable = curConfig.configNew._isReinforceSingleTreeEnable;
+    bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
     TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = std::min(curConfig.configOld.supportParaBar.anchorDistance,curConfig.configOld.supportParaBar.borderAnchorDistance)/3;
     float areaInsideDensity1 = std::max(curConfig.configOld.supportParaBar.anchorDistance,0.6f)/3;
     float areaInsideDensity2 = std::max(curConfig.configOld.supportParaBar.lowestAnchorDistance,0.6f)/3; //要兼顾最低点加强区域，悬垂面，最低面区域的采样间距，做到统一的采样间距，且比各种类型的锚点间距要小。
@@ -3750,7 +3748,6 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
 #pragma omp parallel for num_threads(5) schedule(dynamic,100)
     for(int i=0;i<supportTipVFilter.size();i++)
     {
-        testIdNode();
         if(processManeger.isNeedStop)
         {
             continue;
@@ -3783,7 +3780,6 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
             bool isDecreaseAntiCollision = false;
             int res = -1;
              res = oneTreeHelper.createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-            testIdNode();
 
             // int res = oneTreeHelper.createOneTree_old(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
             if(res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑
@@ -3795,7 +3791,6 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
                     upLinkScale = 1.f;
                     isDecreaseAntiCollision = true;
                     res = oneTreeHelper.createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-                    testIdNode();
 
                 }
             }
@@ -3829,7 +3824,6 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
                     {
                         deleteSingleTree(tree);
                     }
-                    testIdNode();
 
                 }
                 else{
@@ -3849,7 +3843,6 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
                         {
                             deleteSingleTree(tree);
                         }
-                        testIdNode();
 
                     }
                     else
@@ -3885,7 +3878,6 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
                                 }
 
                             }
-                            testIdNode();
 
                         }
                         else
@@ -3899,7 +3891,6 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
                                 treeEntityListFilter.push_back(std::move(supportTreeTri));
                                 treeEntityListFilterImf.push_back(std::move(supportTreeTriImf));
                             }
-                            testIdNode();
 
                         }
                     }
@@ -3913,13 +3904,11 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
                 // int res = oneTreeHelper.createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
 
             }
-            testIdNode();
 
         }
     }
     if(processManeger.finishSupportGenerate()) processManeger.setStopFlag(true);
     end_timer("executeAutoAddSupport create tree ===");
-    testIdNode();
 
 
     modelPtr->tipSearchHelpler.calTipThickness(mesh,supportTipVFilter);
@@ -3950,7 +3939,10 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
         }
     }
     std::map<int,CrossBarMy*> idToCrossBarMap;
-    connectTree(treeNeedConnectVec,idToCrossBarMap);
+    if(crossBarEnable)//加强支撑与被加强支撑之间也有crossBarEnable控制 crossbar的连接。
+    {
+        connectTree(treeNeedConnectVec,idToCrossBarMap);
+    }
     std::vector<TreeMy*> reinforceTreeV;
     if(isReinforceSingleTreeEnable)
     {
@@ -4371,9 +4363,329 @@ void TreeSupportLib::testIdNode(bool needTest )
 
 
 }
-bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
+/*
+// 点集适配器（同上）
+struct DynamicPointCloud {
+    std::vector<std::vector<double>> points;  // 每个点是 {x, y, z}
+
+    // 必须实现的接口
+    size_t kdtree_get_point_count() const { return points.size(); }
+    double kdtree_get_pt(const size_t i, const size_t dim) const {
+        return points[i][dim];  // dim=0→x, dim=1→y, dim=2→z
+    }
+    template <class BBOX> bool kdtree_get_bbox(BBOX&) const { return false; }
+};
+*/
+/*
+template <typename num_t>
+void kdtree_demo(const size_t N)
+{
+    PointCloud<num_t> cloud;
+
+    // construct a kd-tree index:
+    using my_kd_tree_t = nanoflann::KDTreeSingleIndexDynamicAdaptor<
+        nanoflann::L2_Simple_Adaptor<num_t, PointCloud<num_t>>,
+        PointCloud<num_t>, 3
+        >;
+
+    dump_mem_usage();
+
+    my_kd_tree_t index(3, cloud, {10});
+
+    // Generate points:
+    generateRandomPointCloud(cloud, N);
+
+    num_t query_pt[3] = {0.5, 0.5, 0.5};
+
+    // add points in chunks at a time
+    size_t chunk_size = 100;
+    for (size_t i = 0; i < N; i = i + chunk_size)
+    {
+        size_t end = std::min<size_t>(i + chunk_size, N - 1);
+        // Inserts all points from [i, end]
+        index.addPoints(i, end);
+    }
+
+    // remove a point
+    size_t removePointIndex = N - 1;
+    index.removePoint(removePointIndex);
+
+    dump_mem_usage();
+    {
+        std::cout << "Searching for 1 element..." << std::endl;
+        // do a knn search
+        const size_t                   num_results = 1;
+        size_t                         ret_index;
+        num_t                          out_dist_sqr;
+        nanoflann::KNNResultSet<num_t> resultSet(num_results);
+        resultSet.init(&ret_index, &out_dist_sqr);
+        index.findNeighbors(resultSet, query_pt, {10});
+
+        std::cout << "knnSearch(nn=" << num_results << "): \n";
+        std::cout << "ret_index=" << ret_index
+                  << " out_dist_sqr=" << out_dist_sqr << std::endl;
+        std::cout << "point: ("
+                  << "point: (" << cloud.pts[ret_index].x << ", "
+                  << cloud.pts[ret_index].y << ", " << cloud.pts[ret_index].z
+                  << ")" << std::endl;
+        std::cout << std::endl;
+    }
+    {
+        // do a knn search searching for more than one result
+        const size_t num_results = 5;
+        std::cout << "Searching for " << num_results << " elements"
+                  << std::endl;
+        size_t                         ret_index[num_results];
+        num_t                          out_dist_sqr[num_results];
+        nanoflann::KNNResultSet<num_t> resultSet(num_results);
+        resultSet.init(ret_index, out_dist_sqr);
+        index.findNeighbors(resultSet, query_pt);
+
+        std::cout << "knnSearch(nn=" << num_results << "): \n";
+        std::cout << "Results: " << std::endl;
+        for (size_t i = 0; i < resultSet.size(); ++i)
+        {
+            std::cout << "#" << i << ",\t"
+                      << "index: " << ret_index[i] << ",\t"
+                      << "dist: " << out_dist_sqr[i] << ",\t"
+                      << "point: (" << cloud.pts[ret_index[i]].x << ", "
+                      << cloud.pts[ret_index[i]].y << ", "
+                      << cloud.pts[ret_index[i]].z << ")" << std::endl;
+        }
+        std::cout << std::endl;
+    }
+    {
+        // Unsorted radius search:
+        std::cout << "Unsorted radius search" << std::endl;
+        const num_t                                       radiusSqr = 1;
+        std::vector<nanoflann::ResultItem<size_t, num_t>> indices_dists;
+        nanoflann::RadiusResultSet<num_t, size_t>         resultSet(
+                    radiusSqr, indices_dists);
+
+        index.findNeighbors(resultSet, query_pt);
+
+        nanoflann::ResultItem<size_t, num_t> worst_pair =
+            resultSet.worst_item();
+        std::cout << "Worst pair: idx=" << worst_pair.first
+                  << " dist=" << worst_pair.second << std::endl;
+        std::cout << "point: (" << cloud.pts[worst_pair.first].x << ", "
+                  << cloud.pts[worst_pair.first].y << ", "
+                  << cloud.pts[worst_pair.first].z << ")" << std::endl;
+        std::cout << std::endl;
+    }
+}
+        */
+void test()
 {
 
+    /////////////////////////////111111走通不做改动
+    /*
+        const int D = 3;
+
+        // 点集对象
+        KdTree::PointCloud cloud;
+
+        // 初始化动态 kdTree（参数：点集、树的配置）
+        // 配置参数：叶子节点最大点数（影响性能，通常设 10-20）
+
+
+        nanoflann::KDTreeSingleIndexDynamicAdaptor<nanoflann::L2_Simple_Adaptor<double, KdTree::PointCloud>,KdTree::PointCloud, 3> kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+       // nanoflann::KDTreeSingleIndexDynamicAdaptor_<nanoflann::L2_Simple_Adaptor<double, KdTree::PointCloud>,KdTree::PointCloud, 3> kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+
+
+      //  nanoflann::KDTreeSingleIndexDynamicAdaptor<
+          //     nanoflann::L2_Simple_Adaptor<double, KdTree::PointCloud>,
+          //     KdTree::PointCloud, 3
+          //     >  kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+
+        cloud.pts.push_back({1.0, 2.0, 3.0});  // 先添加到点集容器
+        kdtree2.addPoints(cloud.pts.size() - 1, cloud.pts.size() - 1);  // 通知 kdTree 插入最后一个点
+
+        // 批量插入（例如插入 3 个新点）
+        cloud.pts.push_back({4.0, 5.0, 6.0});
+        cloud.pts.push_back({7.0, 8.0, 9.0});
+        cloud.pts.push_back({10.0, 11.0, 12.0});
+        kdtree2.addPoints(cloud.pts.size() - 3, cloud.pts.size() - 1);  // 插入索引范围 [start, end] 的点
+        // KNN 查询示例（查找距离 (0,0,0) 最近的 2 个点）
+        std::vector<size_t> ret_indexes(2);  // 存储结果点的索引
+        //std::vector<double> out_dist_sqr(2);  // 存储结果点的平方距离
+        size_t                         ret_index[10];
+        double                          out_dist_sqr[10];
+        nanoflann::KNNResultSet<double> resultSet(10);
+        resultSet.init(ret_index, out_dist_sqr);
+        double query_pt[3] = {0.5, 0.5, 0.5};
+        SearchParams searchParams;
+        kdtree2.findNeighbors(resultSet, query_pt,searchParams);
+        */
+    //////////////////////////////////////////33333333333333333333333
+    /// //////////////////////////
+
+        const int D = 3;
+
+        // 点集对象
+        KdTree::PointCloud cloud;
+
+        // 初始化动态 kdTree（参数：点集、树的配置）
+        // 配置参数：叶子节点最大点数（影响性能，通常设 10-20）
+
+
+        nanoflann::KDTreeSingleIndexDynamicAdaptor<nanoflann::L2_Simple_Adaptor<double, KdTree::PointCloud>,KdTree::PointCloud, 3> kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+       // nanoflann::KDTreeSingleIndexDynamicAdaptor_<nanoflann::L2_Simple_Adaptor<double, KdTree::PointCloud>,KdTree::PointCloud, 3> kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+
+        /*
+        // 2. 配置模板参数
+           using Distance = L2_Simple_Adaptor<double, DynamicPointCloud>;  // 距离类型
+           using DynamicKDTree = KDTreeSingleIndexDynamicAdaptor_<
+               Distance,       // 模板参数 1：距离类型
+               DynamicPointCloud,  // 模板参数 2：适配器类型
+               3 ,           // 模板参数 3：固定维度（3D）
+               size_t          // 模板参数 4：索引类型（默认）
+           >;
+
+
+
+           // 3. 初始化点集适配器（可空）
+           DynamicPointCloud cloud2;
+
+           // 4. 配置树参数（叶子节点最大点数=10）
+          // KDTreeSingleIndexAdaptorParams params(10);
+              KDTreeSingleIndexAdaptorParams params;
+              params.leaf_max_size = 10;  // 显式设置叶子节点大小
+           // 5. 构造动态 kdTree（关键步骤）
+           DynamicKDTree kdtree(
+               3,              // 构造参数 1：维度（与模板参数 Dims 一致）
+               cloud2,          // 构造参数 2：点集适配器实例
+               params          // 构造参数 3：树配置
+           );
+           */
+        //KDTreeSingleIndexDynamicAdaptor<float, KdTree::PointCloud> kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+
+      //  nanoflann::KDTreeSingleIndexDynamicAdaptor<
+          //     nanoflann::L2_Simple_Adaptor<double, KdTree::PointCloud>,
+          //     KdTree::PointCloud, 3
+          //     >  kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+
+        cloud.pts.push_back({1.0, 2.0, 3.0});  // 先添加到点集容器
+        kdtree2.addPoints(cloud.pts.size() - 1, cloud.pts.size() - 1);  // 通知 kdTree 插入最后一个点
+
+        // 批量插入（例如插入 3 个新点）
+        cloud.pts.push_back({4.0, 5.0, 6.0});
+        cloud.pts.push_back({7.0, 8.0, 9.0});
+        cloud.pts.push_back({10.0, 11.0, 12.0});
+        kdtree2.addPoints(cloud.pts.size() - 3, cloud.pts.size() - 1);  // 插入索引范围 [start, end] 的点
+        // KNN 查询示例（查找距离 (0,0,0) 最近的 2 个点）
+        std::vector<size_t> ret_indexes(2);  // 存储结果点的索引
+        //std::vector<double> out_dist_sqr(2);  // 存储结果点的平方距离
+        size_t                         ret_index[10];
+        double                          out_dist_sqr[10];
+        nanoflann::KNNResultSet<double> resultSet(10);
+        resultSet.init(ret_index, out_dist_sqr);
+        double query_pt[3] = {0.5, 0.5, 0.5};
+        SearchParams searchParams;
+        kdtree2.findNeighbors(resultSet, query_pt,searchParams);
+
+    //////////////////////////
+
+    //////////////////////////////////222222222222222222222
+    /*
+        const int D = 3;
+
+        // 点集对象
+        KdTree::PointCloud cloud;
+
+        // 初始化动态 kdTree（参数：点集、树的配置）
+        // 配置参数：叶子节点最大点数（影响性能，通常设 10-20）
+       // nanoflann::KDTreeSingleIndexDynamicAdaptor<nanoflann::L2_Simple_Adaptor<double, KdTree::PointCloud>,KdTree::PointCloud, 3> kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+        //nanoflann::KDTreeSingleIndexDynamicAdaptor_<nanoflann::L2_Simple_Adaptor<double, KdTree::PointCloud>,KdTree::PointCloud, 3> kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+        nanoflann::KDTreeSingleIndexDynamicAdaptor_<nanoflann::L2_Simple_Adaptor<double, KdTree::PointCloud>,KdTree::PointCloud, 3> kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+
+        //KDTreeSingleIndexDynamicAdaptor<float, KdTree::PointCloud> kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+
+       // nanoflann::KDTreeSingleIndexDynamicAdaptor<
+         //      nanoflann::L2_Simple_Adaptor<double, KdTree::PointCloud>,
+        //       KdTree::PointCloud, 3
+         //      >  kdtree2(D, cloud, KDTreeSingleIndexAdaptorParams(10));
+
+        cloud.pts.push_back({1.0, 2.0, 3.0});  // 先添加到点集容器
+        kdtree2.buildIndex();
+       // kdtree2.addPoints(cloud.pts.size() - 1, cloud.pts.size() - 1);  // 通知 kdTree 插入最后一个点
+
+        // 批量插入（例如插入 3 个新点）
+        cloud.pts.push_back({4.0, 5.0, 6.0});
+        cloud.pts.push_back({7.0, 8.0, 9.0});
+        cloud.pts.push_back({10.0, 11.0, 12.0});
+        //kdtree2.addPoints(cloud.pts.size() - 3, cloud.pts.size() - 1);  // 插入索引范围 [start, end] 的点
+
+        kdtree2.buildIndex();
+        // KNN 查询示例（查找距离 (0,0,0) 最近的 2 个点）
+        std::vector<size_t> ret_indexes(2);  // 存储结果点的索引
+        //std::vector<double> out_dist_sqr(2);  // 存储结果点的平方距离
+        size_t                         ret_index[10];
+        double                          out_dist_sqr[10];
+        nanoflann::KNNResultSet<double> resultSet(10);
+        resultSet.init(ret_index, out_dist_sqr);
+        double query_pt[3] = {0.5, 0.5, 0.5};
+        SearchParams searchParams;
+        kdtree2.findNeighbors(resultSet, query_pt,searchParams);
+        std::vector<std::pair<uint32_t, double>> indexDistancesTemp;
+
+        kdtree2.radiusSearch(query_pt,4.0f,indexDistancesTemp,searchParams);
+
+    */
+
+    /*
+        using Distance = L2_Simple_Adaptor<double, DynamicPointCloud>;
+            using DynamicKDTree = KDTreeSingleIndexDynamicAdaptor_<
+                Distance, DynamicPointCloud, 3, size_t
+            >;
+
+            // 2. 初始化点集和 kdTree 参数
+            DynamicPointCloud cloud;
+            KDTreeSingleIndexAdaptorParams params;
+            params.leaf_max_size = 10;  // 叶子节点最大点数
+
+            // 3. 初始化动态 kdTree
+            DynamicKDTree kdtree2(3, cloud, params);
+
+            // 4. 动态插入点
+            cloud.points.push_back({1.0, 2.0, 3.0});  // 添加点到容器
+            kdtree.addPoints(0, 0);  // 插入索引 0 的点
+
+            cloud.points.push_back({4.0, 5.0, 6.0});
+            cloud.points.push_back({7.0, 8.0, 9.0});
+            kdtree.addPoints(1, 2);  // 插入索引 1-2 的点
+    */
+    /*
+        using Distance = L2_Simple_Adaptor<double, DynamicPointCloud>;
+
+            // 2. 直接使用底层模板类 KDTreeSingleIndexDynamicAdaptor_
+            // 模板参数：距离类型、适配器类型、维度（3D）、索引类型（size_t）
+            using DynamicKDTree = KDTreeSingleIndexDynamicAdaptor_<Distance, DynamicPointCloud, 3, size_t>;
+
+            // 3. 初始化点集和 kdTree
+            DynamicPointCloud cloud;
+            // 构造函数参数：维度、点集适配器、叶子节点参数
+            //DynamicKDTree kdtree(3, cloud, KDTreeSingleIndexAdaptorParams(10));
+            KDTreeSingleIndexDynamicAdaptor_<double, KdTree::PointCloud> kdtree2(3, cloud, KDTreeSingleIndexAdaptorParams(10));
+
+            // 4. 动态插入点（同上）
+            cloud.points.push_back({1.0, 2.0, 3.0});
+            kdtree.addPoints(0, 0);  // 插入索引 0 的点
+
+        // 查询（参数：查询点、返回数量、结果索引、结果距离平方）
+        kdtree2.knnSearch(&cloud.pts[0], 2, &ret_indexes[0], &out_dist_sqr[0]);
+
+        // 输出结果
+        for (size_t i = 0; i < ret_indexes.size(); ++i) {
+            std::cout << "第 " << i+1 << " 近点：索引 " << ret_indexes[i]
+                      << "，距离平方：" << out_dist_sqr[i] << std::endl;
+        }
+        */
+
+
+}
+bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
+{
 
 #ifdef NEED_MODELOUT
     QList<GeomTriangle> origin_supportModel;
@@ -4440,7 +4752,6 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     for(int i=0;i<supportTipV.size();i++)
     {
 
-        testIdNode();
         if(processManeger.isNeedStop)
         {
             continue;
@@ -4454,7 +4765,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         SupportTip& supportTip = supportTipV[i]; //supportTip 作为全局资源，在传入子函数时需要参数用 const限制，防止并发处理中，子函数对 全局资源不小心做修改
         if(std::binary_search(avoidFaceIdV.begin(),avoidFaceIdV.end(),supportTip.faceId))
             continue; //支撑点落在需要避开的支撑区域
-
+        /*
         if(supportTip.tipId == 120784 || supportTip.tipId == 120783 )
         {
             int test=0;
@@ -4489,7 +4800,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
             testP2 = testP2;
             isTest = true;
         }
-
+        */
 
 
         TreeMy* tree;
@@ -4502,7 +4813,6 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
             float upLinkScale = 1.f;
             bool isDecreaseAntiCollision = false;// 这种create 一旦成功，涉及到向全局map 中添加数据，这种是否涉及抢占资源
             int res;
-            testIdNode();
             //#pragma omp critical(noConcurrentArea) //注释会崩溃
             {
                 //std::lock_guard<std::mutex> locker(m_supportLibMutex);
@@ -4524,7 +4834,6 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
             }
             if(res == CREATETREE_SUC)
             {
-                testIdNode();
                 if(tree->treeId==33386 )
                     tree->treeId = tree->treeId;
                 tree->isValid = true;
@@ -4567,11 +4876,9 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                             deleteSingleTree(tree);
                             }
                         }
-                         testIdNode();
 
                 }
                 else{
-                     testIdNode();
                     //落平台的支撑不会出现二次检测穿模，除非前后用的检测的圆分割段数值不同，这会引起误差，导致最初生成时不穿模，二次检测时穿模，有遇到过这个bug.
                     if(filterType == 1) //落模型支撑的底部link中心线出现穿模，因为之前的最高点探测区域中有竖直墙壁，此处穿的就是竖直墙壁，修正底部点即可。
                     {
@@ -4625,7 +4932,6 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                     adjustRes = adjustTrunck(mesh,tree,para);
                                     }
                                 }
-                             testIdNode();
 
                             }
                             if(adjustRes) //最低性质的点也可能微调失败，仍旧会穿模，海贼王模型中确实出现了这种情况
@@ -4651,7 +4957,6 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                         deleteSingleTree(tree);
                                     }
                                 }
-                                 testIdNode();
                             }
                             else
                             {
@@ -4673,7 +4978,6 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                             deleteSingleTree(tree);
                                         }
                                     }
-                                     testIdNode();
                                 }
                                 else
                                 {
@@ -4686,9 +4990,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                         treeEntityImfListFilter.push_back(std::move(supportTreeImf));
                                     }
                                     deleteSingleTree(tree);
-                                     testIdNode();
                                 }
-                                testIdNode();
 
                             }
                         }
@@ -4704,7 +5006,6 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                                 treeEntityImfListFilter.push_back(std::move(supportTreeImf));
                             }
                             deleteSingleTree(tree);
-                         testIdNode();
 
                         }
                     }
@@ -4719,7 +5020,6 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                             treeEntityImfListFilter.push_back(std::move(supportTreeImf));
                         }
                         deleteSingleTree(tree);
-                         testIdNode();
                     }
                 }
             }
@@ -4731,16 +5031,13 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
                // int res = oneTreeHelper.createOneTree(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
 
             }
-            testIdNode();
         }
-        testIdNode();
     }
     processManeger.isNeedInterupWithSave();
 
 
 
     oneTreeHelper.m_idToNodeMapSizeVec.push_back(m_idToNodeMap.size());
-    testIdNode(true);
     if(processManeger.finishSupportGenerate()) processManeger.setStopFlag(true);
 
     end_timer("ctreat tree time ===");
@@ -4834,7 +5131,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 
 
     start_timer();
-    if(crossBarEnable)
+    if(crossBarEnable)//加强支撑与被加强支撑之间也有crossBarEnable控制 crossbar的连接。
     {
         connectTree(m_treeConnectVec,m_idToCrossBarMap); //暂时关闭，自测性能
     }
@@ -5019,9 +5316,17 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 
 
 
-/*
 
-    drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
+/*  //调查丢失的支撑时可以将此处放开，单根支撑尾部追加id序号。
+    for(auto& ele:treeEntityListFilter)
+    {
+        TreeEntityList treeEntityListFilterTemp;
+        treeEntityListFilterTemp.push_back(ele);
+        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter_";
+        path += QString::number(ele.treeId)+".obj";
+        drawHelper.writeTreeEntityList(treeEntityListFilterTemp,path.toStdString());
+    }
+    //drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
     drawHelper.writeTreeEntityList(treeEntityListFilter,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter.obj");
 
     MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
@@ -5158,7 +5463,7 @@ bool TreeSupportLib::adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
                    continue; //微调后的link 太接近水平，微调的link 倾斜角度可以放宽些 75度比如
                //bitshop5 模型中的最低线点在自适应时出现uplink穿模但通过这个碰撞检测，需要考虑优化？？？？？
                port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
-               bool isUpLinkCollision = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeDoubleCollisionWithError(upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port);
+               bool isUpLinkCollision = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeDoubleCollisionWithError(true,upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port);
                if(!isUpLinkCollision)
                {
                    return true; //微调成功，tree数据已经更新
@@ -7064,11 +7369,26 @@ bool TreeSupportLib::setBaseStyle(int configIdNew,GeomTriangles& baseTriGeoImf)
     if(configIn.configOld.supportParaBase.enabled ){
         ACSlicer::SupportBase supportBase(configIn.configOld.supportParaBase, &modelPtr->modelMeshPtr->collisionCheckHelpler);
         vector<QVector3D> bottomPoints;
-        for(auto& tree:m_treeConnectVec)
+        m_treeConnectVec.clear();
+        m_reinforceTreeV.clear();
+        for(auto& ele:m_idToTreeMap) //更新 m_treeConnectVec  m_reinforceTreeV ，防止随后的底座更新崩溃。
+        {
+            TreeMy* tree = ele.second;
+            if(tree ==NULL) continue;
+            if(!tree->isReinForceSingleTree && ( (!tree->isMergeFrom && tree->isMergeTo) || (!tree->isMergeFrom && !tree->isMergeTo) ) )//归并的支撑或者未做归并的独立支撑
+            {
+                m_treeConnectVec.push_back(tree);
+            }
+            if(tree->isReinForceSingleTree)
+            {
+                m_reinforceTreeV.push_back(tree);
+            }
+        }
+        for(auto& tree:m_treeConnectVec) //撤销重做中不会去维护这个 m_treeConnectVec，这个变量是用的时候从 m_idToTreeMap临时计算得到
         {
             OpenMesh::Vec3d bot;
             bool isMainTree = false;
-            if(tree->isMergeTo || (!tree->isMergeFrom && !tree->isMergeTo))
+            if((!tree->isMergeFrom && tree->isMergeTo) || (!tree->isMergeFrom && !tree->isMergeTo))
             {
                 isMainTree = true;
             }
@@ -7126,15 +7446,23 @@ bool TreeSupportLib::setComponentsStyle(std::vector<std::tuple< std::vector<int>
     PreAfterDataRecord preAfterDataRecordMove;
     EntityListImf supportImfTemp;
     TreeEntityList treeEntityListTemp;
+    int treeIdVNum = 0;
+    int crossIdVNum = 0;
+    bool isNeedSetBaseStyleValue = false;
     for(int i=0;i<configSetOperatorVIn.size();i++)
     {
         std::tuple< std::vector<int>,std::vector<int>,bool ,TreeSupportConfigG>& configSetOperatorEle = configSetOperatorVIn[i];
         std::vector<int>& treeIdV = std::get<0>(configSetOperatorEle);
         std::vector<int>& crossBarIdV = std::get<1>(configSetOperatorEle);
         bool isNeedSetBaseStyle = std::get<2>(configSetOperatorEle);
+        treeIdVNum += treeIdV.size();
+        crossIdVNum += crossBarIdV.size();
+        isNeedSetBaseStyleValue |= isNeedSetBaseStyle;
         TreeSupportConfigG& configIn = std::get<3>(configSetOperatorEle);
         setComponentsStyle(treeIdV,crossBarIdV,isNeedSetBaseStyle,configIn,preAfterDataRecordMove,treeEntityListTemp,supportImfTemp); //前后如果有相同的支撑id，那么以后面的支撑id为准
     }
+    if(treeIdVNum==0 && crossIdVNum==0 && !isNeedSetBaseStyleValue)
+        return false;
     //去除重复组件id的 骨架数据，同一个组件以最后一份样式为准，每次写入样式的前提是先读取原先的样式再修改再写入，所以多次的修改会重复执行上述操作，这样就以最后一次样式为准。
     TreeEntityListImf& treeEntityListImfTemp = supportImfTemp.treeEntityList;
     CrossBarEntityListImf& crossBarEntityListImfTemp = supportImfTemp.crossBarEntityList;

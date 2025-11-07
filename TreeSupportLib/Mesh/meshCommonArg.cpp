@@ -130,6 +130,16 @@ bool MeshCommonArg::writePoints(std::vector<QVector3D>& pointVec,const std::stri
 
      return true;
 }
+bool MeshCommonArg::writeSegmentPoints(std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec,const std::string &filename)
+{
+    std::vector<OpenMesh::Vec3d> pointVec;
+    for(auto& line:segmentVec)
+    {
+        Math3DHelper::getLinePoint(line.first,line.second,pointVec);
+    }
+    writePoints( pointVec,filename);
+    return true;
+}
 bool MeshCommonArg::writePoints(std::vector<OpenMesh::Vec3d>& pointVec,const std::string &filename)
 {
     if(isOpenWriteFile)
@@ -531,6 +541,7 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
 
     std::vector<OpenMesh::VertexHandle> vhVec;
     vhVec.resize(meshTri.vertsCount);
+    MyMesh meshVert;
     //同样的模型数据传入，并发下，多次对同一个模型面片的index 会对应到 不同的faceid，导致顶点绑定到空间关系上的逻辑因为是根据 faceid去做计算，所以会导致失效
 #pragma omp parallel for num_threads(2) schedule(dynamic,10000)
     for(int vertIndexTemp=0;vertIndexTemp<meshTri.vertsCount;vertIndexTemp++)
@@ -550,7 +561,7 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
         }
 
     }
-    int vertIndex = -1;
+    meshVert = mesh;
     std::vector< std::vector<int> > vhsFailVV;
     std::vector<int> faceIndexFailV;
 #pragma omp parallel for num_threads(2) schedule(dynamic,10000)
@@ -558,19 +569,30 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
     {
         if(isStopFun != NULL && isStopFun())
             continue;
+        int vertIndex = -1;
         std::vector<OpenMesh::VertexHandle> vhs;
         std::vector<int> vhsIndexV;
+        std::vector<OpenMesh::Vec3d> faceVertPV;
+
         for (int i = 0; i < 3; ++i)
         {
             vertIndex = meshTri.facesPtr[faceCnt*3+i];
             vhs.push_back(vhVec[vertIndex]);
             vhsIndexV.push_back(vertIndex);
+            faceVertPV.push_back(mesh.point(vhVec[vertIndex]));
+
         }
+        OpenMesh::Vec3d edg0 = faceVertPV[0]-faceVertPV[1];
+        OpenMesh::Vec3d edg1 = faceVertPV[0]-faceVertPV[2];
+        OpenMesh::Vec3d crossdir =  Math3DHelper::crossProduct(edg0,edg1);
+        float area = crossdir.length();
+        if(area < 1e-6) //1e-6
+            continue; //三点共线的面片，这种面片可能会引起add_face 崩溃
         if(vhs[0].idx()==vhs[1].idx()||vhs[2].idx()==vhs[1].idx()||vhs[0].idx()==vhs[2].idx()) //顶点相同的面片过滤，这个按理不该在支撑库中出现
         {
             continue;
         }
-#pragma omp critical(noConcurrentArea)
+        #pragma omp critical(noConcurrentArea)
         {
             OpenMesh::FaceHandle face =  mesh.add_face(vhs);
             if(!face.is_valid())
@@ -586,8 +608,9 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
         }
 
     }
+   // vhsFailVV.clear();
     std::vector<int> flagV;
-    flagV.resize(vhsFailVV.size(),false);
+    flagV.resize(vhsFailVV.size(),false); // vhsFailVV 存放了失败的面片
     std::vector<MyMesh> meshV;
     std::vector<std::map<int,int>> triIndexToFaceSourIDMapV;
     std::vector<std::map<int,int>> sourFaceIDToTriIndexMapV;
@@ -603,12 +626,15 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
         }
         if(remainFaceNum < 1) //剩余面片全部加入了mesh
             break;
-        MyMesh meshTemp;
+        MyMesh meshTemp = meshVert;
         std::vector<OpenMesh::VertexHandle> vhTempVec;
         vhTempVec.resize(meshTri.vertsCount);
+        vhTempVec = vhVec;
         std::map<int,int> triIndexToSourFaceIDMapTemp;
         std::map<int,int> sourFaceIDToTriIndexMapTemp;
         std::map<int,int> faceIDSourTofaceIdDesMapTemp;
+        /*
+        #pragma omp parallel for num_threads(2) schedule(dynamic,10000)
         for(int vertIndexTemp=0;vertIndexTemp<meshTri.vertsCount;vertIndexTemp++) //把所有点加入 meshTemp ,这样会有很多点实际上没利用上，但逻辑简化了些
         {
 
@@ -619,14 +645,15 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
             QVector4D q(meshTri.vertsPtr[vertIndexTemp*3+0], meshTri.vertsPtr[vertIndexTemp*3+1], meshTri.vertsPtr[vertIndexTemp*3+2],0);
             q = mat*q;
             OpenMesh::Vec3d p(q[0], q[1],q[2]);
+            #pragma omp critical(noConcurrentArea)
             {
                 OpenMesh::VertexHandle v = meshTemp.add_vertex(p);//mesh.add_vertex 不是线程安全
                 vhTempVec[vertIndexTemp] = std::move(v);
             }
 
         }
-
-        for(int i=0;i<vhsFailVV.size();i++)
+*/
+        for(int i=0;i<vhsFailVV.size();i++) // 把失败的面片加入 meshTemp，添加过进入其他mesh 的就不用重复添加
         {
             if(isStopFun != NULL && isStopFun())
             {
@@ -638,14 +665,11 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
                 std::vector<OpenMesh::VertexHandle> failFaceVertHandleV;
                 for (int indexTemp = 0; indexTemp < 3; ++indexTemp)
                 {
-                    failFaceVertHandleV.push_back(vhTempVec[ vertFailIndexV[indexTemp] ]);
+                    OpenMesh::VertexHandle tempVert=  vhTempVec[ vertFailIndexV[indexTemp] ];
+                    failFaceVertHandleV.push_back(vhTempVec[ vertFailIndexV[indexTemp] ]);//vertFailIndexV[indexTemp] 之前添加面片时失败的顶点序号，以此索引到当前新mesh中的顶点
                 }
                 OpenMesh::FaceHandle faceTemp =  meshTemp.add_face(failFaceVertHandleV);
-                if(!faceTemp.is_valid()) //无效面片后续继续加入其他 mesh 中
-                {
-                    faceTemp = faceTemp;
-                }
-                else
+                if(faceTemp.is_valid()) //无效面片后续继续加入其他 mesh 中
                 {
                     flagV[i] = true;
                     triIndexToSourFaceIDMapTemp[faceIndexFailV[i]] = faceTemp.idx();
@@ -2601,6 +2625,7 @@ bool MeshCommonArg::isCloseBoundaryTooLong(MyMesh& mesh,std::vector<OpenMesh::Ha
 }
 
 //得到联通面片集合的轮廓线，联通区域内可能有环洞，所以有多条轮廓,边界线的方向是沿着faceArea的面片逆时针方向
+//因为不同的支撑区域不联通，没有公共边，所以这个函数中对边使用属性标识是线程安全的
 bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& faceArea,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec,std::vector<int>& needFilterAllNoImpencyBoundarIndexV)
 {
     std::vector<OpenMesh::HalfedgeHandle> hfeSet;
@@ -3978,6 +4003,7 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedgFilterHightFace(MyMesh& mesh,
 }
 
 //目标优化成：边两侧的面片不能出现反向下降
+//最低线周围面片的寻找过程使用了属性标识，原理上线程不安全，但因为最低线组与组之间通常会间距比较远，且即便挨着很近出现了抢占标识问题，最多也就是最低线周边丢失了几个可以加强的面片，影响不大，不因为这点小问题影响运行效率。
 bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::HalfedgeHandle halfEdeHandle,float cylinderR,std::set<OpenMesh::FaceHandle>& faceInCylinderSet,    std::set<OpenMesh::FaceHandle>& faceInCylinderSetNoFilter)
 {
     //std::set<OpenMesh::FaceHandle> faceInCylinderSetNoFilter;
@@ -4622,15 +4648,21 @@ bool MeshCommonArg::getBallRegionFacesByVertHandleOld(MyMesh& mesh,OpenMesh::Ver
     }
     return true;
 }
+//调试发现使用 selectFlag，std::vector<OpenMesh::VertexHandle>& 代替 std::set 都没有达到效率提升的效果。所以这些修改进行还原
 bool MeshCommonArg::getHorizontalAroundRegionVerts(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float xyBallR,std::set<OpenMesh::Vec3d>& pointInXYBallVec,std::set<OpenMesh::VertexHandle>& vertHorizontalAroundSetOut)
 {
 
+    //int vertNum = mesh.n_vertices();
+    //std::vector<bool> selectFlag(vertNum,false);
     OpenMesh::Vec3d centerVertP = mesh.point(centerVertHandle);
     std::set<OpenMesh::VertexHandle> vertGrowSet;
     std::set<OpenMesh::VertexHandle> vertVisiteSet;
+    //std::vector<OpenMesh::VertexHandle> vertVisiteSet;
 
     vertGrowSet.insert(centerVertHandle);
     vertVisiteSet.insert(centerVertHandle);
+    //vertVisiteSet.push_back(centerVertHandle);
+    //selectFlag[centerVertHandle.idx()] = true;
     while(vertGrowSet.size()>0)
     {
         auto itr = vertGrowSet.begin();
@@ -4645,10 +4677,13 @@ bool MeshCommonArg::getHorizontalAroundRegionVerts(MyMesh& mesh,OpenMesh::Vertex
             float disTemp = Math3DHelper::distanceInXY(centerVertP,vertRangPTemp);
             if(disTemp < xyBallR) //接近水平方向的生长，生长半径小于 xyBallR
             {
-                if(vertVisiteSet.find(vertRangTemp) == vertVisiteSet.end())
+                if(vertVisiteSet.find(vertRangTemp) == vertVisiteSet.end()) //实际调试下来并没有提升性能效果，可以考虑回退这段修改
+               // if(!selectFlag[vertRangTemp.idx()] )
                 {
                     vertGrowSet.insert(vertRangTemp);
                     vertVisiteSet.insert(vertRangTemp);
+                    //vertVisiteSet.push_back(vertRangTemp);
+                    //selectFlag[vertRangTemp.idx()] = true;
                     pointInXYBallVec.insert(vertRangPTemp);
                 }
             }
@@ -4671,18 +4706,21 @@ bool MeshCommonArg::getHorizontalAroundRegionVerts(MyMesh& mesh,OpenMesh::Vertex
 
     }
     vertHorizontalAroundSetOut = vertVisiteSet;
+    //std::sort(vertHorizontalAroundSetOut.begin(),vertHorizontalAroundSetOut.end());
     return true;
 }
-
+//对修改过的点的select 属性恢复，不能影响后续的使用，这个属性用完就恢复为 false, 使用这个性质需要做到前提是进入该函数时，所有点的select属性都是false
+//使用属性标识机制线程不安全，但最低点采样是并发机制的。
 bool MeshCommonArg::getXYBallBelowRegionPointsByVertHandle(MyMesh& mesh,float reinforceBallR,OpenMesh::VertexHandle centerVertHandle,float xyBallR,std::set<OpenMesh::Vec3d>& pointInXYBallVec)
 {
 
     OpenMesh::Vec3d centerVertP = mesh.point(centerVertHandle);
     std::set<OpenMesh::VertexHandle> vertGrowSet;
     std::set<OpenMesh::VertexHandle> vertVisiteSet;
-
     vertGrowSet.insert(centerVertHandle);
     vertVisiteSet.insert(centerVertHandle);
+    //mesh.status(centerVertHandle).set_selected(true);
+
     while(vertGrowSet.size()>0)
     {
         auto itr = vertGrowSet.begin();
@@ -4701,9 +4739,11 @@ bool MeshCommonArg::getXYBallBelowRegionPointsByVertHandle(MyMesh& mesh,float re
             if(disTemp < xyBallR)
             {
                 if(vertVisiteSet.find(vertRangTemp) == vertVisiteSet.end())
+                //if(!mesh.status(vertRangTemp).selected())
                 {
                     vertGrowSet.insert(vertRangTemp);
                     vertVisiteSet.insert(vertRangTemp);
+                    //mesh.status(vertRangTemp).set_selected(true);
                     pointInXYBallVec.insert(vertRangPTemp);
                 }
             }
@@ -4725,9 +4765,15 @@ bool MeshCommonArg::getXYBallBelowRegionPointsByVertHandle(MyMesh& mesh,float re
         }
 
     }
+    /*
+   for(auto& vert:vertVisiteSet) //对修改过的点的select 属性恢复，不能影响后续的使用，这个属性用完就恢复为 false
+   {
+        mesh.status(vert).set_selected(false);
+   }
+   */
     return true;
 }
-
+//visiteFaceInBallSet 顶点周围的面片数量不多，所以set的find执行会很快，耽误不了多少时间，所以改用属性值标识也不一定能快多少。inBallVertSet，outBallVertSet 考虑引入自定义property标识可能可以提速一些
 bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec,std::vector<OpenMesh::HalfedgeHandle>& downFlexBoundaryHfVOut)
 {
 

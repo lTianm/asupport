@@ -26,6 +26,7 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
     int maxBranchNum = curConfig.configOld.supportParaBar.structure.bar.brunch.maxBrunchNum;
     float mergeTreeSearchAroundR = TreeSupportConfigHelper::treeSupportConfig._mergeTreeSearchAroundR;
     float _connectTreeSearchR = TreeSupportConfigHelper::treeSupportConfig._connectTreeSearchR;
+    float stickMaxHorizontalLength = curConfig.configNew._stickMaxHorizontalLength;
 
     mergeTreeSearchAroundR *= 2;
 
@@ -110,6 +111,11 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
         {
             continue;
         }
+        double horizontalDis = Math3DHelper::distanceInXY( oneTree->leafNodeVec[0]->pre->point,groundTreeTemp->jointPointVec[0]->point);
+        if(horizontalDis > stickMaxHorizontalLength)//水平方向到支撑杆的距离超出了允许的stick的最大长度，这个变量作为阈值不合理，存在问题，需求上是锚点到主干的水平距离而不是stick的水平距离
+        {
+            continue;
+        }
         if(!groundTreeTemp->isMergeFrom && !groundTreeTemp->isMergeTo)//独立支撑
         {
             if(maxBranchNum>1) //最大允许归并数量至少要为 1，否则如果设置值是 1 ，那么不允许做归并
@@ -173,6 +179,9 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
             {
                 continue;
             }
+            double horizontalDis = Math3DHelper::distanceInXY( oneTree->leafNodeVec[0]->pre->point,modelTreeTemp->jointPointVec[0]->point);
+            if(horizontalDis > stickMaxHorizontalLength)//水平方向到支撑杆的距离超出了允许的stick的最大长度，这个变量作为阈值不合理，存在问题，需求上是锚点到主干的水平距离而不是stick的水平距离
+                continue;
             if(!modelTreeTemp->isMergeFrom && !modelTreeTemp->isMergeTo)//独立支撑
             {
                 mergeToTreeSearch = modelTreeTemp;
@@ -539,6 +548,9 @@ bool TreeSupportHandlerHelper::calSupportTipAtrr(int faceId,SupportTipAttr& attr
 bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, int faceIndex, GeomTrianglesType meshType, AnycubicSupport::OneTreeCreateHandleEntity& oneTreeCreateHandleEntityOut,OneTreeCreateHandleEntityImf& oneTreeCreateHandleEntityImfOut)
 {
     //start_timer();
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
+
     TreeEntity& supportTreeTriOut = oneTreeCreateHandleEntityOut.treeEntity;
     CrossBarEntityList& crossBarEntityList = oneTreeCreateHandleEntityOut.crossBarEntityList;
     TreeEntityImf& supportTreeTriImfOut = oneTreeCreateHandleEntityImfOut.treeEntity;
@@ -692,7 +704,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     //treeEntityList.push_back(supportTreeTriOut);
 
 
-    if(!isMergeSuc) //没有归并则需要尝试生成 crossbar
+    if(!isMergeSuc && crossBarEnable) //没有归并则需要尝试生成 crossbar
     {
         //生成连接 crossbar
         std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVec;
@@ -816,8 +828,10 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
 
     int configId = tree->configId;
     //此处不一定是采用当前配置，使用之前支撑的老的配置
-    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getChildConfig(configId);
-    float treeDownBaseHeight = curConfig.configOld.supportParaBar.structure.connect.platform.height ;
+    const TreeSupportConfigG& curTreeConfig = TreeSupportConfigHelper::getChildConfig(configId);
+    float treeDownBaseHeight = curTreeConfig.configOld.supportParaBar.structure.connect.platform.height ;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
 
     NodeMy* trunckDownNode = tree->jointPointVec[0];
     NodeMy* trunckUpNode = tree->stickNode;
@@ -1009,40 +1023,44 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
 
 
-    //生成连接 crossbar
-    std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVec;
-    oneTreeConnectByHandle(tree, crossBarDataVec);
-    std::map<int,CrossBarMy*> idToCrossBarMapTemp;
-    for(auto& ele:crossBarDataVec)
+    if(crossBarEnable)
     {
-        CrossBarMy* crossBar = new CrossBarMy();
-        crossBar->configId = TreeSupportConfigHelper::getCurConfigId();
-        crossBar->id = TreeSupportConfigHelper::getNodeAndTreeID();
-        crossBar->startTreeId = std::get<0>(ele);
-        crossBar->startPoint = {(float)std::get<1>(ele)[0],(float)std::get<1>(ele)[1],(float)std::get<1>(ele)[2]};
-        crossBar->endTreeId = std::get<2>(ele);
-        crossBar->endPoint = {(float)std::get<3>(ele)[0],(float)std::get<3>(ele)[1],(float)std::get<3>(ele)[2]};
-        crossBar->isValid = true;
-        (*m_idToCrossBarMapPtr)[crossBar->id] = crossBar;
-        idToCrossBarMapTemp[crossBar->id] = crossBar;
-        preAfterDataRecordMove.preData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(crossBar),DATA_ADD);
-        preAfterDataRecordMove.afterData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(crossBar),DATA_ADD);
+        //生成连接 crossbar
+        std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVec;
+        oneTreeConnectByHandle(tree, crossBarDataVec);
+        std::map<int,CrossBarMy*> idToCrossBarMapTemp;
+        for(auto& ele:crossBarDataVec)
+        {
+            CrossBarMy* crossBar = new CrossBarMy();
+            crossBar->configId = TreeSupportConfigHelper::getCurConfigId();
+            crossBar->id = TreeSupportConfigHelper::getNodeAndTreeID();
+            crossBar->startTreeId = std::get<0>(ele);
+            crossBar->startPoint = {(float)std::get<1>(ele)[0],(float)std::get<1>(ele)[1],(float)std::get<1>(ele)[2]};
+            crossBar->endTreeId = std::get<2>(ele);
+            crossBar->endPoint = {(float)std::get<3>(ele)[0],(float)std::get<3>(ele)[1],(float)std::get<3>(ele)[2]};
+            crossBar->isValid = true;
+            (*m_idToCrossBarMapPtr)[crossBar->id] = crossBar;
+            idToCrossBarMapTemp[crossBar->id] = crossBar;
+            preAfterDataRecordMove.preData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(crossBar),DATA_ADD);
+            preAfterDataRecordMove.afterData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(crossBar),DATA_ADD);
 
+        }
+        drawHelperPtr->drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList,crossBarEntityListImf);
+        if(crossBarDataVec.size()>0) //生成的 cross 只会在两颗树之间
+        {
+            int startTreeId = std::get<0>(crossBarDataVec[0]);
+            int endTreeId = std::get<2>(crossBarDataVec[0]);
+            TreeMy* treeStart = (*m_idToTreeMapPtr)[startTreeId];
+            TreeMy* treeEnd = (*m_idToTreeMapPtr)[endTreeId];
+            preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeStart),DATA_MODIFY);
+            preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeEnd),DATA_MODIFY);
+            treeStart->connectTreeSet.insert(endTreeId);
+            treeEnd->connectTreeSet.insert(startTreeId);
+            preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeStart),DATA_MODIFY);
+            preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeEnd),DATA_MODIFY);
+        }
     }
-    drawHelperPtr->drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList,crossBarEntityListImf);
-    if(crossBarDataVec.size()>0) //生成的 cross 只会在两颗树之间
-    {
-        int startTreeId = std::get<0>(crossBarDataVec[0]);
-        int endTreeId = std::get<2>(crossBarDataVec[0]);
-        TreeMy* treeStart = (*m_idToTreeMapPtr)[startTreeId];
-        TreeMy* treeEnd = (*m_idToTreeMapPtr)[endTreeId];
-        preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeStart),DATA_MODIFY);
-        preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeEnd),DATA_MODIFY);
-        treeStart->connectTreeSet.insert(endTreeId);
-        treeEnd->connectTreeSet.insert(startTreeId);
-        preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeStart),DATA_MODIFY);
-        preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeEnd),DATA_MODIFY);
-    }
+
 
     //qDebug()<<"moveTreeConeNodeByHandle: "<<"moveFlag=="<< moveFlagInt <<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId<<" coneNodeId=="<<coneNodeId;
     if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
@@ -1301,6 +1319,8 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
 {
     //start_timer();
     //qDebug()<<"moveTreeSphereNodeByHandle: "<<"moveFlag=="<<moveFlag<<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId<<" sphereNodeId=="<<sphereNodeId;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
     if(moveFlag==MOVE_FLAG_START)
     {
         oneStepRecordMove.clear();
@@ -1581,43 +1601,46 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
     }
     preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
 
-
-    //生成连接 crossbar
-    std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVec;
-    oneTreeConnectByHandle(tree, crossBarDataVec);
-    std::map<int,CrossBarMy*> idToCrossBarMapTemp;
-    for(auto& ele:crossBarDataVec)
+    if(crossBarEnable)
     {
-        CrossBarMy* crossBar = new CrossBarMy();
-        crossBar->configId = TreeSupportConfigHelper::getCurConfigId();
-        crossBar->id = TreeSupportConfigHelper::getNodeAndTreeID();
-        crossBar->startTreeId = std::get<0>(ele);
-        crossBar->startPoint = {(float)std::get<1>(ele)[0],(float)std::get<1>(ele)[1],(float)std::get<1>(ele)[2]};
-        crossBar->endTreeId = std::get<2>(ele);
-        crossBar->endPoint = {(float)std::get<3>(ele)[0],(float)std::get<3>(ele)[1],(float)std::get<3>(ele)[2]};
-        crossBar->isValid = true;
-        (*m_idToCrossBarMapPtr)[crossBar->id] = crossBar;
-        idToCrossBarMapTemp[crossBar->id] = crossBar;
-        preAfterDataRecordMove.preData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(crossBar),DATA_ADD);
-        preAfterDataRecordMove.afterData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(crossBar),DATA_ADD);
+        //生成连接 crossbar
+        std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVec;
+        oneTreeConnectByHandle(tree, crossBarDataVec);
+        std::map<int,CrossBarMy*> idToCrossBarMapTemp;
+        for(auto& ele:crossBarDataVec)
+        {
+            CrossBarMy* crossBar = new CrossBarMy();
+            crossBar->configId = TreeSupportConfigHelper::getCurConfigId();
+            crossBar->id = TreeSupportConfigHelper::getNodeAndTreeID();
+            crossBar->startTreeId = std::get<0>(ele);
+            crossBar->startPoint = {(float)std::get<1>(ele)[0],(float)std::get<1>(ele)[1],(float)std::get<1>(ele)[2]};
+            crossBar->endTreeId = std::get<2>(ele);
+            crossBar->endPoint = {(float)std::get<3>(ele)[0],(float)std::get<3>(ele)[1],(float)std::get<3>(ele)[2]};
+            crossBar->isValid = true;
+            (*m_idToCrossBarMapPtr)[crossBar->id] = crossBar;
+            idToCrossBarMapTemp[crossBar->id] = crossBar;
+            preAfterDataRecordMove.preData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(crossBar),DATA_ADD);
+            preAfterDataRecordMove.afterData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(crossBar),DATA_ADD);
 
 
-    }
-    drawHelperPtr->drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList,crossBarEntityListImf);
-    //    drawHelperPtr->writeCrossBarEntityList(crossBarEntityList,"D:\\models\\crossBarEntityList_move.obj");
-    //oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
-    if(crossBarDataVec.size()>0) //生成的 cross 只会在两颗树之间
-    {
-        int startTreeId = std::get<0>(crossBarDataVec[0]);
-        int endTreeId = std::get<2>(crossBarDataVec[0]);
-        TreeMy* treeStart = (*m_idToTreeMapPtr)[startTreeId];
-        TreeMy* treeEnd = (*m_idToTreeMapPtr)[endTreeId];
-        preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeStart),DATA_MODIFY);
-        preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeEnd),DATA_MODIFY);
-        treeStart->connectTreeSet.insert(endTreeId);
-        treeEnd->connectTreeSet.insert(startTreeId);
-        preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeStart),DATA_MODIFY);
-        preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeEnd),DATA_MODIFY);
+        }
+        drawHelperPtr->drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList,crossBarEntityListImf);
+        //    drawHelperPtr->writeCrossBarEntityList(crossBarEntityList,"D:\\models\\crossBarEntityList_move.obj");
+        //oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
+        if(crossBarDataVec.size()>0) //生成的 cross 只会在两颗树之间
+        {
+            int startTreeId = std::get<0>(crossBarDataVec[0]);
+            int endTreeId = std::get<2>(crossBarDataVec[0]);
+            TreeMy* treeStart = (*m_idToTreeMapPtr)[startTreeId];
+            TreeMy* treeEnd = (*m_idToTreeMapPtr)[endTreeId];
+            preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeStart),DATA_MODIFY);
+            preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeEnd),DATA_MODIFY);
+            treeStart->connectTreeSet.insert(endTreeId);
+            treeEnd->connectTreeSet.insert(startTreeId);
+            preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeStart),DATA_MODIFY);
+            preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeEnd),DATA_MODIFY);
+        }
+
     }
 
     if(moveFlag==AnycubicSupport::MOVE_FLAG_END)

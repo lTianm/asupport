@@ -20,12 +20,13 @@ float TreeSupportCollisionHelper::getAntiCollisionR(OpenMesh::Vec3d centerp1, fl
     return increaseR;
 }
 //heightError 是底部误差 ,默认为0，不做底部误差考虑，只有在探测uplink 时才做这种考虑
-bool TreeSupportCollisionHelper::checkConeCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel,float heightError,float coneCollErrorScal)
+bool TreeSupportCollisionHelper::checkConeCollisionWithError(bool isSerachUpLinkTopPart,OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel,float heightError,float coneCollErrorScal)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float criticalAngle = curConfig.configOld.supportParaBar.criticalAngle;
     float linkSearchAngle = TreeSupportConfigHelper::treeSupportConfig._linkSearchAngle;
     float increaseR = getAntiCollisionR(centerp1, r1, centerp2, r2, antiCollision);
+    //increaseR = antiCollision;
     if(std::isnan(increaseR))
         return false;
     //float coneCollErrorScal = TreeSupportConfigHelper::treeSupportConfig._coneCollErrorScal;
@@ -72,7 +73,7 @@ bool TreeSupportCollisionHelper::checkConeCollisionWithError(OpenMesh::Vec3d cen
     MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\checkConeCollisionStrait.obj");
 */
 
-    bool isConeCollision = checkSegmentGroupCollision(coneDir,roundLineVec,firstInsectError,isSomeSegInModel,heightError);
+    bool isConeCollision = checkSegmentGroupCollision(isSerachUpLinkTopPart, centerp1,  r1+increaseR, centerp2, r2+increaseR,coneDir,port,roundLineVec,firstInsectError,isSomeSegInModel,heightError);
     return isConeCollision;
 }
 
@@ -92,7 +93,7 @@ bool TreeSupportCollisionHelper::checkConeCollision(OpenMesh::Vec3d centerp1, fl
     port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
     Math3DHelper::getRoundAndCrossLine(centerp1,r1+increaseR,centerp2,r2+increaseR,coneDir, port,roundLineVec,crossLineVec);
 
-    bool isConeCollision = checkSegmentGroupCollision(coneDir,roundLineVec,firstInsectError,isSomeSegInModel);
+    bool isConeCollision = checkSegmentGroupCollision( isUplink,centerp1,  r1+increaseR, centerp2, r2+increaseR, coneDir,port,roundLineVec,firstInsectError,isSomeSegInModel);
     return isConeCollision;
 }
 
@@ -101,10 +102,10 @@ bool TreeSupportCollisionHelper::checkConeCollision(OpenMesh::Vec3d centerp1, fl
     bool isSomeSegInModel;
     return checkConeCollision(centerp1,  r1,centerp2, r2, isUplink,connectType,antiCollision, port, isSomeSegInModel);
 }
-bool TreeSupportCollisionHelper::checkConeCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port)
+bool TreeSupportCollisionHelper::checkConeCollisionWithError(bool isSerachUpLinkTopPart,OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port)
 {
     bool isSomeSegInModel;
-    return checkConeCollisionWithError(centerp1,  r1,centerp2, r2, isUplink,connectType,antiCollision, port, isSomeSegInModel);
+    return checkConeCollisionWithError(isSerachUpLinkTopPart,centerp1,  r1,centerp2, r2, isUplink,connectType,antiCollision, port, isSomeSegInModel);
 }
 
 bool TreeSupportCollisionHelper::checkUplinkCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,float heightError,float coneCollErrorScal)
@@ -116,15 +117,15 @@ bool TreeSupportCollisionHelper::checkUplinkCollisionWithError(OpenMesh::Vec3d c
     if(uplinkLen < connectLen)
     {
         float antiCollisionConnect = std::min(0.5f,antiCollision); //如果设置的避障距离比 0.5还小，那么就用设置的距离
-        return checkConeDoubleCollisionWithError(centerp1,  r1, centerp2, r2, isUplink,connectType, antiCollisionConnect, port, heightError,coneCollErrorScal);
+        return checkConeDoubleCollisionWithError(true,centerp1,  r1, centerp2, r2, isUplink,connectType, antiCollisionConnect, port, heightError,coneCollErrorScal);
     }
     else
     {
         OpenMesh::Vec3d centerMiddle = centerp1 + connectLen*uplinkDir;
         float rMiddle = (connectLen/uplinkLen)*r2 + ((uplinkLen-connectLen)/uplinkLen)*r1;
         float antiCollisionConnect = std::min(0.5f,antiCollision);
-        bool res1 = checkConeDoubleCollisionWithError(centerp1,  r1, centerMiddle, rMiddle, isUplink,connectType, antiCollisionConnect, port, heightError,coneCollErrorScal);
-        bool res2 = checkConeDoubleCollisionWithError(centerMiddle,  rMiddle, centerp2, r2, isUplink,connectType, antiCollision, port, heightError,coneCollErrorScal);
+        bool res1 = checkConeDoubleCollisionWithError(true,centerp1,  r1, centerMiddle, rMiddle, isUplink,connectType, antiCollisionConnect, port, heightError,coneCollErrorScal);
+        bool res2 = checkConeDoubleCollisionWithError(false,centerMiddle,  rMiddle, centerp2, r2, isUplink,connectType, antiCollision, port, heightError,coneCollErrorScal);
         if(res1 || res2)
             return true;
         else
@@ -138,15 +139,15 @@ bool TreeSupportCollisionHelper::checkUplinkCollisionWithError(OpenMesh::Vec3d c
 // heightError 是cone的下方点在cone 的延长方向上的误差，cone的底部误差，
 // antiCollision 是膨胀避障误差
 //firstInsectError  是顶部误差
-bool TreeSupportCollisionHelper::checkConeDoubleCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,float heightError,float coneCollErrorScal)
+bool TreeSupportCollisionHelper::checkConeDoubleCollisionWithError(bool isSerachUpLinkTopPart,OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,float heightError,float coneCollErrorScal)
 {
     bool isSomeSegInModel;
-    bool isColl1 = checkConeCollisionWithError(centerp1,  r1,centerp2, r2, isUplink,connectType,0, port, isSomeSegInModel,heightError,coneCollErrorScal);
+    bool isColl1 = checkConeCollisionWithError(isSerachUpLinkTopPart,centerp1,  r1,centerp2, r2, isUplink,connectType,0, port, isSomeSegInModel,heightError,coneCollErrorScal);
     if(isColl1)
         return true;
     else
     {
-        bool isColl2 = checkConeCollisionWithError(centerp1,  r1,centerp2, r2, isUplink,connectType,antiCollision, port, isSomeSegInModel,heightError,coneCollErrorScal);
+        bool isColl2 = checkConeCollisionWithError(isSerachUpLinkTopPart,centerp1,  r1,centerp2, r2, isUplink,connectType,antiCollision, port, isSomeSegInModel,heightError,coneCollErrorScal);
         if(isColl2)
             return true;
 
@@ -367,9 +368,31 @@ bool TreeSupportCollisionHelper::checkSegmentCollision(std::pair<OpenMesh::Vec3d
 //线段碰撞的检测
 //线段的求交有方向性，std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>，第一个点作为射线起始方向。
 // firstInsectError 是cone 的顶部误差，heightError 是底部误差
-bool TreeSupportCollisionHelper::checkSegmentGroupCollision(OpenMesh::Vec3d coneDir,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec,float firstInsectError, bool& isSomeSegInModel,float heightError)
+//cone 的上顶点
+bool TreeSupportCollisionHelper::checkSegmentGroupCollisionMerge(bool isSerachUpLinkTopPart,OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,OpenMesh::Vec3d coneDir,int port,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec,float firstInsectError, bool& isSomeSegInModel,float heightError)
 {
+    static int cnt = 0;
+    cnt++;
+    if(cnt==11250)
+    {
+        cnt==cnt;
+        int jj=0;
+        jj++;
+    }
+    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> segmentVecCopy;
+    if(isSerachUpLinkTopPart)
+    {
+        //使用同心收缩圆去探测
+        //std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> concentricRoundLineVec;
+        for(int i=0;i<10;i++)
+        {
+            float scaleTemp = 0.1*(i+1);
+            Math3DHelper::getRoundLine(centerp1,r1*scaleTemp,centerp2,r2*scaleTemp,coneDir, port,segmentVecCopy);
+        }
 
+    }
+    int concentricCircleLineNum = segmentVecCopy.size();
+    std::copy(segmentVec.begin(),segmentVec.end(),std::back_inserter(segmentVecCopy));
     QVector3D original;
     QVector3D target;
     QVector3D dir;
@@ -378,8 +401,10 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(OpenMesh::Vec3d cone
     bool isHit = false;
     bool isHitFront = true;
     isSomeSegInModel = false;
-    for(auto& seg:segmentVec)
+    float coneLength = Math3DHelper::distance(centerp1,centerp2);
+    for(int lineCnt=0;lineCnt <segmentVecCopy.size();lineCnt++)
     {
+        auto& seg = segmentVecCopy[lineCnt];
         original[0] = seg.first[0];
         original[1] = seg.first[1];
         original[2] = seg.first[2];
@@ -395,6 +420,8 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(OpenMesh::Vec3d cone
         {
             if(!isHitFront) //面片背面相交
             {
+                if(isSerachUpLinkTopPart && lineCnt < concentricCircleLineNum) //同心圆线段这种情况不用考虑，lineCnt 》= concentricCircleLineNum 的线段处理这种情况就够了
+                    continue;
                 float dis1_1 = Math3DHelper::distance(original,intersect_pt);
                 float h_1 = dis1_1/length *dis0; // intersect_pt到上圆的距离
                 if(h_1 < firstInsectError) //此处的阈值有待研究，如何解决支撑点处的cone发生偏转后，做线段碰撞检测的问题???此处代码是一种解决方案
@@ -408,7 +435,7 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(OpenMesh::Vec3d cone
                             isSomeSegInModel = true;
                             return true;
                         }
-                        if( Math3DHelper::distance(original,intersect_pt) < Math3DHelper::distance(original,target) ) //发生了碰撞
+                        if( Math3DHelper::distance(original,intersect_pt) < Math3DHelper::distance(original,target) ) //发生了碰撞, 上述先交背面，再射出交正面，
                             return true;
                     }
 
@@ -425,7 +452,7 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(OpenMesh::Vec3d cone
                 //在uplink顶端下方，确实是出现穿模，结果因为误差允许误判为正常没穿模。
                 float dis1_2 = Math3DHelper::distance(original,intersect_pt);
                 float h_2 = dis1_2/length *dis0;
-                if( dis1_2 > (Math3DHelper::distance(original,target)) )
+                if( dis1_2 > (Math3DHelper::distance(original,target)) )//线段范围内没有穿模
                 {
                     continue; //当前这条线段没有穿模
                 }
@@ -441,6 +468,122 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(OpenMesh::Vec3d cone
                             float h_3 = dis1_3/length *dis0;
                             if(h_3 < firstInsectError)
                             {
+                                //此处判断与模型的相交是薄片类型，还是非薄片类型，薄片类型则纳入误差考虑，非薄片则视为穿模
+                                //薄片位置以下方法肯定能判断准确，非薄片位置假定下述方法存在一定可能性判断为薄片则会出现轻微穿模的支撑，不至于支撑丢失。非薄片形态误判为薄片的情形很难出现，这类地形逻辑上很奇怪。
+                                bool isThickArea = false;
+                               // if(isSerachUpLinkTopPart&& coneLength>1.f)
+                                if(isSerachUpLinkTopPart&& lineCnt<concentricCircleLineNum) //同心圆线段
+                                {
+                                    //判断方法：
+                                    float hitFrontHeighest = std::numeric_limits<float>::min();
+                                    float hitBehindLowest = std::numeric_limits<float>::max();
+                                    QVector3D hitFrontHeighestP;
+                                    QVector3D originalHeighestP;
+                                    QVector3D hitBehindLowestP;
+                                    size_t intersect_idTemp;
+                                    QVector3D intersect_ptTemp;
+                                    bool isHitTemp = false;
+                                    bool isHitFrontTemp = true;
+                                    std::vector<QVector3D> linePointVecTemp;
+                                    QVector3D endQp = {(float)seg.first[0],(float)seg.first[1],(float)seg.first[2]};
+                                    QVector3D startQp =  {(float)centerp1[0],(float)centerp1[1],(float)centerp1[2]};
+                                    Math3DHelper::getLinePoint(startQp, endQp,linePointVecTemp);
+                                    for(auto& originalTemp:linePointVecTemp)
+                                    {
+                                        isHitTemp = m_meshBvh.intersect(originalTemp, dir, intersect_idTemp, intersect_ptTemp,isHitFrontTemp);
+                                        if(isHitTemp)
+                                        {
+                                            if(isHitFrontTemp)
+                                            {
+                                                if(intersect_ptTemp[2]>hitFrontHeighest)
+                                                {
+                                                    hitFrontHeighest = intersect_ptTemp[2];
+                                                    hitFrontHeighestP = intersect_ptTemp;
+                                                    originalHeighestP = originalTemp;
+                                                }
+                                            }
+                                            else
+                                            {
+                                                if(intersect_ptTemp[2]<hitBehindLowest)
+                                                {
+                                                    hitBehindLowest = intersect_ptTemp[2];
+                                                    hitBehindLowestP = intersect_ptTemp;
+                                                }
+                                            }
+                                        }
+                                    }
+                                    /*
+                                    QVector3D dir1Temp = endQp - hitFrontHeighestP;
+                                    QVector3D dir2Temp = startQp - hitFrontHeighestP;
+                                    dir1Temp.normalized();
+                                    dir2Temp.normalized();
+                                    float dotValueTemp = Math3DHelper::dotProduct(dir1Temp,dir2Temp); //hitFrontHeighestP 接近落在 （startQp,endQp）线段上，这是薄片位置会出现的特征，加上这个特征可以减少误判
+                                    */
+                                    float disTemp = Math3DHelper::distance(originalHeighestP,hitFrontHeighestP); //对非薄片没有影响
+                                    if(hitFrontHeighest >= hitBehindLowest && disTemp < 0.2f)
+                                    {
+                                        isThickArea = true;
+                                    }
+                                    else // [hitFrontHeighest,hitBehindLowest] 之间属于空隙位置，这个空隙区域没有模型面片与其相交，所以视为 非薄片
+                                    {
+
+                                    }
+
+
+                                }
+                                //isThickArea = true; //关闭这段新增的约束，自测还未通过
+                                //if(isSerachUpLinkTopPart && !isThickArea && coneLength>1.f)//不是薄片则这种射线探测的地形结果认为是穿模，否则如果是薄片则按照老的逻辑继续向下执行
+                                if(isSerachUpLinkTopPart && !isThickArea && lineCnt<concentricCircleLineNum)
+                                {
+                                    if(cnt==11250)
+                                    {
+                                        int jj=0;
+                                        jj++;
+                                    }
+                                    QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+".obj";
+                                    MeshCommonArg::writeSegmentPoints(segmentVec,path.toStdString());
+                                    OpenMesh::Vec3d pFrom = seg.first;
+                                    OpenMesh::Vec3d pTo = seg.second;
+                                    std::vector<QVector3D> linePointVec;
+                                    Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
+                                    QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+"_JudgeLine"+".obj";
+
+                                    MeshCommonArg::writePoints(linePointVec,path2.toStdString());
+                                    //打印 segment
+                                    /*
+                                    bool resTemp = false;
+                                    original = intersect_pt + 0.01*dir; //极小的距离认为此刻 original在模型外面
+                                    isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);//从反面穿出后，继续相交模型表面的正面
+                                    if(isHit)
+                                    {
+                                        if(isHitFront)
+                                        {
+                                            float dis1_4 = Math3DHelper::distance(original,intersect_pt);
+                                            float h_4 = dis1_4/length *dis0;
+                                            if(h_4 < firstInsectError) //仍然属于误差范围
+                                            {
+
+                                            }
+                                            else
+                                            {
+                                                if( Math3DHelper::distance(original,intersect_pt) < (Math3DHelper::distance(original,target)+heightError) )
+                                                    resTemp = true;
+                                            }
+
+                                        }
+                                    }
+                                    if(resTemp)//上述逻辑没有产生实质影响
+                                    {
+                                        resTemp = resTemp;
+                                    }
+                                    else
+                                    {
+                                        resTemp = resTemp;
+                                    }
+                                    */
+                                    return true;
+                                }
+
                                 original = intersect_pt + 0.01*dir; //极小的距离认为此刻 original在模型外面
                                 isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);//从反面穿出后，继续相交模型表面的正面
                                 if(isHit)
@@ -481,6 +624,449 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(OpenMesh::Vec3d cone
     return false;
 
 }
+
+bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkTopPart,OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,OpenMesh::Vec3d coneDir,int port,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec,float firstInsectError, bool& isSomeSegInModel,float heightError)
+{
+    static int cnt = 0;
+    cnt++;
+    if(cnt==11250)
+    {
+        cnt==cnt;
+        int jj=0;
+        jj++;
+    }
+    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> concentricRoundLineVec;
+    isSerachUpLinkTopPart = false;
+    if(isSerachUpLinkTopPart)
+    {
+        //使用同心收缩圆去探测
+        //std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> concentricRoundLineVec;
+        for(int i=0;i<10;i++)
+        {
+            float scaleTemp = 0.1*(i+1);
+            Math3DHelper::getRoundLine(centerp1,r1*scaleTemp,centerp2,r2*scaleTemp,coneDir, port,concentricRoundLineVec);
+        }
+        QVector3D original;
+        QVector3D target;
+        QVector3D dir;
+        size_t intersect_id;
+        QVector3D intersect_pt;
+        bool isHit = false;
+        bool isHitFront = true;
+        isSomeSegInModel = false;
+        float coneLength = Math3DHelper::distance(centerp1,centerp2);
+        for(int lineCnt=0;lineCnt <concentricRoundLineVec.size();lineCnt++)
+        {
+            auto& seg = concentricRoundLineVec[lineCnt];
+            original[0] = seg.first[0];
+            original[1] = seg.first[1];
+            original[2] = seg.first[2];
+            target[0] = seg.second[0];
+            target[1] = seg.second[1];
+            target[2] = seg.second[2];
+            dir = target - original;
+            float length = Math3DHelper::distance(original,target);
+            OpenMesh::Vec3d dirVec3d = {dir[0],dir[1],dir[2]};
+            float dis0 = std::abs(Math3DHelper::dotProduct(dirVec3d,coneDir) ); //target 到上圆的距离
+            isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);
+            if(isHit)
+            {
+                if(!isHitFront) //面片背面相交
+                {
+
+                }
+                else
+                {
+                    //薄片情况的处理  zyl薄片.stl 中存在 uplink顶端的周边圆区域起点，起点向下射中面片正面，再穿出这个薄片位置，再向下射中其他区域，穿过薄片需要给定误差，但这种做法有个风险： 可能一个与upink顶端不连通的薄片恰好
+                    //在uplink顶端下方，确实是出现穿模，结果因为误差允许误判为正常没穿模。
+                    float dis1_2 = Math3DHelper::distance(original,intersect_pt);
+                    float h_2 = dis1_2/length *dis0;
+                    if( dis1_2 > (Math3DHelper::distance(original,target)) )//线段范围内没有穿模
+                    {
+                        continue; //当前这条线段没有穿模
+                    }
+                    if( h_2 < firstInsectError)
+                    {
+                        original = intersect_pt + 0.01*dir;
+                        isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront); //这次应该射中模型面片的反面
+                        if(isHit)
+                        {
+                            if(!isHitFront)
+                            {
+                                float dis1_3 = Math3DHelper::distance(original,intersect_pt);
+                                float h_3 = dis1_3/length *dis0;
+                                if(h_3 < firstInsectError)
+                                {
+                                    //此处判断与模型的相交是薄片类型，还是非薄片类型，薄片类型则纳入误差考虑，非薄片则视为穿模
+                                    //薄片位置以下方法肯定能判断准确，非薄片位置假定下述方法存在一定可能性判断为薄片则会出现轻微穿模的支撑，不至于支撑丢失。非薄片形态误判为薄片的情形很难出现，这类地形逻辑上很奇怪。
+                                    bool isThickArea = false;
+                                    // if(isSerachUpLinkTopPart&& coneLength>1.f)
+                                    if(isSerachUpLinkTopPart) //同心圆线段
+                                    {
+                                        //判断方法：
+                                        float hitFrontHeighest = std::numeric_limits<float>::min();
+                                        float hitBehindLowest = std::numeric_limits<float>::max();
+                                        QVector3D hitFrontHeighestP;
+                                        QVector3D originalHeighestP;
+                                        QVector3D hitBehindLowestP;
+                                        size_t intersect_idTemp;
+                                        QVector3D intersect_ptTemp;
+                                        bool isHitTemp = false;
+                                        bool isHitFrontTemp = true;
+                                        std::vector<QVector3D> linePointVecTemp;
+                                        QVector3D endQp = {(float)seg.first[0],(float)seg.first[1],(float)seg.first[2]};
+                                        QVector3D startQp =  {(float)centerp1[0],(float)centerp1[1],(float)centerp1[2]};
+                                        Math3DHelper::getLinePoint(startQp, endQp,linePointVecTemp);
+                                        for(auto& originalTemp:linePointVecTemp)
+                                        {
+                                            isHitTemp = m_meshBvh.intersect(originalTemp, dir, intersect_idTemp, intersect_ptTemp,isHitFrontTemp);
+                                            if(isHitTemp)
+                                            {
+                                                if(isHitFrontTemp)
+                                                {
+                                                    if(intersect_ptTemp[2]>hitFrontHeighest)
+                                                    {
+                                                        hitFrontHeighest = intersect_ptTemp[2];
+                                                        hitFrontHeighestP = intersect_ptTemp;
+                                                        originalHeighestP = originalTemp;
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    if(intersect_ptTemp[2]<hitBehindLowest)
+                                                    {
+                                                        hitBehindLowest = intersect_ptTemp[2];
+                                                        hitBehindLowestP = intersect_ptTemp;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        /*
+                                    QVector3D dir1Temp = endQp - hitFrontHeighestP;
+                                    QVector3D dir2Temp = startQp - hitFrontHeighestP;
+                                    dir1Temp.normalized();
+                                    dir2Temp.normalized();
+                                    float dotValueTemp = Math3DHelper::dotProduct(dir1Temp,dir2Temp); //hitFrontHeighestP 接近落在 （startQp,endQp）线段上，这是薄片位置会出现的特征，加上这个特征可以减少误判
+                                    */
+                                        float disTemp = Math3DHelper::distance(originalHeighestP,hitFrontHeighestP); //对非薄片没有影响
+                                        if(hitFrontHeighest >= hitBehindLowest && disTemp < 0.2f)
+                                        {
+                                            isThickArea = true;
+                                        }
+                                        else // [hitFrontHeighest,hitBehindLowest] 之间属于空隙位置，这个空隙区域没有模型面片与其相交，所以视为 非薄片
+                                        {
+
+                                        }
+
+
+                                    }
+                                    //isThickArea = true; //关闭这段新增的约束，自测还未通过
+                                    //if(isSerachUpLinkTopPart && !isThickArea && coneLength>1.f)//不是薄片则这种射线探测的地形结果认为是穿模，否则如果是薄片则按照老的逻辑继续向下执行
+                                    if(isSerachUpLinkTopPart && !isThickArea)
+                                    {
+                                        if(cnt==11250)
+                                        {
+                                            int jj=0;
+                                            jj++;
+                                        }
+                                        /*
+                                        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+".obj";
+                                        MeshCommonArg::writeSegmentPoints(segmentVec,path.toStdString());
+                                        OpenMesh::Vec3d pFrom = seg.first;
+                                        OpenMesh::Vec3d pTo = seg.second;
+                                        std::vector<QVector3D> linePointVec;
+                                        Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
+                                        QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+"_JudgeLine"+".obj";
+                                        MeshCommonArg::writePoints(linePointVec,path2.toStdString());
+                                        */
+                                        //打印 segment
+                                        /*
+                                    bool resTemp = false;
+                                    original = intersect_pt + 0.01*dir; //极小的距离认为此刻 original在模型外面
+                                    isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);//从反面穿出后，继续相交模型表面的正面
+                                    if(isHit)
+                                    {
+                                        if(isHitFront)
+                                        {
+                                            float dis1_4 = Math3DHelper::distance(original,intersect_pt);
+                                            float h_4 = dis1_4/length *dis0;
+                                            if(h_4 < firstInsectError) //仍然属于误差范围
+                                            {
+
+                                            }
+                                            else
+                                            {
+                                                if( Math3DHelper::distance(original,intersect_pt) < (Math3DHelper::distance(original,target)+heightError) )
+                                                    resTemp = true;
+                                            }
+
+                                        }
+                                    }
+                                    if(resTemp)//上述逻辑没有产生实质影响
+                                    {
+                                        resTemp = resTemp;
+                                    }
+                                    else
+                                    {
+                                        resTemp = resTemp;
+                                    }
+                                    */
+                                        return true;
+                                    }
+
+
+                                }
+                                else //射中模型反面，但交点超出允许的误差范围
+                                {
+
+                                }
+                            }
+                        }
+                    } //  heightError即   float searchLinkVerticalError = 0.5f; //探测uplink 时，link的linkDown位置可能距离下方的模型表面太近，导致后期生成主干trunck时会太短，甚至linkdown 位置刚好就落在下方的模型表面上，所以需要给出linkdown位置距离下方模型表面距离的误差，误差范围内则也认为触碰到模型
+                    else if( Math3DHelper::distance(original,intersect_pt) < (Math3DHelper::distance(original,target)+heightError) ) //发生了碰撞  这个误差约束的想法没有问题，问题是uplink 探测失败后，后续的补救措施需要保证支撑能找回。
+                    {
+
+                    }
+                }
+
+            }
+
+        }
+
+
+    }
+    int concentricCircleLineNum = concentricRoundLineVec.size();
+    QVector3D original;
+    QVector3D target;
+    QVector3D dir;
+    size_t intersect_id;
+    QVector3D intersect_pt;
+    bool isHit = false;
+    bool isHitFront = true;
+    isSomeSegInModel = false;
+    float coneLength = Math3DHelper::distance(centerp1,centerp2);
+    for(int lineCnt=0;lineCnt <segmentVec.size();lineCnt++)
+    {
+        auto& seg = segmentVec[lineCnt];
+        original[0] = seg.first[0];
+        original[1] = seg.first[1];
+        original[2] = seg.first[2];
+        target[0] = seg.second[0];
+        target[1] = seg.second[1];
+        target[2] = seg.second[2];
+        dir = target - original;
+        float length = Math3DHelper::distance(original,target);
+        OpenMesh::Vec3d dirVec3d = {dir[0],dir[1],dir[2]};
+        float dis0 = std::abs(Math3DHelper::dotProduct(dirVec3d,coneDir) ); //target 到上圆的距离
+        isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);
+        if(isHit)
+        {
+            if(!isHitFront) //面片背面相交
+            {
+
+                float dis1_1 = Math3DHelper::distance(original,intersect_pt);
+                float h_1 = dis1_1/length *dis0; // intersect_pt到上圆的距离
+                if(h_1 < firstInsectError) //此处的阈值有待研究，如何解决支撑点处的cone发生偏转后，做线段碰撞检测的问题???此处代码是一种解决方案
+                {
+                    original = intersect_pt + 0.01*dir; //极小的距离认为此刻 original在模型外面
+                    isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);
+                    if(isHit)
+                    {
+                        if(!isHitFront) //这种情况基本不会发生，连续穿透两个面片的反面情况
+                        {
+                            isSomeSegInModel = true;
+                            return true;
+                        }
+                        if( Math3DHelper::distance(original,intersect_pt) < Math3DHelper::distance(original,target) ) //发生了碰撞, 上述先交背面，再射出交正面，
+                            return true;
+                    }
+
+                }
+                else
+                {
+                    isSomeSegInModel = true;
+                    return true; //从模型里面发出的射线，相交到比较远的面片反面，也认为是线段与模型相交，因为整个线段有部分落在模型里面
+                }
+            }
+            else
+            {
+                //薄片情况的处理  zyl薄片.stl 中存在 uplink顶端的周边圆区域起点，起点向下射中面片正面，再穿出这个薄片位置，再向下射中其他区域，穿过薄片需要给定误差，但这种做法有个风险： 可能一个与upink顶端不连通的薄片恰好
+                //在uplink顶端下方，确实是出现穿模，结果因为误差允许误判为正常没穿模。
+                float dis1_2 = Math3DHelper::distance(original,intersect_pt);
+                float h_2 = dis1_2/length *dis0;
+                if( dis1_2 > (Math3DHelper::distance(original,target)) )//线段范围内没有穿模
+                {
+                    continue; //当前这条线段没有穿模
+                }
+                if( h_2 < firstInsectError)
+                {
+                    original = intersect_pt + 0.01*dir;
+                    isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront); //这次应该射中模型面片的反面
+                    if(isHit)
+                    {
+                        if(!isHitFront)
+                        {
+                            float dis1_3 = Math3DHelper::distance(original,intersect_pt);
+                            float h_3 = dis1_3/length *dis0;
+                            if(h_3 < firstInsectError)
+                            {
+                                //此处判断与模型的相交是薄片类型，还是非薄片类型，薄片类型则纳入误差考虑，非薄片则视为穿模
+                                //薄片位置以下方法肯定能判断准确，非薄片位置假定下述方法存在一定可能性判断为薄片则会出现轻微穿模的支撑，不至于支撑丢失。非薄片形态误判为薄片的情形很难出现，这类地形逻辑上很奇怪。
+                                bool isThickArea = false;
+                                // if(isSerachUpLinkTopPart&& coneLength>1.f)
+                                if(isSerachUpLinkTopPart&& lineCnt<concentricCircleLineNum &&false) //同心圆线段
+                                {
+                                    //判断方法：
+                                    float hitFrontHeighest = std::numeric_limits<float>::min();
+                                    float hitBehindLowest = std::numeric_limits<float>::max();
+                                    QVector3D hitFrontHeighestP;
+                                    QVector3D originalHeighestP;
+                                    QVector3D hitBehindLowestP;
+                                    size_t intersect_idTemp;
+                                    QVector3D intersect_ptTemp;
+                                    bool isHitTemp = false;
+                                    bool isHitFrontTemp = true;
+                                    std::vector<QVector3D> linePointVecTemp;
+                                    QVector3D endQp = {(float)seg.first[0],(float)seg.first[1],(float)seg.first[2]};
+                                    QVector3D startQp =  {(float)centerp1[0],(float)centerp1[1],(float)centerp1[2]};
+                                    Math3DHelper::getLinePoint(startQp, endQp,linePointVecTemp);
+                                    for(auto& originalTemp:linePointVecTemp)
+                                    {
+                                        isHitTemp = m_meshBvh.intersect(originalTemp, dir, intersect_idTemp, intersect_ptTemp,isHitFrontTemp);
+                                        if(isHitTemp)
+                                        {
+                                            if(isHitFrontTemp)
+                                            {
+                                                if(intersect_ptTemp[2]>hitFrontHeighest)
+                                                {
+                                                    hitFrontHeighest = intersect_ptTemp[2];
+                                                    hitFrontHeighestP = intersect_ptTemp;
+                                                    originalHeighestP = originalTemp;
+                                                }
+                                            }
+                                            else
+                                            {
+                                                if(intersect_ptTemp[2]<hitBehindLowest)
+                                                {
+                                                    hitBehindLowest = intersect_ptTemp[2];
+                                                    hitBehindLowestP = intersect_ptTemp;
+                                                }
+                                            }
+                                        }
+                                    }
+                                    /*
+                                    QVector3D dir1Temp = endQp - hitFrontHeighestP;
+                                    QVector3D dir2Temp = startQp - hitFrontHeighestP;
+                                    dir1Temp.normalized();
+                                    dir2Temp.normalized();
+                                    float dotValueTemp = Math3DHelper::dotProduct(dir1Temp,dir2Temp); //hitFrontHeighestP 接近落在 （startQp,endQp）线段上，这是薄片位置会出现的特征，加上这个特征可以减少误判
+                                    */
+                                    float disTemp = Math3DHelper::distance(originalHeighestP,hitFrontHeighestP); //对非薄片没有影响
+                                    if(hitFrontHeighest >= hitBehindLowest && disTemp < 0.2f)
+                                    {
+                                        isThickArea = true;
+                                    }
+                                    else // [hitFrontHeighest,hitBehindLowest] 之间属于空隙位置，这个空隙区域没有模型面片与其相交，所以视为 非薄片
+                                    {
+
+                                    }
+
+
+                                }
+                                //isThickArea = true; //关闭这段新增的约束，自测还未通过
+                                //if(isSerachUpLinkTopPart && !isThickArea && coneLength>1.f)//不是薄片则这种射线探测的地形结果认为是穿模，否则如果是薄片则按照老的逻辑继续向下执行
+                                if(isSerachUpLinkTopPart && !isThickArea && lineCnt<concentricCircleLineNum  &&false)
+                                {
+                                    if(cnt==11250)
+                                    {
+                                        int jj=0;
+                                        jj++;
+                                    }
+                                    QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+".obj";
+                                    MeshCommonArg::writeSegmentPoints(segmentVec,path.toStdString());
+                                    OpenMesh::Vec3d pFrom = seg.first;
+                                    OpenMesh::Vec3d pTo = seg.second;
+                                    std::vector<QVector3D> linePointVec;
+                                    Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
+                                    QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+"_JudgeLine"+".obj";
+
+                                    MeshCommonArg::writePoints(linePointVec,path2.toStdString());
+                                    //打印 segment
+                                    /*
+                                    bool resTemp = false;
+                                    original = intersect_pt + 0.01*dir; //极小的距离认为此刻 original在模型外面
+                                    isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);//从反面穿出后，继续相交模型表面的正面
+                                    if(isHit)
+                                    {
+                                        if(isHitFront)
+                                        {
+                                            float dis1_4 = Math3DHelper::distance(original,intersect_pt);
+                                            float h_4 = dis1_4/length *dis0;
+                                            if(h_4 < firstInsectError) //仍然属于误差范围
+                                            {
+
+                                            }
+                                            else
+                                            {
+                                                if( Math3DHelper::distance(original,intersect_pt) < (Math3DHelper::distance(original,target)+heightError) )
+                                                    resTemp = true;
+                                            }
+
+                                        }
+                                    }
+                                    if(resTemp)//上述逻辑没有产生实质影响
+                                    {
+                                        resTemp = resTemp;
+                                    }
+                                    else
+                                    {
+                                        resTemp = resTemp;
+                                    }
+                                    */
+                                    return true;
+                                }
+
+                                original = intersect_pt + 0.01*dir; //极小的距离认为此刻 original在模型外面
+                                isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);//从反面穿出后，继续相交模型表面的正面
+                                if(isHit)
+                                {
+                                    if(isHitFront)
+                                    {
+                                        float dis1_4 = Math3DHelper::distance(original,intersect_pt);
+                                        float h_4 = dis1_4/length *dis0;
+                                        if(h_4 < firstInsectError) //仍然属于误差范围
+                                        {
+
+                                        }
+                                        else
+                                        {
+                                            if( Math3DHelper::distance(original,intersect_pt) < (Math3DHelper::distance(original,target)+heightError) )
+                                                return true;
+                                        }
+
+                                    }
+                                }
+                            }
+                            else //射中模型反面，但交点超出允许的误差范围
+                            {
+                                isSomeSegInModel = true;
+                                return true;
+                            }
+                        }
+                    }
+                } //  heightError即   float searchLinkVerticalError = 0.5f; //探测uplink 时，link的linkDown位置可能距离下方的模型表面太近，导致后期生成主干trunck时会太短，甚至linkdown 位置刚好就落在下方的模型表面上，所以需要给出linkdown位置距离下方模型表面距离的误差，误差范围内则也认为触碰到模型
+                else if( Math3DHelper::distance(original,intersect_pt) < (Math3DHelper::distance(original,target)+heightError) ) //发生了碰撞  这个误差约束的想法没有问题，问题是uplink 探测失败后，后续的补救措施需要保证支撑能找回。
+                    //else if( Math3DHelper::distance(original,intersect_pt) < (Math3DHelper::distance(original,target)) ) //发生了碰撞 , 取消这个误差，韶钢扶手位置丢失了支撑，但取消这个误差对 海贼王模型螺旋位置的影响需要探讨？？？
+                    return true;
+            }
+
+        }
+
+    }
+    return false;
+
+}
+
 bool TreeSupportCollisionHelper::checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir)
 {
 

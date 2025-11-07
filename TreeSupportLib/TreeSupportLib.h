@@ -299,8 +299,8 @@ private:
    std::map<int,TreeMy*> m_idToTreeMap;
    std::map<int,CrossBarMy*> m_idToCrossBarMap;
    std::shared_ptr<TreeSupportModel> modelPtr;
-   std::vector<TreeMy*> m_treeConnectVec;
-   std::vector<TreeMy*> m_reinforceTreeV;
+   std::vector<TreeMy*> m_treeConnectVec;  //撤销重做中不会去维护这个 m_treeConnectVec ，这个变量是用的时候从 m_idToTreeMap临时计算得到
+   std::vector<TreeMy*> m_reinforceTreeV;  //撤销重做中不会去维护这个 m_reinforceTreeV ，这个变量是用的时候从 m_idToTreeMap临时计算得到
    ProcessManager processManeger;
    std::vector<QVector3D> m_modelProjectPts;
    int m_baseConfigId = -1;

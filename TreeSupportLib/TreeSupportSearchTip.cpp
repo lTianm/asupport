@@ -12934,6 +12934,7 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContourNew(std::vector<std::vecto
     float supportFaceExpandOffset = curConfig.configNew.supportFaceExpandOffset;
     supportFaceExpandOffset *= 1.2f; //spider.stl body_2.stl （两个是一样的蜘蛛模型），背部倒数第二层尖尖的地方之前悬垂区域扩张过滤距离设置为2.f 时出现支撑丢失，该区域完全没有支撑的问题，做这个修改后修复，原理是自支撑线之间的影响削弱半径设置比扩张过滤大些，这样削弱后剩余的自支撑线也能综合扩张后会存在 0.2*supportFaceExpandOffset 的间隙用于加支撑，这个修改会使得
     //支撑稍微增多，轻微的降低扩张过滤的效果，比如四周扩张线是现象上完全正常的，但因为这种稍微的过度削弱使得这个小区域会出现支撑，但实际上这个四周自支撑线完全可以让这个小区域不加支撑，调试很多模型发现做这个修改影响不大，所以稳妥起见可以用这个方法修改当前这个bug.
+    //尝试设置为 1.1f, 但spider丢失支撑的位置也就多出了一根支撑，安全起见设置成 1.2f.
     //supportFaceExpandOffset = 0.01f;
     constexpr float kScale = 1.0e6f;
     KdTree kdtree;

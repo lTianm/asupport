@@ -109,14 +109,14 @@ void  TreeSupportLib::setModelTriData(const AnycubicSupport::SupportModelType &m
     modelPtr->modelMeshPtr->setModelTriData(modelVec);
     //drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);
     drawHelper.initTreeSupportDrawHelper(nullptr);//导入场景时，因为还没有构造mesh，没办法无法计算出薄片厚度，导致如果用户要删除所有支撑再回退，会出现支撑前后形态不一致的bug，需要把薄片厚度也导出导入场景
-    redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
+    redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,&m_baseConfigId,&m_baseConfigIdPre);
 
 }
 void TreeSupportLib::initHelper()
 {
     oneTreeHelper.initTreeSupportOneTreeHelper(&modelPtr->modelMeshPtr->collisionCheckHelpler,&m_idToTreeMap,&m_idToNodeMap,&m_supportLibMutex);
 
-    redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
+    redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,&m_baseConfigId,&m_baseConfigIdPre);
     handlerSupportHelper.initTreeSupportHandlerHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                       &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
                                                       &drawHelper,&modelPtr->modelMeshPtr->collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper,&modelPtr->tipSearchHelpler,modelPtr);
@@ -372,6 +372,7 @@ TreeSupportLib::TreeSupportLib()
     modelPtr = std::make_shared<TreeSupportModel>();
     m_modelProjectPts.clear();
     m_baseConfigId = -1;
+    m_baseConfigIdPre = -1;
      m_invertMatrix =  {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
     m_supportId = createSupportID();
 #ifdef NEED_LOG
@@ -3690,6 +3691,8 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
     end_timer("executeAutoAddSupport generateSupportBase ===");
     preBaseGeo = curBaseGeo;
     curBaseGeo = baseTriGeoImf;
+    m_baseConfigIdPre = m_baseConfigId;
+    m_baseConfigId = TreeSupportConfigHelper::getCurConfigId();
 
 
     return true;
@@ -4032,6 +4035,8 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     end_timer("executeAutoAddSupport generateSupportBase ===");
     preBaseGeo = curBaseGeo;
     curBaseGeo = baseTriGeoImf;
+    m_baseConfigIdPre = m_baseConfigId;
+    m_baseConfigId = TreeSupportConfigHelper::getCurConfigId();
 
     /* 由调用此函数的外面去选择性是否推入一条操作记录，因为如果是中途停止运行的情况是不用生成一条记录的
 #ifdef NEW_LIB_VER
@@ -4106,6 +4111,9 @@ bool TreeSupportLib::generateAddSupportRecord(EntityListImf& supportImfOut, OneS
     }
     oneStepRecord.PreAfterDataVecRecord[0].preData.baseGeo = preBaseGeo;
     oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo = supportImfOut.baseTriGeo;
+    oneStepRecord.PreAfterDataVecRecord[0].preData.baseConfigId = m_baseConfigIdPre;
+    oneStepRecord.PreAfterDataVecRecord[0].afterData.baseConfigId = m_baseConfigId;
+
     //redoUndoHelper.pushOneStepToHistory(oneStepRecord);
 
     return true;
@@ -4140,7 +4148,8 @@ bool TreeSupportLib::generateClearSupportRecord(OneStepRecord& oneStepRecord)
 }
 bool TreeSupportLib::generateBase(MyMesh& mesh,GeomTriangles& baseTriGeo)
 {
-    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    //const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getChildConfig(m_baseConfigId); //考虑到新增了手动编辑底阀样式的功能，
 
     m_treeConnectVec.clear();
     m_reinforceTreeV.clear(); //手动支撑中删除支撑需要动态更新支撑点的删除，这样在追加支撑时删除的支撑点才不会影响到新支撑的插入位置。
@@ -4157,9 +4166,9 @@ bool TreeSupportLib::generateBase(MyMesh& mesh,GeomTriangles& baseTriGeo)
             m_reinforceTreeV.push_back(tree);
         }
     }
-    m_baseConfigId = -1;
+    //m_baseConfigId = -1;
     if(curConfig.configOld.supportParaBase.enabled){
-        m_baseConfigId = TreeSupportConfigHelper::getCurConfigId();
+        //m_baseConfigId = TreeSupportConfigHelper::getCurConfigId();
         ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &modelPtr->modelMeshPtr->collisionCheckHelpler);
         vector<QVector3D> bottomPoints;
         for(auto& tree:m_treeConnectVec)
@@ -5264,6 +5273,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
             bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
         }
 
+        m_baseConfigIdPre = m_baseConfigId;
         m_baseConfigId = TreeSupportConfigHelper::getCurConfigId();
 
         supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
@@ -5275,6 +5285,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         }
 
     }else{
+        m_baseConfigIdPre = m_baseConfigId;
         m_baseConfigId = -1;
     }
     //if(processManeger.finishBaseGenerate()) processManeger.setStopFlag(true); //底阀都生成完了，再回退就没意义了
@@ -5668,6 +5679,8 @@ bool TreeSupportLib::setSupportScene(bool isNeedIdMap,std::string treeDataJsonIn
     supportSceneHelper.setSupportScene(isNeedIdMap,treeDataJsonIn,sceneOldIdToNew);
     return true;
 }
+//客户端会不断的创建新的 支撑对象，这些支撑对象不用时会删除，后续操作时用户回退则又需要重新恢复之前的支撑对象，同时需要对恢复后的支撑对象能继续做撤销动作，所以之前的支撑对象的redoundo数据也需要导出给客户端保存场景。
+//客户端不会去修改这个 undoRedoSceneOut 数据，原样导出，之后恢复支撑对象时再原样导入。
 bool TreeSupportLib::getSupportSceneWithUndoRedo(AnycubicSupport::TreeGroup& treeDataOut,UndoRedoScene& undoRedoSceneOut)
 {
      start_timer();
@@ -5683,7 +5696,7 @@ bool TreeSupportLib::setSupportSceneWithUndoRedo(AnycubicSupport::TreeGroup& tre
     EntityListImf supportTriOutImf;
     SceneOldIdToNew sceneOldIdToNew;
     redoUndoHelper.clear();
-     redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap);
+     redoUndoHelper.initTreeSupportRedoUndoHelper(&drawHelper,&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,&m_baseConfigId,&m_baseConfigIdPre);
     setSupportScene(false,treeDataIn,sceneOldIdToNew);
     redoUndoHelper.setUndoRedoScene(undoRedoSceneIn);
     //sceneOldIdToNew 只携带了现有支撑场景下的id映射，躲在操作历史中的映射关系是没有的，所以不能用这种残缺不全的数据去做id更新
@@ -7403,7 +7416,7 @@ bool TreeSupportLib::setBaseStyle(int configIdNew,GeomTriangles& baseTriGeoImf)
             OpenMesh::Vec3d bot = tree->bottomPointVec[0]->point;
             bottomPoints.emplace_back(bot[0],bot[1],bot[2]);
         }
-
+        m_baseConfigIdPre = m_baseConfigId;
         m_baseConfigId = configIdNew;//?? 是否需要更新影响自动支撑使用的 m_baseConfigId ，后面测试后看效果？？
         GeomTriangles baseTriGeo;
         supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
@@ -7415,6 +7428,7 @@ bool TreeSupportLib::setBaseStyle(int configIdNew,GeomTriangles& baseTriGeoImf)
         }
 
     }else{
+        m_baseConfigIdPre = m_baseConfigId;
         m_baseConfigId = -1;
     }
     return true;
@@ -7540,8 +7554,11 @@ bool TreeSupportLib::setComponentsStyle(std::vector<int>& treeIdV,std::vector<in
         preAfterDataRecordMove.preData.baseGeo = curBaseGeo;
         setBaseStyle(configIdNew,supportImfOut.baseTriGeo);
         preAfterDataRecordMove.afterData.baseGeo = supportImfOut.baseTriGeo;
+        preAfterDataRecordMove.preData.baseConfigId = m_baseConfigIdPre;
+        preAfterDataRecordMove.afterData.baseConfigId = m_baseConfigId;
         preBaseGeo = curBaseGeo;
         curBaseGeo = supportImfOut.baseTriGeo;
+
     }
     return true;
 }
@@ -7581,6 +7598,8 @@ bool TreeSupportLib::setComponentsStyle(std::vector<int>& treeIdV,std::vector<in
         preAfterDataRecordMove.preData.baseGeo = curBaseGeo;
         setBaseStyle(configIdNew,supportImfOut.baseTriGeo);
         preAfterDataRecordMove.afterData.baseGeo = supportImfOut.baseTriGeo;
+        preAfterDataRecordMove.preData.baseConfigId = m_baseConfigIdPre;
+        preAfterDataRecordMove.afterData.baseConfigId = m_baseConfigId;
         preBaseGeo = curBaseGeo;
         curBaseGeo = supportImfOut.baseTriGeo;
     }

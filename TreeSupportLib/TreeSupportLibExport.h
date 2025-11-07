@@ -744,7 +744,7 @@ struct DataRecordScene
     std::vector<std::pair<int,DataChangeType>> treeRecordVec; //TreeRecordSceneId  DataChangeType
     std::vector<std::pair<int,DataChangeType>> crossBarRecordVec; //CrossBarRecordSceneId DataChangeType
     GeomTriangles    baseGeo;
-
+    int baseConfigId;
 };
 
 
@@ -828,7 +828,7 @@ typedef  std::vector<CrossBarEntityImf>          CrossBarEntityListImf;
 struct EntityListImf{
     TreeEntityListImf treeEntityList;
     CrossBarEntityListImf crossBarEntityList;
-    GeomTriangles    baseTriGeo;
+    GeomTriangles    baseTriGeo; //最好此处加入一个bool ，告诉客户端是否需要拿这个底阀更新，因为有时不用更新底阀返回的也是空底阀数据，有时返回的需要刷新为空底阀时也是这个空数据，需要区分开来。
     void clear()
     {
         treeEntityList.clear();

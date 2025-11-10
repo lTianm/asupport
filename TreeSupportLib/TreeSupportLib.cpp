@@ -7311,7 +7311,8 @@ bool TreeSupportLib::getCrossBarStyle(int crossBarId,TreeSupportConfigG& configO
 }
 bool TreeSupportLib::getBaseStyle(TreeSupportConfigG& configOut)
 {
-    configOut  = TreeSupportConfigHelper::getCurConfig();
+    //configOut  = TreeSupportConfigHelper::getCurConfig();
+    configOut  = TreeSupportConfigHelper::getChildConfig(m_baseConfigId);
     return true;
 }
 // supportImfOut 调用 exchangeEntityImf2Topo 转换成 TreeEntityTopo

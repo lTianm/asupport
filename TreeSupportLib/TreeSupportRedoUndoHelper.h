@@ -50,7 +50,7 @@ public:
     bool setUndoRedoScene(UndoRedoScene& undoRedoScene);
     bool updateIdAfterSceneRecover(SceneOldIdToNew& sceneOldIdToNew);
 
-
+    bool visiteConfigRedoUndo();
 private:
     bool copyNodeMyToNodeRecord(NodeMy* nodeMy,std::map<int,int>& nodeMyIdToRecordIdMap,NodeRecord* nodeRecord);
     bool filterOneStepRecord(OneStepRecord& oneStepRecord);

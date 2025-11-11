@@ -2613,60 +2613,79 @@ bool TreeSupportRedoUndoHelper::updateIdAfterSceneRecover(SceneOldIdToNew& scene
 
 bool TreeSupportRedoUndoHelper::visiteConfigRedoUndo()
 {
-    std::map<int ,float> operatorRecordPre;
-    std::map<int ,float> operatorRecordAfter;
+    std::vector<std::pair<int ,float> > operatorRecordPre;
+    std::vector<std::pair<int ,float> > operatorRecordAfter;
     for(auto& ele:operatorRecord)
     {
         int configIdPreTemp = ele.PreAfterDataVecRecord[0].preData.baseConfigId;
         const TreeSupportConfigG& configPreTemp = TreeSupportConfigHelper::getChildConfig( configIdPreTemp );
-        operatorRecordPre[configIdPreTemp] = configPreTemp.configOld.supportParaBase.height;
+       // operatorRecordPre[configIdPreTemp] = configPreTemp.configOld.supportParaBase.height;
+        operatorRecordPre.emplace_back(configIdPreTemp, configPreTemp.configOld.supportParaBase.height);
         int configIdTemp = ele.PreAfterDataVecRecord[0].afterData.baseConfigId;
         const TreeSupportConfigG& configTemp = TreeSupportConfigHelper::getChildConfig( configIdTemp );
-        operatorRecordAfter[configIdTemp] = configTemp.configOld.supportParaBase.height;
+        //operatorRecordAfter[configIdTemp] = configTemp.configOld.supportParaBase.height;
+        operatorRecordAfter.emplace_back(configIdTemp, configTemp.configOld.supportParaBase.height);
+
     }
-    std::map<int ,float> operatorBufferRecordPre;
-    std::map<int ,float> operatorBufferRecordAfter;
+    std::vector<std::pair<int ,float> > operatorBufferRecordPre;
+    std::vector<std::pair<int ,float> > operatorBufferRecordAfter;
     for(auto& ele:operatorBufferRecord)
     {
         int configIdPreTemp = ele.PreAfterDataVecRecord[0].preData.baseConfigId;
         const TreeSupportConfigG& configPreTemp = TreeSupportConfigHelper::getChildConfig( configIdPreTemp );
-        operatorBufferRecordPre[configIdPreTemp] = configPreTemp.configOld.supportParaBase.height;
+        //operatorBufferRecordPre[configIdPreTemp] = configPreTemp.configOld.supportParaBase.height;
+        operatorBufferRecordPre.emplace_back(configIdPreTemp, configPreTemp.configOld.supportParaBase.height);
+
         int configIdTemp = ele.PreAfterDataVecRecord[0].afterData.baseConfigId;
         const TreeSupportConfigG& configTemp = TreeSupportConfigHelper::getChildConfig( configIdTemp );
-        operatorBufferRecordAfter[configIdTemp] = configTemp.configOld.supportParaBase.height;
+        //operatorBufferRecordAfter[configIdTemp] = configTemp.configOld.supportParaBase.height;
+        operatorBufferRecordAfter.emplace_back(configIdTemp, configTemp.configOld.supportParaBase.height);
+
     }
-    std::map<int ,float> redoRecordPre;
-    std::map<int ,float> redoRecordAfter;
+    std::vector<std::pair<int ,float> > redoRecordPre;
+   std::vector<std::pair<int ,float> >redoRecordAfter;
     for(auto& ele:redoRecord)
     {
         int configIdPreTemp = ele.PreAfterDataVecRecord[0].preData.baseConfigId;
         const TreeSupportConfigG& configPreTemp = TreeSupportConfigHelper::getChildConfig( configIdPreTemp );
-        redoRecordPre[configIdPreTemp] = configPreTemp.configOld.supportParaBase.height;
+       // redoRecordPre[configIdPreTemp] = configPreTemp.configOld.supportParaBase.height;
+        redoRecordPre.emplace_back(configIdPreTemp, configPreTemp.configOld.supportParaBase.height);
+
         int configIdTemp = ele.PreAfterDataVecRecord[0].afterData.baseConfigId;
         const TreeSupportConfigG& configTemp = TreeSupportConfigHelper::getChildConfig( configIdTemp );
-        redoRecordAfter[configIdTemp] = configTemp.configOld.supportParaBase.height;
+       // redoRecordAfter[configIdTemp] = configTemp.configOld.supportParaBase.height;
+        redoRecordAfter.emplace_back(configIdTemp, configTemp.configOld.supportParaBase.height);
+
     }
-    std::map<int ,float> operatorHistoryRecordPre;
-    std::map<int ,float> operatorHistoryRecordAfter;
+   std::vector<std::pair<int ,float> > operatorHistoryRecordPre;
+    std::vector<std::pair<int ,float> > operatorHistoryRecordAfter;
     for(auto& ele:operatorHistoryRecord)
     {
         int configIdPreTemp = ele.PreAfterDataVecRecord[0].preData.baseConfigId;
         const TreeSupportConfigG& configPreTemp = TreeSupportConfigHelper::getChildConfig( configIdPreTemp );
-        operatorHistoryRecordPre[configIdPreTemp] = configPreTemp.configOld.supportParaBase.height;
+       // operatorHistoryRecordPre[configIdPreTemp] = configPreTemp.configOld.supportParaBase.height;
+        operatorHistoryRecordPre.emplace_back(configIdPreTemp, configPreTemp.configOld.supportParaBase.height);
+
         int configIdTemp = ele.PreAfterDataVecRecord[0].afterData.baseConfigId;
         const TreeSupportConfigG& configTemp = TreeSupportConfigHelper::getChildConfig( configIdTemp );
-        operatorHistoryRecordAfter[configIdTemp] = configTemp.configOld.supportParaBase.height;
+       // operatorHistoryRecordAfter[configIdTemp] = configTemp.configOld.supportParaBase.height;
+        operatorHistoryRecordAfter.emplace_back(configIdTemp, configTemp.configOld.supportParaBase.height);
+
     }
-    std::map<int ,float> redoHistoryRecordPre;
-    std::map<int ,float> redoHistoryRecordAfter;
+    std::vector<std::pair<int ,float> > redoHistoryRecordPre;
+    std::vector<std::pair<int ,float> > redoHistoryRecordAfter;
     for(auto& ele:redoHistoryRecord)
     {
         int configIdPreTemp = ele.PreAfterDataVecRecord[0].preData.baseConfigId;
         const TreeSupportConfigG& configPreTemp = TreeSupportConfigHelper::getChildConfig( configIdPreTemp );
-        redoHistoryRecordPre[configIdPreTemp] = configPreTemp.configOld.supportParaBase.height;
+        //redoHistoryRecordPre[configIdPreTemp] = configPreTemp.configOld.supportParaBase.height;
+        redoHistoryRecordPre.emplace_back(configIdPreTemp, configPreTemp.configOld.supportParaBase.height);
+
         int configIdTemp = ele.PreAfterDataVecRecord[0].afterData.baseConfigId;
         const TreeSupportConfigG& configTemp = TreeSupportConfigHelper::getChildConfig( configIdTemp );
-        redoHistoryRecordAfter[configIdTemp] = configTemp.configOld.supportParaBase.height;
+        //redoHistoryRecordAfter[configIdTemp] = configTemp.configOld.supportParaBase.height;
+        redoHistoryRecordAfter.emplace_back(configIdTemp, configTemp.configOld.supportParaBase.height);
+
     }
     int configPre = *m_baseConfigIdPrePtr;
     int configCur = *m_baseConfigIdPtr;

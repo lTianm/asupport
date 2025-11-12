@@ -34,7 +34,7 @@
 void progressCall(int progress,int errcode, QString str)
 {
     progress = progress;
-    std::cout<<"result:true=="<<progress<<std::endl;
+    //std::cout<<"result:true=="<<progress<<std::endl;
     if(progress==100)
     {
         if(str=="Annotating...")//success
@@ -116,6 +116,7 @@ int main(int argc, char* argv[])
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chaijian_tangzhe.stl";
      //关注 （2.1）
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\buddy.stl";
+    std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\LiuYueMang.stl"; //这个模型很漫长，且生成的支撑太密集，异常
 
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\The_Little_Prince_and_the_Fox_chouke_modify2.obj";
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\little.stl";
@@ -144,7 +145,6 @@ int main(int argc, char* argv[])
      // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\wangZuo.stl"; //有时生成的支撑反向面片，存在问题
     // std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\renTiGuGe.stl";
 
-     std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\LiuYueMang.stl"; //这个模型很漫长，且生成的支撑太密集，异常
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\chrismasTree.stl";
 
      //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\HONOR_GUARD_SHIELD.stl";

@@ -35,7 +35,7 @@ void progressCall(int progress,int errcode, QString str)
         }
     }
 }
-
+/*
 bool sleep(unsigned int msec)
 {
     QTime dieTime = QTime::currentTime().addMSecs(msec);
@@ -47,6 +47,7 @@ bool sleep(unsigned int msec)
 
     return true;
 }
+*/
 #ifdef _WIN32
 int main(int argc, char* argv[])
 {
@@ -463,7 +464,7 @@ int main(int argc, char* argv[])
 
 #endif
 
-#ifdef __APPLE__
+//#ifdef __APPLE__
 int main(int argc, char* argv[])
 {
 
@@ -473,7 +474,7 @@ int main(int argc, char* argv[])
 
 
     //SetUnhandledExceptionFilter(callBACk);
-    std::string templateSourcePath = "/Users/rnd/Desktop/zyl/TreeSupport/file/zommbox.stl";
+    std::string templateSourcePath = "/Users/rnd/Desktop/zyl/TreeSupport/file/box_qingxie.stl";
 
 
     std::vector<QVector3D> contourQ;
@@ -537,4 +538,4 @@ int main(int argc, char* argv[])
     TreeEntityTopo topoDataOut;
     lib->exchangeEntityImf2Topo(supportTriImf,topoDataOut);
 }
-#endif
+//#endif

@@ -3,15 +3,15 @@
 TARGET = TreeSupportExe
 #TEMPLATE = lib
 DEFINES += _USE_MATH_DEFINES
-#CONFIG -= app_bundle
+CONFIG -= app_bundle
 CONFIG += c++17
 
-QT += quick core gui widgets network concurrent xml
-QT += webengine
-CONFIG += force_debug_info
-CONFIG += separate_debug_info
+#QT += quick core gui widgets network concurrent xml
+#QT += webengine
+#CONFIG += force_debug_info
+#CONFIG += separate_debug_info
 
-
+DEFINES += NEW_LIB_VER
 
 
 
@@ -22,7 +22,7 @@ VERSION_MINOR = 1
 VERSION_REVISION = 1
 VERSION_BUILD = 1
 #Target version
-VERSION = $${VERSION_MAJOR}.$${VERSION_MINOR}.$${VERSION_REVISION}.$${VERSION_BUILD}
+#VERSION = $${VERSION_MAJOR}.$${VERSION_MINOR}.$${VERSION_REVISION}.$${VERSION_BUILD}
 
 INSTALLS+= target
 
@@ -125,7 +125,6 @@ INCLUDEPATH += Utils/Bvh
 
 macx {
 
-
 #mac debug info
 #QMAKE_CXXFLAGS_RELEASE += /Zi
 #QMAKE_CXXFLAGS_RELEASE += /Od
@@ -146,15 +145,18 @@ INCLUDEPATH +=lib/lib_macs/include
     LIBS += -L$$PWD/lib/lib_macs/lib/ -lOpenMeshCore -lOpenMeshTools
     LIBS += -L$$PWD/ThirdpartyMac/ -lomp
     LIBS += -L$$PWD/ThirdpartyMac/ -lembree3 -ltbb
+    LIBS += -L$$PWD/../TreeSupportExe/treeSupportLib/macs/debug/ -lTreeSupportLib_d
         message(mac release)
         #target.path = /home/allen/qtprojects/MR/Moonray-development/AutoPlace/lib
     }else{
     LIBS += -L$$PWD/lib/lib_macs/lib/ -lOpenMeshCore -lOpenMeshTools
     LIBS += -L$$PWD/ThirdpartyMac/ -lomp
     LIBS += -L$$PWD/ThirdpartyMac/ -lembree3 -ltbb
+    LIBS +=  -L$$PWD/../TreeSupportExe/treeSupportLib/macs/release/ -lTreeSupportLib_r
         message(mac debug)
         #target.path = /home/allen/qtprojects/MR/Moonray-development/AutoPlace/lib
     }
+
     #DESTDIR=/Users/rnd/soda/AnycubicPhotonWorkshop/package/mac/mac_release/AnycubicPhotonWorkshop.app/Contents/Frameworks/plugins
 
 }
@@ -187,10 +189,10 @@ message(unix release)
 }
 
 
-QMAKE_LFLAGS_RELEASE=/INCREMENTAL:NO/DEBUG
-QMAKE_CFLAGS_RELEASE_WITH_DEBUGINFO += -Od -ZI -MD  #关闭编译器优化，从而release可以查看所有观察值
-QMAKE_CXXFLAGS_RELEASE = $$QMAKE_CFLAGS_RELEASE_WITH_DEBUGINFO
-QMAKE_LFLAGS_RELEASE = $$QMAKE_LFLAGS_RELEASE_WITH_DEBUGINFO
+#QMAKE_LFLAGS_RELEASE=/INCREMENTAL:NO/DEBUG
+#QMAKE_CFLAGS_RELEASE_WITH_DEBUGINFO += -Od -ZI -MD  #关闭编译器优化，从而release可以查看所有观察值
+#QMAKE_CXXFLAGS_RELEASE = $$QMAKE_CFLAGS_RELEASE_WITH_DEBUGINFO
+#QMAKE_LFLAGS_RELEASE = $$QMAKE_LFLAGS_RELEASE_WITH_DEBUGINFO
 
 
 

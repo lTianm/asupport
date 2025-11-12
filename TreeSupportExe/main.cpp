@@ -519,6 +519,7 @@ int main(int argc, char* argv[])
     }
     std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
     TreeSupportConfigG config;
+    config.configOld.supportParaBase.type = AnycubicSupport::TreeSupportConfig::CONVEX_HULL;
     lib->initConfig(config);
     lib->setProcessCallBack(progressCall);
 

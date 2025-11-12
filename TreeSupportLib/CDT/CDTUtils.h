@@ -58,7 +58,7 @@ typedef char couldnt_parse_cxx_standard[-1]; ///< Error: couldn't parse standard
 #include <tuple>
 #include <unordered_map>
 #include <unordered_set>
-namespace CDT
+namespace CDT_ST
 {
 using std::array;
 using std::get;
@@ -67,7 +67,7 @@ using std::tie;
 using std::tuple;
 using std::unordered_map;
 using std::unordered_set;
-} // namespace CDT
+} // namespace CDT_ST
 
 #else
 #include <boost/array.hpp>
@@ -75,7 +75,7 @@ using std::unordered_set;
 #include <boost/tuple/tuple.hpp>
 #include <boost/unordered_map.hpp>
 #include <boost/unordered_set.hpp>
-namespace CDT
+namespace CDT_ST
 {
 using boost::array;
 using boost::get;
@@ -84,10 +84,10 @@ using boost::tie;
 using boost::tuple;
 using boost::unordered_map;
 using boost::unordered_set;
-} // namespace CDT
+} // namespace CDT_ST
 #endif
 
-namespace CDT
+namespace CDT_ST
 {
 
 /// 2D vector
@@ -117,7 +117,7 @@ const T& getY_V2d(const V2d<T>& v)
 
 /// If two 2D vectors are exactly equal
 template <typename T>
-bool operator==(const CDT::V2d<T>& lhs, const CDT::V2d<T>& rhs)
+bool operator==(const CDT_ST::V2d<T>& lhs, const CDT_ST::V2d<T>& rhs)
 {
     return lhs.x == rhs.x && lhs.y == rhs.y;
 }
@@ -425,7 +425,7 @@ CDT_EXPORT T distance(const V2d<T>& a, const V2d<T>& b);
 template <typename T>
 CDT_EXPORT T distanceSquared(const V2d<T>& a, const V2d<T>& b);
 
-} // namespace CDT
+} // namespace CDT_ST
 
 #ifndef CDT_USE_AS_COMPILED_LIBRARY
 #include "CDTUtils.hpp"
@@ -469,27 +469,27 @@ struct hash<CDT::TriInd>
 
 /// Edge hasher
 template <>
-struct hash<CDT::Edge>
+struct hash<CDT_ST::Edge>
 {
     /// Hash operator
-    std::size_t operator()(const CDT::Edge& e) const
+    std::size_t operator()(const CDT_ST::Edge& e) const
     {
         return hashEdge(e);
     }
 
 private:
-    static void hashCombine(std::size_t& seed, const CDT::VertInd& key)
+    static void hashCombine(std::size_t& seed, const CDT_ST::VertInd& key)
     {
 #ifdef CDT_CXX11_IS_SUPPORTED
-        typedef std::hash<CDT::VertInd> Hasher;
+        typedef std::hash<CDT_ST::VertInd> Hasher;
 #else
-        typedef boost::hash<CDT::VertInd> Hasher;
+        typedef boost::hash<CDT_ST::VertInd> Hasher;
 #endif
         seed ^= Hasher()(key) + 0x9e3779b9 + (seed << 6) + (seed >> 2);
     }
-    static std::size_t hashEdge(const CDT::Edge& e)
+    static std::size_t hashEdge(const CDT_ST::Edge& e)
     {
-        const std::pair<CDT::VertInd, CDT::VertInd>& vv = e.verts();
+        const std::pair<CDT_ST::VertInd, CDT_ST::VertInd>& vv = e.verts();
         std::size_t seed1(0);
         hashCombine(seed1, vv.first);
         hashCombine(seed1, vv.second);

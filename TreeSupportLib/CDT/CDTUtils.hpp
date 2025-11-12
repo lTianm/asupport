@@ -13,7 +13,7 @@
 
 #include <stdexcept>
 
-namespace CDT
+namespace CDT_ST
 {
 
 //*****************************************************************************
@@ -300,4 +300,4 @@ T distanceSquared(const V2d<T>& a, const V2d<T>& b)
     return distanceSquared(a.x, a.y, b.x, b.y);
 }
 
-} // namespace CDT
+} // namespace CDT_ST

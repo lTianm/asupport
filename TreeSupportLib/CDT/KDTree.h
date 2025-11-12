@@ -12,7 +12,7 @@
 #include <cassert>
 #include <limits>
 
-namespace CDT
+namespace CDT_ST
 {
 namespace KDTree
 {
@@ -46,13 +46,13 @@ class KDTree
 {
 public:
     typedef TCoordType coord_type;
-    typedef CDT::V2d<coord_type> point_type;
-    typedef CDT::VertInd point_index;
+    typedef CDT_ST::V2d<coord_type> point_type;
+    typedef CDT_ST::VertInd point_index;
     typedef std::pair<point_type, point_index> value_type;
     typedef std::vector<point_index> point_data_vec;
     typedef point_data_vec::const_iterator pd_cit;
-    typedef CDT::VertInd node_index;
-    typedef CDT::array<node_index, 2> children_type;
+    typedef CDT_ST::VertInd node_index;
+    typedef CDT_ST::array<node_index, 2> children_type;
 
     /// Stores kd-tree node data
     struct Node
@@ -106,7 +106,7 @@ public:
         m_root = addNewNode();
     }
 
-    CDT::VertInd size() const
+    CDT_ST::VertInd size() const
     {
         return m_size;
     }
@@ -205,7 +205,7 @@ public:
                 for(pd_cit it = n.data.begin(); it != n.data.end(); ++it)
                 {
                     const point_type& p = points[*it];
-                    const coord_type distSq = CDT::distanceSquared(point, p);
+                    const coord_type distSq = CDT_ST::distanceSquared(point, p);
                     if(distSq < minDistSq)
                     {
                         minDistSq = distSq;
@@ -376,7 +376,7 @@ private:
     NodeSplitDirection::Enum m_rootDir;
     point_type m_min;
     point_type m_max;
-    CDT::VertInd m_size;
+    CDT_ST::VertInd m_size;
 
     bool m_isRootBoxInitialized;
 
@@ -407,6 +407,6 @@ private:
 };
 
 } // namespace KDTree
-} // namespace CDT
+} // namespace CDT_ST
 
 #endif // header guard

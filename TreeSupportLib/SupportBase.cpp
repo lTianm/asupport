@@ -76,12 +76,12 @@ static bool intersectEdge(const Polygon& polygon, const QVector3D& center, float
     return false;
 }
 
-vector<CDT::V2d<double>>
+vector<CDT_ST::V2d<double>>
 convertToV2d(vector<QVector3D> points) {
-    vector<CDT::V2d<double>> res;
+    vector<CDT_ST::V2d<double>> res;
     for (size_t i = 0; i < points.size(); i++)
     {
-        res.push_back(CDT::V2d<double>::make(points[i].x(), points[i].y()));
+        res.push_back(CDT_ST::V2d<double>::make(points[i].x(), points[i].y()));
     }
     return res;
 }
@@ -881,43 +881,43 @@ int SupportBase::makeBaseTriangles(Polygon& polygon, vector<vector<QVector3D>>& 
     {
         qtvert.insert(qtvert.end(), baseHoles[i].begin(), baseHoles[i].end());
     }
-    vector<CDT::V2d<double>> vertices = convertToV2d(qtvert);
+    vector<CDT_ST::V2d<double>> vertices = convertToV2d(qtvert);
     baseTriangles.vertcount = vertices.size(); //底座定点添加
     for (int i = 0; i < baseTriangles.vertcount; ++i) {
         baseTriangles.vertices.push_back(array<float,3>{(float)vertices[i].x, (float)vertices[i].y, qtvert[i].z()});
     }
 
-    CDT::EdgeVec edges;
+    CDT_ST::EdgeVec edges;
     int count = polygon.size(); // 边缘点数量
     // 底筏边界边
     for (int i = 0; i < count - 1; i++)
     {
-        CDT::Edge e = CDT::Edge(i, i + 1);
+        CDT_ST::Edge e = CDT_ST::Edge(i, i + 1);
         edges.push_back(e);
     }
-    edges.push_back(CDT::Edge(0, count - 1));
+    edges.push_back(CDT_ST::Edge(0, count - 1));
 
     // 孔洞边
     for (int cnt = 0; cnt < baseHoles.size(); cnt++)
     {
         int num = baseHoles[cnt].size();
         for (int i = 0, j = num - 1; i < num;j = i++) {
-            edges.push_back(CDT::Edge(j + count, i + count));
+            edges.push_back(CDT_ST::Edge(j + count, i + count));
         }
         count += num;
     }
 
-    CDT::Triangulation<double> cdt;
+    CDT_ST::Triangulation<double> cdt;
 //    CDT::RemoveDuplicates(vertices);
     cdt.insertVertices(vertices);
 //    cdt.eraseSuperTriangle();
     cdt.insertEdges(edges); //外围边缘边，内部孔洞边加入 cdt
     cdt.eraseOuterTrianglesAndHoles();
 
-    CDT::TriangleVec triangles = cdt.triangles;
+    CDT_ST::TriangleVec triangles = cdt.triangles;
     baseTriangles.facecount = triangles.size();
     for (int i = 0; i < baseTriangles.facecount; ++i) {
-        CDT::VerticesArr3 verts = triangles[i].vertices;
+        CDT_ST::VerticesArr3 verts = triangles[i].vertices;
         baseTriangles.faces.push_back(array<int,3>{(int)verts.at(0),(int)verts.at(1),(int)verts.at(2)});
     }
 

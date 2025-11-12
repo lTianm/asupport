@@ -14,7 +14,7 @@
 #include <limits>
 #include <stdexcept>
 
-namespace CDT
+namespace CDT_ST
 {
 
 CDT_INLINE_IF_HEADER_ONLY VerticesTriangles calculateTrianglesByVertex(
@@ -104,4 +104,4 @@ EdgeToPiecesMapping(const unordered_map<Edge, EdgeVec>& pieceToOriginals)
     return originalToPieces;
 }
 
-} // namespace CDT
+} // namespace CDT_ST

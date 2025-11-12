@@ -40,6 +40,18 @@ double Math3DHelper::distance(const QVector3D& p1, const QVector3D &p2)
            (p1[1] - p2[1]) * (p1[1] - p2[1])  +
            (p1[2] - p2[2]) * (p1[2] - p2[2]));
 }
+double Math3DHelper::distanceInXY(const QVector3D& p1, const QVector3D &p2)
+{
+   return std::sqrt((p1[0] - p2[0]) * (p1[0] - p2[0])  +
+                    (p1[1] - p2[1]) * (p1[1] - p2[1])
+                        );
+}
+double Math3DHelper::distanceInXY(const OpenMesh::Vec3d& p1, const OpenMesh::Vec3d &p2)
+{
+    return std::sqrt((p1[0] - p2[0]) * (p1[0] - p2[0])  +
+                     (p1[1] - p2[1]) * (p1[1] - p2[1])
+                     );
+}
 double Math3DHelper::distanceSquare(const OpenMesh::Vec3d &p1, const OpenMesh::Vec3d &p2)
 {
    return (p1[0] - p2[0]) * (p1[0] - p2[0])  +
@@ -58,6 +70,33 @@ float Math3DHelper::distance(const OpenMesh::Vec3f &p1, const OpenMesh::Vec3f &p
    return sqrtf((p1[0] - p2[0]) * (p1[0] - p2[0])  +
            (p1[1] - p2[1]) * (p1[1] - p2[1])  +
            (p1[2] - p2[2]) * (p1[2] - p2[2]));
+}
+
+double Math3DHelper::calOpenLineLen( const std::vector<QVector3D>& line)
+{
+
+    if(line.size() < 2)
+        return 0;
+    double length = 0;
+    for(int i=0;i<(line.size()-1);i++)
+    {
+        length += Math3DHelper::distance(line[i],line[i+1]);
+    }
+    return length;
+
+}
+double Math3DHelper::calCloseLineLen(const std::vector<QVector3D>& line)
+{
+
+    if(line.size() < 2)
+        return 0;
+    double length = 0;
+    for(int i=0;i<(line.size()-1);i++)
+    {
+        length += Math3DHelper::distance(line[i],line[i+1]);
+    }
+    length += Math3DHelper::distance(line[line.size()-1],line[0]);
+    return length;
 }
 
 double Math3DHelper::dotProduct(const OpenMesh::Vec3d &p1, const OpenMesh::Vec3d &p2)
@@ -548,6 +587,7 @@ bool Math3DHelper::getRoundPointVec(OpenMesh::Vec3d centerP,OpenMesh::Vec3d dir,
 
     return true;
 }
+//centerP1是后续射线求教的起点方位，从 roundPointVec1发出射线
 bool Math3DHelper::getRoundLine(OpenMesh::Vec3d centerP1,float circleR1,OpenMesh::Vec3d centerP2,float circleR2,OpenMesh::Vec3d dir,int port,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& roundLineVec)
 {
     std::vector<OpenMesh::Vec3d> roundPointVec1;
@@ -556,8 +596,39 @@ bool Math3DHelper::getRoundLine(OpenMesh::Vec3d centerP1,float circleR1,OpenMesh
     getRoundPointVec(centerP2,dir,circleR2,port, roundPointVec2);
     for(int i=0;i<roundPointVec1.size();i++)
     {
-        roundLineVec.emplace_back(roundPointVec1[0],roundPointVec2[0]);
+        roundLineVec.emplace_back(roundPointVec1[i],roundPointVec2[i]);
     }
+    return true;
+}
+//判断 cone 是否有穿模，这种对向点连接线的方式，对于从cone的上下端部穿模一点点进来可能判断失败，因为对向线会在上下形成射线空隙
+bool Math3DHelper::getRoundAndCrossLine(OpenMesh::Vec3d centerP1,float circleR1,OpenMesh::Vec3d centerP2,float circleR2,OpenMesh::Vec3d dir,int port,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& roundLineVec,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& crossLineVec)
+{
+    std::vector<OpenMesh::Vec3d> roundPointVec1;
+    getRoundPointVec(centerP1,dir,circleR1,port, roundPointVec1);
+    std::vector<OpenMesh::Vec3d> roundPointVec2;
+    getRoundPointVec(centerP2,dir,circleR2,port, roundPointVec2);
+    for(int i=0;i<roundPointVec1.size();i++)
+    {
+        roundLineVec.emplace_back(roundPointVec1[i],roundPointVec2[i]);
+    }
+    int size =  roundPointVec1.size();
+    int midIndex = size/2;
+    //for(int i=0;i<roundPointVec1.size();i++) //老的速度优化前的写法
+    int step = std::ceil(roundPointVec1.size()/5);
+
+    for(int i=0;i<roundPointVec1.size();i=i+step)
+    {
+        //crossLineVec.emplace_back(roundPointVec1[i],roundPointVec2[(i+midIndex)%size]);
+        roundLineVec.emplace_back(roundPointVec1[i],roundPointVec2[(i+midIndex)%size]);
+    }
+    /*
+    int mid2Index = size/4;
+    for(int i=0;i<roundPointVec1.size();i++)
+    {
+        //crossLineVec.emplace_back(roundPointVec1[i],roundPointVec2[(i+mid2Index)%size]);
+        roundLineVec.emplace_back(roundPointVec1[i],roundPointVec2[(i+mid2Index)%size]);
+    }
+    */
     return true;
 }
 
@@ -581,6 +652,18 @@ float Math3DHelper::projectedZArea(std::vector<QVector3D>& contour)
     }
     area *= 0.5f;
     return fabs(area);
+}
+bool Math3DHelper::orientPath(std::vector<QVector3D>& contour)
+{
+    float area = 0.0f;
+    for (int i = 0; i < contour.size(); ++i) {
+        auto j = (i + 1) % contour.size();
+        QVector3D a = contour[i];
+        QVector3D b = contour[j];
+        area += ( a.x() * b.y() - b.x() * a.y() ); // a与b 构成 ×积，围成的四边形面积，这个面积是带方向正负号的，沿着边缘线走一圈，抵消得到的最终面积就是轮廓线在 oxy 平面上的投影面积
+    }
+    area *= 0.5f;
+    return area >=0; //大于 0 则逆时针顺序
 }
 
 Math3DHelper::BoundingBox Math3DHelper::getBoundingBox(const std::vector<QVector3D>& contour)
@@ -697,21 +780,193 @@ void Math3DHelper::getLinePoint(OpenMesh::Vec3d pFrom,OpenMesh::Vec3d pTo,std::v
     float len = Math3DHelper::distance(pFrom,pTo);
     int cnt = std::ceil(len/0.1f);
     linePointVec.emplace_back(pFrom[0],pFrom[1],pFrom[2]);
-    linePointVec.emplace_back(pTo[0],pTo[1],pTo[2]);
     for(int i=1;i<=cnt;i++)
     {
         OpenMesh::Vec3d midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
         linePointVec.emplace_back(midP[0],midP[1],midP[2]);
     }
-
+    //linePointVec.emplace_back(pTo[0],pTo[1],pTo[2]);
+}
+void Math3DHelper::getLinePoint(QVector3D pFrom,QVector3D pTo,std::vector<QVector3D>& linePointVec)
+{
+    float len = Math3DHelper::distance(pFrom,pTo);
+    int cnt = std::ceil(len/0.1f);
+    linePointVec.emplace_back(pFrom[0],pFrom[1],pFrom[2]);
+    for(int i=1;i<=cnt;i++)
+    {
+        QVector3D midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
+        linePointVec.emplace_back(midP[0],midP[1],midP[2]);
+    }
+    //linePointVec.emplace_back(pTo[0],pTo[1],pTo[2]);
+}
+void Math3DHelper::getLinePoint(OpenMesh::Vec3d pFrom,OpenMesh::Vec3d pTo,std::vector<OpenMesh::Vec3d>& linePointVec)
+{
+    float len = Math3DHelper::distance(pFrom,pTo);
+    int cnt = std::ceil(len/0.1f);
+    //int cnt = std::ceil(len/0.2f); //用这个0.2f 可以减少一些狭长区域边缘的点，chiguotianwang模型支撑区域采样点函数执行debug非并发从56秒下降为28秒，但release并发模式并没有明显的性能提升，所以暂时不考虑这种优化。
+    linePointVec.emplace_back(pFrom[0],pFrom[1],pFrom[2]);
+    for(int i=1;i<=cnt;i++)
+    {
+        OpenMesh::Vec3d midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
+        linePointVec.emplace_back(midP[0],midP[1],midP[2]);
+    }
+    //linePointVec.emplace_back(pTo[0],pTo[1],pTo[2]);
 }
 
 
+bool Math3DHelper::getRangePointVec(std::vector<QVector3D> range,OpenMesh::Vec3d dir,float step,std::vector<OpenMesh::Vec3d>& rangePointVec)
+{
+    double minx = range[0].x();
+    double maxx = range[0].x();
+    double miny = range[0].y();
+    double maxy = range[0].y();
+
+    for(int i = 1; i < range.size(); i++)
+    {
+        double x = range[i].x();
+        double y = range[i].y();
+        minx = std::min(minx,x);
+        maxx = std::max(maxx,x);
+        miny = std::min(miny, y);
+        maxy = std::max(maxy,y);
+    }
+
+    OpenMesh::Vec3d p;
+    double x = minx - step;
+    while (x<=maxx+step) {
+        double y = miny - step;
+        p[0] = x;
+        while(y<=maxy+step){
+            p[1] = y;
+            p[2] = 0.0;
+            rangePointVec.emplace_back(std::move(p));
+            y+=step;
+        }
+        x+=step;
+    }
+    QMatrix4x4 trans;
+    auto rotationQua = QQuaternion::rotationTo(QVector3D(0,0,1),QVector3D(dir[0],dir[1],dir[2]));
+    QMatrix4x4 transRotation;
+    transRotation.rotate(rotationQua);
+    trans = transRotation;
+    QVector3D tempQp;
+    for(auto& pTemp:rangePointVec)
+    {
+        tempQp = trans*QVector3D(pTemp[0],pTemp[1],pTemp[2]);
+        pTemp[0] = tempQp[0];
+        pTemp[1] = tempQp[1];
+        pTemp[2] = tempQp[2];
+    }
+
+    return true;
+}
+
+bool Math3DHelper::getCrossPointFromLineAndPlane(QVector3D ceilLineDir,QVector3D pOnLine,QVector3D ceilFaceNormal,QVector3D pOnFace)
+{
 
 
 
+    return true;
+}
 
+bool Math3DHelper::getFaceExp(const MyMesh &mesh,
+                                 const OpenMesh::FaceHandle &face, FaceExp2 &exp)
+{
+    if(!face.is_valid()) return false;
 
+    auto fNor = mesh.calc_face_normal(face); //这个是单位向量
+
+    std::vector<OpenMesh::VertexHandle> vs;
+    Math3DHelper::getVertex(mesh, face, vs); //面片的三个顶点
+    if(vs.size() != 3) return false;
+
+    OpenMesh::Vec3d p = mesh.point(vs[0]);
+
+    exp.a = fNor[0]; //面片法向量存入 exp
+    exp.b = fNor[1];
+    exp.c = fNor[2];
+    exp.d = -fNor[0] * p[0] - fNor[1] * p[1] - fNor[2] * p[2]; //点p向量 在面片法向量上的投影长度，取反向，可认为是个负值
+
+    return true;
+}
+
+bool Math3DHelper::getFaceExp(OpenMesh::Vec3d fNor,
+                                 const OpenMesh::Vec3d pointOnFace, FaceExp2 &exp)
+{
+
+    OpenMesh::Vec3d fNorCeil = fNor.normalized();
+    exp.a = fNorCeil[0]; //面片法向量存入 exp
+    exp.b = fNorCeil[1];
+    exp.c = fNorCeil[2];
+    exp.d = -fNorCeil[0] * pointOnFace[0] - fNorCeil[1] * pointOnFace[1] - fNorCeil[2] * pointOnFace[2]; //点p向量 在面片法向量上的投影长度，取反向，可认为是个负值
+
+    return true;
+}
+bool Math3DHelper::getCrossPointOnFace(
+    const FaceExp2 &face, const OpenMesh::Vec3d &nor,
+    const OpenMesh::Vec3d &p1,
+    OpenMesh::Vec3d &pCross)
+{
+    //光线向量在面片法向量上的投影距离
+    double temp = face.a * nor[0] + face.b * nor[1] + face.c * nor[2];
+
+    //-face.d 正值  (face.a * p1[0] + face.b * p1[1] + face.c * p1[2]) > -face.d  ,num 负值，
+    //temp 是负数值，因为光线朝着面片下方，与面片法向量不在一侧方向，
+    //此处num  = (p1,p2)在面片法向量上的投影距离 ，最终计算出p2 点
+    double num = -face.d - (face.a * p1[0] + face.b * p1[1] + face.c * p1[2]);
+    num /= temp; //比例为正值
+    pCross = p1 + (num * nor);
+
+    return true;
+}
+bool Math3DHelper::getCrossPointOnFace(
+    OpenMesh::Vec3d fNor,
+    const OpenMesh::Vec3d pointOnFace, const OpenMesh::Vec3d &lineNor,
+    const OpenMesh::Vec3d &p1,
+    OpenMesh::Vec3d &pCross)
+{
+    FaceExp2 exp;
+    getFaceExp(fNor,pointOnFace,exp);
+    getCrossPointOnFace(exp,lineNor,p1,pCross);
+    return true;
+}
+bool Math3DHelper::boundingBoxIntersect(QVector3D a, QVector3D b, QVector3D c, QVector3D d){
+    return !(std::min(a.x(),b.x()) > std::max(c.x(),d.x())||
+             std::max(a.x(),b.x()) < std::min(c.x(),d.x())||
+             std::min(a.y(),b.y()) > std::max(c.y(),d.y())||
+             std::max(a.y(),b.y()) < std::min(c.y(),d.y()));
+}
+
+bool Math3DHelper::lineSegmentCross(QVector3D a, QVector3D b, QVector3D c, QVector3D d){
+    QVector3D ad = a-d;
+    QVector3D bd = b-d;
+    QVector3D cd = c-d;
+    QVector3D v1 = crossProduct(ad.normalized(),cd.normalized());
+    QVector3D v2 = crossProduct(bd.normalized(),cd.normalized());
+    return dotProduct(v1,v2) <= 0;
+}
+
+bool Math3DHelper::lineIntersect(QVector3D a, QVector3D b, QVector3D c, QVector3D d){
+
+    return boundingBoxIntersect(a,b,c,d) && lineSegmentCross(a,b,c,d);
+}
+
+bool Math3DHelper::lineIntersectWithError(QVector3D a, QVector3D b, QVector3D c, QVector3D d,float r){
+
+    r += 0.5;
+    QVector3D dir = a-b;
+    dir.normalize();
+    QVector3D verticalDir = {dir[1],-dir[0],0};
+    QVector3D c1 = c+r*verticalDir;
+    QVector3D c2 = c-r*verticalDir;
+    QVector3D d1 = d+r*verticalDir;
+    QVector3D d2 = d-r*verticalDir;
+    float res1 = boundingBoxIntersect(a,b,c1,d1) && lineSegmentCross(a,b,c1,d1);
+    float res2 = boundingBoxIntersect(a,b,c2,d2) && lineSegmentCross(a,b,c2,d2);
+    float res3 = boundingBoxIntersect(a,b,c1,c2) && lineSegmentCross(a,b,c1,c2);
+    float res4 = boundingBoxIntersect(a,b,d1,d2) && lineSegmentCross(a,b,d1,d2);
+    return res1||res2||res3||res4;
+}
 
 
 

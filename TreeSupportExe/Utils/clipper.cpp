@@ -383,6 +383,7 @@ Int128 Int128Mul (long64 lhs, long64 rhs)
 // Miscellaneous global functions
 //------------------------------------------------------------------------------
 
+//大于 0 则逆时针方向
 bool Orientation(const Path &poly)
 {
     return Area(poly) >= 0;
@@ -3767,6 +3768,7 @@ void Clipper::JoinCommonEdges()
 // ClipperOffset support functions ...
 //------------------------------------------------------------------------------
 
+//DoublePoint(dy, -Dx) 垂直 （p1,p2）线段的方向
 DoublePoint GetUnitNormal(const IntPoint &pt1, const IntPoint &pt2)
 {
   if(pt2.X == pt1.X && pt2.Y == pt1.Y) 
@@ -3778,6 +3780,21 @@ DoublePoint GetUnitNormal(const IntPoint &pt1, const IntPoint &pt2)
   Dx *= f;
   dy *= f;
   return DoublePoint(dy, -Dx);
+}
+//path在 cliiper库中理解为顺时针，偏置为正值时，朝右侧偏置，这样就保证了扩张到悬垂面区域，这种单侧偏置的功能必须 delta 为正值。
+DoublePoint MyGetUnitNormal(const IntPoint &pt1, const IntPoint &pt2)
+{
+  if(pt2.X == pt1.X && pt2.Y == pt1.Y)
+    return DoublePoint(0, 0);
+
+  double Dx = (double)(pt2.X - pt1.X);
+  double dy = (double)(pt2.Y - pt1.Y);
+  double f = 1 *1.0/ std::sqrt( Dx*Dx + dy*dy );
+  Dx *= f;
+  dy *= f;
+  double crossValue = -Dx*Dx - dy*dy; // 与 DoublePoint(dy, -Dx) 做叉积
+  //return  DoublePoint(-dy, Dx); Dx*Dx-(-dy)*dy > 0,所以法向一定是在path方向的左侧，不符合要求，所以使用 DoublePoint(dy, -Dx)
+  return  DoublePoint(dy, -Dx); //法向在path的右侧，path属于悬垂区域，所以从悬垂区域下方看，则path属于顺时针方向，保证法向朝向path方向参照下的 右侧，向右侧膨胀（当偏置为正值时）,这样就会膨胀到悬垂区域的内侧。
 }
 
 //------------------------------------------------------------------------------
@@ -3804,6 +3821,7 @@ void ClipperOffset::Clear()
     delete m_polyNodes.Childs[i];
   m_polyNodes.Childs.clear();
   m_lowest.X = -1;
+  isLeftDirVec.clear();
 }
 //------------------------------------------------------------------------------
 
@@ -3850,12 +3868,63 @@ void ClipperOffset::AddPath(const Path& path, JoinType joinType, EndType endType
       m_lowest = IntPoint(m_polyNodes.ChildCount() - 1, k);
   }
 }
+
+void ClipperOffset::MyAddPath(const Path& path,bool isLeftDir, JoinType joinType, EndType endType)
+{
+  int highI = (int)path.size() - 1;
+  if (highI < 0) return;
+  PolyNode* newNode = new PolyNode();
+  newNode->m_jointype = joinType;
+  newNode->m_endtype = endType;
+
+  //strip duplicate points from path and also get index to the lowest point ...
+  if (endType == etClosedLine || endType == etClosedPolygon)
+    while (highI > 0 && path[0] == path[highI]) highI--;//添加路径点时去除重复点
+  newNode->Contour.reserve(highI + 1);
+  newNode->Contour.push_back(path[0]);
+  int j = 0, k = 0;
+  for (int i = 1; i <= highI; i++) //添加路径点时去除重复点，也去除会导致路径折叠的无效点
+    if (newNode->Contour[j] != path[i])
+    {
+      j++;
+      newNode->Contour.push_back(path[i]);
+      if (path[i].Y > newNode->Contour[k].Y ||
+          (path[i].Y == newNode->Contour[k].Y &&
+           path[i].X < newNode->Contour[k].X)) k = j;
+    }
+  if (endType == etClosedPolygon && j < 1) //j == 1 时，路径中有两个点，开放路径中两个点是合法的，闭合路径中不合法
+  {
+    delete newNode;
+    return;
+  }
+  m_polyNodes.AddChild(*newNode);
+  isLeftDirVec.push_back(isLeftDir);
+
+  //if this path's lowest pt is lower than all the others then update m_lowest
+  if (endType != etClosedPolygon) return;
+  if (m_lowest.X < 0)
+    m_lowest = IntPoint(m_polyNodes.ChildCount() - 1, k);
+  else
+  {
+    IntPoint ip = m_polyNodes.Childs[(int)m_lowest.X]->Contour[(int)m_lowest.Y];
+    if (newNode->Contour[k].Y > ip.Y ||
+        (newNode->Contour[k].Y == ip.Y &&
+         newNode->Contour[k].X < ip.X))
+      m_lowest = IntPoint(m_polyNodes.ChildCount() - 1, k);
+  }
+}
+
 //------------------------------------------------------------------------------
 
 void ClipperOffset::AddPaths(const Paths& paths, JoinType joinType, EndType endType)
 {
   for (Paths::size_type i = 0; i < paths.size(); ++i)
     AddPath(paths[i], joinType, endType);
+}
+void ClipperOffset::MyAddPaths(const Paths& paths,std::vector<bool>& isLeftDirVec, JoinType joinType, EndType endType)
+{
+  for (Paths::size_type i = 0; i < paths.size(); ++i)
+    MyAddPath(paths[i],isLeftDirVec[i], joinType, endType);
 }
 //------------------------------------------------------------------------------
 
@@ -3890,7 +3959,8 @@ void ClipperOffset::Execute(Paths& solution, double delta)
   solution.clear();
   FixOrientations();
   DoOffset(delta);
-  
+
+
   //now clean up 'corners' ...
   Clipper clpr;
   clpr.AddPaths(m_destPolys, ptSubject, true);
@@ -3913,6 +3983,118 @@ void ClipperOffset::Execute(Paths& solution, double delta)
     if (solution.size() > 0) solution.erase(solution.begin());
   }
 }
+
+void ClipperOffset::MyExecute2(Paths& solution, double delta,int& myStartIndex,int& myEndIndex)
+{
+  solution.clear();
+  FixOrientations();
+  //DoOffset(delta);
+  MyDoOffset2(delta,myStartIndex,myEndIndex);
+
+
+  /*
+  //now clean up 'corners' ...
+  Clipper clpr;
+  clpr.AddPaths(m_destPolys, ptSubject, true);
+  if (delta > 0)
+  {
+    clpr.Execute(ctUnion, solution, pftPositive, pftPositive);
+  }
+  else
+  {
+    IntRect r = clpr.GetBounds();
+    Path outer(4);
+    outer[0] = IntPoint(r.left - 10, r.bottom + 10);
+    outer[1] = IntPoint(r.right + 10, r.bottom + 10);
+    outer[2] = IntPoint(r.right + 10, r.top - 10);
+    outer[3] = IntPoint(r.left - 10, r.top - 10);
+
+    clpr.AddPath(outer, ptSubject, true);
+    clpr.ReverseSolution(true);
+    clpr.Execute(ctUnion, solution, pftNegative, pftNegative);
+    if (solution.size() > 0) solution.erase(solution.begin());
+  }
+*/
+  solution = m_destPolys;
+
+
+}
+
+
+void ClipperOffset::MyExecute(Paths& solution, double delta,int& myStartIndex,int& myEndIndex)
+{
+  solution.clear();
+  //FixOrientations();
+  //DoOffset(delta);
+  MyDoOffset(delta,myStartIndex,myEndIndex);
+
+  
+/*
+  //now clean up 'corners' ...
+  Clipper clpr;
+  clpr.AddPaths(m_destPolys, ptSubject, true);
+  if (delta > 0)
+  {
+    clpr.Execute(ctUnion, solution, pftPositive, pftPositive);
+  }
+  else
+  {
+    IntRect r = clpr.GetBounds();
+    Path outer(4);
+    outer[0] = IntPoint(r.left - 10, r.bottom + 10);
+    outer[1] = IntPoint(r.right + 10, r.bottom + 10);
+    outer[2] = IntPoint(r.right + 10, r.top - 10);
+    outer[3] = IntPoint(r.left - 10, r.top - 10);
+
+    clpr.AddPath(outer, ptSubject, true);
+    clpr.ReverseSolution(true);
+    clpr.Execute(ctUnion, solution, pftNegative, pftNegative);
+    if (solution.size() > 0) solution.erase(solution.begin());
+  }
+*/
+
+
+  solution = m_destPolys;
+}
+
+void ClipperOffset::MyExecute3(Paths& solution, double delta,int& myStartIndex,int& myEndIndex)
+{
+  solution.clear();
+  //FixOrientations(); //禁止做 path 的方向调整，默认传入的path 就是悬垂区域的顺时针方向。
+  //DoOffset(delta);
+  MyDoOffset4(delta,myStartIndex,myEndIndex);
+
+
+
+  //修饰边的折叠后，得到的是扩张就是扩张，是收缩就是收缩，无非扩张不会引起折叠边。
+  //now clean up 'corners' ...
+  Clipper clpr;
+  clpr.AddPaths(m_destPolys, ptSubject, true); // AddPaths 会将path中有折叠的边进行求交，去除折叠，所以MyDoOffset4中不论是膨胀还是折叠都只管当做膨胀处理，膨胀产生的边折叠相交在 addpath中做处理
+  if (delta > 0)
+  {
+    clpr.Execute(ctUnion, solution, pftPositive, pftPositive);
+  }
+  else
+  {
+    IntRect r = clpr.GetBounds();
+    Path outer(4);
+    outer[0] = IntPoint(r.left - 10, r.bottom + 10);
+    outer[1] = IntPoint(r.right + 10, r.bottom + 10);
+    outer[2] = IntPoint(r.right + 10, r.top - 10);
+    outer[3] = IntPoint(r.left - 10, r.top - 10);
+
+    clpr.AddPath(outer, ptSubject, true);
+    clpr.ReverseSolution(true);
+    clpr.Execute(ctUnion, solution, pftNegative, pftNegative);
+    if (solution.size() > 0) solution.erase(solution.begin());
+  }
+
+
+
+  solution = m_destPolys;
+}
+
+
 //------------------------------------------------------------------------------
 
 void ClipperOffset::Execute(PolyTree& solution, double delta)
@@ -3955,8 +4137,363 @@ void ClipperOffset::Execute(PolyTree& solution, double delta)
   }
 }
 //------------------------------------------------------------------------------
-
 void ClipperOffset::DoOffset(double delta)
+{
+  m_destPolys.clear();
+  m_delta = delta;
+
+  //if Zero offset, just copy any CLOSED polygons to m_p and return ...
+  if (NEAR_ZERO(delta))
+  {
+    m_destPolys.reserve(m_polyNodes.ChildCount());
+    for (int i = 0; i < m_polyNodes.ChildCount(); i++)
+    {
+      PolyNode& node = *m_polyNodes.Childs[i];
+      if (node.m_endtype == etClosedPolygon)
+        m_destPolys.push_back(node.Contour);
+    }
+    return;
+  }
+
+  //see offset_triginometry3.svg in the documentation folder ...
+  if (MiterLimit > 2) m_miterLim = 2/(MiterLimit * MiterLimit);
+  else m_miterLim = 0.5;
+
+  double y;
+  if (ArcTolerance <= 0.0) y = def_arc_tolerance;
+  else if (ArcTolerance > std::fabs(delta) * def_arc_tolerance)
+    y = std::fabs(delta) * def_arc_tolerance;
+  else y = ArcTolerance;
+  //see offset_triginometry2.svg in the documentation folder ...
+  double steps = pi / std::acos(1 - y / std::fabs(delta));
+  if (steps > std::fabs(delta) * pi)
+    steps = std::fabs(delta) * pi;  //ie excessive precision check
+  m_sin = std::sin(two_pi / steps);
+  m_cos = std::cos(two_pi / steps);
+  m_StepsPerRad = steps / two_pi;
+  if (delta < 0.0) m_sin = -m_sin;
+
+  m_destPolys.reserve(m_polyNodes.ChildCount() * 2);
+  for (int i = 0; i < m_polyNodes.ChildCount(); i++)
+  {
+    PolyNode& node = *m_polyNodes.Childs[i];
+    m_srcPoly = node.Contour;
+
+    int len = (int)m_srcPoly.size();
+    if (len == 0 || (delta <= 0 && (len < 3 || node.m_endtype != etClosedPolygon)))
+      continue;
+
+    m_destPoly.clear();
+    if (len == 1)  //一个点的情况
+    {
+      if (node.m_jointype == jtRound)
+      {
+        double X = 1.0, Y = 0.0;
+        for (cInt j = 1; j <= steps; j++)
+        {
+          m_destPoly.push_back(IntPoint(
+              Round(m_srcPoly[0].X + X * delta),
+              Round(m_srcPoly[0].Y + Y * delta)));
+          double X2 = X;
+          X = X * m_cos - m_sin * Y;
+          Y = X2 * m_sin + Y * m_cos;
+        }
+      }
+      else
+      {
+        double X = -1.0, Y = -1.0;
+        for (int j = 0; j < 4; ++j)
+        {
+          m_destPoly.push_back(IntPoint(
+              Round(m_srcPoly[0].X + X * delta),
+              Round(m_srcPoly[0].Y + Y * delta)));
+          if (X < 0) X = 1;
+          else if (Y < 0) Y = 1;
+          else X = -1;
+        }
+      }
+      m_destPolys.push_back(m_destPoly);
+      continue;
+    }
+    //build m_normals ...
+    m_normals.clear();
+    m_normals.reserve(len);
+    for (int j = 0; j < len - 1; ++j)
+      m_normals.push_back(GetUnitNormal(m_srcPoly[j], m_srcPoly[j + 1]));
+    if (node.m_endtype == etClosedLine || node.m_endtype == etClosedPolygon)
+      m_normals.push_back(GetUnitNormal(m_srcPoly[len - 1], m_srcPoly[0]));
+    else
+      m_normals.push_back(DoublePoint(m_normals[len - 2]));
+
+    if (node.m_endtype == etClosedPolygon)
+    {
+      int k = len - 1;
+      for (int j = 0; j < len; ++j)
+        OffsetPoint(j, k, node.m_jointype);
+      m_destPolys.push_back(m_destPoly);
+    }
+    else if (node.m_endtype == etClosedLine)
+    {
+      int k = len - 1;
+      for (int j = 0; j < len; ++j)
+        OffsetPoint(j, k, node.m_jointype);
+      m_destPolys.push_back(m_destPoly);
+      m_destPoly.clear();
+      //re-build m_normals ...
+      DoublePoint n = m_normals[len -1];
+      for (int j = len - 1; j > 0; j--)
+        m_normals[j] = DoublePoint(-m_normals[j - 1].X, -m_normals[j - 1].Y);
+      m_normals[0] = DoublePoint(-n.X, -n.Y);
+      k = 0;
+      for (int j = len - 1; j >= 0; j--)
+        OffsetPoint(j, k, node.m_jointype);
+      m_destPolys.push_back(m_destPoly);
+    }
+    else //open类型的
+    {
+      int k = 0;
+      for (int j = 1; j < len - 1; ++j) //line 的顺向 偏置
+        OffsetPoint(j, k, node.m_jointype);
+
+      IntPoint pt1;
+      if (node.m_endtype == etOpenButt)//line 的末端位置封口
+      {
+        int j = len - 1;
+        pt1 = IntPoint((cInt)Round(m_srcPoly[j].X + m_normals[j].X *
+                                                         delta), (cInt)Round(m_srcPoly[j].Y + m_normals[j].Y * delta));
+        m_destPoly.push_back(pt1);
+        pt1 = IntPoint((cInt)Round(m_srcPoly[j].X - m_normals[j].X *
+                                                         delta), (cInt)Round(m_srcPoly[j].Y - m_normals[j].Y * delta));
+        m_destPoly.push_back(pt1);
+      }
+      else
+      {
+        int j = len - 1;
+        k = len - 2;
+        m_sinA = 0;
+        m_normals[j] = DoublePoint(-m_normals[j].X, -m_normals[j].Y);
+        if (node.m_endtype == etOpenSquare)
+          DoSquare(j, k);
+        else
+          DoRound(j, k);
+      }
+
+      //re-build m_normals ...
+      for (int j = len - 1; j > 0; j--)
+        m_normals[j] = DoublePoint(-m_normals[j - 1].X, -m_normals[j - 1].Y);
+      m_normals[0] = DoublePoint(-m_normals[1].X, -m_normals[1].Y);
+
+      k = len - 1; //line 的反向 偏置
+      for (int j = k - 1; j > 0; --j) OffsetPoint(j, k, node.m_jointype);
+
+      if (node.m_endtype == etOpenButt) //line 的起始位置封口
+      {
+        pt1 = IntPoint((cInt)Round(m_srcPoly[0].X - m_normals[0].X * delta),
+                       (cInt)Round(m_srcPoly[0].Y - m_normals[0].Y * delta));
+        m_destPoly.push_back(pt1);
+        pt1 = IntPoint((cInt)Round(m_srcPoly[0].X + m_normals[0].X * delta),
+                       (cInt)Round(m_srcPoly[0].Y + m_normals[0].Y * delta));
+        m_destPoly.push_back(pt1);
+      }
+      else
+      {
+        k = 1;
+        m_sinA = 0;
+        if (node.m_endtype == etOpenSquare)
+          DoSquare(0, 1);
+        else
+          DoRound(0, 1);
+      }
+      m_destPolys.push_back(m_destPoly);
+    }
+  }
+}
+
+void ClipperOffset::MyDoOffset2(double delta,int& myStartIndex,int& myEndIndex)
+{
+  m_destPolys.clear();
+  m_delta = delta;
+
+  //if Zero offset, just copy any CLOSED polygons to m_p and return ...
+  if (NEAR_ZERO(delta))
+  {
+    m_destPolys.reserve(m_polyNodes.ChildCount());
+    for (int i = 0; i < m_polyNodes.ChildCount(); i++)
+    {
+      PolyNode& node = *m_polyNodes.Childs[i];
+      if (node.m_endtype == etClosedPolygon)
+        m_destPolys.push_back(node.Contour);
+    }
+    return;
+  }
+
+  //see offset_triginometry3.svg in the documentation folder ...
+  if (MiterLimit > 2) m_miterLim = 2/(MiterLimit * MiterLimit);
+  else m_miterLim = 0.5;
+
+  double y;
+  if (ArcTolerance <= 0.0) y = def_arc_tolerance;
+  else if (ArcTolerance > std::fabs(delta) * def_arc_tolerance)
+    y = std::fabs(delta) * def_arc_tolerance;
+  else y = ArcTolerance;
+  //see offset_triginometry2.svg in the documentation folder ...
+  double steps = pi / std::acos(1 - y / std::fabs(delta));
+  if (steps > std::fabs(delta) * pi)
+    steps = std::fabs(delta) * pi;  //ie excessive precision check
+  m_sin = std::sin(two_pi / steps);
+  m_cos = std::cos(two_pi / steps);
+  m_StepsPerRad = steps / two_pi;
+  if (delta < 0.0) m_sin = -m_sin;
+
+  m_destPolys.reserve(m_polyNodes.ChildCount() * 2);
+  for (int i = 0; i < m_polyNodes.ChildCount(); i++)
+  {
+    PolyNode& node = *m_polyNodes.Childs[i];
+    m_srcPoly = node.Contour;
+
+    int len = (int)m_srcPoly.size();
+    if (len == 0 || (delta <= 0 && (len < 3 || node.m_endtype != etClosedPolygon)))
+      continue;
+
+    m_destPoly.clear();
+    if (len == 1)  //一个点的情况
+    {
+      if (node.m_jointype == jtRound)
+      {
+        double X = 1.0, Y = 0.0;
+        for (cInt j = 1; j <= steps; j++)
+        {
+          m_destPoly.push_back(IntPoint(
+              Round(m_srcPoly[0].X + X * delta),
+              Round(m_srcPoly[0].Y + Y * delta)));
+          double X2 = X;
+          X = X * m_cos - m_sin * Y;
+          Y = X2 * m_sin + Y * m_cos;
+        }
+      }
+      else
+      {
+        double X = -1.0, Y = -1.0;
+        for (int j = 0; j < 4; ++j)
+        {
+          m_destPoly.push_back(IntPoint(
+              Round(m_srcPoly[0].X + X * delta),
+              Round(m_srcPoly[0].Y + Y * delta)));
+          if (X < 0) X = 1;
+          else if (Y < 0) Y = 1;
+          else X = -1;
+        }
+      }
+      m_destPolys.push_back(m_destPoly);
+      continue;
+    }
+    //build m_normals ...
+    m_normals.clear();
+    m_normals.reserve(len);
+    for (int j = 0; j < len - 1; ++j)
+      m_normals.push_back(GetUnitNormal(m_srcPoly[j], m_srcPoly[j + 1]));
+    if (node.m_endtype == etClosedLine || node.m_endtype == etClosedPolygon)
+      m_normals.push_back(GetUnitNormal(m_srcPoly[len - 1], m_srcPoly[0]));
+    else
+      m_normals.push_back(DoublePoint(m_normals[len - 2]));
+
+    if (node.m_endtype == etClosedPolygon)
+    {
+      int k = len - 1;
+      for (int j = 0; j < len; ++j)
+      {
+        OffsetPoint(j, k, node.m_jointype);
+        if(j==0)
+        {
+          //myStartIndex = m_destPoly.size()/2;
+          myStartIndex = 0;
+        }
+        else if(j==(len/2-1))
+        {
+          myEndIndex = m_destPoly.size()-1;
+        }
+
+      }
+      m_destPolys.push_back(m_destPoly);
+    }
+    else if (node.m_endtype == etClosedLine)
+    {
+      int k = len - 1;
+      for (int j = 0; j < len; ++j)
+        OffsetPoint(j, k, node.m_jointype);
+      m_destPolys.push_back(m_destPoly);
+      m_destPoly.clear();
+      //re-build m_normals ...
+      DoublePoint n = m_normals[len -1];
+      for (int j = len - 1; j > 0; j--)
+        m_normals[j] = DoublePoint(-m_normals[j - 1].X, -m_normals[j - 1].Y);
+      m_normals[0] = DoublePoint(-n.X, -n.Y);
+      k = 0;
+      for (int j = len - 1; j >= 0; j--)
+        OffsetPoint(j, k, node.m_jointype);
+      m_destPolys.push_back(m_destPoly);
+    }
+    else //open类型的
+    {
+      int k = 0;
+      for (int j = 1; j < len - 1; ++j) //line 的顺向 偏置
+        OffsetPoint(j, k, node.m_jointype);
+
+      IntPoint pt1;
+      if (node.m_endtype == etOpenButt)//line 的末端位置封口
+      {
+        int j = len - 1;
+        pt1 = IntPoint((cInt)Round(m_srcPoly[j].X + m_normals[j].X *
+                                                         delta), (cInt)Round(m_srcPoly[j].Y + m_normals[j].Y * delta));
+        m_destPoly.push_back(pt1);
+        pt1 = IntPoint((cInt)Round(m_srcPoly[j].X - m_normals[j].X *
+                                                         delta), (cInt)Round(m_srcPoly[j].Y - m_normals[j].Y * delta));
+        m_destPoly.push_back(pt1);
+      }
+      else
+      {
+        int j = len - 1;
+        k = len - 2;
+        m_sinA = 0;
+        m_normals[j] = DoublePoint(-m_normals[j].X, -m_normals[j].Y);
+        if (node.m_endtype == etOpenSquare)
+          DoSquare(j, k);
+        else
+          DoRound(j, k);
+      }
+
+      //re-build m_normals ...
+      for (int j = len - 1; j > 0; j--)
+        m_normals[j] = DoublePoint(-m_normals[j - 1].X, -m_normals[j - 1].Y);
+      m_normals[0] = DoublePoint(-m_normals[1].X, -m_normals[1].Y);
+
+      k = len - 1; //line 的反向 偏置
+      for (int j = k - 1; j > 0; --j) OffsetPoint(j, k, node.m_jointype);
+
+      if (node.m_endtype == etOpenButt) //line 的起始位置封口
+      {
+        pt1 = IntPoint((cInt)Round(m_srcPoly[0].X - m_normals[0].X * delta),
+                       (cInt)Round(m_srcPoly[0].Y - m_normals[0].Y * delta));
+        m_destPoly.push_back(pt1);
+        pt1 = IntPoint((cInt)Round(m_srcPoly[0].X + m_normals[0].X * delta),
+                       (cInt)Round(m_srcPoly[0].Y + m_normals[0].Y * delta));
+        m_destPoly.push_back(pt1);
+      }
+      else
+      {
+        k = 1;
+        m_sinA = 0;
+        if (node.m_endtype == etOpenSquare)
+          DoSquare(0, 1);
+        else
+          DoRound(0, 1);
+      }
+      m_destPolys.push_back(m_destPoly);
+    }
+  }
+}
+
+void ClipperOffset::MyDoOffset(double delta,int& myStartIndex,int& myEndIndex)
 {
   m_destPolys.clear();
   m_delta = delta;
@@ -4003,7 +4540,7 @@ void ClipperOffset::DoOffset(double delta)
         continue;
 
     m_destPoly.clear();
-    if (len == 1)
+    if (len == 1)  //一个点的情况
     {
       if (node.m_jointype == jtRound)
       {
@@ -4038,11 +4575,11 @@ void ClipperOffset::DoOffset(double delta)
     m_normals.clear();
     m_normals.reserve(len);
     for (int j = 0; j < len - 1; ++j)
-      m_normals.push_back(GetUnitNormal(m_srcPoly[j], m_srcPoly[j + 1]));
-    if (node.m_endtype == etClosedLine || node.m_endtype == etClosedPolygon)
+      m_normals.push_back(GetUnitNormal(m_srcPoly[j], m_srcPoly[j + 1])); //前后点的连线作为前一个点的方向。
+    if (node.m_endtype == etClosedLine || node.m_endtype == etClosedPolygon)//最后一个点与第0个点构成了最后那个点的方向
       m_normals.push_back(GetUnitNormal(m_srcPoly[len - 1], m_srcPoly[0]));
     else
-      m_normals.push_back(DoublePoint(m_normals[len - 2]));
+      m_normals.push_back(DoublePoint(m_normals[len - 2])); //最后一个点的方向使用倒数第二个点的方向
 
     if (node.m_endtype == etClosedPolygon)
     {
@@ -4051,7 +4588,7 @@ void ClipperOffset::DoOffset(double delta)
         OffsetPoint(j, k, node.m_jointype);
       m_destPolys.push_back(m_destPoly);
     }
-    else if (node.m_endtype == etClosedLine)
+    else if (node.m_endtype == etClosedLine)//一条线，当做封闭的线对待，所以会逆向再扩张另一侧
     {
       int k = len - 1;
       for (int j = 0; j < len; ++j)
@@ -4064,18 +4601,19 @@ void ClipperOffset::DoOffset(double delta)
         m_normals[j] = DoublePoint(-m_normals[j - 1].X, -m_normals[j - 1].Y);
       m_normals[0] = DoublePoint(-n.X, -n.Y);
       k = 0;
-      for (int j = len - 1; j >= 0; j--)
+      for (int j = len - 1; j >= 0; j--) //逆向再扩张另一侧
         OffsetPoint(j, k, node.m_jointype);
       m_destPolys.push_back(m_destPoly);
     }
-    else
+    else //open类型的
     {
       int k = 0;
-      for (int j = 1; j < len - 1; ++j)
+      int myStartIndexTemp = 0;
+      for (int j = 1; j < len - 1; ++j) //line 的顺向 偏置
         OffsetPoint(j, k, node.m_jointype);
-
+      myStartIndexTemp = m_destPoly.size()-1;
       IntPoint pt1;
-      if (node.m_endtype == etOpenButt)
+      if (node.m_endtype == etOpenButt)//line 的末端位置封口
       {
         int j = len - 1;
         pt1 = IntPoint((cInt)Round(m_srcPoly[j].X + m_normals[j].X *
@@ -4096,16 +4634,18 @@ void ClipperOffset::DoOffset(double delta)
         else
           DoRound(j, k);
       }
+      myStartIndexTemp = myStartIndexTemp + (m_destPoly.size()-1-myStartIndexTemp)/2;
 
       //re-build m_normals ...
       for (int j = len - 1; j > 0; j--)
         m_normals[j] = DoublePoint(-m_normals[j - 1].X, -m_normals[j - 1].Y);
       m_normals[0] = DoublePoint(-m_normals[1].X, -m_normals[1].Y);
 
-      k = len - 1;
+      k = len - 1; //line 的反向 偏置
       for (int j = k - 1; j > 0; --j) OffsetPoint(j, k, node.m_jointype);
 
-      if (node.m_endtype == etOpenButt)
+      int myEndIndexTemp = m_destPoly.size()-1;
+      if (node.m_endtype == etOpenButt) //line 的起始位置封口
       {
         pt1 = IntPoint((cInt)Round(m_srcPoly[0].X - m_normals[0].X * delta),
           (cInt)Round(m_srcPoly[0].Y - m_normals[0].Y * delta));
@@ -4123,10 +4663,311 @@ void ClipperOffset::DoOffset(double delta)
         else
           DoRound(0, 1);
       }
+      myEndIndexTemp = myEndIndexTemp + (m_destPoly.size()-1-myEndIndexTemp)/2;
+
+      myEndIndex = myEndIndexTemp;
+      myStartIndex = myStartIndexTemp;
       m_destPolys.push_back(m_destPoly);
     }
   }
 }
+
+//收缩和扩张是如何做到的？？？closePolygen 中如何做到扩张和收缩的控制？？？
+void ClipperOffset::MyDoOffset4(double delta,int& myStartIndex,int& myEndIndex)
+{
+  m_destPolys.clear();
+  m_delta = delta;
+
+  //if Zero offset, just copy any CLOSED polygons to m_p and return ...
+  if (NEAR_ZERO(delta))
+  {
+    m_destPolys.reserve(m_polyNodes.ChildCount());
+    for (int i = 0; i < m_polyNodes.ChildCount(); i++)
+    {
+      PolyNode& node = *m_polyNodes.Childs[i];
+      if (node.m_endtype == etClosedPolygon)
+        m_destPolys.push_back(node.Contour);
+    }
+    return;
+  }
+
+  //see offset_triginometry3.svg in the documentation folder ...
+  if (MiterLimit > 2) m_miterLim = 2/(MiterLimit * MiterLimit);
+  else m_miterLim = 0.5;
+
+  double y;
+  if (ArcTolerance <= 0.0) y = def_arc_tolerance;
+  else if (ArcTolerance > std::fabs(delta) * def_arc_tolerance)
+    y = std::fabs(delta) * def_arc_tolerance;
+  else y = ArcTolerance;
+  //see offset_triginometry2.svg in the documentation folder ...
+  double steps = pi / std::acos(1 - y / std::fabs(delta));
+  if (steps > std::fabs(delta) * pi)
+    steps = std::fabs(delta) * pi;  //ie excessive precision check
+  m_sin = std::sin(two_pi / steps);
+  m_cos = std::cos(two_pi / steps);
+  m_StepsPerRad = steps / two_pi;
+  if (delta < 0.0) m_sin = -m_sin;
+
+  m_destPolys.reserve(m_polyNodes.ChildCount() * 2);
+  for (int i = 0; i < m_polyNodes.ChildCount(); i++)
+  {
+    PolyNode& node = *m_polyNodes.Childs[i];
+    m_srcPoly = node.Contour;
+
+    if(isLeftDirVec[i]) //默认偏置方向是向右
+      ReversePath(m_srcPoly);  //是否需要逆序？？？？？？？？？？？？？？？？？？？？？
+
+    int len = (int)m_srcPoly.size();
+    if (len == 0 || (delta <= 0 && (len < 3 || node.m_endtype != etClosedPolygon)))
+      continue;
+
+    m_destPoly.clear();
+    if (len == 1)  //一个点的情况
+    {
+      if (node.m_jointype == jtRound)
+      {
+        double X = 1.0, Y = 0.0;
+        for (cInt j = 1; j <= steps; j++)
+        {
+          m_destPoly.push_back(IntPoint(
+              Round(m_srcPoly[0].X + X * delta),
+              Round(m_srcPoly[0].Y + Y * delta)));
+          double X2 = X;
+          X = X * m_cos - m_sin * Y;
+          Y = X2 * m_sin + Y * m_cos;
+        }
+      }
+      else
+      {
+        double X = -1.0, Y = -1.0;
+        for (int j = 0; j < 4; ++j)
+        {
+          m_destPoly.push_back(IntPoint(
+              Round(m_srcPoly[0].X + X * delta),
+              Round(m_srcPoly[0].Y + Y * delta)));
+          if (X < 0) X = 1;
+          else if (Y < 0) Y = 1;
+          else X = -1;
+        }
+      }
+      m_destPolys.push_back(m_destPoly);
+      continue;
+    }
+    //build m_normals ...
+    m_normals.clear();
+    m_normals.reserve(len);
+    for (int j = 0; j < len - 1; ++j)
+      m_normals.push_back(MyGetUnitNormal(m_srcPoly[j], m_srcPoly[j + 1])); //前后点的连线作为前一个点的方向。
+    if (node.m_endtype == etClosedLine || node.m_endtype == etClosedPolygon)//最后一个点与第0个点构成了最后那个点的方向
+      //m_normals.push_back(GetUnitNormal(m_srcPoly[len - 1], m_srcPoly[0]));
+      m_normals.push_back(DoublePoint(m_normals[len - 2]));
+    else
+      m_normals.push_back(DoublePoint(m_normals[len - 2])); //最后一个点的方向使用倒数第二个点的方向
+
+    if (node.m_endtype == etClosedPolygon)
+    {
+      /*
+      int k = len - 1;
+      for (int j = 0; j < len; ++j)
+        OffsetPoint(j, k, node.m_jointype);
+       */
+      int k = 0;
+      //MyDoRound(0,1);
+      m_destPoly.push_back(IntPoint(Round(m_srcPoly[0].X + m_normals[0].X * m_delta),
+                                    Round(m_srcPoly[0].Y + m_normals[0].Y * m_delta))); //第 0  序号点的偏置方法，1序号以后的偏置使用库中的方法
+
+      for (int j = 1; j < len; ++j)
+        MyOffsetPoint(j, k, node.m_jointype);
+
+      Path pathTemp1;
+      {
+         double d =  std::abs(m_delta);
+        DoublePoint dir1 = {double(m_srcPoly[0].X - m_srcPoly[1].X) , double(m_srcPoly[0].Y - m_srcPoly[1].Y)};
+        double f = 1 *1.0/ std::sqrt( dir1.X*dir1.X + dir1.Y*dir1.Y );
+        dir1.X = dir1.X*f; //*std::abs(m_delta) ; //dir1 单位化
+        dir1.Y = dir1.Y*f;//*std::abs(m_delta);
+        DoublePoint dir2 = {double(m_destPoly[0].X - m_srcPoly[0].X) , double(m_destPoly[0].Y - m_srcPoly[0].Y)};
+        double f2 = 1 *1.0/ std::sqrt( dir2.X*dir2.X + dir2.Y*dir2.Y );
+        dir2.X = dir2.X*f2 ;
+        dir2.Y = dir2.Y*f2;
+        DoublePoint dirTemp6 = {0.3*dir1.X + dir2.X,0.3*dir1.Y + dir2.Y};
+        DoublePoint dirTemp7 = {0.6*dir1.X + dir2.X,0.6*dir1.Y + dir2.Y};
+        DoublePoint dirTemp2 = {dir1.X + 0.6*dir2.X,dir1.Y + 0.6*dir2.Y};
+        DoublePoint dirTemp1 = {dir1.X + 0.3*dir2.X,dir1.Y + 0.3*dir2.Y};
+        DoublePoint dirTemp3 = {dir1.X - 0.3*dir2.X,dir1.Y - 0.3*dir2.Y};
+        DoublePoint dirTemp4 = {dir1.X - 0.6*dir2.X,dir1.Y - 0.6*dir2.Y};
+        DoublePoint dirTemp8 = {0.6*dir1.X - dir2.X,0.6*dir1.Y - dir2.Y};
+        DoublePoint dirTemp9 = {0.3*dir1.X - dir2.X,0.3*dir1.Y - dir2.Y};
+        DoublePoint dirTemp5 = {-dir2.X,-dir2.Y};
+
+        std::vector<DoublePoint> dirV;
+        dirV.push_back(dirTemp6);
+        dirV.push_back(dirTemp7);
+        dirV.push_back(dirTemp2);
+        dirV.push_back(dirTemp1);
+        dirV.push_back(dir1);
+        dirV.push_back(dirTemp3);
+        dirV.push_back(dirTemp4);
+        dirV.push_back(dirTemp8);
+        dirV.push_back(dirTemp9);
+        dirV.push_back(dirTemp5);
+        for(auto& dir:dirV)
+        {
+          double f = 1 *1.0/ std::sqrt( dir.X*dir.X + dir.Y*dir.Y );
+          DoublePoint p = {m_srcPoly[0].X+dir.X*f*m_delta,m_srcPoly[0].Y+dir.Y*f*m_delta};
+          pathTemp1.push_back(IntPoint(Round(p.X),Round(p.Y)) );
+        }
+      }
+      ////
+      ///
+      Path pathTemp2;
+
+      {
+        DoublePoint dir1 = {double(m_srcPoly[m_srcPoly.size()-1].X - m_srcPoly[m_srcPoly.size()-2].X) , double(m_srcPoly[m_srcPoly.size()-1].Y - m_srcPoly[m_srcPoly.size()-2].Y)};
+        double f = 1 *1.0/ std::sqrt( dir1.X*dir1.X + dir1.Y*dir1.Y );
+        dir1.X = dir1.X*f;
+        dir1.Y = dir1.Y*f;
+        DoublePoint dir2 = {double(m_destPoly[m_destPoly.size()-1].X - m_srcPoly[m_srcPoly.size()-1].X) , double(m_destPoly[m_destPoly.size()-1].Y - m_srcPoly[m_srcPoly.size()-1].Y)};
+        double f2 = 1 *1.0/ std::sqrt( dir2.X*dir2.X + dir2.Y*dir2.Y );
+        dir2.X = dir2.X*f2 ;
+        dir2.Y = dir2.Y*f2;
+        DoublePoint dirTemp6 = {0.3*dir1.X + dir2.X,0.3*dir1.Y + dir2.Y};
+        DoublePoint dirTemp7 = {0.6*dir1.X + dir2.X,0.6*dir1.Y + dir2.Y};
+        DoublePoint dirTemp1 = {dir1.X + 0.3*dir2.X,dir1.Y + 0.3*dir2.Y};
+        DoublePoint dirTemp2 = {dir1.X + 0.6*dir2.X,dir1.Y + 0.6*dir2.Y};
+        DoublePoint dirTemp3 = {dir1.X - 0.3*dir2.X,dir1.Y - 0.3*dir2.Y};
+        DoublePoint dirTemp4 = {dir1.X - 0.6*dir2.X,dir1.Y - 0.6*dir2.Y};
+        DoublePoint dirTemp8 = {0.6*dir1.X - dir2.X,0.6*dir1.Y - dir2.Y};
+        DoublePoint dirTemp9 = {0.3*dir1.X - dir2.X,0.3*dir1.Y - dir2.Y};
+        DoublePoint dirTemp5 = {-dir2.X,-dir2.Y};
+        std::vector<DoublePoint> dirV;
+        dirV.push_back(dirTemp6);
+        dirV.push_back(dirTemp7);
+        dirV.push_back(dirTemp2);
+        dirV.push_back(dirTemp1);
+        dirV.push_back(dir1);
+        dirV.push_back(dirTemp3);
+        dirV.push_back(dirTemp4);
+        dirV.push_back(dirTemp8);
+        dirV.push_back(dirTemp9);
+        dirV.push_back(dirTemp5);
+        std::reverse(dirV.begin(),dirV.end());
+
+        for(auto& dir:dirV)
+        {
+          double f = 1 *1.0/ std::sqrt( dir.X*dir.X + dir.Y*dir.Y );
+          DoublePoint p = {m_srcPoly[m_srcPoly.size()-1].X+dir.X*f*m_delta,m_srcPoly[m_srcPoly.size()-1].Y+dir.Y*f*m_delta};
+          pathTemp2.push_back(IntPoint(Round(p.X),Round(p.Y)) );
+        }
+      }
+
+
+
+
+      //MyDoRound(len-1,len-2);
+
+      //以上完成了单侧偏置，现在需要将偏置后的线与偏置前的线进行缝合成闭环线。先不做衔接处的插值处理
+      ReversePath(m_destPoly);
+      for(auto& p:pathTemp1)
+      {
+          m_destPoly.push_back(p);
+      }
+      for(auto& p:m_srcPoly)
+      {
+         m_destPoly.push_back(p);
+      }
+      for(auto& p:pathTemp2)
+      {
+          m_destPoly.push_back(p);
+      }
+
+      m_destPolys.push_back(m_destPoly);
+    }
+    else if (node.m_endtype == etClosedLine)//一条线，当做封闭的线对待，所以会逆向再扩张另一侧
+    {
+      int k = len - 1;
+      for (int j = 0; j < len; ++j)
+        MyOffsetPoint(j, k, node.m_jointype);
+      m_destPolys.push_back(m_destPoly);
+      m_destPoly.clear();
+      //re-build m_normals ...
+      DoublePoint n = m_normals[len -1];
+      for (int j = len - 1; j > 0; j--)
+        m_normals[j] = DoublePoint(-m_normals[j - 1].X, -m_normals[j - 1].Y);
+      m_normals[0] = DoublePoint(-n.X, -n.Y);
+      k = 0;
+      //for (int j = len - 1; j >= 0; j--) //逆向再扩张另一侧
+      // OffsetPoint(j, k, node.m_jointype);
+      //m_destPolys.push_back(m_destPoly);
+    }
+    else //open类型的
+    {
+      int k = 0;
+      int myStartIndexTemp = 0;
+      for (int j = 1; j < len - 1; ++j) //line 的顺向 偏置
+        OffsetPoint(j, k, node.m_jointype);
+      myStartIndexTemp = m_destPoly.size()-1;
+      IntPoint pt1;
+      if (node.m_endtype == etOpenButt)//line 的末端位置封口
+      {
+        int j = len - 1;
+        pt1 = IntPoint((cInt)Round(m_srcPoly[j].X + m_normals[j].X *
+                                                         delta), (cInt)Round(m_srcPoly[j].Y + m_normals[j].Y * delta));
+        m_destPoly.push_back(pt1);
+        pt1 = IntPoint((cInt)Round(m_srcPoly[j].X - m_normals[j].X *
+                                                         delta), (cInt)Round(m_srcPoly[j].Y - m_normals[j].Y * delta));
+        m_destPoly.push_back(pt1);
+      }
+      else
+      {
+        int j = len - 1;
+        k = len - 2;
+        m_sinA = 0;
+        m_normals[j] = DoublePoint(-m_normals[j].X, -m_normals[j].Y);
+        if (node.m_endtype == etOpenSquare)
+          DoSquare(j, k);
+        else
+          DoRound(j, k);
+      }
+      myStartIndexTemp = myStartIndexTemp + (m_destPoly.size()-1-myStartIndexTemp)/2;
+
+      //re-build m_normals ...
+      for (int j = len - 1; j > 0; j--)
+        m_normals[j] = DoublePoint(-m_normals[j - 1].X, -m_normals[j - 1].Y);
+      m_normals[0] = DoublePoint(-m_normals[1].X, -m_normals[1].Y);
+
+      k = len - 1; //line 的反向 偏置
+      for (int j = k - 1; j > 0; --j) OffsetPoint(j, k, node.m_jointype);
+
+      int myEndIndexTemp = m_destPoly.size()-1;
+      if (node.m_endtype == etOpenButt) //line 的起始位置封口
+      {
+        pt1 = IntPoint((cInt)Round(m_srcPoly[0].X - m_normals[0].X * delta),
+                       (cInt)Round(m_srcPoly[0].Y - m_normals[0].Y * delta));
+        m_destPoly.push_back(pt1);
+        pt1 = IntPoint((cInt)Round(m_srcPoly[0].X + m_normals[0].X * delta),
+                       (cInt)Round(m_srcPoly[0].Y + m_normals[0].Y * delta));
+        m_destPoly.push_back(pt1);
+      }
+      else
+      {
+        k = 1;
+        m_sinA = 0;
+        if (node.m_endtype == etOpenSquare)
+          DoSquare(0, 1);
+        else
+          DoRound(0, 1);
+      }
+      myEndIndexTemp = myEndIndexTemp + (m_destPoly.size()-1-myEndIndexTemp)/2;
+
+      myEndIndex = myEndIndexTemp;
+      myStartIndex = myStartIndexTemp;
+      m_destPolys.push_back(m_destPoly);
+    }
+  }
+}
+
 //------------------------------------------------------------------------------
 
 void ClipperOffset::OffsetPoint(int j, int& k, JoinType jointype)
@@ -4140,7 +4981,7 @@ void ClipperOffset::OffsetPoint(int j, int& k, JoinType jointype)
     if (cosA > 0) // angle => 0 degrees
     {
       m_destPoly.push_back(IntPoint(Round(m_srcPoly[j].X + m_normals[k].X * m_delta),
-        Round(m_srcPoly[j].Y + m_normals[k].Y * m_delta)));
+        Round(m_srcPoly[j].Y + m_normals[k].Y * m_delta))); //j点 朝着前一个点k 的法向方向偏置
       return; 
     }
     //else angle => 180 degrees   
@@ -4148,7 +4989,7 @@ void ClipperOffset::OffsetPoint(int j, int& k, JoinType jointype)
   else if (m_sinA > 1.0) m_sinA = 1.0;
   else if (m_sinA < -1.0) m_sinA = -1.0;
 
-  if (m_sinA * m_delta < 0)
+  if (m_sinA * m_delta < 0) //m_sinA 代表了方向参数， m_delta可正可负，代表扩张或内缩
   {
     m_destPoly.push_back(IntPoint(Round(m_srcPoly[j].X + m_normals[k].X * m_delta),
       Round(m_srcPoly[j].Y + m_normals[k].Y * m_delta)));
@@ -4171,12 +5012,69 @@ void ClipperOffset::OffsetPoint(int j, int& k, JoinType jointype)
     }
   k = j;
 }
+
+void ClipperOffset::MyOffsetPoint(int j, int& k, JoinType jointype)
+{
+  //cross product ...
+  m_sinA = (m_normals[k].X * m_normals[j].Y - m_normals[j].X * m_normals[k].Y);
+  if ( std::fabs(m_sinA * m_delta) < 1.0) //那么A 要么接近 180度，或者接近 0 度
+  {
+    //dot product ...
+    double cosA = (m_normals[k].X * m_normals[j].X + m_normals[j].Y * m_normals[k].Y );
+    if (cosA > 0) // angle => 0 degrees  A 接近 0 度
+    {
+          m_destPoly.push_back(IntPoint(Round(m_srcPoly[j].X + m_normals[k].X * m_delta),
+                                        Round(m_srcPoly[j].Y + m_normals[k].Y * m_delta))); //j点 朝着前一个点k 的法向方向偏置
+          return;
+    }
+    //else angle => 180 degrees
+  }
+  else if (m_sinA > 1.0) m_sinA = 1.0;
+  else if (m_sinA < -1.0) m_sinA = -1.0;
+
+  if (m_sinA * m_delta < 0) //m_sinA 代表了方向参数， m_delta可正可负，代表扩张或内缩
+  {
+    m_destPoly.push_back(IntPoint(Round(m_srcPoly[j].X + m_normals[k].X * m_delta),
+                                  Round(m_srcPoly[j].Y + m_normals[k].Y * m_delta)));
+    m_destPoly.push_back(m_srcPoly[j]);
+    m_destPoly.push_back(IntPoint(Round(m_srcPoly[j].X + m_normals[j].X * m_delta),
+                                  Round(m_srcPoly[j].Y + m_normals[j].Y * m_delta)));
+  }
+  else
+    switch (jointype)
+    {
+    case jtMiter:
+    {
+          double r = 1 + (m_normals[j].X * m_normals[k].X +
+                          m_normals[j].Y * m_normals[k].Y);
+          if (r >= m_miterLim) DoMiter(j, k, r); else DoSquare(j, k);
+          break;
+    }
+    case jtSquare: MyDoSquare(j, k); break;
+    case jtRound: DoRound(j, k); break;
+    }
+  k = j;
+}
+
 //------------------------------------------------------------------------------
 
 void ClipperOffset::DoSquare(int j, int k)
 {
+  //std::atan2 得到 A的 值， sinA/cosA  ,tan(A/4) 作为 dx
   double dx = std::tan(std::atan2(m_sinA,
       m_normals[k].X * m_normals[j].X + m_normals[k].Y * m_normals[j].Y) / 4);
+  m_destPoly.push_back(IntPoint(
+      Round(m_srcPoly[j].X + m_delta * (m_normals[k].X - m_normals[k].Y * dx)),
+      Round(m_srcPoly[j].Y + m_delta * (m_normals[k].Y + m_normals[k].X * dx))));
+  m_destPoly.push_back(IntPoint(
+      Round(m_srcPoly[j].X + m_delta * (m_normals[j].X + m_normals[j].Y * dx)),
+      Round(m_srcPoly[j].Y + m_delta * (m_normals[j].Y - m_normals[j].X * dx))));
+}
+void ClipperOffset::MyDoSquare(int j, int k)
+{
+  //std::atan2 得到 A的 值， sinA/cosA  ,tan(A/4) 作为 dx
+  double dx = std::tan(std::atan2(m_sinA,
+                                  m_normals[k].X * m_normals[j].X + m_normals[k].Y * m_normals[j].Y) / 4);
   m_destPoly.push_back(IntPoint(
       Round(m_srcPoly[j].X + m_delta * (m_normals[k].X - m_normals[k].Y * dx)),
       Round(m_srcPoly[j].Y + m_delta * (m_normals[k].Y + m_normals[k].X * dx))));
@@ -4213,6 +5111,26 @@ void ClipperOffset::DoRound(int j, int k)
   m_destPoly.push_back(IntPoint(
   Round(m_srcPoly[j].X + m_normals[j].X * m_delta),
   Round(m_srcPoly[j].Y + m_normals[j].Y * m_delta)));
+}
+void ClipperOffset::MyDoRound(int j, int k)
+{
+  double a = std::atan2(m_sinA,
+                        m_normals[k].X * m_normals[j].X + m_normals[k].Y * m_normals[j].Y);
+  int steps = std::max((int)Round(m_StepsPerRad * std::fabs(a)), 1);
+
+  double X = m_normals[k].X, Y = m_normals[k].Y, X2;
+  for (int i = 0; i < steps; ++i)
+  {
+    m_destPoly.push_back(IntPoint(
+        Round(m_srcPoly[j].X + X * m_delta),
+        Round(m_srcPoly[j].Y + Y * m_delta)));
+    X2 = X;
+    X = X * m_cos - m_sin * Y;
+    Y = X2 * m_sin + Y * m_cos;
+  }
+  //m_destPoly.push_back(IntPoint(
+   //   Round(m_srcPoly[j].X + m_normals[j].X * m_delta),
+   //   Round(m_srcPoly[j].Y + m_normals[j].Y * m_delta)));
 }
 
 //------------------------------------------------------------------------------

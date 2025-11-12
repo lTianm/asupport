@@ -7,13 +7,14 @@ using namespace std;
 //static long long INF_STATIC = std::numeric_limits<int>::max()*1e2;
 static long long INF_STATIC = std::numeric_limits<int>::max()*1e2;
 
- 
+
+
 // Given three collinear points p, q, r, the function checks if
 // point q lies on line segment 'pr'
 bool PointInPolygon::onSegment(PointInPolygon::Point p, PointInPolygon::Point q, PointInPolygon::Point r)
 {
-    if (q.x <= std::fmax(p.x, r.x) && q.x >= std::fmin(p.x, r.x) &&
-            q.y <= std::fmax(p.y, r.y) && q.y >= std::fmin(p.y, r.y))
+    if (q.x <= fmax(p.x, r.x) && q.x >= fmin(p.x, r.x) &&
+            q.y <= fmax(p.y, r.y) && q.y >= fmin(p.y, r.y))
         return true;
     return false;
 }

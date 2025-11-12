@@ -16,6 +16,13 @@ enum CrossPointPosT {
     outTrig,
 };
 
+typedef struct faceExp2_ {
+    double a;
+    double b;
+    double c;
+    double d;
+} FaceExp2;
+
 class Math3DHelper
 {
 public:
@@ -27,10 +34,15 @@ public:
     static double distance(const QVector3D &p);
     static double distance(const OpenMesh::Vec3d &p1, const OpenMesh::Vec3d &p2);
     static double distance(const QVector3D& p1, const QVector3D &p2);
+    static double distanceInXY(const QVector3D& p1, const QVector3D &p2);
+    static double distanceInXY(const OpenMesh::Vec3d& p1, const OpenMesh::Vec3d &p2);
 
     static float distance(const OpenMesh::Vec3f &p1, const OpenMesh::Vec3f &p2);
     static double distanceSquare(const OpenMesh::Vec3d &p1, const OpenMesh::Vec3d &p2);
     static double distanceSquare(const QVector3D &p1, const QVector3D &p2);
+
+    static double calOpenLineLen(const std::vector<QVector3D>& line);
+    static double calCloseLineLen(const std::vector<QVector3D>& line);
 
     static bool pointOnLine(const OpenMesh::Vec3d &p1,
                             const OpenMesh::Vec3d &p2,
@@ -126,15 +138,40 @@ public:
 
     static bool IsPointInTriangle(OpenMesh::Vec3d& p, OpenMesh::Vec3d& a,OpenMesh::Vec3d& b,OpenMesh::Vec3d& c);
     static float projectedZArea(std::vector<QVector3D>& contour);
+    static bool orientPath(std::vector<QVector3D>& contour);
+
     static BoundingBox getBoundingBox(const std::vector<QVector3D>& contour);
     static double judgePolylineElipse( const std::vector<QVector3D>& polyline);
     static bool getRoundPointVec(OpenMesh::Vec3d centerP,OpenMesh::Vec3d dir,float circleR,int port,std::vector<OpenMesh::Vec3d>& roundPointVec);
     static bool getRoundLine(OpenMesh::Vec3d centerP1,float circleR1,OpenMesh::Vec3d centerP2,float circleR2,OpenMesh::Vec3d dir,int port,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& roundLineVec);
+    static bool getRoundAndCrossLine(OpenMesh::Vec3d centerP1,float circleR1,OpenMesh::Vec3d centerP2,float circleR2,OpenMesh::Vec3d dir,int port,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& roundLineVec,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& crossLineVec);
+
     static void getLinePoint(OpenMesh::Vec3d pFrom,OpenMesh::Vec3d pTo,std::vector<QVector3D>& linePointVec);
+    static void getLinePoint(OpenMesh::Vec3d pFrom,OpenMesh::Vec3d pTo,std::vector<OpenMesh::Vec3d>& linePointVec);
+    static void getLinePoint(QVector3D pFrom,QVector3D pTo,std::vector<QVector3D>& linePointVec);
 
+    static bool getRangePointVec(std::vector<QVector3D> range,OpenMesh::Vec3d dir,float step,std::vector<OpenMesh::Vec3d>& rangePointVec);
+    static bool getCrossPointFromLineAndPlane(QVector3D lineDir,QVector3D pOnLine,QVector3D faceNormal,QVector3D pOnFace);
+    static bool getFaceExp(const MyMesh &mesh,
+                                         const OpenMesh::FaceHandle &face, FaceExp2 &exp);
+    static bool getFaceExp(OpenMesh::Vec3d fNor,
+                    const OpenMesh::Vec3d pointOnFace, FaceExp2 &exp);
+    static bool getCrossPointOnFace(
+        const FaceExp2 &face, const OpenMesh::Vec3d &nor,
+        const OpenMesh::Vec3d &p1,
+        OpenMesh::Vec3d &p2);
+    static bool getCrossPointOnFace(
+        OpenMesh::Vec3d fNor,
+        const OpenMesh::Vec3d pointOnFace, const OpenMesh::Vec3d &lineNor,
+        const OpenMesh::Vec3d &p1,
+        OpenMesh::Vec3d &pCross);
 
+    static bool lineIntersect(QVector3D a, QVector3D b, QVector3D c, QVector3D d);
+    static bool lineIntersectWithError(QVector3D a, QVector3D b, QVector3D c, QVector3D d,float r);
 
-
+private:
+    static bool boundingBoxIntersect(QVector3D a, QVector3D b, QVector3D c, QVector3D d);
+    static bool lineSegmentCross(QVector3D a, QVector3D b, QVector3D c, QVector3D d);
 
 };
 

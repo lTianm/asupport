@@ -8497,12 +8497,15 @@ bool TreeSupportSearchTip::isInsideSelfSupportOpenContourByRayDetection(MyMesh& 
     return false;
 }
 
-bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportArea,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<OpenMesh::HalfedgeHandle>& noImdepencyOpenboundary,int faceAreaIndex,int noImdepencyOpenboundaryIndex)
+bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportArea,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<OpenMesh::HalfedgeHandle>& noImdepencyOpenboundary,int faceAreaIndex,int noImdepencyOpenboundaryIndex,std::vector<QVector3D>& rayOriginalPointVec)
 {
-    if(faceAreaIndex==96)
+    if(faceAreaIndex==4)
         faceAreaIndex = faceAreaIndex;
+    if(noImdepencyOpenboundaryIndex==18 ||noImdepencyOpenboundaryIndex==15 ||noImdepencyOpenboundaryIndex==13)
+        noImdepencyOpenboundaryIndex = noImdepencyOpenboundaryIndex;
     float thresholdValue = 2.f;//0.2f; //1.f; //0.2f; // 2.f;
     int stableHfCnt = 0;
+    //std::vector<QVector3D> rayOriginalPointVec;
     std::vector<QVector3D> pointVec;
     std::set<OpenMesh::FaceHandle> frontFaceSet;
     std::set<OpenMesh::FaceHandle> backFaceSet;
@@ -8510,6 +8513,7 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh&
     double stableLenSum = 0.f;
     for(int i=0;i<noImdepencyOpenboundary.size();i++)
     {
+
         OpenMesh::HalfedgeHandle hf = noImdepencyOpenboundary[i];
         OpenMesh::VertexHandle fromV = mesh.from_vertex_handle(hf);
         OpenMesh::VertexHandle toV = mesh.to_vertex_handle(hf);
@@ -8530,6 +8534,8 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh&
         {
             QVector3D ray_origin =middleP + insideModelDir*(step*rayIndex);
             ray_origin[2] -= 1e-2; //向下降一点点，否则可能计算得到的交面会是自身出发点所在的面片。
+
+            rayOriginalPointVec.push_back(ray_origin);
             QVector3D ray_direction(0,0,-1);
             QVector3D ray_Updirection(0,0,1);
             for(int t=0;t<10;t++)
@@ -8564,8 +8570,22 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh&
                 float dis = Math3DHelper::distance(intersect_pt,ray_origin);
                 if(dis > thresholdValue) //有一定的厚度区域则认为是稳定的支撑线
                 {
-                    isStableHf = true;
-                    break;
+                    int faceArr = mesh.texture_index(OpenMesh::FaceHandle(intersect_id));
+                    OpenMesh::FaceHandle intersectFace(intersect_id);
+                    if(faceArr == SUPPORT_FACE_INDEX || faceArr == LOWEST_FACE_INDEX)
+                    {
+                        if( belowMinAreaSupportFaceSetIn.find(intersectFace) ==belowMinAreaSupportFaceSetIn.end() &&
+                                belowMinAreaLowestFaceSetIn.find(intersectFace) ==belowMinAreaLowestFaceSetIn.end()  )
+                        {
+                            if( std::find(supportArea.begin(),supportArea.end(),intersectFace) == supportArea.end() )
+                            {
+                                isStableHf = true;
+                                break;
+                            }
+                        }
+                   }
+                   // isStableHf = true;
+                    // break;
                 }
                 else //再或者 射线落在的区域是悬垂区域或者水平区域，因为悬垂区域或水平区域会有支撑，支撑能使得这个区域稳定
                 {
@@ -8730,6 +8750,8 @@ bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,const std::
     std::vector<QVector3D> pointVecOutside;
     std::vector<QVector3D> pointVecInsideManyan;
     std::vector<QVector3D> pointVecInsideCray;
+    std::vector<QVector3D> rayOriginalPointVec;
+
     for(int i=0;i<noImdepencyOpenboundaryResVec.size();i++)
     {
         //if(noImdepencyOpenboundaryResVec[i].size() <=1) //一条半边构成的自支撑线
@@ -8891,7 +8913,7 @@ bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,const std::
 #endif
 
             //外边缘也不是一定就是稳定支撑线
-            bool res2 = isOutsideSelfSupportOpenContourByRayDetection(mesh,supportArea,belowMinAreaSupportFaceSetIn,belowMinAreaLowestFaceSetIn,noImdepencyOpenboundaryResVec[i],faceAreaIndex,i);
+            bool res2 = isOutsideSelfSupportOpenContourByRayDetection(mesh,supportArea,belowMinAreaSupportFaceSetIn,belowMinAreaLowestFaceSetIn,noImdepencyOpenboundaryResVec[i],faceAreaIndex,i,rayOriginalPointVec);
             if(res2)
             {
                 validNoImdepencyOpenboundaryIndexV.emplace_back(i,2);
@@ -8914,6 +8936,10 @@ bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,const std::
     pathTemp3 += QString::number(faceAreaIndex);
     pathTemp3 += ".obj";
     MeshCommonArg::writePoints( pointVecInsideCray,pathTemp3.toStdString());
+    QString pathTemp4 = "E:\\zyl\\modelData\\supportModelData\\outputData\\filterSelfSupportOpenContour_RayOriginalPoint";
+    pathTemp4 += QString::number(faceAreaIndex);
+    pathTemp4 += ".obj";
+    MeshCommonArg::writePoints( rayOriginalPointVec,pathTemp4.toStdString());
 #endif
     return true;
 }
@@ -9603,9 +9629,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         // 此处优化后发现运行速度已经足够快，也就不需要对中空区域挑选代表支撑线进行蔓延检测，直接对中空区域的所有支撑线蔓延检测，不合格的过滤掉。
         ///* //关闭自支撑过滤机制
 
-        std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyOpenboundaryResVecType0;
-        std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyOpenboundaryResVecType1;
-        std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyOpenboundaryResVecType2;
+        std::vector<std::pair<int,std::vector<OpenMesh::HalfedgeHandle>>> noImdepencyOpenboundaryResVecType0;
+        std::vector<std::pair<int,std::vector<OpenMesh::HalfedgeHandle>>> noImdepencyOpenboundaryResVecType1;
+        std::vector<std::pair<int,std::vector<OpenMesh::HalfedgeHandle>>> noImdepencyOpenboundaryResVecType2;
 
         std::vector<std::pair<int,int>> validNoImdepencyOpenboundaryIndexV;
         filterSelfSupportOpenContour(mesh,supportAndLowestArea,belowMinAreaSupportAndLowestFaceSetIn,belowMinAreaLowestFaceSetIn,noImdepencyOpenboundaryResVec,insideNoImdepencyboundaryIndexSet,validNoImdepencyOpenboundaryIndexV,faceAreaIndex);
@@ -9618,11 +9644,11 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
             oppositeNoImdepencyLineResVecTemp.push_back(oppositeNoImdepencyLineResVec[index.first]);
             noImdepencyCloseLinePairVecTemp.push_back(noImdepencyCloseLinePairVec[index.first]);
             if(index.second==0)
-                noImdepencyOpenboundaryResVecType0.push_back(noImdepencyOpenboundaryResVec[index.first]);
+                noImdepencyOpenboundaryResVecType0.emplace_back(index.first,noImdepencyOpenboundaryResVec[index.first]);
             else if(index.second==1)
-                noImdepencyOpenboundaryResVecType1.push_back(noImdepencyOpenboundaryResVec[index.first]);
+                noImdepencyOpenboundaryResVecType1.emplace_back(index.first,noImdepencyOpenboundaryResVec[index.first]);
             else if(index.second==2)
-                noImdepencyOpenboundaryResVecType2.push_back(noImdepencyOpenboundaryResVec[index.first]);
+                noImdepencyOpenboundaryResVecType2.emplace_back(index.first,noImdepencyOpenboundaryResVec[index.first]);
         }
         oppositeNoImdepencyLineResVec = oppositeNoImdepencyLineResVecTemp;
         noImdepencyOpenboundaryResVec = noImdepencyOpenboundaryResVecTemp;
@@ -9722,7 +9748,30 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
 
 #endif
         ///
-
+        std::vector<std::pair<int,std::vector<QVector3D>>> noImdepencyOpenContourVecType0;
+        std::vector<std::pair<int,std::vector<QVector3D>>> noImdepencyOpenContourVecType1;
+        std::vector<std::pair<int,std::vector<QVector3D>>> noImdepencyOpenContourVecType2;
+        for(int m=0;m<noImdepencyOpenboundaryResVecType0.size();m++)
+        {
+            auto& line = noImdepencyOpenboundaryResVecType0[m];
+            std::vector<QVector3D> contourTemp;
+            MeshCommonArg::convertHfeBoundary2Contour(mesh,true,line.second,contourTemp);
+            noImdepencyOpenContourVecType0.emplace_back(line.first,std::move(contourTemp));
+        }
+        for(int m=0;m<noImdepencyOpenboundaryResVecType1.size();m++)
+        {
+            auto& line = noImdepencyOpenboundaryResVecType1[m];
+            std::vector<QVector3D> contourTemp;
+            MeshCommonArg::convertHfeBoundary2Contour(mesh,true,line.second,contourTemp);
+            noImdepencyOpenContourVecType1.emplace_back(line.first,std::move(contourTemp));
+        }
+        for(int m=0;m<noImdepencyOpenboundaryResVecType2.size();m++)
+        {
+            auto& line = noImdepencyOpenboundaryResVecType2[m];
+            std::vector<QVector3D> contourTemp;
+            MeshCommonArg::convertHfeBoundary2Contour(mesh,true,line.second,contourTemp);
+            noImdepencyOpenContourVecType2.emplace_back(line.first,std::move(contourTemp));
+        }
 
         std::vector<std::vector<QVector3D>> noImdepencyOpenContourVec; //一个悬垂联通区域的边缘线坐标线
         std::vector<bool> isLeftDirVec; //悬垂面片与 自支撑面片 构成的夹角 朝向 左侧标志，这决定了支撑线的扩张方向
@@ -10496,6 +10545,119 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
 
                 QString pathTemp1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\validNoImdepencyOpenContour_XY_";
                 pathTemp1 +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp)+"_"+QString::number(i);
+                pathTemp1 += ".obj";
+                MeshCommonArg::writePoints( pointxyVec,pathTemp1.toStdString());
+            }
+            for(int i=0;i<noImdepencyOpenContourVecType0.size();i++) // 过滤剩余的自支撑线
+            {
+                auto& line = noImdepencyOpenContourVecType0[i].second;
+                int indexTemp = noImdepencyOpenContourVecType0[i].first;
+                std::vector<QVector3D> pointVec;
+                std::vector<QVector3D> pointxyVec;
+                for(int index=0;index<line.size();index++)
+                {
+                    if(index==(line.size()-1)) //不是封闭的
+                        continue;
+                    QVector3D& p = line[index];
+                    pointVec.emplace_back(p[0],p[1],p[2]);
+                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    QVector3D& pNext = line[(index+1)%line.size()];
+                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    std::vector<QVector3D> linePointVec;
+                    Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
+                    //pointVec.emplace_back(p[0],p[1],p[2]);
+                    std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
+
+                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    QVector3D& pNext2 = line[(index+1)%line.size()];
+                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    std::vector<QVector3D> linePointVec2;
+                    Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
+                    std::copy(linePointVec2.begin(),linePointVec2.end(), std::back_inserter(pointxyVec) );
+                }
+                QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\noImdepencyOpenContourVecType0_XYZ_";
+                pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp)+"_"+ QString::number(indexTemp);
+                pathTemp += ".obj";
+                MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+
+                QString pathTemp1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\noImdepencyOpenContourVecType0_XY_";
+                pathTemp1 +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp)+"_"+QString::number(indexTemp);
+                pathTemp1 += ".obj";
+                MeshCommonArg::writePoints( pointxyVec,pathTemp1.toStdString());
+            }
+            for(int i=0;i<noImdepencyOpenContourVecType1.size();i++)
+            {
+                auto& line = noImdepencyOpenContourVecType1[i].second;
+                int indexTemp = noImdepencyOpenContourVecType1[i].first;
+
+                std::vector<QVector3D> pointVec;
+                std::vector<QVector3D> pointxyVec;
+                for(int index=0;index<line.size();index++)
+                {
+                    if(index==(line.size()-1)) //不是封闭的
+                        continue;
+                    QVector3D& p = line[index];
+                    pointVec.emplace_back(p[0],p[1],p[2]);
+                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    QVector3D& pNext = line[(index+1)%line.size()];
+                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    std::vector<QVector3D> linePointVec;
+                    Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
+                    //pointVec.emplace_back(p[0],p[1],p[2]);
+                    std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
+
+                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    QVector3D& pNext2 = line[(index+1)%line.size()];
+                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    std::vector<QVector3D> linePointVec2;
+                    Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
+                    std::copy(linePointVec2.begin(),linePointVec2.end(), std::back_inserter(pointxyVec) );
+                }
+                QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\noImdepencyOpenContourVecType1_XYZ_";
+                pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp)+"_"+ QString::number(indexTemp);
+                pathTemp += ".obj";
+                MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+
+                QString pathTemp1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\noImdepencyOpenContourVecType1_XY_";
+                pathTemp1 +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp)+"_"+QString::number(indexTemp);
+                pathTemp1 += ".obj";
+                MeshCommonArg::writePoints( pointxyVec,pathTemp1.toStdString());
+            }
+            for(int i=0;i<noImdepencyOpenContourVecType2.size();i++)
+            {
+                auto& line = noImdepencyOpenContourVecType2[i].second;
+                int indexTemp = noImdepencyOpenContourVecType2[i].first;
+
+                std::vector<QVector3D> pointVec;
+                std::vector<QVector3D> pointxyVec;
+                for(int index=0;index<line.size();index++)
+                {
+                    if(index==(line.size()-1)) //不是封闭的
+                        continue;
+                    QVector3D& p = line[index];
+                    pointVec.emplace_back(p[0],p[1],p[2]);
+                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    QVector3D& pNext = line[(index+1)%line.size()];
+                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    std::vector<QVector3D> linePointVec;
+                    Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
+                    //pointVec.emplace_back(p[0],p[1],p[2]);
+                    std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
+
+                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    QVector3D& pNext2 = line[(index+1)%line.size()];
+                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    std::vector<QVector3D> linePointVec2;
+                    Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
+                    std::copy(linePointVec2.begin(),linePointVec2.end(), std::back_inserter(pointxyVec) );
+                }
+                QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\noImdepencyOpenContourVecType2_XYZ_";
+                pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp)+"_"+ QString::number(indexTemp);
+                pathTemp += ".obj";
+                MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+
+                QString pathTemp1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\noImdepencyOpenContourVecType2_XY_";
+                pathTemp1 +=QString::number(faceAreaIndex) +"_"+ QString::number(cntTemp)+"_"+QString::number(indexTemp);
                 pathTemp1 += ".obj";
                 MeshCommonArg::writePoints( pointxyVec,pathTemp1.toStdString());
             }
@@ -12868,14 +13030,14 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<Q
 //支撑简化中 body_2.stl 模型中的头巾位置会加入少量支撑，因为 filterNoImdepencyCurContourBySortNew 削弱了自支撑线的长度，从而减少了作用范围。
 bool TreeSupportSearchTip::filterNoImdepencyCurContourBySortNew(std::vector<std::vector<QVector3D>>& noImdepencyContourVec,std::vector<int>& validContoursBIndexVOut , std::vector<std::vector<QVector3D>>& noImdepencyContourVecCalOut)
 {
-    /*
+    ///*
     noImdepencyContourVecCalOut = noImdepencyContourVec;
     for(int i=0;i<noImdepencyContourVec.size();i++)
     {
         validContoursBIndexVOut.push_back(i);
     }
     return true;
-    */
+    //*/
 
 
     std::vector<std::pair<int,double>> lineLengthVec;

@@ -8527,6 +8527,7 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh&
         QVector3D insideModelDir = Math3DHelper::crossProduct(upDir,hfDir); //insideModelDir 水平方向，朝模型内部一侧方向
         insideModelDir.normalize(); //insideModelDir 方向上获取射线起点的采样点，采样的深度为 2.f
         float length = 4.f; //外围支撑线探测周围远些，但需要连续在模型内部探测，这样解决韶钢模型探测范围不足导致增加很多支撑的问题。
+        //length = 1.f;
         int rayNum = 40;
         float step = length/rayNum;
         bool isStableHf =false;
@@ -8570,6 +8571,7 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh&
                 float dis = Math3DHelper::distance(intersect_pt,ray_origin);
                 if(dis > thresholdValue) //有一定的厚度区域则认为是稳定的支撑线
                 {
+                    /*
                     int faceArr = mesh.texture_index(OpenMesh::FaceHandle(intersect_id));
                     OpenMesh::FaceHandle intersectFace(intersect_id);
                     if(faceArr == SUPPORT_FACE_INDEX || faceArr == LOWEST_FACE_INDEX)
@@ -8584,8 +8586,14 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh&
                             }
                         }
                    }
-                   // isStableHf = true;
-                    // break;
+                   else if(faceArr == MAX_DEGREE_DOWN_INDEX)
+                    {
+                        isStableHf = true;
+                        break;
+                    }
+                    */
+                    isStableHf = true;
+                     break;
                 }
                 else //再或者 射线落在的区域是悬垂区域或者水平区域，因为悬垂区域或水平区域会有支撑，支撑能使得这个区域稳定
                 {
@@ -9643,12 +9651,14 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
             noImdepencyOpenboundaryResVecTemp.push_back(noImdepencyOpenboundaryResVec[index.first]);
             oppositeNoImdepencyLineResVecTemp.push_back(oppositeNoImdepencyLineResVec[index.first]);
             noImdepencyCloseLinePairVecTemp.push_back(noImdepencyCloseLinePairVec[index.first]);
+#ifdef NEED_SUPPORTFACE_CONTOUR_MODELOUT_SUPPORTFACE
             if(index.second==0)
                 noImdepencyOpenboundaryResVecType0.emplace_back(index.first,noImdepencyOpenboundaryResVec[index.first]);
             else if(index.second==1)
                 noImdepencyOpenboundaryResVecType1.emplace_back(index.first,noImdepencyOpenboundaryResVec[index.first]);
             else if(index.second==2)
                 noImdepencyOpenboundaryResVecType2.emplace_back(index.first,noImdepencyOpenboundaryResVec[index.first]);
+#endif
         }
         oppositeNoImdepencyLineResVec = oppositeNoImdepencyLineResVecTemp;
         noImdepencyOpenboundaryResVec = noImdepencyOpenboundaryResVecTemp;
@@ -9748,6 +9758,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
 
 #endif
         ///
+#ifdef NEED_SUPPORTFACE_CONTOUR_MODELOUT_SUPPORTFACE
         std::vector<std::pair<int,std::vector<QVector3D>>> noImdepencyOpenContourVecType0;
         std::vector<std::pair<int,std::vector<QVector3D>>> noImdepencyOpenContourVecType1;
         std::vector<std::pair<int,std::vector<QVector3D>>> noImdepencyOpenContourVecType2;
@@ -9772,7 +9783,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
             MeshCommonArg::convertHfeBoundary2Contour(mesh,true,line.second,contourTemp);
             noImdepencyOpenContourVecType2.emplace_back(line.first,std::move(contourTemp));
         }
-
+#endif
         std::vector<std::vector<QVector3D>> noImdepencyOpenContourVec; //一个悬垂联通区域的边缘线坐标线
         std::vector<bool> isLeftDirVec; //悬垂面片与 自支撑面片 构成的夹角 朝向 左侧标志，这决定了支撑线的扩张方向
         if(true|| faceAreaIndex!=2)
@@ -13030,14 +13041,14 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<Q
 //支撑简化中 body_2.stl 模型中的头巾位置会加入少量支撑，因为 filterNoImdepencyCurContourBySortNew 削弱了自支撑线的长度，从而减少了作用范围。
 bool TreeSupportSearchTip::filterNoImdepencyCurContourBySortNew(std::vector<std::vector<QVector3D>>& noImdepencyContourVec,std::vector<int>& validContoursBIndexVOut , std::vector<std::vector<QVector3D>>& noImdepencyContourVecCalOut)
 {
-    ///*
+    /*
     noImdepencyContourVecCalOut = noImdepencyContourVec;
     for(int i=0;i<noImdepencyContourVec.size();i++)
     {
         validContoursBIndexVOut.push_back(i);
     }
     return true;
-    //*/
+    */
 
 
     std::vector<std::pair<int,double>> lineLengthVec;

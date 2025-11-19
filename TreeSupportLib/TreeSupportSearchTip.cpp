@@ -13712,10 +13712,132 @@ bool TreeSupportSearchTip::filterSingleExpandRegion(TreeSupportLib_ClipperLib::P
 //调试发现，bishop5.stl模型若contoursADecreaseOpenB计算过程中采样path每个点先做稍微的偏移，扩张计算完成后再将偏移还原会引起下面这行代码getOnePathsBoundaryTip耽误效率，原因应该是：path 点做偏移的点虽然计算完成后重新还原回原先位置，但path过程中的线段在计算过程中可能会截断补点，补的点因为线段偏移而偏移，但这个点计算完成后无法做还原，最终这个点可能偏移到外侧而无法与模型做射线求交。
 bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh, const std::vector<OpenMesh::FaceHandle>& supportArea,std::vector<std::vector<QVector3D>> &contoursA,std::vector<std::vector<QVector3D>> &contoursBIn,std::vector<bool>& validIsLeftDirVec, const std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator>& nodepencyEdgeSet,float offsetDis,TreeSupportLib_ClipperLib::Paths& clip_contoursBOffsetFilterPath,TreeSupportLib_ClipperLib::Paths& clip_contoursBOffsetOriginalPath,TreeSupportLib_ClipperLib::Paths& clip_contoursBOffsetIntersectionPath ,TreeSupportLib_ClipperLib::Paths& output_paths)
 {
+
+    std::vector<int> supportFaceIdArea;
+    for(auto& faceTemp:supportArea)
+    {
+        supportFaceIdArea.push_back(faceTemp.idx());
+    }
+    std::sort(supportFaceIdArea.begin(),supportFaceIdArea.end());
+
     auto filterSingleExpandRegionLmb = [&](TreeSupportLib_ClipperLib::Path& pathTemp1,TreeSupportLib_ClipperLib::Path& srcPoly,TreeSupportLib_ClipperLib::Path& pathTemp2)->bool
     {
-        int m=0;
-        m++;
+        return true;
+        //contoursBIn 中有z 坐标值。
+        constexpr float kScale = 1e6f;
+        TreeSupportLib_ClipperLib::IntPoint srcP0 = srcPoly[0];
+        QVector3D srcp0q = {srcP0.X/kScale,srcP0.Y/kScale,0};
+        float src0qZ = 0.f;
+        for(auto& lineTemp:contoursBIn)
+        {
+            for(auto& pTemp:lineTemp)
+            {
+                if(std::abs(pTemp[0]-srcp0q[0])<1e-5 && std::abs(pTemp[1]-srcp0q[1])<1e-5  )
+                {
+                    src0qZ = pTemp[2];
+                }
+            }
+        }
+        QVector3D up_direction(0,0,1);
+        size_t intersect_id;
+        QVector3D intersect_pt;
+        std::vector<OpenMesh::FaceHandle> faceArea;
+        bool isHitFront;
+        bool legalIndex0 = -1;
+       for(int i=pathTemp1.size()-1;i>=0;i--) //就简单使用pathTemp1上的点，暂时不考虑用pathTemp1的前后点的插值点，如果真要插值可以考虑clipper库中的 pathTemp1 做得更精细些，多设置些点在 pathTemp1上面
+       {
+           TreeSupportLib_ClipperLib::IntPoint PTemp = pathTemp1[i];
+           QVector3D PTempq = {PTemp.X/kScale,PTemp.Y/kScale,0};
+           std::vector<QVector3D> linePointVec;
+           Math3DHelper::getLinePointWithNOStart(srcp0q,PTempq,0.2f,linePointVec);
+           bool isLegal = true;
+           int cnt = 0;
+           for(auto& oriTempP:linePointVec)
+           {
+                bool res = collisionCheckHelpler->intersect(oriTempP,up_direction,intersect_id,intersect_pt,supportFaceIdArea,isHitFront);
+                if(res&isHitFront)
+                {
+                    if(intersect_pt[2] < (src0qZ-0.1f))//PTemp这个方向的扩张是不允许的。
+                    {
+                        isLegal = false;
+                    }
+                }
+                else
+                {
+                    cnt++;
+                }
+           }
+           if(cnt==linePointVec.size())
+           {
+               isLegal = false;
+           }
+           if(isLegal)
+           {
+                legalIndex0 = i;
+                break;
+           }
+
+       }
+       TreeSupportLib_ClipperLib::IntPoint srcPEnd = srcPoly[srcPoly.size()-1];
+       QVector3D srcPEndq = {srcPEnd.X/kScale,srcPEnd.Y/kScale,0};
+       float srcPEndZ = 0.f;
+       for(auto& lineTemp:contoursBIn)
+       {
+           for(auto& pTemp:lineTemp)
+           {
+               if(std::abs(pTemp[0]-srcPEndq[0])<1e-5 && std::abs(pTemp[1]-srcPEndq[1])<1e-5  )
+               {
+                   srcPEndZ = pTemp[2];
+               }
+           }
+       }
+       bool legalIndex2 = -1;
+      for(int i=0;i<pathTemp2.size();i++) //就简单使用pathTemp1上的点，暂时不考虑用pathTemp1的前后点的插值点，如果真要插值可以考虑clipper库中的 pathTemp1 做得更精细些，多设置些点在 pathTemp1上面
+      {
+          TreeSupportLib_ClipperLib::IntPoint PTemp = pathTemp2[i];
+          QVector3D PTempq = {PTemp.X/kScale,PTemp.Y/kScale,0};
+          std::vector<QVector3D> linePointVec;
+          Math3DHelper::getLinePointWithNOStart(srcPEndq,PTempq,0.2f,linePointVec);
+          bool isLegal = true;
+          int cnt = 0;
+          for(auto& oriTempP:linePointVec)
+          {
+               bool res = collisionCheckHelpler->intersect(oriTempP,up_direction,intersect_id,intersect_pt,supportFaceIdArea,isHitFront);
+               if(res&isHitFront)
+               {
+                   if(intersect_pt[2] < (srcPEndZ-0.1f))//PTemp这个方向的扩张是不允许的。
+                   {
+                       isLegal = false;
+                   }
+               }
+               else
+               {
+                   cnt++;
+               }
+          }
+          if(cnt==linePointVec.size())
+          {
+              isLegal = false;
+          }
+          if(isLegal)
+          {
+               legalIndex2 = i;
+               break;
+          }
+
+      }
+      TreeSupportLib_ClipperLib::Path pathTemp1Filter;
+      TreeSupportLib_ClipperLib::Path pathTemp2Filter;
+      for(int i=0;i<=legalIndex0;i++)
+      {
+          pathTemp1Filter.push_back(pathTemp1[i]);
+      }
+      for(int i=legalIndex2;i<=pathTemp2.size();i++)
+      {
+          pathTemp2Filter.push_back(pathTemp1[i]);
+      }
+      pathTemp1 = pathTemp1Filter;
+      pathTemp2 = pathTemp2Filter;
         return true;
     };
 

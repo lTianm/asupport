@@ -149,6 +149,7 @@ public:
     static void getLinePoint(OpenMesh::Vec3d pFrom,OpenMesh::Vec3d pTo,std::vector<QVector3D>& linePointVec);
     static void getLinePoint(OpenMesh::Vec3d pFrom,OpenMesh::Vec3d pTo,std::vector<OpenMesh::Vec3d>& linePointVec);
     static void getLinePoint(QVector3D pFrom,QVector3D pTo,std::vector<QVector3D>& linePointVec);
+    static void getLinePointWithNOStart(QVector3D pFrom,QVector3D pTo,float step,std::vector<QVector3D>& linePointVec);
 
     static bool getRangePointVec(std::vector<QVector3D> range,OpenMesh::Vec3d dir,float step,std::vector<OpenMesh::Vec3d>& rangePointVec);
     static bool getCrossPointFromLineAndPlane(QVector3D lineDir,QVector3D pOnLine,QVector3D faceNormal,QVector3D pOnFace);

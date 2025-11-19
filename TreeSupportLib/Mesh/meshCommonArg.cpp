@@ -3375,7 +3375,7 @@ void MeshCommonArg::offset_openContours5(TreeSupportLib_ClipperLib::Paths input_
 
 }
 //contours 开放非封闭的线向单侧 ，侵入模型内部的那侧进行单侧扩张。所以如果 contours 是封闭线就可能出问题
-void MeshCommonArg::offset_openContours6(std::vector<std::vector<QVector3D>> &contours, std::vector<bool>& validIsLeftDirVec,double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths,std::vector<TreeSupportLib_ClipperLib::IntPoint>& addValuePIntVecInOut)
+void MeshCommonArg::offset_openContours6(std::function<bool(TreeSupportLib_ClipperLib::Path&,TreeSupportLib_ClipperLib::Path&,TreeSupportLib_ClipperLib::Path&)> filterSingleExpandRegionFunc,std::vector<std::vector<QVector3D>> &contours, std::vector<bool>& validIsLeftDirVec,double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths,std::vector<TreeSupportLib_ClipperLib::IntPoint>& addValuePIntVecInOut)
 {
     constexpr float kScale = 1.0e6f;
     // contours -> input_paths
@@ -3410,7 +3410,7 @@ void MeshCommonArg::offset_openContours6(std::vector<std::vector<QVector3D>> &co
     clipperOffset.MyAddPaths(input_paths, validIsLeftDirVec,TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon); //etClosedPolygon 封闭曲线的扩张
     int myStartIndex;
     int myEndIndex;
-    clipperOffset.MyExecute3(solution, offsetDis * kScale, myStartIndex,myEndIndex);
+    clipperOffset.MyExecute3(solution, offsetDis * kScale, myStartIndex,myEndIndex,filterSingleExpandRegionFunc);
 
     //clipperOffset.Execute(solution, offsetDis * kScale);//负值内缩，正值外扩
     TreeSupportLib_ClipperLib::SimplifyPolygons(solution, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative

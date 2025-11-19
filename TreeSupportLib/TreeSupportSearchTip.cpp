@@ -4785,7 +4785,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
             TreeSupportLib_ClipperLib::Paths clip_contoursBOffsetOriginalPath;
             TreeSupportLib_ClipperLib::Paths clip_contoursBOffsetIntersectionPath ;
 
-            contoursADecreaseOpenB(contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec, m_LowestFaceAreaToNoDepencyBoundaryMap[faceAreaIndex],lowestFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
+            contoursADecreaseOpenB(mesh,area ,contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec, m_LowestFaceAreaToNoDepencyBoundaryMap[faceAreaIndex],lowestFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
             if(validNoImdepencyOpenContourVec.empty()) //自支撑线全部被判定为无效过滤掉了，那么这个最低面区域重新修改为悬空区域
             {
                 isImpendency = true;
@@ -5097,7 +5097,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
                     }
                     TreeSupportLib_ClipperLib::Paths openLineHalfExpandpathsTest;
                     std::vector<TreeSupportLib_ClipperLib::IntPoint> addValuePIntVec;
-                    MeshCommonArg::offset_openContours6(validNoImdepencyOpenContourVec_inex,validIsLeftDirVec_index, 2.0,openLineHalfExpandpathsTest,addValuePIntVec);
+                    MeshCommonArg::offset_openContours6( nullptr,validNoImdepencyOpenContourVec_inex,validIsLeftDirVec_index, 2.0,openLineHalfExpandpathsTest,addValuePIntVec);
                     {
                         std::vector<QVector3D> pointVec;
                         std::vector<QVector3D> pointxyVec;
@@ -10163,7 +10163,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         }
         //if(faceAreaIndex==11)
           //  faceAreaIndex = faceAreaIndex;
-        contoursADecreaseOpenB(contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec, m_supportAreaToNoDepencyBoundaryMap[faceAreaIndex],supportFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
+        contoursADecreaseOpenB(mesh,supportAndLowestArea ,contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec, m_supportAreaToNoDepencyBoundaryMap[faceAreaIndex],supportFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
 
 
         TreeSupportLib_ClipperLib::Paths openLineHalfExpandpathsTest;
@@ -11301,7 +11301,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         i=i;
                     }
                     std::vector<TreeSupportLib_ClipperLib::IntPoint> addValuePIntVec;
-                    MeshCommonArg::offset_openContours6(validNoImdepencyOpenContourVec_inex,validIsLeftDirVec_index, 2.0,openLineHalfExpandpathsTest,addValuePIntVec);
+                    MeshCommonArg::offset_openContours6(nullptr,validNoImdepencyOpenContourVec_inex,validIsLeftDirVec_index, 2.0,openLineHalfExpandpathsTest,addValuePIntVec);
                     {
                         std::vector<QVector3D> pointVec;
                         std::vector<QVector3D> pointxyVec;
@@ -11921,7 +11921,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
 
         TreeSupportLib_ClipperLib::Paths clip_contoursBOffsetOriginalPath;
         TreeSupportLib_ClipperLib::Paths clip_contoursBOffsetIntersectionPath ;
-        contoursADecreaseOpenB(contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec, m_supportAreaToNoDepencyBoundaryMap[faceAreaIndex],supportFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
+        contoursADecreaseOpenB(mesh,supportArea,contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec, m_supportAreaToNoDepencyBoundaryMap[faceAreaIndex],supportFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
 
 
         TreeSupportLib_ClipperLib::Paths openLineHalfExpandpathsTest;
@@ -12507,7 +12507,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                         i=i;
                     }
                     std::vector<TreeSupportLib_ClipperLib::IntPoint> addValuePIntVec;
-                    MeshCommonArg::offset_openContours6(validNoImdepencyOpenContourVec_inex,validIsLeftDirVec_index, 2.0,openLineHalfExpandpathsTest,addValuePIntVec);
+                    MeshCommonArg::offset_openContours6(nullptr,validNoImdepencyOpenContourVec_inex,validIsLeftDirVec_index, 2.0,openLineHalfExpandpathsTest,addValuePIntVec);
                     {
                         std::vector<QVector3D> pointVec;
                         std::vector<QVector3D> pointxyVec;
@@ -13698,14 +13698,27 @@ bool TreeSupportSearchTip::filterNoImdepencyCurContour(std::vector<std::vector<Q
 }
 
 
+bool TreeSupportSearchTip::filterSingleExpandRegion(TreeSupportLib_ClipperLib::Path& pathTemp1,TreeSupportLib_ClipperLib::Path& srcPoly,TreeSupportLib_ClipperLib::Path& pathTemp2)
+{
+    return true;
+}
+
+
 //input_pathsBOffset 膨胀的结果   ，output_paths 整体减自支撑区域的结果  contoursBIn顺着支撑线外侧扩张一领域的区域边缘
 // noImdepencyContourVec 支撑线,不再使用这个参数   outsideBoundaryIndex 不再使用该参数
 // input_pathsBOffset 自支撑线单侧扩张的结果
 //clip_contoursBOffsetFilterPath 自支撑线单侧膨胀后与 外围边缘线 contoursA做交集，交集结果中不包含自支撑线的区域过滤去除后得到的结果
 //contoursA 减去 clip_contoursBOffsetIntersectionPath遗留有效的区域 =  output_paths区域
 //调试发现，bishop5.stl模型若contoursADecreaseOpenB计算过程中采样path每个点先做稍微的偏移，扩张计算完成后再将偏移还原会引起下面这行代码getOnePathsBoundaryTip耽误效率，原因应该是：path 点做偏移的点虽然计算完成后重新还原回原先位置，但path过程中的线段在计算过程中可能会截断补点，补的点因为线段偏移而偏移，但这个点计算完成后无法做还原，最终这个点可能偏移到外侧而无法与模型做射线求交。
-bool TreeSupportSearchTip::contoursADecreaseOpenB(std::vector<std::vector<QVector3D>> &contoursA,std::vector<std::vector<QVector3D>> &contoursBIn,std::vector<bool>& validIsLeftDirVec, const std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator>& nodepencyEdgeSet,float offsetDis,TreeSupportLib_ClipperLib::Paths& clip_contoursBOffsetFilterPath,TreeSupportLib_ClipperLib::Paths& clip_contoursBOffsetOriginalPath,TreeSupportLib_ClipperLib::Paths& clip_contoursBOffsetIntersectionPath ,TreeSupportLib_ClipperLib::Paths& output_paths)
+bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh, const std::vector<OpenMesh::FaceHandle>& supportArea,std::vector<std::vector<QVector3D>> &contoursA,std::vector<std::vector<QVector3D>> &contoursBIn,std::vector<bool>& validIsLeftDirVec, const std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator>& nodepencyEdgeSet,float offsetDis,TreeSupportLib_ClipperLib::Paths& clip_contoursBOffsetFilterPath,TreeSupportLib_ClipperLib::Paths& clip_contoursBOffsetOriginalPath,TreeSupportLib_ClipperLib::Paths& clip_contoursBOffsetIntersectionPath ,TreeSupportLib_ClipperLib::Paths& output_paths)
 {
+    auto filterSingleExpandRegionLmb = [&](TreeSupportLib_ClipperLib::Path& pathTemp1,TreeSupportLib_ClipperLib::Path& srcPoly,TreeSupportLib_ClipperLib::Path& pathTemp2)->bool
+    {
+        int m=0;
+        m++;
+        return true;
+    };
+
     constexpr float kScale = 1.0e6f;
     TreeSupportLib_ClipperLib::Paths input_pathsA;
     int cnt = 0;
@@ -13736,11 +13749,14 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(std::vector<std::vector<QVecto
 
     if(contoursBIn.size() >0)
     {
+        //auto filterSingleExpandRegionFunc = std::bind(&TreeSupportSearchTip::filterSingleExpandRegion, this,std::placeholders::_1,std::placeholders::_2,std::placeholders::_3);
+        auto filterSingleExpandRegionFunc = std::bind(filterSingleExpandRegionLmb,std::placeholders::_1,std::placeholders::_2,std::placeholders::_3);
+
         TreeSupportLib_ClipperLib::Paths input_pathsBOffset;
         //contoursBIn支撑线与外层一领域区域围成的封闭曲线可能是竖直的，平行于Z轴的，这类线条无法水平方向扩张，所以input_pathsBOffset结果会为空，暂时忽略这种情况，简化逻辑。？？？？
         // contoursBIn支撑线的外层一领域的线条落在contoursA的那一侧，这种情况是否可能？？在寻找支撑线的逻辑判断中把这种情况的支撑线排除了，需要确定下寻找支撑线的逻辑中是否真不会出现这种情况，否则扩张过滤中减去支撑线膨胀区域的逻辑就错了，减去的会是外层一领域的膨胀区域
         //MeshCommonArg::offset_openContours4(contoursBIn, offsetDis,input_pathsBOffset);
-        MeshCommonArg::offset_openContours6(contoursBIn, validIsLeftDirVec,offsetDis,input_pathsBOffset,addValuePIntVec); //改用向模型内侧进行偏置
+        MeshCommonArg::offset_openContours6(filterSingleExpandRegionFunc,contoursBIn, validIsLeftDirVec,offsetDis,input_pathsBOffset,addValuePIntVec); //改用向模型内侧进行偏置
         clip_contoursBOffsetOriginalPath = input_pathsBOffset; //此处会对直线上的点进行简化，去除直线上的点，导致接下来的 nodepencyEdgeSet.find(std::make_pair(p1,p2)) != nodepencyEdgeSet.end()  出现错误，丢失了一些水平区域的自支撑线
         TreeSupportLib_ClipperLib::Clipper clipper;
         TreeSupportLib_ClipperLib::Paths supportOffsetpathsOffsetTemp;

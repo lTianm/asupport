@@ -11096,7 +11096,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         }
         {
             std::vector<QVector3D> pointVec;
-            std::vector<QVector3D> pointThickenVec;
+            std::vector<QVector3D> pointThickenVec;//插值密集处理的线条
             {
                 for(auto& path:clip_contoursBOffsetOriginalPath)//需要偏置的区域的偏置结果， 自支撑线单侧扩张的结果，这个结果并没有做过滤
                 {
@@ -13743,7 +13743,7 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh, const std::vecto
         QVector3D intersect_pt;
         std::vector<OpenMesh::FaceHandle> faceArea;
         bool isHitFront;
-        bool legalIndex0 = -1;
+        int legalIndex0 = -1;
        for(int i=pathTemp1.size()-1;i>=0;i--) //就简单使用pathTemp1上的点，暂时不考虑用pathTemp1的前后点的插值点，如果真要插值可以考虑clipper库中的 pathTemp1 做得更精细些，多设置些点在 pathTemp1上面
        {
            TreeSupportLib_ClipperLib::IntPoint PTemp = pathTemp1[i];
@@ -13791,7 +13791,7 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh, const std::vecto
                }
            }
        }
-       bool legalIndex2 = -1;
+       int legalIndex2 = -1;
       for(int i=0;i<pathTemp2.size();i++) //就简单使用pathTemp1上的点，暂时不考虑用pathTemp1的前后点的插值点，如果真要插值可以考虑clipper库中的 pathTemp1 做得更精细些，多设置些点在 pathTemp1上面
       {
           TreeSupportLib_ClipperLib::IntPoint PTemp = pathTemp2[i];
@@ -13828,14 +13828,20 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh, const std::vecto
       }
       TreeSupportLib_ClipperLib::Path pathTemp1Filter;
       TreeSupportLib_ClipperLib::Path pathTemp2Filter;
-      for(int i=0;i<=legalIndex0;i++)
+      if(legalIndex0>=0)
       {
-          pathTemp1Filter.push_back(pathTemp1[i]);
+          for(int i=0;i<=legalIndex0;i++)
+          {
+              pathTemp1Filter.push_back(pathTemp1[i]);
+          }
       }
-      for(int i=legalIndex2;i<=pathTemp2.size();i++)
-      {
-          pathTemp2Filter.push_back(pathTemp1[i]);
-      }
+     if(legalIndex2>=0)
+     {
+         for(int i=legalIndex2;i<pathTemp2.size();i++)
+         {
+             pathTemp2Filter.push_back(pathTemp2[i]);
+         }
+     }
       pathTemp1 = pathTemp1Filter;
       pathTemp2 = pathTemp2Filter;
         return true;

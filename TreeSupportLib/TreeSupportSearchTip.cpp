@@ -13722,7 +13722,7 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh, const std::vecto
 
     auto filterSingleExpandRegionLmb = [&](TreeSupportLib_ClipperLib::Path& pathTemp1,TreeSupportLib_ClipperLib::Path& srcPoly,TreeSupportLib_ClipperLib::Path& pathTemp2)->bool
     {
-        return true;
+       // return true;
         //contoursBIn 中有z 坐标值。
         constexpr float kScale = 1e6f;
         TreeSupportLib_ClipperLib::IntPoint srcP0 = srcPoly[0];
@@ -13744,14 +13744,18 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh, const std::vecto
         std::vector<OpenMesh::FaceHandle> faceArea;
         bool isHitFront;
         int legalIndex0 = -1;
+        TreeSupportLib_ClipperLib::Path path1Adjust;
        for(int i=pathTemp1.size()-1;i>=0;i--) //就简单使用pathTemp1上的点，暂时不考虑用pathTemp1的前后点的插值点，如果真要插值可以考虑clipper库中的 pathTemp1 做得更精细些，多设置些点在 pathTemp1上面
        {
            TreeSupportLib_ClipperLib::IntPoint PTemp = pathTemp1[i];
            QVector3D PTempq = {PTemp.X/kScale,PTemp.Y/kScale,0};
            std::vector<QVector3D> linePointVec;
            Math3DHelper::getLinePointWithNOStart(srcp0q,PTempq,0.2f,linePointVec);
-           bool isLegal = true;
-           int cnt = 0;
+
+           int cnt0 = 0;
+           int cnt1 = 0;
+           int cnt2 = 0;
+           QVector3D oriSearch(0,0,0);
            for(auto& oriTempP:linePointVec)
            {
                 bool res = collisionCheckHelpler->intersect(oriTempP,up_direction,intersect_id,intersect_pt,supportFaceIdArea,isHitFront);
@@ -13759,28 +13763,36 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh, const std::vecto
                 {
                     if(intersect_pt[2] < (src0qZ-0.1f))//PTemp这个方向的扩张是不允许的。
                     {
-                        isLegal = false;
+                        cnt0++;
+                        break;
+                    }
+                    else
+                    {
+                        cnt1++;
+                        oriSearch = oriTempP;
                     }
                 }
                 else
                 {
-                    cnt++;
+                    cnt2++;
                 }
            }
-           if(cnt==linePointVec.size())
+           if(cnt0>0 && cnt1>0) //探测的一个方向上能接受的范围
            {
-               isLegal = false;
+                path1Adjust.push_back(TreeSupportLib_ClipperLib::IntPoint(oriSearch[0]*kScale,oriSearch[1]*kScale));
            }
-           if(isLegal)
+           if(cnt0==0 && cnt1>0) // 完全的合法，检测到当前可以停止
            {
-                legalIndex0 = i;
-                break;
+               legalIndex0 = i;
+               break;
            }
+
 
        }
        TreeSupportLib_ClipperLib::IntPoint srcPEnd = srcPoly[srcPoly.size()-1];
        QVector3D srcPEndq = {srcPEnd.X/kScale,srcPEnd.Y/kScale,0};
        float srcPEndZ = 0.f;
+       TreeSupportLib_ClipperLib::Path path2Adjust;
        for(auto& lineTemp:contoursBIn)
        {
            for(auto& pTemp:lineTemp)
@@ -13798,8 +13810,10 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh, const std::vecto
           QVector3D PTempq = {PTemp.X/kScale,PTemp.Y/kScale,0};
           std::vector<QVector3D> linePointVec;
           Math3DHelper::getLinePointWithNOStart(srcPEndq,PTempq,0.2f,linePointVec);
-          bool isLegal = true;
-          int cnt = 0;
+          int cnt0 = 0;
+          int cnt1 = 0;
+          int cnt2 = 0;
+          QVector3D oriSearch(0,0,0);
           for(auto& oriTempP:linePointVec)
           {
                bool res = collisionCheckHelpler->intersect(oriTempP,up_direction,intersect_id,intersect_pt,supportFaceIdArea,isHitFront);
@@ -13807,24 +13821,29 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh, const std::vecto
                {
                    if(intersect_pt[2] < (srcPEndZ-0.1f))//PTemp这个方向的扩张是不允许的。
                    {
-                       isLegal = false;
+                       cnt0++;
+                       break;
+                   }
+                   else
+                   {
+                       cnt1++;
+                       oriSearch = oriTempP;
                    }
                }
                else
                {
-                   cnt++;
+                   cnt2++;
                }
           }
-          if(cnt==linePointVec.size())
+          if(cnt0>0 && cnt1>0) //探测的一个方向上能接受的范围
           {
-              isLegal = false;
+               path2Adjust.push_back(TreeSupportLib_ClipperLib::IntPoint(oriSearch[0]*kScale,oriSearch[1]*kScale));
           }
-          if(isLegal)
+          if(cnt0==0 && cnt1>0) // 完全的合法，检测到当前可以停止
           {
-               legalIndex2 = i;
-               break;
+              legalIndex2 = i;
+              break;
           }
-
       }
       TreeSupportLib_ClipperLib::Path pathTemp1Filter;
       TreeSupportLib_ClipperLib::Path pathTemp2Filter;
@@ -13834,6 +13853,11 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh, const std::vecto
           {
               pathTemp1Filter.push_back(pathTemp1[i]);
           }
+          for(int i=path1Adjust.size()-1;i>=0;i--)
+          {
+              pathTemp1Filter.push_back(path1Adjust[i]);
+          }
+
       }
      if(legalIndex2>=0)
      {
@@ -13841,8 +13865,13 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh, const std::vecto
          {
              pathTemp2Filter.push_back(pathTemp2[i]);
          }
+         for(int i=0;i<path2Adjust.size();i++)
+         {
+             pathTemp2Filter.push_back(path2Adjust[i]);
+         }
+
      }
-      pathTemp1 = pathTemp1Filter;
+      pathTemp1 = pathTemp1Filter; //过滤了支撑线两端落在端点下方的 局部扩展区域的边缘线
       pathTemp2 = pathTemp2Filter;
         return true;
     };

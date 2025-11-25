@@ -3969,6 +3969,51 @@ bool TreeSupportSearchTip::isDowmSupportFace(MyMesh& mesh,OpenMesh::FaceHandle u
     }
     return false;
 }
+bool TreeSupportSearchTip::getOppositeNoImpendencyBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyboundaryResVecOut,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& oppositeNoImdepencyCloseLineResVecOut,std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> >& noImdepencyCloseLinePairVecOut)
+{
+    //std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyCloseLineResVec;
+    for(auto& line: noImdepencyboundaryResVecOut)
+    {
+        std::vector<OpenMesh::HalfedgeHandle> oppositeNoImdepencyLine;
+        std::vector<OpenMesh::HalfedgeHandle> noImdepencyCloseLinePairFirst;
+        std::vector<OpenMesh::HalfedgeHandle> noImdepencyCloseLinePairSecond;
+            //采用开放曲线，不适用闭合曲线，开放曲线单侧扩张
+
+        for(auto& hf:line)
+        {
+            if(!mesh.is_boundary(hf))
+            {
+                OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(hf);
+                OpenMesh::HalfedgeHandle oppositeNextHf = mesh.next_halfedge_handle(oppositeHf);
+                OpenMesh::HalfedgeHandle oppositeNNHf = mesh.next_halfedge_handle(oppositeNextHf);
+                oppositeNoImdepencyLine.push_back(oppositeNextHf);
+                oppositeNoImdepencyLine.push_back(oppositeNNHf);
+            }
+            else
+            {
+                oppositeNoImdepencyLine.push_back(hf);
+
+            }
+        }
+        noImdepencyCloseLinePairFirst = oppositeNoImdepencyLine;
+
+        for(int i=0; i<line.size();i++)
+        {
+            // oppositeNoImdepencyLine.push_back(line[i]);
+        }
+        for(int i=line.size()-1;i>=0;i--)
+        {
+            OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(line[i]);
+            oppositeNoImdepencyLine.push_back(oppositeHf);
+            noImdepencyCloseLinePairSecond.push_back(oppositeHf);
+
+        }
+        oppositeNoImdepencyCloseLineResVecOut.push_back(oppositeNoImdepencyLine);
+        noImdepencyCloseLinePairVecOut.emplace_back(noImdepencyCloseLinePairFirst,noImdepencyCloseLinePairSecond);
+
+    }
+    return true;
+}
 
 bool TreeSupportSearchTip::getSupportAndLowestFaceAreaNoImpendencyPartBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec, std::vector<int>& needFilterAllNoImpencyBoundarIndexVIn,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyboundaryResVecOut,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& oppositeNoImdepencyCloseLineResVecOut,std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> >& noImdepencyCloseLinePairVecOut, std::set<int>& insideNoImdepencyboundaryIndexSetOut)
 {
@@ -8877,6 +8922,123 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetectionNew(MyMe
     return false;
 }
 
+bool TreeSupportSearchTip::filterTwoSideOpenContour(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportArea,int areaIndex,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyOpenboundaryResVec,std::set<int>& insideNoImdepencyboundaryIndexSet,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyOpenboundaryResVecOut,std::set<int>& insideNoImdepencyboundaryIndexSetOut)
+{
+
+    if(areaIndex == 5)
+        areaIndex = areaIndex;
+    std::vector<int> isIntoSupportAreaHfIndexV;
+     for(int j=0;j<noImdepencyOpenboundaryResVec.size();j++) //取一条线
+     {
+         isIntoSupportAreaHfIndexV.clear();
+         auto& noImdepencyOpenboundary = noImdepencyOpenboundaryResVec[j];
+         for(int i=0;i<noImdepencyOpenboundary.size();i++)
+         {
+
+             OpenMesh::HalfedgeHandle hf = noImdepencyOpenboundary[i];
+             OpenMesh::VertexHandle fromV = mesh.from_vertex_handle(hf);
+             OpenMesh::VertexHandle toV = mesh.to_vertex_handle(hf);
+             OpenMesh::Vec3d fromVP = mesh.point(fromV);
+             OpenMesh::Vec3d toVP = mesh.point(toV);
+             OpenMesh::Vec3d middlePTemp = (fromVP+toVP)/2;
+             OpenMesh::Vec3d hfDirTemp = toVP - fromVP;
+             QVector3D middleP(middlePTemp[0],middlePTemp[1],middlePTemp[2]);
+             QVector3D hfDir(hfDirTemp[0],hfDirTemp[1],hfDirTemp[2]);
+             QVector3D upDir(0,0,1);
+             QVector3D insideModelDir = Math3DHelper::crossProduct(upDir,hfDir); //insideModelDir 水平方向，朝模型内部一侧方向
+             insideModelDir.normalize(); //insideModelDir 方向上获取射线起点的采样点，采样的深度为 2.f
+             QVector3D outSideModelDir = -insideModelDir;
+             float length = 0.1f; //外围支撑线探测周围远些，但需要连续在模型内部探测，这样解决韶钢模型探测范围不足导致增加很多支撑的问题。
+             int rayNum = 2;
+             float step = length/rayNum;
+             bool isFindIntoAreaLine =false;
+             for(int rayIndex=1;rayIndex<rayNum;rayIndex++) //自身当前出发点不要去探测
+             {
+                 QVector3D ray_origin =middleP + insideModelDir*(step*rayIndex);
+                 ray_origin[2] -= 1e-5; //向下降一点点，否则可能计算得到的交面会是自身出发点所在的面片。
+                 QVector3D ray_origin2 =middleP + outSideModelDir*(step*rayIndex);
+                 ray_origin2[2] -= 1e-5; //向下降一点点，否则可能计算得到的交面会是自身出发点所在的面片。
+
+                 QVector3D ray_direction(0,0,-1); //向下打射线
+                 size_t intersect_id;
+                 QVector3D intersect_pt;
+                 bool isHitFront;
+                 bool res = collisionCheckHelpler->intersect(ray_origin,ray_direction,intersect_id,intersect_pt,isHitFront);
+
+                 // 外环支撑线 探测得到的距离值最长的值 也还是 比较短 的情况下，这个外环支撑线可能是稳定的，需要详细再考量
+
+                 if(res && !isHitFront ) //打在背面，
+                 {
+
+                     float dis = Math3DHelper::distance(intersect_pt,ray_origin);
+                     int faceArr = mesh.texture_index(OpenMesh::FaceHandle(intersect_id));
+                     OpenMesh::FaceHandle intersectFace(intersect_id);
+                     if( std::find(supportArea.begin(),supportArea.end(),intersectFace) != supportArea.end() ) //落到了支撑区域的背面
+                     {
+                        isIntoSupportAreaHfIndexV.push_back(i);
+                        isFindIntoAreaLine = true; //找到了插入支撑区域的线段
+                        break;
+                     }
+                 }
+                 bool isHitFront2;
+                 bool res2 = collisionCheckHelpler->intersect(ray_origin2,ray_direction,intersect_id,intersect_pt,isHitFront2);
+                 if(res2 && isHitFront2 ) //打在外侧正面
+                 {
+
+                     float dis = Math3DHelper::distance(intersect_pt,ray_origin);
+                     int faceArr = mesh.texture_index(OpenMesh::FaceHandle(intersect_id));
+                     OpenMesh::FaceHandle intersectFace(intersect_id);
+                     if( std::find(supportArea.begin(),supportArea.end(),intersectFace) != supportArea.end() ) //落到了支撑区域的背面
+                     {
+                        isIntoSupportAreaHfIndexV.push_back(i);
+                        isFindIntoAreaLine = true; //找到了插入支撑区域的线段
+                        break;
+                     }
+                 }
+             }
+             //if(isFindIntoAreaLine)
+               //  break;
+
+         }
+
+         //采用去除支撑线两端的方案
+         int startNoIntoAreaHfIndex = -1;
+         for(int t=0;t<noImdepencyOpenboundary.size();t++) //找出第一个非插入支撑区域的线段
+         {
+             if(std::find(isIntoSupportAreaHfIndexV.begin(),isIntoSupportAreaHfIndexV.end(),t) == isIntoSupportAreaHfIndexV.end())
+             {
+                 startNoIntoAreaHfIndex = t;
+                 break;
+             }
+         }
+         int endNoIntoAreaHfIndex = -1;
+         for(int t=noImdepencyOpenboundary.size()-1;t >=0;t--) //找出第一个非插入支撑区域的线段
+         {
+             if(std::find(isIntoSupportAreaHfIndexV.begin(),isIntoSupportAreaHfIndexV.end(),t) == isIntoSupportAreaHfIndexV.end())
+             {
+                 endNoIntoAreaHfIndex = t;
+                 break;
+             }
+         }
+         std::vector<OpenMesh::HalfedgeHandle> noImdepencyOpenboundaryNew;
+        if(startNoIntoAreaHfIndex>=0 && endNoIntoAreaHfIndex>=0 && startNoIntoAreaHfIndex<= endNoIntoAreaHfIndex )
+         {
+             for(int t=startNoIntoAreaHfIndex;t<=endNoIntoAreaHfIndex;t++)//-1,-1的考虑
+             {
+                 noImdepencyOpenboundaryNew.push_back(noImdepencyOpenboundary[t]);
+
+             }
+             noImdepencyOpenboundaryResVecOut.push_back(noImdepencyOpenboundaryNew);
+             if(insideNoImdepencyboundaryIndexSet.find(j) != insideNoImdepencyboundaryIndexSet.end())
+             {
+                 insideNoImdepencyboundaryIndexSetOut.insert(noImdepencyOpenboundaryResVecOut.size()-1); //更新 内边缘线的 索引，基于新的 noImdepencyOpenboundaryResVecOut
+             }
+         }
+
+     }
+
+      return true;
+}
 //这个目前会被悬垂区域和 最低面区域共同使用，需要审视逻辑？？
 //悬垂区域这个函数执行并不会增多太多支撑，但最低面区域执行会增多很多支撑，调查最低面的情况
 bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportArea,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyOpenboundaryResVec,std::set<int>& insideNoImdepencyboundaryIndexSet,std::vector<std::pair<int,int>>& validNoImdepencyOpenboundaryIndexV,int faceAreaIndex)
@@ -9813,6 +9975,22 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
 
         getSupportAndLowestFaceAreaNoImpendencyPartBoundary(mesh,boundaryLineResVec,needFilterAllNoImpencyBoundarIndexV,noImdepencyOpenboundaryResVec,oppositeNoImdepencyLineResVec,noImdepencyCloseLinePairVec,insideNoImdepencyboundaryIndexSet);
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyOpenboundaryResOriginalVec = noImdepencyOpenboundaryResVec;
+
+        ///// 过滤支撑线两端嵌入到模型表面中去的部分
+
+        std::set<int> insideNoImdepencyboundaryIndexSetNew;
+        std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyOpenboundaryResVecNew;
+        filterTwoSideOpenContour(mesh,supportArea,faceAreaIndex, noImdepencyOpenboundaryResVec,insideNoImdepencyboundaryIndexSet, noImdepencyOpenboundaryResVecNew, insideNoImdepencyboundaryIndexSetNew);
+        noImdepencyOpenboundaryResVec = noImdepencyOpenboundaryResVecNew;
+        insideNoImdepencyboundaryIndexSet = insideNoImdepencyboundaryIndexSetNew;
+        std::vector<std::vector<OpenMesh::HalfedgeHandle>> oppositeNoImdepencyLineResVecNew;
+        std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> > noImdepencyCloseLinePairVecNew;
+        getOppositeNoImpendencyBoundary(mesh,noImdepencyOpenboundaryResVec,oppositeNoImdepencyLineResVecNew,noImdepencyCloseLinePairVecNew);
+        oppositeNoImdepencyLineResVec = oppositeNoImdepencyLineResVecNew;
+        noImdepencyCloseLinePairVec = noImdepencyCloseLinePairVecNew;
+
+        ///
+
         //////////////////////////
          //这种向下蔓延，根据蔓延效果进行过滤自支撑线的处理方法因为支撑线实在太多，导致严重影响效率，这个方法可以用于处理最低面的情况，最低面的自支撑线相对会少很多。
         // 此处优化后发现运行速度已经足够快，也就不需要对中空区域挑选代表支撑线进行蔓延检测，直接对中空区域的所有支撑线蔓延检测，不合格的过滤掉。

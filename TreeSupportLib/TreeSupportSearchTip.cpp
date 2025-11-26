@@ -4830,7 +4830,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::set<OpenMesh::FaceHa
             TreeSupportLib_ClipperLib::Paths clip_contoursBOffsetOriginalPath;
             TreeSupportLib_ClipperLib::Paths clip_contoursBOffsetIntersectionPath ;
 
-            contoursADecreaseOpenB(mesh,area ,contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec, m_LowestFaceAreaToNoDepencyBoundaryMap[faceAreaIndex],lowestFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
+            contoursADecreaseOpenB(mesh,faceAreaIndex,area ,contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec, m_LowestFaceAreaToNoDepencyBoundaryMap[faceAreaIndex],lowestFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
             if(validNoImdepencyOpenContourVec.empty()) //自支撑线全部被判定为无效过滤掉了，那么这个最低面区域重新修改为悬空区域
             {
                 isImpendency = true;
@@ -10341,7 +10341,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         }
         //if(faceAreaIndex==11)
           //  faceAreaIndex = faceAreaIndex;
-        contoursADecreaseOpenB(mesh,supportAndLowestArea ,contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec, m_supportAreaToNoDepencyBoundaryMap[faceAreaIndex],supportFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
+        contoursADecreaseOpenB(mesh,faceAreaIndex,supportAndLowestArea ,contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec, m_supportAreaToNoDepencyBoundaryMap[faceAreaIndex],supportFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
 
 
         TreeSupportLib_ClipperLib::Paths openLineHalfExpandpathsTest;
@@ -12099,7 +12099,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
 
         TreeSupportLib_ClipperLib::Paths clip_contoursBOffsetOriginalPath;
         TreeSupportLib_ClipperLib::Paths clip_contoursBOffsetIntersectionPath ;
-        contoursADecreaseOpenB(mesh,supportArea,contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec, m_supportAreaToNoDepencyBoundaryMap[faceAreaIndex],supportFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
+        contoursADecreaseOpenB(mesh,faceAreaIndex,supportArea,contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec, m_supportAreaToNoDepencyBoundaryMap[faceAreaIndex],supportFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
 
 
         TreeSupportLib_ClipperLib::Paths openLineHalfExpandpathsTest;
@@ -13888,7 +13888,7 @@ bool TreeSupportSearchTip::filterSingleExpandRegion(TreeSupportLib_ClipperLib::P
 //clip_contoursBOffsetFilterPath 自支撑线单侧膨胀后与 外围边缘线 contoursA做交集，交集结果中不包含自支撑线的区域过滤去除后得到的结果
 //contoursA 减去 clip_contoursBOffsetIntersectionPath遗留有效的区域 =  output_paths区域
 //调试发现，bishop5.stl模型若contoursADecreaseOpenB计算过程中采样path每个点先做稍微的偏移，扩张计算完成后再将偏移还原会引起下面这行代码getOnePathsBoundaryTip耽误效率，原因应该是：path 点做偏移的点虽然计算完成后重新还原回原先位置，但path过程中的线段在计算过程中可能会截断补点，补的点因为线段偏移而偏移，但这个点计算完成后无法做还原，最终这个点可能偏移到外侧而无法与模型做射线求交。
-bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh, const std::vector<OpenMesh::FaceHandle>& supportArea,std::vector<std::vector<QVector3D>> &contoursA,std::vector<std::vector<QVector3D>> &contoursBIn,std::vector<bool>& validIsLeftDirVec, const std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator>& nodepencyEdgeSet,float offsetDis,TreeSupportLib_ClipperLib::Paths& clip_contoursBOffsetFilterPath,TreeSupportLib_ClipperLib::Paths& clip_contoursBOffsetOriginalPath,TreeSupportLib_ClipperLib::Paths& clip_contoursBOffsetIntersectionPath ,TreeSupportLib_ClipperLib::Paths& output_paths)
+bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh,int faceAreaIndex, const std::vector<OpenMesh::FaceHandle>& supportArea,std::vector<std::vector<QVector3D>> &contoursA,std::vector<std::vector<QVector3D>> &contoursBIn,std::vector<bool>& validIsLeftDirVec, const std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator>& nodepencyEdgeSet,float offsetDis,TreeSupportLib_ClipperLib::Paths& clip_contoursBOffsetFilterPath,TreeSupportLib_ClipperLib::Paths& clip_contoursBOffsetOriginalPath,TreeSupportLib_ClipperLib::Paths& clip_contoursBOffsetIntersectionPath ,TreeSupportLib_ClipperLib::Paths& output_paths)
 {
 
     std::vector<int> supportFaceIdArea;
@@ -13897,8 +13897,9 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh, const std::vecto
         supportFaceIdArea.push_back(faceTemp.idx());
     }
     std::sort(supportFaceIdArea.begin(),supportFaceIdArea.end());
-
-    auto filterSingleExpandRegionLmb = [&](TreeSupportLib_ClipperLib::Path& pathTemp1,TreeSupportLib_ClipperLib::Path& srcPoly,TreeSupportLib_ClipperLib::Path& pathTemp2)->bool
+    int pathIndex = -1;
+/*
+    auto filterSingleExpandRegionLmb = [&](TreeSupportLib_ClipperLib::Path& expendPath,TreeSupportLib_ClipperLib::Path& pathTemp1,TreeSupportLib_ClipperLib::Path& srcPoly,TreeSupportLib_ClipperLib::Path& pathTemp2)->bool
     {
        // return true;
         //contoursBIn 中有z 坐标值。
@@ -13933,7 +13934,9 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh, const std::vecto
            int cnt0 = 0;
            int cnt1 = 0;
            int cnt2 = 0;
-           QVector3D oriSearch(0,0,0);
+           QVector3D oriSearch = linePointVec[0];
+           bool isFindHalfLegal = false;
+           bool isExsitNoHitOnArea = false;
            for(auto& oriTempP:linePointVec)
            {
                 bool res = collisionCheckHelpler->intersect(oriTempP,up_direction,intersect_id,intersect_pt,supportFaceIdArea,isHitFront);
@@ -13948,20 +13951,29 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh, const std::vecto
                     {
                         cnt1++;
                         oriSearch = oriTempP;
+                        isFindHalfLegal = true;
                     }
                 }
-                else
+                else //没有射中支撑区域上
                 {
                     cnt2++;
+                    isExsitNoHitOnArea = true;
                 }
            }
            if(cnt0>0 && cnt1>0) //探测的一个方向上能接受的范围
            {
                 path1Adjust.push_back(TreeSupportLib_ClipperLib::IntPoint(oriSearch[0]*kScale,oriSearch[1]*kScale));
            }
-           if(cnt0==0 && cnt1>0) // 完全的合法，检测到当前可以停止
+           if(cnt0==0 && cnt1>0) // PTemp这个方向完全的合法，但这个合法也可以使用前一次的方向，检测到当前可以停止
            {
-               legalIndex0 = i;
+               if(isExsitNoHitOnArea && !isFindHalfLegal)
+               {
+                   legalIndex0 = i+1;
+               }
+               else
+               {
+                   legalIndex0 = i;
+               }
                break;
            }
 
@@ -14051,7 +14063,213 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh, const std::vecto
      }
       pathTemp1 = pathTemp1Filter; //过滤了支撑线两端落在端点下方的 局部扩展区域的边缘线
       pathTemp2 = pathTemp2Filter;
+
+
         return true;
+    };
+*/
+    auto filterSingleExpandRegionLmb = [&](TreeSupportLib_ClipperLib::Path& expendPath,TreeSupportLib_ClipperLib::Path& pathTemp1,TreeSupportLib_ClipperLib::Path& srcPoly,TreeSupportLib_ClipperLib::Path& pathTemp2)->bool
+    {
+        pathIndex++;
+       // return true;
+        //contoursBIn 中有z 坐标值。
+        constexpr float kScale = 1e6f;
+        TreeSupportLib_ClipperLib::IntPoint srcP0 = srcPoly[0];
+        QVector3D srcp0q = {srcP0.X/kScale,srcP0.Y/kScale,0};
+        float src0qZ = 0.f;
+        for(auto& lineTemp:contoursBIn)
+        {
+            for(auto& pTemp:lineTemp)
+            {
+                if(std::abs(pTemp[0]-srcp0q[0])<1e-5 && std::abs(pTemp[1]-srcp0q[1])<1e-5  )
+                {
+                    src0qZ = pTemp[2];
+                }
+            }
+        }
+        QVector3D up_direction(0,0,1);
+        size_t intersect_id;
+        QVector3D intersect_pt;
+        std::vector<OpenMesh::FaceHandle> faceArea;
+        bool isHitFront;
+        int legalIndex0 = -1;
+        TreeSupportLib_ClipperLib::Path path1Adjust;
+       for(int i=pathTemp1.size()-1;i>=0;i--) //就简单使用pathTemp1上的点，暂时不考虑用pathTemp1的前后点的插值点，如果真要插值可以考虑clipper库中的 pathTemp1 做得更精细些，多设置些点在 pathTemp1上面
+       {
+           TreeSupportLib_ClipperLib::IntPoint PTemp = pathTemp1[i];
+           QVector3D PTempq = {PTemp.X/kScale,PTemp.Y/kScale,0};
+           std::vector<QVector3D> linePointVec;
+           Math3DHelper::getLinePointWithNOStart(srcp0q,PTempq,0.2f,linePointVec);
+
+           int cnt0 = 0;
+           int cnt1 = 0;
+           int cnt2 = 0;
+           QVector3D oriSearch = linePointVec[0];
+           for(auto& oriTempP:linePointVec)
+           {
+                bool res = collisionCheckHelpler->intersect(oriTempP,up_direction,intersect_id,intersect_pt,supportFaceIdArea,isHitFront);
+                if(res&isHitFront)
+                {
+                    if(intersect_pt[2] < (src0qZ-0.1f))//PTemp这个方向的扩张是不允许的。
+                    {
+                        cnt0++;
+                        break;
+                    }
+                    else
+                    {
+                        cnt1++;
+                        oriSearch = oriTempP;
+                    }
+                }
+                else //没有射中支撑区域上
+                {
+                    cnt2++;
+                }
+           }
+           if(cnt0>0 ) //探测的一个方向上能接受的范围
+           {
+                path1Adjust.push_back(TreeSupportLib_ClipperLib::IntPoint(oriSearch[0]*kScale,oriSearch[1]*kScale));
+           }
+           else if(cnt0==0 && cnt1>0) // PTemp这个方向完全的合法
+           {
+               //path1Adjust.push_back(PTemp);
+               path1Adjust.push_back(TreeSupportLib_ClipperLib::IntPoint(oriSearch[0]*kScale,oriSearch[1]*kScale));
+           }
+           else if(cnt0==0 && cnt1==0 && cnt2>0) //全部射中的的非支撑区域
+           {
+                path1Adjust.push_back(PTemp);
+           }
+           else //cnt0==0 &&cnt1==0&& cnt2==0  不可能执行的逻辑
+           {
+               path1Adjust.push_back(TreeSupportLib_ClipperLib::IntPoint(oriSearch[0]*kScale,oriSearch[1]*kScale));
+           }
+
+
+       }
+       TreeSupportLib_ClipperLib::IntPoint srcPEnd = srcPoly[srcPoly.size()-1];
+       QVector3D srcPEndq = {srcPEnd.X/kScale,srcPEnd.Y/kScale,0};
+       float srcPEndZ = 0.f;
+       TreeSupportLib_ClipperLib::Path path2Adjust;
+       for(auto& lineTemp:contoursBIn)
+       {
+           for(auto& pTemp:lineTemp)
+           {
+               if(std::abs(pTemp[0]-srcPEndq[0])<1e-5 && std::abs(pTemp[1]-srcPEndq[1])<1e-5  )
+               {
+                   srcPEndZ = pTemp[2];
+               }
+           }
+       }
+       int legalIndex2 = -1;
+      for(int i=0;i<pathTemp2.size();i++) //就简单使用pathTemp1上的点，暂时不考虑用pathTemp1的前后点的插值点，如果真要插值可以考虑clipper库中的 pathTemp1 做得更精细些，多设置些点在 pathTemp1上面
+      {
+          TreeSupportLib_ClipperLib::IntPoint PTemp = pathTemp2[i];
+          QVector3D PTempq = {PTemp.X/kScale,PTemp.Y/kScale,0};
+          std::vector<QVector3D> linePointVec;
+          Math3DHelper::getLinePointWithNOStart(srcPEndq,PTempq,0.2f,linePointVec);
+          int cnt0 = 0;
+          int cnt1 = 0;
+          int cnt2 = 0;
+          QVector3D oriSearch = linePointVec[0];
+          for(auto& oriTempP:linePointVec)
+          {
+               bool res = collisionCheckHelpler->intersect(oriTempP,up_direction,intersect_id,intersect_pt,supportFaceIdArea,isHitFront);
+               if(res&isHitFront)
+               {
+                   if(intersect_pt[2] < (srcPEndZ-0.1f))//PTemp这个方向的扩张是不允许的。
+                   {
+                       cnt0++;
+                       break;
+                   }
+                   else
+                   {
+                       cnt1++;
+                       oriSearch = oriTempP;
+                   }
+               }
+               else
+               {
+                   cnt2++;
+               }
+          }
+          if(cnt0>0) //探测的一个方向上能接受的范围
+          {
+               path2Adjust.push_back(TreeSupportLib_ClipperLib::IntPoint(oriSearch[0]*kScale,oriSearch[1]*kScale));
+          }
+          else if(cnt0==0 && cnt1>0) // PTemp这个方向完全的合法
+          {
+              //path2Adjust.push_back(PTemp);
+              path2Adjust.push_back(TreeSupportLib_ClipperLib::IntPoint(oriSearch[0]*kScale,oriSearch[1]*kScale));
+          }
+          else if(cnt0==0 && cnt1==0 && cnt2>0) //全部射中的的非支撑区域
+          {
+               path2Adjust.push_back(PTemp);
+          }
+          else
+          {
+              path2Adjust.push_back(TreeSupportLib_ClipperLib::IntPoint(oriSearch[0]*kScale,oriSearch[1]*kScale));
+          }
+      }
+      std::reverse(path1Adjust.begin(),path1Adjust.end());
+      pathTemp1 = path1Adjust; //过滤了支撑线两端落在端点下方的 局部扩展区域的边缘线
+      pathTemp2 = path2Adjust;
+
+      TreeSupportLib_ClipperLib::Path pathWhole;
+      std::copy(expendPath.begin(),expendPath.end(),std::back_inserter(pathWhole));
+      std::copy(pathTemp1.begin(),pathTemp1.end(),std::back_inserter(pathWhole));
+      std::copy(srcPoly.begin(),srcPoly.end(),std::back_inserter(pathWhole));
+      std::copy(pathTemp2.begin(),pathTemp2.end(),std::back_inserter(pathWhole));
+
+
+      {
+          std::vector<QVector3D> pointVec;
+
+          {
+              for(int index=0;index<pathWhole.size();index++)
+              {
+                  TreeSupportLib_ClipperLib::IntPoint& p = pathWhole[index];
+                  pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
+                  //pointGroupVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
+                  OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                  TreeSupportLib_ClipperLib::IntPoint& pNext = pathWhole[(index+1)%pathWhole.size()];
+                  OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                  std::vector<QVector3D> linePointVec;
+                  Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
+                  std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
+              }
+          }
+
+          QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\onePathExpend_pathWhole_";
+          pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(pathIndex);
+          pathTemp += ".obj";
+          MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+      }
+      {
+          std::vector<QVector3D> pointVec;
+
+          {
+              for(int index=0;index<srcPoly.size();index++)
+              {
+                  TreeSupportLib_ClipperLib::IntPoint& p = srcPoly[index];
+                  pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
+                  //pointGroupVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
+                  OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                  TreeSupportLib_ClipperLib::IntPoint& pNext = srcPoly[(index+1)%srcPoly.size()];
+                  OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                  std::vector<QVector3D> linePointVec;
+                  Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
+                  std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
+              }
+          }
+
+          QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\onePathExpend_srcPoly_";
+          pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(pathIndex);
+          pathTemp += ".obj";
+          MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+      }
+
+
+      return true;
     };
 
     constexpr float kScale = 1.0e6f;
@@ -14085,7 +14303,7 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh, const std::vecto
     if(contoursBIn.size() >0)
     {
         //auto filterSingleExpandRegionFunc = std::bind(&TreeSupportSearchTip::filterSingleExpandRegion, this,std::placeholders::_1,std::placeholders::_2,std::placeholders::_3);
-        auto filterSingleExpandRegionFunc = std::bind(filterSingleExpandRegionLmb,std::placeholders::_1,std::placeholders::_2,std::placeholders::_3);
+        auto filterSingleExpandRegionFunc = std::bind(filterSingleExpandRegionLmb,std::placeholders::_1,std::placeholders::_2,std::placeholders::_3,std::placeholders::_4);
 
         TreeSupportLib_ClipperLib::Paths input_pathsBOffset;
         //contoursBIn支撑线与外层一领域区域围成的封闭曲线可能是竖直的，平行于Z轴的，这类线条无法水平方向扩张，所以input_pathsBOffset结果会为空，暂时忽略这种情况，简化逻辑。？？？？

@@ -372,7 +372,7 @@ public:
   void Execute(Paths& solution, double delta);
   void MyExecute(Paths& solution, double delta,int& myStartIndex,int& myEndIndex);
   void MyExecute2(Paths& solution, double delta,int& myStartIndex,int& myEndIndex);
-  void MyExecute3(Paths& solution, double delta,int& myStartIndex,int& myEndIndex,std::function<bool(Path&,Path&,Path&)> filterSingleExpandRegionFunc);
+  void MyExecute3(Paths& solution, double delta,int& myStartIndex,int& myEndIndex,std::function<bool(Path&,Path&,Path&,Path&)> filterSingleExpandRegionFunc);
 
 
   void Execute(PolyTree& solution, double delta);
@@ -395,7 +395,7 @@ private:
   void DoOffset(double delta);
   void MyDoOffset(double delta,int& myStartIndex,int& myEndIndex);
   void MyDoOffset2(double delta,int& myStartIndex,int& myEndIndex);
-  void MyDoOffset4(double delta,int& myStartIndex,int& myEndIndex,std::function<bool(Path&,Path&,Path&)> filterSingleExpandRegionFunc);
+  void MyDoOffset4(double delta,int& myStartIndex,int& myEndIndex,std::function<bool(Path&,Path&,Path&,Path&)> filterSingleExpandRegionFunc);
 
   void OffsetPoint(int j, int& k, JoinType jointype);
   void MyOffsetPoint(int j, int& k, JoinType jointype);

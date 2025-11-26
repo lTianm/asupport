@@ -184,7 +184,7 @@ public:
     static void offset_openContours3(std::vector<std::vector<QVector3D>> &contours, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths);
     static void offset_openContours4(std::vector<std::vector<QVector3D>> &contours, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths);
     static void offset_openContours5(TreeSupportLib_ClipperLib::Paths input_paths, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths);
-    static void offset_openContours6(std::function<bool(TreeSupportLib_ClipperLib::Path&,TreeSupportLib_ClipperLib::Path&,TreeSupportLib_ClipperLib::Path&)> filterSingleExpandRegionFunc,std::vector<std::vector<QVector3D>> &contours, std::vector<bool>& validIsLeftDirVec,double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths,std::vector<TreeSupportLib_ClipperLib::IntPoint>& addValuePIntVecInOut);
+    static void offset_openContours6(std::function<bool(TreeSupportLib_ClipperLib::Path&,TreeSupportLib_ClipperLib::Path&,TreeSupportLib_ClipperLib::Path&,TreeSupportLib_ClipperLib::Path&)> filterSingleExpandRegionFunc,std::vector<std::vector<QVector3D>> &contours, std::vector<bool>& validIsLeftDirVec,double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths,std::vector<TreeSupportLib_ClipperLib::IntPoint>& addValuePIntVecInOut);
 
 
 

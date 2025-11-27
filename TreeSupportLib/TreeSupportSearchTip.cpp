@@ -8452,6 +8452,187 @@ bool TreeSupportSearchTip::isInsideSelfSupportOpenContourByRayDetection(MyMesh& 
             isStable4_0 = true; //暂时关闭这个探测结果，不至于影响下方逻辑
         }
         */
+        float length = 4.f;//扩张过滤的距离是2.0，那么向模型内部探测就需要在足够短的距离范围内出现足够深度thresholdValue的地势环境才能提供稳定的支撑力度，否则不能轻易视为稳定的自支撑线。
+        step = length/rayNum;
+        for(int rayIndex=1;rayIndex<rayNum;rayIndex++) //自身当前出发点不要去探测
+        {
+            QVector3D ray_origin =middleP + insideModelDir*(step*rayIndex);
+            ray_origin[2] -= 1e-1; //向下降一点点，否则可能计算得到的交面会是自身出发点所在的面片。
+            QVector3D ray_direction(0,0,-1);
+            QVector3D ray_Updirection(0,0,1);
+            for(int t=0;t<10;t++)
+            {
+                QVector3D tempP = ray_origin + ray_direction* 0.2f*t;
+                pointVec.push_back(tempP);
+            }
+
+            size_t intersect_id;
+            QVector3D intersect_pt;
+            bool isHitFront;
+            bool res = collisionCheckHelpler->intersect(ray_origin,ray_direction,intersect_id,intersect_pt,isHitFront);
+            // （magic_2_full_figure 甲壳虫模型的四肢做例子）内环支撑线更需要考虑这种情况，因为有时候中空区域在悬垂区域偏上的位置，这是蔓延结束后返回false，紧接着会补充射线探测，射线探测则可能探测到悬垂区域比较深的位置。
+            if(res) //内环支撑线可能探测延伸到中空区域对岸，打到自己当前的悬垂区域，这种情况发生之前如果还没有判断为稳定支撑线则直接判定为非稳定，结束探测
+            {
+                OpenMesh::FaceHandle faceIntersect(intersect_id);
+
+                if(std::find(supportArea.begin(),supportArea.end(),faceIntersect) != supportArea.end() )
+                { //支撑线被当前自身区域支撑着，自己区域向支撑线提供支撑效果肯定不行，因为可以通过锚点间距实现这种功效
+                    isStableHf = false;
+                    break;
+                }
+            }
+
+            if(res && !isHitFront ) // 向下打在面片背面，计算高度，超出阈值的则说明这段厚度足以提供该支撑线的稳定性
+            {
+                backFaceSet.insert(OpenMesh::FaceHandle((int)intersect_id));
+
+                float dis = Math3DHelper::distance(intersect_pt,ray_origin);
+                //dis > thresholdValue 的要求比 isStable4_0的要求更高，且包含了isStable4_0的要求（如果thresholdValue4_0设置成2.0 的话）
+                //if(dis > thresholdValue && isStable4_0) //有一定的厚度区域则认为是稳定的支撑线 , 实际调试中发现中空区域可以是朝下的面片且又不属于悬垂面，且又有一定倾斜度，导致这个探测会深度大于 thresholdValue，而误判为合理的支撑线，可以考虑对中空区域做面积上的过滤，面积小于阈值的中空区域直接过滤上面的支撑线
+                if(dis > thresholdValue)
+                {
+                    isStableHf = true;
+                    break;
+                }
+                else //再或者 射线落在的区域是悬垂区域或者水平区域，因为悬垂区域或水平区域会有支撑，支撑能使得这个区域稳定
+                {
+                    // 面片的属性不代表这个面片就会是悬垂区域或者最低面区域，因为还涉及到过滤面片，过滤最小面积区域，这样会容易造成细节上的错误
+                     //特别对于中空区域，不要宁可不指望落在最低区域去提供这种扩张，也不能因此带来bug。
+                    OpenMesh::FaceHandle intersectFace(intersect_id);
+                    int faceArr = mesh.texture_index(intersectFace);
+                    if(faceArr == SUPPORT_FACE_INDEX || faceArr == LOWEST_FACE_INDEX) //此处可以进一步找到所在的悬垂区域或者最低面区域，判断这个区域的面积需要足够大，保证这个区域不会因为太小而过滤不加支撑？？？
+                    {
+
+                        //if(mesh.texture_index(intersectFace) != BELOW_MIN_AREA_FACE_INDEX && //此处因为还有对悬垂区域进行采样时会用到当前这个函数，其他地方不一定实现做 BELOW_MIN_AREA_FACE_INDEX 的初始化，
+                        //所以不适合在这个函数用这个标识检测写法，当前函数内部进行单独初始化 BELOW_MIN_AREA_FACE_INDEX。但因为当下这个逻辑执行的次数少，set.find 运行次数少，所以没必要用标识判断的方法
+                        if(belowMinAreaSupportFaceSetIn.find(intersectFace) ==belowMinAreaSupportFaceSetIn.end() &&
+                                belowMinAreaLowestFaceSetIn.find(intersectFace) ==belowMinAreaLowestFaceSetIn.end() ) //没有落在被过滤的区域， 合并最低面悬垂面的逻辑后可能没落在 belowMinAreaSupportFaceSetIn，但落在了 belowMinAreaLowestFaceSetIn 中，这时最多也就是丧失一条自支撑线段的稳定性判断，错误判断为非稳定的，导致多几根支撑而已，评估下来影响不大
+                        {
+                            //实际调试韶钢模型中发现最低面上的中空内壁支撑线模块只有一次进入这个逻辑产生了支撑线判定为稳定，所以这类情况对最低面中空区域的内壁支撑线基本不起作用
+                            //射线打到中空区域的 其他最低面，悬垂面，且该区域不是被过滤的最小面积区域，那么那么这个区域可以提供稳定支撑力量
+                            isStableHf = true;
+                            break;
+                        }
+
+                    }
+
+                }
+            }
+            else if(res) //打在正面上 //自由女生模型自测中发现模型修复得不够好，导致存在射线向下打在面片法向朝上的面片上，需要兼容下这种从模型内部向下打射线打在模型正面面片上的异常情况。
+            {
+                frontFaceSet.insert(OpenMesh::FaceHandle((int)intersect_id));
+                size_t intersect_idTemp;
+                QVector3D intersect_ptTemp;
+                bool isHitFrontTemp;
+                bool resTemp = collisionCheckHelpler->intersect(ray_origin,ray_Updirection,intersect_idTemp,intersect_ptTemp,isHitFrontTemp);
+                if(resTemp && !isHitFrontTemp)//向上打到面片背面 也能说明这个射线起始点在模型内部
+                {
+                    //射线起点从模型内部出发，向下打在正面面片上 的情况
+                    float disTemp = Math3DHelper::distance(intersect_pt,ray_origin);//起点与向下打射线的交点
+                    if(disTemp > thresholdValue) //探测得到的距离值最长的值 也还是 太短 的情况下，这个内环支撑线认为是不稳定的。
+                    {
+                        isStableHf = true;
+                        break;
+                    }
+                }
+                else
+                {
+                   // break; //已经穿出到模型外部去了,可以结束当次探测了  ,晚些考虑这个问题
+                }
+            }
+        }
+        if(isStableHf)
+        {
+            stableHfCnt++; //稳定的边 进行计数
+            stableLenSum += mesh.calc_edge_length(hf);
+        }
+    }
+    /*
+    {
+        QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\isSelfSupportOpenContourByRayDetection_";
+        pathTemp +=QString::number(faceAreaIndex) +"_"+ QString::number(noImdepencyOpenboundaryIndex);
+        pathTemp += ".obj";
+        MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+
+        QString pathTemp1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\isSelfSupportOpenContourByRayDetectionFrontFace_";
+        pathTemp1 +=QString::number(faceAreaIndex) +"_"+ QString::number(noImdepencyOpenboundaryIndex);
+        pathTemp1 += ".obj";
+        MeshCommonArg::writeOutFaceSet(mesh,frontFaceSet,pathTemp1.toStdString());
+        QString pathTemp2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\isSelfSupportOpenContourByRayDetectionBackFace_";
+        pathTemp2 +=QString::number(faceAreaIndex) +"_"+ QString::number(noImdepencyOpenboundaryIndex);
+        pathTemp2 += ".obj";
+        MeshCommonArg::writeOutFaceSet(mesh,backFaceSet,pathTemp2.toStdString());
+    }
+    */
+
+
+    float scaleValue = ((float)stableHfCnt) / noImdepencyOpenboundary.size();
+    scaleValue = stableLenSum / wholeLen;
+    //韶钢模型调参修改成 0.2, 发现几乎对支撑数量没有影响
+    if(scaleValue> 0.4) // 稳定的半边数量所占比例满足即认为是稳定的 支撑线, 不稳定的支撑线有多大概率误判断为稳定？？取边上的顶点其实也就基本够了。
+        return true;
+    return false;
+}
+
+//射线探测的方式再判断是否为 稳定的自支撑线 isInsideSelfSupportOpenContourByRayDetection
+//中空内壁的支撑线判断稳定性，支撑线段中点向模型内部垂直该线段方向进行采样偏置，偏置的点向下向上做射线，探测内部环境以判断是否线段稳定
+//优化后的要求只会比以前更高，只会让支撑变多，不会让支撑变少
+bool TreeSupportSearchTip::isInsideSelfSupportOpenContourByRayDetectionNew(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportArea,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<OpenMesh::HalfedgeHandle>& noImdepencyOpenboundary,int faceAreaIndex,int noImdepencyOpenboundaryIndex)
+{
+    if(faceAreaIndex==96)
+        faceAreaIndex = faceAreaIndex;
+    float thresholdValue = 2.f; // 0.2f; //2.f;
+    float thresholdValue4_0 = 3.f;
+    int stableHfCnt = 0;
+    std::vector<QVector3D> pointVec;
+    std::set<OpenMesh::FaceHandle> frontFaceSet;
+    std::set<OpenMesh::FaceHandle> backFaceSet;
+    double wholeLen = MeshCommonArg::calLineLen( mesh, noImdepencyOpenboundary);
+    double stableLenSum = 0.f;
+    for(int i=0;i<noImdepencyOpenboundary.size();i++)
+    {
+        OpenMesh::HalfedgeHandle hf = noImdepencyOpenboundary[i];
+        OpenMesh::VertexHandle fromV = mesh.from_vertex_handle(hf);
+        OpenMesh::VertexHandle toV = mesh.to_vertex_handle(hf);
+        OpenMesh::Vec3d fromVP = mesh.point(fromV);
+        OpenMesh::Vec3d toVP = mesh.point(toV);
+        OpenMesh::Vec3d middlePTemp = (fromVP+toVP)/2;
+        OpenMesh::Vec3d hfDirTemp = toVP - fromVP;
+        QVector3D middleP(middlePTemp[0],middlePTemp[1],middlePTemp[2]);
+        QVector3D hfDir(hfDirTemp[0],hfDirTemp[1],hfDirTemp[2]);
+        QVector3D upDir(0,0,1);
+        QVector3D insideModelDir = Math3DHelper::crossProduct(upDir,hfDir);
+        insideModelDir.normalize(); //insideModelDir 方向上获取射线起点的采样点，采样的深度为 2.f
+        float length4_0 = 4.f;
+        int rayNum = 40;
+        float step = length4_0/rayNum;
+        bool isStableHf =false;
+        bool isStable4_0 =false;
+        /*
+        {
+            for(int rayIndex=1;rayIndex<rayNum;rayIndex++)
+            {
+                QVector3D ray_origin =middleP + insideModelDir*(step*rayIndex);
+                ray_origin[2] -= 1e-2; //向下降一点点，否则可能计算得到的交面会是自身出发点所在的面片。
+
+                QVector3D ray_direction(0,0,-1);
+                size_t intersect_id;
+                QVector3D intersect_pt;
+                bool isHitFront;
+                bool res = collisionCheckHelpler->intersect(ray_origin,ray_direction,intersect_id,intersect_pt,isHitFront);
+                if(res && !isHitFront ) //打在背面，
+                {
+                    float dis = Math3DHelper::distance(intersect_pt,ray_origin);
+                    if(dis > thresholdValue4_0)
+                    {
+                        isStable4_0 = true;
+                        break;
+                    }
+                }
+            }
+            isStable4_0 = true; //暂时关闭这个探测结果，不至于影响下方逻辑
+        }
+        */
         float length = 1.5f;//扩张过滤的距离是2.0，那么向模型内部探测就需要在足够短的距离范围内出现足够深度thresholdValue的地势环境才能提供稳定的支撑力度，否则不能轻易视为稳定的自支撑线。
         step = length/rayNum;
         for(int rayIndex=1;rayIndex<rayNum;rayIndex++) //自身当前出发点不要去探测
@@ -9237,8 +9418,12 @@ bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,const std::
             }
             else
             {
-
+#ifdef IMPROVE_SELF_SUPPORT_LINE
+                bool res2 = isInsideSelfSupportOpenContourByRayDetectionNew(mesh,supportArea,belowMinAreaSupportFaceSetIn,belowMinAreaLowestFaceSetIn,noImdepencyOpenboundaryResVec[i],faceAreaIndex,i);
+#else
                 bool res2 = isInsideSelfSupportOpenContourByRayDetection(mesh,supportArea,belowMinAreaSupportFaceSetIn,belowMinAreaLowestFaceSetIn,noImdepencyOpenboundaryResVec[i],faceAreaIndex,i);
+
+#endif
                 if(res2)
                 {
                     validNoImdepencyOpenboundaryIndexV.emplace_back(i,1);
@@ -9319,7 +9504,11 @@ bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,const std::
 #endif
 
             //外边缘也不是一定就是稳定支撑线
+#ifdef IMPROVE_SELF_SUPPORT_LINE
             bool res2 = isOutsideSelfSupportOpenContourByRayDetectionNew(mesh,supportArea,belowMinAreaSupportFaceSetIn,belowMinAreaLowestFaceSetIn,noImdepencyOpenboundaryResVec[i],faceAreaIndex,i,rayOriginalPointVec);
+ #else
+            bool res2 = isOutsideSelfSupportOpenContourByRayDetection(mesh,supportArea,belowMinAreaSupportFaceSetIn,belowMinAreaLowestFaceSetIn,noImdepencyOpenboundaryResVec[i],faceAreaIndex,i,rayOriginalPointVec);
+#endif
             if(res2)
             {
                 validNoImdepencyOpenboundaryIndexV.emplace_back(i,2);
@@ -10032,7 +10221,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyOpenboundaryResOriginalVec = noImdepencyOpenboundaryResVec;
 
         ///// 过滤支撑线两端嵌入到模型表面中去的部分
-
+#ifdef IMPROVE_SELF_SUPPORT_LINE
         std::set<int> insideNoImdepencyboundaryIndexSetNew;
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyOpenboundaryResVecNew;
         filterTwoSideOpenContour(mesh,supportArea,faceAreaIndex, noImdepencyOpenboundaryResVec,insideNoImdepencyboundaryIndexSet, noImdepencyOpenboundaryResVecNew, insideNoImdepencyboundaryIndexSetNew);
@@ -10043,7 +10232,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         getOppositeNoImpendencyBoundary(mesh,noImdepencyOpenboundaryResVec,oppositeNoImdepencyLineResVecNew,noImdepencyCloseLinePairVecNew);
         oppositeNoImdepencyLineResVec = oppositeNoImdepencyLineResVecNew;
         noImdepencyCloseLinePairVec = noImdepencyCloseLinePairVecNew;
-
+#endif
         ///
 
         //////////////////////////
@@ -14128,7 +14317,6 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh,int faceAreaIndex
     auto filterSingleExpandRegionLmb = [&](TreeSupportLib_ClipperLib::Path& expendPath,TreeSupportLib_ClipperLib::Path& pathRound1,TreeSupportLib_ClipperLib::Path& srcPoly,TreeSupportLib_ClipperLib::Path& pathRound2)->bool
     {
         pathIndex++;
-       // return true;
         //contoursBIn 中有z 坐标值。
         constexpr float kScale = 1e6f;
         TreeSupportLib_ClipperLib::IntPoint srcP0 = srcPoly[0];
@@ -14360,8 +14548,11 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh,int faceAreaIndex
     if(contoursBIn.size() >0)
     {
         //auto filterSingleExpandRegionFunc = std::bind(&TreeSupportSearchTip::filterSingleExpandRegion, this,std::placeholders::_1,std::placeholders::_2,std::placeholders::_3);
+#ifdef IMPROVE_SELF_SUPPORT_LINE
         auto filterSingleExpandRegionFunc = std::bind(filterSingleExpandRegionLmb,std::placeholders::_1,std::placeholders::_2,std::placeholders::_3,std::placeholders::_4);
-
+#else
+        auto filterSingleExpandRegionFunc = nullptr; //不做扩张线优化形状的提升
+#endif
         TreeSupportLib_ClipperLib::Paths input_pathsBOffset;
         //contoursBIn支撑线与外层一领域区域围成的封闭曲线可能是竖直的，平行于Z轴的，这类线条无法水平方向扩张，所以input_pathsBOffset结果会为空，暂时忽略这种情况，简化逻辑。？？？？
         // contoursBIn支撑线的外层一领域的线条落在contoursA的那一侧，这种情况是否可能？？在寻找支撑线的逻辑判断中把这种情况的支撑线排除了，需要确定下寻找支撑线的逻辑中是否真不会出现这种情况，否则扩张过滤中减去支撑线膨胀区域的逻辑就错了，减去的会是外层一领域的膨胀区域

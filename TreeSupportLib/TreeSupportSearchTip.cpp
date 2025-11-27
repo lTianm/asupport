@@ -8395,11 +8395,13 @@ bool TreeSupportSearchTip::getBoundarySamplingPoint(std::vector<TreeSupportLib_C
 }
 //射线探测的方式再判断是否为 稳定的自支撑线 isInsideSelfSupportOpenContourByRayDetection
 //中空内壁的支撑线判断稳定性，支撑线段中点向模型内部垂直该线段方向进行采样偏置，偏置的点向下向上做射线，探测内部环境以判断是否线段稳定
+//优化后的要求只会比以前更高，只会让支撑变多，不会让支撑变少
 bool TreeSupportSearchTip::isInsideSelfSupportOpenContourByRayDetection(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportArea,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<OpenMesh::HalfedgeHandle>& noImdepencyOpenboundary,int faceAreaIndex,int noImdepencyOpenboundaryIndex)
 {
     if(faceAreaIndex==96)
         faceAreaIndex = faceAreaIndex;
     float thresholdValue = 2.f; // 0.2f; //2.f;
+    float thresholdValue4_0 = 3.f;
     int stableHfCnt = 0;
     std::vector<QVector3D> pointVec;
     std::set<OpenMesh::FaceHandle> frontFaceSet;
@@ -8420,10 +8422,38 @@ bool TreeSupportSearchTip::isInsideSelfSupportOpenContourByRayDetection(MyMesh& 
         QVector3D upDir(0,0,1);
         QVector3D insideModelDir = Math3DHelper::crossProduct(upDir,hfDir);
         insideModelDir.normalize(); //insideModelDir 方向上获取射线起点的采样点，采样的深度为 2.f
-        float length = 4.f;
+        float length4_0 = 4.f;
         int rayNum = 40;
-        float step = length/rayNum;
+        float step = length4_0/rayNum;
         bool isStableHf =false;
+        bool isStable4_0 =false;
+        /*
+        {
+            for(int rayIndex=1;rayIndex<rayNum;rayIndex++)
+            {
+                QVector3D ray_origin =middleP + insideModelDir*(step*rayIndex);
+                ray_origin[2] -= 1e-2; //向下降一点点，否则可能计算得到的交面会是自身出发点所在的面片。
+
+                QVector3D ray_direction(0,0,-1);
+                size_t intersect_id;
+                QVector3D intersect_pt;
+                bool isHitFront;
+                bool res = collisionCheckHelpler->intersect(ray_origin,ray_direction,intersect_id,intersect_pt,isHitFront);
+                if(res && !isHitFront ) //打在背面，
+                {
+                    float dis = Math3DHelper::distance(intersect_pt,ray_origin);
+                    if(dis > thresholdValue4_0)
+                    {
+                        isStable4_0 = true;
+                        break;
+                    }
+                }
+            }
+            isStable4_0 = true; //暂时关闭这个探测结果，不至于影响下方逻辑
+        }
+        */
+        float length = 1.5f;//扩张过滤的距离是2.0，那么向模型内部探测就需要在足够短的距离范围内出现足够深度thresholdValue的地势环境才能提供稳定的支撑力度，否则不能轻易视为稳定的自支撑线。
+        step = length/rayNum;
         for(int rayIndex=1;rayIndex<rayNum;rayIndex++) //自身当前出发点不要去探测
         {
             QVector3D ray_origin =middleP + insideModelDir*(step*rayIndex);
@@ -8457,7 +8487,9 @@ bool TreeSupportSearchTip::isInsideSelfSupportOpenContourByRayDetection(MyMesh& 
                 backFaceSet.insert(OpenMesh::FaceHandle((int)intersect_id));
 
                 float dis = Math3DHelper::distance(intersect_pt,ray_origin);
-                if(dis > thresholdValue) //有一定的厚度区域则认为是稳定的支撑线 , 实际调试中发现中空区域可以是朝下的面片且又不属于悬垂面，且又有一定倾斜度，导致这个探测会深度大于 thresholdValue，而误判为合理的支撑线，可以考虑对中空区域做面积上的过滤，面积小于阈值的中空区域直接过滤上面的支撑线
+                //dis > thresholdValue 的要求比 isStable4_0的要求更高，且包含了isStable4_0的要求（如果thresholdValue4_0设置成2.0 的话）
+                //if(dis > thresholdValue && isStable4_0) //有一定的厚度区域则认为是稳定的支撑线 , 实际调试中发现中空区域可以是朝下的面片且又不属于悬垂面，且又有一定倾斜度，导致这个探测会深度大于 thresholdValue，而误判为合理的支撑线，可以考虑对中空区域做面积上的过滤，面积小于阈值的中空区域直接过滤上面的支撑线
+                if(dis > thresholdValue)
                 {
                     isStableHf = true;
                     break;
@@ -8725,8 +8757,9 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetectionNew(MyMe
         faceAreaIndex = faceAreaIndex;
     if(noImdepencyOpenboundaryIndex==18 ||noImdepencyOpenboundaryIndex==15 ||noImdepencyOpenboundaryIndex==13)
         noImdepencyOpenboundaryIndex = noImdepencyOpenboundaryIndex;
+    float thresholdValue4_0 = 3.f;
     float thresholdValue = 2.f;//0.2f; //1.f; //0.2f; // 2.f;
-    thresholdValue = 1.f; //因为 探测的宽度修改为了 length = 1.5f;
+    thresholdValue = 2.f; //因为 探测的宽度修改为了 length = 1.5f;
     int stableHfCnt = 0;
     //std::vector<QVector3D> rayOriginalPointVec;
     std::vector<QVector3D> pointVec;
@@ -8749,12 +8782,38 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetectionNew(MyMe
         QVector3D upDir(0,0,1);
         QVector3D insideModelDir = Math3DHelper::crossProduct(upDir,hfDir); //insideModelDir 水平方向，朝模型内部一侧方向
         insideModelDir.normalize(); //insideModelDir 方向上获取射线起点的采样点，采样的深度为 2.f
-        float length = 4.f; //外围支撑线探测周围远些，但需要连续在模型内部探测，这样解决韶钢模型探测范围不足导致增加很多支撑的问题。
-        length = 1.f;
-        length = 1.5f;
+        float length4_0 = 4.f; //外围支撑线探测周围远些，但需要连续在模型内部探测，这样解决韶钢模型探测范围不足导致增加很多支撑的问题。
         int rayNum = 40;
-        float step = length/rayNum;
+        float step = length4_0/rayNum;
         bool isStableHf =false;
+        bool isStable4_0 =false;
+        /*
+        {
+            for(int rayIndex=1;rayIndex<rayNum;rayIndex++) //对更宽范围的地形探测。
+            {
+                QVector3D ray_origin =middleP + insideModelDir*(step*rayIndex);
+                ray_origin[2] -= 1e-2; //向下降一点点，否则可能计算得到的交面会是自身出发点所在的面片。
+                rayOriginalPointVec.push_back(ray_origin);
+                QVector3D ray_direction(0,0,-1);
+                size_t intersect_id;
+                QVector3D intersect_pt;
+                bool isHitFront;
+                bool res = collisionCheckHelpler->intersect(ray_origin,ray_direction,intersect_id,intersect_pt,isHitFront);
+                if(res && !isHitFront ) //打在背面，
+                {
+                    float dis = Math3DHelper::distance(intersect_pt,ray_origin);
+                    if(dis > thresholdValue4_0)
+                    {
+                        isStable4_0 = true;
+                        break;
+                    }
+                }
+            }
+            isStable4_0 = true; //可以关闭这个条件
+        }
+        */
+        float length = 1.5f;
+        step = length/rayNum;
         for(int rayIndex=1;rayIndex<rayNum;rayIndex++) //自身当前出发点不要去探测
         {
             QVector3D ray_origin =middleP + insideModelDir*(step*rayIndex);
@@ -8763,12 +8822,6 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetectionNew(MyMe
             rayOriginalPointVec.push_back(ray_origin);
             QVector3D ray_direction(0,0,-1);
             QVector3D ray_Updirection(0,0,1);
-            for(int t=0;t<10;t++)
-            {
-                QVector3D tempP = ray_origin + ray_direction* 0.2f*t;
-                pointVec.push_back(tempP);
-            }
-
             size_t intersect_id;
             QVector3D intersect_pt;
             bool isHitFront;
@@ -8794,7 +8847,9 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetectionNew(MyMe
 
                 float dis = Math3DHelper::distance(intersect_pt,ray_origin);
                 //thresholdValue 又多少值是合适的？？length = 1.f 这个值肯定会影响这个 thresholdValue，它们的关系如何？？？
-                if(dis > thresholdValue) //有一定的厚度区域则认为是稳定的支撑线， 起点a向下探测时射线向下打中的b点所在面片是稳定的，(a,b)距离也是足够长，所以b是稳定的，如果（a,b）距离不够长则不能因此就认为b稳定，则b稳定所以a稳定，a稳定所以沿着水平线辐射到了支撑线的middlePTemp点，使得middlePTemp点稳定，进而该点所在的线段稳定。
+                //dis > thresholdValue 的要求比 isStable4_0的要求更高，且包含了isStable4_0的要求（如果thresholdValue4_0设置成2.0 的话）
+                //if(dis > thresholdValue && isStable4_0) //有一定的厚度区域则认为是稳定的支撑线， 起点a向下探测时射线向下打中的b点所在面片是稳定的，(a,b)距离也是足够长，所以b是稳定的，如果（a,b）距离不够长则不能因此就认为b稳定，则b稳定所以a稳定，a稳定所以沿着水平线辐射到了支撑线的middlePTemp点，使得middlePTemp点稳定，进而该点所在的线段稳定。
+                if(dis > thresholdValue)
                 { //外侧支撑线的外侧面片必然是 MAX_DEGREE_DOWN_INDEX 性质，所以如果不是因为dis足够大则根本不能因为判断为稳定
 
                     int faceArr = mesh.texture_index(OpenMesh::FaceHandle(intersect_id));
@@ -8921,7 +8976,7 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetectionNew(MyMe
         return true;
     return false;
 }
-
+//优化后的要求只会比以前更高，只会让支撑变多，不会让支撑变少
 bool TreeSupportSearchTip::filterTwoSideOpenContour(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportArea,int areaIndex,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyOpenboundaryResVec,std::set<int>& insideNoImdepencyboundaryIndexSet,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyOpenboundaryResVecOut,std::set<int>& insideNoImdepencyboundaryIndexSetOut)
 {
 
@@ -9264,7 +9319,7 @@ bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,const std::
 #endif
 
             //外边缘也不是一定就是稳定支撑线
-            bool res2 = isOutsideSelfSupportOpenContourByRayDetection(mesh,supportArea,belowMinAreaSupportFaceSetIn,belowMinAreaLowestFaceSetIn,noImdepencyOpenboundaryResVec[i],faceAreaIndex,i,rayOriginalPointVec);
+            bool res2 = isOutsideSelfSupportOpenContourByRayDetectionNew(mesh,supportArea,belowMinAreaSupportFaceSetIn,belowMinAreaLowestFaceSetIn,noImdepencyOpenboundaryResVec[i],faceAreaIndex,i,rayOriginalPointVec);
             if(res2)
             {
                 validNoImdepencyOpenboundaryIndexV.emplace_back(i,2);
@@ -14068,7 +14123,9 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh,int faceAreaIndex
         return true;
     };
 */
-    auto filterSingleExpandRegionLmb = [&](TreeSupportLib_ClipperLib::Path& expendPath,TreeSupportLib_ClipperLib::Path& pathTemp1,TreeSupportLib_ClipperLib::Path& srcPoly,TreeSupportLib_ClipperLib::Path& pathTemp2)->bool
+
+    //优化后的要求只会比以前更高，只会让支撑变多，不会让支撑变少
+    auto filterSingleExpandRegionLmb = [&](TreeSupportLib_ClipperLib::Path& expendPath,TreeSupportLib_ClipperLib::Path& pathRound1,TreeSupportLib_ClipperLib::Path& srcPoly,TreeSupportLib_ClipperLib::Path& pathRound2)->bool
     {
         pathIndex++;
        // return true;
@@ -14094,9 +14151,9 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh,int faceAreaIndex
         bool isHitFront;
         int legalIndex0 = -1;
         TreeSupportLib_ClipperLib::Path path1Adjust;
-       for(int i=pathTemp1.size()-1;i>=0;i--) //就简单使用pathTemp1上的点，暂时不考虑用pathTemp1的前后点的插值点，如果真要插值可以考虑clipper库中的 pathTemp1 做得更精细些，多设置些点在 pathTemp1上面
+       for(int i=pathRound1.size()-1;i>=0;i--) //就简单使用pathTemp1上的点，暂时不考虑用pathTemp1的前后点的插值点，如果真要插值可以考虑clipper库中的 pathTemp1 做得更精细些，多设置些点在 pathTemp1上面
        {
-           TreeSupportLib_ClipperLib::IntPoint PTemp = pathTemp1[i];
+           TreeSupportLib_ClipperLib::IntPoint PTemp = pathRound1[i];
            QVector3D PTempq = {PTemp.X/kScale,PTemp.Y/kScale,0};
            std::vector<QVector3D> linePointVec;
            Math3DHelper::getLinePointWithNOStart(srcp0q,PTempq,0.2f,linePointVec);
@@ -14161,9 +14218,9 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh,int faceAreaIndex
            }
        }
        int legalIndex2 = -1;
-      for(int i=0;i<pathTemp2.size();i++) //就简单使用pathTemp1上的点，暂时不考虑用pathTemp1的前后点的插值点，如果真要插值可以考虑clipper库中的 pathTemp1 做得更精细些，多设置些点在 pathTemp1上面
+      for(int i=0;i<pathRound2.size();i++) //就简单使用pathTemp1上的点，暂时不考虑用pathTemp1的前后点的插值点，如果真要插值可以考虑clipper库中的 pathTemp1 做得更精细些，多设置些点在 pathTemp1上面
       {
-          TreeSupportLib_ClipperLib::IntPoint PTemp = pathTemp2[i];
+          TreeSupportLib_ClipperLib::IntPoint PTemp = pathRound2[i];
           QVector3D PTempq = {PTemp.X/kScale,PTemp.Y/kScale,0};
           std::vector<QVector3D> linePointVec;
           Math3DHelper::getLinePointWithNOStart(srcPEndq,PTempq,0.2f,linePointVec);
@@ -14211,16 +14268,16 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh,int faceAreaIndex
           }
       }
       std::reverse(path1Adjust.begin(),path1Adjust.end());
-      pathTemp1 = path1Adjust; //过滤了支撑线两端落在端点下方的 局部扩展区域的边缘线
-      pathTemp2 = path2Adjust;
+      pathRound1 = path1Adjust; //过滤了支撑线两端落在端点下方的 局部扩展区域的边缘线
+      pathRound2 = path2Adjust;
 
       TreeSupportLib_ClipperLib::Path pathWhole;
       std::copy(expendPath.begin(),expendPath.end(),std::back_inserter(pathWhole));
-      std::copy(pathTemp1.begin(),pathTemp1.end(),std::back_inserter(pathWhole));
+      std::copy(pathRound1.begin(),pathRound1.end(),std::back_inserter(pathWhole));
       std::copy(srcPoly.begin(),srcPoly.end(),std::back_inserter(pathWhole));
-      std::copy(pathTemp2.begin(),pathTemp2.end(),std::back_inserter(pathWhole));
+      std::copy(pathRound2.begin(),pathRound2.end(),std::back_inserter(pathWhole));
 
-
+#ifdef NEED_SUPPORTFACE_SELFSUPPORT_SINGLE_OUT
       {
           std::vector<QVector3D> pointVec;
 
@@ -14267,7 +14324,7 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh,int faceAreaIndex
           pathTemp += ".obj";
           MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
       }
-
+#endif
 
       return true;
     };

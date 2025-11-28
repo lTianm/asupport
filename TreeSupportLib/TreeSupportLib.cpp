@@ -4732,7 +4732,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 
 
     //test
-    /*
+#ifdef NEED_LOG
     std::vector<QVector3D> pointVec;
 
     for(auto& supportTip:supportTipV)
@@ -4740,7 +4740,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         pointVec.emplace_back(supportTip.point[0],supportTip.point[1],supportTip.point[2]);
     }
     MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportFaceTipPoint.obj");
-    */
+#endif
 
 
     std::vector<QVector3D> treeLinePoint;

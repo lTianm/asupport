@@ -6287,6 +6287,12 @@ bool TreeSupportSearchTip::isTipAround(MyMesh& mesh,float ballR,const SupportTip
                if(visiteFaceInBallSet.find(rangeFace) == visiteFaceInBallSet.end())
                {
                    OpenMesh::Vec3d rangeFaceN = mesh.calc_face_normal(rangeFace);
+                   float valueDot =  Math3DHelper::dotProduct(vertticalN,rangeFaceN);
+                   if(std::abs(valueDot) < std::cos(Math3DHelper::angleToRadian(5))) //haizeiwang 模型螺旋位置，螺旋中间缝隙有支撑点向四周扩散寻找面片，找到了与下一格的支撑点存在领接关系，从而产生了过滤，此处限制扩散，太倾斜的面片不去扩散
+                   {
+                       visiteFaceInBallSet.insert(rangeFace);
+                       continue;
+                   }
                    if(rangeFaceN[2]>0)
                    {
                        visiteFaceInBallSet.insert(rangeFace);
@@ -7479,7 +7485,26 @@ void TreeSupportSearchTip::selectTipFromAllAreaTip(MyMesh& mesh,std::vector<Supp
     SupportTipComparatorWithRelation::updateLowestFaceBoundaryReinforceAnchDis(lowestBorderReiforceDis);
     for(int t=0;t<pointCloud.pts.size();t++)
     {
-
+        /*
+        KdTree::Point kdpTemp = pointCloud.pts[t];
+        OpenMesh::Vec3d pTemp(kdpTemp.x,kdpTemp.y,kdpTemp.z);
+         OpenMesh::Vec3d testP1( 0.130005,   -1.501 ,  16.138);
+         OpenMesh::Vec3d testP2( 0.083996 ,  -0.899428 ,  16.1412 );
+         OpenMesh::Vec3d testP3(  0.144997,   2.001 ,  16.138  );
+         OpenMesh::Vec3d testP4( 0.129001,   1.591,   16.1388 );
+        float disTest1 = Math3DHelper::distance( testP1 ,pTemp);
+        float disTest3 = Math3DHelper::distance( testP2 ,pTemp);
+        float disTest2 = Math3DHelper::distance( testP3 ,pTemp);
+        float disTest4 = Math3DHelper::distance( testP4 ,pTemp);
+        if(disTest1 < 1e-3)
+            disTest1 = disTest1;
+        if(disTest2 < 1e-3)
+            disTest1 = disTest1;
+        if(disTest3 < 1e-3)
+            disTest1 = disTest1;
+        if(disTest4 < 1e-3)
+            disTest1 = disTest1;
+*/
         if(selectFlagV[t])
             continue;
         indexDistances.clear();
@@ -7592,6 +7617,29 @@ void TreeSupportSearchTip::selectTipFromAllAreaTip(MyMesh& mesh,std::vector<Supp
             selectFlagV[t] = true; //当前点被保留后，不能再被其他点用于互斥
         }
     }
+/*
+    for(auto& pIndexTemp:remainSupportTipIndexVOut)
+    {
+        KdTree::Point kdpTemp = pointCloud.pts[pIndexTemp];
+        OpenMesh::Vec3d pTemp(kdpTemp.x,kdpTemp.y,kdpTemp.z);
+         OpenMesh::Vec3d testP1( 0.130005,   -1.501 ,  16.138);
+         OpenMesh::Vec3d testP2( 0.083996 ,  -0.899428 ,  16.1412 );
+         OpenMesh::Vec3d testP3(  0.144997,   2.001 ,  16.138  );
+         OpenMesh::Vec3d testP4( 0.129001,   1.591,   16.1388 );
+        float disTest1 = Math3DHelper::distance( testP1 ,pTemp);
+        float disTest3 = Math3DHelper::distance( testP2 ,pTemp);
+        float disTest2 = Math3DHelper::distance( testP3 ,pTemp);
+        float disTest4 = Math3DHelper::distance( testP4 ,pTemp);
+        if(disTest1 < 1e-3)
+            disTest1 = disTest1;
+        if(disTest2 < 1e-3)
+            disTest1 = disTest1;
+        if(disTest3 < 1e-3)
+            disTest1 = disTest1;
+        if(disTest4 < 1e-3)
+            disTest1 = disTest1;
+    }
+    */
 }
 
 

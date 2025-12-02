@@ -71,6 +71,10 @@ float Math3DHelper::distance(const OpenMesh::Vec3f &p1, const OpenMesh::Vec3f &p
            (p1[1] - p2[1]) * (p1[1] - p2[1])  +
            (p1[2] - p2[2]) * (p1[2] - p2[2]));
 }
+bool Math3DHelper::getPointOnLineByStep(float stepDis,std::vector<QVector3D>& path,std::vector<QVector3D>& stepPointVOut)
+{
+    return true;
+}
 
 double Math3DHelper::calOpenLineLen( const std::vector<QVector3D>& line)
 {

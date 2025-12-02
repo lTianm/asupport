@@ -4723,7 +4723,7 @@ void ClipperOffset::MyDoOffset4(double delta,int& myStartIndex,int& myEndIndex,s
       continue;
 
     m_destPoly.clear();
-    if (len == 1)  //一个点的情况
+    if (len == 1)  //一个点的情况,单侧扩张不要让这种情况发生，一个点的扩张不允许，至少是一个线段两个点
     {
       if (node.m_jointype == jtRound)
       {

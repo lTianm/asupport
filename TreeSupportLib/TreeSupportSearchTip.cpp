@@ -14361,6 +14361,65 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh,int faceAreaIndex
     };
 */
 
+    auto caculExpendPosLmb = [&](float startQZ,std::vector<QVector3D>& linePointVec,TreeSupportLib_ClipperLib::IntPoint& posOut){
+        constexpr float kScale = 1e6f;
+        QVector3D PTempq = linePointVec[linePointVec.size()-1];
+        TreeSupportLib_ClipperLib::IntPoint PTemp(PTempq[0]*kScale,PTempq[1]*kScale);
+        QVector3D up_direction(0,0,1);
+        size_t intersect_id;
+        QVector3D intersect_pt;
+        std::vector<OpenMesh::FaceHandle> faceArea;
+        bool isHitFront;
+        int cnt0 = 0;
+        int cnt1 = 0;
+        int cnt2 = 0;
+        QVector3D oriSearch = linePointVec[0];
+        for(auto& oriTempP:linePointVec)
+        {
+             bool res = collisionCheckHelpler->intersect(oriTempP,up_direction,intersect_id,intersect_pt,supportFaceIdArea,isHitFront);
+             if(res&isHitFront)
+             {
+                 if(intersect_pt[2] < (startQZ-0.1f))//PTemp这个方向的扩张是不允许的。
+                 {
+                     cnt0++;
+                     break;
+                 }
+                 else
+                 {
+                     cnt1++;
+                     oriSearch = oriTempP;
+                 }
+             }
+             else //没有射中支撑区域上
+             {
+                 cnt2++;
+             }
+        }
+        if(cnt0>0 ) //探测的一个方向上能接受的范围
+        {
+            // expendPosPath.push_back(TreeSupportLib_ClipperLib::IntPoint(oriSearch[0]*kScale,oriSearch[1]*kScale));
+             posOut = TreeSupportLib_ClipperLib::IntPoint(oriSearch[0]*kScale,oriSearch[1]*kScale);
+        }
+        else if(cnt0==0 && cnt1>0) // PTemp这个方向完全的合法
+        {
+            //expendPosPath.push_back(TreeSupportLib_ClipperLib::IntPoint(oriSearch[0]*kScale,oriSearch[1]*kScale));
+            posOut = TreeSupportLib_ClipperLib::IntPoint(oriSearch[0]*kScale,oriSearch[1]*kScale);
+        }
+        else if(cnt0==0 && cnt1==0 && cnt2>0) //全部射中的的非支撑区域
+        {
+            // expendPosPath.push_back(PTemp);
+             posOut = PTemp;
+        }
+        else //cnt0==0 &&cnt1==0&& cnt2==0  不可能执行的逻辑
+        {
+            //expendPosPath.push_back(TreeSupportLib_ClipperLib::IntPoint(oriSearch[0]*kScale,oriSearch[1]*kScale));
+            posOut = TreeSupportLib_ClipperLib::IntPoint(oriSearch[0]*kScale,oriSearch[1]*kScale);
+        }
+
+
+    };
+
+
     //优化后的要求只会比以前更高，只会让支撑变多，不会让支撑变少
     auto filterSingleExpandRegionLmb = [&](TreeSupportLib_ClipperLib::Path& expendPath,TreeSupportLib_ClipperLib::Path& pathRound1,TreeSupportLib_ClipperLib::Path& srcPoly,TreeSupportLib_ClipperLib::Path& pathRound2)->bool
     {
@@ -14506,6 +14565,50 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh,int faceAreaIndex
       std::reverse(path1Adjust.begin(),path1Adjust.end());
       pathRound1 = path1Adjust; //过滤了支撑线两端落在端点下方的 局部扩展区域的边缘线
       pathRound2 = path2Adjust;
+
+      //开始计算 srcPoly--》expendPath的范围内的合理的区域，思路，计算srcPoly 的长度，得到srcpoly 线条上应该分割成 n 段，再对 expendPath 分割成 n 段，对应的分割点连接成线，
+      //取其中一条线段 （a,b）在线上寻找点 c, 使得(a,c)上的所以点z轴高度都比 a 高。将所有寻找到的 c 点作为新的 expandPath.
+     /*
+      std::vector<QVector3D> srcPointV;
+      for(int i= 0;i<=srcPoly.size();i++)
+      {
+          TreeSupportLib_ClipperLib::IntPoint PTemp = srcPoly[i];
+          QVector3D PTempq = {PTemp.X/kScale,PTemp.Y/kScale,0};
+          srcPointV.push_back(PTempq);
+      }
+      float srcPolyLen = Math3DHelper::calOpenLineLen(srcPointV);
+      int num1 = srcPolyLen /0.2f;
+      int num2 = std::max(10,int(srcPoly.size()-1) );
+      int num = std::min(num1,num2);
+      float srcPolyStepLen = srcPolyLen/num ;
+      std::vector<QVector3D> expendPathPointV; //与 srcPoly 保持相同的点顺序
+      for(int i= expendPath.size()-1;i>=0;i--)
+      {
+          TreeSupportLib_ClipperLib::IntPoint PTemp = expendPath[i];
+          QVector3D PTempq = {PTemp.X/kScale,PTemp.Y/kScale,0};
+          expendPathPointV.push_back(PTempq);
+      }
+      float expendPathLen = Math3DHelper::calOpenLineLen(expendPathPointV);
+      float expendPathStepLen = expendPathLen/num;
+      std::vector<QVector3D> srcStepPointV;
+      Math3DHelper::getPointOnLineByStep(srcPolyLen,srcPointV, srcStepPointV);
+      std::vector<QVector3D> expendPathStepPointV;
+      Math3DHelper::getPointOnLineByStep(expendPathStepLen,expendPathPointV, expendPathStepPointV); //expendPathStepPointV 和 srcStepPointV 有相同数量的点
+      TreeSupportLib_ClipperLib::Path expendPathAdjust;
+      for(int i=0;i<expendPathStepPointV.size();i++)
+      {
+          std::vector<QVector3D> linePointVec;
+          Math3DHelper::getLinePointWithNOStart(srcStepPointV[i],expendPathStepPointV[i],0.2f,linePointVec);
+          float startQZ = 1.f; //需要计算这个值，通过 getPointOnLineByStep引入三维的线条，从三维线条中计算得到z轴上的值
+          TreeSupportLib_ClipperLib::IntPoint adjustExpendPos;
+          caculExpendPosLmb(startQZ,linePointVec,adjustExpendPos);
+          expendPathAdjust.push_back(adjustExpendPos);
+      }
+      std::reverse(expendPathAdjust.begin(),expendPathAdjust.end());
+      expendPath = expendPathAdjust;
+
+*/
+
 
       TreeSupportLib_ClipperLib::Path pathWhole;
       std::copy(expendPath.begin(),expendPath.end(),std::back_inserter(pathWhole));

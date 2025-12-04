@@ -14182,14 +14182,22 @@ bool TreeSupportSearchTip::filterSingleExpandRegion(TreeSupportLib_ClipperLib::P
 //调试发现，bishop5.stl模型若contoursADecreaseOpenB计算过程中采样path每个点先做稍微的偏移，扩张计算完成后再将偏移还原会引起下面这行代码getOnePathsBoundaryTip耽误效率，原因应该是：path 点做偏移的点虽然计算完成后重新还原回原先位置，但path过程中的线段在计算过程中可能会截断补点，补的点因为线段偏移而偏移，但这个点计算完成后无法做还原，最终这个点可能偏移到外侧而无法与模型做射线求交。
 bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh,int faceAreaIndex, const std::vector<OpenMesh::FaceHandle>& supportArea,std::vector<std::vector<QVector3D>> &contoursA,std::vector<std::vector<QVector3D>> &contoursBIn,std::vector<bool>& validIsLeftDirVec, const std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator>& nodepencyEdgeSet,float offsetDis,TreeSupportLib_ClipperLib::Paths& clip_contoursBOffsetFilterPath,TreeSupportLib_ClipperLib::Paths& clip_contoursBOffsetOriginalPath,TreeSupportLib_ClipperLib::Paths& clip_contoursBOffsetIntersectionPath ,TreeSupportLib_ClipperLib::Paths& output_paths)
 {
-    /*
+
     std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
+    float minZ = std::numeric_limits<float>::max();
     for(auto& facetemp:supportArea)
     {
         faceTextrueMap[facetemp] = mesh.texture_index(facetemp);
-        mesh.set_texture_index(facetemp,groupNumInit);
+        mesh.set_texture_index(facetemp,10000);
+        for(const auto& vertTemp:mesh.fv_range(facetemp))
+        {
+            OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
+            if(pTemp[2] < minZ)
+                minZ = pTemp[2];
+        }
     }
-*/
+    minZ -= 1e-5;
+
     std::vector<int> supportFaceIdArea;
     for(auto& faceTemp:supportArea)
     {
@@ -14213,7 +14221,9 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh,int faceAreaIndex
         QVector3D oriSearch = linePointVec[0];
         for(auto& oriTempP:linePointVec)
         {
-             bool res = collisionCheckHelpler->intersect(oriTempP,up_direction,intersect_id,intersect_pt,supportFaceIdArea,isHitFront);
+            // bool res = collisionCheckHelpler->intersect(oriTempP,up_direction,intersect_id,intersect_pt,supportFaceIdArea,isHitFront);
+            oriTempP[2] = minZ;
+             bool res = collisionCheckHelpler->intersect(mesh,oriTempP,up_direction,intersect_id,intersect_pt,10000,isHitFront,1);
              if(res&isHitFront)
              {
                  if(intersect_pt[2] < (startQZ-0.1f))//PTemp这个方向的扩张是不允许的。
@@ -14297,7 +14307,9 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh,int faceAreaIndex
            QVector3D oriSearch = linePointVec[0];
            for(auto& oriTempP:linePointVec)
            {
-                bool res = collisionCheckHelpler->intersect(oriTempP,up_direction,intersect_id,intersect_pt,supportFaceIdArea,isHitFront);
+               oriTempP[2] = minZ;
+                //bool res = collisionCheckHelpler->intersect(oriTempP,up_direction,intersect_id,intersect_pt,supportFaceIdArea,isHitFront);
+               bool res = collisionCheckHelpler->intersect(mesh,oriTempP,up_direction,intersect_id,intersect_pt,10000,isHitFront,1);
                 if(res&isHitFront)
                 {
                     if(intersect_pt[2] < (src0qZ-0.1f))//PTemp这个方向的扩张是不允许的。
@@ -14363,7 +14375,9 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh,int faceAreaIndex
           QVector3D oriSearch = linePointVec[0];
           for(auto& oriTempP:linePointVec)
           {
-               bool res = collisionCheckHelpler->intersect(oriTempP,up_direction,intersect_id,intersect_pt,supportFaceIdArea,isHitFront);
+              oriTempP[2] = minZ;
+               //bool res = collisionCheckHelpler->intersect(oriTempP,up_direction,intersect_id,intersect_pt,supportFaceIdArea,isHitFront);
+               bool res = collisionCheckHelpler->intersect(mesh,oriTempP,up_direction,intersect_id,intersect_pt,10000,isHitFront,1);
                if(res&isHitFront)
                {
                    if(intersect_pt[2] < (srcPEndZ-0.1f))//PTemp这个方向的扩张是不允许的。
@@ -14401,12 +14415,12 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh,int faceAreaIndex
           }
       }
       std::reverse(path1Adjust.begin(),path1Adjust.end());
-      pathRound1 = path1Adjust; //过滤了支撑线两端落在端点下方的 局部扩展区域的边缘线
-      pathRound2 = path2Adjust;
+     // pathRound1 = path1Adjust; //过滤了支撑线两端落在端点下方的 局部扩展区域的边缘线
+      //pathRound2 = path2Adjust;
 
       //开始计算 srcPoly--》expendPath的范围内的合理的区域，思路，计算srcPoly 的长度，得到srcpoly 线条上应该分割成 n 段，再对 expendPath 分割成 n 段，对应的分割点连接成线，
       //取其中一条线段 （a,b）在线上寻找点 c, 使得(a,c)上的所以点z轴高度都比 a 高。将所有寻找到的 c 点作为新的 expandPath.
-/*
+
       int lineIndexInContours = -1;
       for(int i=0;i<contoursBIn.size();i++)
       {
@@ -14476,7 +14490,7 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh,int faceAreaIndex
          noFindContour++;
          std::cout<<"zyl noFindContour ="<<noFindContour<<std::endl;
       }
-*/
+
 
 
       TreeSupportLib_ClipperLib::Path pathWhole;
@@ -14484,12 +14498,9 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh,int faceAreaIndex
       std::copy(pathRound1.begin(),pathRound1.end(),std::back_inserter(pathWhole));
       std::copy(srcPoly.begin(),srcPoly.end(),std::back_inserter(pathWhole));
       std::copy(pathRound2.begin(),pathRound2.end(),std::back_inserter(pathWhole));
-/*
-      for(auto& faceTemp:supportArea)
-      {
-          mesh.status(faceTemp).set_selected(false);
-      }
-*/
+
+
+
 #ifdef NEED_SUPPORTFACE_SELFSUPPORT_SINGLE_OUT
       {
           std::vector<QVector3D> pointVec;
@@ -14777,6 +14788,10 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh,int faceAreaIndex
         }
     */
 
+    for(auto& ele:faceTextrueMap)
+    {
+        mesh.set_texture_index(ele.first,ele.second);
+    }
         return true;
 }
 

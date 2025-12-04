@@ -144,9 +144,11 @@ void EmbreeInterface::build(const MyMesh &mesh,std::function<bool()> isStopFun)
     rtcReleaseGeometry(geom);
     rtcCommitScene(scene);
     end_timer("EmbreeInterface::build commit scene  time=======");
+
+    rtcInitIntersectContext(&m_context);
 }
 //射线是否射中模型上指定的面片区域
-bool EmbreeInterface:: intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,const std::vector<int>& faceArea,bool& isHitFront) const
+bool EmbreeInterface:: intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,const std::vector<int>& faceArea,bool& isHitFront)
 {
     QVector3D ray_origin2 = ray_origin;
     QVector3D ray_direction2 = ray_direction.normalized();
@@ -186,10 +188,70 @@ bool EmbreeInterface:: intersect(const QVector3D &ray_origin, const QVector3D &r
     return false;
 }
 
-bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt) const
+//射线是否射中模型上指定的面片区域
+bool EmbreeInterface:: intersect(MyMesh& mesh, const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,int faceAreaFlag,bool& isHitFront,int flag)
 {
-    struct  RTCIntersectContext context;
-    rtcInitIntersectContext(&context);
+    QVector3D ray_origin2 = ray_origin;
+    QVector3D ray_direction2 = ray_direction.normalized();
+    QVector3D intersect_pt2;
+    size_t intersect_id2;
+    /*
+    start_timer();
+    for(int i=0;i<10000000;i++)
+    {
+        bool res = intersect(ray_origin2,ray_direction2,intersect_id2,intersect_pt2);
+    }
+    end_timer("zyl intersect 10000000 ");
+*/
+
+    while(true)
+    {
+        bool res = intersect(ray_origin2,ray_direction2,intersect_id2,intersect_pt2,flag);
+        if(!res)
+        {
+            return false;
+        }
+        else
+        {
+            int triIndex = (int)intersect_id2;
+            if(faceAreaFlag == -1)
+            {
+                intersect_id = intersect_id2;
+                intersect_pt = intersect_pt2;
+                return true;
+            }
+            else
+            {
+                int faceFlag = mesh.texture_index(OpenMesh::FaceHandle(triIndex));
+                //if(std::binary_search(faceArea.begin(),faceArea.end(),triIndex)) //二分查找到了
+                if(faceFlag == faceAreaFlag)
+                {
+                    intersect_id = intersect_id2;
+                    intersect_pt = intersect_pt2;
+                    return  true;
+                }
+                else
+                {
+                    ray_origin2 = intersect_pt2 + 1e-4*ray_direction2; //1e-4 的偏差是否精度上足够，又是否有必要？？？
+                }
+            }
+        }
+    }
+    return false;
+}
+
+bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,int flag)
+{
+    static int singleIntersectCnt = 0;
+    if(flag == 1)
+        singleIntersectCnt++;
+    if(singleIntersectCnt%10000 == 0 && flag==1)
+    {
+        std::cout<<"zyl singleIntersectCnt flag==1" << singleIntersectCnt <<std::endl;
+    }
+
+    //RTCIntersectContext context;
+    //rtcInitIntersectContext(&context);
     struct RTCRayHit rayhit;
     rayhit.ray.org_x =  ray_origin[0];
     rayhit.ray.org_y = ray_origin[1];
@@ -203,7 +265,7 @@ bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ra
     rayhit.ray.flags = 0;
     rayhit.hit.geomID = RTC_INVALID_GEOMETRY_ID;
     rayhit.hit.instID[0] = RTC_INVALID_GEOMETRY_ID;
-    rtcIntersect1(scene, &context, &rayhit);
+    rtcIntersect1(scene, &m_context, &rayhit);
     if (rayhit.hit.geomID != RTC_INVALID_GEOMETRY_ID)
     {
         intersect_id = rayhit.hit.primID;
@@ -218,7 +280,7 @@ bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ra
     return false;
 }
 
-bool EmbreeInterface::intersectFront(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt) const
+bool EmbreeInterface::intersectFront(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt)
 {
     bool isHitFront = false;
     bool isHit = intersect(ray_origin, ray_direction,intersect_id, intersect_pt,isHitFront);
@@ -236,7 +298,7 @@ bool EmbreeInterface::intersectFront(const QVector3D &ray_origin, const QVector3
     }
     return false;
 }
-bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,bool& isHitFront) const
+bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,bool& isHitFront)
 {
     bool res = intersect(ray_origin, ray_direction, intersect_id, intersect_pt);
     if(res)
@@ -268,7 +330,7 @@ bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ra
     return res;
 }
 
-bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, QVector3D &intersect_pt,bool& isHitFront) const
+bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, QVector3D &intersect_pt,bool& isHitFront)
 {
 	size_t intersect_id;
     bool res = intersect(ray_origin, ray_direction, intersect_id, intersect_pt);

@@ -1179,12 +1179,24 @@ bool TreeSupportCollisionHelper::checkRayGroupCollision(OpenMesh::Vec3d original
     return false;
 }
 
-bool TreeSupportCollisionHelper::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,const std::vector<int>& faceArea,bool& isHitFront) const
+bool TreeSupportCollisionHelper::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,const std::vector<int>& faceArea,bool& isHitFront)
 {
     return m_meshBvh.intersect(ray_origin, ray_direction,intersect_id, intersect_pt, faceArea,isHitFront);
 
 }
-bool TreeSupportCollisionHelper::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,bool& isHitFront) const
+bool TreeSupportCollisionHelper::intersect(MyMesh& mesh, const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,int faceAreaFlag,bool& isHitFront,int flag)
+{
+    static int intersectCnt = 0;
+    intersectCnt++;
+    if(intersectCnt%10000 == 0)
+       std::cout<<"zyl intersectCnt= "<<intersectCnt<<std::endl;
+    bool res ;
+    res = m_meshBvh.intersect(mesh,ray_origin, ray_direction,intersect_id, intersect_pt, faceAreaFlag,isHitFront,flag);
+    //res = false;
+    return res;
+
+}
+bool TreeSupportCollisionHelper::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,bool& isHitFront)
 {
     return m_meshBvh.intersect(ray_origin, ray_direction,intersect_id, intersect_pt,isHitFront);
 

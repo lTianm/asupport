@@ -25,7 +25,7 @@ void BVHCompInterface::build(const MyMesh &mesh)
 
 
 //射线是否射中模型上指定的面片区域
-bool BVHCompInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,const std::vector<int>& faceArea,bool& isHitFront) const
+bool BVHCompInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,const std::vector<int>& faceArea,bool& isHitFront)
 {
      QVector3D ray_origin2=ray_origin;
      QVector3D ray_direction2=ray_direction;
@@ -50,7 +50,7 @@ bool BVHCompInterface::intersect(const QVector3D &ray_origin, const QVector3D &r
      return res;
 }
 
-bool BVHCompInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt) const
+bool BVHCompInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,int flag)
 {
      QVector3D ray_origin2=ray_origin;
      QVector3D ray_direction2=ray_direction;
@@ -73,7 +73,7 @@ bool BVHCompInterface::intersect(const QVector3D &ray_origin, const QVector3D &r
      return res;
 }
 
-bool BVHCompInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,bool& isHitFront) const
+bool BVHCompInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,bool& isHitFront)
 {
      QVector3D ray_origin2=ray_origin;
      QVector3D ray_direction2=ray_direction;
@@ -98,7 +98,7 @@ bool BVHCompInterface::intersect(const QVector3D &ray_origin, const QVector3D &r
      return res;
 }
 
-bool BVHCompInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, QVector3D &intersect_pt,bool& isHitFront) const
+bool BVHCompInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, QVector3D &intersect_pt,bool& isHitFront)
 {
      QVector3D ray_origin2=ray_origin;
      QVector3D ray_direction2=ray_direction;

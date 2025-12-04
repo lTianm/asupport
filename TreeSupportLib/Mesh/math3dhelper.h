@@ -43,7 +43,8 @@ public:
 
     static double calOpenLineLen(const std::vector<QVector3D>& line);
     static double calCloseLineLen(const std::vector<QVector3D>& line);
-    static bool getPointOnLineByStep(float stepDis,std::vector<QVector3D>& path,std::vector<QVector3D>& stepPointVOut);
+    static bool getPointOnLineByStep(float stepDis,int num,std::vector<QVector3D>& path,std::vector<QVector3D>& stepPointVOut);
+    static bool getPointOnLineByStep(float stepDis,int num,std::vector<QVector3D>& pathXY,std::vector<QVector3D>& pathXYZ,std::vector<QVector3D>& stepPointVOut);
 
     static bool pointOnLine(const OpenMesh::Vec3d &p1,
                             const OpenMesh::Vec3d &p2,

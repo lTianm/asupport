@@ -71,8 +71,109 @@ float Math3DHelper::distance(const OpenMesh::Vec3f &p1, const OpenMesh::Vec3f &p
            (p1[1] - p2[1]) * (p1[1] - p2[1])  +
            (p1[2] - p2[2]) * (p1[2] - p2[2]));
 }
-bool Math3DHelper::getPointOnLineByStep(float stepDis,std::vector<QVector3D>& path,std::vector<QVector3D>& stepPointVOut)
+bool Math3DHelper::getPointOnLineByStep(float stepDisXY,int num,std::vector<QVector3D>& pathXY,std::vector<QVector3D>& stepPointVOut)
 {
+    float oneStepSumLen =0.f;
+    float sumLen = 0.f;
+    float pathLen = Math3DHelper::calOpenLineLen(pathXY);
+    int curLineIndex = 0;
+    QVector3D curPos = pathXY[0];
+    stepPointVOut.push_back(curPos);
+    while(true)
+    {
+        QVector3D lineEndQ = pathXY[curLineIndex+1];
+        float curLineRemainLen = distance(curPos,lineEndQ);//curPos落在curLine上
+        if( (oneStepSumLen+curLineRemainLen) > stepDisXY) //取 curLine 中的一个点 ， oneStepSumLen 一定是小于等于 stepDisXY
+        {
+            float needLen = stepDisXY - oneStepSumLen;//从 curPos 位置寻找一个 needLen 长度的线段，终点作为新的 curPos
+            QVector3D dirTemp = lineEndQ - curPos;
+            dirTemp.normalize();
+            QVector3D nextPos = curPos + needLen*dirTemp;
+            curPos = nextPos; //新的curPos仍然落在 curline 上
+            stepPointVOut.push_back(curPos);
+            oneStepSumLen = 0.f;
+            if(distance(curPos,pathXY[pathXY.size()-1]) < 1e-5) // curPos 已经是path 的最后一个点
+            {
+                break; //遍历到了最后那个点
+            }
+
+
+        }
+        else //小于等于stepDisXY，   取 curLine中的末尾点作为新的 curPos,并更新 curlineIndex,
+        {
+            oneStepSumLen += curLineRemainLen;
+            curLineIndex++;
+            if(curLineIndex >= (pathXY.size()-1)) //遍历完了整条path
+            {
+                stepPointVOut.push_back(pathXY[pathXY.size()-1]);//path的最后一个点加入
+                break;
+            }
+            else
+            {
+                curPos = pathXY[curLineIndex]; //curLineIndex序号线段的起点,也是上一段的末尾点
+            }
+        }
+    }
+
+    return true;
+}
+//pathXY 是 pathXYZ 的投影
+bool Math3DHelper::getPointOnLineByStep(float stepDisXY,int num,std::vector<QVector3D>& pathXY,std::vector<QVector3D>& pathXYZ,std::vector<QVector3D>& stepPointVOut)
+{
+    float oneStepSumLen =0.f;
+    float sumLen = 0.f;
+    float pathLen = Math3DHelper::calOpenLineLen(pathXY);
+    int curLineIndex = 0;
+    QVector3D curPos = pathXY[0];
+    QVector3D curPosZ =  curPos;
+    curPosZ[2] = pathXYZ[0].z();
+    stepPointVOut.push_back(curPosZ);
+    while(true)
+    {
+        QVector3D lineEndQ = pathXY[curLineIndex+1];
+        float curLineRemainLen = distance(curPos,lineEndQ);//curPos落在curLine上
+        if( (oneStepSumLen+curLineRemainLen) > stepDisXY) //取 curLine 中的一个点 ， oneStepSumLen 一定是小于等于 stepDisXY
+        {
+            float needLen = stepDisXY - oneStepSumLen;//从 curPos 位置寻找一个 needLen 长度的线段，终点作为新的 curPos
+            QVector3D dirTemp = lineEndQ - curPos;
+            dirTemp.normalize();
+            QVector3D nextPos = curPos + needLen*dirTemp;
+            curPos = nextPos; //新的curPos仍然落在 curline 上
+            //计算curPos 的z坐标
+            float curLineRemainLenNew = distance(curPos,lineEndQ);
+            float lineLen = distance(pathXY[curLineIndex],lineEndQ);
+            float scale = 1.f - curLineRemainLenNew/lineLen;
+            float zValue = pathXYZ[curLineIndex][2] + scale*(pathXYZ[curLineIndex+1][2]-pathXYZ[curLineIndex][2]);
+            QVector3D curPosZ =  curPos;
+            curPosZ[2] = zValue;
+            stepPointVOut.push_back(curPosZ);
+            oneStepSumLen = 0.f;
+            if(distance(curPos,pathXY[pathXY.size()-1]) < 1e-5) // curPos 已经是path 的最后一个点
+            {
+                break; //遍历到了最后那个点
+            }
+
+
+        }
+        else //小于等于stepDisXY，   取 curLine中的末尾点作为新的 curPos,并更新 curlineIndex,
+        {
+            oneStepSumLen += curLineRemainLen;
+            curLineIndex++;
+            if(curLineIndex >= (pathXY.size()-1)) //遍历完了整条path
+            {
+                curPos = pathXY[pathXY.size()-1];
+                QVector3D curPosZ =  curPos;
+                curPosZ[2] = pathXYZ[pathXY.size()-1].z();
+                stepPointVOut.push_back(curPosZ);//path的最后一个点加入
+                break;
+            }
+            else
+            {
+                curPos = pathXY[curLineIndex]; //curLineIndex序号线段的起点,也是上一段的末尾点
+            }
+        }
+    }
+
     return true;
 }
 

@@ -195,7 +195,7 @@ bool EmbreeInterface:: intersect(MyMesh& mesh, const QVector3D &ray_origin, cons
     QVector3D ray_direction2 = ray_direction.normalized();
     QVector3D intersect_pt2;
     size_t intersect_id2;
-    /*
+/*  //一千万次射线求交，目前debug release 状态下耗时 1.5秒，达不到网上说的 20毫秒的性能，需要优先优化这个射线求交性能才适合去做 扩张过滤的优化。
     start_timer();
     for(int i=0;i<10000000;i++)
     {
@@ -203,6 +203,7 @@ bool EmbreeInterface:: intersect(MyMesh& mesh, const QVector3D &ray_origin, cons
     }
     end_timer("zyl intersect 10000000 ");
 */
+
 
     while(true)
     {

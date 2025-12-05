@@ -14415,8 +14415,8 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh,int faceAreaIndex
           }
       }
       std::reverse(path1Adjust.begin(),path1Adjust.end());
-     // pathRound1 = path1Adjust; //过滤了支撑线两端落在端点下方的 局部扩展区域的边缘线
-      //pathRound2 = path2Adjust;
+      pathRound1 = path1Adjust; //过滤了支撑线两端落在端点下方的 局部扩展区域的边缘线
+      pathRound2 = path2Adjust;
 
       //开始计算 srcPoly--》expendPath的范围内的合理的区域，思路，计算srcPoly 的长度，得到srcpoly 线条上应该分割成 n 段，再对 expendPath 分割成 n 段，对应的分割点连接成线，
       //取其中一条线段 （a,b）在线上寻找点 c, 使得(a,c)上的所以点z轴高度都比 a 高。将所有寻找到的 c 点作为新的 expandPath.
@@ -14478,7 +14478,7 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh,int faceAreaIndex
               expendPathAdjust.push_back(adjustExpendPos);
           }
           std::reverse(expendPathAdjust.begin(),expendPathAdjust.end());
-          //expendPath = expendPathAdjust;
+          expendPath = expendPathAdjust;
 
           static int sucFindContour = 0;
           sucFindContour++;

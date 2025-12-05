@@ -6288,7 +6288,7 @@ bool TreeSupportSearchTip::isTipAround(MyMesh& mesh,float ballR,const SupportTip
                {
                    OpenMesh::Vec3d rangeFaceN = mesh.calc_face_normal(rangeFace);
                    float valueDot =  Math3DHelper::dotProduct(vertticalN,rangeFaceN);
-                   if(std::abs(valueDot) < std::cos(Math3DHelper::angleToRadian(5))) //haizeiwang 模型螺旋位置，螺旋中间缝隙有支撑点向四周扩散寻找面片，找到了与下一格的支撑点存在领接关系，从而产生了过滤，此处限制扩散，太倾斜的面片不去扩散
+                   if(std::abs(valueDot) < std::cos(Math3DHelper::angleToRadian(85))) //haizeiwang 模型螺旋位置，螺旋中间缝隙有支撑点向四周扩散寻找面片，找到了与下一格的支撑点存在领接关系，从而产生了过滤，此处限制扩散，太倾斜的面片不去扩散
                    {
                        visiteFaceInBallSet.insert(rangeFace);
                        continue;

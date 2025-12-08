@@ -1178,6 +1178,40 @@ bool TreeSupportCollisionHelper::checkRayGroupCollision(OpenMesh::Vec3d original
     }
     return false;
 }
+//判断线段是否在模型内部，包含点落在模型表面的情况，不做轻微内缩的误差处理效率
+bool TreeSupportCollisionHelper::checkSegmentInsideModel(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg)
+{
+
+    QVector3D original;
+    QVector3D dirq;
+    size_t intersect_id;
+    bool isHit = false;
+    QVector3D qIntersect_pt;
+    bool isHitFront = true;
+    OpenMesh::Vec3d dir = seg.first - seg.second;
+    dir.normalize();
+    original[0] = seg.second[0];
+    original[1] = seg.second[1];
+    original[2] = seg.second[2];
+    dirq[0] = dir[0];
+    dirq[1] = dir[1];
+    dirq[2] = dir[2];
+    isHit = m_meshBvh.intersect(original, dirq, intersect_id, qIntersect_pt,isHitFront);
+    if(isHit && !isHitFront)
+    {
+        original[0] = seg.first[0];
+        original[1] = seg.first[1];
+        original[2] = seg.first[2];
+        dirq = -dirq;
+        isHit = m_meshBvh.intersect(original, dirq, intersect_id, qIntersect_pt,isHitFront);
+        if(isHit && !isHitFront)
+        {
+            return true;
+        }
+
+    }
+    return false;
+}
 
 bool TreeSupportCollisionHelper::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,const std::vector<int>& faceArea,bool& isHitFront)
 {

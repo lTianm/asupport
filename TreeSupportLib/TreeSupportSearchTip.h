@@ -458,7 +458,7 @@ public:
     //mesh中两个没有拓扑关系的部分紧挨着一起，目前的互斥逻辑可以应对这种情况，比如同一个位置的最低点处有两个重合的支撑点，最低线因为不会作为网格拓扑边缘，所以也就很难出现两个mesh部分公用最低线，支撑区域公用的边缘线因为存在缩进且存在距离靠太近的过滤，所以也不用考虑这种情况
     bool operator()(const SupportTipWithRelation& ele1,const SupportTipWithRelation& ele2) const
     {
-        /*
+/*
         OpenMesh::Vec3d pointCenter1(5.03065,5.03912,12.0669);
         OpenMesh::Vec3d pointTest2(3.522027,6.279874,12.761656);
         OpenMesh::Vec3d testP4(25.012962, 1.612942, 125.474144); //刺背龙  左边
@@ -511,8 +511,8 @@ public:
 
         const SupportTipWithRelation& eleLowerTest = (ele1.atrr > ele2.atrr)?ele2:ele1;
         const SupportTipWithRelation& eleHigherTest = (ele1.atrr > ele2.atrr)?ele1:ele2;
-        OpenMesh::Vec3d testP13( 2.04124,   -12.4239,   6.9608  );//最低面边缘上的点
-        OpenMesh::Vec3d testP14( 2.0216,   -12.9068,   6.9836  ); //最地面边缘内的点
+        OpenMesh::Vec3d testP13(  15.0608 ,  24.6686,   15  );//最低面边缘上的点
+        OpenMesh::Vec3d testP14(  15.3211 ,  25.1295 ,  15  ); //最地面边缘内的点
         float disTest13 = Math3DHelper::distance( eleLowerTest.point ,testP13);
         float disTest14 = Math3DHelper::distance( eleHigherTest.point ,testP14);
         float disTest15 = Math3DHelper::distance( eleLowerTest.point ,testP14);
@@ -700,6 +700,15 @@ public:
                         {
                             auto& setTemp = relation.lowestVertToLowestFaceMap[eleHigher.lowestVertH];
                             auto res = std::find(setTemp.begin(),setTemp.end(),eleLower.lowestFaceAreaItr);
+                            /* //test
+                            std::vector<std::vector<OpenMesh::FaceHandle>> vecv;
+                            for(auto& itrTemp:setTemp)
+                            {
+                                std::vector<OpenMesh::FaceHandle> vTemp = *itrTemp;
+                                vecv.push_back(vTemp);
+                            }
+                            std::vector<OpenMesh::FaceHandle> lowestFaceAreaTemp = *eleLower.lowestFaceAreaItr;
+                            */
                             if(res != setTemp.end())
                                 return true;
                         }
@@ -1554,6 +1563,8 @@ private:
     bool judgeFilterRangeSupportTip(MyMesh& mesh,float distance, const SupportTipWithRelation& ele1,const SupportTip& supportEle1 ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2, SupportTip& supportTipFilterOut);
     bool judgeFilterRangeSupportTipPlug(MyMesh& mesh,float lowestAnchorDistance,float lowestFaceAnchorDistance, float anchorDistance,const SupportTipWithRelation& ele1,const SupportTip& supportEle1In ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2In, SupportTip& supportTipFilterOut);
     bool isTipAround(MyMesh& mesh,float ballR,const SupportTip& supportEle1, const SupportTip& supportEle2);
+    bool judgeFilterRangeNoPologySupportTip(MyMesh& mesh,float lowestAnchorDistance,float lowestFaceAnchorDistance, float anchorDistance, const SupportTipWithRelation& ele1,const SupportTip& supportEle1In ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2In, SupportTip& supportTipFilterOut);
+    bool isTipCanSupportAnother(MyMesh& mesh,OpenMesh::Vec3d p1In,OpenMesh::Vec3d p2In);
 
 
 private:

@@ -7972,12 +7972,12 @@ void TreeSupportSearchTip::selectTipFromAllAreaTip(MyMesh& mesh,std::vector<Supp
                 }
             }
             bool isFilterNoPologySupportTip = false;
-            if(!isFilterRangSupportTip && !setEleFilter && !isFilterRangSupportTipPlug &&j.first != t)
+            if(!isFilterRangSupportTip && !setEleFilter && !isFilterRangSupportTipPlug &&j.first != t && false)
             {
                 //处理无拓扑关联的两个支撑点的互斥关系
                 float reforcePToRoundPDisScale =  TreeSupportConfigHelper::treeSupportConfig.reforcePToRoundPDisScale;
                 isFilterNoPologySupportTip = judgeFilterRangeNoPologySupportTip(mesh,lowestAnchorDistance,lowestFaceAnchorDistance, anchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
-                if(false && isFilterNoPologySupportTip)
+                if(false && isFilterNoPologySupportTip) //暂时关闭这个功能。
                 {
                     if(Math3DHelper::distance(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
                     {

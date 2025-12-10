@@ -349,6 +349,8 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
             float downEmbedBallDiameterScale = (para.supportDownLinkDownCircleR/para.supportDownLinkDownCircleRFromSet)* para.downEmbedBallDiameter;
 
             para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR*2.f,upEmbedBallDiameterScale );
+            para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR*2.f,downEmbedBallDiameterScale) ;
+
         }
     }
     else
@@ -879,7 +881,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
             if(isDownLinkBallContact) //下接触 顶尖球形接触
             {
                 OpenMesh::Vec3d downPoint =  tree->bottomPointVec[0]->point;//下接触的点
-                drawSphere(downPoint,downEmbedBallDiameter,sphereEnt.triGeo,isNeedDrawTri); //downEmbedBallDiameter 是直径，但实际上需要输入的是半径
+                drawSphere(downPoint,downEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri); //downEmbedBallDiameter 是直径，但实际上需要输入的是半径
 
                 sphereEnt.attribute = BottEmbedSphere;
                 sphereEnt.nodeId = -1;
@@ -888,7 +890,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                     sphereEntImf.sphereCenterP = {(float)downPoint[0],(float)downPoint[1],(float)downPoint[2]};
                     sphereEntImf.attribute =BottEmbedSphere;
                     sphereEntImf.nodeId = -1;
-                    sphereEntImf.sphereCircleR = downEmbedBallDiameter;
+                    sphereEntImf.sphereCircleR = downEmbedBallDiameter*0.5f;
                     supportTreeImfOut.spheres.push_back(std::move(sphereEntImf));
                 }
 

@@ -1589,7 +1589,7 @@ public:
     std::vector<std::pair<QVector3D,int>> m_dunpaiSupportPointV;
 
 
-    std::map<int,std::pair<bool,float>> m_tipThicknessMap;
+    std::map<int,std::pair<bool,float>> m_tipThicknessMap;  //tipId== -1 留给预览添加支撑使用，预览模式也需要这个计算深度，否则预览和 实际确定生成支撑的前后形态不一样。
     //一个悬垂面区域的迭代器 映射到 这个区域外边缘的非悬垂边的集合
    // std::map<std::set<std::vector<OpenMesh::FaceHandle>>::const_iterator,std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator>> m_supportAreaToNoDepencyBoundaryMap;
      std::map<int,std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator>> m_supportAreaToNoDepencyBoundaryMap;

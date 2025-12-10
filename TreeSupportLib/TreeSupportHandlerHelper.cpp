@@ -596,7 +596,10 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     SupportTip tip;
     tip.point = OpenMesh::Vec3d{point[0],point[1],point[2]};
     tip.normnal = fn;
-    tip.tipId = TreeSupportConfigHelper::getTipID();
+    if(!isPreview)
+        tip.tipId = TreeSupportConfigHelper::getTipID();
+    else
+        tip.tipId = -1; //-1 留给预览添加支撑使用
     tip.faceId = faceId;
     tip.faceIndex = faceIndex;
     tip.attr = INIT_SUPPORT_TIP_ARR; //目前暂时： 手动支撑并没有绑定到空间关系，不参与追加支撑的互斥效果
@@ -642,11 +645,11 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
         tree->isAdaptivePara = isAdaptivePara;
         tree->wholeScale = scale;
         tree->upLinkScale = upLinkScale;
-        if(!isPreview) //不是预览模式，则计算当前点所在的模型厚度，用于计算tree的插入深度
+        //if(!isPreview) //不是预览模式，则计算当前点所在的模型厚度，用于计算tree的插入深度
         {
             std::vector<SupportTip> supportTipV;
             supportTipV.push_back(tip);
-            m_tipSearchHelplerPtr->calTipThickness(mesh,supportTipV);
+            m_tipSearchHelplerPtr->calTipThickness(mesh,supportTipV);  //-1 留给预览添加支撑使用，预览模式也需要这个计算深度，否则预览和 实际确定生成支撑的前后形态不一样。
         }
         DrawTreePara para;
         drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
@@ -1131,9 +1134,12 @@ bool TreeSupportHandlerHelper::moveCrossBarByHandle(MoveFlag moveFlag,int crossB
 }
 bool TreeSupportHandlerHelper::deleteCrossBarByHandle(std::vector<int> crossBarId, std::vector<int>& sucessDelCrossBarIdVec,PreAfterDataRecord& preAfterDataRecord)
 {
+
     std::vector<std::pair<int,int>> crossStartEndTreeVec;
     for(auto& crossBarId:crossBarId)
     {
+        //qDebug()<<"deleteCrossBarByHandle crossBarId=="<<crossBarId;
+
         auto itr = (*m_idToCrossBarMapPtr).find(crossBarId);
         if(itr == (*m_idToCrossBarMapPtr).end()) //之前被删除过的cross 此处不用处理
             continue;

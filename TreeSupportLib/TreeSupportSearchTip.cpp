@@ -1279,7 +1279,7 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
     findSupportLineFast(mesh,m_bigDegreeDownFaceSMap[type], m_supportAndLowestFaceSMap[type],lowestFaceSetEmpty,supportEdgeVVVOut);
 
     std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVVV2;
-    filterSelfStableLowestLine(mesh,supportEdgeVVVOut,supportEdgeVVV2); //过滤有自稳定性的最低线
+    filterSelfStableLowestLine(mesh,supportEdgeVVVOut,supportEdgeVVV2); //过滤有自稳定性的最低线, 如果最低线点丢失也可以尝试注释这行代码看效果。
     supportEdgeVVVOut = supportEdgeVVV2;
     //findSupportLine(mesh,m_bigDegreeDownFaceSMap[type], m_supportFaceSMap[type],supportEdgeVVV2);
 
@@ -3438,10 +3438,21 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::set<OpenMesh::F
     }
     //修改这个函数，即便是调整很多判断退出的顺序应该也可以减少很多不必要的计算，速度可以提升
     auto isSupportLowestLine = [&](OpenMesh::HalfedgeHandle hfeSeed)->bool{
+        OpenMesh::FaceHandle hfeSeedFaceTemp = mesh.face_handle(hfeSeed);
+
         OpenMesh::HalfedgeHandle oppositHf = mesh.opposite_halfedge_handle(hfeSeed);
         OpenMesh::FaceHandle oppositFace = mesh.face_handle(oppositHf);
+        /*
+        if(hfeSeedFaceTemp.is_valid() && oppositFace.is_valid() )
+        {
+            hfeSeedFaceTemp = hfeSeedFaceTemp ;
+        }
+        */
+
         OpenMesh::Vec3d hfeDir = mesh.calc_edge_vector(hfeSeed).normalize();
         float lineDotValue = Math3DHelper::dotProduct(hfeDir,OpenMesh::Vec3d(0,0,-1) );
+        //TreeSupportConfigHelper::treeSupportConfig._supportLineSlantingAngle = 30;
+
         if(std::abs(lineDotValue) > std::cos( Math3DHelper::angleToRadian(90-TreeSupportConfigHelper::treeSupportConfig._supportLineSlantingAngle)) ) //超出阈值不是支撑线
         {
             return false;
@@ -3452,10 +3463,30 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::set<OpenMesh::F
         float seedArea = mesh.calc_face_area(hfeSeedFace);
         if(seedArea < 1e-2)
             return false;
+
+        OpenMesh::Vec3d hfeDirShadow(hfeDir[0],hfeDir[1],0);
+        float hfeDirShadowLen = hfeDirShadow.length();//cos()函数值
+        OpenMesh::Vec3d referenceFn(0,0,-1);
+        if(std::abs(hfeDirShadowLen-1) < 1e-3)
+        {
+            //使用（0,0，-1）
+        }
+        else
+        {
+            OpenMesh::Vec3d perpendicularP = hfeDir*hfeDirShadowLen; //得到hfeDirShadow末端到 hfeDir的垂足点。
+            OpenMesh::Vec3d referenceFn = hfeDirShadow - perpendicularP;
+            referenceFn.normalize();
+            if(referenceFn[2] >0)
+                referenceFn = -referenceFn; //referenceFn 必须向下的方向。
+        }
+
+
         OpenMesh::Vec3d hfeSeedFaceNormal = mesh.calc_face_normal(hfeSeedFace);
-        OpenMesh::Vec3d hfeCrossDown = Math3DHelper::crossProduct(hfeSeedFaceNormal,OpenMesh::Vec3d(0,0,-1));
-        float cosThreValue = std::cos(Math3DHelper::angleToRadian(2));//
-        //cosThreValue = 1e-4; //这是原先严格的阈值，但会带来一些误差，导致一些可以不作为最低线的地方成了最低线。需要结合自支撑线的查找逻辑重新审视最低线的查找逻辑，当前这个逻辑感觉不是那么精确，存在一定偏差？？？
+        //OpenMesh::Vec3d hfeCrossDown = Math3DHelper::crossProduct(hfeSeedFaceNormal,OpenMesh::Vec3d(0,0,-1));
+        OpenMesh::Vec3d hfeCrossDown = Math3DHelper::crossProduct(hfeSeedFaceNormal,referenceFn);
+        float cosThreValue = 1e-4; //这是原先严格的阈值，但会带来一些误差，导致一些可以不作为最低线的地方成了最低线。需要结合自支撑线的查找逻辑重新审视最低线的查找逻辑，当前这个逻辑感觉不是那么精确，存在一定偏差？？？
+        float valueTemp =  Math3DHelper::dotProduct(hfeCrossDown,hfeDir);
+
         if(Math3DHelper::dotProduct(hfeCrossDown,hfeDir) <= cosThreValue || !oppositFace.is_valid())//hfeSeed的面片位于该半边下方，或者 hfeSeed 是边界边，对于边界边直接避开，不作为支撑线
         {
             return false;
@@ -3465,7 +3496,8 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::set<OpenMesh::F
             return false;
         OpenMesh::Vec3d oppositFaceNormal = mesh.calc_face_normal(oppositFace);
 
-        OpenMesh::Vec3d oppositHfeCrossDown = Math3DHelper::crossProduct(oppositFaceNormal,OpenMesh::Vec3d(0,0,-1));
+        //OpenMesh::Vec3d oppositHfeCrossDown = Math3DHelper::crossProduct(oppositFaceNormal,OpenMesh::Vec3d(0,0,-1));
+        OpenMesh::Vec3d oppositHfeCrossDown = Math3DHelper::crossProduct(oppositFaceNormal,referenceFn);
         if(Math3DHelper::dotProduct(oppositHfeCrossDown,hfeDir) >= -cosThreValue )//  -1e-4 hfeSeed的对向面片位于该半边下方
         {
             return false;
@@ -3476,7 +3508,8 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::set<OpenMesh::F
         }
         OpenMesh::Vec3d hfeCrossOpposite = Math3DHelper::crossProduct(hfeSeedFaceNormal,oppositFaceNormal);
         if(Math3DHelper::dotProduct(hfeCrossOpposite,hfeDir) < 0 )//两张纸片挨着，两个面片的正向在内侧，相对着，这种情况舍弃，需要两个正向背对着的面片
-        {            return false;
+        {
+            return false;
         }
 
         if(Math3DHelper::dotProduct(hfeSeedFaceNormal,oppositFaceNormal) > std::cos(Math3DHelper::angleToRadian(10)) ) //5 两个面夹角太小，接近平整展开的形态
@@ -3489,9 +3522,12 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::set<OpenMesh::F
         }
 
 
-        OpenMesh::Vec3d planeDir = Math3DHelper::crossProduct(Math3DHelper::crossProduct(hfeDir,OpenMesh::Vec3d(0,0,-1)) , hfeDir);
+        OpenMesh::Vec3d planeDir = Math3DHelper::crossProduct(Math3DHelper::crossProduct(hfeDir,OpenMesh::Vec3d(0,0,-1)) , hfeDir);//不再使用这种老的不精确的写法
         planeDir = planeDir.normalize(); //_supportFaceBesidelineSlantingAngle 原先的值是 10 度。
-        if( std::abs(Math3DHelper::dotProduct(planeDir,hfeSeedFaceNormal) ) > std::cos( Math3DHelper::angleToRadian( TreeSupportConfigHelper::treeSupportConfig._supportFaceBesidelineSlantingAngle)) || std::abs(Math3DHelper::dotProduct(planeDir,oppositFaceNormal) ) > std::cos( Math3DHelper::angleToRadian(TreeSupportConfigHelper::treeSupportConfig._supportFaceBesidelineSlantingAngle))  ) //局部最低线两侧面片必须与顺着中间边的平面有一定的张角，否则认为不构成最低线
+        planeDir = referenceFn;
+        //TreeSupportConfigHelper::treeSupportConfig._supportFaceBesidelineSlantingAngle = 20;
+        if( std::abs(Math3DHelper::dotProduct(planeDir,hfeSeedFaceNormal) ) > std::cos( Math3DHelper::angleToRadian( TreeSupportConfigHelper::treeSupportConfig._supportFaceBesidelineSlantingAngle))
+                || std::abs(Math3DHelper::dotProduct(planeDir,oppositFaceNormal) ) > std::cos( Math3DHelper::angleToRadian(TreeSupportConfigHelper::treeSupportConfig._supportFaceBesidelineSlantingAngle))  ) //局部最低线两侧面片必须与顺着中间边的平面有一定的张角，否则认为不构成最低线
         {
             return false;
         }
@@ -5258,7 +5294,7 @@ bool TreeSupportSearchTip::calTipThickness(MyMesh& mesh,std::vector<SupportTip>&
         if(isHit)
         {
             float thickness = Math3DHelper::distance(supportTip.point,{intersect_pt[0],intersect_pt[1],intersect_pt[2]});
-            if(thickness < thickNessThinValue) //thickness 薄片位置的厚度
+            if(thickness < thickNessThinValue) //thickness 薄片位置的厚度。  //-1 留给预览添加支撑使用，预览模式也需要这个计算深度，否则预览和 实际确定生成支撑的前后形态不一样。
             {
                 m_tipThicknessMap[supportTip.tipId] = std::pair<bool,float>(true,thickness);
             }

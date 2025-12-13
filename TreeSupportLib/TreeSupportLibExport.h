@@ -34,7 +34,7 @@ typedef struct _TreeSupportConfigMy
      float _areaRoudDensity = 0.1f;  // 悬垂面支撑区域边缘的支撑点采样密度，保持点之间距离 areaRoudDensity
      //float _supportAreaBoundaryOffsetDis = 1.f; //--->borderOffset  //悬垂面联通区域边缘向内偏置 _supportAreaBoundaryOffsetDis距离后开始加支撑
      float _supportLineSlantingAngle = 20.0f; // 局部最低线的倾斜角度阈值，超出这个值就不是局部最低线
-     float _supportFaceBesidelineSlantingAngle = 3.f ; //原先的值10.f; // 5.0f;//局部最低线的两侧面片相对于最低线所在相对水平面的夹角
+     float _supportFaceBesidelineSlantingAngle = 5.f ;//暂时改成 5度 //原先的值10.f; // 5.0f;//局部最低线的两侧面片相对于最低线所在相对水平面的夹角
      //float _supportFacesMinArea = 1.f; //OP  4.f //一个悬垂面支撑区域的面积至少要达到 _supportFacesMinArea，否则被过滤
 
      //float _supportUpLinkLenght = 1.f; //---> ConnectTop.length //上接触link的长度

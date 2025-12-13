@@ -5827,7 +5827,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         samplingLowestVertTips(mesh, vertTemp,faceInBallVec,vertAroundTip);
         #pragma omp critical(noConcurrentArea)
         {
-            if(isLowestVertToRangeFaceMapOutEmpty)
+            if(isLowestVertToRangeFaceMapOutEmpty) // 如果 lowestVertToRangeFaceMapOut 是空的才进行赋值
                 lowestVertToRangeFaceMapOut[vertTemp] = std::move(faceInBallVec);
             vertAroundTipVec.emplace_back(vertTemp,std::move(vertAroundTip));
         }
@@ -5883,7 +5883,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         #pragma omp critical(noConcurrentArea)
         {
             //lowestLinesToRangeFaceMapOut[i] = lineRangeFaceV[i].second;
-            if(isLowestLinesToRangeFaceMapOutEmpty)
+            if(isLowestLinesToRangeFaceMapOutEmpty)// 如果 lowestVertToRangeFaceMapOut 是空的才进行赋值
                 lowestLinesToRangeFaceMapOut[i] = lineNoFilterRangeFaceV[i].second; //使用未过滤的最低线边缘，这样可以更好的获取空间关系
             //if(isNeedSampling) //出货模型-牛魔王.stl  盔甲位置很难判断最低线是否要加强
                 lowestLinesAroundTipVec.emplace_back(i,std::move(lowestLinesAroundTip));
@@ -5917,7 +5917,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         for(auto& supportTip:lowestLinesAroundTip.second)
             lowestLineTipVec.emplace_back(supportTip.point[0],supportTip.point[1],supportTip.point[2]);
     }
-//    MeshCommonArg::writePoints( lowestLineTipVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestLineTipVec.obj");
+    MeshCommonArg::writePoints( lowestLineTipVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestLineAroundTipVec.obj");
 #endif
     ///////test end
 
@@ -6028,11 +6028,19 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     //test
 #ifdef NEED_LOG
     std::vector<QVector3D> supportTipVTipVec;
+    std::vector<QVector3D> supportLowestLineTipVTipVec;
     for(auto& supportTip:supportTipV)
     {
         supportTipVTipVec.emplace_back(supportTip.point[0],supportTip.point[1],supportTip.point[2]);
+        if(supportTip.attr == LOWEST_LINE_POINT)
+        {
+            supportLowestLineTipVTipVec.emplace_back(supportTip.point[0],supportTip.point[1],supportTip.point[2]);
+
+        }
     }
     MeshCommonArg::writePoints( supportTipVTipVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportTipVec.obj");
+    //MeshCommonArg::writePoints( supportLowestLineTipVTipVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestLineTipVec.obj");
+
 #endif
     ///////test end
 
@@ -15446,7 +15454,7 @@ bool TreeSupportSearchTip::isNeedSamplingLowestLineTips(MyMesh& mesh,std::set<st
         return false;
     return true;
 }
-
+//对比发现，这个函数不能开启并发，否则开启与不开启得到的最低线周围的面片不一致，这会隐藏潜在的bug，使得支撑点互斥出现异常，比如 HONOR GUARD SHIELD.stl 脚步位置出现最低点与最低面没法互斥的问题。
 bool TreeSupportSearchTip::getLowestLineRangeFace(MyMesh& mesh,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::vector<std::pair<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> >>& lineRangeFaceVOut,std::vector<std::pair<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> >>& lineNoFilterRangeFaceVOut)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -15455,7 +15463,8 @@ bool TreeSupportSearchTip::getLowestLineRangeFace(MyMesh& mesh,std::vector<std::
     bool reinforceLowestLine = curConfig.configNew.reinforceLowestLine;
 
     //if(reinforceLowestLine) //加强关闭只是关闭加强点采样，加强区域还是要识别出来用于与 悬垂区域最低区域点的互斥效果
-    #pragma omp parallel for
+    //此处需要暂时关闭，否则会引发寻找最低线周围面片不充分的异常。后续可以考虑如何改进
+    //#pragma omp parallel for
     for(int i=0;i< lowestEdgeVV.size();i++)
     {
         //getCylinderRegionFacesByHalfedg 最低线周围面片的寻找过程使用了属性标识，原理上线程不安全，但因为最低线组与组之间通常会间距比较远，且即便挨着很近出现了抢占标识问题，最多也就是最低线周边丢失了几个可以加强的面片，影响不大，不因为这点小问题影响运行效率。
@@ -15481,7 +15490,36 @@ bool TreeSupportSearchTip::getLowestLineRangeFace(MyMesh& mesh,std::vector<std::
         }
 
     }
-
+/*
+    for(auto& ele:lineRangeFaceVOut)
+    {
+         std::set<OpenMesh::FaceHandle> faceSetTemp;
+         for(auto& ele2:ele.second) // for lineRangeFaceVTemp
+         {
+             for(auto& ele3:ele2.second) //for   std::set<OpenMesh::FaceHandle>
+             {
+                faceSetTemp.insert(ele3);
+             }
+         }
+         QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\lineRangeFaceVOut_";
+         pathTemp+= QString::number(ele.first) +".obj";
+         MeshCommonArg::writeOutFaceSet(mesh,faceSetTemp,pathTemp.toStdString());
+    }
+    for(auto& ele:lineNoFilterRangeFaceVOut)
+    {
+         std::set<OpenMesh::FaceHandle> faceSetTemp;
+         for(auto& ele2:ele.second) // for lineRangeFaceVTemp
+         {
+             for(auto& ele3:ele2.second) //for   std::set<OpenMesh::FaceHandle>
+             {
+                faceSetTemp.insert(ele3);
+             }
+         }
+         QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\lineNoFilterRangeFaceVOut_";
+         pathTemp+= QString::number(ele.first) +".obj";
+         MeshCommonArg::writeOutFaceSet(mesh,faceSetTemp,pathTemp.toStdString());
+    }
+    */
     return true;
 }
 

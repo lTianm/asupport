@@ -752,10 +752,38 @@ public:
                 {
                     if(eleLower.atrr==LOWEST_FACE_POINT)
                     {// 最低线上的点  落在 最低面上，
+
                         if(relation.lowestLineToLowestFaceMap.find(eleHigher.lowestLineGroupIndex) != relation.lowestLineToLowestFaceMap.end())
                         {
                             auto& setTemp = relation.lowestLineToLowestFaceMap[eleHigher.lowestLineGroupIndex];
                             auto res = std::find(setTemp.begin(),setTemp.end(),eleLower.lowestFaceAreaItr);
+                            /*
+                            if(disTest13 < 1e-3 || disTest16 < 1e-3)
+                            {
+                                //test
+                                std::vector<std::vector<OpenMesh::FaceHandle>> vecv;
+                                std::vector<std::vector<int>> vecIdv;
+                                for(auto& itrTemp:setTemp)
+                                {
+                                    std::vector<OpenMesh::FaceHandle> vTemp = *itrTemp;
+                                    std::vector<int> vIdTemp;
+                                    for(auto& temp:vTemp)
+                                    {
+                                        vIdTemp.push_back(temp.idx());
+                                    }
+                                    vecv.push_back(vTemp);
+                                    vecIdv.push_back(vIdTemp);
+                                }
+                                std::vector<OpenMesh::FaceHandle> lowestFaceAreaTemp = *eleLower.lowestFaceAreaItr;
+                                std::vector<int> lowestFaceAreaIdTemp;
+                                for(auto& temp:lowestFaceAreaTemp)
+                                {
+                                    lowestFaceAreaIdTemp.push_back(temp.idx());
+                                }
+                                disTest13 = disTest13;
+                            }
+                                */
+
                             if(res!= setTemp.end())
                                 return true;
                         }

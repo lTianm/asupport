@@ -6690,7 +6690,18 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
             }
             else if(eleLower.atrr == LOWEST_LINE_POINT)
             {
-
+                if(dis<lowestAnchorDistance*reforcePToRoundPDisScale)
+                {
+                    if(supportEleLower.point[2] >= supportEleHigher.point[2] )
+                    {
+                        supportTipFilterOut = supportEleLower;
+                    }
+                    else
+                    {
+                         supportTipFilterOut = supportEleHigher;
+                    }
+                    isFilter = true;
+                }
             }
         }
         else if(eleHigher.atrr == LOWEST_FACE_POINT && eleHigher.atrrChild != LOWEST_FACE_BOUNDARY_REINFORCE_TIP) //普通的水平点

@@ -625,11 +625,11 @@ bool TreeSupportLib::pushOperatorToHistory(GeomTriangles& baseTriGeoNewOut)
 {
     MyMesh& mesh = modelPtr->modelMeshPtr->m_meshMap[MAIN_MESH];
     generateBase( mesh,baseTriGeoNewOut);
-    bool res = redoUndoHelper.pushOperatorToHistory(curBaseGeo,baseTriGeoNewOut);
+    bool res = redoUndoHelper.pushOperatorToHistory(m_curBaseGeo,baseTriGeoNewOut);
     if(res)
     {
-        preBaseGeo = curBaseGeo;
-        curBaseGeo = baseTriGeoNewOut;
+        m_preBaseGeo = m_curBaseGeo;
+        m_curBaseGeo = baseTriGeoNewOut;
     }
     return res;
 }
@@ -2976,7 +2976,7 @@ bool TreeSupportLib::getSupportPoint(std::vector<std::pair<QVector3D,int>>& lowe
 bool TreeSupportLib::executeAgainAutoSupportClick(const AnycubicSupport::SupportModelType &modelVec,AnycubicSupport::EntityListImf& supportTriOutImf)
 {
 
-    GeomTriangles preBaseGeoTemp = preBaseGeo;
+    GeomTriangles preBaseGeoTemp = m_curBaseGeo;
      AnycubicSupport::EntityList supportTriOut;
      OneStepRecord oneStepRecord;
      initHelper();//有可能用户导入场景文件，场景文件中有支撑，直接第一步就自动支撑，这时clearTreeSupportOnly 中会用到 redoundo,所以需要初始化
@@ -2990,8 +2990,24 @@ bool TreeSupportLib::executeAgainAutoSupportClick(const AnycubicSupport::Support
         res = executeAutoSupportSuc;
     }
 
-    oneStepRecord.PreAfterDataVecRecord[0].preData.baseGeo = preBaseGeoTemp;
-    oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo = curBaseGeo;
+      if(res)
+    {
+        oneStepRecord.PreAfterDataVecRecord[0].preData.baseGeo = preBaseGeoTemp;
+        oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo = m_curBaseGeo;  //???此处pre  cur configId 有些乱，需要考虑下，类似其他这种场景也需要修改。
+        oneStepRecord.PreAfterDataVecRecord[0].preData.baseConfigId = m_baseConfigIdPre;
+        oneStepRecord.PreAfterDataVecRecord[0].afterData.baseConfigId = m_baseConfigId;
+    }
+    else
+    {
+        oneStepRecord.PreAfterDataVecRecord[0].preData.baseGeo = preBaseGeoTemp;
+        oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo.clear();
+        m_baseConfigIdPre = m_baseConfigId;
+        m_baseConfigId = -1;
+        m_curBaseGeo.clear();
+        oneStepRecord.PreAfterDataVecRecord[0].preData.baseConfigId = m_baseConfigIdPre;
+        oneStepRecord.PreAfterDataVecRecord[0].afterData.baseConfigId = m_baseConfigId;
+    }
+
     redoUndoHelper.pushOneStepToHistory(oneStepRecord); //如果生成支撑过程中被中途取消，则生成过程不会有记录内容，但生成之前的清空操作会有操作记录内容
 
     ///test
@@ -3146,7 +3162,7 @@ bool TreeSupportLib::executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std
     //a = nullptr;
      //a->getCanUndoNum();
     initHelper(); //防止意外，有没有可能性导入场景直接从这进入，然后引起崩溃
-    GeomTriangles preBaseGeoTemp = preBaseGeo;
+    GeomTriangles preBaseGeoTemp = m_curBaseGeo;
 
     if(modelPtr->modelMeshPtr->m_meshMap.find(MAIN_MESH) == modelPtr->modelMeshPtr->m_meshMap.end())
         return false;
@@ -3189,12 +3205,6 @@ bool TreeSupportLib::executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std
         return false;
     }
 
-    //这段代码逻辑上不会跑到这来，可以考虑舍弃？？？？？
-    oneStepRecord.PreAfterDataVecRecord[0].preData.baseGeo = preBaseGeoTemp;
-    oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo = curBaseGeo;
-    //redoUndoHelper.pushOneStepToHistory(oneStepRecord);
-    redoUndoHelper.pushBackOneStep(oneStepRecord);
-
 }
 
 bool TreeSupportLib::executeAutoAddSupportTestPartAdd(EntityListImf& supportImf)
@@ -3233,7 +3243,7 @@ bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
     //a = nullptr;
      //a->getCanUndoNum();
     initHelper(); //防止意外，有没有可能性导入场景直接从这进入，然后引起崩溃
-    GeomTriangles preBaseGeoTemp = preBaseGeo;
+    GeomTriangles preBaseGeoTemp = m_curBaseGeo;
 
     if(modelPtr->modelMeshPtr->m_meshMap.find(MAIN_MESH) == modelPtr->modelMeshPtr->m_meshMap.end())
         return false;
@@ -3274,22 +3284,6 @@ bool TreeSupportLib::executeAutoAddSupport(EntityListImf& supportImf)
         return false;
     }
 
-    //这段代码逻辑上不会跑到这来，可以考虑舍弃？？？？？
-    oneStepRecord.PreAfterDataVecRecord[0].preData.baseGeo = preBaseGeoTemp; //这段代码有些疑问，是 try快中成功后不要return，继续补充底阀数据，还是try块中正常返回false后补充这段撤销重做数据？？？
-    oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo = curBaseGeo;
-    redoUndoHelper.pushOneStepToHistory(oneStepRecord);
-
-/*
-    if(modelPtr->modelMeshPtr->m_meshMap.find(MAIN_MESH) == modelPtr->modelMeshPtr->m_meshMap.end())
-        return false;
-    MyMesh& mesh = modelPtr->modelMeshPtr->m_meshMap[MAIN_MESH];
-    EntityList entityList;
-#ifdef NEED_MODELOUT
-    return executeAutoAddSupport(mesh, MAIN_MESH,entityList,supportImf);
-#else
-    return executeAutoAddSupport(mesh, MAIN_MESH,entityList,supportImf,false);
-#endif
-*/
 }
 //追加支撑目前没有做终止函数的操作，后续需要增加，添加中断处理
 bool TreeSupportLib::executeAutoAddSupport(EntityList& entityList)
@@ -3689,8 +3683,8 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
         baseTriGeoImf = baseTriGeo;
     }
     end_timer("executeAutoAddSupport generateSupportBase ===");
-    preBaseGeo = curBaseGeo;
-    curBaseGeo = baseTriGeoImf;
+    m_preBaseGeo = m_curBaseGeo;
+    m_curBaseGeo = baseTriGeoImf;
     m_baseConfigIdPre = m_baseConfigId;
     m_baseConfigId = TreeSupportConfigHelper::getCurConfigId();
 
@@ -4033,8 +4027,8 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
         baseTriGeoImf = baseTriGeo;
     }
     end_timer("executeAutoAddSupport generateSupportBase ===");
-    preBaseGeo = curBaseGeo;
-    curBaseGeo = baseTriGeoImf;
+    m_preBaseGeo = m_curBaseGeo;
+    m_curBaseGeo = baseTriGeoImf;
     m_baseConfigIdPre = m_baseConfigId;
     m_baseConfigId = TreeSupportConfigHelper::getCurConfigId();
 
@@ -4109,7 +4103,7 @@ bool TreeSupportLib::generateAddSupportRecord(EntityListImf& supportImfOut, OneS
         oneStepRecord.PreAfterDataVecRecord[0].afterData.crossBarRecordVec.emplace_back(redoUndoHelper.exchangeToCrossBarRecordData(crossBar),DATA_ADD);
 
     }
-    oneStepRecord.PreAfterDataVecRecord[0].preData.baseGeo = preBaseGeo;
+    oneStepRecord.PreAfterDataVecRecord[0].preData.baseGeo = m_preBaseGeo;
     oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo = supportImfOut.baseTriGeo;
     oneStepRecord.PreAfterDataVecRecord[0].preData.baseConfigId = m_baseConfigIdPre;
     oneStepRecord.PreAfterDataVecRecord[0].afterData.baseConfigId = m_baseConfigId;
@@ -4118,6 +4112,7 @@ bool TreeSupportLib::generateAddSupportRecord(EntityListImf& supportImfOut, OneS
 
     return true;
 }
+//这个函数不应该去修改 m_curBaseGeo  和 m_preBaseGeo 数据,需要交给使用地方去修改这类数据，此处只负责生成redoundo需要的数据
 bool TreeSupportLib::generateClearSupportRecord(OneStepRecord& oneStepRecord)
 {
     //追加支撑添加一条操作历史记录
@@ -4140,8 +4135,10 @@ bool TreeSupportLib::generateClearSupportRecord(OneStepRecord& oneStepRecord)
         oneStepRecord.PreAfterDataVecRecord[0].afterData.crossBarRecordVec.emplace_back(redoUndoHelper.exchangeToCrossBarRecordData(crossBar),DATA_DELETE);
 
     }
-    oneStepRecord.PreAfterDataVecRecord[0].preData.baseGeo = curBaseGeo;
+    oneStepRecord.PreAfterDataVecRecord[0].preData.baseGeo = m_curBaseGeo;
     oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo.clear();
+    oneStepRecord.PreAfterDataVecRecord[0].preData.baseConfigId = m_baseConfigId; //此刻还是上一次自动支撑的底阀，将这个底阀删除
+    oneStepRecord.PreAfterDataVecRecord[0].afterData.baseConfigId = -1;
     //redoUndoHelper.pushOneStepToHistory(oneStepRecord);
 
     return true;
@@ -4149,7 +4146,7 @@ bool TreeSupportLib::generateClearSupportRecord(OneStepRecord& oneStepRecord)
 bool TreeSupportLib::generateBase(MyMesh& mesh,GeomTriangles& baseTriGeo)
 {
     //const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
-    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getChildConfig(m_baseConfigId); //考虑到新增了手动编辑底阀样式的功能，
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getChildConfig(m_baseConfigId); //考虑到新增了手动编辑底阀样式的功能，关闭底阀属于编辑底阀
 
     m_treeConnectVec.clear();
     m_reinforceTreeV.clear(); //手动支撑中删除支撑需要动态更新支撑点的删除，这样在追加支撑时删除的支撑点才不会影响到新支撑的插入位置。
@@ -5278,8 +5275,8 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 
         supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
         baseTriGeoImf = baseTriGeo;
-        preBaseGeo = curBaseGeo;
-        curBaseGeo = baseTriGeo;
+        m_preBaseGeo = m_curBaseGeo;
+        m_curBaseGeo = baseTriGeo;
         if(curConfig.configOld.supportParaBase.type == TreeSupportConfig::PROJECT_AREA){
             m_modelProjectPts = supportBase.getModelProjectPoints();
         }
@@ -7422,8 +7419,8 @@ bool TreeSupportLib::setBaseStyle(int configIdNew,GeomTriangles& baseTriGeoImf)
         GeomTriangles baseTriGeo;
         supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
         baseTriGeoImf = baseTriGeo;
-        preBaseGeo = curBaseGeo;
-        curBaseGeo = baseTriGeo;
+        m_preBaseGeo = m_curBaseGeo;
+        m_curBaseGeo = baseTriGeo;
         if(configIn.configOld.supportParaBase.type == TreeSupportConfig::PROJECT_AREA){
             m_modelProjectPts = supportBase.getModelProjectPoints();
         }
@@ -7552,13 +7549,13 @@ bool TreeSupportLib::setComponentsStyle(std::vector<int>& treeIdV,std::vector<in
     }
     if(isNeedSetBaseStyle)
     {
-        preAfterDataRecordMove.preData.baseGeo = curBaseGeo;
+        preAfterDataRecordMove.preData.baseGeo = m_curBaseGeo;
         setBaseStyle(configIdNew,supportImfOut.baseTriGeo);
         preAfterDataRecordMove.afterData.baseGeo = supportImfOut.baseTriGeo;
         preAfterDataRecordMove.preData.baseConfigId = m_baseConfigIdPre;
         preAfterDataRecordMove.afterData.baseConfigId = m_baseConfigId;
-        preBaseGeo = curBaseGeo;
-        curBaseGeo = supportImfOut.baseTriGeo;
+        m_preBaseGeo = m_curBaseGeo;
+        m_curBaseGeo = supportImfOut.baseTriGeo;
 
     }
     return true;
@@ -7596,13 +7593,13 @@ bool TreeSupportLib::setComponentsStyle(std::vector<int>& treeIdV,std::vector<in
     }
     if(isNeedSetBaseStyle)
     {
-        preAfterDataRecordMove.preData.baseGeo = curBaseGeo;
+        preAfterDataRecordMove.preData.baseGeo = m_curBaseGeo;
         setBaseStyle(configIdNew,supportImfOut.baseTriGeo);
         preAfterDataRecordMove.afterData.baseGeo = supportImfOut.baseTriGeo;
         preAfterDataRecordMove.preData.baseConfigId = m_baseConfigIdPre;
         preAfterDataRecordMove.afterData.baseConfigId = m_baseConfigId;
-        preBaseGeo = curBaseGeo;
-        curBaseGeo = supportImfOut.baseTriGeo;
+        m_preBaseGeo = m_curBaseGeo;
+        m_curBaseGeo = supportImfOut.baseTriGeo;
     }
     oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
     redoUndoHelper.pushBackOneStep(oneStepRecordMove);

@@ -306,8 +306,8 @@ private:
    int m_baseConfigId = -1;
    int m_baseConfigIdPre = -1;
    std::array<float, 16> m_invertMatrix;
-   GeomTriangles curBaseGeo; //当前底座
-   GeomTriangles preBaseGeo;
+   GeomTriangles m_curBaseGeo; //当前底座
+   GeomTriangles m_preBaseGeo;
 
    ProgressCallback m_callbackFun;
    ProgressCallbackWithReturn m_callbackFunWithReturn;

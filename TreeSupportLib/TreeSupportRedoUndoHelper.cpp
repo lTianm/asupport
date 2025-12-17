@@ -332,6 +332,10 @@ CrossBarMy* TreeSupportRedoUndoHelper::exchangeToCrossBarMyData(CrossBarRecord* 
 
 bool TreeSupportRedoUndoHelper::pushBackOneStep(OneStepRecord& oneStep)
 {
+#ifdef TEST_BASE_REDO_UNDO
+    std::cout<<"zyl base pushBackOneStep to tempStack"<<std::endl;
+#endif
+
      visiteConfigRedoUndo();
     filterOneStepRecord(oneStep);
     operatorRecord.push_back(std::move(oneStep));
@@ -347,6 +351,10 @@ bool TreeSupportRedoUndoHelper::pushBackOneStep(OneStepRecord& oneStep)
 }
 bool TreeSupportRedoUndoHelper::pushOneStepToHistory(OneStepRecord& oneStep)
 {
+#ifdef TEST_BASE_REDO_UNDO
+    std::cout<<"zyl base pushOneStepToHistory"<<std::endl;
+#endif
+
      visiteConfigRedoUndo();
     filterOneStepRecord(oneStep);
     operatorHistoryRecord.push_back(std::move(oneStep));
@@ -1531,6 +1539,17 @@ bool TreeSupportRedoUndoHelper::redoOneStepRecord(OneStepRecord& oneStepRecord,E
         TreeRecord*& treeRecord = oneChangeAfter.first;
         deleteTreeRecord(treeRecord);
     }
+    //test out
+#ifdef TEST_BASE_REDO_UNDO
+    if(oneStepRecord.PreAfterDataVecRecord[0].preData.baseConfigId == UN_CHANGE_CONFIGTYPE)
+    {
+        std::cout<<"zyl base redoOneStepRecord base nochange"<<std::endl;
+    }
+    else
+    {
+        std::cout<<"zyl base redoOneStepRecord base new faceSize=="<<baseTriGeoImf.facecount<<std::endl;
+    }
+#endif
     return true;
 }
 
@@ -1708,6 +1727,9 @@ bool TreeSupportRedoUndoHelper::redoOneStepRecordOld(OneStepRecord& oneStepRecor
 }
 bool TreeSupportRedoUndoHelper::redo(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
 {
+#ifdef TEST_BASE_REDO_UNDO
+    std::cout<<"zyl base redo"<<std::endl;
+#endif
      visiteConfigRedoUndo();
     //copyToUndo
     if(redoRecord.size()==0)
@@ -1848,6 +1870,9 @@ bool TreeSupportRedoUndoHelper::rollBackAll(EntityList& entityList,EntityListImf
 */
 bool TreeSupportRedoUndoHelper::rollBackAll(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec,bool isNeedDraw)
 {
+#ifdef TEST_BASE_REDO_UNDO
+    std::cout<<"zyl base rollBackAll"<<std::endl;
+#endif
     visiteConfigRedoUndo();
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
@@ -1871,6 +1896,10 @@ bool TreeSupportRedoUndoHelper::rollBackAll(EntityList& entityList,EntityListImf
 }
 bool TreeSupportRedoUndoHelper::redoAll(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec,bool isNeedDraw)
 {
+#ifdef TEST_BASE_REDO_UNDO
+    std::cout<<"zyl base redoAll"<<std::endl;
+#endif
+
      visiteConfigRedoUndo();
     if(redoHistoryRecord.size()==0)
         return false;
@@ -2118,6 +2147,17 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
         deleteTreeRecord(treeRecord);
     }
 
+    //test out
+#ifdef TEST_BASE_REDO_UNDO
+    if(oneStepRecord.PreAfterDataVecRecord[0].preData.baseConfigId == UN_CHANGE_CONFIGTYPE)
+    {
+        std::cout<<"zyl base rollBackOneStepRecord base nochange"<<std::endl;
+    }
+    else
+    {
+        std::cout<<"zyl base rollBackOneStepRecord base new faceSize=="<<baseTriGeoImf.facecount<<std::endl;
+    }
+#endif
     return true;
 }
 
@@ -2253,6 +2293,10 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecordOld(OneStepRecord& oneStepR
 }
 bool TreeSupportRedoUndoHelper::rollBack(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
 {
+#ifdef TEST_BASE_REDO_UNDO
+    std::cout<<"zyl base rollBack"<<std::endl;
+#endif
+
     visiteConfigRedoUndo();
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
@@ -2280,18 +2324,31 @@ bool TreeSupportRedoUndoHelper::setUndoLimit(int maxRecordNum)
 }
 int TreeSupportRedoUndoHelper::getCanUndoNum()
 {
+#ifdef TEST_BASE_REDO_UNDO
+    std::cout<<"zyl base getCanUndoNum == "<<operatorRecord.size()<<std::endl;
+#endif
+
     return operatorRecord.size();
 }
 int TreeSupportRedoUndoHelper::getCanRedoNum()
 {
+#ifdef TEST_BASE_REDO_UNDO
+    std::cout<<"zyl base getCanRedoNum == "<<redoRecord.size()<<std::endl;
+#endif
     return redoRecord.size();
 }
 int TreeSupportRedoUndoHelper::getCanHistoryUndoNum()
 {
+#ifdef TEST_BASE_REDO_UNDO
+    std::cout<<"zyl base getCanHistoryUndoNum == "<<operatorHistoryRecord.size()<<std::endl;
+#endif
     return operatorHistoryRecord.size();
 }
 int TreeSupportRedoUndoHelper::getCanHistoryRedoNum()
 {
+#ifdef TEST_BASE_REDO_UNDO
+    std::cout<<"zyl base getCanHistoryRedoNum == "<<redoHistoryRecord.size()<<std::endl;
+#endif
     return redoHistoryRecord.size();
 }
 bool TreeSupportRedoUndoHelper::exchangeStepToScene(std::vector<OneStepRecord>& stepIn,std::vector<OneStepRecordScene>& stepSceneOut)

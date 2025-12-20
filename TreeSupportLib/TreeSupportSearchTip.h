@@ -1418,7 +1418,9 @@ public:
 
     bool findLowestVert(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut);
     bool findLowestVert_oldSuc(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut);
+    bool findLowestVertFast_normal(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::set<OpenMesh::FaceHandle>& lowestFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut);
     bool findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::set<OpenMesh::FaceHandle>& lowestFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut);
+
     bool findLowestVertFast_pre(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::set<OpenMesh::FaceHandle>& lowestFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut);
 
 
@@ -1593,6 +1595,7 @@ private:
     bool isTipAround(MyMesh& mesh,float ballR,const SupportTip& supportEle1, const SupportTip& supportEle2);
     bool judgeFilterRangeNoPologySupportTip(MyMesh& mesh,float lowestAnchorDistance,float lowestFaceAnchorDistance, float anchorDistance, const SupportTipWithRelation& ele1,const SupportTip& supportEle1In ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2In, SupportTip& supportTipFilterOut);
     bool isTipCanSupportAnother(MyMesh& mesh,OpenMesh::Vec3d p1In,OpenMesh::Vec3d p2In);
+    bool simpleTip(std::vector<SupportTip>& tipPointVIn,std::vector<SupportTip>& tipPointVOut);
 
 
 private:

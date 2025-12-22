@@ -13957,8 +13957,11 @@ void TreeSupportSearchTip::getOnePathsBoundaryTip(MyMesh& mesh,std::vector<int>&
         {
             auto& xyPoint = line[t];
             float disTemp = Math3DHelper::distance(xyPoint,curP); //第一个点保留，最后一个点保留，中间点间距过滤
-            if(disTemp< 0.2f && t != (line.size()-1))
+            if(disTemp< 0.1f && t != (line.size()-1))
+            {
+                //curP = line[t];
                 continue;
+            }
             else
                 curP = line[t];
             resFalsePointIndex++;
@@ -21121,30 +21124,12 @@ bool TreeSupportSearchTip::simpleTip(std::vector<SupportTip>& tipPointVIn,std::v
 }
 bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh,int faceAreaIndex,bool isNeedBoundaryFilter,std::vector<int>& faceIdArea,std::vector<std::set<OpenMesh::FaceHandle>>& seperatorlowestFaceAreaVIn,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<std::vector<QVector3D>>& validNoImdepencyOpenContourThickVecIn,std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >>& classifyContoursSupportTipPreAfterVec,std::vector<SupportTip>& supportFaceSamplingPointVIn,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointVIn,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<TreeSupportLib_ClipperLib::Paths>& longNarrowAreaPolygonVec,std::vector<SupportTip>& areaFliterTipOut)
 {
-    /*
-    classifyContoursPolygonVec.clear();
-    longNarrowAreaPolygonVec.clear();
-    std::vector<SupportTip> lowestFaceSamplingPointV;
-    for(int i=0;i<lowestFaceSamplingPointVIn.size();i++)
-    {
-        if(i<200)
-        {
-            lowestFaceSamplingPointV.push_back(lowestFaceSamplingPointVIn[i]);
-        }
-    }
-    std::vector<SupportTip> supportFaceSamplingPointV;
-    for(int i=0;i<supportFaceSamplingPointVIn.size();i++)
-    {
-        if(i<200)
-        {
-            supportFaceSamplingPointV.push_back(supportFaceSamplingPointVIn[i]);
-        }
-    }
-    */
+
     std::vector<SupportTip> lowestFaceSamplingPointV;
     std::vector<SupportTip> supportFaceSamplingPointV;
     simpleTip( lowestFaceSamplingPointVIn,lowestFaceSamplingPointV);
     simpleTip( supportFaceSamplingPointVIn,supportFaceSamplingPointV);
+
     //std::vector<SupportTip>  lowestFaceSamplingPointV =lowestFaceSamplingPointVIn;
     //std::vector<SupportTip>  supportFaceSamplingPointV = supportFaceSamplingPointVIn;
 

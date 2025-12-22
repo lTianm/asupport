@@ -78,11 +78,14 @@ bool TreeSupportLib::initConfig(const TreeSupportConfigG &config)
     TreeSupportConfigHelper::initConfig(configTemp);
 */
     TreeSupportConfigHelper::initConfig(config);
+    m_pushOperatorUseBaseId = TreeSupportConfigHelper::getCurConfigId();
      return true;
 }
 bool  TreeSupportLib::updateConfig(const TreeSupportConfigG &config)
 {
-    return TreeSupportConfigHelper::updateConfig(config);
+    bool res = TreeSupportConfigHelper::updateConfig(config);
+    m_pushOperatorUseBaseId = TreeSupportConfigHelper::getCurConfigId();
+    return res;
 }
 bool TreeSupportLib::initConfigGroup(const AnycubicSupport::SupportConfigGroup& configGroupIn,std::map<int,int>& oldToNewConfigIDMap)
 {
@@ -624,6 +627,19 @@ bool TreeSupportLib::pushOperatorToHistory()
 bool TreeSupportLib::pushOperatorToHistory(GeomTriangles& baseTriGeoNewOut)
 {
     MyMesh& mesh = modelPtr->modelMeshPtr->m_meshMap[MAIN_MESH];
+    if(m_pushOperatorUseBaseId != -1 && false)
+    {
+        //代码中手动修改一次底阀样式，这次修改会写入撤销重做栈中，这样就可以继续向下正常走流程
+        AnycubicSupport::EntityListImf supportImf;
+        std::vector<int> emptyV;
+
+        std::vector<std::tuple< std::vector<int>,std::vector<int>,bool ,AnycubicSupport::TreeSupportConfigG> > configModifySet;
+        AnycubicSupport::TreeSupportConfigG configNeedChange;
+        const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getChildConfig(m_pushOperatorUseBaseId);
+        configModifySet.emplace_back(emptyV,emptyV,true,configNeedChange);
+        bool ret = setComponentsStyle(configModifySet, supportImf);
+        m_pushOperatorUseBaseId = -1;
+    }
     generateBase( mesh,baseTriGeoNewOut);
     bool res = redoUndoHelper.pushOperatorToHistory(m_curBaseGeo,baseTriGeoNewOut);
     if(res)
@@ -4146,6 +4162,7 @@ bool TreeSupportLib::generateClearSupportRecord(OneStepRecord& oneStepRecord)
 bool TreeSupportLib::generateBase(MyMesh& mesh,GeomTriangles& baseTriGeo)
 {
     //const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    //const TreeSupportConfigG& curConfig = m_pushOperatorUseBaseId ==-1 ? TreeSupportConfigHelper::getChildConfig(m_baseConfigId) : TreeSupportConfigHelper::getChildConfig(m_pushOperatorUseBaseId); //考虑到新增了手动编辑底阀样式的功能，关闭底阀属于编辑底阀
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getChildConfig(m_baseConfigId); //考虑到新增了手动编辑底阀样式的功能，关闭底阀属于编辑底阀
 
     m_treeConnectVec.clear();
@@ -7556,6 +7573,7 @@ bool TreeSupportLib::setComponentsStyle(std::vector<int>& treeIdV,std::vector<in
         preAfterDataRecordMove.afterData.baseConfigId = m_baseConfigId;
         m_preBaseGeo = m_curBaseGeo;
         m_curBaseGeo = supportImfOut.baseTriGeo;
+        m_pushOperatorUseBaseId = -1; //将手动添加，手动删除界面下修改底阀参数的情况置空，以最后一次操作为准，当前的最后一次操作就是这个底阀样式编辑
 
     }
     return true;
@@ -7600,6 +7618,7 @@ bool TreeSupportLib::setComponentsStyle(std::vector<int>& treeIdV,std::vector<in
         preAfterDataRecordMove.afterData.baseConfigId = m_baseConfigId;
         m_preBaseGeo = m_curBaseGeo;
         m_curBaseGeo = supportImfOut.baseTriGeo;
+        m_pushOperatorUseBaseId = -1; //将手动添加，手动删除界面下修改底阀参数的情况置空，以最后一次操作为准，当前的最后一次操作就是这个底阀样式编辑
     }
     oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
     redoUndoHelper.pushBackOneStep(oneStepRecordMove);

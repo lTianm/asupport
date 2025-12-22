@@ -305,6 +305,7 @@ private:
    std::vector<QVector3D> m_modelProjectPts;
    int m_baseConfigId = -1;
    int m_baseConfigIdPre = -1;
+   int m_pushOperatorUseBaseId = -1;
    std::array<float, 16> m_invertMatrix;
    GeomTriangles m_curBaseGeo; //当前底座
    GeomTriangles m_preBaseGeo;

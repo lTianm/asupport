@@ -804,7 +804,10 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh,GeomTrianglesType typ
     std::set<OpenMesh::FaceHandle> emptySetTemp;
     findSupportFacesArea(mesh,m_supportFaceSMap[type],emptySetTemp,supportFaceVV,belowMinAreaSupportFaceSetOut); //得到各个需要支撑的面片区域
     end_timer("searchSupportArea seperatorFaces time==");
-    findLowestVertFast(mesh, m_bigDegreeDownFaceSMap[type],m_supportFaceSMap[type],m_lowestFaceSMap[type],supportVertV);
+    //findLowestFace_BHX(mesh,m_lowestFaceSMap[type], supportLowestFaceVV,supportLowestFaceDesV);
+    findLowestFace(mesh,m_lowestFaceSMap[type], belowMinAreaSupportFaceSetOut,supportLowestFaceVV,supportLowestFaceDesV,belowMinAreaLowestFaceSetOut);
+    end_timer("searchSupportArea findLowestFace time==");
+    findLowestVertFast(mesh, m_bigDegreeDownFaceSMap[type],m_supportFaceSMap[type],m_lowestFaceSMap[type],belowMinAreaLowestFaceSetOut,supportVertV);
     //std::vector<OpenMesh::VertexHandle> supportVertV2;
     //findLowestVert(mesh, m_bigDegreeDownFaceSMap[type],m_supportFaceSMap[type],supportVertV2);
     end_timer("searchSupportArea findLowestVert time==");
@@ -816,9 +819,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh,GeomTrianglesType typ
     //findSupportLine(mesh,m_bigDegreeDownFaceSMap[type], m_supportFaceSMap[type],supportEdgeVVV2);
 
     end_timer("searchSupportArea findSupportLine time==");
-    //findLowestFace_BHX(mesh,m_lowestFaceSMap[type], supportLowestFaceVV,supportLowestFaceDesV);
-    findLowestFace(mesh,m_lowestFaceSMap[type], belowMinAreaSupportFaceSetOut,supportLowestFaceVV,supportLowestFaceDesV,belowMinAreaLowestFaceSetOut);
-    end_timer("searchSupportArea findLowestFace time==");
+
     std::vector<OpenMesh::VertexHandle> supportVertVTemp1;
     filterLowestPoint(mesh,supportVertV, supportLowestFaceVV,supportLowestFaceDesV,supportVertVTemp1,lowestFaceAreaFilterLowestVertMapOut);
     supportVertV = supportVertVTemp1;
@@ -1034,8 +1035,13 @@ bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh,GeomTrianglesType t
     //将最低面区域和 悬垂区域合并成一类区域，最低面区域接下来的寻找只是为了过滤最低点使用
     //findSupportFacesArea(mesh,m_supportFaceSMap[type],supportFaceVV,belowMinAreaSupportFaceSetOut); //得到各个需要支撑的面片区域
     end_timer("searchSupportArea seperatorFaces time==");
+    //findLowestFace_BHX(mesh,m_lowestFaceSMap[type], supportLowestFaceVV,supportLowestFaceDesVOut);
+    //findLowestFace(mesh,m_lowestFaceSMap[type], belowMinAreaSupportFaceSetOut,supportLowestFaceVV,supportLowestFaceDesVOut,belowMinAreaLowestFaceSetOut);
+    //合并最低面和悬垂区域的逻辑中， 一个面片可能属于 belowMinAreaLowestFaceSetOut，但不属于belowMinAreaSupportAndLowestFaceSetOut，因为这个最低面周围紧挨着 悬垂区域
+    findLowestFace(mesh,lowestFaceS, belowMinAreaSupportAndLowestFaceSetOut,supportLowestFaceVVOut,supportLowestFaceDesVOut,belowMinAreaLowestFaceSetOut);
+    end_timer("searchSupportArea findLowestFace time==");
     std::set<OpenMesh::FaceHandle> lowestFaceSetEmpty;
-    findLowestVertFast(mesh, bigDegreeDownFaceS,supportAndLowestFaceS,lowestFaceSetEmpty,supportVertVOut);
+    findLowestVertFast(mesh, bigDegreeDownFaceS,supportAndLowestFaceS,lowestFaceSetEmpty,belowMinAreaLowestFaceSetOut,supportVertVOut);
     //std::vector<OpenMesh::VertexHandle> supportVertV2;
     //findLowestVert(mesh, m_bigDegreeDownFaceSMap[type],m_supportFaceSMap[type],supportVertV2);
     end_timer("searchSupportArea findLowestVert time==");
@@ -1047,11 +1053,7 @@ bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh,GeomTrianglesType t
     //findSupportLine(mesh,m_bigDegreeDownFaceSMap[type], m_supportFaceSMap[type],supportEdgeVVV2);
 
     end_timer("searchSupportArea findSupportLine time==");
-    //findLowestFace_BHX(mesh,m_lowestFaceSMap[type], supportLowestFaceVV,supportLowestFaceDesVOut);
-    //findLowestFace(mesh,m_lowestFaceSMap[type], belowMinAreaSupportFaceSetOut,supportLowestFaceVV,supportLowestFaceDesVOut,belowMinAreaLowestFaceSetOut);
-    //合并最低面和悬垂区域的逻辑中， 一个面片可能属于 belowMinAreaLowestFaceSetOut，但不属于belowMinAreaSupportAndLowestFaceSetOut，因为这个最低面周围紧挨着 悬垂区域
-    findLowestFace(mesh,lowestFaceS, belowMinAreaSupportAndLowestFaceSetOut,supportLowestFaceVVOut,supportLowestFaceDesVOut,belowMinAreaLowestFaceSetOut);
-    end_timer("searchSupportArea findLowestFace time==");
+
     std::vector<OpenMesh::VertexHandle> supportVertVTemp1;
     filterLowestPoint(mesh,supportVertVOut, supportLowestFaceVVOut,supportLowestFaceDesVOut,supportVertVTemp1,lowestFaceAreaFilterLowestVertMapOut);
     supportVertVOut = supportVertVTemp1;
@@ -1268,11 +1270,17 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
     std::set<OpenMesh::FaceHandle> belowMinAreaSupportFaceSetTemp;
     findSupportFacesArea(mesh,m_supportFaceSMap[type],belowMinAreaSupportAndLowestFaceSetOut,supportFaceVVOut,belowMinAreaSupportFaceSetTemp); //得到各个需要支撑的面片区域
 
+    //findLowestFace_BHX(mesh,m_lowestFaceSMap[type], supportLowestFaceVV,supportLowestFaceDesVOut);
+    //findLowestFace(mesh,m_lowestFaceSMap[type], belowMinAreaSupportFaceSetOut,supportLowestFaceVV,supportLowestFaceDesVOut,belowMinAreaLowestFaceSetOut);
+    //合并最低面和悬垂区域的逻辑中， 一个面片可能属于 belowMinAreaLowestFaceSetOut，但不属于belowMinAreaSupportAndLowestFaceSetOut，因为这个最低面周围紧挨着 悬垂区域
+    findLowestFace(mesh,m_lowestFaceSMap[type], belowMinAreaSupportAndLowestFaceSetOut,supportLowestFaceVVOut,supportLowestFaceDesVOut,belowMinAreaLowestFaceSetOut);
+    end_timer("searchSupportArea findLowestFace time==");
+
     //将最低面区域和 悬垂区域合并成一类区域，最低面区域接下来的寻找只是为了过滤最低点使用
     //findSupportFacesArea(mesh,m_supportFaceSMap[type],supportFaceVV,belowMinAreaSupportFaceSetOut); //得到各个需要支撑的面片区域
     end_timer("searchSupportArea seperatorFaces time==");
     std::set<OpenMesh::FaceHandle> lowestFaceSetEmpty;
-    findLowestVertFast(mesh, m_bigDegreeDownFaceSMap[type],m_supportAndLowestFaceSMap[type],lowestFaceSetEmpty,supportVertVOut);
+    findLowestVertFast(mesh, m_bigDegreeDownFaceSMap[type],m_supportAndLowestFaceSMap[type],lowestFaceSetEmpty,belowMinAreaLowestFaceSetOut,supportVertVOut);
     //std::vector<OpenMesh::VertexHandle> supportVertV2;
     //findLowestVert(mesh, m_bigDegreeDownFaceSMap[type],m_supportFaceSMap[type],supportVertV2);
     std::cout<<"zyl findLowestVertFast vertCnt=="<<supportVertVOut.size()<<std::endl;
@@ -1285,11 +1293,7 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
     //findSupportLine(mesh,m_bigDegreeDownFaceSMap[type], m_supportFaceSMap[type],supportEdgeVVV2);
 
     end_timer("searchSupportArea findSupportLine time==");
-    //findLowestFace_BHX(mesh,m_lowestFaceSMap[type], supportLowestFaceVV,supportLowestFaceDesVOut);
-    //findLowestFace(mesh,m_lowestFaceSMap[type], belowMinAreaSupportFaceSetOut,supportLowestFaceVV,supportLowestFaceDesVOut,belowMinAreaLowestFaceSetOut);
-    //合并最低面和悬垂区域的逻辑中， 一个面片可能属于 belowMinAreaLowestFaceSetOut，但不属于belowMinAreaSupportAndLowestFaceSetOut，因为这个最低面周围紧挨着 悬垂区域
-    findLowestFace(mesh,m_lowestFaceSMap[type], belowMinAreaSupportAndLowestFaceSetOut,supportLowestFaceVVOut,supportLowestFaceDesVOut,belowMinAreaLowestFaceSetOut);
-    end_timer("searchSupportArea findLowestFace time==");
+
     std::vector<OpenMesh::VertexHandle> supportVertVTemp1;
     filterLowestPoint(mesh,supportVertVOut, supportLowestFaceVVOut,supportLowestFaceDesVOut,supportVertVTemp1,lowestFaceAreaFilterLowestVertMapOut);
     supportVertVOut = supportVertVTemp1;
@@ -2429,7 +2433,7 @@ bool TreeSupportSearchTip::findLowestVertFast_normal(MyMesh& mesh, std::set<Open
 
 //最低点寻找，不适合用顶点遍历打上 select属性值的方式，因为并发状态下这个属性值会被多个线程抢占，另外用select属性则需要提前对所有顶点select状态进行备份和新的初始化为false，结束函数前还需要还原属性，这种遍历模型所有顶点的过程也很消耗时间，最终发现这个思路进行性能优化不可取。
 //考虑给顶点引入自定义的property属性机制，并发寻找最低点，每个顶点判定过程向四周生长都采样当前点特有的property属性.可能会快一些
-bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::set<OpenMesh::FaceHandle>& lowestFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut)
+bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::set<OpenMesh::FaceHandle>& lowestFaceSet,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<OpenMesh::VertexHandle>& supportVertVOut)
 {
 
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -2531,52 +2535,48 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                             //刺背龙模型牙齿位置，10*1e-2 会导致丢失一个最低点，但 5*1e-2 又太精确会导致增加很多最低点
                             //chiguotianwang  模型 5*1e-2会引起大量最低点出现，10*1e-2 会相对好很多
                             float heightDis = vertRangeTempP[2]-centerVertP[2];
-                            if(vertRangeTempP[2]>centerVertP[2] && std::abs(heightDis) < lowestPointSearchHorizontalError)//水平方向继续生长
+                            if(vertRangeTempP[2]>centerVertP[2] )//水平方向继续生长
                             {
-
-                                //增加这个0.5 --1.0 之间的陡峭点作为最低点，对韶钢模型的影响需要评估，会引入新增多少不必要的最低点。
-                                //0.5f*lowestPointSearchHorizontalError
-                                float disTemp = Math3DHelper::distance(centerVertP,vertRangeTempP);
-                                if(std::abs(heightDis) > 0.5f*lowestPointSearchHorizontalError && disTemp > heightDis/(std::sin(Math3DHelper::angleToRadian(60))))
+                                if(std::abs(heightDis) < lowestPointSearchHorizontalError)
                                 {
-                                    heightDis = heightDis;
-                                    //45度认为是陡峭的
-                                    //遇到高度落差高于 0.5f*lowestPointSearchHorizontalError 且比较陡峭的点，则认为是曲率比较大的最低点，这种最低点虽然和周围高度落差不大，但比较陡峭，所以也保留作为最低点，这时候这个方向就不要向前继续生长比如 Klee_torso.stl中花束位置
-                                    //陡峭上升的情况则符合最低点要求，所以不需要再从这个邻居点继续探测
+                                    //增加这个0.5 --1.0 之间的陡峭点作为最低点，对韶钢模型的影响需要评估，会引入新增多少不必要的最低点。
+                                    //0.5f*lowestPointSearchHorizontalError
+                                    float disTemp = Math3DHelper::distance(centerVertP,vertRangeTempP);
+                                    if(std::abs(heightDis) > 0.5f*lowestPointSearchHorizontalError && disTemp > heightDis/(std::sin(Math3DHelper::angleToRadian(60))))
+                                    {
+                                        heightDis = heightDis;
+                                        //45度认为是陡峭的
+                                        //遇到高度落差高于 0.5f*lowestPointSearchHorizontalError 且比较陡峭的点，则认为是曲率比较大的最低点，这种最低点虽然和周围高度落差不大，但比较陡峭，所以也保留作为最低点，这时候这个方向就不要向前继续生长比如 Klee_torso.stl中花束位置
+                                        //陡峭上升的情况则符合最低点要求，所以不需要再从这个邻居点继续探测
+                                    }
+                                    else
+                                    {
+                                        nextHorizontalGrowVertSetTemp.insert(vertRangeTemp);//需要从这个邻居点继续四周探测
+                                        allHorizontalGrowVertSet.insert(vertRangeTemp);
+                                    }
                                 }
                                 else
                                 {
-                                    nextHorizontalGrowVertSetTemp.insert(vertRangeTemp);//需要从这个邻居点继续四周探测
-                                    allHorizontalGrowVertSet.insert(vertRangeTemp);
+
                                 }
 
+
+
                             }
-                            else if(vertRangeTempP[2] <= centerVertP[2]) //vertRangeTempP[2] <= centerVertP[2] bitshop5 模型腰部缝隙位置，取等号会不再出现最低点密集集中的现象，但这种做法不合理，因为存在最低面上的所有点的z轴坐标相等的情况，所以只能在后期做点综合处理时过滤这部分的最低点
+                            else if(vertRangeTempP[2] < centerVertP[2]) //vertRangeTempP[2] <= centerVertP[2] bitshop5 模型腰部缝隙位置，取等号会不再出现最低点密集集中的现象，但这种做法不合理，因为存在最低面上的所有点的z轴坐标相等的情况，所以只能在后期做点综合处理时过滤这部分的最低点
                             {
                                 //需要取等号，因为cad 设计可以高度完全相等，此处有几种情况可以进入这层逻辑：1.一条线段，该线段可能落在绝对水平面上，或者落在绝对水平的最低线上，这两种情况会在最低面最线逻辑中被处理
                                 //2. 相对水平面或相对水平线，这种区域呈现坑坑洼洼锯齿状，但锯齿的波动幅度在 lowestPointSearchHorizontalError 内，如此 vertRangeTempP 与 centerVertP不会相邻，间距会小于 neighborSearchR，而锯齿面片又不落在悬垂面片和最低面阈值范围内，这种情况按理应该判定为最低点，但此处若判定为非最低点则该位置会丢失支撑。
-                                if(vertRangeTempP[2] < centerVertP[2])
                                 {
                                     // vertRangeTempP 能支撑住 当前的 centerVert,centerVert 不是最低点
                                     isLowestVertGetSupportFindNew = true;
                                      break;
                                 }
-                                else if(vertSeedTemp == vert)// vertRangeTemp 与centerVertP 相邻，则两点如果真处于最低位置则要么落在最低面上要么落在最低线上，不用当做最低点处理
-                                {
-                                     isLowestVertGetSupportFindNew = true;
-                                      break;
-                                }
-                                else //不与 centerVertP相邻出现底部锯齿状的情景，这种写法仍然会造成一种情况卡顿，比如底面出现锯齿状坑坑洼洼，顶点同时又密集，则此段代码会严重影响效率，这种情况比较难出现，因为人工绘制的不会出现这种情况，电脑绘制的则会整个底面处于相等状态，所以极端考虑的情景基本不会出现
-                                {
-                                    nextHorizontalGrowVertSetTemp.insert(vertRangeTemp);
-                                    allHorizontalGrowVertSet.insert(vertRangeTemp);
-                                }
-
-
                             }
-                            else// (vertRangeTempP[2]>centerVertP[2] && std::abs(heightDis) > lowestPointSearchHorizontalError) // 相等的情景放入else if(vertRangeTempP[2] <= centerVertP[2]) 处理 ， vertRangeTempP[2]=centerVertP[2] ，取相等时应该是cad软件设计出的模型可以做到完全相等
+                            else// (vertRangeTempP[2]>=centerVertP[2] && std::abs(heightDis) >= lowestPointSearchHorizontalError) // 相等的情景放入else if(vertRangeTempP[2] <= centerVertP[2]) 处理 ， vertRangeTempP[2]=centerVertP[2] ，取相等时应该是cad软件设计出的模型可以做到完全相等
                             {
                                 //这个位置影响到了性能。
+                                /*
                                 if(std::abs(heightDis) < 1e-4) //lowestPointSearchHorizontalError 至少为0.05，所以vertRangeTempP[2]=centerVertP[2] ，取相等时应该是cad软件设计出的模型可以做到完全相等
                                 { //std::abs(heightDis) > lowestPointSearchHorizontalError 所以此处逻辑不会执行。
                                     //完全相等时继续向前延伸，要么判断成非最低点，要么判断成最低点，若是能判断成最低点那么整个一条线上的所有点都可以判断成最低点，比如刀刃水平放置，整个刀刃上的所有点都会是最低点，
@@ -2589,6 +2589,37 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::set<OpenMesh::F
                                 else
                                 {
                                      heightDis = heightDis;
+                                }
+                                */
+
+                                if(vertSeedTemp == vert)// vertRangeTemp 与centerVertP 相邻，则两点如果真处于最低位置则要么落在最低面上要么落在最低线上，不用当做最低点处理
+                                {
+                                    bool isVertBelongLowestFaceArea = false;
+                                    for(const auto& faceTemp:mesh.vf_range(vert))
+                                    {
+                                        if(mesh.texture_index(faceTemp) == LOWEST_FACE_INDEX )
+                                        {
+                                            if(belowMinAreaLowestFaceSetIn.find(faceTemp) == belowMinAreaLowestFaceSetIn.end())
+                                            {
+                                                isVertBelongLowestFaceArea = true;
+                                            }
+                                        }
+                                    }
+                                    if(isVertBelongLowestFaceArea)
+                                    {
+                                        isLowestVertGetSupportFindNew = true;
+                                         break;
+                                    }
+                                    else
+                                    {
+                                        nextHorizontalGrowVertSetTemp.insert(vertRangeTemp);
+                                        allHorizontalGrowVertSet.insert(vertRangeTemp);
+                                    }
+                                }
+                                else //不与 centerVertP相邻出现底部锯齿状的情景，这种写法仍然会造成一种情况卡顿，比如底面出现锯齿状坑坑洼洼，顶点同时又密集，则此段代码会严重影响效率，这种情况比较难出现，因为人工绘制的不会出现这种情况，电脑绘制的则会整个底面处于相等状态，所以极端考虑的情景基本不会出现
+                                {
+                                    nextHorizontalGrowVertSetTemp.insert(vertRangeTemp);
+                                    allHorizontalGrowVertSet.insert(vertRangeTemp);
                                 }
 
 

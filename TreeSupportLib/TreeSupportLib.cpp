@@ -634,9 +634,8 @@ bool TreeSupportLib::pushOperatorToHistory(GeomTriangles& baseTriGeoNewOut)
         std::vector<int> emptyV;
 
         std::vector<std::tuple< std::vector<int>,std::vector<int>,bool ,AnycubicSupport::TreeSupportConfigG> > configModifySet;
-        AnycubicSupport::TreeSupportConfigG configNeedChange;
         const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getChildConfig(m_pushOperatorUseBaseId);
-        configModifySet.emplace_back(emptyV,emptyV,true,configNeedChange);
+        configModifySet.emplace_back(emptyV,emptyV,true,curConfig);
         bool ret = setComponentsStyle(configModifySet, supportImf);
         m_pushOperatorUseBaseId = -1;
     }
@@ -4163,6 +4162,11 @@ bool TreeSupportLib::generateBase(MyMesh& mesh,GeomTriangles& baseTriGeo)
 {
     //const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     //const TreeSupportConfigG& curConfig = m_pushOperatorUseBaseId ==-1 ? TreeSupportConfigHelper::getChildConfig(m_baseConfigId) : TreeSupportConfigHelper::getChildConfig(m_pushOperatorUseBaseId); //考虑到新增了手动编辑底阀样式的功能，关闭底阀属于编辑底阀
+     /*
+     TreeSupportConfigG curConfig;
+     if(m_baseConfigId >=0)
+         curConfig = TreeSupportConfigHelper::getChildConfig(m_baseConfigId);
+         */
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getChildConfig(m_baseConfigId); //考虑到新增了手动编辑底阀样式的功能，关闭底阀属于编辑底阀
 
     m_treeConnectVec.clear();
@@ -4181,6 +4185,7 @@ bool TreeSupportLib::generateBase(MyMesh& mesh,GeomTriangles& baseTriGeo)
         }
     }
     //m_baseConfigId = -1;
+    //if(m_baseConfigId》=0 && curConfig.configOld.supportParaBase.enabled){
     if(curConfig.configOld.supportParaBase.enabled){
         //m_baseConfigId = TreeSupportConfigHelper::getCurConfigId();
         ACSlicer::SupportBase supportBase(curConfig.configOld.supportParaBase, &modelPtr->modelMeshPtr->collisionCheckHelpler);

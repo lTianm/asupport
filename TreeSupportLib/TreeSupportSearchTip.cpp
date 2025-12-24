@@ -14801,17 +14801,30 @@ void TreeSupportSearchTip::getOnePathsBoundaryTip(MyMesh& mesh,std::vector<int>&
     for(auto& line:contours)
     {
         OpenMesh::Vec3d curP(minFloatValue,minFloatValue,0);
+        //int curPIndex = 0;
+        if(line.size()>0)
+        {
+            curP = line[0];
+        }
+        float disSum = 0.f;
         for(int t=0;t<line.size();t++)//采样到的点在 xoy 平面上向上做射线
         {
             auto& xyPoint = line[t];
-            float disTemp = Math3DHelper::distance(xyPoint,curP); //第一个点保留，最后一个点保留，中间点间距过滤
-            if(disTemp< 0.1f && t != (line.size()-1))
+            float disTemp = 0.f;
+            if(t>0)
+                disTemp = Math3DHelper::distance(xyPoint,line[t-1]); //第一个点保留，最后一个点保留，中间点间距过滤
+            disSum += disTemp;
+            if(disSum< 0.05f && t != (line.size()-1) && t>0)
             {
                 //curP = line[t];
                 continue;
             }
             else
+            {
                 curP = line[t];
+                //curPIndex = t;
+                disSum = 0.f;
+            }
             resFalsePointIndex++;
             QVector3D ray_origin ={(float)xyPoint[0],(float)xyPoint[1],-1e-5};
             QVector3D ray_direction(0,0,1);

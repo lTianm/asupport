@@ -1187,7 +1187,8 @@ bool TreeSupportCollisionHelper::checkSegmentInsideModel(std::pair<OpenMesh::Vec
     size_t intersect_id;
     bool isHit = false;
     QVector3D qIntersect_pt;
-    bool isHitFront = true;
+    bool isHitFront1 = true;
+    bool isHitFront2 = true;
     OpenMesh::Vec3d dir = seg.first - seg.second;
     dir.normalize();
     original[0] = seg.second[0];
@@ -1196,18 +1197,38 @@ bool TreeSupportCollisionHelper::checkSegmentInsideModel(std::pair<OpenMesh::Vec
     dirq[0] = dir[0];
     dirq[1] = dir[1];
     dirq[2] = dir[2];
-    isHit = m_meshBvh.intersect(original, dirq, intersect_id, qIntersect_pt,isHitFront);
-    if(isHit && !isHitFront)
+    float segLen = Math3DHelper::distance(seg.second,seg.first);
+    segLen -= 1e-4;
+    isHit = m_meshBvh.intersect(original, dirq, intersect_id, qIntersect_pt,isHitFront1);
+    if(isHit )
     {
-        original[0] = seg.first[0];
-        original[1] = seg.first[1];
-        original[2] = seg.first[2];
-        dirq = -dirq;
-        isHit = m_meshBvh.intersect(original, dirq, intersect_id, qIntersect_pt,isHitFront);
-        if(isHit && !isHitFront)
+        float dis1 = Math3DHelper::distance(original,qIntersect_pt);
+        if(dis1 >=segLen)
         {
-            return true;
+            original[0] = seg.first[0];
+            original[1] = seg.first[1];
+            original[2] = seg.first[2];
+            dirq = -dirq;
+            isHit = m_meshBvh.intersect(original, dirq, intersect_id, qIntersect_pt,isHitFront2);
+            if(isHit )
+            {
+                float dis2 = Math3DHelper::distance(original,qIntersect_pt);
+                if( dis2 >=segLen)
+                {
+                    //if(!(isHitFront1 && isHitFront2)) //至少有一个是false 打在背面。 因为 seg 的起点和终点一定在模型内部，所以无所谓两端射线交到模型的正面还是背面，因为模型毕竟可以不同区域相交融合但拓扑却无关联的情况，单纯用相交的正反面无意义。
+                        return true;
+                }
+                else
+                {
+                    dis2 = dis2;
+                }
+            }
         }
+        else
+        {
+            dis1 = dis1;
+        }
+
 
     }
     return false;

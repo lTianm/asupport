@@ -458,7 +458,7 @@ public:
     //mesh中两个没有拓扑关系的部分紧挨着一起，目前的互斥逻辑可以应对这种情况，比如同一个位置的最低点处有两个重合的支撑点，最低线因为不会作为网格拓扑边缘，所以也就很难出现两个mesh部分公用最低线，支撑区域公用的边缘线因为存在缩进且存在距离靠太近的过滤，所以也不用考虑这种情况
     bool operator()(const SupportTipWithRelation& ele1,const SupportTipWithRelation& ele2) const
     {
-/*
+        /*
         OpenMesh::Vec3d pointCenter1(5.03065,5.03912,12.0669);
         OpenMesh::Vec3d pointTest2(3.522027,6.279874,12.761656);
         OpenMesh::Vec3d testP4(25.012962, 1.612942, 125.474144); //刺背龙  左边
@@ -511,19 +511,19 @@ public:
 
         const SupportTipWithRelation& eleLowerTest = (ele1.atrr > ele2.atrr)?ele2:ele1;
         const SupportTipWithRelation& eleHigherTest = (ele1.atrr > ele2.atrr)?ele1:ele2;
-        OpenMesh::Vec3d testP13(  15.0608 ,  24.6686,   15  );//最低面边缘上的点
+        OpenMesh::Vec3d testP13(  6.67747,   -19.2359,   66.7196 );//最低面边缘上的点
         OpenMesh::Vec3d testP14(  15.3211 ,  25.1295 ,  15  ); //最地面边缘内的点
         float disTest13 = Math3DHelper::distance( eleLowerTest.point ,testP13);
         float disTest14 = Math3DHelper::distance( eleHigherTest.point ,testP14);
         float disTest15 = Math3DHelper::distance( eleLowerTest.point ,testP14);
         float disTest16 = Math3DHelper::distance( eleHigherTest.point ,testP13);
-        if(disTest13 < 1e-3 && disTest14 < 1e-3)
+        if(disTest13 < 1e-3 && disTest16 < 1e-3)
             disTest13 = disTest13;
         if(disTest15 < 1e-3 && disTest16 < 1e-3)
             disTest13 = disTest13;
         if(disTest13 < 1e-3 || disTest14 < 1e-3)
             disTest13 = disTest13;
-*/
+        */
         float dis = Math3DHelper::distance( ele1.point ,ele2.point);
         const SupportTipWithRelation& eleLower = (ele1.atrr > ele2.atrr)?ele2:ele1;
         const SupportTipWithRelation& eleHigher = (ele1.atrr > ele2.atrr)?ele1:ele2;
@@ -709,8 +709,11 @@ public:
                             }
                             std::vector<OpenMesh::FaceHandle> lowestFaceAreaTemp = *eleLower.lowestFaceAreaItr;
                             */
+                            #ifdef IMPROVE_EXCLUSIVE_TIP_WITH_PRINT_JUDGE
+                            #else
                             if(res != setTemp.end())
                                 return true;
+                            #endif
                         }
 
                         //最低点的球体范围内衔接有 最低面，则认为该最低点邻接最低面，但实际中最低面有着与最低点同等的重要性，都不允许悬空加不上支撑，所以做空间排它性时不要对它们之间做排他处理。
@@ -718,13 +721,51 @@ public:
                     }
                     else if(eleLower.atrr==SUPPORT_FACE_POINT)
                     {
+                        //最低点周围的面片，周围面片存在悬垂区域支撑点，如果用该最低点过滤悬垂点会存在bug，因为最低点在空间上与悬垂点之间可以存在弯折，这种弯折使得最低点无法支撑到 悬垂点。比如 Klee_torso.stl 模型的两个花球位置会因这种过滤逻辑导致支撑丢失
+                        /*
+                        OpenMesh::Vec3d testP13(  6.67747,   -19.2359,   66.7196 );//悬垂区域点
+                        OpenMesh::Vec3d testP14(  6.1916923, -19.84874, 67.319152  ); //最低点
+                        float disTest13 = Math3DHelper::distance( eleLowerTest.point ,testP13);
+                        float disTest14 = Math3DHelper::distance( eleHigherTest.point ,testP14);
+                        */
+
                         //高达模型手指位置，简化支撑测试  悬垂点 需要检查这组数据中 最低点的  lowestVertToSupportFaceMap 中的数据为空，调查原因？？？
                         if(relation.lowestVertToSupportFaceMap.find(eleHigher.lowestVertH) != relation.lowestVertToSupportFaceMap.end())
                         { // 最低点  落在 悬垂面上
                             auto& setTemp = relation.lowestVertToSupportFaceMap[eleHigher.lowestVertH];
+                            /*
+                            if(disTest13 < 1e-3 && disTest14 < 1e-3)
+                            {
+                                //test
+                                std::vector<std::vector<OpenMesh::FaceHandle>> vecv;
+                                std::vector<std::vector<int>> vecIdv;
+                                for(auto& itrTemp:setTemp)
+                                {
+                                    std::vector<OpenMesh::FaceHandle> vTemp = *itrTemp;
+                                    std::vector<int> vIdTemp;
+                                    for(auto& temp:vTemp)
+                                    {
+                                        vIdTemp.push_back(temp.idx());
+                                    }
+                                    vecv.push_back(vTemp);
+                                    vecIdv.push_back(vIdTemp);
+                                }
+                                std::vector<OpenMesh::FaceHandle> supportFaceAreaTemp = *eleLower.supportAreaItr;
+                                std::vector<int> supportFaceAreaIdTemp;
+                                for(auto& temp:supportFaceAreaTemp)
+                                {
+                                    supportFaceAreaIdTemp.push_back(temp.idx());
+                                }
+                                disTest13 = disTest13;
+
+                            }
+                            */
                             auto res = std::find(setTemp.begin(),setTemp.end(),eleLower.supportAreaItr);
+                            #ifdef IMPROVE_EXCLUSIVE_TIP_WITH_PRINT_JUDGE
+                            #else
                             if(res != setTemp.end())
                                 return true;
+                            #endif
                         }
                         if( relation.lowestVertToSupportFaceStrictMap.find(eleHigher.lowestVertH) != relation.lowestVertToSupportFaceStrictMap.end())
                         {
@@ -1590,11 +1631,27 @@ private:
                                                        int supporFacePSize,
                                                        int dunpaiFacePSize,
                                  std::set<int>& remainSupportTipIndexVOut);
+    void selectTipFromAllAreaTipWithPrintJudge(MyMesh& mesh,std::vector<SupportTip>& supportTipVCloud,VertLineFaceRelation& spaceRelation, std::vector<SupportTipWithRelation>& supportTipWithRelationVCloud,       float lowestAnchorDistance,
+                                 float lowestFaceAnchorDistance,
+                                 float anchorDistance,
+                                 int lowestPSize,
+                                 int lowestEdgePSize,
+                                 int lowestVertAroudPSize,
+                                 int lowestLineAroudPSize,
+                                 int lowestFacePSize,
+                                 int supporFacePSize,
+                                 int dunpaiFacePSize,
+                                 std::set<int>& remainSupportTipIndexVOut);
     bool judgeFilterRangeSupportTip(MyMesh& mesh,float distance, const SupportTipWithRelation& ele1,const SupportTip& supportEle1 ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2, SupportTip& supportTipFilterOut);
+    bool judgeFilterRangeSupportTipPlugWithPrintJudge(MyMesh& mesh,float lowestAnchorDistance,float lowestFaceAnchorDistance, float anchorDistance,const SupportTipWithRelation& ele1,const SupportTip& supportEle1In ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2In, SupportTip& supportTipFilterOut);
     bool judgeFilterRangeSupportTipPlug(MyMesh& mesh,float lowestAnchorDistance,float lowestFaceAnchorDistance, float anchorDistance,const SupportTipWithRelation& ele1,const SupportTip& supportEle1In ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2In, SupportTip& supportTipFilterOut);
+
     bool isTipAround(MyMesh& mesh,float ballR,const SupportTip& supportEle1, const SupportTip& supportEle2);
     bool judgeFilterRangeNoPologySupportTip(MyMesh& mesh,float lowestAnchorDistance,float lowestFaceAnchorDistance, float anchorDistance, const SupportTipWithRelation& ele1,const SupportTip& supportEle1In ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2In, SupportTip& supportTipFilterOut);
     bool isTipCanSupportAnother(MyMesh& mesh,OpenMesh::Vec3d p1In,OpenMesh::Vec3d p2In);
+    bool isTipCanSupportAnother(MyMesh& mesh,OpenMesh::Vec3d p1In,OpenMesh::Vec3d p2In,float heigth);
+    bool isTipCanSupportAnother2(MyMesh& mesh,OpenMesh::Vec3d p1In,OpenMesh::Vec3d p2In,float heigth);
+
     bool simpleTip(std::vector<SupportTip>& tipPointVIn,std::vector<SupportTip>& tipPointVOut);
 
 

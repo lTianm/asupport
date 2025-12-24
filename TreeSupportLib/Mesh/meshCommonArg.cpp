@@ -4774,6 +4774,7 @@ bool MeshCommonArg::getXYBallBelowRegionPointsByVertHandle(MyMesh& mesh,float re
     return true;
 }
 //visiteFaceInBallSet 顶点周围的面片数量不多，所以set的find执行会很快，耽误不了多少时间，所以改用属性值标识也不一定能快多少。inBallVertSet，outBallVertSet 考虑引入自定义property标识可能可以提速一些
+//最低点周围的面片，周围面片存在悬垂区域支撑点，如果用该最低点过滤悬垂点会存在bug，因为最低点在空间上与悬垂点之间可以存在弯折，这种弯折使得最低点无法支撑到 悬垂点。比如 Klee_torso.stl 模型的两个花球位置会因这种过滤逻辑导致支撑丢失
 bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec,std::vector<OpenMesh::HalfedgeHandle>& downFlexBoundaryHfVOut)
 {
 

@@ -8875,7 +8875,7 @@ void TreeSupportSearchTip::selectTipFromAllAreaTip(MyMesh& mesh,std::vector<Supp
             {
                 //处理无拓扑关联的两个支撑点的互斥关系
                 float reforcePToRoundPDisScale =  TreeSupportConfigHelper::treeSupportConfig.reforcePToRoundPDisScale;
-                isFilterNoPologySupportTip = judgeFilterRangeNoPologySupportTip(mesh,lowestAnchorDistance,lowestFaceAnchorDistance, anchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
+                //isFilterNoPologySupportTip = judgeFilterRangeNoPologySupportTip(mesh,lowestAnchorDistance,lowestFaceAnchorDistance, anchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
                 if(false && isFilterNoPologySupportTip) //暂时关闭这个功能。
                 {
                     if(Math3DHelper::distance(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
@@ -14801,7 +14801,6 @@ void TreeSupportSearchTip::getOnePathsBoundaryTip(MyMesh& mesh,std::vector<int>&
     for(auto& line:contours)
     {
         OpenMesh::Vec3d curP(minFloatValue,minFloatValue,0);
-        //int curPIndex = 0;
         if(line.size()>0)
         {
             curP = line[0];
@@ -14822,7 +14821,6 @@ void TreeSupportSearchTip::getOnePathsBoundaryTip(MyMesh& mesh,std::vector<int>&
             else
             {
                 curP = line[t];
-                //curPIndex = t;
                 disSum = 0.f;
             }
             resFalsePointIndex++;

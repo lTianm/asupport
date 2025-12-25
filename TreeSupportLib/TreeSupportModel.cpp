@@ -988,8 +988,6 @@ bool  TreeSupportModel::calcuModelFeatrueWithException(bool isNeedClearModelFeat
 //这个函数成了 init的功能
 bool  TreeSupportModel::setModelWithException(const AnycubicSupport::SupportModelType &modelVec,bool isNeedClearModel,bool isRecoverScene)
 {
-
-
     if(processManeger.enterAgr()) processManeger.setStopFlag(true);
     //clearTreeSupport();  需要斟酌下这行代码过去写的用途？？？
     if(isNeedClearModel)

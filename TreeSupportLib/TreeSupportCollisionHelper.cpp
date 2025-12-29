@@ -117,7 +117,8 @@ bool TreeSupportCollisionHelper::checkUplinkCollisionWithError(OpenMesh::Vec3d c
     if(uplinkLen < connectLen)
     {
         float antiCollisionConnect = std::min(0.5f,antiCollision); //如果设置的避障距离比 0.5还小，那么就用设置的距离
-        return checkConeDoubleCollisionWithError(true,centerp1,  r1, centerp2, r2, isUplink,connectType, antiCollisionConnect, port, heightError,coneCollErrorScal);
+        bool res = checkConeDoubleCollisionWithError(true,centerp1,  r1, centerp2, r2, isUplink,connectType, antiCollisionConnect, port, heightError,coneCollErrorScal);
+        return res;
     }
     else
     {
@@ -837,6 +838,7 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
     }
     int concentricCircleLineNum = concentricRoundLineVec.size();
     QVector3D original;
+    QVector3D priOriginal;
     QVector3D target;
     QVector3D dir;
     size_t intersect_id;
@@ -851,6 +853,7 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
         original[0] = seg.first[0];
         original[1] = seg.first[1];
         original[2] = seg.first[2];
+        priOriginal = original;
         target[0] = seg.second[0];
         target[1] = seg.second[1];
         target[2] = seg.second[2];
@@ -864,7 +867,7 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
             if(!isHitFront) //面片背面相交
             {
 
-                float dis1_1 = Math3DHelper::distance(original,intersect_pt);
+                float dis1_1 = Math3DHelper::distance(priOriginal,intersect_pt);
                 float h_1 = dis1_1/length *dis0; // intersect_pt到上圆的距离
                 if(h_1 < firstInsectError) //此处的阈值有待研究，如何解决支撑点处的cone发生偏转后，做线段碰撞检测的问题???此处代码是一种解决方案
                 {
@@ -901,12 +904,14 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
                 if( h_2 < firstInsectError)
                 {
                     original = intersect_pt + 0.01*dir;
-                    isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront); //这次应该射中模型面片的反面
+                    QVector3D intersect_pt2;
+
+                    isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt2,isHitFront); //这次应该射中模型面片的反面
                     if(isHit)
                     {
                         if(!isHitFront)
                         {
-                            float dis1_3 = Math3DHelper::distance(original,intersect_pt);
+                            float dis1_3 = Math3DHelper::distance(priOriginal,intersect_pt2); //优化为 priOriginal 后，haizeiwang模型螺旋位置确实因为穿模更严格的判断导致丢失了些几乎或者已经穿模的支撑，这种支撑丢失是合理的，但如果这类支撑又重要不可丢失那怎么办？
                             float h_3 = dis1_3/length *dis0;
                             if(h_3 < firstInsectError)
                             {
@@ -1026,21 +1031,22 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
                                     return true;
                                 }
 
-                                original = intersect_pt + 0.01*dir; //极小的距离认为此刻 original在模型外面
-                                isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);//从反面穿出后，继续相交模型表面的正面
+                                original = intersect_pt2 + 0.01*dir; //极小的距离认为此刻 original在模型外面
+                                QVector3D intersect_pt3;
+                                isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt3,isHitFront);//从反面穿出后，继续相交模型表面的正面
                                 if(isHit)
                                 {
                                     if(isHitFront)
                                     {
-                                        float dis1_4 = Math3DHelper::distance(original,intersect_pt);
+                                        float dis1_4 = Math3DHelper::distance(priOriginal,intersect_pt3);
                                         float h_4 = dis1_4/length *dis0;
                                         if(h_4 < firstInsectError) //仍然属于误差范围
                                         {
 
                                         }
                                         else
-                                        {
-                                            if( Math3DHelper::distance(original,intersect_pt) < (Math3DHelper::distance(original,target)+heightError) )
+                                        {//一直运行到此处没有进入 true，所有的穿模射线应该都如此，sangonomiya-kokomi-genshin-impact 手指位置的穿模调查到此处
+                                            if( Math3DHelper::distance(original,intersect_pt3) < (Math3DHelper::distance(original,target)+heightError) )
                                                 return true;
                                         }
 

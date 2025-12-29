@@ -911,6 +911,8 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
                     {
                         if(!isHitFront)
                         {
+                            // //优化为 priOriginal 后，haizeiwang模型螺旋位置确实因为穿模更严格的判断导致丢失了些几乎或者已经穿模的支撑，这种支撑丢失是合理的，但如果这类支撑又重要不可丢失那怎么办？大量自测下来发现只是改变了支撑的形态，支撑点正常生成了支撑，极端情况穿模或者几乎要传媒 的支撑会被过滤。
+                            // 不能用(intersect_pt,intersect_pt3)，调试发现sangonomiya-kokomi-genshin-impact 手指位置刚好这段距离是被穿模区域
                             float dis1_3 = Math3DHelper::distance(priOriginal,intersect_pt2); //优化为 priOriginal 后，haizeiwang模型螺旋位置确实因为穿模更严格的判断导致丢失了些几乎或者已经穿模的支撑，这种支撑丢失是合理的，但如果这类支撑又重要不可丢失那怎么办？
                             float h_3 = dis1_3/length *dis0;
                             if(h_3 < firstInsectError)
@@ -1038,7 +1040,7 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
                                 {
                                     if(isHitFront)
                                     {
-                                        float dis1_4 = Math3DHelper::distance(priOriginal,intersect_pt3);
+                                        float dis1_4 = Math3DHelper::distance(priOriginal,intersect_pt3);// 不能用(intersect_pt,intersect_pt3)，调试发现sangonomiya-kokomi-genshin-impact 手指位置刚好这段距离是被穿模区域
                                         float h_4 = dis1_4/length *dis0;
                                         if(h_4 < firstInsectError) //仍然属于误差范围
                                         {

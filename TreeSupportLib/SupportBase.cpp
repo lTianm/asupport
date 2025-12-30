@@ -123,6 +123,8 @@ int SupportBase::generateSupportBase(MyMesh& mesh, vector<QVector3D> bottomPoint
     vector<vector<QVector3D>> baseHoles;
     baseTriangles.facecount = 0;
     baseTriangles.vertcount = 0;
+    baseTriangles.vertices.clear();
+    baseTriangles.faces.clear();
     if(baseType == TreeSupportConfig::RECTANGLE){
         result = rectangleBase(bottomPoints, baseTriangles);
     }else if(baseType == TreeSupportConfig::CONVEX_HULL){
@@ -338,7 +340,9 @@ int SupportBase::minAreaBase(vector<QVector3D>& bottomPoints, GeomTriangles& bas
     float offset = m_baseConfig.offset;
     float height = m_baseConfig.height;
     float slotAngle = m_baseConfig.slotAngle;
-
+    if(bottomPoints.size()<3){
+        return -1;
+    }
     //if(offset<1e-6 || height < 1e-6){
     if( height < 1e-6){
         return 1;
@@ -674,6 +678,9 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
     float height = m_baseConfig.height;
     float enableHoles = m_baseConfig.enableHoles;
 
+    if(bottomPoints.size()<3){
+        return -1;
+    }
     vector<QVector3D> projPoints, rangeBox, shadow, convex, concave;
     vector<int> convexIdx;
 

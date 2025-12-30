@@ -1779,6 +1779,18 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
             {
                 if(visitFlagVec[ele.first])
                     continue;
+                //此处设置落平台很短trunck 的支撑为独立不用归并
+                {
+                    if(treeVec[ele.first]->isGroundTree)
+                    {
+                       // if(treeVec[ele.first]->stickNode->point[2] < 5.f)
+                        if(treeVec[ele.first]->supportTip.point[2] < 5.f)
+                        {
+                            visitFlagVec[ele.first] = true;
+                            continue;
+                        }
+                    }
+                }
                 oneGroup.push_back(ele.first);
                 if(treeVec[ele.first]->isGroundTree)
                 {

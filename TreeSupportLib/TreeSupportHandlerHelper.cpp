@@ -2,6 +2,7 @@
 #include "TreeSupportHandlerHelper.h"
 #include "TreeSupportConfigHelper.h"
 #include "Utils/CustomUtils.h"
+#include <QQuaternion>
 
 ///////////////生成支撑
 

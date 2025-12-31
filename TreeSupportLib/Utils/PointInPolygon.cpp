@@ -1,4 +1,6 @@
 #include <iostream>
+#include <limits>
+#include <math.h>
 #include "PointInPolygon.h"
 using namespace std;
  

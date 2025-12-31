@@ -4,7 +4,7 @@
 #include "omp.h"
 #include "Utils/CustomUtils.h"
 #include <QQuaternion>
-#include "Mesh/Math3DHelper.h"
+#include "Mesh/math3dhelper.h"
 #include "cmath"
 //#include <algorithm>
 

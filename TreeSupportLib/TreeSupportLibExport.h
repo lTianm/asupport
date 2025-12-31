@@ -5,6 +5,7 @@
 //#include <function>
 #include <QVector3D>
 #include <set>
+#include <map>
 #include <array>
 #include <QList>
 #include <memory>

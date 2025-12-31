@@ -8,7 +8,19 @@
 
 #include "StructImpTreeSupportDef.h"
 #include "Mesh/meshDef.h"
+#ifdef Q_OS_LINUX
+#include <embree4/rtcore_config.h>
+#include <embree4/rtcore_common.h>
+#include <embree4/rtcore_device.h>
+#include <embree4/rtcore_buffer.h>
+#include <embree4/rtcore_ray.h>
+#include <embree4/rtcore_geometry.h>
+#include <embree4/rtcore_scene.h>
+#include <embree4/rtcore_builder.h>
+#include <embree4/rtcore_quaternion.h>
+#else
 #include<embree3/rtcore.h>
+#endif
 
 using namespace  TreeSupportDef;
 

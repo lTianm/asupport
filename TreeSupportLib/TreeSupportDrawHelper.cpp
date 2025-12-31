@@ -2,6 +2,7 @@
 #include "TreeSupportDrawHelper.h"
 #include "TreeSupportConfigHelper.h"
 #include "Mesh/IO/IO.h"
+#include <QQuaternion>
 
 
 void TreeSupportDrawHelper::initTreeSupportDrawHelper(TreeSupportSearchTip* tipSearchHelplerTemp)

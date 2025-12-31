@@ -8,7 +8,11 @@
 
 #include "StructImpTreeSupportDef.h"
 #include "Mesh/meshDef.h"
+#ifdef Q_OS_LINUX
+#include<embree4/rtcore.h>
+#else
 #include<embree3/rtcore.h>
+#endif
 #include "BvhInterface.h""
 #include "EmbreeInterface.h"
 

@@ -2,9 +2,16 @@ cmake_minimum_required(VERSION 3.20)
 project(supports_module_v4)
 
 set(CMAKE_CXX_STANDARD 17)
-set(QtBuildVersion   5.15.2)
+SET(QtVer   Qt5)
+SET(QtBuildVersion   5.15.2)
 if(WIN32)
-    set(QtFindVersion    5.15.2)
+SET(QtVer   Qt5)
+SET(QtFindVersion    5.15.2)
+elseif(UNIX)
+SET(QtVer   Qt6)
+SET(QtFindVersion    6.10)
+set(CMAKE_THREAD_LIBS_INIT "-lpthread")
+set(THREADS_PREFER_PTHREAD_FLAG ON)
 endif()
 
 # Prefer GLVND
@@ -32,7 +39,11 @@ SET(CMAKE_RELWITHDEBINFO_POSTFIX "_r" CACHE STRING "add a release with debug inf
 SET(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
-find_package(Qt5 ${QtFindVersion} COMPONENTS Core Gui REQUIRED)
+find_package(${QtVer} ${QtFindVersion} COMPONENTS Core Gui REQUIRED)
+if(UNIX)
+find_package(embree 4 REQUIRED)
+find_package(TBB REQUIRED)
+endif()
 ### QT RESOURCES GENERATOR
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
@@ -85,8 +96,8 @@ PRIVATE
 
 if(APPLE)
 target_link_libraries(${PROJECT_NAME}
-    Qt5::Core   
-    Qt5::Gui 
+    ${QtVer}::Core   
+    ${QtVer}::Gui 
     OpenMP::OpenMP_CXX   
 )
 elseif(WIN32)
@@ -124,8 +135,8 @@ set_target_properties(TBB${LINKER_SUFFIX} PROPERTIES
 )
 target_link_libraries(${PROJECT_NAME}    
 PUBLIC 
-    Qt5::Core
-    Qt5::Gui 
+    ${QtVer}::Core
+    ${QtVer}::Gui 
 PRIVATE    
     OpenMeshCore${LINKER_SUFFIX}  
     OpenMeshTools${LINKER_SUFFIX}
@@ -134,9 +145,13 @@ PRIVATE
 )
 elseif(UNIX)
 target_link_libraries(${PROJECT_NAME}        
-    Qt5::Core
-    Qt5::Gui 
-    OpenMeshCore${LINKER_SUFFIX}
-    OpenMeshTools${LINKER_SUFFIX}
+    ${QtVer}::Core
+    ${QtVer}::Gui 
+    OpenMeshCore
+    OpenMeshTools
+    ${EMBREE_LIBRARIES}
+    TBB::tbb 
 )
+
+target_compile_definitions(${PROJECT_NAME} PRIVATE QT_NO_KEYWORDS)
 endif(APPLE)

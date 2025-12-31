@@ -188,8 +188,18 @@ bool EmbreeInterface:: intersect(const QVector3D &ray_origin, const QVector3D &r
 
 bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt) const
 {
+#ifdef Q_OS_LINUX
+    RTCRayQueryContext context;
+    rtcInitRayQueryContext(&context);
+
+    RTCIntersectArguments intersectArgs;
+    rtcInitIntersectArguments(&intersectArgs);
+    intersectArgs.context = &context;
+#else
     struct  RTCIntersectContext context;
     rtcInitIntersectContext(&context);
+#endif
+
     struct RTCRayHit rayhit;
     rayhit.ray.org_x =  ray_origin[0];
     rayhit.ray.org_y = ray_origin[1];
@@ -203,7 +213,12 @@ bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ra
     rayhit.ray.flags = 0;
     rayhit.hit.geomID = RTC_INVALID_GEOMETRY_ID;
     rayhit.hit.instID[0] = RTC_INVALID_GEOMETRY_ID;
+#ifdef Q_OS_LINUX
+    rtcIntersect1(scene, &rayhit, &intersectArgs);
+#else
     rtcIntersect1(scene, &context, &rayhit);
+#endif
+
     if (rayhit.hit.geomID != RTC_INVALID_GEOMETRY_ID)
     {
         intersect_id = rayhit.hit.primID;

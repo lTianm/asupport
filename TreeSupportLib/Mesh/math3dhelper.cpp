@@ -733,7 +733,7 @@ double Math3DHelper::judgePolylineElipse(const std::vector<QVector3D>& polylineI
             float dotDirxValue = QVector2D::dotProduct(lenDir,dirX);
             if(dotDirxValue <0 )
                 lenDir = -lenDir;
-            auto rotation = QQuaternion::rotationTo(lenDir,QVector3D(1.0f, 0, 0));
+            auto rotation = QQuaternion::rotationTo(QVector3D(lenDir),QVector3D(1.0f, 0, 0));
             QMatrix4x4 transform;
             QVector3D tran(-center[0],-center[1],0);
             transform.translate(tran);

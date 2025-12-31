@@ -2,6 +2,7 @@
 #define CONCAVEHULL_H
 #include "kdTree/KdTree.h"
 #include "qvector3d.h"
+#include <map>
 //#include "SupportBase.h"
 
 using namespace std;

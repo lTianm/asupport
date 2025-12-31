@@ -6,7 +6,7 @@
 #include "Utils/CustomUtils.h"
 #include "Mesh/ProcessManager.h"
 #include "StructImpTreeSupportDef.h"
-#include "VoxelGrid/VoxelGrid.h"
+#include "voxelGrid/VoxelGrid.h"
 
 
 

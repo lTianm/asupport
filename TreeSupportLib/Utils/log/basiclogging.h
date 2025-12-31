@@ -1,7 +1,14 @@
 #ifndef BASICLOGGING_H
 #define BASICLOGGING_H
 
+#include <QtCoreGlobal>
+
+#ifdef Q_OS_LINUX
+#include <QtCore/qlogging.h>
+#else
 #include <QtMsgHandler>
+#endif
+
 #include <QFile>
 #include <QTime>
 #include <QTextStream>

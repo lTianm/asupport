@@ -1689,7 +1689,8 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
     float stickMaxHorizontalLength = curConfig.configNew._stickMaxHorizontalLength;
     float mergePosOffsetDis = TreeSupportConfigHelper::treeSupportConfig._mergePosOffsetDis;
 
-
+    float groundTreeMinMergeTrunckHight = curConfig.configNew.groundTreeMinMergeTrunckHight;
+    //groundTreeMinMergeTrunckHight = 5.f; //调试的高度
     std::vector<DrawTreePara> drawTreeParaVec;
     for(auto& tree:treeVec)
     {
@@ -1784,7 +1785,7 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
                     if(treeVec[ele.first]->isGroundTree)
                     {
                        // if(treeVec[ele.first]->stickNode->point[2] < 5.f)
-                        if(treeVec[ele.first]->supportTip.point[2] < 5.f)
+                        if(treeVec[ele.first]->supportTip.point[2] < groundTreeMinMergeTrunckHight) //限制落地支撑太短的不参与归并
                         {
                             visitFlagVec[ele.first] = true;
                             continue;
@@ -2089,6 +2090,11 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec)
                       });
 
             OpenMesh::Vec3d mergePos = std::get<2>(mergeImfV[ key ]);         //mergeImfV排序过，按照归并点从上到下的顺序排序，key位置映射得到最初初始化时归并点在该位置的树的信息，从中得到归并点坐标
+            if(treeCenter->isGroundTree && mergePos[2] < groundTreeMinMergeTrunckHight)
+            {
+                //visitFlagVec[nearestTreeIndex] = true; 归并到 treeCenter 引起trunck太短，但是改变让treeCenter后续归并到周围其他树上说不定不会引起这个现象，所以不要设置状态 visitFlagVec[nearestTreeIndex]
+                continue;
+            }
 
             int susCnt = 0;
             for(int i=0;i<treeIndexNeedMergeVec.size();i++)//执行合并过程

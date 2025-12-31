@@ -127,6 +127,7 @@ typedef struct _TreeSupportConfigNew
      float lowestPointSearchHorizontalError = 0.1f; //0.05,  0.1局部最低点探测是，竖直方向的精度， 周围点在探测点上方且高度差小于 lowestPointSearchHorizontalError 则视为同一个水平面上的点
     bool isCanTreeAdpative = true; //是否允许支撑绘制时自适应，若不允许则需要严格按照config中的要求显示 tree
      float lowestBorderReiforceDis = 1.5f; //水平边缘支撑加强
+    float groundTreeMinMergeTrunckHight = 5.f; //最小的落地支撑的trunck 归并高度，只要发生了归并的支撑，trunck 位置最低不能少于这个高度
 }TreeSupportConfigNew;
 
 

@@ -8,7 +8,7 @@
 #include "Mesh/IO/IO.h"
 #include <typeinfo>
 #include <algorithm>
-#include "Utils/log/BasicLogging.h"
+#include "Utils/log/basicLogging.h"
 #include "Utils/kdTree/KdTree.h"
 #include "Utils/kdTree/Vector.h"
 #include "Utils/kdTree/nanoflann.hpp"
@@ -20,7 +20,7 @@
 #include "Mesh/ProcessManager.h"
 #include "StructImpTreeSupportDef.h"
 
-#include "VoxelGrid/VoxelGrid.h"
+#include "voxelGrid/VoxelGrid.h"
 
 #include <random> // std::default_random_engine
 #include <chrono> // std::chrono::system_clock

@@ -293,7 +293,7 @@ bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ra
     rayhit.ray.mask = 0xFFFFFFFF;
     rayhit.ray.id = 0;
     rayhit.ray.tnear = 0.0f;
-    rayhit.ray.tfar = 10.0f;
+    rayhit.ray.tfar = std::numeric_limits<float>::infinity();
 
 
     // 1. 声明并初始化 RTCIntersectArguments

@@ -21962,6 +21962,8 @@ bool TreeSupportSearchTip::simpleTip(std::vector<SupportTip>& tipPointVIn,std::v
     });
      std::vector<std::pair<uint32_t, Scalar>> indexDistances;
      std::vector<bool> flagV(pointCloud.pts.size(),false);
+     std::vector<bool> needFlagV(pointCloud.pts.size(),false);
+     int needCnt = 0;
     for(int k=0;k<pointCloud.pts.size();k++)
     {
         if(flagV[k])
@@ -21972,12 +21974,21 @@ bool TreeSupportSearchTip::simpleTip(std::vector<SupportTip>& tipPointVIn,std::v
         centerPTemp[2] = pointCloud.pts[k].z;
         indexDistances.clear();
         kdtree.radiusSearch(centerPTemp,0.2*0.2,indexDistances); //搜索半径需要保证能覆盖到最外层，次次外层附近的点，这三条线间距最大的是 0.2间距，但次次层线的支撑覆盖范围是 0.5r,超出这个间距的外层点则视为 次狭长区域
-         tipPointVOut.push_back( tipPointVIn[k]);
+         //tipPointVOut.push_back( tipPointVIn[k]);
+         needFlagV[k] = true;
+         needCnt++;
         for(auto& j:indexDistances)
         {
             flagV[j.first] = true;
         }
-
+    }
+    tipPointVOut.reserve(needCnt);
+    for(int i=0;i<needFlagV.size();i++) //当tipPointVIn 元素达到几千万个时，很有必要改成这种写法，减少内存扩容翻倍的开销。
+    {
+        if(needFlagV[i])
+        {
+            tipPointVOut.push_back(tipPointVIn[i]);
+        }
     }
     return true;
 }

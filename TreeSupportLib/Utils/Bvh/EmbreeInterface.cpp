@@ -289,6 +289,12 @@ bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ra
 
     rayhit.hit.primID = 0xFFFFFFFF;
 
+    rayhit.ray.time = 0.0f;
+    rayhit.ray.mask = 0xFFFFFFFF;
+    rayhit.ray.id = 0;
+    rayhit.ray.tnear = 0.0f;
+    rayhit.ray.tfar = 10.0f;
+
 
     // 1. 声明并初始化 RTCIntersectArguments
     RTCIntersectArguments args;
@@ -298,9 +304,9 @@ bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ra
     // 其他配置：如绑定自定义过滤回调函数（可选）
     // args.filter = customFilterFunction;
     // 若无需自定义配置，直接使用 nullptr 即可
-     rtcIntersect1(scene, &rayhit, &args);
+     //rtcIntersect1(scene, &rayhit, &args);
 
-    // rtcIntersect1(scene, &rayhit, nullptr);
+     rtcIntersect1(scene, &rayhit, nullptr);
      if (rayhit.hit.geomID != RTC_INVALID_GEOMETRY_ID)
      {
          intersect_id = rayhit.hit.primID;

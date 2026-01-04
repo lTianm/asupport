@@ -21949,6 +21949,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
 //用偏置发生前的区域边缘进行过滤支撑点，因为偏置前的边缘周围一定半径距离内会进行过滤，后面补点时会可能找到偏置线外围附近的点进行补充，这样老的  classifyContoursPolygonVec会把这种偏置线附近外围点过滤掉，
 //isNeedBoundaryFilter 局部区域绘制添加支撑时，不需要这个边缘偏置过滤的功能，所以设置关闭
 // validNoImdepencyOpenContourThickVecIn 扩张过滤的自支撑线在锚点筛选过程中对周围点过滤，但过滤半径没法确定，扩张过滤的范围是基于二维平面的，但如果不能在筛选的早期把偏置线外围点过滤掉，那么外围点被选定支撑点则立即影响到了偏置线内部的采样，虽然后续外围支撑点被去除，但内部不会再重新采样，而是对偏置边缘线再次采样，这样内部区域的锚点采样优先级就没有体现出来。这个问题需要考虑解决？？？？
+//当模型面片很细小，采样时每个面片的三个顶点是一定会被采样到的，这时进入 simpleTip 进行间距筛选过滤。0.2的间距筛选，这个距离会不会太细？ 能否扩大成 0.5 的筛选距离？？
 bool TreeSupportSearchTip::simpleTip(std::vector<SupportTip>& tipPointVIn,std::vector<SupportTip>& tipPointVOut)
 {
     KdTree kdtree;
@@ -21973,7 +21974,7 @@ bool TreeSupportSearchTip::simpleTip(std::vector<SupportTip>& tipPointVIn,std::v
         centerPTemp[1] = pointCloud.pts[k].y;
         centerPTemp[2] = pointCloud.pts[k].z;
         indexDistances.clear();
-        kdtree.radiusSearch(centerPTemp,0.2*0.2,indexDistances); //搜索半径需要保证能覆盖到最外层，次次外层附近的点，这三条线间距最大的是 0.2间距，但次次层线的支撑覆盖范围是 0.5r,超出这个间距的外层点则视为 次狭长区域
+        kdtree.radiusSearch(centerPTemp,0.2f*0.2f,indexDistances); //搜索半径需要保证能覆盖到最外层，次次外层附近的点，这三条线间距最大的是 0.2间距，但次次层线的支撑覆盖范围是 0.5r,超出这个间距的外层点则视为 次狭长区域
          //tipPointVOut.push_back( tipPointVIn[k]);
          needFlagV[k] = true;
          needCnt++;

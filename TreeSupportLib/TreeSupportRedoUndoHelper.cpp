@@ -3,12 +3,14 @@
 #include "TreeSupportConfigHelper.h"
 #include "Mesh/IO/IO.h"
 
-void TreeSupportRedoUndoHelper::initTreeSupportRedoUndoHelper(TreeSupportDrawHelper* drawHelperTemp,std::map<int,TreeMy*>* idToTreeMapPtr,std::map<int,NodeMy*>* idToNodeMapPtr,std::map<int,CrossBarMy*>* idToCrossBarMapPtr)
+void TreeSupportRedoUndoHelper::initTreeSupportRedoUndoHelper(TreeSupportDrawHelper* drawHelperTemp,std::map<int,TreeMy*>* idToTreeMapPtr,std::map<int,NodeMy*>* idToNodeMapPtr,std::map<int,CrossBarMy*>* idToCrossBarMapPtr,int* baseConfigIdPtr,int* baseConfigIdPrePtr)
 {
     drawHelper = drawHelperTemp;
     m_idToNodeMapPtr = idToNodeMapPtr;
     m_idToTreeMapPtr = idToTreeMapPtr;
     m_idToCrossBarMapPtr = idToCrossBarMapPtr;
+    m_baseConfigIdPtr = baseConfigIdPtr;
+    m_baseConfigIdPrePtr = baseConfigIdPrePtr;
 }
 
 bool TreeSupportRedoUndoHelper::copyNodeMyToNodeRecord(NodeMy* nodeMy,std::map<int,int>& nodeMyIdToRecordIdMap,NodeRecord* nodeRecord)
@@ -330,6 +332,11 @@ CrossBarMy* TreeSupportRedoUndoHelper::exchangeToCrossBarMyData(CrossBarRecord* 
 
 bool TreeSupportRedoUndoHelper::pushBackOneStep(OneStepRecord& oneStep)
 {
+#ifdef TEST_BASE_REDO_UNDO
+    std::cout<<"zyl base pushBackOneStep to tempStack"<<std::endl;
+#endif
+
+     visiteConfigRedoUndo();
     filterOneStepRecord(oneStep);
     operatorRecord.push_back(std::move(oneStep));
     clearRedoRecord();
@@ -339,14 +346,21 @@ bool TreeSupportRedoUndoHelper::pushBackOneStep(OneStepRecord& oneStep)
         operatorRecord.erase(operatorRecord.begin());
     }
     clearRedoHistoryRecord();
+     visiteConfigRedoUndo();
     return true;
 }
 bool TreeSupportRedoUndoHelper::pushOneStepToHistory(OneStepRecord& oneStep)
 {
+#ifdef TEST_BASE_REDO_UNDO
+    std::cout<<"zyl base pushOneStepToHistory"<<std::endl;
+#endif
+
+     visiteConfigRedoUndo();
     filterOneStepRecord(oneStep);
     operatorHistoryRecord.push_back(std::move(oneStep));
     clearRedoRecord();
     clearRedoHistoryRecord();
+     visiteConfigRedoUndo();
     return true;
 }
 bool TreeSupportRedoUndoHelper::deleteTreeRecord(TreeRecord* treeRecord)
@@ -406,7 +420,7 @@ bool TreeSupportRedoUndoHelper::filterOneStepRecord(OneStepRecord& oneStepRecord
 {
     for(auto& preAfterDataRecord:oneStepRecord.PreAfterDataVecRecord )//代码调整后，这个数组中就一个元素
     {
-        filterPreAfterDataRecord(preAfterDataRecord);
+        filterPreAfterDataRecord(preAfterDataRecord); // preAfterDataRecord 作为输入又作为输出，作为输入又很多操作序列，作为输出是压缩后作为一条操作记录
     }
 
     return true;
@@ -539,6 +553,8 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord3(PreAfterDataRecord& pr
     PreAfterDataRecord preAfterDataRecordNew;
     preAfterDataRecordNew.afterData.baseGeo = preAfterDataRecord.afterData.baseGeo;
     preAfterDataRecordNew.preData.baseGeo = preAfterDataRecord.preData.baseGeo;
+    preAfterDataRecordNew.afterData.baseConfigId = preAfterDataRecord.afterData.baseConfigId;
+    preAfterDataRecordNew.preData.baseConfigId = preAfterDataRecord.preData.baseConfigId;
     int curIndex = 0;
     std::vector<bool> deleteIndexPreTreeFlagV;
     std::vector<bool> deleteIndexPreCrossFlagV;
@@ -741,8 +757,10 @@ bool TreeSupportRedoUndoHelper::filterPreAfterDataRecord(PreAfterDataRecord& pre
         }
     };
     PreAfterDataRecord preAfterDataRecordNew;
-    preAfterDataRecordNew.afterData.baseGeo = preAfterDataRecord.afterData.baseGeo;
+    preAfterDataRecordNew.afterData.baseGeo = preAfterDataRecord.afterData.baseGeo; //此处出现循环赋值的逻辑问题，逻辑上就是处理完压缩后保持底阀不变，但底阀也可以出现变化序列，此处是早先需求是底阀在手动编辑中没有变化序列
     preAfterDataRecordNew.preData.baseGeo = preAfterDataRecord.preData.baseGeo;
+    preAfterDataRecordNew.afterData.baseConfigId = preAfterDataRecord.afterData.baseConfigId;
+    preAfterDataRecordNew.preData.baseConfigId = preAfterDataRecord.preData.baseConfigId;
     int curIndex = 0;
     std::vector<bool> deleteIndexPreTreeFlagV;
     std::vector<bool> deleteIndexPreCrossFlagV;
@@ -1253,6 +1271,8 @@ bool TreeSupportRedoUndoHelper::copyOneStepRecord(OneStepRecord& oneStepRecord,O
          }
          preAfterDataRecordNew.preData.baseGeo = preAfterDataRecord.preData.baseGeo;
          preAfterDataRecordNew.afterData.baseGeo = preAfterDataRecord.afterData.baseGeo;
+         preAfterDataRecordNew.preData.baseConfigId = preAfterDataRecord.preData.baseConfigId;
+         preAfterDataRecordNew.afterData.baseConfigId = preAfterDataRecord.afterData.baseConfigId;
          oneStepRecordOut.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordNew));
     }
     return true;
@@ -1325,8 +1345,16 @@ bool TreeSupportRedoUndoHelper::redoOneStepRecord(OneStepRecord& oneStepRecord,E
 
     DataRecord& preData = oneStepRecord.PreAfterDataVecRecord[0].preData;
     DataRecord& afterData = oneStepRecord.PreAfterDataVecRecord[0].afterData;
-    baseTriGeoImf = oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo;
-    baseTriGeo = oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo;
+    if(oneStepRecord.PreAfterDataVecRecord[0].preData.baseConfigId != UN_CHANGE_CONFIGTYPE)
+    {
+        baseTriGeoImf = oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo; //redo 手动编辑中的一步操作，这个操作不一定会有底阀的变更，如果没有变更则不会有底阀数据，但此处有赋值，逻辑上存在疑点？？？
+        baseTriGeo = oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo;
+    }
+    if(oneStepRecord.PreAfterDataVecRecord[0].preData.baseConfigId != UN_CHANGE_CONFIGTYPE) //一组操作的前后变化数据中的 baseConfigId 同时为 UN_CHANGE_CONFIGTYPE，或者同时不为 UN_CHANGE_CONFIGTYPE，否则就是异常
+    {
+        *m_baseConfigIdPrePtr = oneStepRecord.PreAfterDataVecRecord[0].preData.baseConfigId; // 重做时，用当前组的baseconfig 进行还原
+        *m_baseConfigIdPtr = oneStepRecord.PreAfterDataVecRecord[0].afterData.baseConfigId;
+    }
     std::vector<TreeMy*> treeMyVec;
 
     std::vector<std::pair<int,int>> idIndexAfterTreeV;
@@ -1511,6 +1539,17 @@ bool TreeSupportRedoUndoHelper::redoOneStepRecord(OneStepRecord& oneStepRecord,E
         TreeRecord*& treeRecord = oneChangeAfter.first;
         deleteTreeRecord(treeRecord);
     }
+    //test out
+#ifdef TEST_BASE_REDO_UNDO
+    if(oneStepRecord.PreAfterDataVecRecord[0].preData.baseConfigId == UN_CHANGE_CONFIGTYPE)
+    {
+        std::cout<<"zyl base redoOneStepRecord base nochange"<<std::endl;
+    }
+    else
+    {
+        std::cout<<"zyl base redoOneStepRecord base new faceSize=="<<baseTriGeoImf.facecount<<std::endl;
+    }
+#endif
     return true;
 }
 
@@ -1527,6 +1566,11 @@ bool TreeSupportRedoUndoHelper::redoOneStepRecordOld(OneStepRecord& oneStepRecor
     DataRecord& afterData = oneStepRecord.PreAfterDataVecRecord[0].afterData;
     baseTriGeoImf = oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo;
     baseTriGeo = oneStepRecord.PreAfterDataVecRecord[0].afterData.baseGeo;
+    if(oneStepRecord.PreAfterDataVecRecord[0].preData.baseConfigId != UN_CHANGE_CONFIGTYPE) //一组操作的前后变化数据中的 baseConfigId 同时为 UN_CHANGE_CONFIGTYPE，或者同时不为 UN_CHANGE_CONFIGTYPE，否则就是异常
+    {
+        *m_baseConfigIdPrePtr = oneStepRecord.PreAfterDataVecRecord[0].preData.baseConfigId; // 重做时，用当前组的baseconfig 进行还原
+        *m_baseConfigIdPtr = oneStepRecord.PreAfterDataVecRecord[0].afterData.baseConfigId;
+    }
     std::vector<TreeMy*> treeMyVec;
     for(auto& oneChangePre :preData.treeRecordVec)
     {
@@ -1683,6 +1727,10 @@ bool TreeSupportRedoUndoHelper::redoOneStepRecordOld(OneStepRecord& oneStepRecor
 }
 bool TreeSupportRedoUndoHelper::redo(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
 {
+#ifdef TEST_BASE_REDO_UNDO
+    std::cout<<"zyl base redo"<<std::endl;
+#endif
+     visiteConfigRedoUndo();
     //copyToUndo
     if(redoRecord.size()==0)
          return false;
@@ -1693,11 +1741,13 @@ bool TreeSupportRedoUndoHelper::redo(EntityList& entityList,EntityListImf& entit
     redoOneStepRecord(oneStepRecord,entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);
 
     redoRecord.pop_back();
+     visiteConfigRedoUndo();
     return true;
 }
 //将当前的手动编辑的所有操作压入历史，发生在 退出手动编辑时的操作
 bool TreeSupportRedoUndoHelper::pushOperatorToHistory(GeomTriangles& baseTriGeoOld,GeomTriangles& baseTriGeoNew)
 {
+     visiteConfigRedoUndo();
     OneStepRecord allStep;
     allStep.operatorType = OPERATOR_ALL_KIND;
     PreAfterDataRecord preAfterData;
@@ -1709,10 +1759,34 @@ bool TreeSupportRedoUndoHelper::pushOperatorToHistory(GeomTriangles& baseTriGeoO
         redoRecord.clear();
         return false;
     }
-    for(auto& oneStep:operatorRecord)
+
+    int configIdPreSearch = -2;
+    int configIdCurSearch = -2;
+    GeomTriangles baseTriGeoPreSearch;
+    GeomTriangles baseTriGeoCurSearch;
+    bool isSearchPreBaseSuc = false;
+    for(int i=0;i<operatorRecord.size();i++) //此处需要找出底阀变化序列压缩成一条记录的过程，并将结果存入 allStep
     {
-        for(auto& preAfterDataTemp:oneStep.PreAfterDataVecRecord)
+        auto& oneStep = operatorRecord[i];
+        if(!oneStep.PreAfterDataVecRecord.empty())
         {
+
+            if(oneStep.PreAfterDataVecRecord[0].preData.baseConfigId != UN_CHANGE_CONFIGTYPE && !isSearchPreBaseSuc) //找到第一个不为 UN_CHANGE_CONFIGTYPE 的preData,里面有当次序列操作需要的preBase
+            { //第一个 UN_CHANGE_CONFIGTYPE 的 preData.baseConfigId 肯定是当次序列操作的 preBase
+                configIdPreSearch = oneStep.PreAfterDataVecRecord[0].preData.baseConfigId;
+                baseTriGeoPreSearch = oneStep.PreAfterDataVecRecord[0].preData.baseGeo;
+                isSearchPreBaseSuc = true;
+            }
+            if(oneStep.PreAfterDataVecRecord[0].afterData.baseConfigId != UN_CHANGE_CONFIGTYPE) //一直寻找，直到找到最后一个,最后那个base就是当次序列操作的 curBase
+            {
+                configIdCurSearch = oneStep.PreAfterDataVecRecord[0].afterData.baseConfigId;
+                baseTriGeoCurSearch = oneStep.PreAfterDataVecRecord[0].afterData.baseGeo;
+            }
+        }
+
+        for(auto& preAfterDataTemp:oneStep.PreAfterDataVecRecord) // PreAfterDataVecRecord中最多存放一个元素
+        {
+
             if(preAfterDataTemp.preData.treeRecordVec.size())
                 std::copy( preAfterDataTemp.preData.treeRecordVec.begin(),preAfterDataTemp.preData.treeRecordVec.end(),std::back_inserter(preAfterData.preData.treeRecordVec) );
             if(preAfterDataTemp.preData.crossBarRecordVec.size())
@@ -1726,13 +1800,29 @@ bool TreeSupportRedoUndoHelper::pushOperatorToHistory(GeomTriangles& baseTriGeoO
     }
     allStep.PreAfterDataVecRecord.push_back(std::move(preAfterData));
     filterOneStepRecord(allStep); //压缩成了一步历史记录
-    allStep.PreAfterDataVecRecord[0].preData.baseGeo = baseTriGeoOld;
-    allStep.PreAfterDataVecRecord[0].afterData.baseGeo = baseTriGeoNew;
+    //allStep.PreAfterDataVecRecord[0].preData.baseGeo = baseTriGeoOld; //原先的写法
+    //allStep.PreAfterDataVecRecord[0].afterData.baseGeo = baseTriGeoNew;
+    if(!isSearchPreBaseSuc)
+    {
+        //这种情况则当次操作的序列中的底阀全都没有发生变化，所以需要从historyUndo 找到最后存放有 base 的数据。但也不用那么麻烦，这种情况说明当前的 m_configIdPre,m_configId 在整个序列操作中没有发生改变。
+        allStep.PreAfterDataVecRecord[0].preData.baseGeo = baseTriGeoOld;
+        allStep.PreAfterDataVecRecord[0].afterData.baseGeo = baseTriGeoNew; //需要使用手动编辑支撑后重新生成的底阀
+        allStep.PreAfterDataVecRecord[0].preData.baseConfigId = *m_baseConfigIdPrePtr;
+        allStep.PreAfterDataVecRecord[0].afterData.baseConfigId = *m_baseConfigIdPtr;
+    }
+    else
+    {
+        allStep.PreAfterDataVecRecord[0].preData.baseGeo = baseTriGeoPreSearch; //手动编辑中多次操作底阀样式，取最初的样子作为 pre,最后的样子作为 after
+        allStep.PreAfterDataVecRecord[0].afterData.baseGeo = baseTriGeoNew;
+        allStep.PreAfterDataVecRecord[0].preData.baseConfigId = configIdPreSearch; //必定有 configIdPreSearch >= -1 的整数值，否则是异常
+        allStep.PreAfterDataVecRecord[0].afterData.baseConfigId = configIdCurSearch;
+    }
     operatorHistoryRecord.push_back(std::move(allStep));
     clearRedoRecord();
     redoRecord.clear();
     //clearUndoRecord(); //undoRecord 中的数据已经过滤压缩到 operatorHistoryRecord，不需要对 operatorRecord做深度清空
     operatorRecord.clear();
+     visiteConfigRedoUndo();
     return true;
 }
 /*
@@ -1780,7 +1870,10 @@ bool TreeSupportRedoUndoHelper::rollBackAll(EntityList& entityList,EntityListImf
 */
 bool TreeSupportRedoUndoHelper::rollBackAll(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec,bool isNeedDraw)
 {
-
+#ifdef TEST_BASE_REDO_UNDO
+    std::cout<<"zyl base rollBackAll"<<std::endl;
+#endif
+    visiteConfigRedoUndo();
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
     GeomTriangles& baseTriGeo= entityList.baseTriGeo;
@@ -1798,11 +1891,16 @@ bool TreeSupportRedoUndoHelper::rollBackAll(EntityList& entityList,EntityListImf
         rollBackOneStepRecord( preHistoryStep,entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec,isNeedDraw);
         operatorHistoryRecord.pop_back();
     }
-
+     visiteConfigRedoUndo();
     return true;
 }
 bool TreeSupportRedoUndoHelper::redoAll(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec,bool isNeedDraw)
 {
+#ifdef TEST_BASE_REDO_UNDO
+    std::cout<<"zyl base redoAll"<<std::endl;
+#endif
+
+     visiteConfigRedoUndo();
     if(redoHistoryRecord.size()==0)
         return false;
     OneStepRecord& oneStepRecord = redoHistoryRecord.back();
@@ -1811,6 +1909,7 @@ bool TreeSupportRedoUndoHelper::redoAll(EntityList& entityList,EntityListImf& en
     copyToUndoHistory( oneStepRecord);
     redoOneStepRecord(oneStepRecord,entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec,isNeedDraw);
     redoHistoryRecord.pop_back();
+    visiteConfigRedoUndo();
     return true;
 }
 bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepRecord,EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec,bool isNeedDraw)
@@ -1849,8 +1948,62 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
 
     DataRecord& preData = oneStepRecord.PreAfterDataVecRecord[0].preData;
     DataRecord& afterData = oneStepRecord.PreAfterDataVecRecord[0].afterData;
-    baseTriGeoImf = preData.baseGeo; //回退，所以用先前的底座作为新底座。
-    baseTriGeo = preData.baseGeo;
+
+
+    if(preData.baseConfigId == UN_CHANGE_CONFIGTYPE) //最后的当次操作没有引起底阀变化，treeSupportLib 中的 preconfigid，和 curConfigid 保持不变，且当前回退操作不会引起底阀变更
+    {
+      //不用做什么
+    }
+    else
+    {
+        baseTriGeoImf = preData.baseGeo; //回退，所以用当前正在回退步骤的predata底座作为新底座。
+        baseTriGeo = preData.baseGeo;
+        *m_baseConfigIdPtr = preData.baseConfigId;
+        /*
+         //此处有个思维误区，其实不需要还原 m_baseConfigIdPre ，因为还原也用不到，绘制使用 m_baseConfigId 绘制，若继续连续做回退或者前进操作也用不着关心这个 m_baseConfigIdPre ，若用户回退后直接做其他操作，比如修改了底阀，则会把m_baseConfigId先暂存进 m_baseConfigIdPre，之后（m_baseConfigIdPre，新的m_baseConfigId）存入undo或者undohistory 中
+        //寻找 configIdPre,从局部的undo栈中优先查找，找不到再去undohistory 中查找，有没有简单些的方法？？
+        //operatorRecord 中该函数执行区域还没有对当次操作从其中移除。
+        std::vector<int> configIdPreSearchV; //以下处理方法同时能使用从 undohistory 和undo  堆栈中回退的情况，从history 回退则 operatorBufferRecord operatorRecord 都为空
+        for(auto& ele:operatorHistoryRecord)
+        {
+            configIdPreSearchV.push_back(ele.PreAfterDataVecRecord[0].preData.baseConfigId);
+            configIdPreSearchV.push_back(ele.PreAfterDataVecRecord[0].afterData.baseConfigId);
+        }
+        for(auto& ele:operatorBufferRecord)
+        {
+            configIdPreSearchV.push_back(ele.PreAfterDataVecRecord[0].preData.baseConfigId);
+            configIdPreSearchV.push_back(ele.PreAfterDataVecRecord[0].afterData.baseConfigId);
+        }
+        for(auto& ele:operatorRecord)
+        {
+            configIdPreSearchV.push_back(ele.PreAfterDataVecRecord[0].preData.baseConfigId);
+            configIdPreSearchV.push_back(ele.PreAfterDataVecRecord[0].afterData.baseConfigId);
+        }
+        if(configIdPreSearchV.size()<=2) //只有一次操作
+        {
+            *m_baseConfigIdPrePtr = -1; // 还原为默认值
+        }
+        else
+        {
+            bool isFind = false;
+            for(int t=(configIdPreSearchV.size()-1-3);t>=0;t--)
+            {
+                int configIdTemp = configIdPreSearchV[t];
+                if(configIdTemp != UN_CHANGE_CONFIGTYPE)
+                {
+                    *m_baseConfigIdPrePtr = configIdTemp;
+                    isFind = true;
+                    break;
+                }
+            }
+            if(!isFind)
+            {
+                *m_baseConfigIdPrePtr = -1; //这种情况按理是不会发生的，发生了就是bug，用这种写法当做是处理下异常
+            }
+        }
+        */
+    }
+
 
     std::vector<std::pair<int,int>> idIndexAfterTreeV;
     std::vector<std::pair<int,int>> idIndexAfterCrossV;
@@ -1994,6 +2147,17 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
         deleteTreeRecord(treeRecord);
     }
 
+    //test out
+#ifdef TEST_BASE_REDO_UNDO
+    if(oneStepRecord.PreAfterDataVecRecord[0].preData.baseConfigId == UN_CHANGE_CONFIGTYPE)
+    {
+        std::cout<<"zyl base rollBackOneStepRecord base nochange"<<std::endl;
+    }
+    else
+    {
+        std::cout<<"zyl base rollBackOneStepRecord base new faceSize=="<<baseTriGeoImf.facecount<<std::endl;
+    }
+#endif
     return true;
 }
 
@@ -2129,6 +2293,11 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecordOld(OneStepRecord& oneStepR
 }
 bool TreeSupportRedoUndoHelper::rollBack(EntityList& entityList,EntityListImf& entityListImf,std::vector<int>& treeIdDeleteVec,std::vector<int>& crossBarIdDeleteVec)
 {
+#ifdef TEST_BASE_REDO_UNDO
+    std::cout<<"zyl base rollBack"<<std::endl;
+#endif
+
+    visiteConfigRedoUndo();
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
     GeomTriangles& baseTriGeo= entityList.baseTriGeo;
@@ -2136,7 +2305,7 @@ bool TreeSupportRedoUndoHelper::rollBack(EntityList& entityList,EntityListImf& e
     TreeEntityListImf& treeEntityListImf = entityListImf.treeEntityList;
     CrossBarEntityListImf& crossBarEntityListImf = entityListImf.crossBarEntityList;
 
-    if(operatorRecord.size()==0)
+    if(operatorRecord.size()==0) //操作允许的最大20次存放在 operatorRecord，后退到这步就不允许再后退。
          return false;
     OneStepRecord& oneStepRecord = operatorRecord.back();
     //filterOneStepRecord(oneStepRecord);
@@ -2144,27 +2313,42 @@ bool TreeSupportRedoUndoHelper::rollBack(EntityList& entityList,EntityListImf& e
     copyToRedo( oneStepRecord);
     rollBackOneStepRecord( oneStepRecord,entityList,entityListImf,treeIdDeleteVec,crossBarIdDeleteVec);
     operatorRecord.pop_back();
+     visiteConfigRedoUndo();
     return true;
 }
 bool TreeSupportRedoUndoHelper::setUndoLimit(int maxRecordNum)
 {
     m_maxRollbackNum = maxRecordNum;
+    //m_maxRollbackNum = 4;
     return true;
 }
 int TreeSupportRedoUndoHelper::getCanUndoNum()
 {
+#ifdef TEST_BASE_REDO_UNDO
+    std::cout<<"zyl base getCanUndoNum == "<<operatorRecord.size()<<std::endl;
+#endif
+
     return operatorRecord.size();
 }
 int TreeSupportRedoUndoHelper::getCanRedoNum()
 {
+#ifdef TEST_BASE_REDO_UNDO
+    std::cout<<"zyl base getCanRedoNum == "<<redoRecord.size()<<std::endl;
+#endif
     return redoRecord.size();
 }
 int TreeSupportRedoUndoHelper::getCanHistoryUndoNum()
 {
+#ifdef TEST_BASE_REDO_UNDO
+    std::cout<<"zyl base getCanHistoryUndoNum == "<<operatorHistoryRecord.size()<<std::endl;
+#endif
     return operatorHistoryRecord.size();
 }
 int TreeSupportRedoUndoHelper::getCanHistoryRedoNum()
 {
+#ifdef TEST_BASE_REDO_UNDO
+    std::cout<<"zyl base getCanHistoryRedoNum == "<<redoHistoryRecord.size()<<std::endl;
+#endif
     return redoHistoryRecord.size();
 }
 bool TreeSupportRedoUndoHelper::exchangeStepToScene(std::vector<OneStepRecord>& stepIn,std::vector<OneStepRecordScene>& stepSceneOut)
@@ -2199,6 +2383,8 @@ bool TreeSupportRedoUndoHelper::exchangeStepToScene(std::vector<OneStepRecord>& 
             }
             preAfterDataRecordScene.preData.baseGeo = preData.baseGeo;
             preAfterDataRecordScene.afterData.baseGeo = afterData.baseGeo;
+            preAfterDataRecordScene.preData.baseConfigId = preData.baseConfigId;
+            preAfterDataRecordScene.afterData.baseConfigId = afterData.baseConfigId;
             oneStepRecordScene.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordScene));
         }
         stepSceneOut.push_back(std::move(oneStepRecordScene));
@@ -2237,6 +2423,8 @@ bool TreeSupportRedoUndoHelper::exchangeSceneToStep(std::vector<OneStepRecordSce
             }
             preAfterDataRecord.preData.baseGeo = preData.baseGeo;
             preAfterDataRecord.afterData.baseGeo = afterData.baseGeo;
+            preAfterDataRecord.preData.baseConfigId = preData.baseConfigId;
+            preAfterDataRecord.afterData.baseConfigId = afterData.baseConfigId;
 
             oneStepRecord.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));
         }
@@ -2244,7 +2432,8 @@ bool TreeSupportRedoUndoHelper::exchangeSceneToStep(std::vector<OneStepRecordSce
     }
     return true;
 }
-
+//客户端会不断的创建新的 支撑对象，这些支撑对象不用时会删除，后续操作时用户回退则又需要重新恢复之前的支撑对象，同时需要对恢复后的支撑对象能继续做撤销动作，所以之前的支撑对象的redoundo数据也需要导出给客户端保存场景。
+//客户端不会去修改这个 undoRedoSceneOut 数据，原样导出，之后恢复支撑对象时再原样导入。
 bool TreeSupportRedoUndoHelper::getUndoRedoScene(UndoRedoScene& undoRedoScene)
 {
     for(auto& recordNodeEle :m_idToRecordNodeMap)
@@ -2476,5 +2665,86 @@ bool TreeSupportRedoUndoHelper::updateIdAfterSceneRecover(SceneOldIdToNew& scene
         ele.second->startTreeId = sceneOldIdToNew.oldToNewTreeIDMap_[ele.second->startTreeId];
         ele.second->endTreeId = sceneOldIdToNew.oldToNewTreeIDMap_[ele.second->endTreeId];
     }
+    return true;
+}
+
+bool TreeSupportRedoUndoHelper::visiteConfigRedoUndo()
+{
+    std::vector<std::pair<int ,float> > operatorRecordPre;
+    std::vector<std::pair<int ,float> > operatorRecordAfter;
+    for(auto& ele:operatorRecord)
+    {
+        int configIdPreTemp = ele.PreAfterDataVecRecord[0].preData.baseConfigId;
+        const TreeSupportConfigG& configPreTemp = TreeSupportConfigHelper::getChildConfig( configIdPreTemp );
+       // operatorRecordPre[configIdPreTemp] = configPreTemp.configOld.supportParaBase.height;
+        operatorRecordPre.emplace_back(configIdPreTemp, configPreTemp.configOld.supportParaBase.height);
+        int configIdTemp = ele.PreAfterDataVecRecord[0].afterData.baseConfigId;
+        const TreeSupportConfigG& configTemp = TreeSupportConfigHelper::getChildConfig( configIdTemp );
+        //operatorRecordAfter[configIdTemp] = configTemp.configOld.supportParaBase.height;
+        operatorRecordAfter.emplace_back(configIdTemp, configTemp.configOld.supportParaBase.height);
+
+    }
+    std::vector<std::pair<int ,float> > operatorBufferRecordPre;
+    std::vector<std::pair<int ,float> > operatorBufferRecordAfter;
+    for(auto& ele:operatorBufferRecord)
+    {
+        int configIdPreTemp = ele.PreAfterDataVecRecord[0].preData.baseConfigId;
+        const TreeSupportConfigG& configPreTemp = TreeSupportConfigHelper::getChildConfig( configIdPreTemp );
+        //operatorBufferRecordPre[configIdPreTemp] = configPreTemp.configOld.supportParaBase.height;
+        operatorBufferRecordPre.emplace_back(configIdPreTemp, configPreTemp.configOld.supportParaBase.height);
+
+        int configIdTemp = ele.PreAfterDataVecRecord[0].afterData.baseConfigId;
+        const TreeSupportConfigG& configTemp = TreeSupportConfigHelper::getChildConfig( configIdTemp );
+        //operatorBufferRecordAfter[configIdTemp] = configTemp.configOld.supportParaBase.height;
+        operatorBufferRecordAfter.emplace_back(configIdTemp, configTemp.configOld.supportParaBase.height);
+
+    }
+    std::vector<std::pair<int ,float> > redoRecordPre;
+   std::vector<std::pair<int ,float> >redoRecordAfter;
+    for(auto& ele:redoRecord)
+    {
+        int configIdPreTemp = ele.PreAfterDataVecRecord[0].preData.baseConfigId;
+        const TreeSupportConfigG& configPreTemp = TreeSupportConfigHelper::getChildConfig( configIdPreTemp );
+       // redoRecordPre[configIdPreTemp] = configPreTemp.configOld.supportParaBase.height;
+        redoRecordPre.emplace_back(configIdPreTemp, configPreTemp.configOld.supportParaBase.height);
+
+        int configIdTemp = ele.PreAfterDataVecRecord[0].afterData.baseConfigId;
+        const TreeSupportConfigG& configTemp = TreeSupportConfigHelper::getChildConfig( configIdTemp );
+       // redoRecordAfter[configIdTemp] = configTemp.configOld.supportParaBase.height;
+        redoRecordAfter.emplace_back(configIdTemp, configTemp.configOld.supportParaBase.height);
+
+    }
+   std::vector<std::pair<int ,float> > operatorHistoryRecordPre;
+    std::vector<std::pair<int ,float> > operatorHistoryRecordAfter;
+    for(auto& ele:operatorHistoryRecord)
+    {
+        int configIdPreTemp = ele.PreAfterDataVecRecord[0].preData.baseConfigId;
+        const TreeSupportConfigG& configPreTemp = TreeSupportConfigHelper::getChildConfig( configIdPreTemp );
+       // operatorHistoryRecordPre[configIdPreTemp] = configPreTemp.configOld.supportParaBase.height;
+        operatorHistoryRecordPre.emplace_back(configIdPreTemp, configPreTemp.configOld.supportParaBase.height);
+
+        int configIdTemp = ele.PreAfterDataVecRecord[0].afterData.baseConfigId;
+        const TreeSupportConfigG& configTemp = TreeSupportConfigHelper::getChildConfig( configIdTemp );
+       // operatorHistoryRecordAfter[configIdTemp] = configTemp.configOld.supportParaBase.height;
+        operatorHistoryRecordAfter.emplace_back(configIdTemp, configTemp.configOld.supportParaBase.height);
+
+    }
+    std::vector<std::pair<int ,float> > redoHistoryRecordPre;
+    std::vector<std::pair<int ,float> > redoHistoryRecordAfter;
+    for(auto& ele:redoHistoryRecord)
+    {
+        int configIdPreTemp = ele.PreAfterDataVecRecord[0].preData.baseConfigId;
+        const TreeSupportConfigG& configPreTemp = TreeSupportConfigHelper::getChildConfig( configIdPreTemp );
+        //redoHistoryRecordPre[configIdPreTemp] = configPreTemp.configOld.supportParaBase.height;
+        redoHistoryRecordPre.emplace_back(configIdPreTemp, configPreTemp.configOld.supportParaBase.height);
+
+        int configIdTemp = ele.PreAfterDataVecRecord[0].afterData.baseConfigId;
+        const TreeSupportConfigG& configTemp = TreeSupportConfigHelper::getChildConfig( configIdTemp );
+        //redoHistoryRecordAfter[configIdTemp] = configTemp.configOld.supportParaBase.height;
+        redoHistoryRecordAfter.emplace_back(configIdTemp, configTemp.configOld.supportParaBase.height);
+
+    }
+    int configPre = *m_baseConfigIdPrePtr;
+    int configCur = *m_baseConfigIdPtr;
     return true;
 }

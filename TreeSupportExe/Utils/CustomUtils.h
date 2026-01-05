@@ -2,13 +2,29 @@
 
 #ifndef CUSTOMUTILS_H
 #define CUSTOMUTILS_H
+
+//
+
+
+
+
+//
 #include <chrono>
 #include <iostream>
 #include <QDebug>
+
+using namespace std;
 
 extern  std::vector<double> pathVecv;
 void start_timer();
 std::vector<double>& pathVec();
 void printPathVec();
-void end_timer(const char *msg = nullptr);
+int end_timer(const char *msg = nullptr);
+void printRunPath(const char *msg);
+//__stdcall
+/*
+long  __stdcall callBACk(_EXCEPTION_POINTERS* excp);
+void initDmp();
+*/
+
 #endif // CUSTOMUTILS_H

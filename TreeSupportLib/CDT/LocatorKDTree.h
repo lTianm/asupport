@@ -13,7 +13,7 @@
 #include "CDTUtils.h"
 #include "KDTree.h"
 
-namespace CDT
+namespace CDT_ST
 {
 
 /// KD-tree holding points
@@ -56,7 +56,7 @@ public:
         return m_kdTree.nearest(pos, points).second;
     }
 
-    CDT::VertInd size() const
+    CDT_ST::VertInd size() const
     {
         return m_kdTree.size();
     }
@@ -76,6 +76,6 @@ private:
     KDTree_t m_kdTree;
 };
 
-} // namespace CDT
+} // namespace CDT_ST
 
 #endif

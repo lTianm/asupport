@@ -4057,12 +4057,12 @@ void ClipperOffset::MyExecute(Paths& solution, double delta,int& myStartIndex,in
   solution = m_destPolys;
 }
 
-void ClipperOffset::MyExecute3(Paths& solution, double delta,int& myStartIndex,int& myEndIndex)
+void ClipperOffset::MyExecute3(Paths& solution, double delta,int& myStartIndex,int& myEndIndex,std::function<bool(Path&,Path&,Path&,Path&)> filterSingleExpandRegionFunc)
 {
   solution.clear();
   //FixOrientations(); //禁止做 path 的方向调整，默认传入的path 就是悬垂区域的顺时针方向。
   //DoOffset(delta);
-  MyDoOffset4(delta,myStartIndex,myEndIndex);
+  MyDoOffset4(delta,myStartIndex,myEndIndex,filterSingleExpandRegionFunc); //将生成的单侧线分段输出到外面做过滤处理。利用射线求交模型的方式，扩张只针对上方区域。
 
 
 
@@ -4673,7 +4673,7 @@ void ClipperOffset::MyDoOffset(double delta,int& myStartIndex,int& myEndIndex)
 }
 
 //收缩和扩张是如何做到的？？？closePolygen 中如何做到扩张和收缩的控制？？？
-void ClipperOffset::MyDoOffset4(double delta,int& myStartIndex,int& myEndIndex)
+void ClipperOffset::MyDoOffset4(double delta,int& myStartIndex,int& myEndIndex,std::function<bool(Path&,Path&,Path&,Path&)> filterSingleExpandRegionFunc)
 {
   m_destPolys.clear();
   m_delta = delta;
@@ -4723,7 +4723,7 @@ void ClipperOffset::MyDoOffset4(double delta,int& myStartIndex,int& myEndIndex)
       continue;
 
     m_destPoly.clear();
-    if (len == 1)  //一个点的情况
+    if (len == 1)  //一个点的情况,单侧扩张不要让这种情况发生，一个点的扩张不允许，至少是一个线段两个点
     {
       if (node.m_jointype == jtRound)
       {
@@ -4765,7 +4765,7 @@ void ClipperOffset::MyDoOffset4(double delta,int& myStartIndex,int& myEndIndex)
     else
       m_normals.push_back(DoublePoint(m_normals[len - 2])); //最后一个点的方向使用倒数第二个点的方向
 
-    if (node.m_endtype == etClosedPolygon)
+    if (node.m_endtype == etClosedPolygon) //单侧扩张就在这段逻辑中运行
     {
       /*
       int k = len - 1;
@@ -4868,8 +4868,10 @@ void ClipperOffset::MyDoOffset4(double delta,int& myStartIndex,int& myEndIndex)
       //MyDoRound(len-1,len-2);
 
       //以上完成了单侧偏置，现在需要将偏置后的线与偏置前的线进行缝合成闭环线。先不做衔接处的插值处理
-      ReversePath(m_destPoly);
-      for(auto& p:pathTemp1)
+      ReversePath(m_destPoly);  // m_destPoly 最初就已经存放了早先用clipper库膨胀得到的单侧线。
+      if(filterSingleExpandRegionFunc != nullptr)
+          filterSingleExpandRegionFunc(m_destPoly,pathTemp1,m_srcPoly,pathTemp2); //让自支撑线扩张范围作用于上方范围
+      for(auto& p:pathTemp1) //0 序号端点的环绕线，  需要引入射线交模型，取高于端点的部分作为支撑区域。
       {
           m_destPoly.push_back(p);
       }
@@ -4877,14 +4879,14 @@ void ClipperOffset::MyDoOffset4(double delta,int& myStartIndex,int& myEndIndex)
       {
          m_destPoly.push_back(p);
       }
-      for(auto& p:pathTemp2)
+      for(auto& p:pathTemp2) //m_srcPoly 末尾端点的环绕线
       {
           m_destPoly.push_back(p);
       }
 
-      m_destPolys.push_back(m_destPoly);
+      m_destPolys.push_back(m_destPoly); //一条单侧线
     }
-    else if (node.m_endtype == etClosedLine)//一条线，当做封闭的线对待，所以会逆向再扩张另一侧
+    else if (node.m_endtype == etClosedLine)//一条线，当做封闭的线对待，所以会逆向再扩张另一侧,单侧扩张不会运行到这段逻辑
     {
       int k = len - 1;
       for (int j = 0; j < len; ++j)
@@ -4901,7 +4903,7 @@ void ClipperOffset::MyDoOffset4(double delta,int& myStartIndex,int& myEndIndex)
       // OffsetPoint(j, k, node.m_jointype);
       //m_destPolys.push_back(m_destPoly);
     }
-    else //open类型的
+    else //open类型的   单侧扩张不会运行到这段逻辑
     {
       int k = 0;
       int myStartIndexTemp = 0;

@@ -83,15 +83,15 @@ enum PolyFillType { pftEvenOdd, pftNonZero, pftPositive, pftNegative };
 
 #endif
 
-struct IntPoint {
-  cInt X;
-  cInt Y;
+  struct IntPoint {
+      cInt X;
+      cInt Y;
 #ifdef use_xyz
-  cInt Z;
-  IntPoint(cInt x = 0, cInt y = 0, cInt z = 0): X(x), Y(y), Z(z) {};
+      cInt Z;
+      IntPoint(cInt x = 0, cInt y = 0, cInt z = 0): X(x), Y(y), Z(z) {};
 #else
-  IntPoint(cInt x = 0, cInt y = 0): X(x), Y(y) {};
-#endif
+      IntPoint(cInt x = 0, cInt y = 0): X(x), Y(y) {};
+   #endif
 
   friend inline bool operator== (const IntPoint& a, const IntPoint& b)
   {
@@ -364,8 +364,17 @@ public:
   ClipperOffset(double miterLimit = 0.8*TESSLATE_VALUE, double roundPrecision = TESSLATE_VALUE);
   ~ClipperOffset();
   void AddPath(const Path& path, JoinType joinType, EndType endType);
+  void MyAddPath(const Path& path,bool isLeftDir, JoinType joinType, EndType endType);
+
   void AddPaths(const Paths& paths, JoinType joinType, EndType endType);
+  void MyAddPaths(const Paths& paths,std::vector<bool>& isLeftDirVec, JoinType joinType, EndType endType);
+
   void Execute(Paths& solution, double delta);
+  void MyExecute(Paths& solution, double delta,int& myStartIndex,int& myEndIndex);
+  void MyExecute2(Paths& solution, double delta,int& myStartIndex,int& myEndIndex);
+  void MyExecute3(Paths& solution, double delta,int& myStartIndex,int& myEndIndex);
+
+
   void Execute(PolyTree& solution, double delta);
   void Clear();
   double MiterLimit;
@@ -379,13 +388,24 @@ private:
   double m_miterLim, m_StepsPerRad;
   IntPoint m_lowest;
   PolyNode m_polyNodes;
+  //myself define
+  std::vector<bool> isLeftDirVec;
 
   void FixOrientations();
   void DoOffset(double delta);
+  void MyDoOffset(double delta,int& myStartIndex,int& myEndIndex);
+  void MyDoOffset2(double delta,int& myStartIndex,int& myEndIndex);
+  void MyDoOffset4(double delta,int& myStartIndex,int& myEndIndex);
+
   void OffsetPoint(int j, int& k, JoinType jointype);
+  void MyOffsetPoint(int j, int& k, JoinType jointype);
+
   void DoSquare(int j, int k);
+  void MyDoSquare(int j, int k);
+
   void DoMiter(int j, int k, double r);
   void DoRound(int j, int k);
+  void MyDoRound(int j, int k);
 };
 //------------------------------------------------------------------------------
 

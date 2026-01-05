@@ -4,9 +4,11 @@
 #include <cstddef>
 #include <cassert>
 
-#ifdef _OPENMP
+//#ifdef _OPENMP
+#ifdef _OPENMPMY
 #include <omp.h>
 #endif
+
 
 #if defined(__GNUC__) || defined(__clang__)
 #define bvh_restrict      __restrict
@@ -29,7 +31,8 @@
 
 namespace bvh {
 
-#ifdef _OPENMP
+//#ifdef _OPENMP
+#ifdef _OPENMPMY
 inline size_t get_thread_count() { return omp_get_num_threads(); }
 inline size_t get_thread_id()    { return omp_get_thread_num(); }
 inline void assert_not_in_parallel() { assert(omp_get_level() == 0); }

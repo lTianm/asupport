@@ -70,12 +70,15 @@ public:
 
         bvh.node_count = 1;
         bvh.nodes[0].bounding_box_proxy() = global_bbox;
-
-        #pragma omp parallel
+#ifdef _OPENMPMY
+       // #pragma omp parallel
+        #endif
         {
             // Sort the primitives on each axis once
             for (int axis = 0; axis < 3; ++axis) {
-                #pragma omp single
+#ifdef _OPENMPMY
+          //      #pragma omp single
+#endif
                 {
                     sorted_references[axis] = unsorted_references;
                     unsorted_references = reference_data.get() + axis * primitive_count;
@@ -86,9 +89,11 @@ public:
                            sorted_references[0] == bvh.primitive_indices.get() ||
                            sorted_references[1] == bvh.primitive_indices.get());
                 }
-
-                #pragma omp for
+#ifdef _OPENMPMY
+             //   #pragma omp for
+#endif
                 for (size_t i = 0; i < primitive_count; ++i) {
+
                     sorted_keys[i] = radix_sort.make_key(centers[i][axis]);
                     sorted_references[axis][i] = i;
                 }
@@ -102,7 +107,7 @@ public:
                     sizeof(Scalar) * CHAR_BIT);
             }
 
-            #pragma omp single
+         //   #pragma omp single
             {
                 BuildTask first_task(*this, bboxes, centers, sorted_references, costs, mark_data.get());
                 run_task(first_task, 0, 0, primitive_count, 0);
@@ -162,7 +167,7 @@ public:
         , costs { costs[0], costs[1], costs[2] }
         , marks(marks)
     {}
-
+//zyl 这个函数内  workSize = item.work_size();很多时候小于 100，做并发带来的线程开销反而降低速度，不适合在build 中做并发，所以会给处条件  worksize > 1024 时才做并发
     std::optional<std::pair<WorkItem, WorkItem>> build(const WorkItem& item) {
         auto& bvh  = builder.bvh;
         auto& node = bvh.nodes[item.node_index];
@@ -179,9 +184,17 @@ public:
 
         std::pair<Scalar, size_t> best_splits[3];
         [[maybe_unused]] bool should_spawn_tasks = item.work_size() > builder.task_spawn_threshold;
-
+/*
         // Sweep primitives to find the best cost
+#ifdef _OPENMPMY
         #pragma omp taskloop if (should_spawn_tasks) grainsize(1) default(shared)
+#endif
+        for (int axis = 0; axis < 3; ++axis)
+            best_splits[axis] = find_split(axis, item.begin, item.end);
+*/
+       // int  workSize = item.work_size();
+        //std::cout<< "workSize ==" << workSize<<std::endl;
+      //  #pragma omp parallel for  default(shared)
         for (int axis = 0; axis < 3; ++axis)
             best_splits[axis] = find_split(axis, item.begin, item.end);
 
@@ -215,19 +228,51 @@ public:
         auto left_bbox  = BoundingBox<Scalar>::empty();
         auto right_bbox = BoundingBox<Scalar>::empty();
 
+        /*
         // Partition reference arrays and compute bounding boxes
+#ifdef _OPENMPMY
         #pragma omp taskgroup
+#endif
         {
+#ifdef _OPENMPMY
             #pragma omp task if (should_spawn_tasks) default(shared)
+#endif
             { std::stable_partition(references[other_axis[0]] + item.begin, references[other_axis[0]] + item.end, partition_predicate); }
+#ifdef _OPENMPMY
             #pragma omp task if (should_spawn_tasks) default(shared)
+#endif
             { std::stable_partition(references[other_axis[1]] + item.begin, references[other_axis[1]] + item.end, partition_predicate); }
+#ifdef _OPENMPMY
             #pragma omp task if (should_spawn_tasks) default(shared)
+#endif
             {
                 for (size_t i = item.begin; i < split_index; ++i)
                     left_bbox.extend(bboxes[references[best_axis][i]]);
             }
+#ifdef _OPENMPMY
             #pragma omp task if (should_spawn_tasks) default(shared)
+#endif
+            {
+                for (size_t i = split_index; i < item.end; ++i)
+                    right_bbox.extend(bboxes[references[best_axis][i]]);
+            }
+        }
+*/
+        // Partition reference arrays and compute bounding boxes
+
+//#pragma omp parallel sections num_threads(5)  //firstprivate(new_task, first_item)
+
+        {
+//#pragma omp  section
+            { std::stable_partition(references[other_axis[0]] + item.begin, references[other_axis[0]] + item.end, partition_predicate); }
+//#pragma omp  section
+            { std::stable_partition(references[other_axis[1]] + item.begin, references[other_axis[1]] + item.end, partition_predicate); }
+//#pragma omp  section
+            {
+                for (size_t i = item.begin; i < split_index; ++i)
+                    left_bbox.extend(bboxes[references[best_axis][i]]);
+            }
+//#pragma omp  section
             {
                 for (size_t i = split_index; i < item.end; ++i)
                     right_bbox.extend(bboxes[references[best_axis][i]]);
@@ -236,7 +281,8 @@ public:
 
         // Allocate space for children
         size_t first_child;
-        #pragma omp atomic capture
+
+     //   #pragma omp critical(noConcurrentArea)
         { first_child = bvh.node_count; bvh.node_count += 2; }
 
         auto& left  = bvh.nodes[first_child + 0];

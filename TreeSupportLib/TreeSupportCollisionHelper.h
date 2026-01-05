@@ -41,6 +41,7 @@ public:
     bool checkSegmentCollision(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,OpenMesh::Vec3d& intersect_pt,size_t& intersect_id, bool& isSomeSegInModel);
     bool checkSegmentCollisionWithError(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,float error,OpenMesh::Vec3d& intersect_pt,size_t& intersect_id, bool& isSomeSegInModel);
     bool checkSegmentCollisionFront(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,OpenMesh::Vec3d& intersect_pt,size_t& intersect_id);
+    bool checkSegmentInsideModel(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg);
 
 
     bool checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir);
@@ -55,8 +56,9 @@ public:
     void initCollisionCheck( MyMesh& mesh,std::function<bool()> isStopFun=NULL);
     void clearCollisionCheck();
 
-    bool intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,const std::vector<int>& faceArea,bool& isHitFront) const;
-    bool intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,bool& isHitFront) const;
+    bool intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,const std::vector<int>& faceArea,bool& isHitFront) ;
+    bool intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,bool& isHitFront) ;
+    bool intersect(MyMesh& mesh, const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,int faceAreaFlag,bool& isHitFront,int flag=0) ;
 
 public:
    // BvhInterface m_meshBvh;

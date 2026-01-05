@@ -144,8 +144,9 @@ std::pair<std::unique_ptr<BoundingBox<Scalar>[]>, std::unique_ptr<Vector3<Scalar
 compute_bounding_boxes_and_centers(const Primitive* primitives, size_t primitive_count) {
     auto bounding_boxes  = std::make_unique<BoundingBox<Scalar>[]>(primitive_count);
     auto centers         = std::make_unique<Vector3<Scalar>[]>(primitive_count);
-
+#ifdef _OPENMPMY
     #pragma omp parallel for
+#endif
     for (size_t i = 0; i < primitive_count; ++i) {
         bounding_boxes[i] = primitives[i].bounding_box();
         centers[i]        = primitives[i].center();
@@ -159,11 +160,13 @@ template <typename Scalar>
 BoundingBox<Scalar> compute_bounding_boxes_union(const BoundingBox<Scalar>* bboxes, size_t count) {
     auto bbox = BoundingBox<Scalar>::empty();
 
+#ifdef _OPENMPMY
     #pragma omp declare reduction \
         (bbox_extend:BoundingBox<Scalar>:omp_out.extend(omp_in)) \
         initializer(omp_priv = BoundingBox<Scalar>::empty())
 
     #pragma omp parallel for reduction(bbox_extend: bbox)
+#endif
     for (size_t i = 0; i < count; ++i)
         bbox.extend(bboxes[i]);
 

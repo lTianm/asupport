@@ -22,7 +22,7 @@
 #include <boost/type_traits/add_lvalue_reference.hpp>
 #endif
 
-namespace CDT
+namespace CDT_ST
 {
 namespace detail
 {
@@ -308,6 +308,6 @@ inline void portable_nth_element(
 }
 
 } // namespace detail
-} // namespace CDT
+} // namespace CDT_ST
 
 #endif // CDT_PORTABLE_NTH_ELEMENT

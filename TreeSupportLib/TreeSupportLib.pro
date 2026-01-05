@@ -3,11 +3,14 @@
 TEMPLATE = lib
 DEFINES += _USE_MATH_DEFINES
 DEFINES += TreeSupport_LIBRARY
+DEFINES += USE_EMBREE4
 #DEFINES += _OPENMPMY
 DEFINES += NEED_MERGE_SUPPORT_AND_LOWEST_FACE
 
 #DEFINES += NEED_LOWEST_FACE_AREA_BOUNDARY_REIFORCE
 
+
+#DEFINES += IMPROVE_SELF_SUPPORT_LINE
 
 
 #DEFINES += NEED_LOG
@@ -22,12 +25,17 @@ DEFINES += NEED_MERGE_SUPPORT_AND_LOWEST_FACE
 #DEFINES += NEED_SUPPORTFACE_CONTOUR_MODELOUT_LOWESTFACE
 #DEFINES += NEED_SUPPORTFACE_SELFSUPPORT_CONTOUR
 
+#DEFINES += NEED_SUPPORTFACE_SELFSUPPORT_SINGLE_OUT  # 单条支撑线的扩张效果
+
 
 
 
 
 #DEFINES += NEED_DUNPAI
+
 #DEFINES += NEED_DUNPAI_TEST
+#DEFINES += TEST_BASE_REDO_UNDO
+#DEFINES += IMPROVE_EXCLUSIVE_TIP_WITH_PRINT_JUDGE
 
 DEFINES += NEW_LIB_VER
 CONFIG -= app_bundle
@@ -252,11 +260,12 @@ INCLUDEPATH +=lib/lib_macs/include
 
 win32{
 #并发开关
-#QMAKE_CXXFLAGS+=/openmp
+QMAKE_CXXFLAGS+=/openmp
 
 INCLUDEPATH +=lib/lib_windows/include
-INCLUDEPATH +=EmbreeLib/includeEmbree3
-
+#embree3 头文件
+#INCLUDEPATH +=EmbreeLib/includeEmbree3
+INCLUDEPATH +=EmbreeLib/embree4/embree4Include/
     CONFIG += debug_and_release
     CONFIG(debug, debug|release){  #//处理debug
     LIBS += -L$$PWD/../TreeSupportLib/lib/lib_windows/lib/ -lOpenMeshCored -lOpenMeshToolsd
@@ -264,14 +273,17 @@ INCLUDEPATH +=EmbreeLib/includeEmbree3
     #debug模式使用 release模式下的第三方库
     #embree库不支持改名字，只能使用这个名字
     #LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/release/ -lembree3_v3.13.5 -ltbb
-    LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/release/ -lembree3 -ltbb
+
+    #LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/release/ -lembree3 -ltbb  #线上使用的 embree3
+    LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/embree4/embree4Dll/ -lembree4 -ltbb12
     LIBS += -lDbgHelp
 
     }else{  #//处理release
     LIBS += -L$$PWD/../TreeSupportLib/lib/lib_windows/lib/ -lOpenMeshCore -lOpenMeshTools
     #embree库不支持改名字，只能使用这个名字，客户端对接时，使用客户端自带的embree库即可，目前客户端对接支撑库用到的应该就是自带的embree
     #LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/release/ -lembree3_v3.13.5 -ltbb
-    LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/release/ -lembree3 -ltbb
+    #LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/release/ -lembree3 -ltbb  #线上使用的 embree3
+    LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/embree4/embree4Dll/ -lembree4 -ltbb12
     LIBS += -lDbgHelp
     }
 }

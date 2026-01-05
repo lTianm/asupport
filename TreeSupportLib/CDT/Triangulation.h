@@ -22,7 +22,7 @@
 #include <vector>
 
 /// Namespace containing triangulation functionality
-namespace CDT
+namespace CDT_ST
 {
 
 /// @addtogroup API
@@ -745,7 +745,7 @@ void Triangulation<T, TNearPointLocator>::conformToEdges(
     eraseDummies();
 }
 
-} // namespace CDT
+} // namespace CDT_ST
 
 #ifndef CDT_USE_AS_COMPILED_LIBRARY
 #include "Triangulation.hpp"

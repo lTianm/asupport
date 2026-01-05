@@ -1,0 +1,48 @@
+{
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "spdxVersion": "SPDX-2.3",
+  "name": "SBOM-SPDX-libomp-18.1.8",
+  "creationInfo": {
+    "created": null,
+    "creators": [
+      "Tool: https://github.com/homebrew/brew@4.3.6-58-g9b615ba"
+    ]
+  },
+  "dataLicense": "CC0-1.0",
+  "documentNamespace": "https://formulae.brew.sh/spdx/libomp-18.1.8.json",
+  "documentDescribes": [
+    "SPDXRef-Archive-libomp-src"
+  ],
+  "files": [
+
+  ],
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-Archive-libomp-src",
+      "name": "libomp",
+      "versionInfo": "18.1.8",
+      "filesAnalyzed": false,
+      "licenseDeclared": "NOASSERTION",
+      "builtDate": "2024-06-15 17:21:32 UTC",
+      "licenseConcluded": "MIT",
+      "downloadLocation": "https://github.com/llvm/llvm-project/releases/download/llvmorg-18.1.8/openmp-18.1.8.src.tar.xz",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "60ed57245e73894e4a2a89b15889f367bd906abfe6d3f92e1718223d4b496150"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "spdxElementId": "SPDXRef-File-libomp",
+      "relationshipType": "PACKAGE_OF",
+      "relatedSpdxElement": "SPDXRef-Archive-libomp-src"
+    }
+  ]
+}

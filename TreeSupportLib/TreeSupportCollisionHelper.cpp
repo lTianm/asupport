@@ -117,7 +117,8 @@ bool TreeSupportCollisionHelper::checkUplinkCollisionWithError(OpenMesh::Vec3d c
     if(uplinkLen < connectLen)
     {
         float antiCollisionConnect = std::min(0.5f,antiCollision); //如果设置的避障距离比 0.5还小，那么就用设置的距离
-        return checkConeDoubleCollisionWithError(true,centerp1,  r1, centerp2, r2, isUplink,connectType, antiCollisionConnect, port, heightError,coneCollErrorScal);
+        bool res = checkConeDoubleCollisionWithError(true,centerp1,  r1, centerp2, r2, isUplink,connectType, antiCollisionConnect, port, heightError,coneCollErrorScal);
+        return res;
     }
     else
     {
@@ -837,6 +838,7 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
     }
     int concentricCircleLineNum = concentricRoundLineVec.size();
     QVector3D original;
+    QVector3D priOriginal;
     QVector3D target;
     QVector3D dir;
     size_t intersect_id;
@@ -851,6 +853,7 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
         original[0] = seg.first[0];
         original[1] = seg.first[1];
         original[2] = seg.first[2];
+        priOriginal = original;
         target[0] = seg.second[0];
         target[1] = seg.second[1];
         target[2] = seg.second[2];
@@ -864,7 +867,7 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
             if(!isHitFront) //面片背面相交
             {
 
-                float dis1_1 = Math3DHelper::distance(original,intersect_pt);
+                float dis1_1 = Math3DHelper::distance(priOriginal,intersect_pt);
                 float h_1 = dis1_1/length *dis0; // intersect_pt到上圆的距离
                 if(h_1 < firstInsectError) //此处的阈值有待研究，如何解决支撑点处的cone发生偏转后，做线段碰撞检测的问题???此处代码是一种解决方案
                 {
@@ -901,12 +904,16 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
                 if( h_2 < firstInsectError)
                 {
                     original = intersect_pt + 0.01*dir;
-                    isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront); //这次应该射中模型面片的反面
+                    QVector3D intersect_pt2;
+
+                    isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt2,isHitFront); //这次应该射中模型面片的反面
                     if(isHit)
                     {
                         if(!isHitFront)
                         {
-                            float dis1_3 = Math3DHelper::distance(original,intersect_pt);
+                            // //优化为 priOriginal 后，haizeiwang模型螺旋位置确实因为穿模更严格的判断导致丢失了些几乎或者已经穿模的支撑，这种支撑丢失是合理的，但如果这类支撑又重要不可丢失那怎么办？大量自测下来发现只是改变了支撑的形态，支撑点正常生成了支撑，极端情况穿模或者几乎要传媒 的支撑会被过滤。
+                            // 不能用(intersect_pt,intersect_pt3)，调试发现sangonomiya-kokomi-genshin-impact 手指位置刚好这段距离是被穿模区域
+                            float dis1_3 = Math3DHelper::distance(priOriginal,intersect_pt2); //优化为 priOriginal 后，haizeiwang模型螺旋位置确实因为穿模更严格的判断导致丢失了些几乎或者已经穿模的支撑，这种支撑丢失是合理的，但如果这类支撑又重要不可丢失那怎么办？
                             float h_3 = dis1_3/length *dis0;
                             if(h_3 < firstInsectError)
                             {
@@ -1026,21 +1033,22 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
                                     return true;
                                 }
 
-                                original = intersect_pt + 0.01*dir; //极小的距离认为此刻 original在模型外面
-                                isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);//从反面穿出后，继续相交模型表面的正面
+                                original = intersect_pt2 + 0.01*dir; //极小的距离认为此刻 original在模型外面
+                                QVector3D intersect_pt3;
+                                isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt3,isHitFront);//从反面穿出后，继续相交模型表面的正面
                                 if(isHit)
                                 {
                                     if(isHitFront)
                                     {
-                                        float dis1_4 = Math3DHelper::distance(original,intersect_pt);
+                                        float dis1_4 = Math3DHelper::distance(priOriginal,intersect_pt3);// 不能用(intersect_pt,intersect_pt3)，调试发现sangonomiya-kokomi-genshin-impact 手指位置刚好这段距离是被穿模区域
                                         float h_4 = dis1_4/length *dis0;
                                         if(h_4 < firstInsectError) //仍然属于误差范围
                                         {
 
                                         }
                                         else
-                                        {
-                                            if( Math3DHelper::distance(original,intersect_pt) < (Math3DHelper::distance(original,target)+heightError) )
+                                        {//一直运行到此处没有进入 true，所有的穿模射线应该都如此，sangonomiya-kokomi-genshin-impact 手指位置的穿模调查到此处
+                                            if( Math3DHelper::distance(original,intersect_pt3) < (Math3DHelper::distance(original,target)+heightError) )
                                                 return true;
                                         }
 
@@ -1178,13 +1186,82 @@ bool TreeSupportCollisionHelper::checkRayGroupCollision(OpenMesh::Vec3d original
     }
     return false;
 }
+//判断线段是否在模型内部，包含点落在模型表面的情况，不做轻微内缩的误差处理效率
+bool TreeSupportCollisionHelper::checkSegmentInsideModel(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg)
+{
 
-bool TreeSupportCollisionHelper::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,const std::vector<int>& faceArea,bool& isHitFront) const
+    QVector3D original;
+    QVector3D dirq;
+    size_t intersect_id;
+    bool isHit = false;
+    QVector3D qIntersect_pt;
+    bool isHitFront1 = true;
+    bool isHitFront2 = true;
+    OpenMesh::Vec3d dir = seg.first - seg.second;
+    dir.normalize();
+    original[0] = seg.second[0];
+    original[1] = seg.second[1];
+    original[2] = seg.second[2];
+    dirq[0] = dir[0];
+    dirq[1] = dir[1];
+    dirq[2] = dir[2];
+    float segLen = Math3DHelper::distance(seg.second,seg.first);
+    segLen -= 1e-4;
+    isHit = m_meshBvh.intersect(original, dirq, intersect_id, qIntersect_pt,isHitFront1);
+    if(isHit )
+    {
+        float dis1 = Math3DHelper::distance(original,qIntersect_pt);
+        if(dis1 >=segLen)
+        {
+            original[0] = seg.first[0];
+            original[1] = seg.first[1];
+            original[2] = seg.first[2];
+            dirq = -dirq;
+            isHit = m_meshBvh.intersect(original, dirq, intersect_id, qIntersect_pt,isHitFront2);
+            if(isHit )
+            {
+                float dis2 = Math3DHelper::distance(original,qIntersect_pt);
+                if( dis2 >=segLen)
+                {
+                    //if(!(isHitFront1 && isHitFront2)) //至少有一个是false 打在背面。 因为 seg 的起点和终点一定在模型内部，所以无所谓两端射线交到模型的正面还是背面，因为模型毕竟可以不同区域相交融合但拓扑却无关联的情况，单纯用相交的正反面无意义。
+                        return true;
+                }
+                else
+                {
+                    dis2 = dis2;
+                }
+            }
+        }
+        else
+        {
+            dis1 = dis1;
+        }
+
+
+    }
+    return false;
+}
+
+bool TreeSupportCollisionHelper::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,const std::vector<int>& faceArea,bool& isHitFront)
 {
     return m_meshBvh.intersect(ray_origin, ray_direction,intersect_id, intersect_pt, faceArea,isHitFront);
 
 }
-bool TreeSupportCollisionHelper::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,bool& isHitFront) const
+bool TreeSupportCollisionHelper::intersect(MyMesh& mesh, const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,int faceAreaFlag,bool& isHitFront,int flag)
+{
+    /*
+    static int intersectCnt = 0;
+    intersectCnt++;
+    if(intersectCnt%10000 == 0)
+       std::cout<<"zyl intersectCnt= "<<intersectCnt<<std::endl;
+*/
+    bool res ;
+    res = m_meshBvh.intersect(mesh,ray_origin, ray_direction,intersect_id, intersect_pt, faceAreaFlag,isHitFront,flag);
+    //res = false;
+    return res;
+
+}
+bool TreeSupportCollisionHelper::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,bool& isHitFront)
 {
     return m_meshBvh.intersect(ray_origin, ray_direction,intersect_id, intersect_pt,isHitFront);
 

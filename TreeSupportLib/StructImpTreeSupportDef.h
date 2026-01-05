@@ -338,6 +338,11 @@ struct SceneOldIdToNew{
         CREATEVT_OTHER_FAILERROR = 4,
         CREATEVT_SUC = 5
     };
+    enum BaseConfigIdType
+    {
+        UN_CHANGE_CONFIGTYPE = -2,
+        NO_BASE_TYPE = -1  //与TreeSupportLib 中使用的baseconfigid 初始值保持一致
+    };
 
     /////////////////redo  undo
 
@@ -422,6 +427,11 @@ struct SceneOldIdToNew{
         std::vector<std::pair<TreeRecord*,DataChangeType>> treeRecordVec;
         std::vector<std::pair<CrossBarRecord*,DataChangeType>> crossBarRecordVec;
         GeomTriangles baseGeo;
+        int baseConfigId; //1.没有发生底阀的变动则不能存入 baseGeo，和 baseConfigId， 这样 baseConfigID 值为 UN_CHANGE_CONFIGTYPE，2. baseConfigID 为 -1，发生了变动，底阀消失，baseGeo为空，3.若底阀为空且 baseConfigID 不为-1，则底阀绘制的数据不足以生成支撑。
+        DataRecord()
+        {
+            baseConfigId = UN_CHANGE_CONFIGTYPE;
+        }
 
     };
 
@@ -443,7 +453,7 @@ struct SceneOldIdToNew{
     struct OneStepRecord
     {
         //也存在一些一开始被modify的树在后续操作中被删除，所以需要做modify和 delete 的叠加效果处理
-        std::vector<PreAfterDataRecord> PreAfterDataVecRecord;//PreAfterDataVecRecord 在这个数组中的前后元素会出现同一个tree多次发生修改的情况，修改需要做变化叠加的归并效果
+        std::vector<PreAfterDataRecord> PreAfterDataVecRecord;//PreAfterDataVecRecord目前的逻辑中最多存放一个元素，  PreAfterDataVecRecord 在这个数组中的前后元素会出现同一个tree多次发生修改的情况，修改需要做变化叠加的归并效果
         OperatorType operatorType;//同一颗树变化前取 PreAfterDataVecRecord中最前面的，变化后取 PreAfterDataVecRecord中最后面的为准。
         void clear()
         {

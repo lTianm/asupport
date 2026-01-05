@@ -144,9 +144,13 @@ void EmbreeInterface::build(const MyMesh &mesh,std::function<bool()> isStopFun)
     rtcReleaseGeometry(geom);
     rtcCommitScene(scene);
     end_timer("EmbreeInterface::build commit scene  time=======");
+#ifdef USE_EMBREE4
+#else
+    rtcInitIntersectContext(&m_context);
+#endif
 }
 //射线是否射中模型上指定的面片区域
-bool EmbreeInterface:: intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,const std::vector<int>& faceArea,bool& isHitFront) const
+bool EmbreeInterface:: intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,const std::vector<int>& faceArea,bool& isHitFront)
 {
     QVector3D ray_origin2 = ray_origin;
     QVector3D ray_direction2 = ray_direction.normalized();
@@ -186,20 +190,89 @@ bool EmbreeInterface:: intersect(const QVector3D &ray_origin, const QVector3D &r
     return false;
 }
 
-bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt) const
+//射线是否射中模型上指定的面片区域
+bool EmbreeInterface:: intersect(MyMesh& mesh, const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,int faceAreaFlag,bool& isHitFront,int flag)
 {
-#ifdef Q_OS_LINUX
-    RTCRayQueryContext context;
-    rtcInitRayQueryContext(&context);
+    QVector3D ray_origin2 = ray_origin;
+    QVector3D ray_direction2 = ray_direction.normalized();
+    QVector3D intersect_pt2;
+    size_t intersect_id2;
+/*  //一千万次射线求交，目前debug release 状态下耗时 1.5秒，达不到网上说的 20毫秒的性能，需要优先优化这个射线求交性能才适合去做 扩张过滤的优化。
+    start_timer();
+    for(int i=0;i<10000000;i++)
+    {
+        bool res = intersect(ray_origin2,ray_direction2,intersect_id2,intersect_pt2);
+    }
+    end_timer("zyl intersect 10000000 ");
+*/
 
-    RTCIntersectArguments intersectArgs;
-    rtcInitIntersectArguments(&intersectArgs);
-    intersectArgs.context = &context;
-#else
-    struct  RTCIntersectContext context;
-    rtcInitIntersectContext(&context);
-#endif
 
+    while(true)
+    {
+        bool res = intersect(ray_origin2,ray_direction2,intersect_id2,intersect_pt2,flag);
+        if(!res)
+        {
+            return false;
+        }
+        else
+        {
+            int triIndex = (int)intersect_id2;
+            if(faceAreaFlag == -1)
+            {
+                intersect_id = intersect_id2;
+                intersect_pt = intersect_pt2;
+                return true;
+            }
+            else
+            {
+                int faceFlag = mesh.texture_index(OpenMesh::FaceHandle(triIndex));
+                //if(std::binary_search(faceArea.begin(),faceArea.end(),triIndex)) //二分查找到了
+                if(faceFlag == faceAreaFlag)
+                {
+                    intersect_id = intersect_id2;
+                    intersect_pt = intersect_pt2;
+                    return  true;
+                }
+                else
+                {
+                    ray_origin2 = intersect_pt2 + 1e-4*ray_direction2; //1e-4 的偏差是否精度上足够，又是否有必要？？？
+                }
+            }
+        }
+    }
+    return false;
+}
+
+bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,int flag)
+{
+    static int singleIntersectCnt = 0;
+    if(flag == 1)
+        singleIntersectCnt++;
+    if(singleIntersectCnt%10000 == 0 && flag==1)
+    {
+        std::cout<<"zyl singleIntersectCnt flag==1" << singleIntersectCnt <<std::endl;
+    }
+#ifdef USE_EMBREE4
+    /*  豆包的 embree4 的 示例
+    // 初始化 RTCRayHit 结构体（光线+相交结果）
+    RTCRayHit rayhit;
+    // 1. 初始化光线部分（RTCRay，输入参数）
+    RTCRay& ray = rayhit.ray;
+    ray.org_x = 0.5f; ray.org_y = 0.5f; ray.org_z = -1.0f; // 光线原点 (0.5, 0.5, -1.0)
+    ray.dir_x = 0.0f; ray.dir_y = 0.0f; ray.dir_z = 1.0f;  // 光线方向（沿 z 轴正方向）
+    ray.tnear = 0.0f;                                      // 近裁剪距离
+    ray.tfar = 10.0f;                                      // 远裁剪距离（命中后更新为交点距离）
+    ray.time = 0.0f;                                       // 时间参数（静态场景设为 0）
+    ray.mask = 0xFFFFFFFF;                                 // 光线掩码（不过滤任何图元）
+    ray.id = 0;                                            // 光线ID（自定义标识）
+    // 2. 初始化相交结果部分（RTCHit，输出参数，先置为无效状态）
+    RTCHit& hit = rayhit.hit;
+    hit.geomID = RTC_INVALID_GEOMETRY_ID;                  // 无效几何ID，表示初始未命中
+    hit.primID = 0xFFFFFFFF;                 // 无效图元ID  RTC_INVALID_PRIMITIVE_ID embree4 中无此值，用 0xFFFFFFFF 代替
+    hit.instID[0] = RTC_INVALID_GEOMETRY_ID;                  // 无效实例ID   RTC_INVALID_GEOMETRY_ID embree4 中无此值，用 0xFFFFFFFF 代替
+    */
+
+    //////
     struct RTCRayHit rayhit;
     rayhit.ray.org_x =  ray_origin[0];
     rayhit.ray.org_y = ray_origin[1];
@@ -213,12 +286,56 @@ bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ra
     rayhit.ray.flags = 0;
     rayhit.hit.geomID = RTC_INVALID_GEOMETRY_ID;
     rayhit.hit.instID[0] = RTC_INVALID_GEOMETRY_ID;
-#ifdef Q_OS_LINUX
-    rtcIntersect1(scene, &rayhit, &intersectArgs);
-#else
-    rtcIntersect1(scene, &context, &rayhit);
-#endif
 
+    rayhit.hit.primID = 0xFFFFFFFF;
+
+    rayhit.ray.time = 0.0f;
+    rayhit.ray.mask = 0xFFFFFFFF;
+    rayhit.ray.id = 0;
+    rayhit.ray.tnear = 0.0f;
+    rayhit.ray.tfar = std::numeric_limits<float>::infinity();
+
+
+    // 1. 声明并初始化 RTCIntersectArguments
+    RTCIntersectArguments args;
+    rtcInitIntersectArguments(&args); // 初始化默认配置
+    // 2. 自定义配置（示例：设置掩码过滤）
+    //args.mask = 0xFFFFFFFF; // 与光线掩码一致，不过滤任何图元
+    // 其他配置：如绑定自定义过滤回调函数（可选）
+    // args.filter = customFilterFunction;
+    // 若无需自定义配置，直接使用 nullptr 即可
+     //rtcIntersect1(scene, &rayhit, &args);
+
+     rtcIntersect1(scene, &rayhit, nullptr);
+     if (rayhit.hit.geomID != RTC_INVALID_GEOMETRY_ID)
+     {
+         intersect_id = rayhit.hit.primID;
+         intersect_pt = ray_origin + rayhit.ray.tfar * ray_direction;
+         return true;
+         //cout << "光线与几何体发生碰撞了，几何体ID是： " << rayhit.hit.geomID  << " 发射碰撞的距离=" << rayhit.ray.tfar << endl;
+     }
+     else
+     {
+
+     }
+
+#else
+    //RTCIntersectContext context;
+    //rtcInitIntersectContext(&context);
+    struct RTCRayHit rayhit;
+    rayhit.ray.org_x =  ray_origin[0];
+    rayhit.ray.org_y = ray_origin[1];
+    rayhit.ray.org_z = ray_origin[2];
+    rayhit.ray.dir_x = ray_direction[0];
+    rayhit.ray.dir_y = ray_direction[1];
+    rayhit.ray.dir_z = ray_direction[2];
+    rayhit.ray.tnear = 0;
+    rayhit.ray.tfar = std::numeric_limits<float>::infinity();
+    rayhit.ray.mask = 0;
+    rayhit.ray.flags = 0;
+    rayhit.hit.geomID = RTC_INVALID_GEOMETRY_ID;
+    rayhit.hit.instID[0] = RTC_INVALID_GEOMETRY_ID;
+    rtcIntersect1(scene, &m_context, &rayhit);
     if (rayhit.hit.geomID != RTC_INVALID_GEOMETRY_ID)
     {
         intersect_id = rayhit.hit.primID;
@@ -230,10 +347,17 @@ bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ra
     {
 
     }
+#endif
+
+
+
+
+
+
     return false;
 }
 
-bool EmbreeInterface::intersectFront(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt) const
+bool EmbreeInterface::intersectFront(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt)
 {
     bool isHitFront = false;
     bool isHit = intersect(ray_origin, ray_direction,intersect_id, intersect_pt,isHitFront);
@@ -251,7 +375,7 @@ bool EmbreeInterface::intersectFront(const QVector3D &ray_origin, const QVector3
     }
     return false;
 }
-bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,bool& isHitFront) const
+bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,bool& isHitFront)
 {
     bool res = intersect(ray_origin, ray_direction, intersect_id, intersect_pt);
     if(res)
@@ -283,7 +407,7 @@ bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ra
     return res;
 }
 
-bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, QVector3D &intersect_pt,bool& isHitFront) const
+bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, QVector3D &intersect_pt,bool& isHitFront)
 {
 	size_t intersect_id;
     bool res = intersect(ray_origin, ray_direction, intersect_id, intersect_pt);

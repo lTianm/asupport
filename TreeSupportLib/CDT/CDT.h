@@ -24,7 +24,7 @@
 #include <vector>
 
 /// Namespace containing triangulation functionality
-namespace CDT
+namespace CDT_ST
 {
 
 /** @defgroup API Public API
@@ -252,7 +252,7 @@ CDT_EXPORT unordered_map<Edge, std::vector<VertInd> > EdgeToSplitVertices(
 
 /// @}
 
-} // namespace CDT
+} // namespace CDT_ST
 
 //*****************************************************************************
 // Implementations of template functionlity
@@ -265,9 +265,9 @@ namespace boost
 #endif
 {
 template <typename T>
-struct hash<CDT::V2d<T> >
+struct hash<CDT_ST::V2d<T> >
 {
-    size_t operator()(const CDT::V2d<T>& xy) const
+    size_t operator()(const CDT_ST::V2d<T>& xy) const
     {
 #ifdef CDT_CXX11_IS_SUPPORTED
         typedef std::hash<T> Hasher;
@@ -279,7 +279,7 @@ struct hash<CDT::V2d<T> >
 };
 } // namespace std
 
-namespace CDT
+namespace CDT_ST
 {
 
 //-----
@@ -439,7 +439,7 @@ unordered_map<Edge, std::vector<VertInd> > EdgeToSplitVertices(
     return edgeToSplitVerts;
 }
 
-} // namespace CDT
+} // namespace CDT_ST
 
 #ifndef CDT_USE_AS_COMPILED_LIBRARY
 #include "CDT.hpp"

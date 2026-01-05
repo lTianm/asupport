@@ -46,12 +46,14 @@ public:
         for (size_t bit = 0; bit < bit_count; bit += BitsPerIteration) {
             auto buckets = &per_thread_buckets[thread_id * bucket_count];
             std::fill(buckets, buckets + bucket_count, 0);
-
+#ifdef _OPENMPMY
             #pragma omp for schedule(static)
+#endif
             for (size_t i = 0; i < count; ++i)
                 buckets[(keys[i] >> bit) & mask]++;
-
+#ifdef _OPENMPMY
             #pragma omp for
+#endif
             for (size_t i = 0; i < bucket_count; i++) {
                 // Do a prefix sum of the elements in one bucket over all threads
                 size_t sum = 0;
@@ -68,15 +70,17 @@ public:
                 sum += per_thread_buckets[thread_count * bucket_count + i];
                 buckets[i] += old_sum;
             }
-
+#ifdef _OPENMPMY
             #pragma omp for schedule(static)
+#endif
             for (size_t i = 0; i < count; ++i) {
                 size_t j = buckets[(keys[i] >> bit) & mask]++;
                 keys_copy[j]   = keys[i];
                 values_copy[j] = values[i];
             }
-
+#ifdef _OPENMPMY
             #pragma omp single
+#endif
             {
                 std::swap(keys_copy, keys);
                 std::swap(values_copy, values);

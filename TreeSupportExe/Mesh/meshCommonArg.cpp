@@ -12,8 +12,72 @@
 #include "Utils/clipper.hpp"
 #include "Utils/PointInPolygon.h"
 #include "TreeSupportLibExport.h"
-using namespace TreeSupportLib_ClipperLib;
+#include "Utils/CustomUtils.h"
+#include <omp.h>
 
+using namespace TreeSupportLib_ClipperLib;
+bool MeshCommonArg::isOpenWriteFile = true;
+//openmesh 中自带的 calc_vertex_normal 函数存在问题，要么计算得到的法向为（0，0，0），要么是（nan，nan，nan）,踩过这个坑，也可能这个函数要正确运行需要做些预处理工作。
+//提出提供自己写的方法,calc_vertex_normal 即便放开了 request_vertex_normal权限，计算的结果一样是错误的
+
+OpenMesh::Vec3d MeshCommonArg::calVertNormal(MyMesh& mesh,OpenMesh::VertexHandle vert)
+{
+    OpenMesh::Vec3d fnSum(0,0,0); //初始化为
+    for(const auto& face:mesh.vf_range(vert))
+    {
+        OpenMesh::Vec3d fn =  mesh.calc_face_normal(face);
+        if(isnan(fn[0])|| isnan(fn[1]) || isnan(fn[2]))//加入这种异常处理，以最低点
+        {
+        }
+        else if(fn[2]>0) //面片法向朝上的也不纳入计算
+        {}
+        else
+        {
+            fnSum += fn;
+        }
+    }
+    if(Math3DHelper::distance(fnSum,OpenMesh::Vec3d(0,0,0)) < 1e-3)
+    {
+        fnSum = OpenMesh::Vec3d(0,0,-1);
+    }
+    fnSum.normalize();
+    return std::move(fnSum);
+}
+//顶点周围面片对应的角的度数作为权重
+//存在计算出的法向为 nan值的异常可能性，需要补充做这种排除处理
+OpenMesh::Vec3d MeshCommonArg::calVertNormalByAvgAngle(MyMesh& mesh,OpenMesh::VertexHandle vert)
+{
+    OpenMesh::Vec3d fnSum(0,0,0);
+    std::vector<OpenMesh::Vec3d> rangeVertPV;
+    OpenMesh::Vec3d vertP = mesh.point(vert);
+    OpenMesh::Vec3d dir1;
+    OpenMesh::Vec3d dir2;
+    float sumAngle = 0;
+    for(const auto& face:mesh.vf_range(vert))
+    {
+        OpenMesh::Vec3d fn =  mesh.calc_face_normal(face);
+        for(const auto& vertTemp:mesh.fv_range(face))
+        {
+            if(vertTemp != vert)
+            {
+                OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
+                rangeVertPV.push_back(std::move(pTemp));
+            }
+        }
+        dir1 = rangeVertPV[0] - vertP;
+        dir2 = rangeVertPV[1] - vertP;
+        dir1 = dir1.normalize();
+        dir2 = dir2.normalize();
+        float cosV = Math3DHelper::dotProduct(dir1,dir2);
+        float angle = std::acos(cosV);
+        fnSum += angle*fn;
+        sumAngle += angle;
+
+    }
+    fnSum /= sumAngle;
+    fnSum = fnSum.normalize();
+    return std::move(fnSum);
+}
 bool MeshCommonArg::getVertsToCircleDis(MyMesh& mesh,std::set<OpenMesh::VertexHandle>& originalVertInBallSet,OpenMesh::VertexHandle centerVertHandle,float ballR,OpenMesh::Vec3d moveDir,std::map<OpenMesh::VertexHandle,double> outVertToCircleDisMap)
 {
     OpenMesh::Vec3d centerP = mesh.point(centerVertHandle);
@@ -52,49 +116,87 @@ bool MeshCommonArg::getVertsToCircleDis(MyMesh& mesh,std::set<OpenMesh::VertexHa
 }
 bool MeshCommonArg::writePoints(std::vector<QVector3D>& pointVec,const std::string &filename)
 {
-    MyMesh mesh;
-    for(auto pQ:pointVec)
+     if(isOpenWriteFile)
     {
-        OpenMesh::Vec3d p(pQ[0],pQ[1],pQ[2]);
-        mesh.add_vertex(p);
+         MyMesh mesh;
+         for(auto pQ:pointVec)
+         {
+             OpenMesh::Vec3d p(pQ[0],pQ[1],pQ[2]);
+             mesh.add_vertex(p);
 
+         }
+         MeshCommonArg::write(mesh,filename);
     }
-     MeshCommonArg::write(mesh,filename);
-     return true;
 
+     return true;
+}
+bool MeshCommonArg::writeSegmentPoints(std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec,const std::string &filename)
+{
+    std::vector<OpenMesh::Vec3d> pointVec;
+    for(auto& line:segmentVec)
+    {
+        Math3DHelper::getLinePoint(line.first,line.second,pointVec);
+    }
+    writePoints( pointVec,filename);
+    return true;
+}
+bool MeshCommonArg::writePoints(std::vector<OpenMesh::Vec3d>& pointVec,const std::string &filename)
+{
+    if(isOpenWriteFile)
+    {
+        MyMesh mesh;
+        for(auto pQ:pointVec)
+        {
+            OpenMesh::Vec3d p(pQ[0],pQ[1],pQ[2]);
+            mesh.add_vertex(p);
+
+        }
+        MeshCommonArg::write(mesh,filename);
+    }
+
+    return true;
 }
 bool MeshCommonArg::writeOutFaceSet(MyMesh& mesh,std::vector<OpenMesh::FaceHandle>& faceVec,std::string wholePath)
 {
    // return true;
-    std::set<OpenMesh::FaceHandle> faceSet;
-    for(auto& face:faceVec)
-    {
-        faceSet.insert(face);
-    }
-    return writeOutFaceSet(mesh,faceSet,wholePath);
+     if(isOpenWriteFile)
+     {
+         std::set<OpenMesh::FaceHandle> faceSet;
+         for(auto& face:faceVec)
+         {
+             faceSet.insert(face);
+         }
+         return writeOutFaceSet(mesh,faceSet,wholePath);
+     }
+     return true;
+
 }
 
 bool MeshCommonArg::writeOutFaceSet(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& faceInBallSet,std::string wholePath)
 {
    // return true;
-    QList<GeomTriangle>  geolist;
-    for(auto& face:faceInBallSet) // faceInBallSet中的面片转化为 regionMesh 输出
-    {
-        GeomTriangle geo;
-        int i=0;
-        for(const auto& vert:mesh.fv_range(face))
-        {
-            OpenMesh::Vec3d p = mesh.point(vert);
-            geo.vertex[i].setX(p[0]);
-            geo.vertex[i].setY(p[1]);
-            geo.vertex[i].setZ(p[2]);
-            i++;
-        }
-        geolist.push_back(std::move(geo));
-    }
-    MyMesh meshTemp;
-    MeshCommonArg::triToMesh(geolist,meshTemp);
-    MeshCommonArg::write(meshTemp,wholePath);
+     if(isOpenWriteFile)
+     {
+         QList<GeomTriangle>  geolist;
+         for(auto& face:faceInBallSet) // faceInBallSet中的面片转化为 regionMesh 输出
+         {
+             GeomTriangle geo;
+             int i=0;
+             for(const auto& vert:mesh.fv_range(face))
+             {
+                 OpenMesh::Vec3d p = mesh.point(vert);
+                 geo.vertex[i].setX(p[0]);
+                 geo.vertex[i].setY(p[1]);
+                 geo.vertex[i].setZ(p[2]);
+                 i++;
+             }
+             geolist.push_back(std::move(geo));
+         }
+         MyMesh meshTemp;
+         MeshCommonArg::triToMesh(geolist,meshTemp);
+         MeshCommonArg::write(meshTemp,wholePath);
+     }
+
     return true;
 }
 
@@ -212,10 +314,20 @@ bool MeshCommonArg::searchRegionFaceVertByVert(MyMesh& mesh, OpenMesh::VertexHan
 }
 bool MeshCommonArg::meshToTri(MyMesh& mesh,QList<GeomTriangle> &originModelOut)
 {
+    start_timer();
     std::mutex mutex;
-#pragma omp parallel for
-    for (const auto &face : mesh.faces()) //partMesh 转成 partVec
+    std::vector<QList<GeomTriangle>> conOriginModelV;
+    conOriginModelV.resize(4);
+    conOriginModelV[0].clear();
+    conOriginModelV[1].clear();
+    conOriginModelV[2].clear();
+    conOriginModelV[3].clear();
+    //for (const auto &face : mesh.faces()) //partMesh 转成 partVec
+    #pragma omp parallel for num_threads(4) schedule(dynamic,10000)
+    for(int index=0;index<mesh.n_faces();index++)
     {
+        int threadId = omp_get_thread_num();
+        OpenMesh::FaceHandle face = mesh.face_handle(index);
         std::vector<OpenMesh::VertexHandle> top_vhs;
         std::vector<OpenMesh::VertexHandle> bot_vhs;
         const auto face_normal = mesh.calc_normal(face);
@@ -225,7 +337,8 @@ bool MeshCommonArg::meshToTri(MyMesh& mesh,QList<GeomTriangle> &originModelOut)
         temp.normal[2] = face_normal[2];
         int count = 0;
 
-        for (const auto &vertex : face.vertices()) //zyl 取一个面上的三个顶点，前后移动 half_thickness * face_normal
+       // for (const auto &vertex : face.vertices()) //zyl 取一个面上的三个顶点，前后移动 half_thickness * face_normal
+        for (const auto &vertex : mesh.fv_range(face))
         {
 
             const auto &point = mesh.point(vertex);
@@ -236,9 +349,23 @@ bool MeshCommonArg::meshToTri(MyMesh& mesh,QList<GeomTriangle> &originModelOut)
             ++count;
 
         }
-        std::lock_guard<std::mutex> locker(mutex);
-        originModelOut.push_back(std::move(temp));
+        //std::lock_guard<std::mutex> locker(mutex);
+        #pragma omp critical(noConcurrentArea)
+        {
+            originModelOut.push_back(std::move(temp));
+           // conOriginModelV[threadId].push_back(std::move(temp)); //写成这种先分后合的方式，调试发现速度并没有什么提升，而且conOriginModelV[threadId]同样会带来异常，还是得对 conOriginModelV加锁
+        }
     }
+/*
+    for(auto& conOriginModelTemp:conOriginModelV)
+    {
+        for(auto& ele: conOriginModelTemp)
+        {
+            originModelOut.push_back(std::move(ele));
+        }
+    }
+*/
+    end_timer("meshToTri time=======");
 
     return true;
 }
@@ -376,37 +503,345 @@ bool MeshCommonArg::GeomTriangleToGeomTrianglesPtr(QList<GeomTriangle> &originMo
     }
     return true;
 }
-bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,QMatrix4x4& mat,MyMesh& mesh,std::map<int,int>& triIndexToFaceIDMap)
+bool MeshCommonArg::GeomTrianglesPtrToGeomTriangle(const AnycubicSupport::GeomTrianglesPtr& meshTri,QMatrix4x4& mat,QList<GeomTriangle> &originModel)
 {
-    std::vector<OpenMesh::VertexHandle> vhVec;
-    for(int vertIndex=0;vertIndex<meshTri.vertsCount;vertIndex++)
+    std::vector<QVector3D> vhVec;
+    for(int vertIndexTemp=0;vertIndexTemp<meshTri.vertsCount;vertIndexTemp++)
     {
-        QVector3D q(meshTri.vertsPtr[vertIndex*3+0], meshTri.vertsPtr[vertIndex*3+1], meshTri.vertsPtr[vertIndex*3+2]);
+        QVector4D q(meshTri.vertsPtr[vertIndexTemp*3+0], meshTri.vertsPtr[vertIndexTemp*3+1], meshTri.vertsPtr[vertIndexTemp*3+2],0);
         q = mat*q;
-        OpenMesh::Vec3d p(q[0], q[1],q[2]);
-        OpenMesh::VertexHandle v = mesh.add_vertex(p);
-        vhVec.push_back(v);
+        QVector3D p(q[0], q[1],q[2]);
+        vhVec.push_back(p);
 
     }
     int vertIndex = -1;
     for (int faceCnt=0;faceCnt<meshTri.faceCount;faceCnt++) // part_supportsVec 转成 part_supportsMesh
     {
+        std::vector<QVector3D> vhs;
+        for (int i = 0; i < 3; ++i)
+        {
+             vertIndex = meshTri.facesPtr[faceCnt*3+i];
+             vhs.push_back(vhVec[vertIndex]);
+        }
+        GeomTriangle geo;
+        geo.vertex[0] = vhs[0];
+        geo.vertex[1] = vhs[1];
+        geo.vertex[2] = vhs[2];
+        originModel.push_back(std::move(geo));
+       // originModel.push_back((geo));
+    }
+    return true;
+}
+//调试发现 并没有达到多好的并发提速效果
+
+bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,QMatrix4x4& mat,MyMesh& mesh,std::map<int,int>& triIndexToFaceIDMap,std::map<int,int>& faceIDToTriIndexMap,std::function<bool()> isStopFun)
+{
+
+    start_timer();
+
+    std::vector<OpenMesh::VertexHandle> vhVec;
+    vhVec.resize(meshTri.vertsCount);
+    MyMesh meshVert;
+    //同样的模型数据传入，并发下，多次对同一个模型面片的index 会对应到 不同的faceid，导致顶点绑定到空间关系上的逻辑因为是根据 faceid去做计算，所以会导致失效
+#pragma omp parallel for num_threads(2) schedule(dynamic,10000)
+    for(int vertIndexTemp=0;vertIndexTemp<meshTri.vertsCount;vertIndexTemp++)
+    {
+
+        if(isStopFun != NULL && isStopFun())
+        {
+            continue;
+        }
+        QVector4D q(meshTri.vertsPtr[vertIndexTemp*3+0], meshTri.vertsPtr[vertIndexTemp*3+1], meshTri.vertsPtr[vertIndexTemp*3+2],0);
+        q = mat*q;
+        OpenMesh::Vec3d p(q[0], q[1],q[2]);
+#pragma omp critical(noConcurrentArea)
+        {
+            OpenMesh::VertexHandle v = mesh.add_vertex(p);//mesh.add_vertex 不是线程安全
+            vhVec[vertIndexTemp] = std::move(v);
+        }
+
+    }
+    meshVert = mesh;
+    std::vector< std::vector<int> > vhsFailVV;
+    std::vector<int> faceIndexFailV;
+#pragma omp parallel for num_threads(2) schedule(dynamic,10000)
+    for (int faceCnt=0;faceCnt<meshTri.faceCount;faceCnt++) // part_supportsVec 转成 part_supportsMesh
+    {
+        if(isStopFun != NULL && isStopFun())
+            continue;
+        int vertIndex = -1;
+        std::vector<OpenMesh::VertexHandle> vhs;
+        std::vector<int> vhsIndexV;
+        std::vector<OpenMesh::Vec3d> faceVertPV;
+
+        for (int i = 0; i < 3; ++i)
+        {
+            vertIndex = meshTri.facesPtr[faceCnt*3+i];
+            vhs.push_back(vhVec[vertIndex]);
+            vhsIndexV.push_back(vertIndex);
+            faceVertPV.push_back(mesh.point(vhVec[vertIndex]));
+
+        }
+        OpenMesh::Vec3d edg0 = faceVertPV[0]-faceVertPV[1];
+        OpenMesh::Vec3d edg1 = faceVertPV[0]-faceVertPV[2];
+        OpenMesh::Vec3d crossdir =  Math3DHelper::crossProduct(edg0,edg1);
+        float area = crossdir.length();
+        if(area < 1e-6) //1e-6
+            continue; //三点共线的面片，这种面片可能会引起add_face 崩溃
+        if(vhs[0].idx()==vhs[1].idx()||vhs[2].idx()==vhs[1].idx()||vhs[0].idx()==vhs[2].idx()) //顶点相同的面片过滤，这个按理不该在支撑库中出现
+        {
+            continue;
+        }
+        #pragma omp critical(noConcurrentArea)
+        {
+            OpenMesh::FaceHandle face =  mesh.add_face(vhs);
+            if(!face.is_valid())
+            {
+                vhsFailVV.push_back(vhsIndexV);
+                faceIndexFailV.push_back(faceCnt);
+            }
+            else
+            {
+                triIndexToFaceIDMap[faceCnt] = face.idx();
+                faceIDToTriIndexMap[face.idx()] = faceCnt;
+            }
+        }
+
+    }
+   // vhsFailVV.clear();
+    std::vector<int> flagV;
+    flagV.resize(vhsFailVV.size(),false); // vhsFailVV 存放了失败的面片
+    std::vector<MyMesh> meshV;
+    std::vector<std::map<int,int>> triIndexToFaceSourIDMapV;
+    std::vector<std::map<int,int>> sourFaceIDToTriIndexMapV;
+    while(true)
+    {
+        int remainFaceNum = 0;
+        for(int i=0;i<vhsFailVV.size();i++)
+        {
+            if(!flagV[i])
+            {
+                remainFaceNum++;
+            }
+        }
+        if(remainFaceNum < 1) //剩余面片全部加入了mesh
+            break;
+        MyMesh meshTemp = meshVert;
+        std::vector<OpenMesh::VertexHandle> vhTempVec;
+        vhTempVec.resize(meshTri.vertsCount);
+        vhTempVec = vhVec;
+        std::map<int,int> triIndexToSourFaceIDMapTemp;
+        std::map<int,int> sourFaceIDToTriIndexMapTemp;
+        std::map<int,int> faceIDSourTofaceIdDesMapTemp;
+        /*
+        #pragma omp parallel for num_threads(2) schedule(dynamic,10000)
+        for(int vertIndexTemp=0;vertIndexTemp<meshTri.vertsCount;vertIndexTemp++) //把所有点加入 meshTemp ,这样会有很多点实际上没利用上，但逻辑简化了些
+        {
+
+            if(isStopFun != NULL && isStopFun())
+            {
+                continue;
+            }
+            QVector4D q(meshTri.vertsPtr[vertIndexTemp*3+0], meshTri.vertsPtr[vertIndexTemp*3+1], meshTri.vertsPtr[vertIndexTemp*3+2],0);
+            q = mat*q;
+            OpenMesh::Vec3d p(q[0], q[1],q[2]);
+            #pragma omp critical(noConcurrentArea)
+            {
+                OpenMesh::VertexHandle v = meshTemp.add_vertex(p);//mesh.add_vertex 不是线程安全
+                vhTempVec[vertIndexTemp] = std::move(v);
+            }
+
+        }
+*/
+        for(int i=0;i<vhsFailVV.size();i++) // 把失败的面片加入 meshTemp，添加过进入其他mesh 的就不用重复添加
+        {
+            if(isStopFun != NULL && isStopFun())
+            {
+                continue;
+            }
+            if(!flagV[i])
+            {
+                std::vector<int>& vertFailIndexV = vhsFailVV[i];
+                std::vector<OpenMesh::VertexHandle> failFaceVertHandleV;
+                for (int indexTemp = 0; indexTemp < 3; ++indexTemp)
+                {
+                    OpenMesh::VertexHandle tempVert=  vhTempVec[ vertFailIndexV[indexTemp] ];
+                    failFaceVertHandleV.push_back(vhTempVec[ vertFailIndexV[indexTemp] ]);//vertFailIndexV[indexTemp] 之前添加面片时失败的顶点序号，以此索引到当前新mesh中的顶点
+                }
+                OpenMesh::FaceHandle faceTemp =  meshTemp.add_face(failFaceVertHandleV);
+                if(faceTemp.is_valid()) //无效面片后续继续加入其他 mesh 中
+                {
+                    flagV[i] = true;
+                    triIndexToSourFaceIDMapTemp[faceIndexFailV[i]] = faceTemp.idx();
+                    sourFaceIDToTriIndexMapTemp[faceTemp.idx()] = faceIndexFailV[i];
+                }
+            }
+        }
+        if(isStopFun != NULL && isStopFun())
+        {
+            break;
+        }
+        triIndexToFaceSourIDMapV.push_back(std::move(triIndexToSourFaceIDMapTemp));
+        sourFaceIDToTriIndexMapV.push_back(std::move(sourFaceIDToTriIndexMapTemp));
+        meshV.push_back(std::move(meshTemp));
+    }
+
+    //meshV.clear(); //关闭非流形功能的支持
+    for(int i=0;i< meshV.size();i++) // meshV 加入 mesh 中， 损失拓扑结构，但不至于丢失面片
+    {
+        auto& meshTemp = meshV[i];
+        std::map<int,int> vertSour2DesMap;
+        for(auto& vertTemp:meshTemp.vertices())
+        {
+            int vertSourceId = vertTemp.idx();
+            OpenMesh::Vec3d pTemp = meshTemp.point(vertTemp);
+            OpenMesh::VertexHandle desVert = mesh.add_vertex(pTemp);
+            int vertDesId = desVert.idx();
+            vertSour2DesMap[vertSourceId] = vertDesId;
+        }
+        for(auto& sourceFaceTemp:meshTemp.faces())
+        {
+            std::vector<OpenMesh::VertexHandle> vhsVDesTemp;
+            for(const auto& vertTemp:meshTemp.fv_range(sourceFaceTemp))
+            {
+                OpenMesh::VertexHandle vertTempDes(vertSour2DesMap[vertTemp.idx()]); //得到 desMesh 中对应的 顶点
+                vhsVDesTemp.push_back(vertTempDes);
+            }
+            OpenMesh::FaceHandle faceDesTemp = mesh.add_face(vhsVDesTemp);
+            if(!faceDesTemp.is_valid())
+            {
+                faceDesTemp = faceDesTemp;
+            }
+            else
+            {
+                triIndexToFaceIDMap[sourFaceIDToTriIndexMapV[i][sourceFaceTemp.idx()]] = faceDesTemp.idx();
+                faceIDToTriIndexMap[faceDesTemp.idx()] = sourFaceIDToTriIndexMapV[i][sourceFaceTemp.idx()];
+            }
+        }
+    }
+
+    /* //测试发现并发过程中triIndex 对应的 faceid的值会随机，不并发时 triIndex==faceid , 并发机制下不会等值对应，但faceid 的最大值是 triIndexToFaceIDMap.size()-1,说明映射关系只是打乱了
+    int minFaceId = std::numeric_limits<int>::max();
+    int maxFaceId = -1;
+    for(auto& ele:triIndexToFaceIDMap)
+    {
+        if(ele.second > maxFaceId)
+            maxFaceId = ele.second;
+        if(ele.second < minFaceId)
+            minFaceId = ele.second;
+
+    }
+    */
+    end_timer("MeshCommonArg::triToMesh time== ");
+    return true;
+}
+
+bool MeshCommonArg::triToMeshOld(const AnycubicSupport::GeomTrianglesPtr& meshTri,QMatrix4x4& mat,MyMesh& mesh,std::map<int,int>& triIndexToFaceIDMap,std::map<int,int>& faceIDToTriIndexMap,std::function<bool()> isStopFun)
+{
+
+    start_timer();
+    std::vector<OpenMesh::VertexHandle> vhVec;
+    vhVec.resize(meshTri.vertsCount);
+    //同样的模型数据传入，并发下，多次对同一个模型面片的index 会对应到 不同的faceid，导致顶点绑定到空间关系上的逻辑因为是根据 faceid去做计算，所以会导致失效
+     #pragma omp parallel for num_threads(2) schedule(dynamic,10000)
+    for(int vertIndexTemp=0;vertIndexTemp<meshTri.vertsCount;vertIndexTemp++)
+    {
+
+        if(isStopFun != NULL && isStopFun())
+        {
+            continue;
+        }
+        QVector4D q(meshTri.vertsPtr[vertIndexTemp*3+0], meshTri.vertsPtr[vertIndexTemp*3+1], meshTri.vertsPtr[vertIndexTemp*3+2],0);
+        q = mat*q;
+        OpenMesh::Vec3d p(q[0], q[1],q[2]);
+        #pragma omp critical(noConcurrentArea)
+        {
+            OpenMesh::VertexHandle v = mesh.add_vertex(p);//mesh.add_vertex 不是线程安全
+            //vhVec.push_back(v);
+            vhVec[vertIndexTemp] = std::move(v);
+        }
+
+    }
+    int vertIndex = -1;
+    int noValidFaceNum = 0;
+    int continueNum = 0;
+     #pragma omp parallel for num_threads(2) schedule(dynamic,10000)
+    for (int faceCnt=0;faceCnt<meshTri.faceCount;faceCnt++) // part_supportsVec 转成 part_supportsMesh
+    {
+        if(isStopFun != NULL && isStopFun())
+            continue;
         std::vector<OpenMesh::VertexHandle> vhs;
         for (int i = 0; i < 3; ++i)
         {
             vertIndex = meshTri.facesPtr[faceCnt*3+i];
             vhs.push_back(vhVec[vertIndex]);
         }
-        OpenMesh::FaceHandle face =  mesh.add_face(vhs);
-        if(!face.is_valid())
+        if(vhs[0].idx()==vhs[1].idx()||vhs[2].idx()==vhs[1].idx()||vhs[0].idx()==vhs[2].idx()) //顶点相同的面片过滤，这个按理不该在支撑库中出现
         {
+            //continue;
+            continueNum++;
+        }
+         #pragma omp critical(noConcurrentArea)
+        {
+            OpenMesh::FaceHandle face =  mesh.add_face(vhs);
+            if(!face.is_valid())
+            {
+                std::vector<OpenMesh::VertexHandle> vhsCopy;
+                vhsCopy.push_back(vhs[2]);
+                vhsCopy.push_back(vhs[1]);
+                vhsCopy.push_back(vhs[0]);
+                OpenMesh::FaceHandle face =  mesh.add_face(vhsCopy);
+                if(!face.is_valid())
+                {
+                    noValidFaceNum++;
+                    OpenMesh::Vec3d v0p = mesh.point(vhs[2]);
+                    OpenMesh::Vec3d v1p = mesh.point(vhs[1]);
+                    OpenMesh::Vec3d v2p = mesh.point(vhs[0]);
 
+                    int vertIndex0 = meshTri.facesPtr[faceCnt*3+0];
+                    int vertIndex1 = meshTri.facesPtr[faceCnt*3+1];
+                    int vertIndex2 = meshTri.facesPtr[faceCnt*3+2];
+
+                    QVector4D q0(meshTri.vertsPtr[vertIndex0*3+0], meshTri.vertsPtr[vertIndex0*3+1], meshTri.vertsPtr[vertIndex0*3+2],0);
+                    QVector4D q1(meshTri.vertsPtr[vertIndex1*3+0], meshTri.vertsPtr[vertIndex1*3+1], meshTri.vertsPtr[vertIndex1*3+2],0);
+                    QVector4D q2(meshTri.vertsPtr[vertIndex2*3+0], meshTri.vertsPtr[vertIndex2*3+1], meshTri.vertsPtr[vertIndex2*3+2],0);
+                    q0=q0;
+                    q1=q1;
+                    q2=q2;
+                    v2p = v2p;
+                }
+                else
+                {
+                    triIndexToFaceIDMap[faceCnt] = face.idx();
+                    faceIDToTriIndexMap[face.idx()] = faceCnt;
+                }
+
+            }
+            else
+            {
+                triIndexToFaceIDMap[faceCnt] = face.idx();
+                faceIDToTriIndexMap[face.idx()] = faceCnt;
+            }
         }
-        else
-        {
-            triIndexToFaceIDMap[faceCnt] = face.idx();
-        }
+
     }
+    int faceNum = mesh.n_faces();
+    int faceNumIn =  meshTri.faceCount;
+    noValidFaceNum = noValidFaceNum;
+    continueNum = continueNum;
+    /* //测试发现并发过程中triIndex 对应的 faceid的值会随机，不并发时 triIndex==faceid , 并发机制下不会等值对应，但faceid 的最大值是 triIndexToFaceIDMap.size()-1,说明映射关系只是打乱了
+    int minFaceId = std::numeric_limits<int>::max();
+    int maxFaceId = -1;
+    for(auto& ele:triIndexToFaceIDMap)
+    {
+        if(ele.second > maxFaceId)
+            maxFaceId = ele.second;
+        if(ele.second < minFaceId)
+            minFaceId = ele.second;
+
+    }
+    */
+    end_timer("MeshCommonArg::triToMesh time== ");
     return true;
 }
 /*
@@ -484,7 +919,9 @@ bool MeshCommonArg::write(MyMesh& mesh,const std::string &filename)
 {
    // return true;
    // mesh.garbage_collection();
-    return OpenMesh::IO::write_mesh(mesh, filename, OpenMesh::IO::Options::Binary);
+    if(isOpenWriteFile)
+        return OpenMesh::IO::write_mesh(mesh, filename, OpenMesh::IO::Options::Binary);
+    return true;
 }
 void MeshCommonArg::delFace(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle> &faces)
 {
@@ -562,6 +999,7 @@ void MeshCommonArg::requestStatus(MyMesh& mesh)
         mesh.request_face_status();
     if(!mesh.has_edge_status())
         mesh.request_edge_status();
+
 }
 
 void MeshCommonArg::releaseStatus(MyMesh& mesh)
@@ -572,6 +1010,7 @@ void MeshCommonArg::releaseStatus(MyMesh& mesh)
         mesh.release_face_status();
     if(mesh.has_edge_status())
         mesh.release_edge_status();
+
 }
 
 //一个连通的面集，中间可能有洞，这样边缘线就会有多条
@@ -1921,6 +2360,21 @@ double MeshCommonArg::calFacesArea( MyMesh& mesh, std::set<OpenMesh::FaceHandle>
     }
     return area;
 }
+double MeshCommonArg::calPolygenArea( std::vector<QVector3D>& poly)
+{
+    int size = (int)poly.size();
+    if (size < 3) return 0;
+
+    double a = 0;
+    for (int i = 0, j = size -1; i < size; ++i)
+    {
+        a += ((double)poly[j][0] + poly[i][0]) * ((double)poly[j][1] - poly[i][1]);
+        j = i;
+    }
+    return std::abs(a * 0.5);
+}
+
+
 double MeshCommonArg::calLineLen( MyMesh& mesh, const std::vector<OpenMesh::HalfedgeHandle>& line)
 {
     double len = 0;
@@ -1930,6 +2384,8 @@ double MeshCommonArg::calLineLen( MyMesh& mesh, const std::vector<OpenMesh::Half
     }
     return len;
 }
+
+
 //texture_index: 6,7 被此函数占用
 bool MeshCommonArg::seperatorFaces(MyMesh& mesh,std::set<OpenMesh::FaceHandle> allHoleFaceSetInput,std::vector<std::set<OpenMesh::FaceHandle>>& seperatorResVec)
 {
@@ -2145,16 +2601,41 @@ bool MeshCommonArg::findFaceSetBoundary(MyMesh& mesh,std::set<OpenMesh::FaceHand
     return true;
 
 }
-//得到联通面片集合的轮廓线，联通区域内可能有环洞，所以有多条轮廓
-bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& faceArea,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec)
+
+bool MeshCommonArg::isCloseBoundaryTooLong(MyMesh& mesh,std::vector<OpenMesh::HalfedgeHandle>& boundaryLine,float areaThreshold)
 {
-    std::set<OpenMesh::HalfedgeHandle> hfeSet;
-     std::set<OpenMesh::HalfedgeHandle> hfeBoundarySet;
+    OpenMesh::Vec3d vertAvgP(0,0,0);
+    float disThreshold = std::sqrt(areaThreshold/3.1415926f)*2;
+    for(auto& hf:boundaryLine)
+    {
+        OpenMesh::VertexHandle vertTemp = mesh.from_vertex_handle(hf);
+        OpenMesh::Vec3d vertTempP = mesh.point(vertTemp);
+        vertAvgP += vertTempP;
+    }
+    vertAvgP /= boundaryLine.size();
+    for(auto& hf:boundaryLine)
+    {
+        OpenMesh::VertexHandle vertTemp = mesh.from_vertex_handle(hf);
+        OpenMesh::Vec3d vertTempP = mesh.point(vertTemp);
+        float dis = Math3DHelper::distance(vertTempP,vertAvgP);
+        if(dis > disThreshold)
+            return true; //长条形的
+    }
+    return false;
+}
+
+//得到联通面片集合的轮廓线，联通区域内可能有环洞，所以有多条轮廓,边界线的方向是沿着faceArea的面片逆时针方向
+//因为不同的支撑区域不联通，没有公共边，所以这个函数中对边使用属性标识是线程安全的
+bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& faceArea,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec,std::vector<int>& needFilterAllNoImpencyBoundarIndexV)
+{
+    std::vector<OpenMesh::HalfedgeHandle> hfeSet;
+    std::vector<OpenMesh::HalfedgeHandle> hfeBoundarySet;
+    std::vector<OpenMesh::HalfedgeHandle> hfeInsideSet;
     for(auto& face:faceArea)
     {
-        for(const auto& hfeTemp:mesh.fh_range(face))
+        for(const auto& hfeTemp:mesh.fh_range(face))//区域面片包含的所有半边
         {
-            hfeSet.insert(hfeTemp);
+            hfeSet.push_back(hfeTemp);
             mesh.status(hfeTemp).set_selected(true);
         }
     }
@@ -2163,20 +2644,27 @@ bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh:
         OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(hfe);
         if(mesh.status(oppositeHf).selected() == true) //为true ，则属于 hfeSet，且之前被设置成了 true,也就是有双向半边
         {
-            mesh.status(hfe).set_selected(false);
-            mesh.status(oppositeHf).set_selected(false);
+            //mesh.status(hfe).set_selected(false);
+            //mesh.status(oppositeHf).set_selected(false);
+            hfeInsideSet.push_back(hfe);
+            hfeInsideSet.push_back(oppositeHf);
         }
         else
         {
-            hfeBoundarySet.insert(hfe);
+            hfeBoundarySet.push_back(hfe);
         }
+    }
+    for(auto& hfe:hfeInsideSet)//区域内部的半边设置为 false
+    {
+        mesh.status(hfe).set_selected(false);
     }
     auto itr = hfeBoundarySet.begin();
     while(itr != hfeBoundarySet.end())
     {
-        if(!mesh.status(*itr).selected())
+        if(!mesh.status(*itr).selected()) //hfeBoundarySet中的边初始化为 true，搜索纳入边缘线的半边设置为 false
         {
-            itr++;
+            itr++; //itr 纳入过边缘线，所以尝试下一条半边作为种子
+            continue;
         }
         std::vector<OpenMesh::HalfedgeHandle> line;
         OpenMesh::HalfedgeHandle hfSeed = *itr;
@@ -2205,19 +2693,62 @@ bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh:
              }
 
          }
-         boundaryLineResVec.push_back(line);
+         boundaryLineResVec.push_back(std::move(line));  //boundaryLineResVec 中的边保证是 逆时针方向的。如果中空的，那么内部中空边缘为顺时针方向
          itr++;
     }
     for(auto& hfe:hfeSet) //以防万一，还是全部恢复场景
     {
         mesh.status(hfe).set_selected(false);
     }
+    //对boundary 排序，将最外层的边缘线放置在 0 序号位置。
+    if(boundaryLineResVec.size()>1)
+    {
+        double maxArea = std::numeric_limits<double>::min();
+        int maxIndex = -1;
+        std::map<int,float> boundaryIndex2AreaMap;
+        for(int i=0; i<boundaryLineResVec.size();i++)
+        {
+            auto& line = boundaryLineResVec[i];
+            std::vector<QVector3D> poly;
+            for(auto& hf:line)
+            {
+                OpenMesh::VertexHandle fromV = mesh.from_vertex_handle(hf);
+                OpenMesh::Vec3d fromVP = mesh.point(fromV);
+                poly.push_back(QVector3D(fromVP[0],fromVP[1],fromVP[2]));
+            }
+            double areaTemp = MeshCommonArg::calPolygenArea(poly);
+            if(maxArea<areaTemp)
+            {
+                maxArea = areaTemp;
+                maxIndex = i;
+            }
+            boundaryIndex2AreaMap[i] = areaTemp;
+
+        }
+        auto outsideLine = boundaryLineResVec[maxIndex];
+        boundaryLineResVec[maxIndex] = boundaryLineResVec[0];
+        boundaryLineResVec[0] = outsideLine;
+        float areaTemp = boundaryIndex2AreaMap[maxIndex];
+        boundaryIndex2AreaMap[maxIndex] = boundaryIndex2AreaMap[0];
+        boundaryIndex2AreaMap[0] = areaTemp;
+        for(int i=1;i<boundaryLineResVec.size();i++) //boundaryLineResVec 至少有两个，0 序号是最外层的
+        {
+            if(boundaryIndex2AreaMap[i] < 2.f) //这种小面积的中空区域直接过滤上面的所有自支撑线
+            { //调试韶钢 对比发现 2.f 和 0.5f 并没有相差几根支撑，0.5f 就多出了两根支撑的样子。
+                //多少小的碎片区域才值得被过滤，存在中空区域虽然面积小，但是确实支撑线是稳定的，比如韶钢模型，表面坑坑洼洼不规则，强行过滤会造成很多中空的支撑线被过滤，导致支撑变多。
+                needFilterAllNoImpencyBoundarIndexV.push_back(i);
+            }
+        }
+
+
+
+    }
     return true;
 }
 
 // contour存入轮廓线的（x,y）坐标点
 
-bool MeshCommonArg::convertHfeBoundary2Contour(MyMesh& mesh,const std::vector<OpenMesh::HalfedgeHandle>& hfeBoundary,std::vector<QVector3D>& contour)
+bool MeshCommonArg::convertHfeBoundary2Contour(MyMesh& mesh,bool isClose,const std::vector<OpenMesh::HalfedgeHandle>& hfeBoundary,std::vector<QVector3D>& contour)
 {
     OpenMesh::Vec3d vp;
     OpenMesh::VertexHandle vert;
@@ -2226,6 +2757,35 @@ bool MeshCommonArg::convertHfeBoundary2Contour(MyMesh& mesh,const std::vector<Op
         vp = mesh.point(vert);
         contour.emplace_back(vp[0],vp[1],vp[2]);
     });
+    //if(!isClose)
+    {
+        vert = mesh.to_vertex_handle(hfeBoundary[hfeBoundary.size()-1]);
+        vp = mesh.point(vert);
+        contour.emplace_back(vp[0],vp[1],vp[2]);
+    }
+
+    return true;
+}
+bool MeshCommonArg::convertHfeBoundary2ContourWithOffset(MyMesh& mesh,bool isClose,const std::vector<OpenMesh::HalfedgeHandle>& hfeBoundary,std::vector<QVector3D>& contour)
+{
+    OpenMesh::Vec3d vp;
+    OpenMesh::VertexHandle vert;
+    std::for_each(hfeBoundary.cbegin(), hfeBoundary.cend(), [&](const OpenMesh::HalfedgeHandle &hfHandle) {
+        OpenMesh::FaceHandle faceTemp = mesh.face_handle(hfHandle);
+        OpenMesh::Vec3d fn = mesh.calc_face_normal(faceTemp);
+        vert = mesh.from_vertex_handle(hfHandle);
+        vp = mesh.point(vert) - fn*0.1;
+        contour.emplace_back(vp[0],vp[1],vp[2]);
+    });
+    //if(!isClose)
+    {
+        OpenMesh::FaceHandle faceTemp = mesh.face_handle(hfeBoundary[hfeBoundary.size()-1]);
+        OpenMesh::Vec3d fn = mesh.calc_face_normal(faceTemp);
+        vert = mesh.to_vertex_handle(hfeBoundary[hfeBoundary.size()-1]);
+        vp = mesh.point(vert)- fn*0.1;;
+        contour.emplace_back(vp[0],vp[1],vp[2]);
+    }
+
     return true;
 }
 
@@ -2246,10 +2806,10 @@ void MeshCommonArg::offset_contours(std::vector<std::vector<QVector3D>> &contour
     TreeSupportLib_ClipperLib::Paths output_paths;
     TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
     clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon);
-    clipperOffset.Execute(output_paths, offsetDis * kScale);
+    clipperOffset.Execute(output_paths, offsetDis * kScale);//负值内缩，正值外扩
     TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);
     // output_paths -> contours
-    contours.clear();
+    //contours.clear();
     std::for_each(output_paths.cbegin(), output_paths.cend(), [&](const TreeSupportLib_ClipperLib::Path &output_path) {
         std::vector<QVector2D> polyline;
         std::for_each(output_path.cbegin(), output_path.cend(), [&](const TreeSupportLib_ClipperLib::IntPoint &point) {
@@ -2259,9 +2819,642 @@ void MeshCommonArg::offset_contours(std::vector<std::vector<QVector3D>> &contour
     });
 }
 
+bool MeshCommonArg::contoursADecreaseB(TreeSupportLib_ClipperLib::Paths& input_pathsA,TreeSupportLib_ClipperLib::Paths& input_pathsB,TreeSupportLib_ClipperLib::Paths& output_paths)
+{
+    TreeSupportLib_ClipperLib::Clipper clipper;
+    clipper.AddPaths(input_pathsA,TreeSupportLib_ClipperLib::ptSubject,true);
+    clipper.AddPaths(input_pathsB,TreeSupportLib_ClipperLib::ptClip,true);
+    //TreeSupportLib_ClipperLib::Paths output_paths;
+    clipper.Execute(TreeSupportLib_ClipperLib::ctDifference, output_paths,TreeSupportLib_ClipperLib::pftNonZero);
+    return true;
+}
+bool MeshCommonArg::contoursADecreaseB(std::vector<std::vector<QVector3D>> &contoursA,std::vector<std::vector<QVector3D>> &contoursB,float offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths)
+{
+    constexpr float kScale = 1.0e6f;
+    TreeSupportLib_ClipperLib::Paths input_pathsA;
+    std::for_each(contoursA.cbegin(), contoursA.cend(), [&](const std::vector<QVector3D> &contour) {
+        TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        input_pathsA.push_back(std::move(input_path));
+    });
+    /*
+    TreeSupportLib_ClipperLib::Paths input_pathsB;
+    std::for_each(contoursB.cbegin(), contoursB.cend(), [&](const std::vector<QVector3D> &contour) {
+        TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        input_pathsB.push_back(std::move(input_path));
+    });
+    */
+    if(contoursB.size() >0)
+    {
+        TreeSupportLib_ClipperLib::Paths input_pathsBOffset;
+        MeshCommonArg::offset_contours(contoursB, offsetDis,input_pathsBOffset);
+
+        TreeSupportLib_ClipperLib::Clipper clipper;
+        clipper.AddPaths(input_pathsA,TreeSupportLib_ClipperLib::ptSubject,true);
+        clipper.AddPaths(input_pathsBOffset,TreeSupportLib_ClipperLib::ptClip,true);
+        //TreeSupportLib_ClipperLib::Paths output_paths;
+        clipper.Execute(TreeSupportLib_ClipperLib::ctDifference, output_paths,TreeSupportLib_ClipperLib::pftNonZero);
+    }
+    else
+    {
+        output_paths = input_pathsA;
+    }
+
+    return true;
+}
+//input_pathsBOffset 膨胀的结果   ，output_paths 整体减去非悬垂区域的结果
+bool MeshCommonArg::contoursADecreaseOpenB(std::vector<std::vector<QVector3D>> &contoursA,std::vector<std::vector<QVector3D>> &contoursB,float offsetDis,TreeSupportLib_ClipperLib::Paths& clip_pathsBOffset,TreeSupportLib_ClipperLib::Paths& output_paths)
+{
+    constexpr float kScale = 1.0e6f;
+    TreeSupportLib_ClipperLib::Paths input_pathsA;
+    std::for_each(contoursA.cbegin(), contoursA.cend(), [&](const std::vector<QVector3D> &contour) {
+        TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        input_pathsA.push_back(std::move(input_path));
+    });
+    /*
+    TreeSupportLib_ClipperLib::Paths input_pathsB;
+    std::for_each(contoursB.cbegin(), contoursB.cend(), [&](const std::vector<QVector3D> &contour) {
+        TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        input_pathsB.push_back(std::move(input_path));
+    });
+    */
+    if(contoursB.size() >0)
+    {
+        /*
+        TreeSupportLib_ClipperLib::Paths input_pathsBOffset;
+        MeshCommonArg::offset_openContours4(contoursB, offsetDis,input_pathsBOffset);
+        clip_pathsBOffset = input_pathsBOffset;
+        TreeSupportLib_ClipperLib::Clipper clipper;
+        TreeSupportLib_ClipperLib::Paths supportOffsetpathsOffsetTemp;
+        clipper.AddPaths(input_pathsA,TreeSupportLib_ClipperLib::ptSubject,true);
+        clipper.AddPaths(input_pathsBOffset,TreeSupportLib_ClipperLib::ptClip,true);
+        //TreeSupportLib_ClipperLib::Paths output_paths;
+        clipper.Execute(TreeSupportLib_ClipperLib::ctIntersection, supportOffsetpathsOffsetTemp,TreeSupportLib_ClipperLib::pftNonZero);
+        // clipper.Execute(TreeSupportLib_ClipperLib::ctDifference, output_paths,TreeSupportLib_ClipperLib::pftNonZero);
+        //TreeSupportLib_ClipperLib::Paths supportOffsetpathsOffset;
+        */
+    }
+    else
+    {
+        output_paths = input_pathsA;
+    }
+
+    return true;
+}
+
+//内外层轮廓线收缩距离太大时，有些情况下会造成偏置后得到很细小区域的封闭曲线，这需要进一步调查？？？？，比如小船模型测试发现
+void MeshCommonArg::offset_contours(std::vector<std::vector<QVector3D>> &contours, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths)
+{
+    constexpr float kScale = 1.0e6f;
+    // contours -> input_paths
+    TreeSupportLib_ClipperLib::Paths input_paths;
+    std::for_each(contours.cbegin(), contours.cend(), [&](const std::vector<QVector3D> &contour) {
+        TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        input_paths.push_back(std::move(input_path));
+    });
+    // offset
+    TreeSupportLib_ClipperLib::Paths paths;
+    TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
+    clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon);
+    //clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtRound, TreeSupportLib_ClipperLib::EndType::etOpenRound);
+    clipperOffset.Execute(output_paths, offsetDis * kScale);//负值内缩，正值外扩
+    TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+
+}
+void MeshCommonArg::offset_openContours(std::vector<std::vector<QVector3D>> &contours, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths)
+{
+    constexpr float kScale = 1.0e6f;
+    // contours -> input_paths
+    TreeSupportLib_ClipperLib::Paths input_paths;
+    std::for_each(contours.cbegin(), contours.cend(), [&](const std::vector<QVector3D> &contour) {
+        TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        input_paths.push_back(std::move(input_path));
+    });
+    TreeSupportLib_ClipperLib::Paths offset_paths;
+    for(int i=0;i<input_paths.size();i++)
+    {
+        TreeSupportLib_ClipperLib::Path& path = input_paths[i];
+        TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
+        Paths solution;
+        int myStartIndex;
+        int myEndIndex;
+        clipperOffset.AddPath(path, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etOpenRound);
+        clipperOffset.MyExecute(solution, offsetDis * kScale,myStartIndex,myEndIndex);//负值内缩，正值外扩
+        TreeSupportLib_ClipperLib::SimplifyPolygons(solution, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+        if(solution.size()==0)
+        {
+             //clipperOffset.AddPath(path, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon);
+             //clipperOffset.Execute(solution, offsetDis * kScale);//负值内缩，正值外扩
+        }
+        if(solution.size()==0)
+        {
+             continue;
+        }
+        Path res = solution[0];
+
+        QVector3D dirStart = contours[i][1]-contours[i][0];
+        dirStart[2] =0;
+        dirStart.normalize();
+        QVector3D dirEnd = contours[i][contours[i].size()-1]-contours[i][contours[i].size()-2];
+        dirEnd[2] =0;
+        dirEnd.normalize();
+        float value1 = std::numeric_limits<float>::max();
+        float value2 = -std::numeric_limits<float>::max();
+        int startIndex = -1;
+        int endIndex = -1;
+        for(int t=0;t<res.size();t++)
+        {
+             QVector3D p(res[t].X/kScale,res[t].Y/kScale,0);
+             QVector3D dirTemp1 = p - contours[i][0];
+             dirTemp1[2] =0;
+             dirTemp1.normalize();
+             QVector3D dirTemp2 = p - contours[i][contours[i].size()-1];
+             dirTemp2[2] =0;
+             dirTemp2.normalize();
+             float value1Temp = Math3DHelper::dotProduct(dirTemp1,dirStart);
+             float value2Temp = Math3DHelper::dotProduct(dirTemp2,dirEnd);
+             if(value1Temp < value1)
+             {
+                  startIndex = t;
+                  value1 = value1Temp;
+             }
+             if(value2Temp > value2)
+             {
+                  endIndex = t;
+                  value2 = value2Temp;
+             }
+
+
+        }
+
+
+
+
+
+
+        if(res.size() != path.size()*2)
+        {
+             res = res;
+        }
+        int midIndex = res.size()/2;
+        Path halfRes ;
+        int step = 4;
+        if(startIndex < endIndex)
+        {
+             for(int k=(startIndex);k<=(endIndex);k++)
+             //for(int k=(0);k<=(midIndex+1);k++)
+             {
+                 halfRes.push_back(res[k]);
+             }
+        }
+        else
+        {
+             for(int k=(endIndex );k<=(startIndex);k++)
+             //for(int k=(0);k<=(midIndex+1);k++)
+             {
+                 //halfRes.push_back(res[k]);
+             }
+
+             for(int k=(startIndex );k<=(res.size()-1);k++)
+             //for(int k=(0);k<=(midIndex+1);k++)
+             {
+                 halfRes.push_back(res[k]);
+             }
+             for(int k=(0 );k<=(endIndex);k++)
+             //for(int k=(0);k<=(midIndex+1);k++)
+             {
+                 halfRes.push_back(res[k]);
+             }
+        }
+
+
+        for(int k=(endIndex);k<=(res.size()-1);k++)
+        {
+            // halfRes.push_back(res[k]);
+        }
+        for(int k=(0);k<=(startIndex);k++)
+        {
+           //  halfRes.push_back(res[k]);
+        }
+
+
+        //halfRes.push_back(res[0]);
+        for(int k=res.size()-2;k>(midIndex-2);k--)
+        {
+            // halfRes.push_back(res[k]);
+        }
+
+
+        for(int j=path.size()-1;j>=0;j--)
+        {
+             //halfRes.push_back(path[j]);
+        }
+        for(int j=0;j<path.size();j++)
+        {
+            // halfRes.push_back(path[j]);
+        }
+        offset_paths.push_back(halfRes);
+
+        //offset_paths.push_back(res);
+
+        //offset_paths = solution;
+    }
+
+    output_paths = offset_paths;
+    /*
+    // offset
+    //TreeSupportLib_ClipperLib::Paths output_paths;
+    TreeSupportLib_ClipperLib::Clipper clipper;
+    clipper.AddPaths(offset_paths, TreeSupportLib_ClipperLib::ptSubject, true);
+    clipper.Execute(TreeSupportLib_ClipperLib::ctUnion, output_paths,TreeSupportLib_ClipperLib::pftNonZero);
+    TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+      */
+
+}
+
+void MeshCommonArg::offset_openContours2(std::vector<std::vector<QVector3D>> &contours, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths)
+{
+    constexpr float kScale = 1.0e6f;
+    // contours -> input_paths
+    TreeSupportLib_ClipperLib::Paths input_paths;
+    std::for_each(contours.cbegin(), contours.cend(), [&](const std::vector<QVector3D> &contour) {
+        TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        input_paths.push_back(std::move(input_path));
+    });
+
+    for(int i=0;i<input_paths.size();i++)
+    {
+
+        TreeSupportLib_ClipperLib::Path& input_path = input_paths[i];
+        int input_pathSize = input_path.size();
+        for(int j=input_pathSize-1;j>=0;j--)
+        {
+             input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(input_path[j].X+1), static_cast<TreeSupportLib_ClipperLib::cInt>(input_path[j].Y+1)));
+
+        }
+    }
+    TreeSupportLib_ClipperLib::Paths offset_paths;
+    for(int i=0;i<input_paths.size();i++)
+    {
+
+        TreeSupportLib_ClipperLib::Path& path = input_paths[i];
+        TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
+        Paths solution;
+        int myStartIndex;
+        int myEndIndex;
+        clipperOffset.AddPath(path, TreeSupportLib_ClipperLib::JoinType::jtRound, TreeSupportLib_ClipperLib::EndType::etClosedPolygon);
+        //clipperOffset.MyExecute(solution, offsetDis * kScale,myStartIndex,myEndIndex);//负值内缩，正值外扩
+        clipperOffset.MyExecute2(solution, offsetDis * kScale,myStartIndex,myEndIndex);//负值内缩，正值外扩
+        //TreeSupportLib_ClipperLib::SimplifyPolygons(solution, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+        if(solution.size()==0)
+        {
+            //clipperOffset.AddPath(path, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon);
+            //clipperOffset.Execute(solution, offsetDis * kScale);//负值内缩，正值外扩
+        }
+        if(solution.size()==0)
+        {
+             continue;
+        }
+        Path res = solution[0];
+        QVector3D dirStart = contours[i][1]-contours[i][0];
+        dirStart[2] =0;
+        dirStart.normalize();
+        QVector3D dirEnd = contours[i][contours[i].size()-1]-contours[i][contours[i].size()-2];
+        dirEnd[2] =0;
+        dirEnd.normalize();
+        float value1 = std::numeric_limits<float>::max();
+        float value2 = -std::numeric_limits<float>::max();
+        int startIndex = -1;
+        int endIndex = -1;
+        for(int t=0;t<res.size();t++)
+        {
+             QVector3D p(res[t].X/kScale,res[t].Y/kScale,0);
+             QVector3D dirTemp1 = p - contours[i][0];
+             dirTemp1[2] =0;
+             dirTemp1.normalize();
+             QVector3D dirTemp2 = p - contours[i][contours[i].size()-1];
+             dirTemp2[2] =0;
+             dirTemp2.normalize();
+             float value1Temp = Math3DHelper::dotProduct(dirTemp1,dirStart);
+             float value2Temp = Math3DHelper::dotProduct(dirTemp2,dirEnd);
+             if(value1Temp < value1)
+             {
+                  startIndex = t;
+                  value1 = value1Temp;
+             }
+             if(value2Temp > value2)
+             {
+                  endIndex = t;
+                  value2 = value2Temp;
+             }
+
+
+        }
+
+
+        if(res.size() != path.size()*2)
+        {
+             res = res;
+        }
+        int midIndex = res.size()/2;
+        Path halfRes ;
+        int step = 4;
+        int sizeIndex = res.size();
+        if(myEndIndex == sizeIndex)
+        {
+             TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
+             solution.clear();
+             clipperOffset.AddPath(path, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etOpenRound);
+             //clipperOffset.MyExecute(solution, offsetDis * kScale,myStartIndex,myEndIndex);//负值内缩，正值外扩
+             //clipperOffset.MyExecute2(solution, offsetDis * kScale,myStartIndex,myEndIndex);//负值内缩，正值外扩
+             clipperOffset.Execute(solution, offsetDis * kScale);//负值内缩，正值外扩
+             //会影响path中的元素个数
+             TreeSupportLib_ClipperLib::SimplifyPolygons(solution, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+
+        }
+        for(int k=(startIndex);k<=(endIndex);k++)
+        //for(int k=(0);k<=(midIndex+1);k++)
+        {
+             halfRes.push_back(res[k]);
+        }
+        //halfRes.push_back(res[0]);
+        for(int k=res.size()-2;k>(midIndex-2);k--)
+        {
+            // halfRes.push_back(res[k]);
+        }
+
+
+        for(int j=path.size()-1;j>=0;j--)
+        {
+            //halfRes.push_back(path[j]);
+        }
+        for(int j=0;j<path.size();j++)
+        {
+            // halfRes.push_back(path[j]);
+        }
+        offset_paths.push_back(halfRes);
+
+        //offset_paths.push_back(res);
+
+        //offset_paths = solution;
+    }
+
+    output_paths = offset_paths;
+    /*
+    // offset
+    //TreeSupportLib_ClipperLib::Paths output_paths;
+    TreeSupportLib_ClipperLib::Clipper clipper;
+    clipper.AddPaths(offset_paths, TreeSupportLib_ClipperLib::ptSubject, true);
+    clipper.Execute(TreeSupportLib_ClipperLib::ctUnion, output_paths,TreeSupportLib_ClipperLib::pftNonZero);
+    TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+      */
+
+}
+
+void MeshCommonArg::offset_openContours3(std::vector<std::vector<QVector3D>> &contours, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths)
+{
+    constexpr float kScale = 1.0e6f;
+    // contours -> input_paths
+    TreeSupportLib_ClipperLib::Paths input_paths;
+    std::for_each(contours.cbegin(), contours.cend(), [&](const std::vector<QVector3D> &contour) {
+        TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        input_paths.push_back(std::move(input_path));
+    });
+    TreeSupportLib_ClipperLib::Paths offset_paths;
+    for(int i=0;i<input_paths.size();i++)
+    {
+        TreeSupportLib_ClipperLib::Path& path = input_paths[i];
+        TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
+        Paths solution;
+        int myStartIndex;
+        int myEndIndex;
+        clipperOffset.AddPath(path, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etOpenRound);
+        clipperOffset.MyExecute(solution, offsetDis * kScale,myStartIndex,myEndIndex);//负值内缩，正值外扩
+        TreeSupportLib_ClipperLib::SimplifyPolygons(solution, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+
+
+
+        if(solution.size()==0)
+        {
+            //clipperOffset.AddPath(path, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon);
+            //clipperOffset.Execute(solution, offsetDis * kScale);//负值内缩，正值外扩
+        }
+        if(solution.size()==0)
+        {
+             continue;
+        }
+        Path res = solution[0];
+
+        QVector3D startP = contours[i][0];
+        startP[2] = 0;
+        QVector3D endP = contours[i][contours[i].size()-1];
+        endP[2] = 0;
+        QVector3D dirContour = endP - startP;
+        dirContour.normalize();
+        QVector3D offsetStartP = startP -offsetDis*dirContour;
+        QVector3D offsetEndP = endP + offsetDis*dirContour;
+        QVector3D upDir(0,0,1);
+        QVector3D offsetDir = Math3DHelper::crossProduct(dirContour,upDir);
+        offsetDir.normalize();
+        offsetDir = -offsetDir; //求交集时倒向面片那侧 ，line 的左侧
+
+        QVector3D offsetStartP2 = offsetStartP + offsetDir*2*offsetDis;
+        QVector3D offsetEndP2 = offsetEndP + offsetDir*2*offsetDis;
+        TreeSupportLib_ClipperLib::Path pathNew = path;
+        pathNew.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(offsetEndP[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(offsetEndP[1] * kScale)));
+        pathNew.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(offsetEndP2[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(offsetEndP2[1] * kScale)));
+        pathNew.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(offsetStartP2[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(offsetStartP2[1] * kScale)));
+        pathNew.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(offsetStartP[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(offsetStartP[1] * kScale)));
+
+        TreeSupportLib_ClipperLib::Clipper clipper;
+        clipper.AddPath(res, TreeSupportLib_ClipperLib::ptSubject, true);
+        clipper.AddPath(pathNew, TreeSupportLib_ClipperLib::ptClip, true);
+
+        clipper.Execute(TreeSupportLib_ClipperLib::ctIntersection, output_paths,TreeSupportLib_ClipperLib::pftNonZero);
+        TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+        if(output_paths.size()>0)
+            offset_paths.push_back(output_paths[0]);
+        else
+        {
+        }
+
+    }
+
+    //output_paths = offset_paths;
+
+    // offset
+    //TreeSupportLib_ClipperLib::Paths output_paths;
+    TreeSupportLib_ClipperLib::Clipper clipper;
+    clipper.AddPaths(offset_paths, TreeSupportLib_ClipperLib::ptSubject, true);
+    clipper.Execute(TreeSupportLib_ClipperLib::ctUnion, output_paths,TreeSupportLib_ClipperLib::pftNonZero);
+    TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+
+
+}
+
+void MeshCommonArg::offset_openContours4(std::vector<std::vector<QVector3D>> &contours, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths)
+{
+    constexpr float kScale = 1.0e6f;
+    // contours -> input_paths
+    TreeSupportLib_ClipperLib::Paths input_paths;
+    std::for_each(contours.cbegin(), contours.cend(), [&](const std::vector<QVector3D> &contour) {
+        TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        input_paths.push_back(std::move(input_path));
+    });
+    TreeSupportLib_ClipperLib::Paths offset_paths;
+    TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
+    Paths solution;
+
+   // clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etOpenRound);
+    //clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon); //etOpenRound在需要做大量循环时会发现严重效率低下。
+    //clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etOpenButt); //etOpenButt 是线条端点不扩张的方式
+    clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon); //etClosedPolygon 封闭曲线的扩张
+    clipperOffset.Execute(solution, offsetDis * kScale);//负值内缩，正值外扩
+    TreeSupportLib_ClipperLib::SimplifyPolygons(solution, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+    output_paths = solution;
+    /*
+    // offset
+    //TreeSupportLib_ClipperLib::Paths output_paths;
+    TreeSupportLib_ClipperLib::Clipper clipper;
+    clipper.AddPaths(offset_paths, TreeSupportLib_ClipperLib::ptSubject, true);
+    clipper.Execute(TreeSupportLib_ClipperLib::ctUnion, output_paths,TreeSupportLib_ClipperLib::pftNonZero);
+    TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+      */
+
+}
+
+void MeshCommonArg::offset_openContours5(TreeSupportLib_ClipperLib::Paths input_paths, double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths)
+{
+    constexpr float kScale = 1.0e6f;
+
+    TreeSupportLib_ClipperLib::Paths offset_paths;
+    TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
+    Paths solution;
+
+    // clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etOpenRound);
+    //clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon); //etOpenRound在需要做大量循环时会发现严重效率低下。
+    //clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etOpenButt); //etOpenButt 是线条端点不扩张的方式
+    clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon); //etClosedPolygon 封闭曲线的扩张
+    clipperOffset.Execute(solution, offsetDis * kScale);//负值内缩，正值外扩
+    TreeSupportLib_ClipperLib::SimplifyPolygons(solution, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+    output_paths = solution;
+    /*
+    // offset
+    //TreeSupportLib_ClipperLib::Paths output_paths;
+    TreeSupportLib_ClipperLib::Clipper clipper;
+    clipper.AddPaths(offset_paths, TreeSupportLib_ClipperLib::ptSubject, true);
+    clipper.Execute(TreeSupportLib_ClipperLib::ctUnion, output_paths,TreeSupportLib_ClipperLib::pftNonZero);
+    TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+      */
+
+}
+//contours 开放非封闭的线向单侧 ，侵入模型内部的那侧进行单侧扩张。所以如果 contours 是封闭线就可能出问题
+void MeshCommonArg::offset_openContours6(std::vector<std::vector<QVector3D>> &contours, std::vector<bool>& validIsLeftDirVec,double offsetDis,TreeSupportLib_ClipperLib::Paths& output_paths,std::vector<TreeSupportLib_ClipperLib::IntPoint>& addValuePIntVecInOut)
+{
+    constexpr float kScale = 1.0e6f;
+    // contours -> input_paths
+    TreeSupportLib_ClipperLib::Paths input_paths;
+    int cnt = 0;
+    int addValue = 1;
+    std::for_each(contours.cbegin(), contours.cend(), [&](const std::vector<QVector3D> &contour) {
+        TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+            cnt++;
+            if(cnt%2==0)
+                addValue = 0;
+            else
+            {
+                addValue = 0;
+                addValuePIntVecInOut.emplace_back(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale )+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale )+addValue);
+            }
+            //input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale )+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale )+addValue,static_cast<TreeSupportLib_ClipperLib::cInt>(addValue),static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale ), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale ) ));
+            //input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale )+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale )+addValue,static_cast<TreeSupportLib_ClipperLib::cInt>(addValue) ));
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale )+addValue, static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale )+addValue));
+
+        });
+        input_paths.push_back(std::move(input_path));
+    });
+    TreeSupportLib_ClipperLib::Paths offset_paths;
+    TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
+    Paths solution;
+
+    // clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etOpenRound);
+    //clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon); //etOpenRound在需要做大量循环时会发现严重效率低下。
+    //clipperOffset.AddPaths(input_paths, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etOpenButt); //etOpenButt 是线条端点不扩张的方式
+    clipperOffset.MyAddPaths(input_paths, validIsLeftDirVec,TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon); //etClosedPolygon 封闭曲线的扩张
+    int myStartIndex;
+    int myEndIndex;
+    clipperOffset.MyExecute3(solution, offsetDis * kScale, myStartIndex,myEndIndex);
+
+    //clipperOffset.Execute(solution, offsetDis * kScale);//负值内缩，正值外扩
+    TreeSupportLib_ClipperLib::SimplifyPolygons(solution, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+    output_paths = solution;
+    /*
+    // offset
+    //TreeSupportLib_ClipperLib::Paths output_paths;
+    TreeSupportLib_ClipperLib::Clipper clipper;
+    clipper.AddPaths(offset_paths, TreeSupportLib_ClipperLib::ptSubject, true);
+    clipper.Execute(TreeSupportLib_ClipperLib::ctUnion, output_paths,TreeSupportLib_ClipperLib::pftNonZero);
+    TreeSupportLib_ClipperLib::SimplifyPolygons(output_paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+      */
+
+}
+
+
+// edited by bhx
+void MeshCommonArg::offset_contours_BHX(std::vector<std::vector<QVector3D>> &contours, double offsetDis,PathLists& outputs)
+{
+    constexpr float kScale = 1.0e6f;
+    TreeSupportLib_ClipperLib::Paths input_paths;
+    std::for_each(contours.cbegin(), contours.cend(), [&](const std::vector<QVector3D> &contour) {
+        TreeSupportLib_ClipperLib::Path input_path;
+        std::for_each(contour.cbegin(), contour.cend(), [&](const QVector3D &vertex) {
+            input_path.push_back(TreeSupportLib_ClipperLib::IntPoint(static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[0] * kScale), static_cast<TreeSupportLib_ClipperLib::cInt>(vertex[1] * kScale)));
+        });
+        input_paths.push_back(std::move(input_path));
+    });
+    // offset
+    TreeSupportLib_ClipperLib::Paths paths;
+    TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
+    for(auto &path:input_paths){
+        paths.clear();
+        clipperOffset.Clear();
+        clipperOffset.AddPath(path, TreeSupportLib_ClipperLib::JoinType::jtRound, TreeSupportLib_ClipperLib::EndType::etOpenButt);
+        clipperOffset.Execute(paths, offsetDis * kScale);
+        outputs.push_back(paths);
+    }
+
+}
+
 void MeshCommonArg::exchangeContourFromQvec2PolygonPoint(std::vector<std::vector<QVector2D>>& contoursInput,std::vector<std::vector<PointInPolygon::Point>>& contoursOutput )
 {
-    constexpr float kScale = 1e4f;
+    constexpr float kScale = 1e6f;
     for_each(contoursInput.begin(),contoursInput.end(),[&](const std::vector<QVector2D>& contour){
         std::vector<PointInPolygon::Point> pathTemp;
         for_each(contour.begin(),contour.end(),[&](const QVector2D& qp){
@@ -2315,7 +3508,348 @@ bool MeshCommonArg::checkPolyonPointInLineGroup(std::vector<std::vector<std::vec
     return isInsideRes;
 }
 
-//轮廓线嵌套关系最多两层，外层，内层，但是可能有多组轮廓线
+bool MeshCommonArg::checkPolyonPointInOrOnLineGroup(std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,TreeSupportLib_ClipperLib::IntPoint polygonP)
+{
+    bool isInsideRes = false;;
+    for(auto& oneGroupLines: classifyContoursPolygonVec)
+    {
+        if(oneGroupLines.size()==1)//有一条封闭轮廓线包含该点
+        {
+            int isInsideTempFlag = TreeSupportLib_ClipperLib::PointInPolygon(polygonP,oneGroupLines[0]);
+            if(isInsideTempFlag != 0)
+            {
+                isInsideRes = true;
+                break;
+            }
+        }
+        else
+        {
+            std::vector<int> isInsideTempVec;
+            for(auto& oneLine:oneGroupLines)
+            {
+                int isInsideTempFlag = TreeSupportLib_ClipperLib::PointInPolygon(polygonP,oneLine);
+                isInsideTempVec.push_back(isInsideTempFlag);
+            }
+            if(isInsideTempVec[0]==0)//在该组的最外层轮廓线外，那么不可能在该组内部 ， 0 序号对应最外层，最外层内在嵌套内层，内层可以有很多多个，但内层不可能再嵌套内层
+                continue;
+            bool isInsideThisOneGroup = false;
+            for(int i=1;i<isInsideTempVec.size();i++)
+            {
+                if(isInsideTempVec[i]==0) //在最外层的内部，但又在内层的外部，那就是落在整体区域的内部
+                {
+                    isInsideThisOneGroup = true;
+                    break;
+                }
+            }
+            if(isInsideThisOneGroup)
+            {
+                isInsideRes = true;
+                break;
+            }
+        }
+    }
+    return isInsideRes;
+}
+
+bool MeshCommonArg::checkPolyonPointInLineGroup(std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,TreeSupportLib_ClipperLib::IntPoint polygonP)
+{
+    bool isInsideRes = false;;
+    for(auto& oneGroupLines: classifyContoursPolygonVec)
+    {
+        if(oneGroupLines.size()==1)//有一条封闭轮廓线包含该点
+        {
+            bool isInsideTemp = TreeSupportLib_ClipperLib::PointInPolygon(polygonP,oneGroupLines[0]);
+            if(isInsideTemp)
+            {
+                isInsideRes = true;
+                break;
+            }
+        }
+        else
+        {
+            std::vector<bool> isInsideTempVec;
+            for(auto& oneLine:oneGroupLines)
+            {
+                bool isInsideTemp = TreeSupportLib_ClipperLib::PointInPolygon(polygonP,oneLine);
+                isInsideTempVec.push_back(isInsideTemp);
+            }
+            if(!isInsideTempVec[0])//在该组的最外层轮廓线外，那么不可能在该组内部
+                continue;
+            bool isInsideThisOneGroup = false;
+            for(int i=1;i<isInsideTempVec.size();i++)
+            {
+                if(!isInsideTempVec[i])
+                {
+                    isInsideThisOneGroup = true;
+                    break;
+                }
+            }
+            if(isInsideThisOneGroup)
+            {
+                isInsideRes = true;
+                break;
+            }
+        }
+    }
+    return isInsideRes;
+}
+void MeshCommonArg::getPathsOrient(int& cntDeep,int pathindex,std::vector<std::vector<int>>& belongToVec,std::vector<bool>& orientV,bool& resOutsideOrient  )
+{
+    cntDeep++;
+    if(belongToVec[pathindex].size()==0)//最顶上的的为逆时针
+    {
+        resOutsideOrient = true;
+        orientV[pathindex] = true;
+        return ;
+    }
+    else
+    {
+        bool resOutsideOrientTemp;
+        getPathsOrient(cntDeep,belongToVec[pathindex][0], belongToVec,orientV,resOutsideOrientTemp);
+        resOutsideOrient = !resOutsideOrientTemp;
+        orientV[pathindex] = resOutsideOrient;
+    }
+
+}
+void MeshCommonArg::classifyContours(const TreeSupportLib_ClipperLib::Paths& contoursInput,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursVec)
+{
+    std::vector<bool> selectFlagVec;
+    selectFlagVec.resize(contoursInput.size(),false);
+
+    std::vector<bool> contoursOrientV;
+    contoursOrientV.resize(contoursInput.size(),false);
+    /*
+    for(auto& pathTemp:contoursInput)
+    {
+        bool pathDir = TreeSupportLib_ClipperLib::Orientation(pathTemp);
+
+        contoursOrientV.push_back(pathDir);
+    }
+    */
+    //获取 contoursOrientV
+    std::vector<std::vector<int>> belongToVec;
+    std::vector<std::vector<int>> belongToVecCopy;
+    belongToVec.resize(contoursInput.size());
+    std::vector<std::vector<int>> hasVec;
+    hasVec.resize(contoursInput.size());
+    for(int i=0;i<contoursInput.size();i++)
+    {
+        for(int j=0;j<contoursInput.size();j++)
+        {
+            if(i==j)
+                continue;
+            int pointIndexFind = 0;
+            int cntFind=0;
+            for(int pointIndex=0;pointIndex<contoursInput[j].size();pointIndex++) //从J 中找一个点不在 i曲线中 ，可能J 中所有的点都在i 中，完全包含于 的关系
+            {
+                if(std::find(contoursInput[i].begin(),contoursInput[i].end(),contoursInput[j][pointIndex]) != contoursInput[i].end()) //有相同的点，不能用交点去做判断
+                {
+                    cntFind++;
+                    continue;
+                }
+                else
+                {
+                    pointIndexFind = pointIndex;
+                    break;
+                }
+            }
+            bool res = false;
+            if(cntFind==contoursInput[j].size()) //j 的所有点遍历发现都在 i中
+            {
+                if(contoursInput[j].size() < contoursInput[i].size()) //j 完全包含于 i 中
+                {
+                    res = true;//j 包含于 i 中
+                }
+                else
+                {
+                    res = true;
+                    //j 与 i 相同，完全相同，这是个极端异常情况，会导致后续的递归死循环，需要特殊考虑是否会发生
+                }
+            }
+            else
+            {
+                res =TreeSupportLib_ClipperLib::PointInPolygon(contoursInput[j][pointIndexFind],contoursInput[i]); //j被 i曲线包含
+            }
+            if(res)
+            {
+                if(std::find(belongToVec[i].begin(),belongToVec[i].end(),j) == belongToVec[i].end()) //i 被包含于 j,那么不能再  j 包含于 i，否则后续的递归会死循环
+                {
+                    belongToVec[j].push_back(i);//j曲线包含于 i曲线
+                    hasVec[i].push_back(j); //i曲线包含 j曲线
+                }
+
+            }
+        }
+    }
+    belongToVecCopy = belongToVec;
+    //过滤 belongToVec，让一个元素只被紧挨着的上一层包含
+    for(int k=0;k<belongToVec.size();k++)
+    {
+        if(k==81)
+            k=k;
+        if(belongToVec[k].size()>1) // k 被 多个曲线包含
+        {
+            std:: vector<int> needDelete;
+            for(auto& belongToEle:belongToVec[k]) //k包含于的所有的曲线，进行遍历
+            {
+                for(auto& hasEle:hasVec[belongToEle])//hasVec[belongToEle] 可能是最外层的曲线，这个循环可能导致 needDelete.push_back(belongToEle);重复执行多次
+                {
+                    if(hasEle==k) //k 被 belongToEle 包含， belongToEle 包含了 k ，这是必然的
+                    {
+                        continue;
+                    }
+                    else if(std::find(belongToVec[k].begin(),belongToVec[k].end(),hasEle) != belongToVec[k].end())
+                    {
+                        // hasVec包含哪些  和 belongToVec被包含于 的交集就是中间过渡的包含曲线
+                       // k 与 belongToEle 之间还存在中间的过度曲线，并不是紧挨着的包含关系，所以这种包含关系需要断开
+                        needDelete.push_back(belongToEle);
+                    }
+                }
+            }
+            for(int m=0;m<needDelete.size();m++) //needDelete 可能在上述循环中加入了多个重复的元素
+            {
+                int deleleEle = needDelete[m];
+                auto itr1 = std::find(belongToVec[k].begin(),belongToVec[k].end(),deleleEle);
+                if(itr1 != belongToVec[k].end())
+                {
+                    belongToVec[k].erase(itr1);
+                }
+                auto itr2 = std::find(hasVec[deleleEle].begin(),hasVec[deleleEle].end(),k);
+                if(itr2 != hasVec[deleleEle].end())
+                {
+                    hasVec[deleleEle].erase(itr2);
+                }
+            }
+        }
+    }
+
+    int cntDeep = 0;
+    for(int i=0;i<contoursInput.size();i++)
+    {
+        bool resOutsideOrient;
+        getPathsOrient(cntDeep,i,belongToVec,contoursOrientV,resOutsideOrient  );
+    }
+
+    for(int i=0;i<contoursInput.size();i++)
+    {
+        TreeSupportLib_ClipperLib::Paths polylineGroup;
+        int cnt = 0;
+        //因为最多两层嵌套，所以完成过嵌套分类的可以跳过
+        if(selectFlagVec[i])
+            continue;
+        for(int j=0;j<contoursInput.size();j++)
+        {
+            if(i==j)
+                continue;
+            if(selectFlagVec[j])
+                continue;
+            if(contoursOrientV[j]) // if(contoursOrientV[j])//逆时针方向的path是悬垂区域的外边缘，contoursInput中可以有多处悬垂区域的外边缘
+                continue;
+            //bool res =TreeSupportLib_ClipperLib::PointInPolygon(contoursInput[j][0],contoursInput[i]);
+            bool res = false;
+            if(std::find(belongToVecCopy[j].begin(),belongToVecCopy[j].end(),i) != belongToVecCopy[j].end())
+                res = true;
+            if(res)
+            {
+                if(cnt==0)
+                {
+                    selectFlagVec[i] = true;
+                    polylineGroup.push_back(contoursInput[i]);
+                }
+                selectFlagVec[j] = true;
+                polylineGroup.push_back(contoursInput[j]);
+                cnt++;
+            }
+
+
+        }
+        if(polylineGroup.size() >0)
+            classifyContoursVec.push_back(std::move(polylineGroup));
+        else if(polylineGroup.size()==0 && contoursOrientV[i]) //&& contoursOrientV[i]
+        {
+            selectFlagVec[i] = true;
+            polylineGroup.push_back(contoursInput[i]);
+            classifyContoursVec.push_back(std::move(polylineGroup));
+
+        }
+    }
+    for(int k=0;k<selectFlagVec .size();k++)
+    {
+        if(!selectFlagVec[k])
+        {
+            TreeSupportLib_ClipperLib::Paths  polylineGroup;
+            polylineGroup.push_back(contoursInput[k]);
+            classifyContoursVec.push_back(std::move(polylineGroup));
+        }
+    }
+}
+
+//分组存在逻辑问题
+//输入的 contoursInput 需要保持外边缘 逆时针，内边缘顺时针规则，否则会出错
+//但实际中因为 clip库中有时会内部自动调用 orient函数进行path的方向修正，导致paths的方向错乱不可控，不方便确定传入 classifyContours的paths何时应该进行逆转方向，所以需要该函数分组时与 方向无关
+void MeshCommonArg::classifyContoursNeedPathsDir(const TreeSupportLib_ClipperLib::Paths& contoursInput,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursVec)
+{
+    std::vector<bool> selectFlagVec;
+    selectFlagVec.resize(contoursInput.size(),false);
+
+    std::vector<bool> contoursOrientV;
+    for(auto& pathTemp:contoursInput)
+    {
+        bool pathDir = TreeSupportLib_ClipperLib::Orientation(pathTemp);
+
+        contoursOrientV.push_back(pathDir);
+    }
+    for(int i=0;i<contoursInput.size();i++)
+    {
+        TreeSupportLib_ClipperLib::Paths polylineGroup;
+        int cnt = 0;
+        //因为最多两层嵌套，所以完成过嵌套分类的可以跳过
+        if(selectFlagVec[i])
+            continue;
+        for(int j=0;j<contoursInput.size();j++)
+        {
+            if(i==j)
+                continue;
+            if(selectFlagVec[j])
+                continue;
+            if(contoursOrientV[j]) // if(contoursOrientV[j])//逆时针方向的path是悬垂区域的外边缘，contoursInput中可以有多处悬垂区域的外边缘
+                continue;
+            bool res =TreeSupportLib_ClipperLib::PointInPolygon(contoursInput[j][0],contoursInput[i]);
+            if(res)
+            {
+                if(cnt==0)
+                {
+                    selectFlagVec[i] = true;
+                    polylineGroup.push_back(contoursInput[i]);
+                }
+                selectFlagVec[j] = true;
+                polylineGroup.push_back(contoursInput[j]);
+                cnt++;
+            }
+
+
+        }
+        if(polylineGroup.size() >0)
+            classifyContoursVec.push_back(std::move(polylineGroup));
+        else if(polylineGroup.size()==0 && contoursOrientV[i]) //&& contoursOrientV[i]
+        {
+            selectFlagVec[i] = true;
+            polylineGroup.push_back(contoursInput[i]);
+            classifyContoursVec.push_back(std::move(polylineGroup));
+
+        }
+    }
+    for(int k=0;k<selectFlagVec .size();k++)
+    {
+        if(!selectFlagVec[k])
+        {
+             TreeSupportLib_ClipperLib::Paths  polylineGroup;
+            polylineGroup.push_back(contoursInput[k]);
+            classifyContoursVec.push_back(std::move(polylineGroup));
+        }
+    }
+}
+//轮廓线嵌套关系最多两层，外层，内层，但是可能有多组轮廓线，一条外层轮廓线可以内含多条内部轮廓线，但内部轮廓线不存在嵌套关系。
 void MeshCommonArg::classifyContours(std::vector<std::vector<PointInPolygon::Point>>& contoursInput,std::vector<std::vector<std::vector<PointInPolygon::Point>>>& classifyContoursVec)
 {
 
@@ -2325,6 +3859,9 @@ void MeshCommonArg::classifyContours(std::vector<std::vector<PointInPolygon::Poi
     {
         std::vector<std::vector<PointInPolygon::Point>> polylineGroup;
         int cnt = 0;
+        //因为最多两层嵌套，所以完成过嵌套分类的可以跳过
+        if(selectFlagVec[i])
+            continue;
         for(int j=0;j<contoursInput.size();j++)
         {
             if(i==j)
@@ -2358,9 +3895,600 @@ void MeshCommonArg::classifyContours(std::vector<std::vector<PointInPolygon::Poi
         }
     }
 }
+//圆柱相关的面片会有些在最低线的下方, 将面片高于 最低线的面片过滤掉，函数自测不正常，有必要可以再自测
+bool MeshCommonArg::getCylinderRegionFacesByHalfedgFilterHightFace(MyMesh& mesh,OpenMesh::HalfedgeHandle halfEdeHandle,float cylinderR,std::set<OpenMesh::FaceHandle>& faceInCylinderSet)
+{
+    std::set<OpenMesh::FaceHandle> faceSeedSet;
+    std::set<OpenMesh::FaceHandle> faceFilterSet;
+    std::set<OpenMesh::FaceHandle> faceVisitSet;
+    OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(halfEdeHandle);
+    OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(halfEdeHandle);
+    OpenMesh::Vec3d fromP = mesh.point(vFrom);
+    OpenMesh::Vec3d toP = mesh.point(vTo);
+    OpenMesh::Vec3d verticalN(0,0,-1);
+    OpenMesh::Vec3d normalTemp;
+    for(const auto& faceTemp:mesh.vf_range(vFrom))
+    {
+        if(mesh.status(faceTemp).selected())
+            continue;
+        normalTemp = mesh.calc_face_normal(faceTemp);
+        //if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0)
+        {
+            //mesh.status(faceTemp).set_selected(true);
+            //faceVisitSet.insert(faceTemp);
+            //continue;
+        }
+        faceSeedSet.insert(faceTemp);
+        faceInCylinderSet.insert(faceTemp);
+        mesh.status(faceTemp).set_selected(true);
+        faceVisitSet.insert(faceTemp);
+    }
+    for(const auto& faceTemp:mesh.vf_range(vTo)) //最低线两侧的面片肯定比最低线高，所以可以添加加强点，两侧面片向四周生长得到的面片则只要有一个顶点在最低线的下方
+    {
+        if(mesh.status(faceTemp).selected())
+            continue;
+        normalTemp = mesh.calc_face_normal(faceTemp);
+        //if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0)
+        {
+           // mesh.status(faceTemp).set_selected(true);
+            //faceVisitSet.insert(faceTemp);
+            //continue;
+        }
+        faceSeedSet.insert(faceTemp);
+        faceInCylinderSet.insert(faceTemp);
+        mesh.status(faceTemp).set_selected(true);
+        faceVisitSet.insert(faceTemp);
+    }
+    OpenMesh::Vec3d vertP;
+    OpenMesh::Vec3d pCross;
+    while(faceSeedSet.size() > 0)
+    {
+        auto seedItr = faceSeedSet.begin();
+        OpenMesh::FaceHandle seedFace = *seedItr;
+        faceSeedSet.erase(seedItr);
+        for(const auto& faceTemp:mesh.ff_range(seedFace))
+        {
+            if(mesh.status(faceTemp).selected())
+                continue;
+            normalTemp = mesh.calc_face_normal(faceTemp);
+            mesh.status(faceTemp).set_selected(true);
+            faceVisitSet.insert(faceTemp);
+            //if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0)
+            {
+                //continue;
+            }
+            OpenMesh::Vec3d lineDir = toP - fromP;
+            lineDir = lineDir.normalized();
+            OpenMesh::Vec3d veritcalFaceN = Math3DHelper::crossProduct(lineDir,verticalN);
+            veritcalFaceN = veritcalFaceN.normalized();
+            for(const auto& vert:mesh.fv_range(faceTemp))
+            {
+                vertP = mesh.point(vert);
+                Math3DHelper::getVerticalPoint(fromP,toP, vertP, pCross);
+                if(Math3DHelper::distance(vertP,pCross) < cylinderR)
+                {
+                    if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //垂点落在(fromP,toP）内，半径又下于cylinderR，所以 落在圆柱内
+                    {
+
+                        OpenMesh::Vec3d verticalToLineDir = pCross - vertP;
+                        verticalToLineDir = verticalToLineDir.normalized();
+                        OpenMesh::Vec3d crossDir = Math3DHelper::crossProduct(verticalToLineDir,veritcalFaceN);
+                        crossDir = crossDir.normalized();
+
+                        float dotValueTemp = Math3DHelper::dotProduct(crossDir,lineDir);
+                        float dotValueFlag = Math3DHelper::dotProduct(verticalToLineDir,crossDir);
+                        if((dotValueFlag>0&&dotValueTemp < 0) || (dotValueFlag<0&&dotValueTemp > 0) ) //有一个顶点落在line 的下方 ,这个面片舍弃
+                        {
+                            faceFilterSet.insert(faceTemp);
+                        }
+                        faceSeedSet.insert(faceTemp);
+                        faceInCylinderSet.insert(faceTemp);
+                        break;
+                    }
+                }
+
+            }
+        }
+    }
+    for(auto& faceFilter:faceFilterSet)
+    {
+        faceInCylinderSet.erase(faceFilter);
+    }
+    for(auto& faceTemp:faceVisitSet)
+    {
+        mesh.status(faceTemp).set_selected(false);
+
+    }
+    return true;
+}
+
+//目标优化成：边两侧的面片不能出现反向下降
+//最低线周围面片的寻找过程使用了属性标识，原理上线程不安全，但因为最低线组与组之间通常会间距比较远，且即便挨着很近出现了抢占标识问题，最多也就是最低线周边丢失了几个可以加强的面片，影响不大，不因为这点小问题影响运行效率。
+bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::HalfedgeHandle halfEdeHandle,float cylinderR,std::set<OpenMesh::FaceHandle>& faceInCylinderSet,    std::set<OpenMesh::FaceHandle>& faceInCylinderSetNoFilter)
+{
+    //std::set<OpenMesh::FaceHandle> faceInCylinderSetNoFilter;
+    std::set<OpenMesh::FaceHandle> faceSeedSet;
+    std::set<OpenMesh::FaceHandle> faceFilterSet;
+    std::set<OpenMesh::FaceHandle> faceVisitSet;
+    OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(halfEdeHandle);
+    OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(halfEdeHandle);
+    OpenMesh::Vec3d fromP = mesh.point(vFrom);
+    OpenMesh::Vec3d toP = mesh.point(vTo);
+    OpenMesh::Vec3d lineDir = toP - fromP;
+    lineDir = lineDir.normalize();
+    OpenMesh::Vec3d verticalN(0,0,-1);
+    OpenMesh::Vec3d normalTemp;
+
+    OpenMesh::FaceHandle hfeFace = mesh.face_handle(halfEdeHandle);
+    OpenMesh::FaceHandle hfeOppositeFace = mesh.face_handle(mesh.opposite_halfedge_handle(halfEdeHandle) );
+    OpenMesh::Vec3d hfeFaceN = mesh.calc_face_normal(hfeFace);
+    OpenMesh::Vec3d hfeOppositeFaceN = mesh.calc_face_normal(hfeOppositeFace);
+    OpenMesh::Vec3d middleFaceN =  Math3DHelper::crossProduct(lineDir,verticalN);
+    middleFaceN = middleFaceN.normalized();
+
+    auto isFilterFace = [&](OpenMesh::FaceHandle faceIn)->bool{
+        OpenMesh::Vec3d centerP = mesh.calc_face_centroid(faceIn); //重心点
+        OpenMesh::Vec3d faceInN = mesh.calc_face_normal(faceIn);
+        OpenMesh::Vec3d pCross;
+        Math3DHelper::getVerticalPoint(fromP,toP, centerP, pCross); // centerP 到（fromp,toP）线的垂点pCross
+        OpenMesh::Vec3d pVerticalToLine = pCross - centerP;
+        pVerticalToLine = pVerticalToLine.normalized();
+        float flagValue = Math3DHelper::dotProduct(pVerticalToLine,middleFaceN);//middleFaceN 竖直面的法向
+
+        OpenMesh::Vec3d dirFlag =  Math3DHelper::crossProduct(faceInN,verticalN);
+
+
+
+
+        if(std::abs(flagValue)<1e-6) //几乎水平的面片,这种面片直接认为可以在其上添加加强点，保留不过滤
+            return false;
+        else if(flagValue < 0 ) //在 middleFace 的 法向方向的一侧，这一侧与 hfeOppositeFace 做参照
+        {
+            if(hfeOppositeFaceN[2] >0) //这一侧的参照face是朝上的，不能种子扩张生长，它周围的面片无效，不用于支撑
+                return true;
+            //float sameDirfaceFalg = Math3DHelper::dotProduct(faceInN,hfeOppositeFaceN);
+           // if(sameDirfaceFalg <0) //这种夹角有待更严格的要求，夹角90 要求比较低 ,这角度不合理，只要faceInN 弯向了 hfeOppositeFaceN 就该被过滤
+             //   return true;
+            float decreaseFaceFalg = Math3DHelper::dotProduct(dirFlag,lineDir);
+            if(decreaseFaceFalg >0) //faceIn 弯向了 hfeOppositeFace，所以faceIn 上不需要添加加强点
+                return true;
+
+        }
+        else//在 middleFace 的 法向方向的 反侧
+        {
+            if(hfeFaceN[2] >0) //这一侧的参照face是朝上的，不能种子扩张生长，它周围的面片无效，不用于支撑
+                return true;
+           // float sameDirfaceFalg = Math3DHelper::dotProduct(faceInN,hfeFaceN);
+            //if(sameDirfaceFalg <0)
+             //   return true;
+            float decreaseFaceFalg = Math3DHelper::dotProduct(dirFlag,lineDir);
+            if(decreaseFaceFalg <0)
+                return true;
+
+        }
+        return false;
+
+    };
+    for(const auto& faceTemp:mesh.vf_range(vFrom))
+    {
+        if(mesh.status(faceTemp).selected())
+            continue;
+        normalTemp = mesh.calc_face_normal(faceTemp);
+        if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0 || isFilterFace(faceTemp)) //面片朝上则不作为种子
+        {
+            mesh.status(faceTemp).set_selected(true);
+            faceVisitSet.insert(faceTemp);
+            continue;
+        }
+        faceSeedSet.insert(faceTemp);
+        faceInCylinderSet.insert(faceTemp);
+        mesh.status(faceTemp).set_selected(true);
+        faceVisitSet.insert(faceTemp);
+    }
+    for(const auto& faceTemp:mesh.vf_range(vTo)) //最低线两侧的面片肯定比最低线高，所以可以添加加强点，两侧面片向四周生长得到的面片则只要有一个顶点在最低线的下方
+    {
+        if(mesh.status(faceTemp).selected())
+            continue;
+        normalTemp = mesh.calc_face_normal(faceTemp);
+        if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0 || isFilterFace(faceTemp)) //法向朝上的面片不要作为种子去扩张
+        {
+             mesh.status(faceTemp).set_selected(true);
+            faceVisitSet.insert(faceTemp);
+            continue;
+        }
+        faceSeedSet.insert(faceTemp);
+        faceInCylinderSet.insert(faceTemp);
+        mesh.status(faceTemp).set_selected(true);
+        faceVisitSet.insert(faceTemp);
+    }
+    OpenMesh::Vec3d vertP;
+    OpenMesh::Vec3d pCross;
+    std::set<OpenMesh::FaceHandle> faceSeedSetAroundNOFilter = faceSeedSet ;
+    faceInCylinderSetNoFilter = faceSeedSet;  //初始包含的面片
+
+    while(faceSeedSet.size() > 0)
+    {
+        auto seedItr = faceSeedSet.begin();
+        OpenMesh::FaceHandle seedFace = *seedItr;
+        faceSeedSet.erase(seedItr);
+        for(const auto& faceTemp:mesh.ff_range(seedFace))
+        {
+            if(mesh.status(faceTemp).selected())
+                continue;
+            normalTemp = mesh.calc_face_normal(faceTemp);
+            mesh.status(faceTemp).set_selected(true);
+            faceVisitSet.insert(faceTemp);
+            if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0) //朝上方的面片
+            {
+                continue;
+            }
+            if(isFilterFace(faceTemp))
+            {
+                continue;
+            }
+            OpenMesh::HalfedgeHandle upFaceHf;
+            for(auto hfTemp:mesh.fh_range(seedFace))
+            {
+                OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(hfTemp);
+                OpenMesh::FaceHandle oppositeFace = mesh.face_handle(oppositeHf);
+                if(oppositeFace == faceTemp )
+                {
+                    upFaceHf = hfTemp;
+                    break;
+                }
+            }
+            //if(!isDowmSupportFace(mesh,seedFace, upFaceHf)) //满足下方面片支撑上方面片的关系进行生长，实际调试效果这段代码并没有简化最低线的加强点
+            {
+                //continue;
+            }
+            OpenMesh::Vec3d lineDir = toP - fromP;
+            lineDir = lineDir.normalized();
+            OpenMesh::Vec3d veritcalFaceN = Math3DHelper::crossProduct(lineDir,verticalN);
+            veritcalFaceN = veritcalFaceN.normalized();
+
+            for(const auto& vert:mesh.fv_range(faceTemp))
+            {
+                vertP = mesh.point(vert);
+                Math3DHelper::getVerticalPoint(fromP,toP, vertP, pCross);
+                if(Math3DHelper::distance(vertP,pCross) < cylinderR)
+                {
+                    if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0 ) //垂点落在(fromP,toP）内，半径又下于cylinderR，所以 落在圆柱内
+                    {
+                        faceSeedSet.insert(faceTemp);
+                        faceInCylinderSet.insert(faceTemp);
+                        break;
+                    }
+                }
+
+            }
+        }
+    }
+
+    for(auto& faceTemp:faceVisitSet)
+    {
+        mesh.status(faceTemp).set_selected(false);
+    }
+    faceVisitSet.clear();
+    while(faceSeedSetAroundNOFilter.size() > 0) //不带约束条件的生长找到的周围领域面片
+    {
+        auto seedItr = faceSeedSetAroundNOFilter.begin();
+        OpenMesh::FaceHandle seedFace = *seedItr;
+        faceSeedSetAroundNOFilter.erase(seedItr);
+        for(const auto& faceTemp:mesh.ff_range(seedFace))
+        {
+            if(mesh.status(faceTemp).selected())
+                continue;
+            normalTemp = mesh.calc_face_normal(faceTemp);
+            mesh.status(faceTemp).set_selected(true);
+            faceVisitSet.insert(faceTemp);
+            if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0) //朝上方的面片
+            {
+                continue;
+            }
+
+
+            OpenMesh::Vec3d lineDir = toP - fromP;
+            lineDir = lineDir.normalized();
+            OpenMesh::Vec3d veritcalFaceN = Math3DHelper::crossProduct(lineDir,verticalN);
+            veritcalFaceN = veritcalFaceN.normalized();
+
+            for(const auto& vert:mesh.fv_range(faceTemp))
+            {
+                vertP = mesh.point(vert);
+                Math3DHelper::getVerticalPoint(fromP,toP, vertP, pCross);
+                if(Math3DHelper::distance(vertP,pCross) < cylinderR)
+                {
+                    if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0 ) //垂点落在(fromP,toP）内，半径又下于cylinderR，所以 落在圆柱内
+                    {
+                        faceSeedSetAroundNOFilter.insert(faceTemp);
+                        faceInCylinderSetNoFilter.insert(faceTemp);
+                        break;
+                    }
+                }
+
+            }
+        }
+    }
+
+    for(auto& faceFilter:faceFilterSet)
+    {
+        faceInCylinderSet.erase(faceFilter);
+    }
+    for(auto& faceTemp:faceVisitSet)
+    {
+        mesh.status(faceTemp).set_selected(false);
+
+    }
+    return true;
+}
+
+
+bool MeshCommonArg::getCylinderRegionFacesByHalfedgOld(MyMesh& mesh,OpenMesh::HalfedgeHandle halfEdeHandle,float cylinderR,std::set<OpenMesh::FaceHandle>& faceInCylinderSet)
+{
+    std::set<OpenMesh::FaceHandle> faceSeedSet;
+    std::set<OpenMesh::FaceHandle> faceFilterSet;
+    std::set<OpenMesh::FaceHandle> faceVisitSet;
+    OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(halfEdeHandle);
+    OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(halfEdeHandle);
+    OpenMesh::Vec3d fromP = mesh.point(vFrom);
+    OpenMesh::Vec3d toP = mesh.point(vTo);
+    OpenMesh::Vec3d verticalN(0,0,-1);
+    OpenMesh::Vec3d normalTemp;
+    for(const auto& faceTemp:mesh.vf_range(vFrom))
+    {
+        if(mesh.status(faceTemp).selected())
+            continue;
+        normalTemp = mesh.calc_face_normal(faceTemp);
+        //if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0)
+        {
+            //mesh.status(faceTemp).set_selected(true);
+            //faceVisitSet.insert(faceTemp);
+            //continue;
+        }
+        faceSeedSet.insert(faceTemp);
+        faceInCylinderSet.insert(faceTemp);
+        mesh.status(faceTemp).set_selected(true);
+        faceVisitSet.insert(faceTemp);
+    }
+    for(const auto& faceTemp:mesh.vf_range(vTo)) //最低线两侧的面片肯定比最低线高，所以可以添加加强点，两侧面片向四周生长得到的面片则只要有一个顶点在最低线的下方
+    {
+        if(mesh.status(faceTemp).selected())
+            continue;
+        normalTemp = mesh.calc_face_normal(faceTemp);
+        //if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0)
+        {
+            // mesh.status(faceTemp).set_selected(true);
+            //faceVisitSet.insert(faceTemp);
+            //continue;
+        }
+        faceSeedSet.insert(faceTemp);
+        faceInCylinderSet.insert(faceTemp);
+        mesh.status(faceTemp).set_selected(true);
+        faceVisitSet.insert(faceTemp);
+    }
+    OpenMesh::Vec3d vertP;
+    OpenMesh::Vec3d pCross;
+    while(faceSeedSet.size() > 0)
+    {
+        auto seedItr = faceSeedSet.begin();
+        OpenMesh::FaceHandle seedFace = *seedItr;
+        faceSeedSet.erase(seedItr);
+        for(const auto& faceTemp:mesh.ff_range(seedFace))
+        {
+            if(mesh.status(faceTemp).selected())
+                continue;
+            normalTemp = mesh.calc_face_normal(faceTemp);
+            mesh.status(faceTemp).set_selected(true);
+            faceVisitSet.insert(faceTemp);
+            //if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0)
+            {
+                //continue;
+            }
+            OpenMesh::Vec3d lineDir = toP - fromP;
+            lineDir = lineDir.normalized();
+            OpenMesh::Vec3d veritcalFaceN = Math3DHelper::crossProduct(lineDir,verticalN);
+            veritcalFaceN = veritcalFaceN.normalized();
+            for(const auto& vert:mesh.fv_range(faceTemp))
+            {
+                vertP = mesh.point(vert);
+                Math3DHelper::getVerticalPoint(fromP,toP, vertP, pCross);
+                if(Math3DHelper::distance(vertP,pCross) < cylinderR)
+                {
+                    if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //垂点落在(fromP,toP）内，半径又下于cylinderR，所以 落在圆柱内
+                    {
+
+                        OpenMesh::Vec3d verticalToLineDir = pCross - vertP;
+                        verticalToLineDir = verticalToLineDir.normalized();
+                        OpenMesh::Vec3d crossDir = Math3DHelper::crossProduct(verticalToLineDir,veritcalFaceN);
+                        crossDir = crossDir.normalized();
+
+                        float dotValueTemp = Math3DHelper::dotProduct(crossDir,lineDir);
+                        float dotValueFlag = Math3DHelper::dotProduct(verticalToLineDir,crossDir);
+                        if((dotValueFlag>0&&dotValueTemp < 0) || (dotValueFlag<0&&dotValueTemp > 0) ) //有一个顶点落在line 的下方 ,这个面片舍弃
+                        {
+                            faceFilterSet.insert(faceTemp);
+                        }
+                        faceSeedSet.insert(faceTemp);
+                        faceInCylinderSet.insert(faceTemp);
+                        break;
+                    }
+                }
+
+            }
+        }
+    }
+    for(auto& faceFilter:faceFilterSet)
+    {
+        faceInCylinderSet.erase(faceFilter);
+    }
+    for(auto& faceTemp:faceVisitSet)
+    {
+        mesh.status(faceTemp).set_selected(false);
+
+    }
+    return true;
+}
+
+bool MeshCommonArg::getCylinderRegionFacesByHalfedgFilterUpFace(MyMesh& mesh,OpenMesh::HalfedgeHandle halfEdeHandle,float cylinderR,std::set<OpenMesh::FaceHandle>& faceInCylinderVec)
+{
+    std::set<OpenMesh::FaceHandle> faceSeedSet;
+    std::set<OpenMesh::FaceHandle> faceVisitSet;
+    OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(halfEdeHandle);
+    OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(halfEdeHandle);
+    OpenMesh::Vec3d fromP = mesh.point(vFrom);
+    OpenMesh::Vec3d toP = mesh.point(vTo);
+    OpenMesh::Vec3d hfDir = toP - fromP;
+    hfDir.normalize();
+    OpenMesh::Vec3d verticalN(0,0,-1);
+    OpenMesh::Vec3d normalTemp;
+    for(const auto& faceTemp:mesh.vf_range(vFrom))
+    {
+        if(mesh.status(faceTemp).selected())
+            continue;
+        normalTemp = mesh.calc_face_normal(faceTemp);
+        if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0 || std::abs(Math3DHelper::dotProduct(normalTemp,hfDir)) > std::cos(Math3DHelper::angleToRadian(70)))
+        {
+            mesh.status(faceTemp).set_selected(true);
+            faceVisitSet.insert(faceTemp);
+            continue;
+        }
+        faceSeedSet.insert(faceTemp);
+        faceInCylinderVec.insert(faceTemp);
+        mesh.status(faceTemp).set_selected(true);
+        faceVisitSet.insert(faceTemp);
+    }
+    for(const auto& faceTemp:mesh.vf_range(vTo))
+    {
+        if(mesh.status(faceTemp).selected())
+            continue;
+        normalTemp = mesh.calc_face_normal(faceTemp);
+        if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0 || std::abs(Math3DHelper::dotProduct(normalTemp,hfDir)) > std::cos(Math3DHelper::angleToRadian(70)))
+        {
+            mesh.status(faceTemp).set_selected(true);
+            faceVisitSet.insert(faceTemp);
+            continue;
+        }
+        faceSeedSet.insert(faceTemp);
+        faceInCylinderVec.insert(faceTemp);
+        mesh.status(faceTemp).set_selected(true);
+        faceVisitSet.insert(faceTemp);
+    }
+    OpenMesh::Vec3d vertP;
+    OpenMesh::Vec3d pCross;
+    while(faceSeedSet.size() > 0)
+    {
+        auto seedItr = faceSeedSet.begin();
+        OpenMesh::FaceHandle seedFace = *seedItr;
+        faceSeedSet.erase(seedItr);
+        for(const auto& faceTemp:mesh.ff_range(seedFace))
+        {
+            if(mesh.status(faceTemp).selected())
+                continue;
+            normalTemp = mesh.calc_face_normal(faceTemp);
+            mesh.status(faceTemp).set_selected(true);
+            faceVisitSet.insert(faceTemp);
+            if(Math3DHelper::dotProduct(normalTemp,verticalN ) < 0 || std::abs(Math3DHelper::dotProduct(normalTemp,hfDir)) > std::cos(Math3DHelper::angleToRadian(70)))
+            {
+                continue;
+            }
+            for(const auto& vert:mesh.fv_range(faceTemp))
+            {
+                vertP = mesh.point(vert);
+                Math3DHelper::getVerticalPoint(fromP,toP, vertP, pCross);
+                if(Math3DHelper::distance(vertP,pCross) < cylinderR)
+                {
+                    if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //落在圆柱内
+                    {
+                        faceSeedSet.insert(faceTemp);
+                        faceInCylinderVec.insert(faceTemp);
+                        break;
+                    }
+                }
+
+            }
+        }
+    }
+    for(auto& faceTemp:faceVisitSet)
+    {
+        mesh.status(faceTemp).set_selected(false);
+
+    }
+    return true;
+}
+
+bool MeshCommonArg::isDowmFaceSupportUpFace(MyMesh& mesh,OpenMesh::FaceHandle downFace,OpenMesh::FaceHandle upFace)
+{
+    OpenMesh::HalfedgeHandle upFaceHf;
+    bool isFindValidHf  = false;
+    for(const auto hfTemp:mesh.fh_range(upFace))
+    {
+        OpenMesh::FaceHandle faceOpposite = mesh.face_handle(mesh.opposite_halfedge_handle(hfTemp));
+        if(downFace == faceOpposite)
+        {
+            upFaceHf = hfTemp;
+            isFindValidHf = true;
+        }
+    }
+    if(isFindValidHf)
+    {
+        return isDowmSupportFace(mesh,upFace,upFaceHf);
+    }
+    return false;
+}
+//自支撐沿着模型表面去判断是否能自支撑，会涉及到误差。
+bool MeshCommonArg::isDowmSupportFace(MyMesh& mesh,OpenMesh::FaceHandle upFace,OpenMesh::HalfedgeHandle upFaceHf)
+{
+    OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(upFaceHf);
+    OpenMesh::FaceHandle opppositeFace = mesh.face_handle(oppositeHf);
+    if(!opppositeFace.is_valid())
+        return false;
+    OpenMesh::HalfedgeHandle nextHf = mesh.next_halfedge_handle(upFaceHf);
+    OpenMesh::VertexHandle thirdVert= mesh.to_vertex_handle(nextHf);
+    OpenMesh::VertexHandle firstVert = mesh.from_vertex_handle(upFaceHf);
+    OpenMesh::VertexHandle secondVert = mesh.to_vertex_handle(upFaceHf);
+
+    OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
+    OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
+    OpenMesh::Vec3d thirdVertP = mesh.point(thirdVert);
+    OpenMesh::FaceHandle supportFace = mesh.face_handle(upFaceHf);//悬垂区域的面片
+    OpenMesh::Vec3d faceNormal = mesh.calc_face_normal(supportFace);
+
+    OpenMesh::HalfedgeHandle oppositeNextHf = mesh.next_halfedge_handle(oppositeHf);
+    OpenMesh::VertexHandle oppositeThirdVert = mesh.to_vertex_handle(oppositeNextHf);
+
+    OpenMesh::Vec3d hfDir = secondVertP - firstVertP;
+    OpenMesh::Vec3d hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
+    hfH.normalize();
+
+    OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+    OpenMesh::Vec3d oppositeHfDir = -hfDir;
+    OpenMesh::Vec3d oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
+    oppositeHfH.normalize();
+    OpenMesh::Vec3d vericalDowm(0,0,-1);
+
+    float upDownFlag = Math3DHelper::dotProduct(hfH,vericalDowm);//upDownFlag<0 悬垂面片在上方
+    float upDownFlagError = std::cos(Math3DHelper::angleToRadian(88)); //88 度就认为是水平
+    float oppositeUpDownFlag = Math3DHelper::dotProduct(oppositeHfH,vericalDowm); //oppositeUpDownFlag>0 支撑面片在下方
+    float oppositeUpDownFlagError = std::cos(Math3DHelper::angleToRadian(92)); // 92度的误差
+    //if(oppositeUpDownFlag>oppositeUpDownFlagError && upDownFlag< upDownFlagError) // if(oppositeUpDownFlag>0 && upDownFlag< 0)
+    if(oppositeUpDownFlag>0 && upDownFlag< 0)
+    {
+        OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+        float dotValue = Math3DHelper::dotProduct(faceNormal,oppositeFaceNormal);
+        float valueTemp = std::cos(Math3DHelper::angleToRadian(80));
+        float dotValueError = std::cos(Math3DHelper::angleToRadian(92));
+        //if(dotValue > dotValueError) //if(dotValue > 0)
+        if(dotValue > 0)
+        {
+            return true;
+        }
+    }
+    return false;
+}
 
 //只要存在某个点落在球体内的面片都会找出来，且这些面片是联通的
-bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec)
+//最低点的球体范围内的面片，寻找到的面片可能比最低点更低，因为加强半径设置得比较大，后续加支撑点时需要过滤掉比最低点更低的加强点
+bool MeshCommonArg::getBallRegionFacesByVertHandleOld(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec)
 {
     if (!centerVertHandle.is_valid())
         return false;
@@ -2369,9 +4497,59 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
     std::set<OpenMesh::FaceHandle> visiteFaceInBallSet;
     std::set<OpenMesh::VertexHandle> inBallVertSet;
     std::set<OpenMesh::VertexHandle> outBallVertSet;
+    OpenMesh::Vec3d  vertticalN(0,0,-1);
+    //faceJudgeIn 的法向是朝下的
+    auto isFilterFace = [&](OpenMesh::FaceHandle faceEnhanceIn,OpenMesh::FaceHandle faceJudgeIn)->bool{
+        OpenMesh::Vec3d faceEnhanceN = mesh.calc_face_normal(faceEnhanceIn);
+        OpenMesh::Vec3d faceJudgeN = mesh.calc_face_normal(faceJudgeIn);
+        float angleCos = Math3DHelper::dotProduct(faceEnhanceN,faceJudgeN);
+        OpenMesh::Vec3d crossDir = Math3DHelper::crossProduct(faceEnhanceN,faceJudgeN);
+        float crossDirDotVertical = Math3DHelper::dotProduct(crossDir,vertticalN);
+        /* //这种约束条件不如用 下述的 std::abs(crossDirDotVertical)进行约束更合理，而且这个约束会导致 bitshop5模型的盾牌位置没有了最低点的加强点
+        if(angleCos > std::cos(Math3DHelper::angleToRadian(80))) //种子面片 faceEnhanceIn 生长的目标面片 faceJudgeIn 之间的夹角太大，则不去生长
+        {
+            return true;
+        }
+        */
+        if(std::abs(crossDirDotVertical) > std::cos(Math3DHelper::angleToRadian(30))) //小于30 度,刻字位置会有垂直到模型表面的刻字区域的面片，这个面片有可能成为加强面片，它不能再生长到模型表面上去
+        {
+            return true;
+        }
+        OpenMesh::Vec3d dir1 = Math3DHelper::crossProduct(faceEnhanceN,vertticalN);
+        dir1 = dir1.normalize();
+        OpenMesh::Vec3d dir2 = Math3DHelper::crossProduct(faceJudgeN,vertticalN);
+        dir2 = dir2.normalize();
+        float flagValue = Math3DHelper::dotProduct(dir1,dir2);
+        if(flagValue <0) //调试了很多模型，弱化这个约束条件并没有发现支撑有明显某个地方增多的情况，所以考虑注释这个约束条件
+        {
+            //return true; //原先的
+        }
+        OpenMesh::HalfedgeHandle upFaceHf;
+        for(auto hfTemp:mesh.fh_range(faceEnhanceIn))
+        {
+            OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(hfTemp);
+            OpenMesh::FaceHandle oppositeFace = mesh.face_handle(oppositeHf);
+            if(oppositeFace == faceJudgeIn )
+            {
+                upFaceHf = hfTemp;
+                break;
+            }
+        }
+        //为了解决 01-kg-f-greatsword-3-helmed-repaired-1_caijian.stl 位置处出现的两个最低点的加强点位置重合的问题，第一步需要限制加强区域，加入下述约束，其次就是加强点不能靠太近，只要靠太近的加强点都可以排斥去除，因为确实没必要在相近挨着的区域出现重复的加强。
+        if(!isDowmSupportFace(mesh,faceEnhanceIn,upFaceHf)) //   faceEnhanceIn 无法支撑住 faceJudgeIn 面片，则需要过滤 faceJudgeIn
+            return true;
+        return false;
+    };
+
     inBallVertSet.insert(centerVertHandle);
     for(auto face:mesh.vf_range(centerVertHandle))
     {
+        OpenMesh::Vec3d faceN = mesh.calc_face_normal(face);
+        if(faceN[2]>0) //法向朝上的面片不作为种子
+        {
+            visiteFaceInBallSet.insert(face);
+            continue;
+        }
         faceInBallVec.insert(face);
         growFaceInBallSet.insert(face);
         visiteFaceInBallSet.insert(face);
@@ -2397,6 +4575,17 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
         {
             if(visiteFaceInBallSet.find(rangeFace) == visiteFaceInBallSet.end())
             {
+                OpenMesh::Vec3d rangeFaceN = mesh.calc_face_normal(rangeFace);
+                if(rangeFaceN[2]>0)
+                {
+                    visiteFaceInBallSet.insert(rangeFace);
+                    continue;
+                }
+                if(isFilterFace(oneFace,rangeFace)) //生长不过去的时候不要打标识，因为其他种子可能能生长过去。
+                {
+                    //visiteFaceInBallSet.insert(rangeFace);
+                    continue; //这种情况不要加入到 visiteFaceInBallSet ，因为其他种子面片说不定可以合理的生长到这个 rangeFace
+                }
                 visiteFaceInBallSet.insert(rangeFace);
                 int cntInBall = 0;
                 for(auto vert:mesh.fv_range(rangeFace)) //对面片性质分析
@@ -2439,6 +4628,7 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
                         OpenMesh::Vec3d seg2 = crossP - endP;
                         if(Math3DHelper::dotProduct(seg1,seg2) < 0)
                         {
+
                             growFaceInBallSet.insert(rangeFace);
                             faceInBallVec.insert(rangeFace);
                         }
@@ -2446,7 +4636,7 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
 
                     }
                 }
-                else  //有点落在球内的新增面片
+                else  //rangeFace有顶点落在球内的新增面片
                 {
                      growFaceInBallSet.insert(rangeFace);
                      faceInBallVec.insert(rangeFace);
@@ -2458,8 +4648,825 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
     }
     return true;
 }
+//调试发现使用 selectFlag，std::vector<OpenMesh::VertexHandle>& 代替 std::set 都没有达到效率提升的效果。所以这些修改进行还原
+bool MeshCommonArg::getHorizontalAroundRegionVerts(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float xyBallR,std::set<OpenMesh::Vec3d>& pointInXYBallVec,std::set<OpenMesh::VertexHandle>& vertHorizontalAroundSetOut)
+{
+
+    //int vertNum = mesh.n_vertices();
+    //std::vector<bool> selectFlag(vertNum,false);
+    OpenMesh::Vec3d centerVertP = mesh.point(centerVertHandle);
+    std::set<OpenMesh::VertexHandle> vertGrowSet;
+    std::set<OpenMesh::VertexHandle> vertVisiteSet;
+    //std::vector<OpenMesh::VertexHandle> vertVisiteSet;
+
+    vertGrowSet.insert(centerVertHandle);
+    vertVisiteSet.insert(centerVertHandle);
+    //vertVisiteSet.push_back(centerVertHandle);
+    //selectFlag[centerVertHandle.idx()] = true;
+    while(vertGrowSet.size()>0)
+    {
+        auto itr = vertGrowSet.begin();
+        OpenMesh::VertexHandle seedVert = *itr;
+        vertGrowSet.erase(itr);
+        OpenMesh::Vec3d seedVertPTemp = mesh.point(seedVert);
+        for(const auto& vertRangTemp:mesh.vv_range(seedVert))
+        {
+            OpenMesh::Vec3d vertRangPTemp = mesh.point(vertRangTemp);
+            if(std::abs(vertRangPTemp[2] - centerVertP[2]) > 0.05f) // 0.05f  0.1f
+                continue;
+            float disTemp = Math3DHelper::distanceInXY(centerVertP,vertRangPTemp);
+            if(disTemp < xyBallR) //接近水平方向的生长，生长半径小于 xyBallR
+            {
+                if(vertVisiteSet.find(vertRangTemp) == vertVisiteSet.end()) //实际调试下来并没有提升性能效果，可以考虑回退这段修改
+               // if(!selectFlag[vertRangTemp.idx()] )
+                {
+                    vertGrowSet.insert(vertRangTemp);
+                    vertVisiteSet.insert(vertRangTemp);
+                    //vertVisiteSet.push_back(vertRangTemp);
+                    //selectFlag[vertRangTemp.idx()] = true;
+                    pointInXYBallVec.insert(vertRangPTemp);
+                }
+            }
+            else
+            {
+                //需要在 seedVert  到 vertRangTemp 之间不断插值点
+                float step = 0.2f;
+                int cnt = disTemp/step;
+                for(int i=1;i<=cnt;i++)
+                {
+                   OpenMesh::Vec3d tempP = seedVertPTemp+ (vertRangPTemp-seedVertPTemp)*float(i)/cnt ;
+                   float disTemp2 = Math3DHelper::distanceInXY(centerVertP,tempP);
+                   if(disTemp2 < xyBallR)
+                   {
+                       pointInXYBallVec.insert(tempP);
+                   }
+                }
+            }
+        }
+
+    }
+    vertHorizontalAroundSetOut = vertVisiteSet;
+    //std::sort(vertHorizontalAroundSetOut.begin(),vertHorizontalAroundSetOut.end());
+    return true;
+}
+//对修改过的点的select 属性恢复，不能影响后续的使用，这个属性用完就恢复为 false, 使用这个性质需要做到前提是进入该函数时，所有点的select属性都是false
+//使用属性标识机制线程不安全，但最低点采样是并发机制的。
+bool MeshCommonArg::getXYBallBelowRegionPointsByVertHandle(MyMesh& mesh,float reinforceBallR,OpenMesh::VertexHandle centerVertHandle,float xyBallR,std::set<OpenMesh::Vec3d>& pointInXYBallVec)
+{
+
+    OpenMesh::Vec3d centerVertP = mesh.point(centerVertHandle);
+    std::set<OpenMesh::VertexHandle> vertGrowSet;
+    std::set<OpenMesh::VertexHandle> vertVisiteSet;
+    vertGrowSet.insert(centerVertHandle);
+    vertVisiteSet.insert(centerVertHandle);
+    //mesh.status(centerVertHandle).set_selected(true);
+
+    while(vertGrowSet.size()>0)
+    {
+        auto itr = vertGrowSet.begin();
+        OpenMesh::VertexHandle seedVert = *itr;
+        vertGrowSet.erase(itr);
+        OpenMesh::Vec3d seedVertPTemp = mesh.point(seedVert);
+        for(const auto& vertRangTemp:mesh.vv_range(seedVert))
+        {
+            OpenMesh::Vec3d vertRangPTemp = mesh.point(vertRangTemp);
+            if(vertRangPTemp[2] > centerVertP[2])
+                continue;
+            float disTempE = Math3DHelper::distance(centerVertP,vertRangPTemp);
+            if(disTempE > 2*reinforceBallR) //防止距离太远的生长
+                continue;
+            float disTemp = Math3DHelper::distanceInXY(centerVertP,vertRangPTemp);
+            if(disTemp < xyBallR)
+            {
+                if(vertVisiteSet.find(vertRangTemp) == vertVisiteSet.end())
+                //if(!mesh.status(vertRangTemp).selected())
+                {
+                    vertGrowSet.insert(vertRangTemp);
+                    vertVisiteSet.insert(vertRangTemp);
+                    //mesh.status(vertRangTemp).set_selected(true);
+                    pointInXYBallVec.insert(vertRangPTemp);
+                }
+            }
+            else
+            {
+                //需要在 seedVert  到 vertRangTemp 之间不断插值点
+                float step = 0.2f;
+                int cnt = disTemp/step;
+                for(int i=1;i<=cnt;i++)
+                {
+                   OpenMesh::Vec3d tempP = seedVertPTemp+ (vertRangPTemp-seedVertPTemp)*float(i)/cnt ;
+                   float disTemp2 = Math3DHelper::distanceInXY(centerVertP,tempP);
+                   if(disTemp2 < xyBallR)
+                   {
+                       pointInXYBallVec.insert(tempP);
+                   }
+                }
+            }
+        }
+
+    }
+    /*
+   for(auto& vert:vertVisiteSet) //对修改过的点的select 属性恢复，不能影响后续的使用，这个属性用完就恢复为 false
+   {
+        mesh.status(vert).set_selected(false);
+   }
+   */
+    return true;
+}
+//visiteFaceInBallSet 顶点周围的面片数量不多，所以set的find执行会很快，耽误不了多少时间，所以改用属性值标识也不一定能快多少。inBallVertSet，outBallVertSet 考虑引入自定义property标识可能可以提速一些
+bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec,std::vector<OpenMesh::HalfedgeHandle>& downFlexBoundaryHfVOut)
+{
+
+    //开口向下的弯折，边缘线的两侧面片开口向下的弯折
+    auto isDowmFlexFaceHfFun = [&](MyMesh& mesh,OpenMesh::FaceHandle seedFace,OpenMesh::HalfedgeHandle seedFaceHf)->bool
+    {
+        OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(seedFaceHf);
+        OpenMesh::FaceHandle opppositeFace = mesh.face_handle(oppositeHf);
+        if(!opppositeFace.is_valid())
+            return false;
+        OpenMesh::HalfedgeHandle nextHf = mesh.next_halfedge_handle(seedFaceHf);
+        OpenMesh::VertexHandle thirdVert= mesh.to_vertex_handle(nextHf);
+        OpenMesh::VertexHandle firstVert = mesh.from_vertex_handle(seedFaceHf);
+        OpenMesh::VertexHandle secondVert = mesh.to_vertex_handle(seedFaceHf);
+
+        OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
+        OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
+        OpenMesh::Vec3d thirdVertP = mesh.point(thirdVert);
+        OpenMesh::FaceHandle supportFace = mesh.face_handle(seedFaceHf);//最低点生长的种子面片
+        OpenMesh::Vec3d faceNormal = mesh.calc_face_normal(supportFace);
+
+        OpenMesh::HalfedgeHandle oppositeNextHf = mesh.next_halfedge_handle(oppositeHf);
+        OpenMesh::VertexHandle oppositeThirdVert = mesh.to_vertex_handle(oppositeNextHf);
+
+        OpenMesh::Vec3d hfDir = secondVertP - firstVertP;
+        hfDir.normalize();
+        OpenMesh::Vec3d hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
+        hfH.normalize();
+
+        OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+        OpenMesh::Vec3d oppositeHfDir = -hfDir;
+        OpenMesh::Vec3d oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
+        oppositeHfH.normalize();
+        OpenMesh::Vec3d vericalDowm(0,0,-1);
+
+        float upDownFlag = Math3DHelper::dotProduct(hfH,vericalDowm);//upDownFlag>0 seedFace面片在下方
+        float upDownFlagError = std::cos(Math3DHelper::angleToRadian(88)); //88 度就认为是水平
+        float oppositeUpDownFlag = Math3DHelper::dotProduct(oppositeHfH,vericalDowm); //oppositeUpDownFlag>0 seedFace领接面片弯折向下    float oppositeUpDownFlagError = std::cos(Math3DHelper::angleToRadian(92)); // 92度的误差
+        //if(oppositeUpDownFlag>oppositeUpDownFlagError && upDownFlag< upDownFlagError) // if(oppositeUpDownFlag>0 && upDownFlag< 0)
+        if(oppositeUpDownFlag>0 && upDownFlag> 0)
+        //if(oppositeUpDownFlag<0 && upDownFlag< 0)
+        {
+            OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+            float dotValue = Math3DHelper::dotProduct(faceNormal,oppositeFaceNormal);
+            float valueTemp = std::cos(Math3DHelper::angleToRadian(80));
+            float dotValueError = std::cos(Math3DHelper::angleToRadian(92));
+            //if(dotValue > dotValueError) //if(dotValue > 0)
+            if(dotValue > 0)
+            {
+                return true;
+            }
+            float hfDirDotVertical = Math3DHelper::dotProduct(hfDir,vericalDowm);
+            if(std::abs(hfDirDotVertical) > std::cos(Math3DHelper::angleToRadian(30)))
+                return true;
+            if(faceNormal[2] > 0)
+                return true;
+            if(oppositeFaceNormal[2] > 0)
+                return true;
+
+        }
+        return false;
+    };
+
+    if (!centerVertHandle.is_valid())
+        return false;
+    OpenMesh::Vec3d centerVertP = mesh.point(centerVertHandle);
+    std::set<OpenMesh::FaceHandle> growFaceInBallSet;
+    std::set<OpenMesh::FaceHandle> visiteFaceInBallSet;
+    std::set<OpenMesh::VertexHandle> inBallVertSet;
+    std::set<OpenMesh::VertexHandle> outBallVertSet;
+    OpenMesh::Vec3d  vertticalN(0,0,-1);
+    //faceJudgeIn 的法向是朝下的
+    auto isFilterFace = [&](OpenMesh::VertexHandle lowestVert, OpenMesh::FaceHandle faceEnhanceIn,OpenMesh::FaceHandle faceJudgeIn)->bool{
+        OpenMesh::Vec3d lowestVertP = mesh.point(lowestVert);
+        OpenMesh::Vec3d faceEnhanceN = mesh.calc_face_normal(faceEnhanceIn);
+        OpenMesh::Vec3d faceJudgeN = mesh.calc_face_normal(faceJudgeIn);
+        OpenMesh::Vec3d faceJudgeInCenterP; //面片中心
+        mesh.calc_face_centroid(faceJudgeIn,faceJudgeInCenterP);
+        float angleCos = Math3DHelper::dotProduct(faceEnhanceN,faceJudgeN);
+        OpenMesh::Vec3d crossDir = Math3DHelper::crossProduct(faceEnhanceN,faceJudgeN);
+        float crossDirDotVertical = Math3DHelper::dotProduct(crossDir,vertticalN);
+        /* //这种约束条件不如用 下述的 std::abs(crossDirDotVertical)进行约束更合理，而且这个约束会导致 bitshop5模型的盾牌位置没有了最低点的加强点
+        if(angleCos > std::cos(Math3DHelper::angleToRadian(80))) //种子面片 faceEnhanceIn 生长的目标面片 faceJudgeIn 之间的夹角太大，则不去生长
+        {
+            return true;
+        }
+        */
+        if(std::abs(crossDirDotVertical) > std::cos(Math3DHelper::angleToRadian(30))) //小于30 度,刻字位置会有垂直到模型表面的刻字区域的面片，这个面片有可能成为加强面片，它不能再生长到模型表面上去
+        {
+            return true;
+        }
+        OpenMesh::Vec3d dir1 = Math3DHelper::crossProduct(faceEnhanceN,vertticalN);
+        dir1 = dir1.normalize();
+        OpenMesh::Vec3d dir2 = Math3DHelper::crossProduct(faceJudgeN,vertticalN);
+        dir2 = dir2.normalize();
+        float flagValue = Math3DHelper::dotProduct(dir1,dir2);
+        if(flagValue <0) //调试了很多模型，弱化这个约束条件并没有发现支撑有明显某个地方增多的情况，所以考虑注释这个约束条件
+        {
+            //return true; //原先的
+        }
+
+        OpenMesh::Vec3d lowestToFaceCentrerDir = faceJudgeInCenterP - lowestVertP;
+        float h = faceJudgeInCenterP[2]-lowestVertP[2];
+        OpenMesh::Vec3d verticalUpDir(0,0,h);
+        OpenMesh::Vec3d  horizontalDir = verticalUpDir - lowestToFaceCentrerDir;
+        float flag = Math3DHelper::dotProduct(faceJudgeN,horizontalDir);
+        if(flag > 0) //这段代码是在 splider模型丢失最低点时添加的代码，好像是要解决触角丢失加强支撑的问题，4.0版本再次调试注释这段代码发现不会再丢失加强支撑点
+            return true; //重新考虑这段代码是否需要删除？？
+
+        return false;
+    };
+
+    inBallVertSet.insert(centerVertHandle);
+    for(auto face:mesh.vf_range(centerVertHandle))
+    {
+        OpenMesh::Vec3d faceN = mesh.calc_face_normal(face);
+        if(faceN[2]>0) //法向朝上的面片不作为种子
+        {
+            visiteFaceInBallSet.insert(face);
+            //growFaceInBallSet.insert(face); //关闭这行代码splider模型触角尖端继续有加强点，孙悟空.stl会卡死如果放开这行代码 修改为允许作为种子生长，但不能纳入球体加强点的面片范围，这种法向向上的面片是可能向上生长遇到能加支撑点的面片的
+            continue;
+        }
+        faceInBallVec.insert(face);
+        growFaceInBallSet.insert(face);
+        visiteFaceInBallSet.insert(face);
+        for(auto vert:mesh.fv_range(face))
+        {
+            if(inBallVertSet.find(vert)==inBallVertSet.end() && outBallVertSet.find(vert)==outBallVertSet.end())
+            {
+                OpenMesh::Vec3d p = mesh.point(vert);
+                float disSquare = Math3DHelper::distanceSquare(p,centerVertP);
+                if(disSquare < ballR*ballR)
+                    inBallVertSet.insert(vert);
+                else
+                    outBallVertSet.insert(vert);
+
+            }
+        }
+    }
+    //std::vector<OpenMesh::HalfedgeHandle> downFlexBoundaryHfVOut;
+    while(growFaceInBallSet.size()>0) //种子生长，找出球内部的面片
+    {
+        OpenMesh::FaceHandle oneFace = *growFaceInBallSet.begin();
+        growFaceInBallSet.erase(growFaceInBallSet.begin());
+        for(auto rangeFace:mesh.ff_range(oneFace))
+        {
+            if(visiteFaceInBallSet.find(rangeFace) == visiteFaceInBallSet.end())
+            {
+                OpenMesh::Vec3d rangeFaceN = mesh.calc_face_normal(rangeFace);
+                //此处可以找出加强点不能超出的边缘线
+                /*
+                for(const auto& hfTemp:mesh.fh_range(oneFace)) //为解决 bitshop 出现不必要的加强点的问题添加的代码
+                {
+                    OpenMesh::FaceHandle rangFaceTemp = mesh.face_handle(mesh.opposite_halfedge_handle(hfTemp));
+                    if(rangFaceTemp.is_valid() && rangFaceTemp==rangeFace)
+                    {
+                        bool isDowmFlexFaceHfFlag = isDowmFlexFaceHfFun(mesh,oneFace,hfTemp);
+                        if(isDowmFlexFaceHfFlag)
+                        {
+                            downFlexBoundaryHfVOut.push_back(hfTemp);
+                            break;
+                        }
+
+                    }
+                }
+                */
+                if(rangeFaceN[2]>0)
+                {
+                    visiteFaceInBallSet.insert(rangeFace);
+                    //growFaceInBallSet.insert(rangeFace); //关闭这行代码splider模型触角尖端继续有加强点，孙悟空.stl会卡死如果放开这行代码  修改为允许作为种子生长，但不能纳入球体加强点的面片范围，这种法向向上的面片是可能向上生长遇到能加支撑点的面片的
+                    continue;
+                }
+                if(isFilterFace(centerVertHandle,oneFace,rangeFace)) //生长不过去的时候不要打标识，因为其他种子可能能生长过去。
+                {
+                    //visiteFaceInBallSet.insert(rangeFace);
+                    continue; //这种情况不要加入到 visiteFaceInBallSet ，因为其他种子面片说不定可以合理的生长到这个 rangeFace
+                }
+                visiteFaceInBallSet.insert(rangeFace);
+                int cntInBall = 0;
+                for(auto vert:mesh.fv_range(rangeFace)) //对面片性质分析
+                {
+                    if(inBallVertSet.find(vert)!=inBallVertSet.end() )
+                    {
+                        cntInBall++;
+                    }
+                    else if(outBallVertSet.find(vert)!=outBallVertSet.end())
+                    {
+
+                    }
+                    else
+                    {
+                        OpenMesh::Vec3d p = mesh.point(vert);
+                        float disSquare = Math3DHelper::distanceSquare(p,centerVertP);
+                        if(disSquare < ballR*ballR)//不取等于号，这样后续加密处理时不需要考虑点在球面上的情况
+                        {
+                            inBallVertSet.insert(vert);
+                            cntInBall++;
+                        }
+                        else
+                            outBallVertSet.insert(vert);
+
+                    }
+
+                }
+                if(cntInBall==0) //存在面片边穿过球体，但三个顶点不在球体内的情况
+                {
+                    for(const auto& hfe:mesh.fh_range(rangeFace))
+                    {
+                        OpenMesh::Vec3d startP = mesh.point(mesh.from_vertex_handle(hfe));
+                        OpenMesh::Vec3d endP = mesh.point(mesh.to_vertex_handle(hfe));
+                        OpenMesh::Vec3d dir = endP-startP;
+                        OpenMesh::Vec3d crossP;
+                        crossP = Math3DHelper::getVerticalPoint(startP,dir, centerVertP);
+                        if(Math3DHelper::distanceSquare(crossP,centerVertP)>=ballR*ballR)
+                            continue;
+                        OpenMesh::Vec3d seg1 = crossP - startP;
+                        OpenMesh::Vec3d seg2 = crossP - endP;
+                        if(Math3DHelper::dotProduct(seg1,seg2) < 0)
+                        {
+
+                            growFaceInBallSet.insert(rangeFace);
+                            faceInBallVec.insert(rangeFace);
+                        }
+
+
+                    }
+                }
+                else  //rangeFace有顶点落在球内的新增面片
+                {
+                    growFaceInBallSet.insert(rangeFace);
+                    faceInBallVec.insert(rangeFace);
+                }
+
+            }
+        }
+
+    }
+
+/* //因为加强点区域和模型表面可能没有拓扑结构，这种寻找边界的方法不可取，需要改用射线探测地形的方式
+    std::vector<OpenMesh::FaceHandle> faceInBallVecCopy;
+    for(auto& faceTemp: faceInBallVec)
+    {
+        faceInBallVecCopy.push_back(faceTemp);
+    }
+    std::vector<std::vector<OpenMesh::HalfedgeHandle>> boundaryLineResVec;
+    std::vector<int> needFilterAllNoImpencyBoundarIndexV;
+    getFaceAreaBoundary(mesh,faceInBallVecCopy,boundaryLineResVec, needFilterAllNoImpencyBoundarIndexV);
+    if(boundaryLineResVec.size()>0)
+    {
+        auto outsideBoundary = boundaryLineResVec[0];
+        for(auto& hfTemp:outsideBoundary)
+        {
+            OpenMesh::FaceHandle faceTemp = mesh.face_handle(hfTemp);
+            if(!faceTemp.is_valid())
+                continue;
+            bool isDowmFlexFaceHfFlag = isDowmFlexFaceHfFun(mesh,faceTemp,hfTemp);
+            if(isDowmFlexFaceHfFlag)
+            {
+                downFlexBoundaryHfVOut.push_back(hfTemp);
+                break;
+            }
+        }
+    }
+    */
+    return true;
+}
+
+
+bool MeshCommonArg::getValidReinforceBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec)
+{
+
+    //开口向下的弯折，边缘线的两侧面片开口向下的弯折
+    auto isDowmFlexFaceHfFun = [&](MyMesh& mesh,OpenMesh::FaceHandle seedFace,OpenMesh::HalfedgeHandle seedFaceHf)->bool
+    {
+        OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(seedFaceHf);
+        OpenMesh::FaceHandle opppositeFace = mesh.face_handle(oppositeHf);
+        if(!opppositeFace.is_valid())
+            return false;
+        OpenMesh::HalfedgeHandle nextHf = mesh.next_halfedge_handle(seedFaceHf);
+        OpenMesh::VertexHandle thirdVert= mesh.to_vertex_handle(nextHf);
+        OpenMesh::VertexHandle firstVert = mesh.from_vertex_handle(seedFaceHf);
+        OpenMesh::VertexHandle secondVert = mesh.to_vertex_handle(seedFaceHf);
+
+        OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
+        OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
+        OpenMesh::Vec3d thirdVertP = mesh.point(thirdVert);
+        OpenMesh::FaceHandle supportFace = mesh.face_handle(seedFaceHf);//最低点生长的种子面片
+        OpenMesh::Vec3d faceNormal = mesh.calc_face_normal(supportFace);
+
+        OpenMesh::HalfedgeHandle oppositeNextHf = mesh.next_halfedge_handle(oppositeHf);
+        OpenMesh::VertexHandle oppositeThirdVert = mesh.to_vertex_handle(oppositeNextHf);
+
+        OpenMesh::Vec3d hfDir = secondVertP - firstVertP;
+        hfDir.normalize();
+        OpenMesh::Vec3d hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
+        hfH.normalize();
+
+        OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+        OpenMesh::Vec3d oppositeHfDir = -hfDir;
+        OpenMesh::Vec3d oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
+        oppositeHfH.normalize();
+        OpenMesh::Vec3d vericalDowm(0,0,-1);
+
+        float upDownFlag = Math3DHelper::dotProduct(hfH,vericalDowm);//upDownFlag>0 seedFace面片在下方
+        float upDownFlagError = std::cos(Math3DHelper::angleToRadian(88)); //88 度就认为是水平
+        float oppositeUpDownFlag = Math3DHelper::dotProduct(oppositeHfH,vericalDowm); //oppositeUpDownFlag>0 seedFace领接面片弯折向下    float oppositeUpDownFlagError = std::cos(Math3DHelper::angleToRadian(92)); // 92度的误差
+        //if(oppositeUpDownFlag>oppositeUpDownFlagError && upDownFlag< upDownFlagError) // if(oppositeUpDownFlag>0 && upDownFlag< 0)
+        if(oppositeUpDownFlag>0 && upDownFlag> 0)
+        //if(oppositeUpDownFlag<0 && upDownFlag< 0)
+        {
+            OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+            float dotValue = Math3DHelper::dotProduct(faceNormal,oppositeFaceNormal);
+            float valueTemp = std::cos(Math3DHelper::angleToRadian(80));
+            float dotValueError = std::cos(Math3DHelper::angleToRadian(92));
+            //if(dotValue > dotValueError) //if(dotValue > 0)
+            if(dotValue > 0)
+            {
+                return true;
+            }
+            float hfDirDotVertical = Math3DHelper::dotProduct(hfDir,vericalDowm);
+            if(std::abs(hfDirDotVertical) > std::cos(Math3DHelper::angleToRadian(30)))
+                return true;
+            if(faceNormal[2] > 0)
+                return true;
+            if(oppositeFaceNormal[2] > 0)
+                return true;
+
+        }
+        return false;
+    };
+
+    if (!centerVertHandle.is_valid())
+        return false;
+    OpenMesh::Vec3d centerVertP = mesh.point(centerVertHandle);
+    std::set<OpenMesh::FaceHandle> growFaceInBallSet;
+    std::set<OpenMesh::FaceHandle> visiteFaceInBallSet;
+    std::set<OpenMesh::VertexHandle> inBallVertSet;
+    std::set<OpenMesh::VertexHandle> outBallVertSet;
+    OpenMesh::Vec3d  vertticalN(0,0,-1);
+    //faceJudgeIn 的法向是朝下的
+    auto isFilterFace = [&](OpenMesh::VertexHandle lowestVert, OpenMesh::FaceHandle faceEnhanceIn,OpenMesh::FaceHandle faceJudgeIn)->bool{
+        OpenMesh::Vec3d lowestVertP = mesh.point(lowestVert);
+        OpenMesh::Vec3d faceEnhanceN = mesh.calc_face_normal(faceEnhanceIn);
+        OpenMesh::Vec3d faceJudgeN = mesh.calc_face_normal(faceJudgeIn);
+        OpenMesh::Vec3d faceJudgeInCenterP; //面片中心
+        mesh.calc_face_centroid(faceJudgeIn,faceJudgeInCenterP);
+        float angleCos = Math3DHelper::dotProduct(faceEnhanceN,faceJudgeN);
+        OpenMesh::Vec3d crossDir = Math3DHelper::crossProduct(faceEnhanceN,faceJudgeN);
+        float crossDirDotVertical = Math3DHelper::dotProduct(crossDir,vertticalN);
+        /* //这种约束条件不如用 下述的 std::abs(crossDirDotVertical)进行约束更合理，而且这个约束会导致 bitshop5模型的盾牌位置没有了最低点的加强点
+        if(angleCos > std::cos(Math3DHelper::angleToRadian(80))) //种子面片 faceEnhanceIn 生长的目标面片 faceJudgeIn 之间的夹角太大，则不去生长
+        {
+            return true;
+        }
+        */
+        if(std::abs(crossDirDotVertical) > std::cos(Math3DHelper::angleToRadian(30))) //小于30 度,刻字位置会有垂直到模型表面的刻字区域的面片，这个面片有可能成为加强面片，它不能再生长到模型表面上去
+        {
+            return true;
+        }
+        OpenMesh::Vec3d dir1 = Math3DHelper::crossProduct(faceEnhanceN,vertticalN);
+        dir1 = dir1.normalize();
+        OpenMesh::Vec3d dir2 = Math3DHelper::crossProduct(faceJudgeN,vertticalN);
+        dir2 = dir2.normalize();
+        float flagValue = Math3DHelper::dotProduct(dir1,dir2);
+        if(flagValue <0) //调试了很多模型，弱化这个约束条件并没有发现支撑有明显某个地方增多的情况，所以考虑注释这个约束条件
+        {
+            //return true; //原先的
+        }
+
+        OpenMesh::Vec3d lowestToFaceCentrerDir = faceJudgeInCenterP - lowestVertP;
+        float h = faceJudgeInCenterP[2]-lowestVertP[2];
+        OpenMesh::Vec3d verticalUpDir(0,0,h);
+        OpenMesh::Vec3d  horizontalDir = verticalUpDir - lowestToFaceCentrerDir;
+        float flag = Math3DHelper::dotProduct(faceJudgeN,horizontalDir);
+        if(flag > 0) //这段代码是在 splider模型丢失最低点时添加的代码，好像是要解决触角丢失加强支撑的问题，4.0版本再次调试注释这段代码发现不会再丢失加强支撑点
+            return true; //重新考虑这段代码是否需要删除？？
+
+        return false;
+    };
+
+    inBallVertSet.insert(centerVertHandle);
+    for(auto face:mesh.vf_range(centerVertHandle))
+    {
+        OpenMesh::Vec3d faceN = mesh.calc_face_normal(face);
+        if(faceN[2]>0) //法向朝上的面片不作为种子
+        {
+            visiteFaceInBallSet.insert(face);
+            //growFaceInBallSet.insert(face); //关闭这行代码splider模型触角尖端继续有加强点，孙悟空.stl会卡死如果放开这行代码 修改为允许作为种子生长，但不能纳入球体加强点的面片范围，这种法向向上的面片是可能向上生长遇到能加支撑点的面片的
+            continue;
+        }
+        faceInBallVec.insert(face);
+        growFaceInBallSet.insert(face);
+        visiteFaceInBallSet.insert(face);
+        for(auto vert:mesh.fv_range(face))
+        {
+            if(inBallVertSet.find(vert)==inBallVertSet.end() && outBallVertSet.find(vert)==outBallVertSet.end())
+            {
+                OpenMesh::Vec3d p = mesh.point(vert);
+                float disSquare = Math3DHelper::distanceSquare(p,centerVertP);
+                if(disSquare < ballR*ballR)
+                    inBallVertSet.insert(vert);
+                else
+                    outBallVertSet.insert(vert);
+
+            }
+        }
+    }
+    //std::vector<OpenMesh::HalfedgeHandle> downFlexBoundaryHfVOut;
+    while(growFaceInBallSet.size()>0) //种子生长，找出球内部的面片
+    {
+        OpenMesh::FaceHandle oneFace = *growFaceInBallSet.begin();
+        growFaceInBallSet.erase(growFaceInBallSet.begin());
+        for(auto rangeFace:mesh.ff_range(oneFace))
+        {
+            if(visiteFaceInBallSet.find(rangeFace) == visiteFaceInBallSet.end())
+            {
+                OpenMesh::Vec3d rangeFaceN = mesh.calc_face_normal(rangeFace);
+                //此处可以找出加强点不能超出的边缘线
+                /*
+                bool isDowmFlexFaceHfFlag = false;
+                for(const auto& hfTemp:mesh.fh_range(oneFace))
+                {
+                    OpenMesh::FaceHandle rangFaceTemp = mesh.face_handle(mesh.opposite_halfedge_handle(hfTemp));
+                    if(rangFaceTemp.is_valid() && rangFaceTemp==rangeFace) //找到 rangeFace对应的那个半边 hfTemp
+                    {
+                        bool isDowmFlexFaceHfFlag = isDowmFlexFaceHfFun(mesh,oneFace,hfTemp);
+                        if(isDowmFlexFaceHfFlag)
+                        {
+                            isDowmFlexFaceHfFlag = true;
+                            break;
+                        }
+
+                    }
+                }
+                if(isDowmFlexFaceHfFlag)
+                {
+                    //visiteFaceInBallSet.insert(rangeFace);//生长不过去的时候不要打标识，因为其他种子可能能生长过去。
+                    continue;
+                }
+                */
+                bool isCanSupport = MeshCommonArg::isDowmFaceSupportUpFace(mesh,oneFace,rangeFace);
+                if(!isCanSupport)
+                {
+                    continue;
+                }
+
+
+                if(rangeFaceN[2]>0)
+                {
+                    visiteFaceInBallSet.insert(rangeFace);
+                    //growFaceInBallSet.insert(rangeFace); //关闭这行代码splider模型触角尖端继续有加强点，孙悟空.stl会卡死如果放开这行代码  修改为允许作为种子生长，但不能纳入球体加强点的面片范围，这种法向向上的面片是可能向上生长遇到能加支撑点的面片的
+                    continue;
+                }
+                if(isFilterFace(centerVertHandle,oneFace,rangeFace)) //生长不过去的时候不要打标识，因为其他种子可能能生长过去。
+                {
+                    //visiteFaceInBallSet.insert(rangeFace);
+                    continue; //这种情况不要加入到 visiteFaceInBallSet ，因为其他种子面片说不定可以合理的生长到这个 rangeFace
+                }
+                visiteFaceInBallSet.insert(rangeFace);
+                int cntInBall = 0;
+                for(auto vert:mesh.fv_range(rangeFace)) //对面片性质分析
+                {
+                    if(inBallVertSet.find(vert)!=inBallVertSet.end() )
+                    {
+                        cntInBall++;
+                    }
+                    else if(outBallVertSet.find(vert)!=outBallVertSet.end())
+                    {
+
+                    }
+                    else
+                    {
+                        OpenMesh::Vec3d p = mesh.point(vert);
+                        float disSquare = Math3DHelper::distanceSquare(p,centerVertP);
+                        if(disSquare < ballR*ballR)//不取等于号，这样后续加密处理时不需要考虑点在球面上的情况
+                        {
+                            inBallVertSet.insert(vert);
+                            cntInBall++;
+                        }
+                        else
+                            outBallVertSet.insert(vert);
+
+                    }
+
+                }
+                if(cntInBall==0) //存在面片边穿过球体，但三个顶点不在球体内的情况
+                {
+                    for(const auto& hfe:mesh.fh_range(rangeFace))
+                    {
+                        OpenMesh::Vec3d startP = mesh.point(mesh.from_vertex_handle(hfe));
+                        OpenMesh::Vec3d endP = mesh.point(mesh.to_vertex_handle(hfe));
+                        OpenMesh::Vec3d dir = endP-startP;
+                        OpenMesh::Vec3d crossP;
+                        crossP = Math3DHelper::getVerticalPoint(startP,dir, centerVertP);
+                        if(Math3DHelper::distanceSquare(crossP,centerVertP)>=ballR*ballR)
+                            continue;
+                        OpenMesh::Vec3d seg1 = crossP - startP;
+                        OpenMesh::Vec3d seg2 = crossP - endP;
+                        if(Math3DHelper::dotProduct(seg1,seg2) < 0)
+                        {
+
+                            growFaceInBallSet.insert(rangeFace);
+                            faceInBallVec.insert(rangeFace);
+                        }
+
+
+                    }
+                }
+                else  //rangeFace有顶点落在球内的新增面片
+                {
+                    growFaceInBallSet.insert(rangeFace);
+                    faceInBallVec.insert(rangeFace);
+                }
+
+            }
+        }
+
+    }
+
+    return true;
+}
+
+
+//从 P 点上涨到 水平面位置，经历的模型表面的面积
+bool MeshCommonArg::findAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,float zPlane,std::vector<OpenMesh::FaceHandle>& areaFaceInnerV,std::vector<OpenMesh::FaceHandle>& areaFaceBoundaryV)
+{
+    OpenMesh::FaceHandle startFace;
+    for(auto face: mesh.vf_range(lowestVert))
+    {
+        startFace = face;
+        break;
+    }
+    OpenMesh::Vec3d lowestVertP = mesh.point(lowestVert);
+
+    std::set<OpenMesh::FaceHandle> faceSeedSet;
+    std::set<OpenMesh::FaceHandle> visitFaceSet;
+    faceSeedSet.insert(startFace);
+    mesh.status(startFace).set_selected(true);
+    visitFaceSet.insert(startFace);
+    //std::vector<OpenMesh::FaceHandle> areaFaceInnerV;
+    //std::vector<OpenMesh::FaceHandle> areaFaceBoundaryV;
+
+
+    while(faceSeedSet.size()>0)
+    {
+        auto itr = faceSeedSet.begin();
+        OpenMesh::FaceHandle faceSeed = *itr;
+        faceSeedSet.erase(itr);
+        for(auto faceTemp:mesh.ff_range(faceSeed))
+        {
+            if(mesh.status(faceTemp).selected())
+                continue;
+            bool isLegalFace = true;
+            int upZPlaneCnt = 0;
+            for(auto vertTemp:mesh.fv_range(faceTemp))
+            {
+                OpenMesh::Vec3d vertP = mesh.point(vertTemp);
+                if((lowestVertP[2] - vertP[2]) > 1e-5)//有面片顶点比最低点更低的情况，这种面片不考虑，不属于盾牌类模型的情景
+                {
+                    isLegalFace = false;
+                    break;
+                }
+                if(vertP[2] > zPlane)
+                {
+                    upZPlaneCnt++;
+                }
+            }
+            if(upZPlaneCnt>=3)//面片全部在界面上方
+                isLegalFace = false;
+            if(!isLegalFace)//最低点和截面之间的面片
+            {
+                mesh.status(faceTemp).set_selected(true);
+                visitFaceSet.insert(faceTemp);
+            }
+            else
+            {
+                mesh.status(faceTemp).set_selected(true);
+                visitFaceSet.insert(faceTemp);
+                faceSeedSet.insert(faceTemp);
+                if(upZPlaneCnt >0)
+                {
+                    areaFaceBoundaryV.push_back(faceTemp);
+                }
+                else
+                {
+                    areaFaceInnerV.push_back(faceTemp);
+                }
+            }
+        }
+    }
 
 
 
+    for(auto& faceTemp: visitFaceSet)
+    {
+        mesh.status(faceTemp).set_selected(false);
+    }
 
+    return true;
+}
+
+
+
+////////////////////////////////多边形骨架提取方法
+// 检查像素点(p, q)是否满足删除条件
+bool MeshCommonArg::shouldDelete(const vector<vector<int>>& image, int p, int q,bool isFirst) {
+    int height = image.size();
+    int width = image[0].size();
+
+    if (p < 0 || p >= height || q < 0 || q >= width) {
+        return false;
+    }
+
+    if (image[p][q] == 0) {
+        return false;
+    }
+
+    int A = 0;
+    int B = 0;
+    int N1 = image[(p - 1 + height) % height][(q - 1 + width) % width]; //当前像素点的左下角开始逆时针计算
+    int N2 = image[(p - 1 + height) % height][q];
+    int N3 = image[(p - 1 + height) % height][(q + 1) % width];
+    int N4 = image[p][(q + 1) % width];
+    int N5 = image[(p + 1) % height][(q + 1) % width];
+    int N6 = image[(p + 1) % height][q];
+    int N7 = image[(p + 1) % height][(q - 1 + width) % width];
+    int N8 = image[p][(q - 1 + width) % width];
+
+    // 计算A值
+    A += (N1 == 0 && N2 == 1);
+    A += (N2 == 0 && N3 == 1);
+    A += (N3 == 0 && N4 == 1);
+    A += (N4 == 0 && N5 == 1);
+    A += (N5 == 0 && N6 == 1);
+    A += (N6 == 0 && N7 == 1);
+    A += (N7 == 0 && N8 == 1);
+    A += (N8 == 0 && N1 == 1);
+
+    // 计算B值
+    B = N1 + N2 + N3 + N4 + N5 + N6 + N7 + N8;
+    if( A!=1)
+        return false;
+    if(B<2 || B>6)
+        return false;
+    if(isFirst)
+    {
+        if(N6*N4*N2==0 && N4*N2*N8==0)
+        {
+            return true;
+        }
+    }
+    else
+    {
+        if(N6*N4*N8==0 && N6*N2*N8==0)
+            return true;
+    }
+    return false;
+
+    // 条件判断 这是AI 生成的代码，不准确
+    //return (1 <= A && A <= 6) && (B >= 2 && B <= 6) && (N1 * N3 * N5 == 0) && (N3 * N5 * N7 == 0);
+}
+
+// Zhang-Suen细化算法实现
+vector<vector<int>> MeshCommonArg::zhangSuenThinning(const vector<vector<int>>& inputImage)
+{
+    vector<vector<int>> image = inputImage;
+    bool changed;
+    do {
+        changed = false;
+        vector<vector<int>> tempImage = image;
+        for (int i = 0; i < image.size(); ++i) {
+            for (int j = 0; j < image[0].size(); ++j) {
+                if (shouldDelete(tempImage, i, j,true)) {
+                    image[i][j] = 0;
+                    changed = true;
+                }
+            }
+        }
+        if(changed)
+        {
+            changed = false;
+            for (int i = 0; i < image.size(); ++i) {
+                for (int j = 0; j < image[0].size(); ++j) {
+                    if (shouldDelete(tempImage, i, j,false)) {
+                        image[i][j] = 0;
+                        changed = true;
+                    }
+                }
+            }
+        }
+
+    } while (changed);
+
+    return image;
+}
 

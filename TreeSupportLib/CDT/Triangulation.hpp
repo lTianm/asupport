@@ -16,7 +16,7 @@
 #include <deque>
 #include <stdexcept>
 
-namespace CDT
+namespace CDT_ST
 {
 
 typedef std::deque<TriInd> TriDeque;
@@ -228,7 +228,7 @@ void Triangulation<T, TNearPointLocator>::finalizeTriangulation(
         // Edge re-mapping
         { // fixed edges
             EdgeUSet updatedFixedEdges;
-            typedef CDT::EdgeUSet::const_iterator It;
+            typedef CDT_ST::EdgeUSet::const_iterator It;
             for(It e = fixedEdges.begin(); e != fixedEdges.end(); ++e)
             {
                 updatedFixedEdges.insert(RemapNoSuperTriangle(*e));
@@ -2050,4 +2050,4 @@ void Triangulation<T, TNearPointLocator>::tryInitNearestPointLocator()
     }
 }
 
-} // namespace CDT
+} // namespace CDT_ST

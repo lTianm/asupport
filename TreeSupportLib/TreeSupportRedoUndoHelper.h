@@ -24,7 +24,7 @@ public:
     {
         m_maxRollbackNum = 1000; //默认设置很大，表示关闭这个最大撤销步骤的功能
     }
-    void initTreeSupportRedoUndoHelper(TreeSupportDrawHelper* drawHelperTemp,std::map<int,TreeMy*>* idToTreeMapPtr,std::map<int,NodeMy*>* idToNodeMapPtr,std::map<int,CrossBarMy*>* idToCrossBarMapPtr);
+    void initTreeSupportRedoUndoHelper(TreeSupportDrawHelper* drawHelperTemp,std::map<int,TreeMy*>* idToTreeMapPtr,std::map<int,NodeMy*>* idToNodeMapPtr,std::map<int,CrossBarMy*>* idToCrossBarMapPtr,int* baseConfigIdPtr,int* baseConfigIdPrePtr);
     TreeRecord* exchangeToTreeRecordData(TreeMy* treeMy);
     CrossBarRecord* exchangeToCrossBarRecordData(CrossBarMy* crossBarMy);
     bool createNodeRecordWithLinkRelation(NodeMy* nodeMy,std::map<int,int>& nodeMyIdToRecordIdMap,NodeRecord*& nodeRecord);
@@ -50,7 +50,7 @@ public:
     bool setUndoRedoScene(UndoRedoScene& undoRedoScene);
     bool updateIdAfterSceneRecover(SceneOldIdToNew& sceneOldIdToNew);
 
-
+    bool visiteConfigRedoUndo();
 private:
     bool copyNodeMyToNodeRecord(NodeMy* nodeMy,std::map<int,int>& nodeMyIdToRecordIdMap,NodeRecord* nodeRecord);
     bool filterOneStepRecord(OneStepRecord& oneStepRecord);
@@ -107,14 +107,15 @@ private:
     std::map<int,NodeMy*>* m_idToNodeMapPtr;
     std::map<int,TreeMy*>* m_idToTreeMapPtr;
     std::map<int,CrossBarMy*>* m_idToCrossBarMapPtr;
+    int* m_baseConfigIdPtr;
+    int* m_baseConfigIdPrePtr;
+    std::vector<OneStepRecord> operatorBufferRecord;//进入手动编辑后的局部 undo 栈
 
-    std::vector<OneStepRecord> operatorBufferRecord;
+    std::vector<OneStepRecord> operatorRecord;//进入手动编辑后的局部 undo 栈,但最多存放m_maxRollbackNum条，超出后会把早期的操作记录转存到 operatorBufferRecord
+    std::vector<OneStepRecord> redoRecord; //进入手动编辑后的局部 redo 栈
 
-    std::vector<OneStepRecord> operatorRecord;
-    std::vector<OneStepRecord> redoRecord;
-
-    std::vector<OneStepRecord> redoHistoryRecord;
-    std::vector<OneStepRecord> operatorHistoryRecord;
+    std::vector<OneStepRecord> redoHistoryRecord; //手动编辑之外的 redo栈，手动编辑内部的操作会压缩成这一条记录
+    std::vector<OneStepRecord> operatorHistoryRecord;//手动编辑之外的 undo栈，手动编辑内部的操作会压缩成这一条记录
 
 
 

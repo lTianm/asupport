@@ -24,7 +24,7 @@ using namespace AnycubicSupport;
 void progressCall(int progress,int errcode, QString str)
 {
     progress = progress;
-    std::cout<<"result:true=="<<progress<<std::endl;
+    //std::cout<<"result:true=="<<progress<<std::endl;
     if(progress==100)
     {
         if(str=="Annotating...")//success
@@ -35,7 +35,7 @@ void progressCall(int progress,int errcode, QString str)
         }
     }
 }
-
+/*
 bool sleep(unsigned int msec)
 {
     QTime dieTime = QTime::currentTime().addMSecs(msec);
@@ -47,10 +47,12 @@ bool sleep(unsigned int msec)
 
     return true;
 }
-
+*/
+#ifdef _WIN32
 int main(int argc, char* argv[])
 {
 
+    /*
     std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\originalMesh.obj";
 
 
@@ -78,9 +80,12 @@ int main(int argc, char* argv[])
         std::cout<<"1111122222222222222333333333333333334444444444444"<<std::endl;
        // std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
 
+
         std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
         TreeSupportConfigG config;
         lib->initConfig(config);
+        lib->setProcessCallBack(progressCall);
+
         std::vector<float> vertVec;
         std::vector<int> faceVec;
         MeshCommonArg::GeomTriangleToGeomTrianglesPtr(originModelTemplate,vertVec,faceVec);
@@ -89,9 +94,14 @@ int main(int argc, char* argv[])
         modelVec.push_back(geoTriPtr);
         lib->setModel(modelVec);
 
+
+        // lib.initTreeSupport(partTemplate);
         AnycubicSupport::EntityList supportTriOut;
-        lib->executeAutoSupport(supportTriOut);
-        lib->clearTreeSupport();
+        EntityListImf supportTriImf;
+        lib->executeAutoSupport(supportTriImf);
+        TreeEntityTopo topoDataOut;
+        lib->exchangeEntityImf2Topo(supportTriImf,topoDataOut);
+
 
 
     });
@@ -247,7 +257,8 @@ int main(int argc, char* argv[])
     QThreadPool::globalInstance()->setMaxThreadCount(10);
 
     QThreadPool::globalInstance()->start(pWork1);
-
+*/
+/*
     QThreadPool::globalInstance()->start(pWork2);
 
     QThreadPool::globalInstance()->start(pWork3);
@@ -259,10 +270,11 @@ int main(int argc, char* argv[])
     QThreadPool::globalInstance()->start(pWork7);
     QThreadPool::globalInstance()->start(pWork8);
     QThreadPool::globalInstance()->start(pWork9);
-
+*/
+    /*
     QThreadPool::globalInstance()->waitForDone(60000);
 
-/*
+
     QThreadPool::globalInstance()->start(pWork1);
     QThreadPool::globalInstance()->start(pWork1);
     QThreadPool::globalInstance()->start(pWork1);
@@ -271,6 +283,102 @@ int main(int argc, char* argv[])
     QThreadPool::globalInstance()->start(pWork1);
 */
 
+/*
+    std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
+    TreeSupportConfigG config;
+    lib->initConfig(config);
+    lib->setProcessCallBack(progressCall);
+
+    std::vector<float> vertVec;
+    std::vector<int> faceVec;
+    MeshCommonArg::GeomTriangleToGeomTrianglesPtr(originModelTemplate,vertVec,faceVec);
+    GeomTrianglesPtr geoTriPtr = {MAIN_MESH,std::array<float,16>{1,0,0,0, 0,1,0,0, 0,0,1,0,  0,0,0,1}, &vertVec[0], (int)vertVec.size()/3, &faceVec[0],  (int)faceVec.size()/3};
+    SupportModelType modelVec;
+    modelVec.push_back(geoTriPtr);
+    lib->setModel(modelVec);
+
+
+    // lib.initTreeSupport(partTemplate);
+    AnycubicSupport::EntityList supportTriOut;
+    EntityListImf supportTriImf;
+    lib->executeAutoSupport(supportTriImf);
+    TreeEntityTopo topoDataOut;
+    lib->exchangeEntityImf2Topo(supportTriImf,topoDataOut);
+    */
+
+
+
+    //SetUnhandledExceptionFilter(callBACk);
+    //std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\originalMesh.obj";
+    std::string templateSourcePath = "E:\\zyl\\modelData\\supportModelData\\guanyu\\buddy.stl";
+
+
+
+
+
+    std::vector<QVector3D> contourQ;
+    MyMesh partTemplate;
+    QList<GeomTriangle> originModelTemplate;
+    std::vector<QList<TreeSupportDef::GeomTriangle>> templateModelVec;
+    if (MeshCommonArg::read(partTemplate,templateSourcePath))
+    {
+
+        MeshCommonArg::meshToTri(partTemplate,originModelTemplate);
+        float minZ = std::numeric_limits<float>::max();
+        for(auto& geo:originModelTemplate)
+        {
+            if(minZ > geo.vertex[0][2])
+            {
+                minZ = geo.vertex[0][2];
+            }
+            if(minZ > geo.vertex[1][2])
+            {
+                minZ = geo.vertex[1][2];
+            }
+            if(minZ > geo.vertex[2][2])
+            {
+                minZ = geo.vertex[2][2];
+            }
+        }
+        int dis = 50;
+        if(minZ <2)
+        {
+            dis = std::abs(minZ) + 20;
+        }
+        minZ = std::numeric_limits<float>::max();
+
+        for(auto& geo:originModelTemplate)
+        {
+            geo.vertex[0][2] += dis;
+            geo.vertex[1][2] += dis;
+            geo.vertex[2][2] += dis;
+        }
+
+        templateModelVec.push_back(originModelTemplate);
+    }
+
+
+
+    std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
+    TreeSupportConfigG config;
+    lib->initConfig(config);
+    lib->setProcessCallBack(progressCall);
+
+    std::vector<float> vertVec;
+    std::vector<int> faceVec;
+    MeshCommonArg::GeomTriangleToGeomTrianglesPtr(originModelTemplate,vertVec,faceVec);
+    GeomTrianglesPtr geoTriPtr = {MAIN_MESH,std::array<float,16>{1,0,0,0, 0,1,0,0, 0,0,1,0,  0,0,0,1}, &vertVec[0], (int)vertVec.size()/3, &faceVec[0],  (int)faceVec.size()/3};
+    SupportModelType modelVec;
+    modelVec.push_back(geoTriPtr);
+    lib->setModel(modelVec);
+
+
+    // lib.initTreeSupport(partTemplate);
+    AnycubicSupport::EntityList supportTriOut;
+    EntityListImf supportTriImf;
+    lib->executeAutoSupport(supportTriImf);
+    TreeEntityTopo topoDataOut;
+    lib->exchangeEntityImf2Topo(supportTriImf,topoDataOut);
 
 /*
     std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
@@ -353,3 +461,82 @@ int main(int argc, char* argv[])
 */
 
 }
+
+#endif
+
+//#ifdef __APPLE__
+int main(int argc, char* argv[])
+{
+
+    // HoleRecogniseLib_BasicLogging::BasicLogging::instance();
+
+
+
+
+    //SetUnhandledExceptionFilter(callBACk);
+    std::string templateSourcePath = "/Users/rnd/Desktop/zyl/TreeSupport/file/box_qingxie.stl";
+
+
+    std::vector<QVector3D> contourQ;
+    MyMesh partTemplate;
+    QList<GeomTriangle> originModelTemplate;
+    std::vector<QList<TreeSupportDef::GeomTriangle>> templateModelVec;
+    if (MeshCommonArg::read(partTemplate,templateSourcePath))
+    {
+
+        MeshCommonArg::meshToTri(partTemplate,originModelTemplate);
+        float minZ = std::numeric_limits<float>::max();
+        for(auto& geo:originModelTemplate)
+        {
+            if(minZ > geo.vertex[0][2])
+            {
+                minZ = geo.vertex[0][2];
+            }
+            if(minZ > geo.vertex[1][2])
+            {
+                minZ = geo.vertex[1][2];
+            }
+            if(minZ > geo.vertex[2][2])
+            {
+                minZ = geo.vertex[2][2];
+            }
+        }
+        int dis = 50;
+        if(minZ <2)
+        {
+            dis = std::abs(minZ) + 20;
+        }
+        minZ = std::numeric_limits<float>::max();
+
+        for(auto& geo:originModelTemplate)
+        {
+            geo.vertex[0][2] += dis;
+            geo.vertex[1][2] += dis;
+            geo.vertex[2][2] += dis;
+        }
+
+        templateModelVec.push_back(originModelTemplate);
+    }
+    std::shared_ptr<TreeSupportLibExport> lib =  TreeSupportLibExport::Instance();
+    TreeSupportConfigG config;
+    config.configOld.supportParaBase.type = AnycubicSupport::TreeSupportConfig::CONVEX_HULL;
+    lib->initConfig(config);
+    lib->setProcessCallBack(progressCall);
+
+    std::vector<float> vertVec;
+    std::vector<int> faceVec;
+    MeshCommonArg::GeomTriangleToGeomTrianglesPtr(originModelTemplate,vertVec,faceVec);
+    GeomTrianglesPtr geoTriPtr = {MAIN_MESH,std::array<float,16>{1,0,0,0, 0,1,0,0, 0,0,1,0,  0,0,0,1}, &vertVec[0], (int)vertVec.size()/3, &faceVec[0],  (int)faceVec.size()/3};
+    SupportModelType modelVec;
+    modelVec.push_back(geoTriPtr);
+    lib->setModel(modelVec);
+
+
+    // lib.initTreeSupport(partTemplate);
+    AnycubicSupport::EntityList supportTriOut;
+    EntityListImf supportTriImf;
+    lib->executeAutoSupport(supportTriImf);
+    TreeEntityTopo topoDataOut;
+    lib->exchangeEntityImf2Topo(supportTriImf,topoDataOut);
+}
+//#endif

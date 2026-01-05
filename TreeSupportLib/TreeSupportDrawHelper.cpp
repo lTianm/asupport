@@ -140,7 +140,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
             para.supportUpLinkDownCircleR = para.trunckDowmCircleR;
 
             para.supportUpLinkUpCircleR = para.trunckDowmCircleR;
-            para.upEmbedWidthInPart = 0.2*para.supportUpLinkUpCircleR;
+            para.upEmbedWidthInPart = para.supportUpLinkUpCircleR*2; //*2 是因为supportUpLinkUpCircleR 是半径，upEmbedWidthInPart定义是直径   0.2*para.supportUpLinkUpCircleR; //小柱子样式需要要求直接固定为小柱子的宽度
             para.downEmbedWidthInPart = para.upEmbedWidthInPart;
             //para.supportDownLinkUpCircleR = para.supportUpLinkDownCircleR;  //暂时沿用上方link的宽度，后期需要自适应计算
             para.supportDownLinkUpCircleR = para.trunckDowmCircleR;
@@ -150,6 +150,9 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
             float downEmbedBallDiameterScale = (para.supportDownLinkDownCircleR/para.supportDownLinkDownCircleRFromSet)* para.downEmbedBallDiameter;
             para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR*2.f,upEmbedBallDiameterScale );
             para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR*2.f,downEmbedBallDiameterScale) ;
+
+            para.isUpLinkBallContact = true; //小柱子样式需要要求直接固定为球形接触
+            para.isDownLinkBallContact = true;
 
         }
         return true;
@@ -260,7 +263,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
 
             //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
             para.supportUpLinkUpCircleR = para.trunckDowmCircleR;
-            para.upEmbedWidthInPart = 0.2*para.supportUpLinkUpCircleR;
+            para.upEmbedWidthInPart = para.supportUpLinkUpCircleR*2; //*2 是因为supportUpLinkUpCircleR 是半径，upEmbedWidthInPart定义是直径， 0.2*para.supportUpLinkUpCircleR;  小柱子的插入深度的宽度直接固定为 小柱子的宽度
             para.downEmbedWidthInPart = para.upEmbedWidthInPart;
 
             //para.supportDownLinkUpCircleR = para.supportUpLinkDownCircleR;  //暂时沿用上方link的宽度，后期需要自适应计算
@@ -274,6 +277,9 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
 
             para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR*2.f,upEmbedBallDiameterScale );
             para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR*2.f,downEmbedBallDiameterScale) ;
+
+            para.isUpLinkBallContact = true; //小柱子样式需要要求直接固定为球形接触
+            para.isDownLinkBallContact = true;
         }
         else //退化但不会退出成小柱子
         {
@@ -350,6 +356,8 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
             float downEmbedBallDiameterScale = (para.supportDownLinkDownCircleR/para.supportDownLinkDownCircleRFromSet)* para.downEmbedBallDiameter;
 
             para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR*2.f,upEmbedBallDiameterScale );
+            para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR*2.f,downEmbedBallDiameterScale) ;
+
         }
     }
     else
@@ -877,10 +885,11 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
             //绘制插入深度，断点，球形接触等等
             //绘制插入的DownEmbed
             ConeAttribute coneType;
+            /*
             if(isDownLinkBallContact) //下接触 顶尖球形接触
             {
                 OpenMesh::Vec3d downPoint =  tree->bottomPointVec[0]->point;//下接触的点
-                drawSphere(downPoint,downEmbedBallDiameter,sphereEnt.triGeo,isNeedDrawTri); //downEmbedBallDiameter 是直径，但实际上需要输入的是半径
+                drawSphere(downPoint,downEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri); //downEmbedBallDiameter 是直径，但实际上需要输入的是半径
 
                 sphereEnt.attribute = BottEmbedSphere;
                 sphereEnt.nodeId = -1;
@@ -889,11 +898,88 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                     sphereEntImf.sphereCenterP = {(float)downPoint[0],(float)downPoint[1],(float)downPoint[2]};
                     sphereEntImf.attribute =BottEmbedSphere;
                     sphereEntImf.nodeId = -1;
-                    sphereEntImf.sphereCircleR = downEmbedBallDiameter;
+                    sphereEntImf.sphereCircleR = downEmbedBallDiameter*0.5f;
                     supportTreeImfOut.spheres.push_back(std::move(sphereEntImf));
                 }
 
             }
+*/
+
+            if(isUpLinkBallContact) //下接触的顶尖球形接触， 4.1.1 的小柱子样式修改需求
+            {
+
+                coneType = UpEmbed;
+                if(downEmbedDistanceInPart <= downEmbedBallDiameter*0.5f)
+                {
+                    OpenMesh::Vec3d dirDownLinkTemp =  tree->jointPointVec[0]->point - tree->bottomPointVec[0]->point;
+                    dirDownLinkTemp = dirDownLinkTemp.normalized();
+                    OpenMesh::Vec3d leafNewP = tree->bottomPointVec[0]->point + dirDownLinkTemp *(downEmbedBallDiameter*0.5f - downEmbedDistanceInPart);
+
+                    OpenMesh::Vec3d tipPoint =  tree->bottomPointVec[0]->point;//支撑点为中心绘制球体
+                    //drawSphere(tipPoint,downEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri);
+                    drawSphere(leafNewP,downEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri);
+                    sphereEnt.attribute = BottEmbedSphere;
+                    sphereEnt.nodeId = -1; //这种sphere 是不用考虑sphere的链接关系的
+                    supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
+                    {
+                        //sphereEntImf.sphereCenterP = {(float)tipPoint[0],(float)tipPoint[1],(float)tipPoint[2]};
+                        sphereEntImf.sphereCenterP = {(float)leafNewP[0],(float)leafNewP[1],(float)leafNewP[2]};
+                        sphereEntImf.attribute = BottEmbedSphere;
+                        sphereEntImf.nodeId = -1;
+                        sphereEntImf.sphereCircleR = downEmbedBallDiameter*0.5f;
+                        supportTreeImfOut.spheres.push_back(std::move(sphereEntImf));
+                    }
+                }
+                else
+                {
+                    OpenMesh::Vec3d dirDownLinkTemp = tree->bottomPointVec[0]->point - tree->jointPointVec[0]->point;
+                    dirDownLinkTemp = dirDownLinkTemp.normalized();
+                    OpenMesh::Vec3d leafNewP = tree->bottomPointVec[0]->point + dirDownLinkTemp*(downEmbedDistanceInPart - downEmbedBallDiameter*0.5f);
+
+                    OpenMesh::Vec3d tipPoint =  tree->bottomPointVec[0]->point;//支撑点为中心绘制球体
+                    //drawSphere(tipPoint,upEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri);
+                    drawSphere(leafNewP,downEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri);
+                    sphereEnt.attribute = BottEmbedSphere;
+                    sphereEnt.nodeId = -1; //这种sphere 是不用考虑sphere的链接关系的
+                    supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
+                    {
+                        //sphereEntImf.sphereCenterP = {(float)tipPoint[0],(float)tipPoint[1],(float)tipPoint[2]};
+                        sphereEntImf.sphereCenterP = {(float)leafNewP[0],(float)leafNewP[1],(float)leafNewP[2]};
+                        sphereEntImf.attribute = BottEmbedSphere;
+                        sphereEntImf.nodeId = -1;
+                        sphereEntImf.sphereCircleR = downEmbedBallDiameter*0.5f;
+                        supportTreeImfOut.spheres.push_back(std::move(sphereEntImf));
+                    }
+                    { //补充插入深度的 圆柱体，衔接球体的那个小部件
+                        coneType = DownEmbed;
+                        OpenMesh::Vec3d embedNormal = dirDownLinkTemp;
+                        embedNormal.normalize();
+                        //OpenMesh::Vec3d embedEndPoint =  curNode->point - curNode->normal*upEmbedDistanceInPart;
+                        OpenMesh::Vec3d embedEndPoint =  tree->bottomPointVec[0]->point + embedNormal*(downEmbedDistanceInPart - downEmbedBallDiameter*0.5f);
+
+                        drawCone(  supportDownLinkDownCircleR,tree->bottomPointVec[0]->point,downEmbedWidthInPart/2,embedEndPoint, port,coneEnt.triGeo,isNeedDrawTri);
+                        coneEnt.nodeConnect.parentNodeId1 = -1; //没有为 embed 控件分配nodeid
+                        coneEnt.nodeConnect.childNodeId2 =  tree->bottomPointVec[0]->nodeId;
+                        coneEnt.attibute = coneType;  // embed 就是嵌入模型的尖端控件
+                        supportTreeTriOut.cones.push_back(std::move(coneEnt));
+                        {
+                            coneEntImf.nodeConnect.parentNodeId1 = -1;
+                            coneEntImf.nodeConnect.childNodeId2  = tree->bottomPointVec[0]->nodeId;
+                            coneEntImf.attibute = coneType;
+                            coneEntImf.mEdgeNum = port;
+                            coneEntImf.parentNodeCenterP = {(float)embedEndPoint[0],(float)embedEndPoint[1],(float)embedEndPoint[2]};
+                            coneEntImf.childNodeCenterP = {(float)tree->bottomPointVec[0]->point[0],(float)tree->bottomPointVec[0]->point[1],(float)tree->bottomPointVec[0]->point[2]};
+                            coneEntImf.parentNodeCircleR = downEmbedWidthInPart/2;
+                            coneEntImf.childNodeCircleR = supportDownLinkDownCircleR  ;
+                            supportTreeImfOut.cones.push_back(std::move(coneEntImf));
+                        }
+
+                    }
+                }
+
+
+            }
+
             else //无球形接触，就正常的插入深度  ,底部插入深度的自适应设置处理不完善，后续需要补充
             {
                 coneType = DownEmbed;

@@ -1,7 +1,7 @@
 #ifndef BASICLOGGING_H
 #define BASICLOGGING_H
 
-#include <QtCoreGlobal>
+//#include <QtCoreGlobal>
 
 #ifdef Q_OS_LINUX
 #include <QtCore/qlogging.h>

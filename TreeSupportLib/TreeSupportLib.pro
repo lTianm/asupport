@@ -3,7 +3,7 @@
 TEMPLATE = lib
 DEFINES += _USE_MATH_DEFINES
 DEFINES += TreeSupport_LIBRARY
-DEFINES += USE_EMBREE4
+#DEFINES += USE_EMBREE4
 #DEFINES += _OPENMPMY
 DEFINES += NEED_MERGE_SUPPORT_AND_LOWEST_FACE
 
@@ -264,8 +264,8 @@ QMAKE_CXXFLAGS+=/openmp
 
 INCLUDEPATH +=lib/lib_windows/include
 #embree3 头文件
-#INCLUDEPATH +=EmbreeLib/includeEmbree3
-INCLUDEPATH +=EmbreeLib/embree4/embree4Include/
+INCLUDEPATH +=EmbreeLib/includeEmbree3   #线上使用的 embree3
+#INCLUDEPATH +=EmbreeLib/embree4/embree4Include/     #使用的 embree4
     CONFIG += debug_and_release
     CONFIG(debug, debug|release){  #//处理debug
     LIBS += -L$$PWD/../TreeSupportLib/lib/lib_windows/lib/ -lOpenMeshCored -lOpenMeshToolsd
@@ -274,16 +274,16 @@ INCLUDEPATH +=EmbreeLib/embree4/embree4Include/
     #embree库不支持改名字，只能使用这个名字
     #LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/release/ -lembree3_v3.13.5 -ltbb
 
-    #LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/release/ -lembree3 -ltbb  #线上使用的 embree3
-    LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/embree4/embree4Dll/ -lembree4 -ltbb12
+    LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/release/ -lembree3 -ltbb  #线上使用的 embree3
+    #LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/embree4/embree4Dll/ -lembree4 -ltbb12  #使用的 embree4
     LIBS += -lDbgHelp
 
     }else{  #//处理release
     LIBS += -L$$PWD/../TreeSupportLib/lib/lib_windows/lib/ -lOpenMeshCore -lOpenMeshTools
     #embree库不支持改名字，只能使用这个名字，客户端对接时，使用客户端自带的embree库即可，目前客户端对接支撑库用到的应该就是自带的embree
     #LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/release/ -lembree3_v3.13.5 -ltbb
-    #LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/release/ -lembree3 -ltbb  #线上使用的 embree3
-    LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/embree4/embree4Dll/ -lembree4 -ltbb12
+    LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/libEmbree3/release/ -lembree3 -ltbb  #线上使用的 embree3
+    #LIBS += -L$$PWD/../TreeSupportLib/EmbreeLib/embree4/embree4Dll/ -lembree4 -ltbb12 #使用的 embree4
     LIBS += -lDbgHelp
     }
 }

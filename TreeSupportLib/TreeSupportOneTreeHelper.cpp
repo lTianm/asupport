@@ -242,7 +242,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
             if(dis < 1e-1)
             {
                 float dotValueTemp = Math3DHelper::dotProduct(segDir,fn);
-                if(dotValueTemp > std::cos(Math3DHelper::angleToRadian(80))) //超出80度的面片，不去做是否为缝隙的判断
+                if(dotValueTemp > std::cos(Math3DHelper::angleToRadian(80))) //法向与竖直向下方向超出80度的面片，不去做是否为缝隙的判断，此条件下小于80度，认为是缝隙，不去生成支撑
                 {
                     return CREATEVT_OTHER_FAILERROR;
                 }
@@ -690,7 +690,665 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
     return CREATETREE_SUC;
 }
 
+int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isDecreaseAntiCollision,const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave)
+{
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float maxLinkAngleToHorizontal = TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToVerticalDowm;
+    int checkCollPort = TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort; //此处会引起自由女生支撑缺少，在第一层位置处，后续需要鼠标点击支撑得到支撑ID 打印输出的功能。
+    float searchLinkVerticalError = TreeSupportConfigHelper::treeSupportConfig.searchLinkVerticalError;
+    //int port = curConfig.supportParaBar.structure.bar.polygonEdgeNumber;
+    float supportUpLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length;
+    float supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth/2;
+    float supportDownLinkDownWidth = curConfig.configNew.supportDownLinkDownWidth/2;
+    float supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2;
+    float supportDownLinkUpCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2;
+
+    float stickMaxAngleToVertical = 90- curConfig.configOld.supportParaBar.structure.bar.trunk.maxBranchAngle; //maxBranchAngle 是与水平方向的最小角
+    float trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2;
+    float trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2;
+    float treeDownBaseHeight = curConfig.configOld.supportParaBar.structure.connect.platform.height ;
+    AnycubicSupport::TreeSupportConfig::ConnectTipType tipType = curConfig.configOld.supportParaBar.structure.connect.top.tipType;
+    float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
+    //antiCollision += 0.1;// 支撑生成完后还会做二次碰撞检测，但前后两次检测使用到的圆的分割段可能参数值不大一样，所以用于碰撞检测的线会多少有些不一样，
+    //所以可以考虑加大些误差保证后期的二次检测能通过，但这样会影响支撑生成，所以最好也还需要做到前后用于碰撞检测的圆分割段数保持一致。以免二次碰撞检测因为这样的误差导致支撑被过滤,也可以二次检测不通过时挪动支撑
+    if(isDecreaseAntiCollision)
+        antiCollision = 0.1;
+    float biggerStickWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth,curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth);
+    float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
+    float bottomBaseDownR = curConfig.configOld.supportParaBar.structure.connect.platform.radius/2;
+    float bottomBaseSlotAngle = curConfig.configOld.supportParaBar.structure.connect.platform.slotAngle;
+    float bottomBaseHeight = curConfig.configOld.supportParaBar.structure.connect.platform.height;
+    float bottomBaseUpR = bottomBaseDownR + bottomBaseHeight/std::tan(Math3DHelper::angleToRadian(bottomBaseSlotAngle));
+    TreeSupportConfigMy::ConnectTipTypeMy connectType = (tipType==AnycubicSupport::TreeSupportConfig::VERTICAL) ?TreeSupportConfigMy::VERTICAL:TreeSupportConfigMy::PERPENDICULAR;
+
+    isAdaptivePara = false;
+    scale = 1.f;
+
+
+    OpenMesh::Vec3d upLinkDowmP;
+    OpenMesh::Vec3d upLinkUpP;
+    OpenMesh::Vec3d verticalDownDir(0,0,-1);
+    OpenMesh::Vec3d linkDir;
+
+    {//支撑点竖直向下距离模型太近，也就是缝隙中的点，这种点舍弃不需要添加支撑
+        OpenMesh::Vec3d segDir(0,0,-1);
+        OpenMesh::Vec3d originalP = supportTip.point + segDir*1e-3 ;
+        segDir.normalize();
+        bool isFront = false;
+        OpenMesh::Vec3d intersect_pt;
+        size_t intersect_id;
+        bool isHitTemp = collisionCheckHelpler->checkRayCollision(originalP,segDir, intersect_pt,intersect_id,isFront);
+        if(isHitTemp && !isFront) //originalP发出的竖直向下的射线相交到模型内侧反面的面片
+        {
+            OpenMesh::Vec3d fn = mesh.calc_face_normal(OpenMesh::FaceHandle(supportTip.faceId)); //不能用 supportTip中的fn，因为可能是针对面片法向作为支撑uplink方向不合理时进行方向调整过的
+            float dotValueTemp = Math3DHelper::dotProduct(segDir,fn);
+            if( std::abs(dotValueTemp) < 1e-4) //手动支撑时的锚点落在竖直面片上，竖直面片上的一个点向下做射线,
+            {
+
+            }
+            else
+            {
+                return CREATEVT_OTHER_FAILERROR;
+            }
+        }
+        else if(isHitTemp) //或者相交的点距离 originalP 太近，所以 originalP 是躲在缝隙中的点
+        {
+            OpenMesh::Vec3d fn = mesh.calc_face_normal(OpenMesh::FaceHandle(supportTip.faceId));
+            OpenMesh::Vec3d fnIntersect = mesh.calc_face_normal(OpenMesh::FaceHandle(int(intersect_id)));
+
+            float dis = Math3DHelper::distance(intersect_pt,supportTip.point);
+            if(dis < 1e-1)
+            {
+                float dotValueTemp = Math3DHelper::dotProduct(segDir,fn);
+                if(dotValueTemp > std::cos(Math3DHelper::angleToRadian(80))) //法向与竖直向下方向超出80度的面片，不去做是否为缝隙的判断，此条件下小于80度，认为是缝隙，不去生成支撑
+                {
+                    return CREATEVT_OTHER_FAILERROR;
+                }
+            }
+        }
+    }
+    if(tipType == AnycubicSupport::TreeSupportConfig::PERPENDICULAR) //垂直面片的link
+    {
+        upLinkDowmP = supportTip.point + supportUpLinkLength *supportTip.normnal;//此处当心 _supportUpLinkLength < 1e-2,可能有bug
+        // upLinkUpP = supportTip.point + 1e-2*supportTip.normnal; //将顶部衔接控件的上底面轻微抬升，用于做碰撞检测，否则稍微一倾斜上底面就会碰撞到模型，这个抬升高度是可以根据接触位置的直径计算出来的
+        upLinkUpP = supportTip.point;
+    }
+    else //竖直方向的link
+    {
+        upLinkDowmP = supportTip.point + supportUpLinkLength *verticalDownDir;
+        upLinkUpP = supportTip.point ;
+    }
+    if(upLinkDowmP[2] < 0 || upLinkDowmP[2] < trunckUpCircleR*2) //退化成垂直向下的柱子，关节位置会放置球体，球体半径通常要求等于 trunckUpCircleR
+    { // 放置不下 uplink，或者 放置不下 最短的trunck（长度是trunckUpCircleR*2 ）则  退化成短小支撑
+        //add code
+        //退化成竖直的支撑杆
+        OpenMesh::Vec3d trunckDownPoint;
+        OpenMesh::Vec3d bottomPoint;
+        bool isVertical;
+        bool isGround;
+        int res = createVerticalTrunckUpdate(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+        if(res != CREATEVT_SUC)
+        {
+            //暂时注释
+            if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK ||  res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK)
+            {
+                std::lock_guard<std::mutex> locker(mutex);
+                //Math3DHelper::getLinePoint(upLinkUpP,trunckDownPoint, m_CreateTreeFail_errorCode3_PointVec);
+                m_errcodeTipIdVec.emplace_back(supportTip.tipId,res);
+
+            }
+            if(res==CREATEVT_UPLINK_COLL_ISINSEGMENT ||  res==CREATEVT_TRUNCK_COLL_ISINSEGMENT)
+            {
+                std::lock_guard<std::mutex> locker(mutex);
+                //Math3DHelper::getLinePoint(upLinkUpP,trunckDownPoint, m_CreateTreeFail_errorCode1_PointVec);
+                m_CreateTreeFail_errorCode1_PointVec.emplace_back(upLinkUpP[0],upLinkUpP[1],upLinkUpP[2]);
+                m_errcodeTipIdVec.emplace_back(supportTip.tipId,res);
+
+            }
+
+
+            return res;
+        }
+        OriginalTreeDataMy treeData;
+        getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint, isGround,isVertical,treeData);
+        allocationTreeMemory( treeData,tree,isNeedSave);
+        return CREATETREE_SUC;
+    }
+    //以下是 非退化支撑  的情况
+    linkDir = upLinkDowmP - upLinkUpP;
+    linkDir = linkDir.normalized();
+    //探测uplink 时，link的linkDown位置可能距离下方的模型表面太近，导致后期生成主干trunck时会太短，甚至linkdown 位置刚好就落在下方的模型表面上，所以需要给出linkdown位置距离下方模型表面距离的误差，误差范围内则也认为触碰到模型
+    //bool isUpLinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(true,upLinkUpP+ 1e-3*linkDir, supportUpLinkUpCircleR,upLinkDowmP,supportUpLinkDownCircleR,true,connectType,antiCollision,checkCollPort,searchLinkVerticalError); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
+    checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+    bool isUpLinkCollision = collisionCheckHelpler->checkUplinkCollisionWithError(upLinkUpP+ 1e-3*linkDir, supportUpLinkUpCircleR,upLinkDowmP,supportUpLinkDownCircleR,true,connectType,antiCollision,checkCollPort,searchLinkVerticalError,TreeSupportConfigHelper::treeSupportConfig._coneCollErrorScal*0.5f); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
+
+    //以下不是退化的短小支撑，是正常的支撑
+    // 前面处理的如果是 竖直方式的uplink 且uplink与模型碰撞，则此处修改为 垂直面片的uplink 方式
+
+    if(isUpLinkCollision && tipType == AnycubicSupport::TreeSupportConfig::VERTICAL) //上接触竖直link与模型发生了碰撞，改换成垂直面片的方式
+    {
+
+        upLinkDowmP = supportTip.point + supportUpLinkLength *supportTip.normnal; //upLinkDowmP 相比之前的 upLinkDowmP = supportTip.point + supportUpLinkLength *verticalDownDir; 抬高了
+        upLinkUpP = supportTip.point;
+        linkDir = upLinkDowmP - upLinkUpP;
+        linkDir = linkDir.normalized();
+        connectType = TreeSupportConfigMy::PERPENDICULAR;
+        // 但此情况下再次做 判读，应该不会成立，因为之前按照 verticlal 方式都不成立，那么uplink 发生倾斜为垂直面片方向就更不会成立
+        //此处需要考虑代码优化，简化流程？？？？？？
+        /*
+        if(upLinkDowmP[2] < 0 || upLinkDowmP[2] < trunckUpCircleR*2) //退化成垂直向下的柱子，关节位置会放置球体，球体半径通常要求等于 trunckUpCircleR
+        {
+            //add code
+            //退化成竖直的支撑杆
+            OpenMesh::Vec3d trunckDownPoint;
+            OpenMesh::Vec3d bottomPoint;
+            bool isVertical;
+            bool isGround;
+            int res = createVerticalTrunckUpdate(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+            if(res != CREATEVT_SUC)
+            {
+                //暂时注释
+                if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK ||  res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK)
+                {
+                    //Math3DHelper::getLinePoint(upLinkUpP,trunckDownPoint, m_CreateTreeFail_errorCode3_PointVec);
+
+                }
+                if(res==CREATEVT_UPLINK_COLL_ISINSEGMENT ||  res==CREATEVT_TRUNCK_COLL_ISINSEGMENT)
+                {
+                    std::lock_guard<std::mutex> locker(mutex);
+                    //Math3DHelper::getLinePoint(upLinkUpP,trunckDownPoint, m_CreateTreeFail_errorCode1_PointVec);
+                    m_CreateTreeFail_errorCode1_PointVec.emplace_back(upLinkUpP[0],upLinkUpP[1],upLinkUpP[2]);
+
+                }
+
+
+                return res;
+            }
+            OriginalTreeDataMy treeData;
+            getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint, isGround,isVertical,treeData);
+            allocationTreeMemory( treeData,tree,isNeedSave);
+            return CREATETREE_SUC;
+        }
+        */
+        //为何垂直面片方向的uplink 的探测可以 不使用cone的底部误差 searchLinkVerticalError？？？
+        //isUpLinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(true,upLinkUpP+ 1e-3*linkDir, supportUpLinkUpCircleR,upLinkDowmP,supportUpLinkDownCircleR,true,connectType,antiCollision,checkCollPort); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
+        checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+        isUpLinkCollision = collisionCheckHelpler->checkUplinkCollisionWithError(upLinkUpP+ 1e-3*linkDir, supportUpLinkUpCircleR,upLinkDowmP,supportUpLinkDownCircleR,true,connectType,antiCollision,checkCollPort,0.f,TreeSupportConfigHelper::treeSupportConfig._coneCollErrorScal*0.5f); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
+
+
+    }
+
+    if(isUpLinkCollision) //上接触link与模型发生了碰撞
+    {
+        /*
+        if(tipType == AnycubicSupport::TreeSupportConfig::VERTICAL)
+        {
+            //退化成垂直的杆子，从支撑点垂直下落到模型
+            OpenMesh::Vec3d trunckDownPoint;
+            OpenMesh::Vec3d bottomPoint;
+            bool isVertical;
+            bool isGround;
+            int res = createVerticalTrunckUpdate(mesh,isDecreaseAntiCollision,supportTip.attr,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+            if(res != CREATEVT_SUC) return res;
+            OriginalTreeDataMy treeDataOut;
+            getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint, isGround,isVertical,treeDataOut);
+        }
+        else */
+        {
+            // 旋转 link，探测一个可行的link,这个link的最低点要距离地面一定高度，道理同上
+            std::vector<OpenMesh::Vec3d> pointAroundLinkDirVec; //pointAroundVerticalVec 与
+            //OpenMesh::Vec3d linkDir = upLinkDowmP - upLinkUpP;
+            //linkDir = linkDir.normalized();
+            //绕着 linkDir 倾斜45度旋转一周的点作为要探测 的 linkDownTemp
+            //Math3DHelper::getRoundPointVec(upLinkDowmP,linkDir, supportUpLinkLength*std::tan(Math3DHelper::angleToRadian(TreeSupportConfigHelper::treeSupportConfig._linkSearchAngle)) , TreeSupportConfigHelper::treeSupportConfig._stickSearchPort ,pointAroundLinkDirVec);
+            Math3DHelper::getRoundPointVec(upLinkDowmP,linkDir, supportUpLinkLength*std::tan(Math3DHelper::angleToRadian(TreeSupportConfigHelper::treeSupportConfig._linkSearchAngle)) , TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum ,pointAroundLinkDirVec);
+            OpenMesh::Vec3d linkDirTemp;
+            for(auto& linkDownTemp:pointAroundLinkDirVec) //
+            {
+                linkDirTemp = linkDownTemp - upLinkUpP;
+                linkDirTemp = linkDirTemp.normalized();
+                linkDownTemp = upLinkUpP + supportUpLinkLength*linkDirTemp;
+            }
+            float linkSearchMinZ = std::numeric_limits<float>::max();
+            OpenMesh::Vec3d linkDownSearchRes;
+            bool isFindLink = false;
+            connectType = TreeSupportConfigMy::ROLATION_PERPENDICULAR_45;
+            for(int t=0;t<3;t++) //对uplink 上接触与模型的穿模误差从严格要求到逐步放宽的处理，严格要求能找到则按照严格要求找到的uplink处理
+            {
+                float scale = 0.3f; //严格要求的uplink 穿模误差比例
+                if(t==1)
+                    scale = 0.7f;
+                if(t==2)
+                    scale = 1.f;
+                for(auto& upLinkDownTemp:pointAroundLinkDirVec)
+                {
+                    linkDirTemp = upLinkDownTemp - upLinkUpP;
+                    linkDirTemp = linkDirTemp.normalized();
+                    float cosValueTemp = Math3DHelper::dotProduct(linkDirTemp,verticalDownDir);
+                    if(cosValueTemp < std::cos(Math3DHelper::angleToRadian(maxLinkAngleToHorizontal))) //link朝上的无效支撑,85度用户看起来还是会觉得接近水平
+                        continue;
+                    /* //test
+                std::vector<QVector3D> pointVec;
+                pointVec.push_back(QVector3D(upLinkUpP[0],upLinkUpP[1],upLinkUpP[2]));
+                for(int i=0;i<20;i++)
+                {
+                    OpenMesh::Vec3d p = upLinkUpP+ 0.2*linkDirTemp;
+                    pointVec.emplace_back(p[0],p[1],p[2]);
+                }
+                MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\checkConeCollision_upLinkUpPDir.obj");
+                */
+
+                    // bool isSearchUpLinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(true,upLinkUpP+ 1e-3*linkDirTemp, supportUpLinkUpCircleR,upLinkDownTemp,supportUpLinkDownCircleR,true,connectType,antiCollision,checkCollPort,searchLinkVerticalError);
+                    checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+                    bool isSearchUpLinkCollision = collisionCheckHelpler->checkUplinkCollisionWithError(upLinkUpP+ 1e-3*linkDirTemp, supportUpLinkUpCircleR,upLinkDownTemp,supportUpLinkDownCircleR,true,connectType,antiCollision,checkCollPort,searchLinkVerticalError,TreeSupportConfigHelper::treeSupportConfig._coneCollErrorScal*scale);
+                    if(!isSearchUpLinkCollision)
+                    {
+
+                        // bool isSearchUpLinkCollision2 = checkConeDoubleCollisionWithError(true,upLinkUpP+ 1e-3*linkDirTemp, supportUpLinkUpCircleR,upLinkDownTemp,supportUpLinkDownCircleR,true,connectType,antiCollision,port);
+                        //  bool isSearchUpLinkCollision3 = checkConeDoubleCollisionWithError(true,upLinkUpP+ 1e-3*linkDirTemp, supportUpLinkUpCircleR,upLinkDownTemp,supportUpLinkDownCircleR,true,connectType,antiCollision,port);
+
+                        if(upLinkDownTemp[2] < linkSearchMinZ && upLinkDownTemp[2] > trunckUpCircleR*2) //找到距离 地面高度在  trunckUpCircleR*2之上且 最低位置的 点作为 uplinkDowm  的位置
+                        {
+                            linkDownSearchRes = upLinkDownTemp;
+                            linkSearchMinZ = upLinkDownTemp[2];
+                            isFindLink = true;
+                        }
+                    }
+                }
+                if(isFindLink)
+                    break;
+
+            }
+            //完成探测，用户设置的可能是vertiacl link，也可能是 PERPENDICULAR 方式，如果是vertical 方式，则此处的补充处理就是多余的，PERPENDICULAR方式则可以补充处理。
+            if(!isFindLink) //没有探测到符合要求的link， 尝试生成竖直支撑
+            {
+                //退化成垂直支撑杆,此处的支撑杆不是前面的那种 upLinkDowmP[2] < trunckUpCircleR*2 类型，所以是需要的流程
+                // add code
+                OpenMesh::Vec3d trunckDownPoint;
+                OpenMesh::Vec3d bottomPoint;
+                bool isVertical;
+                bool isGround;
+                int res = createVerticalTrunckUpdate(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+                if(res != CREATEVT_SUC)
+                {
+                    //暂时注释
+                    if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK ||  res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK)
+                    {
+                        std::lock_guard<std::mutex> locker(mutex);
+                        //Math3DHelper::getLinePoint(upLinkUpP,trunckDownPoint, m_CreateTreeFail_errorCode3_PointVec);
+                        m_errcodeTipIdVec.emplace_back(supportTip.tipId,res);
+
+                    }
+                    if(res==CREATEVT_UPLINK_COLL_ISINSEGMENT ||  res==CREATEVT_TRUNCK_COLL_ISINSEGMENT)
+                    {
+                        std::lock_guard<std::mutex> locker(mutex);
+                        //Math3DHelper::getLinePoint(upLinkUpP,trunckDownPoint, m_CreateTreeFail_errorCode1_PointVec);
+                        m_CreateTreeFail_errorCode1_PointVec.emplace_back(upLinkUpP[0],upLinkUpP[1],upLinkUpP[2]);
+                        m_errcodeTipIdVec.emplace_back(supportTip.tipId,res);
+                    }
+
+
+                    return res;//竖直杆的侧边嵌入到了模型内部，这种情况不生成支撑
+                }
+
+                OriginalTreeDataMy treeData;
+                getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint,isGround, isVertical,treeData);
+                allocationTreeMemory( treeData,tree,isNeedSave);
+                return CREATETREE_SUC;
+            }
+            else //找到了 uplink
+            {
+                upLinkDowmP = linkDownSearchRes;
+            }
+        }
+    }
+    //得到了可用的上接触link
+    //先判断能否从linkDown 位置直接向下生成trunck,不行的话再生成stick
+    //add code
+    //biggerTrunckWidth/2+antiCollision 这种检测半径可能会有模型局部从trunckUp 的上部分插入一点点，这一点点刚好又可以绕开trunck的碰撞检测
+    //暂时增加 biggerTrunckWidth/2 同时做无碰撞检测距离的检测，防止模型从 trunck 顶部插入一点点，但这个方法不完备，并不能完全杜绝这种情况
+    if( !collisionCheckHelpler->checkRayGroupCollision(upLinkDowmP,verticalDownDir,biggerTrunckWidth/2) && !collisionCheckHelpler->checkRayGroupCollision(upLinkDowmP,verticalDownDir,biggerTrunckWidth/2+antiCollision) )
+    {
+        OriginalTreeDataMy treeData;  //需要考虑把 treedata的构建放入函数中，以便统一管理
+        treeData.isGroundTree =true;
+        treeData.treeAttr = NORMALTREE;
+        treeData.bottomP = {upLinkDowmP[0],upLinkDowmP[1],0};
+        treeData.trunckDowmP = {upLinkDowmP[0],upLinkDowmP[1],treeDownBaseHeight};
+        treeData.trunckUpP = upLinkDowmP;
+        treeData.upLinkDownP = upLinkDowmP;
+        treeData.upLinkUpP = upLinkUpP;
+        treeData.isHasStick = false;
+        treeData.tipNormal = supportTip.normnal;
+        allocationTreeMemory( treeData,tree,isNeedSave);
+        return CREATETREE_SUC;
+    }
+    //探测stick
+    OpenMesh::Vec3d centerPForStickSearch = upLinkDowmP + OpenMesh::Vec3d(0,0,-1);
+    std::vector<OpenMesh::Vec3d> pointAroundVerticalVec; //pointAroundVerticalVec 与
+    //Math3DHelper::getRoundPointVec(centerPForStickSearch,OpenMesh::Vec3d(0,0,-1), std::tan(Math3DHelper::angleToRadian(stickMaxAngleToVertical)) , TreeSupportConfigHelper::treeSupportConfig._stickSearchPort ,pointAroundVerticalVec);
+    Math3DHelper::getRoundPointVec(centerPForStickSearch,OpenMesh::Vec3d(0,0,-1), std::tan(Math3DHelper::angleToRadian(stickMaxAngleToVertical)) , TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum ,pointAroundVerticalVec);
+    float stickMaxLength =  curConfig.configNew._stickMaxHorizontalLength /(std::sin(Math3DHelper::angleToRadian(stickMaxAngleToVertical))); //允许的树枝的最大长度
+    int maxStep = std::ceil(stickMaxLength/TreeSupportConfigHelper::treeSupportConfig._stickGrowStepLength);
+    OpenMesh::Vec3d searchTrunckStartP;
+    OpenMesh::Vec3d searchTrunckEndP;
+    float stickLength = std::numeric_limits<float>::max();
+    bool isFindTrunck = false;
+    static int stickSearchFailCnt = 0;
+    // std::vector<QVector3D> linePoint;
+    // pointAroundVerticalVec 是 uplinkDown 位置下方1单位 centerPForStickSearch 的周围点，(upLinkDowmP, stickPoint) 构成可能得stick 方向
+    for(auto& stickPoint:pointAroundVerticalVec) // (upLinkDowmP, stickPoint) 生成一根用于探测的 stick,探测所有可能的树枝，尝试从中找到树枝最短的落地trunck的情况，若找不到则是落在模型上的支撑
+    {
+        OpenMesh::Vec3d searchTrunckStartPTemp;
+        OpenMesh::Vec3d searchTrunckEndPTemp;
+        if(collisionCheckHelpler->checkRayGroupCollision(upLinkDowmP,(stickPoint-upLinkDowmP),biggerStickWidth/2 +antiCollision )) //这种情况就不要去考虑寻找一个能落地的 trunck，虽然特殊情况下可能落地。
+        { //用于探测的树枝会交模型，取消
+            //  Math3DHelper::getLinePoint(upLinkDowmP,stickPoint,linePoint);
+            continue;
+        }
+        OpenMesh::Vec3d stickDir = stickPoint - upLinkDowmP;
+        stickDir = stickDir.normalize();
+        int step = 1;
+        bool isFindTrunckCur = true;
+        while(true) //沿着 stick 方向逐步探测主干
+        {
+            searchTrunckStartPTemp = upLinkDowmP + stickDir*step*TreeSupportConfigHelper::treeSupportConfig._stickGrowStepLength;
+            if(step > maxStep)
+            {
+                isFindTrunckCur = false;
+                break;
+            }
+            step++;
+            //此处的射线检测感觉可以省略，因为 前面已经做了 (upLinkDowmP,(stickPoint-upLinkDowmP)) 的射线检测，和次数的射线是一条射线，且之前的射线起点更原始，之前的不会相交模型此处就更不会？？？？？？
+            if( collisionCheckHelpler->checkRayCollision(searchTrunckStartPTemp,(stickPoint-upLinkDowmP)) ) //这种情况就不要去考虑寻找一个能落地的 trunck，虽然特殊情况下可能落地。
+            {
+                continue;
+            }
+            else //开始
+            {
+                if(searchTrunckStartPTemp[2] <treeDownBaseHeight ) //达不到容纳 trunck的高度，走 落地距离太短的支撑 的流程
+                {
+                    isFindTrunckCur = false;
+                    break;
+                }
+                else
+                {
+                    searchTrunckEndPTemp = {searchTrunckStartPTemp[0],searchTrunckStartPTemp[1],treeDownBaseHeight};//此处可能trunck高度比底座的还小，需要做特殊考虑
+                    checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+                    bool isTrunckCollision = collisionCheckHelpler->checkConeCollision(searchTrunckStartPTemp, trunckUpCircleR,searchTrunckEndPTemp,trunckDowmCircleR,false,connectType, antiCollision,checkCollPort);
+                    if(isTrunckCollision) //继续做延申探测 ，线段的柱体触碰到模型 ，探测的可能trunck 穿模
+                    {
+                        continue;
+                    }
+                    else
+                    {
+                        //再检测此刻的底座是否碰撞模型
+                        float bottomBaseColR = std::max(bottomBaseUpR,bottomBaseDownR);  // bottomBaseUpR std::max(biggerTrunckWidth/2,bottomBaseDownR);
+                        OpenMesh::Vec3d bottomCenter(searchTrunckEndPTemp[0],searchTrunckEndPTemp[1],0);
+                        checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+                        bool isBottomBaseCollision = collisionCheckHelpler->checkConeCollision(searchTrunckEndPTemp, bottomBaseColR,bottomCenter,bottomBaseColR,false,connectType,antiCollision,checkCollPort);
+                        if(isBottomBaseCollision)
+                        {
+                            continue;
+                        }
+                        else // 底座也没有穿模则探测成功
+                        {
+                            //test
+                            /*
+                            {
+                                    bool iscool1 = checkRayCollision(searchTrunckStartPTemp, searchTrunckEndPTemp-searchTrunckStartPTemp);
+                                    bool iscool2 = checkRayCollision(searchTrunckStartPTemp, searchTrunckEndPTemp-searchTrunckStartPTemp);
+                                    bool isTrunckCollision2 = checkConeCollision(searchTrunckStartPTemp, trunckUpCircleR,searchTrunckEndPTemp,trunckDowmCircleR,antiCollision,port);
+                                    bool isTrunckCollision3 = checkConeCollision(searchTrunckStartPTemp, trunckUpCircleR,searchTrunckEndPTemp,trunckDowmCircleR,antiCollision,port);
+
+
+                                    std::vector<QVector3D> linePoint;
+
+                                    Math3DHelper::getLinePoint(searchTrunckStartPTemp,searchTrunckEndPTemp,linePoint);
+
+                                    QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\trunckSearchFail";
+                                    path += QString::number(1)+".obj";
+                                    MeshCommonArg::writePoints( linePoint,path.toStdString());
+                            }
+*/
+
+                            isFindTrunckCur = true;
+                            break;
+                        }
+
+                    }
+                }
+
+            }
+        }
+        if(isFindTrunckCur)
+        {
+            isFindTrunck = true;
+            float stickLenTemp = Math3DHelper::distance(searchTrunckStartPTemp,upLinkDowmP);
+            if(stickLenTemp < stickLength) //找到树枝长度最小的情况
+            {
+                stickLength = stickLenTemp;
+                searchTrunckStartP = searchTrunckStartPTemp;
+                searchTrunckEndP = searchTrunckEndPTemp;
+            }
+
+        }
+
+    }
+    //test
+    /*
+    if(!isFindTrunck)
+    {
+        stickSearchFailCnt++;
+        std::vector<QVector3D> linePoint;
+        for(auto& stickPoint:pointAroundVerticalVec)
+        {
+            Math3DHelper::getLinePoint(upLinkDowmP,stickPoint,linePoint);
+        }
+        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\stickLengthSearchFail";
+        path += QString::number(stickSearchFailCnt)+".obj";
+        MeshCommonArg::writePoints( linePoint,path.toStdString());
+    }
+*/
+    //test
+    //QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\stickDirSearchFail";
+    //path += QString::number(1)+".obj";
+    //MeshCommonArg::writePoints( linePoint,path.toStdString());
+
+
+    if(isFindTrunck)//生成一颗支撑树 ,一些字段的值暂时没有设置
+    {
+        OriginalTreeDataMy treeData;  //需要考虑把 treedata的构建放入函数中，以便统一管理
+        treeData.isGroundTree =true;
+        treeData.treeAttr = NORMALTREE;
+        treeData.bottomP = {searchTrunckEndP[0],searchTrunckEndP[1],0};
+        treeData.trunckDowmP = searchTrunckEndP;
+        treeData.trunckUpP = searchTrunckStartP;
+        treeData.upLinkDownP = upLinkDowmP;
+        treeData.upLinkUpP = supportTip.point;
+        treeData.isHasStick = true;
+        treeData.tipNormal = supportTip.normnal;
+        allocationTreeMemory( treeData,tree,isNeedSave);
+        return CREATETREE_SUC;
+    }
+    else //落在模型上的支撑，或者落地距离太短的支撑
+    {
+        //从uplink 的下端点位置，垂直下落到模型上。
+        OpenMesh::Vec3d trunckDownPoint;
+        OpenMesh::Vec3d bottomPoint;
+        bool isVertical;
+        bool isGround;
+        int res = createVerticalTrunckUpdate(mesh,isDecreaseAntiCollision,supportTip.attr,false,upLinkDowmP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+        if(res != CREATEVT_SUC)
+        {
+            //暂时注释
+            if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK ||  res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK)
+            {
+                std::lock_guard<std::mutex> locker(mutex);
+                //Math3DHelper::getLinePoint(upLinkUpP,upLinkDowmP, m_CreateTreeFail_errorCode3_PointVec);
+                //Math3DHelper::getLinePoint(upLinkDowmP,trunckDownPoint, m_CreateTreeFail_errorCode3_PointVec);
+                m_errcodeTipIdVec.emplace_back(supportTip.tipId,res);
+
+            }
+            if(res==CREATEVT_UPLINK_COLL_ISINSEGMENT ||  res==CREATEVT_TRUNCK_COLL_ISINSEGMENT)
+            {
+                std::lock_guard<std::mutex> locker(mutex);
+                //Math3DHelper::getLinePoint(upLinkUpP,trunckDownPoint, m_CreateTreeFail_errorCode1_PointVec);
+                m_CreateTreeFail_errorCode1_PointVec.emplace_back(upLinkUpP[0],upLinkUpP[1],upLinkUpP[2]);
+                m_errcodeTipIdVec.emplace_back(supportTip.tipId,res);
+
+            }
+
+            return res;
+        }
+        OriginalTreeDataMy treeData;
+        getOriginalTreeDataAfterLinkCal(supportTip,upLinkUpP,upLinkDowmP,bottomPoint,trunckDownPoint, isGround,isVertical,treeData);
+        allocationTreeMemory( treeData,tree,isNeedSave);
+        return CREATETREE_SUC;
+    }
+    return CREATETREE_SUC;
+}
+
 bool TreeSupportOneTreeHelper::createDownLink(MyMesh& mesh,bool isDecreaseAntiCollision,OpenMesh::Vec3d trunckDownP,float trunckLen,bool& isAdaptivePara,float& scale,OpenMesh::Vec3d& bottomP)
+{
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
+    float trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2;
+    float trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2;
+    float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
+    if(isDecreaseAntiCollision)
+        antiCollision = 0.1;
+    //int port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
+    int port = TreeSupportConfigHelper::treeSupportConfig._createVerticalTrunckPort;
+
+    float downLinkLen = curConfig.configOld.supportParaBar.structure.connect.bottom.length;
+    float downLinkToFnMaxAngle = 90 - curConfig.configNew.downLinkToFaceMinAngle ;
+
+    float supportDownLinkDownR = curConfig.configNew.supportDownLinkDownWidth/2;
+    float supportDownLinkUpCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2;
+    float createDownLinkToFaceMinAngle = TreeSupportConfigHelper::treeSupportConfig._createDownLinkToFaceMinAngle;
+
+    float scaleTemp = 1.0f;
+    if(false && (trunckDowmCircleR*scale > trunckLen/2) ) //此处的缩小并不能和绘制时的宽度对应上，需要考虑解决这种问题，绘制是有结果后再反向自适应计算出一个宽度，但此刻只能计算出一个大概的宽度，这个宽度要比绘制时的要求更加严格，也就是稍微粗些，这样碰撞检测才能正常
+    {
+        isAdaptivePara = true;
+        scaleTemp = (trunckLen/2)/(trunckDowmCircleR);
+        if(scaleTemp < scale)
+            scale = scaleTemp;
+    }
+
+    OpenMesh::Vec3d dirSearchDowmP = {trunckDownP[0],trunckDownP[1],trunckDownP[2]-1};
+    OpenMesh::Vec3d verticalDir(0,0,-1);
+    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
+    bool isHitTemp;
+    OpenMesh::Vec3d intersect_pt;
+    size_t intersect_id;
+    size_t highestBotIntersectId;
+    bool isFront = false; // 一定初始化为 false
+    std::vector<std::pair<OpenMesh::Vec3d,int>> tipVec;
+    float localScal = 1.f;
+    for(int k=0;k<4;k++) //自适应调整
+    {
+        tipVec.clear();
+        int angle = 45; //探测射线与竖直方向的夹角，从45度逐渐缩小探测圆周的半径
+        while(angle > 0)
+        {
+            float aroundR = std::tan(Math3DHelper::angleToRadian(angle));
+            roundLineVec.clear();
+            //Math3DHelper::getRoundLine(trunckDownP,0,dirSearchDowmP,aroundR,verticalDir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
+            Math3DHelper::getRoundLine(trunckDownP,0,dirSearchDowmP,aroundR,verticalDir,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,roundLineVec);
+            for (auto& seg : roundLineVec) {
+                //isHitTemp = checkSegmentCollision(seg,isFromUpLinkUp,TreeSupportConfigMy::VERTICAL,r, isSomeSegInModelTemp);
+                OpenMesh::Vec3d segDir = seg.second - seg.first;
+                segDir.normalize();
+                isFront = false;
+                isHitTemp = collisionCheckHelpler->checkRayCollision(seg.first,segDir, intersect_pt,intersect_id,isFront);
+
+                if(isHitTemp)
+                {
+                    if(!isFront) //射中模型面片背面
+                    {
+                        continue;
+                    }
+                    else
+                    {
+                        OpenMesh::FaceHandle intersectFace = mesh.face_handle(intersect_id);
+                        OpenMesh::Vec3d fn = mesh.calc_face_normal(intersectFace);
+                        OpenMesh::Vec3d segDirOpposite = -segDir;
+                        if(Math3DHelper::dotProduct(fn,segDirOpposite) < std::cos(Math3DHelper::angleToRadian(createDownLinkToFaceMinAngle))) //？？这个变量可调，法向与射线夹角超出 70度
+                        {
+                            continue;
+                        }
+                        float dis = Math3DHelper::distance(seg.first,intersect_pt);
+                        if(dis < downLinkLen)
+                        {
+                            port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+                            bool isDownLinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(false,intersect_pt+ 1e-3*segDirOpposite, supportDownLinkDownR*scale*localScal,seg.first,supportDownLinkUpCircleR*scale*localScal,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
+                            if(!isDownLinkCollision)
+                            {
+                                bottomP = intersect_pt;
+                                if(k>0)
+                                {
+                                    isAdaptivePara = true;
+                                    scale = scale*localScal;
+
+                                }
+                                return true;
+                            }
+                            else
+                            {
+                                continue;
+                            }
+
+                        }
+                        else
+                        {
+                            tipVec.emplace_back(intersect_pt,intersect_id);
+                            continue; //暂时不去做downlink 过长的逻辑
+                        }
+                    }
+                }
+            }
+            angle--;
+        }
+        /*
+         //考虑放弃那种很长的downlink 的支撑
+        //以上45度不断收缩探测不到downLink，这时从之前太长的求交线段中找出一个 downlink
+        std::sort(tipVec.begin(),tipVec.end(),[&](const auto& ele1,const auto& ele2){
+            return Math3DHelper::distance(ele1.first,trunckDownP) < Math3DHelper::distance(ele2.first,trunckDownP);
+        });
+        for(auto& tip: tipVec)
+        {
+            OpenMesh::FaceHandle intersectFace = mesh.face_handle(tip.second);
+            OpenMesh::Vec3d fn = mesh.calc_face_normal(intersectFace);
+            OpenMesh::Vec3d segDirOpposite = trunckDownP - tip.first;
+            segDirOpposite.normalize();
+            if(Math3DHelper::dotProduct(fn,segDirOpposite) < std::cos(Math3DHelper::angleToRadian(createDownLinkToFaceMinAngle))) //？？这个变量可调，法向与射线夹角超出 70度
+            {
+               continue;
+            }
+            bool isDownLinkCollision = checkConeDoubleCollisionWithError(false,tip.first+ 1e-3*segDirOpposite, supportDownLinkDownR*scale*localScal,trunckDownP,supportDownLinkUpCircleR*scale*localScal,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
+            if(!isDownLinkCollision)
+            {
+               bottomP = intersect_pt;
+               if(k>0)
+               {
+                   isAdaptivePara = true;
+                   scale = scale*localScal;
+
+               }
+               return true;
+            }
+        }
+*/
+        localScal /= 2.f;
+
+    }
+
+    return false;
+
+}
+
+bool TreeSupportOneTreeHelper::createDownLinkUpdate(MyMesh& mesh,bool isDecreaseAntiCollision,OpenMesh::Vec3d trunckDownP,float trunckLen,bool& isAdaptivePara,float& scale,OpenMesh::Vec3d& bottomP)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
@@ -1283,6 +1941,491 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
        // straightBottom = intersect_pt;
        // highestBottom = straightBottom;
    // }
+    bool isFindOtherHighest = false;
+    float increaseR = 0.5;
+    bool isSomeSegInModelTemp; //解决避开垂直方向的模型区域的方法，让射线倾斜，倾斜后底部中央会有 increaseR的半径区域无法在倾斜方式探测中覆盖，需要补充探测
+    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;
+    OpenMesh::Vec3d highestBottomPre = straightBottom;
+    //找出一个圆筒范围内的最高点，则认为这个圆筒不会与模型发生碰撞，除非是与竖直墙壁碰撞，这点会在后续做检测。
+    while(true) //应对竖直的面片区域，通过不断的水涨船高计算得到竖直墙壁上的最高点。
+    {
+        bool isFindNewHighestTemp = false;
+        for (auto r = downLinkMaxRolationR+TreeSupportConfigHelper::treeSupportConfig._bottomLinkSearchUnit; r > 0; ) { //通过半径的不断收缩，圆柱光线与模型不断求交，找到下方交点最高处的位置
+            if(r>2*TreeSupportConfigHelper::treeSupportConfig._bottomLinkSearchUnit)
+            {
+                r -= TreeSupportConfigHelper::treeSupportConfig._bottomLinkSearchUnit;
+            }
+            else
+            {
+                r -= 0.02f; //细节位置进行细微的变化，这样可以解决海贼王旗帜的缝隙位置的因为探测到错误的最高点而引起穿模的问题，同时细节宽度才进行细微探测可以不至于严重耽误速速
+            }
+            roundLineVec.clear();
+            crossLineVec.clear();
+            //Math3DHelper::getRoundLine(trunckUpPoint,r,straightBottom,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
+            Math3DHelper::getRoundLine(trunckUpPoint,r,straightBottom,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,roundLineVec);
+            //Math3DHelper::getRoundAndCrossLine(trunckUpPoint,r,highestBottomPre,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec,crossLineVec);
+            for (auto& seg : roundLineVec) { //此处需要改进，要注意trunckUpPoint特殊情况下实际上可以是 uplink点
+                //isHitTemp = checkSegmentCollision(seg,isFromUpLinkUp,TreeSupportConfigMy::VERTICAL,r, isSomeSegInModelTemp);
+                //isHitTemp = collisionCheckHelpler->checkSegmentCollision(seg, intersect_pt,intersect_id,isSomeSegInModelTemp);
+                isHitTemp = collisionCheckHelpler->checkSegmentCollisionFront(seg, intersect_pt,intersect_id);
+
+                if (isHitTemp && intersect_pt[2] > highestBottom[2]
+                    && intersect_pt[2] > highestBottomPre[2] + 0.1f) { // 0.1f 需要和原先笔直下落的落点产生一些高度差，那才有更换最高点的价值 ？？？0.1需要研究下这个参数值
+                    OpenMesh::Vec3d dir = (intersect_pt - trunckUpPoint).normalized();
+                    //这种情况会导致探测到的link斜向上相交超出到 trunck 的 trunckUpPoint点之上方，不允许
+                    if(Math3DHelper::dotProduct(dir,  OpenMesh::Vec3d(0,0,-1)) < cos(Math3DHelper::angleToRadian(curConfig.configNew._downLinkMaxDegrees)))
+                        continue;
+
+                    highestBottom = intersect_pt;
+                    highestBotIntersectId = intersect_id;
+                    highestRadius = r;
+                    isFindOtherHighest = true; //存在一种可能性： roundLineVec探测其他底部更高点时，从 uplink顶端生成圆环，顶端位置是模型的一个薄片，圆环起点向下打在薄片面片正面，再穿出薄片区域，这时因为首先相交面片正面，被误判为交点是更高的downlink落脚点，于是会引起后续出现 CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK 错误。当然也可能通过已经修正的uplink探测使得不会进入当前 downlink流程，后续再改进？？？？？
+                    isFindNewHighestTemp = true;
+                }
+            }
+        }
+        //关闭掉不断迭代，水涨船高的方式
+        if(false && isFindNewHighestTemp) //发现这种方法会导致支撑底部连接在竖直墙壁上，不美观，更好的方法是 垂直的射线方向上探测最高点，然后最后再做碰撞检测过滤掉穿模的情况，但碰撞检测不能按照默认的参数计算，因为会有退化型支撑。
+        {
+            if( (highestBottom[2] - highestBottomPre[2] ) > 0.5)
+            {
+                highestBottomPre = {straightBottom[0],straightBottom[1], highestBottom[2]+1e-3} ;
+            }
+            else
+            {
+                break;
+            }
+        }
+        else
+        {
+            break;
+        }
+    }
+
+
+    if(!isFindOtherHighest) //没有找到其他更高的位置，则竖直方向落下的交点就是最高位置
+    {
+        bottomPointOut = highestBottom;
+        isVertical = true;
+        if(highestBottom[2] < 1e-4)
+            isGroud = true;
+        else
+            isGroud = false;
+        return CREATEVT_SUC;
+    }
+    /*
+    else //生成downlink
+    {
+
+        float trunckBottomJointZ45 = highestBottom[2] + highestRadius*std::tan(Math3DHelper::angleToRadian(45)); //highestBottom斜向上45度发出射线相交 trunck线
+        float trunckBottomJointZ;
+        bool needNextTry = false;
+        //if(trunckBottomJointZ45 > (trunckUpPoint[2]-0.1)) //
+        if(trunckBottomJointZ45 > (trunckUpPoint[2]-0.5)) //会导致一些支撑被过滤，慎重，考虑不改动此处。 此处后续需要考虑优化，当 downlink太长超出设置长度时该如何挽救让这种支撑生成。
+        {
+            float z ;
+            {  //此处代码需要调整梳理
+                if((trunckUpPoint[2] - highestBottom[2]) > 3.f)
+                {
+                    z= highestBottom[2] + 1.f;
+                    trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
+                    OpenMesh::Vec3d bottomP;
+                    float trunckLen = trunckUpPoint[2] - trunckDownPointOut[2];
+                    bool res = createDownLink(mesh,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
+                    if(res)
+                    {
+                        bottomPointOut = bottomP;
+                        isVertical = false;
+                        isGroud = false;
+                        return CREATEVT_SUC;
+                    }
+                    else
+                    {
+                        if(isFromUpLinkUp)
+                        {
+                            return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK;
+                        }
+                        else
+                        {
+                            return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK; //这种情况下的柱子后续可以考虑好些的处理方法，目前先舍弃，从 upLinkeDowmP 位置竖直向下探测，这种策略是合理的，没必要再去探测stick再去探测一个不会trunck半路与模型碰撞的状态。
+
+                        }
+                    }
+                }
+                else
+                {
+                    z =  (trunckUpPoint[2] + highestBottom[2]-0.1 )/2;
+                    trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
+                    OpenMesh::Vec3d bottomP;
+                    float trunckLen = trunckUpPoint[2] - trunckDownPointOut[2];
+                    bool res = createDownLink(mesh,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
+                    if(res)
+                    {
+                        bottomPointOut = bottomP;
+                        isVertical = false;
+                        isGroud = false;
+                        return CREATEVT_SUC;
+                    }
+                    else
+                    {
+                        if(isFromUpLinkUp)
+                        {
+                            return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK;
+                        }
+                        else
+                        {
+                            return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK; //这种情况下的柱子后续可以考虑好些的处理方法，目前先舍弃，从 upLinkeDowmP 位置竖直向下探测，这种策略是合理的，没必要再去探测stick再去探测一个不会trunck半路与模型碰撞的状态。
+
+                        }
+                    }
+                }
+            }
+
+        }
+        else
+        {
+            float z = trunckBottomJointZ45;
+            bool isFindDownLink = false;
+            while(z< (trunckUpPoint[2]-0.5))
+            {
+                OpenMesh::Vec3d downLinkUpP = {trunckUpPoint[0], trunckUpPoint[1], z};
+                OpenMesh::Vec3d downLinkDir = downLinkUpP - highestBottom;
+                downLinkDir = downLinkDir.normalized();
+                bool isUpLinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(true,highestBottom+ 1e-3*downLinkDir, supportDownLinkDownCircleR,downLinkUpP,trunckDowmCircleR,true,TreeSupportConfigMy::VERTICAL,antiCollision,TreeSupportConfigHelper::treeSupportConfig._createVerticalTrunckPort,0); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
+                if(isUpLinkCollision)
+                {
+                    z += 1.f;
+                }
+                else
+                {
+                    isFindDownLink = true;
+                    break;
+                }
+
+            }
+            if(isFindDownLink)
+            {
+                trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
+                isVertical = false;
+                isGroud = false;
+                bottomPointOut = highestBottom;
+                return CREATEVT_SUC;
+            }
+            else //探测 downlink
+            {
+                z =  trunckBottomJointZ45;
+                trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
+                OpenMesh::Vec3d bottomP;
+                float trunckLen = trunckUpPoint[2] - trunckDownPointOut[2];
+                bool res = createDownLink(mesh,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
+                if(res)
+                {
+                    bottomPointOut = bottomP;
+                    isVertical = false;
+                    isGroud = false;
+                    return CREATEVT_SUC;
+                }
+                else
+                {
+                    if(isFromUpLinkUp)
+                    {
+                        return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK;
+                    }
+                    else
+                    {
+                        return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK; //这种情况下的柱子后续可以考虑好些的处理方法，目前先舍弃，从 upLinkeDowmP 位置竖直向下探测，这种策略是合理的，没必要再去探测stick再去探测一个不会trunck半路与模型碰撞的状态。
+
+                    }
+                }
+            }
+        }
+    }
+
+    */
+
+    else //生成downlink
+    {
+
+        float trunckBottomJointZ45 = highestBottom[2] + highestRadius*std::tan(Math3DHelper::angleToRadian(45)); //highestBottom斜向上45度发出射线相交 trunck线
+        float trunckBottomJointZ;
+        bool needNextTry = false;
+        //if(trunckBottomJointZ45 > (trunckUpPoint[2]-0.1)) //
+        if(trunckBottomJointZ45 > (trunckUpPoint[2]-0.5)) //会导致一些支撑被过滤，慎重，考虑不改动此处。 此处后续需要考虑优化，当 downlink太长超出设置长度时该如何挽救让这种支撑生成。
+        {
+            float z ;
+            if((trunckUpPoint[2] - highestBottom[2]) > 3.f)
+                z= highestBottom[2] + 1.f;
+            else
+                z =  (trunckUpPoint[2] + highestBottom[2]-0.1 )/2;
+            trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
+            OpenMesh::Vec3d bottomP;
+            float trunckLen = trunckUpPoint[2] - trunckDownPointOut[2];
+            bool res = createDownLink(mesh,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
+            if(res)
+            {
+                bottomPointOut = bottomP;
+                isVertical = false;
+                isGroud = false;
+                return CREATEVT_SUC;
+            }
+            else
+            {
+                if(trunckBottomJointZ45 > (trunckUpPoint[2]-0.1)) //此处可以注释，测试允许downlink 很长超出参数设定长度的版本。
+                {
+                    if(isFromUpLinkUp)
+                    {
+                        return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK;
+                    }
+                    else
+                    {
+                        return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK; //这种情况下的柱子后续可以考虑好些的处理方法，目前先舍弃，从 upLinkeDowmP 位置竖直向下探测，这种策略是合理的，没必要再去探测stick再去探测一个不会trunck半路与模型碰撞的状态。
+
+                    }
+                }
+                else //探测 downlink 失败后，可以改变 bottom斜向上的角度，45度可以改成更大的角度  （ trunckBottomJointZ45 <(trunckUpPoint[2]-0.1)  && trunckBottomJointZ45 > (trunckUpPoint[2]-0.5) ），这种情况再给一次尝试的机会
+                {
+                    needNextTry = true;
+                }
+
+            }
+        }
+        if( (trunckBottomJointZ45 < (trunckUpPoint[2]-0.5))|| needNextTry) // 至少有  （ trunckBottomJointZ45 <(trunckUpPoint[2]-0.1)
+        {
+            auto bottomJointUseDefaultLinkZ = highestBottom[2] + std::sqrt(std::pow(downLinkLen, 2.0f) - pow(highestRadius, 2.0f));
+            if( bottomJointUseDefaultLinkZ >trunckBottomJointZ45 && bottomJointUseDefaultLinkZ < (trunckUpPoint[2]-0.1) )//使用默认的Downlink
+            {
+                OpenMesh::FaceHandle faceIntersect =  mesh.face_handle(highestBotIntersectId);
+                OpenMesh::Vec3d fn = mesh.calc_face_normal(faceIntersect);
+                OpenMesh::Vec3d trunckDownPointTemp = {trunckUpPoint[0], trunckUpPoint[1], bottomJointUseDefaultLinkZ };
+                OpenMesh::Vec3d downLinkDir = trunckDownPointTemp - highestBottom;
+                downLinkDir = downLinkDir.normalize();
+                if(Math3DHelper::dotProduct(downLinkDir,fn) < std::cos(Math3DHelper::angleToRadian(downLinkToFnMaxAngle)))
+                {
+                    //超出了 60度
+                    trunckBottomJointZ = trunckBottomJointZ45;
+                    //trunckBottomJointZ = bottomJointUseDefaultLinkZ;
+                }
+                else
+                {
+                    trunckBottomJointZ = bottomJointUseDefaultLinkZ;
+
+                }
+            }
+            else
+            {
+                trunckBottomJointZ = trunckBottomJointZ45; //自适应的 45度的 downlink
+            }
+            //自适应微调
+            if( (trunckUpPoint[2]-trunckBottomJointZ) <0.5f )// 在上述 if(trunckBottomJointZ45 > (trunckUpPoint[2]-0.5)) 后，此处的自适应加粗可能不再需要
+            {
+                OpenMesh::Vec3d trunckDownPointTemp = {trunckUpPoint[0], trunckUpPoint[1], trunckBottomJointZ};
+                float disTemp = Math3DHelper::distance(trunckDownPointTemp,highestBottom);
+                float cosValue = (trunckBottomJointZ-highestBottom[2])/disTemp;
+                float angleTemp1 = std::acos(cosValue)*180;
+                float sinValue1 = std::sin(Math3DHelper::angleToRadian(angleTemp1));
+                float angleSet = 3; //为何是 3角度？？  （highestBottom，trunckDownPointTemp）这个线段方向绕着 highestBottom 这个点下降 3个角度，达到微调效果，下降的高度就是 计算得到的height
+                float angleTemp2 = 180 - angleTemp1 - angleSet;
+                float sinValue2 = std::sin(Math3DHelper::angleToRadian(angleTemp2));
+                float sinValue3 = std::sin(Math3DHelper::angleToRadian(angleSet));
+                float height =  (disTemp/sinValue2)*sinValue3; //下降3度围成的三角形中，边长/对向角度正玄   保持三个边的这种值相同
+                trunckBottomJointZ = trunckBottomJointZ - height;
+
+            }
+            trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], trunckBottomJointZ};
+            isVertical = false;
+            isGroud = false;
+            bottomPointOut = highestBottom;
+            return CREATEVT_SUC;
+        }
+    }
+
+    return CREATEVT_OTHER_FAILERROR;
+
+}
+
+int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale)
+{
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
+    float trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2;
+    float trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2;
+    float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
+    if(isDecreaseAntiCollision)
+        antiCollision = 0.1;
+    //int port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
+    int port = TreeSupportConfigHelper::treeSupportConfig._createVerticalTrunckPort;
+    float downLinkLen = curConfig.configOld.supportParaBar.structure.connect.bottom.length;
+    float downLinkToFnMaxAngle = 90 - curConfig.configNew.downLinkToFaceMinAngle ;
+    float supportUpLinkUpWidth = curConfig.configNew.supportUpLinkUpWidth;
+    float uplinkLenPara = curConfig.configOld.supportParaBar.structure.connect.top.length;
+    int autoAdjustNum3 = TreeSupportConfigHelper::treeSupportConfig._autoAdjustNum3;
+    int autoAdjustNum1 = TreeSupportConfigHelper::treeSupportConfig._autoAdjustNum1;
+    float treeShrinkScale = curConfig.configNew._treeShrinkScale;
+
+    float supportDownLinkDownCircleR = curConfig.configNew.supportDownLinkDownWidth/2;
+
+    OpenMesh::Vec3d verticalDir(0,0,-1);
+
+    scale = 1.f;
+    upLinkScale = 1.f;
+    isAdaptivePara = false;
+
+    if(isFromUpLinkUp)
+    {
+        trunckUpPoint += 1e-3*verticalDir;
+    }
+    bool isHitTemp = false;
+    OpenMesh::Vec3d intersect_pt;
+    isHitTemp = collisionCheckHelpler->checkRayCollision(trunckUpPoint,verticalDir,intersect_pt);
+    OpenMesh::Vec3d straightBottom(trunckUpPoint[0],trunckUpPoint[1],0);
+    OpenMesh::Vec3d highestBottom = straightBottom;
+    if(isHitTemp)
+    {
+        straightBottom = intersect_pt;
+        highestBottom = straightBottom;
+    }
+
+    OpenMesh::Vec3d trunckDowmGroudPoint(trunckUpPoint[0],trunckUpPoint[1],0);
+    bool isSomeSegInModel  =false;
+    bool isTrunckCollision ;
+    bool isUplinkCollision ;
+    if(isFromUpLinkUp)  //这两个  if else 没啥区别？？？，如果是 uplink 则需要其他检测方法,方法不准确会导致不合理的自适应缩小
+    {
+        //用最严格的方式但又能比使用直筒 trunckUpCircleR做uplink判断带来的误差小。
+        float len1 = (float)trunckUpPoint[2]/3; //初始化假设为落地支撑，trunckUpPoint到地面高度的1/3 作为uplinklen
+        if(isHitTemp)
+        {
+            len1 = Math3DHelper::distance(intersect_pt,trunckUpPoint)/3; //到模型交点的距离的 1/3 作为 uplinklen
+        }
+        float minUplinkLen = std::min(uplinkLenPara,len1);
+        OpenMesh::Vec3d heighestUplinkDownPos(trunckUpPoint[0],trunckUpPoint[1],trunckUpPoint[2]-minUplinkLen);
+        port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+        isUplinkCollision = collisionCheckHelpler->checkConeCollisionWithError(true,trunckUpPoint,supportUpLinkUpWidth,heighestUplinkDownPos,trunckUpCircleR,isFromUpLinkUp, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModel);
+        isTrunckCollision = collisionCheckHelpler->checkConeCollision(heighestUplinkDownPos,trunckUpCircleR,trunckDowmGroudPoint,trunckDowmCircleR,isFromUpLinkUp, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModel);
+        if(!isUplinkCollision && !isTrunckCollision) //trunck 直接落地
+        {
+            bottomPointOut = trunckDowmGroudPoint;
+            isVertical = true;
+            isGroud = true;
+            return CREATEVT_SUC;
+        }
+        //如果 isUplinkCollision==true,或者 trunck部分侧边嵌入模型，则需要自适应
+        if(isUplinkCollision || isSomeSegInModel ) //这种情况需要解决，探测一个合适的trunck,这个trunck 的上顶点可能是 uplink 的上顶点
+        {
+            int autoAdjustNumTemp = autoAdjustNum1;
+            if(supportTipAttr == LOWEST_VERT_POINT ) //局部最低点宁可多缩小几次也要保证尽可能产生支撑
+            {
+                autoAdjustNumTemp = autoAdjustNum1;
+            }
+            //如果对于 不是从uplink顶部位置开始的，前面已经产生了 uplink，从这个uplinkDown 位置产生竖直trunck,这时缩小trunck比例，但实际上使用stick拐弯就不用缩小了。
+            for(int i=0;i<autoAdjustNumTemp;i++) //尝试自适应比例缩小修正。  当心这个scale 影响到的是 uplink ，但却会影响整个竖直落地支撑，导致支撑主干细小
+            {
+                scale *= treeShrinkScale;
+                isSomeSegInModel  =false;
+                port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+                isUplinkCollision = collisionCheckHelpler->checkConeCollisionWithError(true,trunckUpPoint,supportUpLinkUpWidth*scale,heighestUplinkDownPos,trunckUpCircleR*scale,isFromUpLinkUp, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModel);
+                isTrunckCollision = collisionCheckHelpler->checkConeCollision(heighestUplinkDownPos,trunckUpCircleR*scale,trunckDowmGroudPoint,trunckDowmCircleR*scale,isFromUpLinkUp, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModel);
+
+                if( !isUplinkCollision && !isSomeSegInModel )
+                {
+                    isAdaptivePara = true;
+                    break;
+                }
+
+            }
+            upLinkScale = scale;
+            if(!isTrunckCollision && !isUplinkCollision) //trunck 直接落地
+            {
+                bottomPointOut = trunckDowmGroudPoint;
+                isVertical = true;
+                isGroud = true;
+                return CREATEVT_SUC;
+            }
+            //这段逻辑需要推敲？？？海盗船上的螺旋小区域出现执行到此处添加支撑失败的问题
+            //此处不做处理则会添加穿模支撑，如果是最低点那么createTree结束后的二次穿模检测会不做对最低点的检测，所以这类最低点穿模支撑会被加入。
+            if(isSomeSegInModel || isUplinkCollision ) //trunck 的侧边 仍旧嵌入模型 ，或者uplink碰撞模型
+            {
+                // return CREATEVT_UPLINK_COLL_ISINSEGMENT;
+            }
+            //剩下的情况就是 !isUplinkCollision && !isSomeSegInModel && isTrunckCollision  ，因为 uplink 的缩小需要保留到后续的支撑生成中，所以 scale 需要保留
+
+            //if(isTrunckCollision || isUplinkCollision ) //isSomeSegInModel 不能用于判断 heighestUplinkDownPos 点，因为这个点落入模型内部是允许的
+            {
+                //  return CREATEVT_UPLINK_COLL_ISINSEGMENT;
+                //return false; //cone挨着模型太近，不能生成trunck
+            }
+        }
+    }
+    else //从 uplinkDown位置添加 verticalTrunck
+    {
+        port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+        isTrunckCollision = collisionCheckHelpler->checkConeCollision(trunckUpPoint,trunckUpCircleR,trunckDowmGroudPoint,trunckDowmCircleR,isFromUpLinkUp, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModel);
+        if(!isTrunckCollision) //trunck 直接落地
+        {
+            bottomPointOut = trunckDowmGroudPoint;
+            isVertical = true;
+            isGroud = true;
+            return CREATEVT_SUC;
+        }
+        //比如竖直 trunck 挨着竖直墙壁很近时，自适应缩小后尝试能否直接落地，但这种缩小比例有限，太细小落地也不稳定，自适应缩小次数不能太多
+        //碰撞模型，且圆筒侧边嵌入到了模型内部
+        if(isTrunckCollision && isSomeSegInModel) //这种情况需要解决，探测一个合适的trunck,这个trunck 的上顶点可能是 uplink 的上顶点
+        {
+            //如果对于 不是从uplink顶部位置开始的，前面已经产生了 uplink，从这个uplinkDown 位置产生竖直trunck,这时缩小trunck比例，但实际上使用stick拐弯就不用缩小了。
+            for(int i=0;i<autoAdjustNum1;i++) //尝试自适应比例缩小修正。  当心这个scale 影响到的是 uplink ，但却会影响整个竖直落地支撑，导致支撑主干细小
+            {
+                scale *= treeShrinkScale;
+                isSomeSegInModel  =false;
+                port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+                isTrunckCollision = collisionCheckHelpler->checkConeCollision(trunckUpPoint,trunckUpCircleR*scale,trunckDowmGroudPoint,trunckDowmCircleR*scale,isFromUpLinkUp, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModel);
+                if( !(isTrunckCollision && isSomeSegInModel)) //使用交叉线段做碰撞检测后，isTrunckCollision==false，则一定有 isSomeSegInModel==false
+                {
+                    isAdaptivePara = true;
+                    break;
+                }
+
+            }
+            if(!isTrunckCollision) //trunck 直接落地
+            {
+                bottomPointOut = trunckDowmGroudPoint;
+                isVertical = true;
+                isGroud = true;
+                return CREATEVT_SUC;
+            }
+            else
+            {
+                scale  = 1.f; //自适应探测失败，后续探测底部最高点用不到这个scale，所以scale比列值恢复
+            }
+            if(isTrunckCollision && isSomeSegInModel) //如果碰撞，但仍旧嵌入模型侧边则作废这个支撑，否则如果没有嵌入侧边模型，只是圆筒底部碰撞模型，则进入后续流程生成支撑
+            {
+                return CREATEVT_TRUNCK_COLL_ISINSEGMENT;
+                //return false; //cone挨着模型太近，不能生成trunck
+            }
+        }
+    }
+
+
+    //有可能防碰撞距离作用下，不能垂直落地，但做折弯落模型又出现模型上的落点找不到，不在搜索半径内，所以需要解决这个问题，搜索半径要能覆盖防碰撞距离。这个问题后面考虑优化。
+
+    std::vector<OpenMesh::Vec3d> pointAroundDirVec;
+    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
+    //此处的旋转搜索半径有待优化。
+    //此处存在 downLinkMaxRolationR 比 fun_widdth（trunckUpCircleR，trunckDowmCircleR，antiCollision）小的问题，如此会导致可能支撑杆触碰模型。
+    float downLinkMaxRolationR = std::sin(Math3DHelper::angleToRadian(curConfig.configNew._downLinkMaxDegrees)) * curConfig.configOld.supportParaBar.structure.connect.bottom.length;
+    // 如果downlink 太长，那么搜索范围只需要不发生模型碰撞即可，尽量做到支撑点能添加上的都添加上支撑，如果搜索范围太大，那么downLink的上方可能超出到 trunck的上顶点
+    //可以按照downLink 的默认长度，但是不能固定底部的45的保障。
+    downLinkMaxRolationR = std::min( downLinkMaxRolationR, biggerTrunckWidth+antiCollision );
+    size_t intersect_id;
+    size_t highestBotIntersectId;
+    //OpenMesh::Vec3d straightBottom(trunckUpPoint[0],trunckUpPoint[1],0);
+    //OpenMesh::Vec3d highestBottom = straightBottom;
+    float highestRadius = 0.f;
+    //isHitTemp = collisionCheckHelpler->checkRayCollision(trunckUpPoint,verticalDir,intersect_pt);
+    // if(isHitTemp)
+    //{
+    // straightBottom = intersect_pt;
+    // highestBottom = straightBottom;
+    // }
     bool isFindOtherHighest = false;
     float increaseR = 0.5;
     bool isSomeSegInModelTemp; //解决避开垂直方向的模型区域的方法，让射线倾斜，倾斜后底部中央会有 increaseR的半径区域无法在倾斜方式探测中覆盖，需要补充探测

@@ -2491,142 +2491,13 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isDec
     if(!isFindOtherHighest) //没有找到其他更高的位置，则竖直方向落下的交点就是最高位置
     {
         bottomPointOut = highestBottom;
-        isVertical = true;
+        isVertical = true; //返回竖直的 vericalTrunk
         if(highestBottom[2] < 1e-4)
             isGroud = true;
         else
             isGroud = false;
         return CREATEVT_SUC;
     }
-    /*
-    else //生成downlink
-    {
-
-        float trunckBottomJointZ45 = highestBottom[2] + highestRadius*std::tan(Math3DHelper::angleToRadian(45)); //highestBottom斜向上45度发出射线相交 trunck线
-        float trunckBottomJointZ;
-        bool needNextTry = false;
-        //if(trunckBottomJointZ45 > (trunckUpPoint[2]-0.1)) //
-        if(trunckBottomJointZ45 > (trunckUpPoint[2]-0.5)) //会导致一些支撑被过滤，慎重，考虑不改动此处。 此处后续需要考虑优化，当 downlink太长超出设置长度时该如何挽救让这种支撑生成。
-        {
-            float z ;
-            {  //此处代码需要调整梳理
-                if((trunckUpPoint[2] - highestBottom[2]) > 3.f)
-                {
-                    z= highestBottom[2] + 1.f;
-                    trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
-                    OpenMesh::Vec3d bottomP;
-                    float trunckLen = trunckUpPoint[2] - trunckDownPointOut[2];
-                    bool res = createDownLink(mesh,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
-                    if(res)
-                    {
-                        bottomPointOut = bottomP;
-                        isVertical = false;
-                        isGroud = false;
-                        return CREATEVT_SUC;
-                    }
-                    else
-                    {
-                        if(isFromUpLinkUp)
-                        {
-                            return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK;
-                        }
-                        else
-                        {
-                            return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK; //这种情况下的柱子后续可以考虑好些的处理方法，目前先舍弃，从 upLinkeDowmP 位置竖直向下探测，这种策略是合理的，没必要再去探测stick再去探测一个不会trunck半路与模型碰撞的状态。
-
-                        }
-                    }
-                }
-                else
-                {
-                    z =  (trunckUpPoint[2] + highestBottom[2]-0.1 )/2;
-                    trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
-                    OpenMesh::Vec3d bottomP;
-                    float trunckLen = trunckUpPoint[2] - trunckDownPointOut[2];
-                    bool res = createDownLink(mesh,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
-                    if(res)
-                    {
-                        bottomPointOut = bottomP;
-                        isVertical = false;
-                        isGroud = false;
-                        return CREATEVT_SUC;
-                    }
-                    else
-                    {
-                        if(isFromUpLinkUp)
-                        {
-                            return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK;
-                        }
-                        else
-                        {
-                            return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK; //这种情况下的柱子后续可以考虑好些的处理方法，目前先舍弃，从 upLinkeDowmP 位置竖直向下探测，这种策略是合理的，没必要再去探测stick再去探测一个不会trunck半路与模型碰撞的状态。
-
-                        }
-                    }
-                }
-            }
-
-        }
-        else
-        {
-            float z = trunckBottomJointZ45;
-            bool isFindDownLink = false;
-            while(z< (trunckUpPoint[2]-0.5))
-            {
-                OpenMesh::Vec3d downLinkUpP = {trunckUpPoint[0], trunckUpPoint[1], z};
-                OpenMesh::Vec3d downLinkDir = downLinkUpP - highestBottom;
-                downLinkDir = downLinkDir.normalized();
-                bool isUpLinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(true,highestBottom+ 1e-3*downLinkDir, supportDownLinkDownCircleR,downLinkUpP,trunckDowmCircleR,true,TreeSupportConfigMy::VERTICAL,antiCollision,TreeSupportConfigHelper::treeSupportConfig._createVerticalTrunckPort,0); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
-                if(isUpLinkCollision)
-                {
-                    z += 1.f;
-                }
-                else
-                {
-                    isFindDownLink = true;
-                    break;
-                }
-
-            }
-            if(isFindDownLink)
-            {
-                trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
-                isVertical = false;
-                isGroud = false;
-                bottomPointOut = highestBottom;
-                return CREATEVT_SUC;
-            }
-            else //探测 downlink
-            {
-                z =  trunckBottomJointZ45;
-                trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
-                OpenMesh::Vec3d bottomP;
-                float trunckLen = trunckUpPoint[2] - trunckDownPointOut[2];
-                bool res = createDownLink(mesh,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
-                if(res)
-                {
-                    bottomPointOut = bottomP;
-                    isVertical = false;
-                    isGroud = false;
-                    return CREATEVT_SUC;
-                }
-                else
-                {
-                    if(isFromUpLinkUp)
-                    {
-                        return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK;
-                    }
-                    else
-                    {
-                        return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK; //这种情况下的柱子后续可以考虑好些的处理方法，目前先舍弃，从 upLinkeDowmP 位置竖直向下探测，这种策略是合理的，没必要再去探测stick再去探测一个不会trunck半路与模型碰撞的状态。
-
-                    }
-                }
-            }
-        }
-    }
-
-    */
 
     else //生成downlink
     {
@@ -2645,7 +2516,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isDec
             trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
             OpenMesh::Vec3d bottomP;
             float trunckLen = trunckUpPoint[2] - trunckDownPointOut[2];
-            bool res = createDownLink(mesh,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
+            bool res = createDownLinkUpdate(mesh,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
             if(res)
             {
                 bottomPointOut = bottomP;

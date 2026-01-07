@@ -11521,25 +11521,28 @@ bool TreeSupportSearchTip::bindTipToArea(MyMesh& mesh, std::map<int,std::vector<
                     if(std::find(supportLowestFaceV.begin(),supportLowestFaceV.end(),tipFace) != supportLowestFaceV.end() )
                     { //采样到的最低点落在 supportLowestFaceV 上
                         bool isFindEle = false;
-                        for(auto& ele:lowestFaceTipVOut) //
+                        #pragma omp critical(noConcurrentArea1)  //for(auto& ele:lowestFaceTipVOut) 访问lowestFaceTipVOut， 和修改都需要加锁，一边写入，一边for 循环遍历，访问时如果伴随添加那么访问的对象就发生了变更。如果此时vector出现扩容则访问地址也失效。
                         {
-                            if(ele.first == supportLowestFaceVVItr) // 之前 lowestFaceTipVOut 中已经有这个最低区域关联的存储vec
+                            for(auto& ele:lowestFaceTipVOut) //
                             {
-                                #pragma omp critical(noConcurrentArea)
+                                if(ele.first == supportLowestFaceVVItr) // 之前 lowestFaceTipVOut 中已经有这个最低区域关联的存储vec
                                 {
-                                    ele.second.push_back(supportTipTemp);
+                                    //#pragma omp critical(noConcurrentArea)
+                                    {
+                                        ele.second.push_back(supportTipTemp);
+                                    }
+                                    isFindEle = true;
+                                    break;
                                 }
-                                isFindEle = true;
-                                break;
                             }
-                        }
-                        if(!isFindEle)
-                        {
-                            oneLowestFaceAreaTip.clear();
-                            oneLowestFaceAreaTip.push_back(supportTipTemp);
-                            #pragma omp critical(noConcurrentArea)
+                            if(!isFindEle)
                             {
-                                lowestFaceTipVOut.emplace_back(supportLowestFaceVVItr,oneLowestFaceAreaTip);
+                                oneLowestFaceAreaTip.clear();
+                                oneLowestFaceAreaTip.push_back(supportTipTemp);
+                                //#pragma omp critical(noConcurrentArea)
+                                {
+                                    lowestFaceTipVOut.emplace_back(supportLowestFaceVVItr,oneLowestFaceAreaTip);
+                                }
                             }
                         }
                         isFindBelongLowestFaceArea = true;
@@ -11560,26 +11563,29 @@ bool TreeSupportSearchTip::bindTipToArea(MyMesh& mesh, std::map<int,std::vector<
                     {
 
                         bool isFindEle = false;
-                        for(auto& ele:supportFaceTipVOut)
+                        #pragma omp critical(noConcurrentArea2)
                         {
-                            if(ele.first == supportFaceVVItr)
+                            for(auto& ele:supportFaceTipVOut)
                             {
-                                #pragma omp critical(noConcurrentArea)
+                                if(ele.first == supportFaceVVItr)
                                 {
-                                    ele.second.push_back(supportTipTemp);
+                                    //#pragma omp critical(noConcurrentArea)
+                                    {
+                                        ele.second.push_back(supportTipTemp);
+                                    }
+                                    isFindEle = true;
+                                    break;
                                 }
-                                isFindEle = true;
-                                break;
                             }
-                        }
-                        if(!isFindEle)
-                        {
-                            oneSupportFaceAreaTip.clear();
-                            oneSupportFaceAreaTip.push_back(supportTipTemp);
-                            #pragma omp critical(noConcurrentArea)
+                            if(!isFindEle)
                             {
-                                supportFaceTipVOut.emplace_back(supportFaceVVItr,oneSupportFaceAreaTip);
+                                oneSupportFaceAreaTip.clear();
+                                oneSupportFaceAreaTip.push_back(supportTipTemp);
+                                //#pragma omp critical(noConcurrentArea)
+                                {
+                                    supportFaceTipVOut.emplace_back(supportFaceVVItr,oneSupportFaceAreaTip);
 
+                                }
                             }
                         }
                         isFindBelongSupportFaceArea = true;
@@ -12218,6 +12224,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         //validNoImdepencyContourVec = noImdepencyContourVec;
         //validOppositeNoImdepencyContourVec = oppositeNoImdepencyContourVec;
         //这段数据在支持多脚本参数时可以避开重复计算，后期需要做调整,另外只需要计算入最外层边缘的区域数据，这个需要做调整
+
         if(m_supportAreaToNoDepencyBoundaryMap.find(faceAreaIndex) == m_supportAreaToNoDepencyBoundaryMap.end())
         {
             std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator> nodepencyEdgeSet; //点太多，考虑用kd 树替换
@@ -12242,6 +12249,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                 m_supportAreaToNoDepencyBoundaryMap[faceAreaIndex] = std::move(nodepencyEdgeSet);
             }
         }
+
 
         TreeSupportLib_ClipperLib::Paths clip_contoursBOffsetOriginalPath;
         TreeSupportLib_ClipperLib::Paths clip_contoursBOffsetIntersectionPath ;
@@ -13622,7 +13630,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     if(std::find(supportLowestFaceV.begin(),supportLowestFaceV.end(),tipFace) != supportLowestFaceV.end() )
                     { //采样到的最低点落在 supportLowestFaceV 上
                         bool isFindEle = false;
-                        #pragma omp critical(noConcurrentArea)
+                        #pragma omp critical(noConcurrentArea1)
                         {
                             for(auto& ele:lowestFaceTipVOut) //
                             {

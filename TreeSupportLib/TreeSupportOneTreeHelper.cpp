@@ -1361,6 +1361,7 @@ bool TreeSupportOneTreeHelper::createDownLinkUpdate(MyMesh& mesh,bool isDecrease
     int port = TreeSupportConfigHelper::treeSupportConfig._createVerticalTrunckPort;
 
     float downLinkLen = curConfig.configOld.supportParaBar.structure.connect.bottom.length;
+    downLinkLen = 3.f; //允许的最小的downlink 长度
     float downLinkToFnMaxAngle = 90 - curConfig.configNew.downLinkToFaceMinAngle ;
 
     float supportDownLinkDownR = curConfig.configNew.supportDownLinkDownWidth/2;
@@ -1419,7 +1420,8 @@ bool TreeSupportOneTreeHelper::createDownLinkUpdate(MyMesh& mesh,bool isDecrease
                             continue;
                         }
                         float dis = Math3DHelper::distance(seg.first,intersect_pt);
-                        if(dis < downLinkLen)
+                        //if(dis < downLinkLen) // downLinkLen 这个长度怎么设置，允许的最大长度的downlink 吗？？
+                        if(dis > downLinkLen && dis < 3*downLinkLen) //downlink 的最小长度，和最大长度之间的长度被允许
                         {
                             port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                             bool isDownLinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(false,intersect_pt+ 1e-3*segDirOpposite, supportDownLinkDownR*scale*localScal,seg.first,supportDownLinkUpCircleR*scale*localScal,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
@@ -2503,6 +2505,100 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isDec
     {
 
         float trunckBottomJointZ45 = highestBottom[2] + highestRadius*std::tan(Math3DHelper::angleToRadian(45)); //highestBottom斜向上45度发出射线相交 trunck线
+        OpenMesh::Vec3d trunckBottomJointP45(trunckUpPoint[0],trunckUpPoint[1],trunckBottomJointZ45);
+        float downLinkSeach45 = Math3DHelper::distance(highestBottom,trunckBottomJointP45);
+        float minDownLinkLen = 3.f;
+        if(downLinkSeach45 < minDownLinkLen) //需要downlink 的 up点沿着 trunck 向上移动，移动到符合最小的 minDownLinkLen 长度
+        {
+            auto bottomJointUseDefaultLinkZ = highestBottom[2] + std::sqrt(std::pow(minDownLinkLen, 2.0f) - pow(highestRadius, 2.0f));
+            if(bottomJointUseDefaultLinkZ > (trunckUpPoint[2]-0.5))
+            {
+                float z ;
+                if((trunckUpPoint[2] - highestBottom[2]) > 3.f)
+                    z= trunckUpPoint[2] - 1.f;
+                else
+                    z =  (trunckUpPoint[2] + highestBottom[2]-0.1 )/2;
+                trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
+                OpenMesh::Vec3d bottomP;
+                float trunckLen = trunckUpPoint[2] - trunckDownPointOut[2];
+                bool res = createDownLinkUpdate(mesh,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
+                if(res)
+                {
+                    bottomPointOut = bottomP;
+                    isVertical = false;
+                    isGroud = false;
+                    return CREATEVT_SUC;
+                }
+                else
+                {
+                    if(isFromUpLinkUp)
+                    {
+                        return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK;
+                    }
+                    else
+                    {
+                        return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK;
+
+                    }
+                }
+            }
+            else
+            {
+                //合理的downlink  此处可以再检测downlink的下接触与模型面片法向的 夹角是否在允许的阈值范围内，超出范围则也认为不合理
+                trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], bottomJointUseDefaultLinkZ};
+                isVertical = false;
+                isGroud = false;
+                bottomPointOut = highestBottom;
+                return CREATEVT_SUC;
+            }
+        }
+        else
+        {
+            if(trunckBottomJointZ45 > (trunckUpPoint[2]-0.5))
+            {
+                float z ;
+                if((trunckUpPoint[2] - highestBottom[2]) > 3.f)
+                    z= trunckUpPoint[2] - 1.f;
+                else
+                    z =  (trunckUpPoint[2] + highestBottom[2]-0.1 )/2;
+                trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
+                OpenMesh::Vec3d bottomP;
+                float trunckLen = trunckUpPoint[2] - trunckDownPointOut[2];
+                bool res = createDownLinkUpdate(mesh,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
+                if(res)
+                {
+                    bottomPointOut = bottomP;
+                    isVertical = false;
+                    isGroud = false;
+                    return CREATEVT_SUC;
+                }
+                else
+                {
+                    if(isFromUpLinkUp)
+                    {
+                        return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK;
+                    }
+                    else
+                    {
+                        return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK;
+
+                    }
+                }
+            }
+            else
+            {
+                //合理的downlink
+                trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], trunckBottomJointZ45};
+                isVertical = false;
+                isGroud = false;
+                bottomPointOut = highestBottom;
+                return CREATEVT_SUC;
+            }
+        }
+
+
+
+        /*
         float trunckBottomJointZ;
         bool needNextTry = false;
         //if(trunckBottomJointZ45 > (trunckUpPoint[2]-0.1)) //
@@ -2593,6 +2689,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isDec
             bottomPointOut = highestBottom;
             return CREATEVT_SUC;
         }
+        */
     }
 
     return CREATEVT_OTHER_FAILERROR;

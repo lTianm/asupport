@@ -789,6 +789,9 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isDecreaseAn
         int res = createVerticalTrunckUpdate(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
         if(res != CREATEVT_SUC)
         {
+            //第二次探测时，按照小柱子形态探测，这时需要连接成一截的形态
+
+
             //暂时注释
             if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK ||  res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK)
             {
@@ -2693,6 +2696,147 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isDec
     }
 
     return CREATEVT_OTHER_FAILERROR;
+
+}
+
+//探测一条线形式的小柱子支撑
+int TreeSupportOneTreeHelper::searchOneLineTree(MyMesh& mesh,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale)
+{
+
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
+    float trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2;
+    float trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2;
+    float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
+    if(isDecreaseAntiCollision)
+        antiCollision = 0.1;
+    //int port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
+    //int port = TreeSupportConfigHelper::treeSupportConfig._createVerticalTrunckPort;
+    //float downLinkLen = curConfig.configOld.supportParaBar.structure.connect.bottom.length;
+    //float downLinkToFnMaxAngle = 90 - curConfig.configNew.downLinkToFaceMinAngle ;
+   // float supportUpLinkUpWidth = curConfig.configNew.supportUpLinkUpWidth;
+    //float uplinkLenPara = curConfig.configOld.supportParaBar.structure.connect.top.length;
+    //float treeShrinkScale = curConfig.configNew._treeShrinkScale;
+
+
+    OpenMesh::Vec3d verticalDir(0,0,-1);
+
+    scale = 1.f;
+    upLinkScale = 1.f;
+    isAdaptivePara = false;
+
+    if(isFromUpLinkUp)
+    {
+        trunckUpPoint += 1e-3*verticalDir;
+    }
+    bool isHitTemp = false;
+    OpenMesh::Vec3d intersect_pt;
+    isHitTemp = collisionCheckHelpler->checkRayCollision(trunckUpPoint,verticalDir,intersect_pt);
+    OpenMesh::Vec3d straightBottom(trunckUpPoint[0],trunckUpPoint[1],0);
+    OpenMesh::Vec3d highestBottom = straightBottom;
+    if(isHitTemp)
+    {
+        straightBottom = intersect_pt;
+        highestBottom = straightBottom;
+    }
+
+    //有可能防碰撞距离作用下，不能垂直落地，但做折弯落模型又出现模型上的落点找不到，不在搜索半径内，所以需要解决这个问题，搜索半径要能覆盖防碰撞距离。这个问题后面考虑优化。
+
+    std::vector<OpenMesh::Vec3d> pointAroundDirVec;
+    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
+    //此处的旋转搜索半径有待优化。
+    //此处存在 downLinkMaxRolationR 比 fun_widdth（trunckUpCircleR，trunckDowmCircleR，antiCollision）小的问题，如此会导致可能支撑杆触碰模型。
+    float downLinkMaxRolationR = std::sin(Math3DHelper::angleToRadian(curConfig.configNew._downLinkMaxDegrees)) * curConfig.configOld.supportParaBar.structure.connect.bottom.length;
+    // 如果downlink 太长，那么搜索范围只需要不发生模型碰撞即可，尽量做到支撑点能添加上的都添加上支撑，如果搜索范围太大，那么downLink的上方可能超出到 trunck的上顶点
+    //可以按照downLink 的默认长度，但是不能固定底部的45的保障。
+    downLinkMaxRolationR = std::min( downLinkMaxRolationR, biggerTrunckWidth+antiCollision );
+    size_t intersect_id;
+    size_t highestBotIntersectId;
+    //OpenMesh::Vec3d straightBottom(trunckUpPoint[0],trunckUpPoint[1],0);
+    //OpenMesh::Vec3d highestBottom = straightBottom;
+    float highestRadius = 0.f;
+    //isHitTemp = collisionCheckHelpler->checkRayCollision(trunckUpPoint,verticalDir,intersect_pt);
+    // if(isHitTemp)
+    //{
+    // straightBottom = intersect_pt;
+    // highestBottom = straightBottom;
+    // }
+    bool isFindOtherHighest = false;
+    float increaseR = 0.5;
+    bool isSomeSegInModelTemp; //解决避开垂直方向的模型区域的方法，让射线倾斜，倾斜后底部中央会有 increaseR的半径区域无法在倾斜方式探测中覆盖，需要补充探测
+    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;
+    OpenMesh::Vec3d highestBottomPre = straightBottom;
+    //找出一个圆筒范围内的最高点，则认为这个圆筒不会与模型发生碰撞，除非是与竖直墙壁碰撞，这点会在后续做检测。
+    while(true) //应对竖直的面片区域，通过不断的水涨船高计算得到竖直墙壁上的最高点。
+    {
+        bool isFindNewHighestTemp = false;
+        for (auto r = downLinkMaxRolationR+TreeSupportConfigHelper::treeSupportConfig._bottomLinkSearchUnit; r > 0; ) { //通过半径的不断收缩，圆柱光线与模型不断求交，找到下方交点最高处的位置
+            if(r>2*TreeSupportConfigHelper::treeSupportConfig._bottomLinkSearchUnit)
+            {
+                r -= TreeSupportConfigHelper::treeSupportConfig._bottomLinkSearchUnit;
+            }
+            else
+            {
+                r -= 0.02f; //细节位置进行细微的变化，这样可以解决海贼王旗帜的缝隙位置的因为探测到错误的最高点而引起穿模的问题，同时细节宽度才进行细微探测可以不至于严重耽误速速
+            }
+            roundLineVec.clear();
+            crossLineVec.clear();
+            //Math3DHelper::getRoundLine(trunckUpPoint,r,straightBottom,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
+            Math3DHelper::getRoundLine(trunckUpPoint,r,straightBottom,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,roundLineVec);
+            //Math3DHelper::getRoundAndCrossLine(trunckUpPoint,r,highestBottomPre,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec,crossLineVec);
+            for (auto& seg : roundLineVec) { //此处需要改进，要注意trunckUpPoint特殊情况下实际上可以是 uplink点
+                //isHitTemp = checkSegmentCollision(seg,isFromUpLinkUp,TreeSupportConfigMy::VERTICAL,r, isSomeSegInModelTemp);
+                //isHitTemp = collisionCheckHelpler->checkSegmentCollision(seg, intersect_pt,intersect_id,isSomeSegInModelTemp);
+                isHitTemp = collisionCheckHelpler->checkSegmentCollisionFront(seg, intersect_pt,intersect_id);
+
+                if (isHitTemp && intersect_pt[2] > highestBottom[2]
+                    && intersect_pt[2] > highestBottomPre[2] + 0.1f) { // 0.1f 需要和原先笔直下落的落点产生一些高度差，那才有更换最高点的价值 ？？？0.1需要研究下这个参数值
+                    OpenMesh::Vec3d dir = (intersect_pt - trunckUpPoint).normalized();
+                    //这种情况会导致探测到的link斜向上相交超出到 trunck 的 trunckUpPoint点之上方，不允许
+                    if(Math3DHelper::dotProduct(dir,  OpenMesh::Vec3d(0,0,-1)) < cos(Math3DHelper::angleToRadian(curConfig.configNew._downLinkMaxDegrees)))
+                        continue;
+
+                    highestBottom = intersect_pt;
+                    highestBotIntersectId = intersect_id;
+                    highestRadius = r;
+                    isFindOtherHighest = true; //存在一种可能性： roundLineVec探测其他底部更高点时，从 uplink顶端生成圆环，顶端位置是模型的一个薄片，圆环起点向下打在薄片面片正面，再穿出薄片区域，这时因为首先相交面片正面，被误判为交点是更高的downlink落脚点，于是会引起后续出现 CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK 错误。当然也可能通过已经修正的uplink探测使得不会进入当前 downlink流程，后续再改进？？？？？
+                    isFindNewHighestTemp = true;
+                }
+            }
+        }
+        //关闭掉不断迭代，水涨船高的方式
+        if(false && isFindNewHighestTemp) //发现这种方法会导致支撑底部连接在竖直墙壁上，不美观，更好的方法是 垂直的射线方向上探测最高点，然后最后再做碰撞检测过滤掉穿模的情况，但碰撞检测不能按照默认的参数计算，因为会有退化型支撑。
+        {
+            if( (highestBottom[2] - highestBottomPre[2] ) > 0.5)
+            {
+                highestBottomPre = {straightBottom[0],straightBottom[1], highestBottom[2]+1e-3} ;
+            }
+            else
+            {
+                break;
+            }
+        }
+        else
+        {
+            break;
+        }
+    }
+
+
+    if(!isFindOtherHighest) //没有找到其他更高的位置，则竖直方向落下的交点就是最高位置
+    {
+        bottomPointOut = highestBottom;
+        isVertical = true; //返回竖直的 vericalTrunk
+        if(highestBottom[2] < 1e-4)
+            isGroud = true;
+        else
+            isGroud = false;
+        return CREATEVT_SUC;
+    }
+
+    else //生成downlink
+    {
+    }
 
 }
 

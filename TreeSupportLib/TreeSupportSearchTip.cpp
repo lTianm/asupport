@@ -8932,7 +8932,7 @@ void TreeSupportSearchTip::selectTipFromAllAreaTip(MyMesh& mesh,std::vector<Supp
 }
 
 
-
+//打印层面上理解一个点是否能撑住另一个点
 void TreeSupportSearchTip::selectTipFromAllAreaTipWithPrintJudge(MyMesh& mesh,std::vector<SupportTip>& supportTipVCloud,VertLineFaceRelation& spaceRelation, std::vector<SupportTipWithRelation>& supportTipWithRelationVCloud,       float lowestAnchorDistance,
                                                    float lowestFaceAnchorDistance,
                                                    float anchorDistance,

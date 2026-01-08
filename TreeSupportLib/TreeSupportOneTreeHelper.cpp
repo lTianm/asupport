@@ -2700,7 +2700,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isDec
 }
 
 //探测一条线形式的小柱子支撑
-int TreeSupportOneTreeHelper::searchOneLineTree(MyMesh& mesh,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale)
+bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink(MyMesh& mesh,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical)
 {
 
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -2720,10 +2720,6 @@ int TreeSupportOneTreeHelper::searchOneLineTree(MyMesh& mesh,bool isDecreaseAnti
 
 
     OpenMesh::Vec3d verticalDir(0,0,-1);
-
-    scale = 1.f;
-    upLinkScale = 1.f;
-    isAdaptivePara = false;
 
     if(isFromUpLinkUp)
     {
@@ -2831,12 +2827,19 @@ int TreeSupportOneTreeHelper::searchOneLineTree(MyMesh& mesh,bool isDecreaseAnti
             isGroud = true;
         else
             isGroud = false;
-        return CREATEVT_SUC;
+
     }
 
     else //生成downlink
     {
+        bottomPointOut = highestBottom;
+        isVertical = false;
+        if(highestBottom[2] < 1e-4)
+            isGroud = true;
+        else
+            isGroud = false;
     }
+    return true;
 
 }
 

@@ -171,6 +171,8 @@ int SupportBase::convexHullBase(vector<QVector3D>& bottomPoints, GeomTriangles& 
     TreeSupportDrawHelper drawHelper;
 
     int result = convexHull(bottomPoints, convex);
+    if(result < 0)
+        return result;
     if(convex.size()==0)
         return -1;
     // MeshCommonArg::writePoints(convex,"D:\\testModels\\Log\\convex.obj");
@@ -262,6 +264,8 @@ int SupportBase::rectangleBase(vector<QVector3D>& bottomPoints, GeomTriangles& b
 
 //    int result = minAreaBoundingRectangle(bottomPoints, rect);
     int result = boundingRectangle(bottomPoints, rect);
+    if(result<0)
+        return result;
     if(rect.size()==0)
         return -1;
     // result = expandPolygon(rect, offset, expand);
@@ -345,7 +349,7 @@ int SupportBase::minAreaBase(vector<QVector3D>& bottomPoints, GeomTriangles& bas
     }
     //if(offset<1e-6 || height < 1e-6){
     if( height < 1e-6){
-        return 1;
+        return -1;
     }
 
     float radius = 2.0 + offset;
@@ -603,7 +607,9 @@ void SupportBase::getModelProjectHole(float offset, std::vector<vector<QVector3D
     {
         vector<QVector3D>  convex, concave;
         vector<int> convexIdx;
-        convexHull(projectPoints, convex, convexIdx); //计算投影点的凸包
+        int res = convexHull(projectPoints, convex, convexIdx); //计算投影点的凸包
+        if(res <0)
+            continue;
         if(convex.size()==0)
             continue;
         vector<pair<int,QVector3D>> concavehull;
@@ -689,12 +695,16 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
         projPoints.push_back(QVector3D(p[0],p[1],0.0));
     }
 
-    boundingRectangle(projPoints, rangeBox); //取模型中的所有顶点集合，再取该集合的矩体，矩体内用点阵向模型做射线，射中模型的就是投影点
+    int result = boundingRectangle(projPoints, rangeBox); //取模型中的所有顶点集合，再取该集合的矩体，矩体内用点阵向模型做射线，射中模型的就是投影点
+    if(result <0)
+        return result;
     vector<QVector3D> pointsNoCollV;
-    int res = generateShadowPoints(rangeBox, m_modelPrjPts,pointsNoCollV);
-    if(!res)
-        return -1;
-    convexHull(m_modelPrjPts, convex, convexIdx); //计算投影点的凸包
+    result = generateShadowPoints(rangeBox, m_modelPrjPts,pointsNoCollV);
+    if(result < 0)
+        return result;
+    result = convexHull(m_modelPrjPts, convex, convexIdx); //计算投影点的凸包
+    if(result < 0)
+        return result;
     if(convex.size()==0)
         return -1;
     vector<pair<int,QVector3D>> concavehull;
@@ -706,7 +716,7 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
     GeomTriangles tempGeo;
 
     //下底面凹包外扩
-    int result = concaveHull.expandConcaveHull(concavehull, convex, offset+0.5, expand); //扩张 凹包
+    result = concaveHull.expandConcaveHull(concavehull, convex, offset+0.5, expand); //扩张 凹包
     if(expand.size()==0)
         return -1;
     std::vector<vector<QVector3D>> pointsNoCollVV;
@@ -721,7 +731,7 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
         generateBaseHoles(expand, bottomPoints,projectHoleV, baseHoles);
     }
     std::copy(projectHoleV.begin(),projectHoleV.end(),std::back_inserter(baseHoles));
-    //下底面三角面片
+    //下底面三角面片  // baseHoles 允许是空的，，可有孔洞
     result = makeBaseTriangles(concave, baseHoles, tempGeo);
 
     int idxOffset = 0;
@@ -796,7 +806,9 @@ int SupportBase::projectBase(vector<QVector3D>& bottomPoints, GeomTriangles& bas
     vector<QVector3D> convex, concave;
     vector<int> convexIdx;
 
-    convexHull(m_modelPrjPts, convex, convexIdx);
+    int result = convexHull(m_modelPrjPts, convex, convexIdx);
+    if(result <0)
+        return result;
 
     vector<pair<int,QVector3D>> concavehull;
     ConcaveHull concaveHull(m_modelPrjPts);
@@ -807,13 +819,13 @@ int SupportBase::projectBase(vector<QVector3D>& bottomPoints, GeomTriangles& bas
     GeomTriangles tempGeo;
 
     //下底面凹包外扩
-    int result = concaveHull.expandConcaveHull(concavehull, convex, offset+0.5, expand);
+    result = concaveHull.expandConcaveHull(concavehull, convex, offset+0.5, expand);
     concave = expand;
     if(enableHoles){
         std::vector<vector<QVector3D>> projectHoleV;
         generateBaseHoles(expand, bottomPoints,projectHoleV,baseHoles);
     }
-    //下底面三角面片
+    //下底面三角面片  // baseHoles 允许是空的，没有孔洞
     result = makeBaseTriangles(concave, baseHoles, tempGeo);
 
     int idxOffset = 0;
@@ -1140,7 +1152,9 @@ int SupportBase::generateBaseHoles(Polygon& polygon, vector<QVector3D>& bottomPo
     int edgeNum = m_baseHoleConfig.holeEdgeNum;
     float radius = m_baseHoleConfig.holeRadius;
     vector<QVector3D> centers;
-    generateHoleCenters(polygon, bottomPoints, centers);
+    int result = generateHoleCenters(polygon, bottomPoints, centers);
+    if(result <0)
+        return result;
 
     std::vector<vector<QVector3D>> projectHoleVExpand;
     for(auto& contour:projectHoleV)
@@ -1201,6 +1215,8 @@ int SupportBase::makePointPairs(vector<QVector3D> points, double limit, Pair& po
 int SupportBase::boundingRectangle(vector<QVector3D>& points, Polygon& polygon){
     Polygon boundary;
     int result = convexHull(points, boundary);
+    if(result <0)
+        return result;
     double left = boundary[0].x();
     double right = boundary[0].x();
     double down = boundary[0].y();
@@ -1232,7 +1248,9 @@ int SupportBase::generateHoleCenters(Polygon& polygon, vector<QVector3D> bottomP
     float radius = m_baseHoleConfig.holeRadius;
     float interval = m_baseHoleConfig.holeInterval + 2*radius;
     vector<QVector3D> boundingRect;
-    boundingRectangle(polygon, boundingRect);
+    int result = boundingRectangle(polygon, boundingRect);
+    if(result<0)
+        return result;
     vector<QVector3D> sets = bottomPoints;
     bottomPoints.insert(bottomPoints.end(),polygon.begin(),polygon.end());
     QVector3D candidate = boundingRect[0];
@@ -1328,7 +1346,7 @@ int SupportBase::expandPolygon(Polygon polygon, float offset, Polygon& expandPol
 
 int SupportBase::generateShadowPoints(vector<QVector3D> rangeBox, vector<QVector3D>& points,vector<QVector3D>& pointsNoCollV){
     if(m_collisionCheckHelpler == nullptr){
-        return 0;
+        return -1;
     }
     OpenMesh::Vec3d dir(0,0,1);
     float step = 0.50;  //步长，那么投影到xoy平面上的投影区域的厚度如果比这个薄则可能会产生错误。

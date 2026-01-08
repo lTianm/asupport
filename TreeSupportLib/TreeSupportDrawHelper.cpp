@@ -82,7 +82,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
     para.upEmbedBallDiameter = curConfig.configOld.supportParaBar.structure.connect.top.ballDiameter *scale;
     para.downEmbedBallDiameter = curConfig.configOld.supportParaBar.structure.connect.bottom.ballDiameter *scale;
 
-    if(!curConfig.configNew.isCanTreeAdpative)
+    if(!curConfig.configNew.isCanTreeAdpative) //强行按照 curConfig 中的参数值进行设置，这个参数值是之前编辑样式时从支撑实际的数据中提取出的数据存入在config中，再在客户端上编辑后重新转回支撑库的。
     {
         //不允许使用自适应方式，那么就需要严格按照参数进行tree的显示参数
         para.port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
@@ -139,7 +139,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
             para.supportUpLinkDownCircleR = para.trunckDowmCircleR;
 
             para.supportUpLinkUpCircleR = para.trunckDowmCircleR;
-            para.upEmbedWidthInPart = para.supportUpLinkUpCircleR*2; //*2 是因为supportUpLinkUpCircleR 是半径，upEmbedWidthInPart定义是直径   0.2*para.supportUpLinkUpCircleR; //小柱子样式需要要求直接固定为小柱子的宽度
+            para.upEmbedWidthInPart = para.supportUpLinkUpCircleR; //*2 是因为supportUpLinkUpCircleR 是半径，upEmbedWidthInPart定义是直径   0.2*para.supportUpLinkUpCircleR; //小柱子样式需要要求直接固定为小柱子的宽度
             para.downEmbedWidthInPart = para.upEmbedWidthInPart;
             //para.supportDownLinkUpCircleR = para.supportUpLinkDownCircleR;  //暂时沿用上方link的宽度，后期需要自适应计算
             para.supportDownLinkUpCircleR = para.trunckDowmCircleR;
@@ -150,8 +150,8 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
             para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR*2.f,upEmbedBallDiameterScale );
             para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR*2.f,downEmbedBallDiameterScale) ;
 
-            para.isUpLinkBallContact = true; //小柱子样式需要要求直接固定为球形接触
-            para.isDownLinkBallContact = true;
+            //para.isUpLinkBallContact = true; //小柱子样式需要要求直接固定为球形接触
+            //para.isDownLinkBallContact = true;
 
         }
         return true;
@@ -243,6 +243,9 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
             para.supportStickUpCircleR =  para.trunckDowmCircleR;
             //para.supportUpLinkDownCircleR = para.supportStickUpCircleR;
             para.supportUpLinkDownCircleR = para.trunckDowmCircleR;
+
+            para.upEmbedDistanceInPart = smallPillarWidth*0.5f; //小柱子的插入深度是小柱子宽度的一半
+            para.downEmbedDistanceInPart = smallPillarWidth*0.5f; //下接触的插入深度没有做自适应处理
             //退化型的树没有树枝stick，直接 trunck 链接到支撑点 leaf
             float upLinkLengthReal = Math3DHelper::distance(tree->stickNode->point,tree->stickNode->childNodeList[0]->point);//计算自适应link 的长度。
             //float upEmbedDistanceInPartReal = (upLinkLengthReal/para.upLinkLength)*para.upEmbedDistanceInPart; //等比例缩小
@@ -262,7 +265,7 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
 
             //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
             para.supportUpLinkUpCircleR = para.trunckDowmCircleR;
-            para.upEmbedWidthInPart = para.supportUpLinkUpCircleR*2; //*2 是因为supportUpLinkUpCircleR 是半径，upEmbedWidthInPart定义是直径， 0.2*para.supportUpLinkUpCircleR;  小柱子的插入深度的宽度直接固定为 小柱子的宽度
+            para.upEmbedWidthInPart = para.supportUpLinkUpCircleR; //*2 是因为supportUpLinkUpCircleR 是半径，upEmbedWidthInPart定义是直径， 0.2*para.supportUpLinkUpCircleR;  小柱子的插入深度的宽度直接固定为 小柱子的宽度
             para.downEmbedWidthInPart = para.upEmbedWidthInPart;
 
             //para.supportDownLinkUpCircleR = para.supportUpLinkDownCircleR;  //暂时沿用上方link的宽度，后期需要自适应计算
@@ -277,8 +280,8 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
             para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR*2.f,upEmbedBallDiameterScale );
             para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR*2.f,downEmbedBallDiameterScale) ;
 
-            para.isUpLinkBallContact = true; //小柱子样式需要要求直接固定为球形接触
-            para.isDownLinkBallContact = true;
+            //para.isUpLinkBallContact = true; //小柱子样式需要要求直接固定为球形接触
+            //para.isDownLinkBallContact = true;
         }
         else //退化但不会退出成小柱子
         {

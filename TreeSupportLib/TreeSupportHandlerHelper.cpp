@@ -27,6 +27,8 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
     float mergeTreeSearchAroundR = TreeSupportConfigHelper::treeSupportConfig._mergeTreeSearchAroundR;
     float _connectTreeSearchR = TreeSupportConfigHelper::treeSupportConfig._connectTreeSearchR;
     float stickMaxHorizontalLength = curConfig.configNew._stickMaxHorizontalLength;
+    float groundTreeMinMergeTrunckHight = curConfig.configNew.groundTreeMinMergeTrunckHight;
+    //groundTreeMinMergeTrunckHight = 5.f; //调试的高度
 
     mergeTreeSearchAroundR *= 2;
 
@@ -92,7 +94,17 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
         if(treeVec[indexDistances[k].first]->treeId == oneTree->treeId)
             continue;
         if(treeVec[indexDistances[k].first]->isGroundTree)
-            groundTreeVec.push_back(treeVec[indexDistances[k].first]);
+        {
+            if(treeVec[indexDistances[k].first]->stickNode->point[2] < groundTreeMinMergeTrunckHight)
+            {
+                continue;
+            }
+            else
+            {
+                groundTreeVec.push_back(treeVec[indexDistances[k].first]);
+
+            }
+        }
         else
             modelTreeVec.push_back(treeVec[indexDistances[k].first]);
     }

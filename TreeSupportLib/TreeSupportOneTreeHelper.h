@@ -20,7 +20,7 @@ class TreeSupportOneTreeHelper
 public:
     void initTreeSupportOneTreeHelper(TreeSupportCollisionHelper* collisionCheckHelplerTemp,std::map<int,TreeMy*>* m_idToTreeMapPtr,std::map<int,NodeMy*>* idToNodeMapPtr,std::mutex* supportLibMutexPtr);
     int createOneTree(MyMesh& mesh,bool isDecreaseAntiCollision, const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave = true);
-    int createOneTreeUpdate(MyMesh& mesh,bool isDecreaseAntiCollision,const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave);
+    int createOneTreeUpdate(MyMesh& mesh,bool isSearchSmallPillar,bool isDecreaseAntiCollision,const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave);
 
     bool createDownLink(MyMesh& mesh,bool isDecreaseAntiCollision,OpenMesh::Vec3d trunckDownP,float trunckLen,bool& isAdaptivePara,float& scale,OpenMesh::Vec3d& bottomP);
     bool createDownLinkUpdate(MyMesh& mesh,bool isDecreaseAntiCollision,OpenMesh::Vec3d trunckDownP,float trunckLen,bool& isAdaptivePara,float& scale,OpenMesh::Vec3d& bottomP);

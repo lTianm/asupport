@@ -690,7 +690,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
     return CREATETREE_SUC;
 }
 
-int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isDecreaseAntiCollision,const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave)
+int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmallPillar,bool isDecreaseAntiCollision,const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float maxLinkAngleToHorizontal = TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToVerticalDowm;
@@ -790,7 +790,22 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isDecreaseAn
         if(res != CREATEVT_SUC)
         {
             //第二次探测时，按照小柱子形态探测，这时需要连接成一截的形态
+            if(CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK)
+            {
+                if(isSearchSmallPillar)
+                {
+                    bool resTemp =searchOneLineUplinkDownLink(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP,bottomPoint,isGround,isVertical);
+                    if(resTemp)
+                    {
+                        //分配内存，创建tree
+                        OriginalTreeDataMy treeData;
+                        getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint, isGround,isVertical,treeData);
+                        allocationTreeMemory( treeData,tree,isNeedSave);
+                        return CREATETREE_SUC;
+                    }
+                }
 
+            }
 
             //暂时注释
             if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK ||  res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK)
@@ -2842,6 +2857,7 @@ bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink(MyMesh& mesh,bool isD
     return true;
 
 }
+
 
 //从 upLinkUpP 位置直接生成竖直向下的支撑，
 bool TreeSupportOneTreeHelper::getOriginalTreeDataBeforeLinkCal(const SupportTip& supportTip,OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint, bool isGround, bool isVertical,OriginalTreeDataMy& treeData)

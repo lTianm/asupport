@@ -277,8 +277,11 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
 
             float downEmbedBallDiameterScale = (para.supportDownLinkDownCircleR/para.supportDownLinkDownCircleRFromSet)* para.downEmbedBallDiameter;
 
-            para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR*2.f,upEmbedBallDiameterScale );
-            para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR*2.f,downEmbedBallDiameterScale) ;
+            //para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR*2.f,upEmbedBallDiameterScale );
+            //para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR*2.f,downEmbedBallDiameterScale) ;
+
+            para.upEmbedBallDiameter =  smallPillarWidth; //小柱子的上下接触球体的半径固定为 小柱子的宽度
+            para.downEmbedBallDiameter = smallPillarWidth;
 
             //para.isUpLinkBallContact = true; //小柱子样式需要要求直接固定为球形接触
             //para.isDownLinkBallContact = true;
@@ -907,7 +910,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
             }
 */
 
-            if(isUpLinkBallContact) //下接触的顶尖球形接触， 4.1.1 的小柱子样式修改需求
+            if(isDownLinkBallContact) //下接触的顶尖球形接触， 4.1.1 的小柱子样式修改需求
             {
 
                 coneType = UpEmbed;

@@ -150,6 +150,9 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
             para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR*2.f,upEmbedBallDiameterScale );
             para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR*2.f,downEmbedBallDiameterScale) ;
 
+            para.upEmbedBallDiameter =  smallPillarWidth;
+            para.downEmbedBallDiameter = smallPillarWidth;
+
             //para.isUpLinkBallContact = true; //小柱子样式需要要求直接固定为球形接触
             //para.isDownLinkBallContact = true;
 

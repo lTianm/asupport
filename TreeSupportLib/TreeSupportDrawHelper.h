@@ -26,6 +26,7 @@ public:
 
     bool drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut);
     bool drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut,TreeEntityImf& supportTreeImfOut,bool isNeedDrawTri=true);
+    bool drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut,TreeEntityImf& supportTreeImfOut,bool isNeedDrawTri=true);
 
     bool drawTree_old(TreeMy* tree,DrawTreePara& para,TreeEntity& supportTreeTriOut);
     static bool writeTreeEntityList(TreeEntityList& treeEntityList,std::string path);

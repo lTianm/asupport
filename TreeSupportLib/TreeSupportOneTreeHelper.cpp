@@ -799,7 +799,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                     {
                         //分配内存，创建tree
                         OriginalTreeDataMy treeData;
-                        getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint, isGround,isVertical,treeData);
+                        getOneLineUplinkDownLink(supportTip,upLinkUpP,bottomPoint, isGround,isVertical,treeData);
                         allocationTreeMemory( treeData,tree,isNeedSave);
                         return CREATETREE_SUC;
                     }
@@ -865,6 +865,21 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
             int res = createVerticalTrunckUpdate(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
             if(res != CREATEVT_SUC)
             {
+                if(CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK)
+                {
+                    if(isSearchSmallPillar)
+                    {
+                        bool resTemp =searchOneLineUplinkDownLink(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP,bottomPoint,isGround,isVertical);
+                        if(resTemp)
+                        {
+                            //分配内存，创建tree
+                            OriginalTreeDataMy treeData;
+                            getOneLineUplinkDownLink(supportTip,upLinkUpP,bottomPoint, isGround,isVertical,treeData);
+                            allocationTreeMemory( treeData,tree,isNeedSave);
+                            return CREATETREE_SUC;
+                        }
+                    }
+                }
                 //暂时注释
                 if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK ||  res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK)
                 {
@@ -989,6 +1004,21 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                 int res = createVerticalTrunckUpdate(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
                 if(res != CREATEVT_SUC)
                 {
+                    if(CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK)
+                    {
+                        if(isSearchSmallPillar)
+                        {
+                            bool resTemp =searchOneLineUplinkDownLink(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP,bottomPoint,isGround,isVertical);
+                            if(resTemp)
+                            {
+                                //分配内存，创建tree
+                                OriginalTreeDataMy treeData;
+                                getOneLineUplinkDownLink(supportTip,upLinkUpP,bottomPoint, isGround,isVertical,treeData);
+                                allocationTreeMemory( treeData,tree,isNeedSave);
+                                return CREATETREE_SUC;
+                            }
+                        }
+                    }
                     //暂时注释
                     if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK ||  res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK)
                     {
@@ -1198,6 +1228,21 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
         int res = createVerticalTrunckUpdate(mesh,isDecreaseAntiCollision,supportTip.attr,false,upLinkDowmP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
         if(res != CREATEVT_SUC)
         {
+            if(CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK)
+            {
+                if(isSearchSmallPillar)
+                {
+                    bool resTemp =searchOneLineUplinkDownLink(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP,bottomPoint,isGround,isVertical);
+                    if(resTemp)
+                    {
+                        //分配内存，创建tree
+                        OriginalTreeDataMy treeData;
+                        getOneLineUplinkDownLink(supportTip,upLinkUpP,bottomPoint, isGround,isVertical,treeData);
+                        allocationTreeMemory( treeData,tree,isNeedSave);
+                        return CREATETREE_SUC;
+                    }
+                }
+            }
             //暂时注释
             if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK ||  res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK)
             {
@@ -2857,7 +2902,57 @@ bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink(MyMesh& mesh,bool isD
     return true;
 
 }
+//需要考虑如何分配部件的策略.
+bool TreeSupportOneTreeHelper::getOneLineUplinkDownLink(const SupportTip& supportTip,OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d bottomPoint, bool isGround, bool isVertical,OriginalTreeDataMy& treeData)
+{
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float supportUpLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length;
+    float supportDownLinkLength = curConfig.configOld.supportParaBar.structure.connect.bottom.length;
+    float treeDownBaseHeight = curConfig.configOld.supportParaBar.structure.connect.platform.height ;
+    float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
 
+    treeData.tipNormal = supportTip.normnal;
+
+    if(isGround)
+    {
+        treeData.treeAttr = RETROGRADE;
+        treeData.isGroundTree = true;
+        treeData.isHasStick = false;
+        treeData.bottomP = bottomPoint;
+        treeData.trunckDowmP ={bottomPoint[0],bottomPoint[1],upLinkUpP[2]/3};
+        treeData.trunckUpP = treeData.trunckDowmP;
+        treeData.upLinkDownP = treeData.trunckUpP;
+        treeData.upLinkUpP = upLinkUpP;
+    }
+    else if(!isVertical) //落模型，底部downLink发生折弯
+    {
+        OpenMesh::Vec3d middleP = upLinkUpP+bottomPoint;
+        treeData.treeAttr = RETROGRADE;
+        treeData.isGroundTree = false;
+        treeData.isHasStick = false;
+        treeData.bottomP = bottomPoint;
+        treeData.trunckDowmP = middleP;
+        treeData.trunckUpP = treeData.trunckDowmP;
+        treeData.upLinkDownP = treeData.trunckUpP;
+        treeData.upLinkUpP = upLinkUpP;
+    }
+    else //落模型，底部downLink没有发生折弯
+    {
+        OpenMesh::Vec3d middleP = upLinkUpP+bottomPoint;
+        treeData.treeAttr = RETROGRADE;
+        treeData.isGroundTree = false;
+        treeData.isHasStick = false;
+        treeData.bottomP = bottomPoint;
+        treeData.trunckDowmP = middleP;
+        treeData.trunckUpP = treeData.trunckDowmP;
+        treeData.upLinkDownP = treeData.trunckUpP;
+        treeData.upLinkUpP = upLinkUpP;
+
+    }
+
+
+    return true;
+}
 
 //从 upLinkUpP 位置直接生成竖直向下的支撑，
 bool TreeSupportOneTreeHelper::getOriginalTreeDataBeforeLinkCal(const SupportTip& supportTip,OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint, bool isGround, bool isVertical,OriginalTreeDataMy& treeData)

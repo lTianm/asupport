@@ -125,7 +125,12 @@ const TreeSupportConfigG& TreeSupportConfigHelper::getChildConfig(int configId)
         return (void*)& m_configGroup.configsContainer.configVec[publishIndex];
     }
     */
+    assert(configId>=0);
+    assert( m_configGroup.idToConfigMap.find(configId)!= m_configGroup.idToConfigMap.end() );
     int publishIndex = m_configGroup.idToConfigMap[configId];
+    assert(publishIndex<m_configGroup.configsContainer.configVec.size());
+    assert(publishIndex >=0);
+
     return m_configGroup.configsContainer.configVec[publishIndex];
 
 }

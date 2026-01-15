@@ -23,10 +23,10 @@ public:
     int createOneTreeUpdate(MyMesh& mesh,bool isSearchSmallPillar,bool isDecreaseAntiCollision,const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave = true);
 
     bool createDownLink(MyMesh& mesh,bool isDecreaseAntiCollision,OpenMesh::Vec3d trunckDownP,float trunckLen,bool& isAdaptivePara,float& scale,OpenMesh::Vec3d& bottomP);
-    bool createDownLinkUpdate(MyMesh& mesh,bool isDecreaseAntiCollision,OpenMesh::Vec3d trunckDownP,float trunckLen,bool& isAdaptivePara,float& scale,OpenMesh::Vec3d& bottomP);
+    bool createDownLinkUpdate(MyMesh& mesh,bool isSearchSmallPillar,bool isDecreaseAntiCollision,OpenMesh::Vec3d trunckDownP,float trunckLen,bool& isAdaptivePara,float& scale,OpenMesh::Vec3d& bottomP);
 
     int createVerticalTrunck(MyMesh& mesh,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale);
-    int createVerticalTrunckUpdate(MyMesh& mesh,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale);
+    int createVerticalTrunckUpdate(MyMesh& mesh,bool isSearchSmallPillar,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale);
 
     int createVerticalTrunck_old(MyMesh& mesh,bool isDecreaseAntiCollision,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale);
     bool getOriginalTreeDataBeforeLinkCal(const SupportTip& supportTip, OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint,bool isGround, bool isVertical,OriginalTreeDataMy& treeDataOut);

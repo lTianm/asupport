@@ -698,6 +698,8 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
     float searchLinkVerticalError = TreeSupportConfigHelper::treeSupportConfig.searchLinkVerticalError;
     //int port = curConfig.supportParaBar.structure.bar.polygonEdgeNumber;
     float supportUpLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length;
+    if(isSearchSmallPillar)
+        supportUpLinkLength = curConfig.configNew._smallPillarWidth;
     float supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth/2;
     float supportDownLinkDownWidth = curConfig.configNew.supportDownLinkDownWidth/2;
     float supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2;
@@ -786,7 +788,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
         OpenMesh::Vec3d bottomPoint;
         bool isVertical;
         bool isGround;
-        int res = createVerticalTrunckUpdate(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+        int res = createVerticalTrunckUpdate(mesh,isSearchSmallPillar,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
         if(res != CREATEVT_SUC)
         {
             //第二次探测时，按照小柱子形态探测，这时需要连接成一截的形态
@@ -862,7 +864,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
             OpenMesh::Vec3d bottomPoint;
             bool isVertical;
             bool isGround;
-            int res = createVerticalTrunckUpdate(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+            int res = createVerticalTrunckUpdate(mesh,isSearchSmallPillar,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
             if(res != CREATEVT_SUC)
             {
                 if(CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK)
@@ -921,7 +923,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
             OpenMesh::Vec3d bottomPoint;
             bool isVertical;
             bool isGround;
-            int res = createVerticalTrunckUpdate(mesh,isDecreaseAntiCollision,supportTip.attr,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+            int res = createVerticalTrunckUpdate(mesh,isSearchSmallPillar,isDecreaseAntiCollision,supportTip.attr,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
             if(res != CREATEVT_SUC) return res;
             OriginalTreeDataMy treeDataOut;
             getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint, isGround,isVertical,treeDataOut);
@@ -1001,7 +1003,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                 OpenMesh::Vec3d bottomPoint;
                 bool isVertical;
                 bool isGround;
-                int res = createVerticalTrunckUpdate(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+                int res = createVerticalTrunckUpdate(mesh,isSearchSmallPillar,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
                 if(res != CREATEVT_SUC)
                 {
                     if(CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK)
@@ -1225,7 +1227,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
         OpenMesh::Vec3d bottomPoint;
         bool isVertical;
         bool isGround;
-        int res = createVerticalTrunckUpdate(mesh,isDecreaseAntiCollision,supportTip.attr,false,upLinkDowmP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+        int res = createVerticalTrunckUpdate(mesh,isSearchSmallPillar,isDecreaseAntiCollision,supportTip.attr,false,upLinkDowmP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
         if(res != CREATEVT_SUC)
         {
             if(CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK)
@@ -1411,7 +1413,7 @@ bool TreeSupportOneTreeHelper::createDownLink(MyMesh& mesh,bool isDecreaseAntiCo
 
 }
 
-bool TreeSupportOneTreeHelper::createDownLinkUpdate(MyMesh& mesh,bool isDecreaseAntiCollision,OpenMesh::Vec3d trunckDownP,float trunckLen,bool& isAdaptivePara,float& scale,OpenMesh::Vec3d& bottomP)
+bool TreeSupportOneTreeHelper::createDownLinkUpdate(MyMesh& mesh,bool isSearchSmallPillar, bool isDecreaseAntiCollision,OpenMesh::Vec3d trunckDownP,float trunckLen,bool& isAdaptivePara,float& scale,OpenMesh::Vec3d& bottomP)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
@@ -1424,7 +1426,8 @@ bool TreeSupportOneTreeHelper::createDownLinkUpdate(MyMesh& mesh,bool isDecrease
     int port = TreeSupportConfigHelper::treeSupportConfig._createVerticalTrunckPort;
 
     float downLinkLen = curConfig.configOld.supportParaBar.structure.connect.bottom.length;
-    downLinkLen = 3.f; //允许的最小的downlink 长度
+    if(isSearchSmallPillar)
+        downLinkLen = curConfig.configNew._smallPillarWidth; //允许的最小的downlink 长度
     float downLinkToFnMaxAngle = 90 - curConfig.configNew.downLinkToFaceMinAngle ;
 
     float supportDownLinkDownR = curConfig.configNew.supportDownLinkDownWidth/2;
@@ -2308,7 +2311,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
 
 }
 
-int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale)
+int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSearchSmallPillar,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
@@ -2323,6 +2326,8 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isDec
     float downLinkToFnMaxAngle = 90 - curConfig.configNew.downLinkToFaceMinAngle ;
     float supportUpLinkUpWidth = curConfig.configNew.supportUpLinkUpWidth;
     float uplinkLenPara = curConfig.configOld.supportParaBar.structure.connect.top.length;
+    if(isSearchSmallPillar)
+        uplinkLenPara = curConfig.configNew._smallPillarWidth;
     int autoAdjustNum3 = TreeSupportConfigHelper::treeSupportConfig._autoAdjustNum3;
     int autoAdjustNum1 = TreeSupportConfigHelper::treeSupportConfig._autoAdjustNum1;
     float treeShrinkScale = curConfig.configNew._treeShrinkScale;
@@ -2584,7 +2589,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isDec
                 trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
                 OpenMesh::Vec3d bottomP;
                 float trunckLen = trunckUpPoint[2] - trunckDownPointOut[2];
-                bool res = createDownLinkUpdate(mesh,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
+                bool res = createDownLinkUpdate(mesh,isSearchSmallPillar,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
                 if(res)
                 {
                     bottomPointOut = bottomP;
@@ -2627,7 +2632,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isDec
                 trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
                 OpenMesh::Vec3d bottomP;
                 float trunckLen = trunckUpPoint[2] - trunckDownPointOut[2];
-                bool res = createDownLinkUpdate(mesh,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
+                bool res = createDownLinkUpdate(mesh,isSearchSmallPillar,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
                 if(res)
                 {
                     bottomPointOut = bottomP;
@@ -2926,7 +2931,7 @@ bool TreeSupportOneTreeHelper::getOneLineUplinkDownLink(const SupportTip& suppor
     }
     else if(!isVertical) //落模型，底部downLink发生折弯
     {
-        OpenMesh::Vec3d middleP = upLinkUpP+bottomPoint;
+        OpenMesh::Vec3d middleP = (upLinkUpP+bottomPoint)/2;
         treeData.treeAttr = RETROGRADE;
         treeData.isGroundTree = false;
         treeData.isHasStick = false;
@@ -2938,7 +2943,7 @@ bool TreeSupportOneTreeHelper::getOneLineUplinkDownLink(const SupportTip& suppor
     }
     else //落模型，底部downLink没有发生折弯
     {
-        OpenMesh::Vec3d middleP = upLinkUpP+bottomPoint;
+        OpenMesh::Vec3d middleP = (upLinkUpP+bottomPoint)/2;
         treeData.treeAttr = RETROGRADE;
         treeData.isGroundTree = false;
         treeData.isHasStick = false;

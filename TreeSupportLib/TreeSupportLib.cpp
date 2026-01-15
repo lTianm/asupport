@@ -3121,7 +3121,11 @@ bool  TreeSupportLib::executeAutoSupportWithRecord(AnycubicSupport::EntityList& 
 #ifdef NEED_MODELOUT
         bool res = executeAutoSupportFun(mesh, MAIN_MESH,supportTriOut,supportImfOut);
 #else
+    #ifdef UPDATE_TREE_CREATE_METHOD
+        bool res = executeAutoSupportFunUpdate(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
+    #else
         bool res = executeAutoSupportFun(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
+    #endif
 #endif
         if(res) //执行成功才生成记录
         {
@@ -5502,8 +5506,8 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
         SupportTip& supportTip = supportTipV[i]; //supportTip 作为全局资源，在传入子函数时需要参数用 const限制，防止并发处理中，子函数对 全局资源不小心做修改
         if(std::binary_search(avoidFaceIdV.begin(),avoidFaceIdV.end(),supportTip.faceId))
             continue; //支撑点落在需要避开的支撑区域
-/*
-        if(supportTip.tipId == 81706 )
+
+        if(supportTip.tipId == 189784 )
         {
             int test=0;
             test++;
@@ -5537,7 +5541,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
             testP2 = testP2;
             isTest = true;
         }
-*/
+
 
 
         TreeMy* tree;
@@ -5601,7 +5605,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
                     checkRes = false;
                 else
                     checkRes = oneTreeHelper.checkVerticalTrunckCollision(mesh,isDecreaseAntiCollision,tree, para,filterType,newBottomPt) ;
-                //checkRes = false; //放开可以取消二次检测，得到所有支撑
+                checkRes = false; //放开可以取消二次检测，得到所有支撑
                 //if(isTest)
                   //  checkRes = false;
                 if( !checkRes)//没有穿模，包括落模型支撑在误差范围内的穿模也时允许的，被认为是没有穿模
@@ -5732,7 +5736,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
                                 else
                                 {
                                     tree->isValid = false; //无效支撑可以考虑删除清空掉 ,目前无效支撑会长期保留在 m_idToTreeMap 中，因为不会导入到撤销重做记录中
-                                    drawHelper.drawTree(tree,para,supportTreeTri,supportTreeImf,isNeedDraw);
+                                    drawHelper.drawTreeUpdate(tree,para,supportTreeTri,supportTreeImf,isNeedDraw);
                                     //drawHelper.drawTreeLine(tree, treeLinePoint);
                                     #pragma omp critical(noConcurrentArea)
                                     {
@@ -5748,7 +5752,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
                         {
                             tree->isValid = false;
 
-                            drawHelper.drawTree(tree,para,supportTreeTri,supportTreeImf,isNeedDraw);
+                            drawHelper.drawTreeUpdate(tree,para,supportTreeTri,supportTreeImf,isNeedDraw);
                             //drawHelper.drawTreeLine(tree, treeLinePoint);
                             #pragma omp critical(noConcurrentArea)
                             {
@@ -5762,7 +5766,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
                     else
                     {
                         tree->isValid = false;
-                        drawHelper.drawTree(tree,para,supportTreeTri,supportTreeImf,isNeedDraw);
+                        drawHelper.drawTreeUpdate(tree,para,supportTreeTri,supportTreeImf,isNeedDraw);
                         //drawHelper.drawTreeLine(tree, treeLinePoint);
                         #pragma omp critical(noConcurrentArea)
                         {
@@ -5872,7 +5876,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
         DrawTreePara para;
 
         drawHelper.calDrawtreePara(tree,isAdaptivePara,scale,para);
-        drawHelper.drawTree(tree,para,supportTreeTri);
+        drawHelper.drawTreeUpdate(tree,para,supportTreeTri);
         drawHelper.drawTreeLine(tree, treeLinePoint);
         treeEntityListTest.push_back(std::move(supportTreeTri));
     }
@@ -5923,7 +5927,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
         //if(tree->isReinForceSingleTree)
             drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,false,para);
 
-        drawHelper.drawTree(tree,para,supportTreeTri,supportTreeImf,isNeedDraw);
+        drawHelper.drawTreeUpdate(tree,para,supportTreeTri,supportTreeImf,isNeedDraw);
         //drawHelper.drawTreeLine(tree, treeLinePoint);
         treeEntityList.push_back(std::move(supportTreeTri));
         treeEntityListImf.push_back(std::move(supportTreeImf));

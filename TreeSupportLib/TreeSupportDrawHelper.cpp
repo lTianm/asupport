@@ -1482,7 +1482,8 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
 
     bool connectPlatformEnabledFlag = curConfig.configOld.supportParaBar.structure.connect.platform.enabled;
 
-
+    float trunckLen = Math3DHelper::distance(tree->jointPointVec[0]->point,tree->stickNode->point);
+    bool isOnLineTree = trunckLen<1e-2 ? true:false;
 
     supportTreeTriOut.treeId = tree->treeId;
     supportTreeTriOut.isMergeFrom = tree->isMergeFrom;
@@ -1735,7 +1736,14 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
         //绘制主干
         auto& upJoint = tree->stickNode;
         auto& downJoint = tree->jointPointVec[0];
-        drawCone(  trunckDowmCircleR,downJoint->point,trunckUpCircleR,upJoint->point, port,coneEnt.triGeo,isNeedDrawTri);
+        OpenMesh::Vec3d trunckUpPont = upJoint->point;
+         OpenMesh::Vec3d trunckDownPont = downJoint->point;
+        if(isOnLineTree) //此处
+        {
+             trunckUpPont[2] += 1e-2;
+        }
+
+        drawCone(  trunckDowmCircleR,trunckDownPont,trunckUpCircleR,trunckUpPont, port,coneEnt.triGeo,isNeedDrawTri);
         coneEnt.nodeConnect.parentNodeId1 = downJoint->nodeId;
         coneEnt.nodeConnect.childNodeId2 = upJoint->nodeId;
         coneEnt.attibute = Trunk;
@@ -1745,8 +1753,8 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
             coneEntImf.nodeConnect.childNodeId2  = upJoint->nodeId;
             coneEntImf.attibute = Trunk;
             coneEntImf.mEdgeNum = port;
-            coneEntImf.parentNodeCenterP = {(float)downJoint->point[0],(float)downJoint->point[1],(float)downJoint->point[2]};
-            coneEntImf.childNodeCenterP = {(float)upJoint->point[0],(float)upJoint->point[1],(float)upJoint->point[2]};
+            coneEntImf.parentNodeCenterP = {(float)trunckDownPont[0],(float)trunckDownPont[1],(float)trunckDownPont[2]};
+            coneEntImf.childNodeCenterP = {(float)trunckUpPont[0],(float)trunckUpPont[1],(float)trunckUpPont[2]};
             coneEntImf.parentNodeCircleR = trunckDowmCircleR;
             coneEntImf.childNodeCircleR = trunckUpCircleR;
             supportTreeImfOut.cones.push_back(std::move(coneEntImf));

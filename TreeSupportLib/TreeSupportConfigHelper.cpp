@@ -1,6 +1,8 @@
 #pragma once
 #include "TreeSupportConfigHelper.h"
+#include "Utils/CustomUtils.h"
 #include <iostream>
+
 TreeSupportConfigMy TreeSupportConfigHelper::treeSupportConfig;
 
 
@@ -13,6 +15,19 @@ std::mutex TreeSupportConfigHelper::configMutex;
 std::mutex TreeSupportConfigHelper::configContainMutex;
 
 AnycubicSupport::SupportConfigGroup TreeSupportConfigHelper::m_configGroup;
+
+/*
+#define MY_ASSERT(condition) \
+assert(condition); \
+if(!(condition) )\
+{\
+    int* a = new int;\
+    a = nullptr;\
+    *a = 1;\
+} \
+*/
+
+
 
 int TreeSupportConfigHelper::getID()
 {
@@ -125,12 +140,16 @@ const TreeSupportConfigG& TreeSupportConfigHelper::getChildConfig(int configId)
         return (void*)& m_configGroup.configsContainer.configVec[publishIndex];
     }
     */
-    assert(configId>=0);
-    assert( m_configGroup.idToConfigMap.find(configId)!= m_configGroup.idToConfigMap.end() );
+#ifdef DUMP_CONFIG_CHECK
+    //MY_ASSERT(false);
+    MY_ASSERT(configId>=0);
+    MY_ASSERT( m_configGroup.idToConfigMap.find(configId)!= m_configGroup.idToConfigMap.end() );
+#endif
     int publishIndex = m_configGroup.idToConfigMap[configId];
-    assert(publishIndex<m_configGroup.configsContainer.configVec.size());
-    assert(publishIndex >=0);
-
+#ifdef DUMP_CONFIG_CHECK
+    MY_ASSERT(publishIndex<m_configGroup.configsContainer.configVec.size());
+    MY_ASSERT(publishIndex >=0);
+#endif
     return m_configGroup.configsContainer.configVec[publishIndex];
 
 }

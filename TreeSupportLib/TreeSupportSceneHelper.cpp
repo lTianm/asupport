@@ -636,10 +636,12 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
     configUseSet.insert(treeDataOut.baseConfig); //存在 -1 的可能性，没有底阀时为 -1
     for(auto& treeEle:treeDataOut.treeMap)
     {
+        const TreeSupportConfigG& curConfig  = TreeSupportConfigHelper::getChildConfig(treeEle.second.configId);   //这个函数内部会执行异常检查，利用这个功能监测异常
         configUseSet.insert(treeEle.second.configId);
     }
     for(auto& crossEle:treeDataOut.crossBarMap)
     {
+        const TreeSupportConfigG& curConfig  = TreeSupportConfigHelper::getChildConfig(crossEle.second.configId);
         configUseSet.insert(crossEle.second.configId);
     }
     AnycubicSupport::SupportConfigGroup configFilter;

@@ -16,6 +16,18 @@
 using namespace std;
 
 extern  std::vector<double> pathVecv;
+
+
+#define MY_ASSERT(condition) \
+assert(condition); \
+    if(!(condition) )\
+{\
+        int* a = new int;\
+        a = nullptr;\
+        *a = 1;\
+} \
+
+
 void start_timer();
 std::vector<double>& pathVec();
 void printPathVec();

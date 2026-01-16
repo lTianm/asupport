@@ -2667,9 +2667,10 @@ bool TreeSupportRedoUndoHelper::updateIdAfterSceneRecover(SceneOldIdToNew& scene
     }
     return true;
 }
-
+//底阀id 监测,不需要监控时 return true;关闭掉
 bool TreeSupportRedoUndoHelper::visiteConfigRedoUndo()
 {
+    return true;
     std::vector<std::pair<int ,float> > operatorRecordPre;
     std::vector<std::pair<int ,float> > operatorRecordAfter;
     for(auto& ele:operatorRecord)

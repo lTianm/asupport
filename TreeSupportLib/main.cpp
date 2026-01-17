@@ -21,7 +21,7 @@
 #include "TreeSupportLib.h"
 #include <QMatrix4x4>
 #include <QtMessageHandler>
-#include "Utils/log/basicLogging.h"
+#include "Utils/log/basiclogging.h"
 
 
 #include <omp.h>

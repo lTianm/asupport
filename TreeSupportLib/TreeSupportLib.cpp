@@ -8,7 +8,7 @@
 #include "Mesh/IO/IO.h"
 #include <typeinfo>
 #include <algorithm>
-#include "Utils/log/basicLogging.h"
+#include "Utils/log/basiclogging.h"
 #include "Utils/kdTree/KdTree.h"
 #include "Utils/kdTree/Vector.h"
 #include "Utils/kdTree/nanoflann.hpp"

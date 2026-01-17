@@ -5561,7 +5561,13 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
             res = oneTreeHelper.createOneTreeUpdate(mesh,false,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
              if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK)
              {
+                 isAdaptivePara = false;
+                 scale = 1.f;
+                 upLinkScale = 1.f;
+                 isDecreaseAntiCollision = false;
                  res = oneTreeHelper.createOneTreeUpdate(mesh,true,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                 if(res)
+                     tree->isSmallPillar = true;
              }
             }
             // int res = oneTreeHelper.createOneTree_old(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
@@ -5577,7 +5583,13 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
                          res = oneTreeHelper.createOneTreeUpdate(mesh,false,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
                          if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK)
                          {
+                             isAdaptivePara = false;
+                             scale = 1.f;
+                             upLinkScale = 1.f;
+                             isDecreaseAntiCollision = true;
                              res = oneTreeHelper.createOneTreeUpdate(mesh,true,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                             if(res)
+                                 tree->isSmallPillar = true;
                          }
                      }
                 }

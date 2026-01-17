@@ -814,6 +814,8 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
             {
                 if(isSearchSmallPillar)
                 {
+                    scale = 1.f;
+                    upLinkScale = 1.f;
                     bool resTemp =searchOneLineUplinkDownLink(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP,bottomPoint,isGround,isVertical);
                     if(resTemp)
                     {
@@ -893,6 +895,8 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                 {
                     if(isSearchSmallPillar)
                     {
+                        scale = 1.f;
+                        upLinkScale = 1.f;
                         bool resTemp =searchOneLineUplinkDownLink(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP,bottomPoint,isGround,isVertical);
                         if(resTemp)
                         {
@@ -1036,6 +1040,8 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                     {
                         if(isSearchSmallPillar)
                         {
+                            scale = 1.f;
+                            upLinkScale = 1.f;
                             bool resTemp =searchOneLineUplinkDownLink(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP,bottomPoint,isGround,isVertical);
                             if(resTemp)
                             {
@@ -2731,7 +2737,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSea
 //探测一条线形式的小柱子支撑
 bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink(MyMesh& mesh,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical)
 {
-
+    return false;
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
     float trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2;

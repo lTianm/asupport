@@ -4189,7 +4189,9 @@ bool TreeSupportLib::generateBase(MyMesh& mesh,GeomTriangles& baseTriGeo)
      if(m_baseConfigId >=0)
          curConfig = TreeSupportConfigHelper::getChildConfig(m_baseConfigId);
          */
-    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getChildConfig(m_baseConfigId); //考虑到新增了手动编辑底阀样式的功能，关闭底阀属于编辑底阀
+    //存在导入模型后直接进入手动支撑，手动绘制，这时 m_baseConfigId为 -1， 完成手动编辑手动绘制退出时生成底阀。
+    const TreeSupportConfigG& curConfig = m_baseConfigId <0 ? TreeSupportConfigHelper::getCurConfig() : TreeSupportConfigHelper::getChildConfig(m_baseConfigId) ;
+    //const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getChildConfig(m_baseConfigId); //考虑到新增了手动编辑底阀样式的功能，关闭底阀属于编辑底阀
 
     m_treeConnectVec.clear();
     m_reinforceTreeV.clear(); //手动支撑中删除支撑需要动态更新支撑点的删除，这样在追加支撑时删除的支撑点才不会影响到新支撑的插入位置。
@@ -4239,6 +4241,8 @@ bool TreeSupportLib::generateBase(MyMesh& mesh,GeomTriangles& baseTriGeo)
         if(curConfig.configOld.supportParaBase.type == TreeSupportConfig::PROJECT_AREA){
             m_modelProjectPts = supportBase.getModelProjectPoints();
         }
+        if(m_baseConfigId <0) //这步修改底阀config数值会在后续操作中配套底阀面片数据写入一条操作记录，如果此处没有更新底阀configid ，那么就是用原先的底阀configid 配套生成的底阀面片写入一条记录
+            m_baseConfigId = TreeSupportConfigHelper::getCurConfigId();
     }
     return true;
 }
@@ -8069,6 +8073,8 @@ bool TreeSupportLib::getCrossBarStyle(int crossBarId,TreeSupportConfigG& configO
 bool TreeSupportLib::getBaseStyle(TreeSupportConfigG& configOut)
 {
     //configOut  = TreeSupportConfigHelper::getCurConfig();
+    if(m_baseConfigId <0)
+        return false;
     configOut  = TreeSupportConfigHelper::getChildConfig(m_baseConfigId);
     return true;
 }
@@ -8136,6 +8142,8 @@ bool TreeSupportLib::setBaseStyle(int configIdNew,GeomTriangles& baseTriGeoImf)
     if(modelPtr->modelMeshPtr->m_meshMap.find(MAIN_MESH) == modelPtr->modelMeshPtr->m_meshMap.end())
         return false;
     MyMesh& mesh = modelPtr->modelMeshPtr->m_meshMap[MAIN_MESH];
+    if(configIdNew<0)
+        return false;
     const TreeSupportConfigG& configIn = TreeSupportConfigHelper::getChildConfig(configIdNew);
     if(configIn.configOld.supportParaBase.enabled ){
         ACSlicer::SupportBase supportBase(configIn.configOld.supportParaBase, &modelPtr->modelMeshPtr->collisionCheckHelpler);

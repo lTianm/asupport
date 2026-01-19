@@ -6,7 +6,7 @@
 #include <QVector3D>
 
 
-inline bool pointInTriangle(std::vector<OpenMesh::Vec3d>& polyPts, float y, float z) {
+inline bool pointInTriangle(std::vector<Traits::Point>& polyPts, float y, float z) {
     const int polySides = 3;
     int   i, j = polySides - 1;
     bool  oddNodes = false;
@@ -24,7 +24,7 @@ inline bool pointInTriangle(std::vector<OpenMesh::Vec3d>& polyPts, float y, floa
     return oddNodes;
 }
 
-inline bool pointInTriangle(std::vector<OpenMesh::Vec3d>&  polyPts, float pt[2]) {
+inline bool pointInTriangle(std::vector<Traits::Point>&  polyPts, float pt[2]) {
     const int polySides = 3;
     int   i, j = polySides - 1;
     bool  oddNodes = false;
@@ -41,31 +41,31 @@ inline bool pointInTriangle(std::vector<OpenMesh::Vec3d>&  polyPts, float pt[2])
 
     return oddNodes;
 }
-inline bool pointInTriangleMyYz(std::vector<OpenMesh::Vec3d>& polyPts, float y, float z) {
-    OpenMesh::Vec3d p(0,y,z);
-    OpenMesh::Vec3d a = polyPts[0];
-    OpenMesh::Vec3d b = polyPts[1];
-    OpenMesh::Vec3d c = polyPts[2];
+inline bool pointInTriangleMyYz(std::vector<Traits::Point>& polyPts, float y, float z) {
+    Traits::Point p(0,y,z);
+    Traits::Point a = polyPts[0];
+    Traits::Point b = polyPts[1];
+    Traits::Point c = polyPts[2];
     a[0] = 0;
     b[0] = 0;
     c[0] = 0;
     return Math3DHelper::IsPointInTriangle(p,a,b,c);
 }
-inline bool pointInTriangleMyXz(std::vector<OpenMesh::Vec3d>& polyPts, float x, float z) {
-    OpenMesh::Vec3d p(x,0,z);
-    OpenMesh::Vec3d a = polyPts[0];
-    OpenMesh::Vec3d b = polyPts[1];
-    OpenMesh::Vec3d c = polyPts[2];
+inline bool pointInTriangleMyXz(std::vector<Traits::Point>& polyPts, float x, float z) {
+    Traits::Point p(x,0,z);
+    Traits::Point a = polyPts[0];
+    Traits::Point b = polyPts[1];
+    Traits::Point c = polyPts[2];
     a[1] = 0;
     b[1] = 0;
     c[1] = 0;
     return Math3DHelper::IsPointInTriangle(p,a,b,c);
 }
-inline bool pointInTriangleMyXy(std::vector<OpenMesh::Vec3d>& polyPts, float x, float y) {
-    OpenMesh::Vec3d p(x,y,0);
-    OpenMesh::Vec3d a = polyPts[0];
-    OpenMesh::Vec3d b = polyPts[1];
-    OpenMesh::Vec3d c = polyPts[2];
+inline bool pointInTriangleMyXy(std::vector<Traits::Point>& polyPts, float x, float y) {
+    Traits::Point p(x,y,0);
+    Traits::Point a = polyPts[0];
+    Traits::Point b = polyPts[1];
+    Traits::Point c = polyPts[2];
     a[2] = 0;
     b[2] = 0;
     c[2] = 0;
@@ -73,7 +73,7 @@ inline bool pointInTriangleMyXy(std::vector<OpenMesh::Vec3d>& polyPts, float x, 
 }
 
 //boundMinPTemp ,boundMaxPTemp 模型实际的边框，映射成 带有体素效果的边框 boundMinP  boundMaxP
-void GridVoxel::init(MyMesh* meshPtrTemp,   OpenMesh::Vec3d boundMinPTemp,OpenMesh::Vec3d boundMaxPTemp)
+void GridVoxel::init(MyMesh* meshPtrTemp,   Traits::Point boundMinPTemp,Traits::Point boundMaxPTemp)
 {
     meshPtr = meshPtrTemp;
     gridH = 1.f;//1.f;
@@ -111,12 +111,12 @@ bool GridVoxel::buildVoxels2()
 
 
         OpenMesh::FaceHandle face = meshPtr->face_handle(f);
-        OpenMesh::Vec3d triBoundMinP(1e8,1e8,1e8);
-        OpenMesh::Vec3d triboundMaxP(-1e8,-1e8,-1e8);
-        std::vector<OpenMesh::Vec3d> triVertV;
+        Traits::Point triBoundMinP(1e8,1e8,1e8);
+        Traits::Point triboundMaxP(-1e8,-1e8,-1e8);
+        std::vector<Traits::Point> triVertV;
         for(const auto& vert:meshPtr->fv_range(face))
         {
-            OpenMesh::Vec3d p =  meshPtr->point(vert);
+            Traits::Point p =  meshPtr->point(vert);
             if(p[0] < triBoundMinP[0])
                 triBoundMinP[0] = p[0];
             if(p[1] < triBoundMinP[1])
@@ -131,7 +131,7 @@ bool GridVoxel::buildVoxels2()
                 triboundMaxP[2] = p[2];
             triVertV.push_back(p);
         }
-        OpenMesh::Vec3d fn = meshPtr->calc_face_normal(face);
+        Traits::Point fn = meshPtr->calc_face_normal(face);
         float triD = -Math3DHelper::dotProduct(triVertV[0],fn) ;
 
         int fromZi = std::floor(( triBoundMinP[2] - boundMinP[2])/gridH ); //此处注意索引问题
@@ -215,12 +215,12 @@ bool GridVoxel::buildVoxels()
 
 
         OpenMesh::FaceHandle face = meshPtr->face_handle(f);
-        OpenMesh::Vec3d triBoundMinP(1e8,1e8,1e8);
-        OpenMesh::Vec3d triboundMaxP(-1e8,-1e8,-1e8);
-        std::vector<OpenMesh::Vec3d> triVertV;
+        Traits::Point triBoundMinP(1e8,1e8,1e8);
+        Traits::Point triboundMaxP(-1e8,-1e8,-1e8);
+        std::vector<Traits::Point> triVertV;
         for(const auto& vert:meshPtr->fv_range(face))
         {
-            OpenMesh::Vec3d p =  meshPtr->point(vert);
+            Traits::Point p =  meshPtr->point(vert);
             if(p[0] < triBoundMinP[0])
                 triBoundMinP[0] = p[0];
             if(p[1] < triBoundMinP[1])
@@ -235,7 +235,7 @@ bool GridVoxel::buildVoxels()
                 triboundMaxP[2] = p[2];
             triVertV.push_back(p);
         }
-        OpenMesh::Vec3d fn = meshPtr->calc_face_normal(face);
+        Traits::Point fn = meshPtr->calc_face_normal(face);
         float triD = -Math3DHelper::dotProduct(triVertV[0],fn) ;//原点（0,0,0）到面片的距离
 
         int fromZi = std::floor(( triBoundMinP[2] - boundMinP[2])/gridH ); //此处注意索引问题

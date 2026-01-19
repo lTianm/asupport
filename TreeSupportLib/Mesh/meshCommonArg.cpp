@@ -20,12 +20,12 @@ bool MeshCommonArg::isOpenWriteFile = true;
 //openmesh 中自带的 calc_vertex_normal 函数存在问题，要么计算得到的法向为（0，0，0），要么是（nan，nan，nan）,踩过这个坑，也可能这个函数要正确运行需要做些预处理工作。
 //提出提供自己写的方法,calc_vertex_normal 即便放开了 request_vertex_normal权限，计算的结果一样是错误的
 
-OpenMesh::Vec3d MeshCommonArg::calVertNormal(MyMesh& mesh,OpenMesh::VertexHandle vert)
+Traits::Point MeshCommonArg::calVertNormal(MyMesh& mesh,OpenMesh::VertexHandle vert)
 {
-    OpenMesh::Vec3d fnSum(0,0,0); //初始化为
+    Traits::Point fnSum(0,0,0); //初始化为
     for(const auto& face:mesh.vf_range(vert))
     {
-        OpenMesh::Vec3d fn =  mesh.calc_face_normal(face);
+        Traits::Point fn =  mesh.calc_face_normal(face);
         if(isnan(fn[0])|| isnan(fn[1]) || isnan(fn[2]))//加入这种异常处理，以最低点
         {
         }
@@ -36,31 +36,31 @@ OpenMesh::Vec3d MeshCommonArg::calVertNormal(MyMesh& mesh,OpenMesh::VertexHandle
             fnSum += fn;
         }
     }
-    if(Math3DHelper::distance(fnSum,OpenMesh::Vec3d(0,0,0)) < 1e-3)
+    if(Math3DHelper::distance(fnSum,Traits::Point(0,0,0)) < 1e-3)
     {
-        fnSum = OpenMesh::Vec3d(0,0,-1);
+        fnSum = Traits::Point(0,0,-1);
     }
     fnSum.normalize();
     return std::move(fnSum);
 }
 //顶点周围面片对应的角的度数作为权重
 //存在计算出的法向为 nan值的异常可能性，需要补充做这种排除处理
-OpenMesh::Vec3d MeshCommonArg::calVertNormalByAvgAngle(MyMesh& mesh,OpenMesh::VertexHandle vert)
+Traits::Point MeshCommonArg::calVertNormalByAvgAngle(MyMesh& mesh,OpenMesh::VertexHandle vert)
 {
-    OpenMesh::Vec3d fnSum(0,0,0);
-    std::vector<OpenMesh::Vec3d> rangeVertPV;
-    OpenMesh::Vec3d vertP = mesh.point(vert);
-    OpenMesh::Vec3d dir1;
-    OpenMesh::Vec3d dir2;
+    Traits::Point fnSum(0,0,0);
+    std::vector<Traits::Point> rangeVertPV;
+    Traits::Point vertP = mesh.point(vert);
+    Traits::Point dir1;
+    Traits::Point dir2;
     float sumAngle = 0;
     for(const auto& face:mesh.vf_range(vert))
     {
-        OpenMesh::Vec3d fn =  mesh.calc_face_normal(face);
+        Traits::Point fn =  mesh.calc_face_normal(face);
         for(const auto& vertTemp:mesh.fv_range(face))
         {
             if(vertTemp != vert)
             {
-                OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
+                Traits::Point pTemp = mesh.point(vertTemp);
                 rangeVertPV.push_back(std::move(pTemp));
             }
         }
@@ -78,9 +78,9 @@ OpenMesh::Vec3d MeshCommonArg::calVertNormalByAvgAngle(MyMesh& mesh,OpenMesh::Ve
     fnSum = fnSum.normalize();
     return std::move(fnSum);
 }
-bool MeshCommonArg::getVertsToCircleDis(MyMesh& mesh,std::set<OpenMesh::VertexHandle>& originalVertInBallSet,OpenMesh::VertexHandle centerVertHandle,float ballR,OpenMesh::Vec3d moveDir,std::map<OpenMesh::VertexHandle,double> outVertToCircleDisMap)
+bool MeshCommonArg::getVertsToCircleDis(MyMesh& mesh,std::set<OpenMesh::VertexHandle>& originalVertInBallSet,OpenMesh::VertexHandle centerVertHandle,float ballR,Traits::Point moveDir,std::map<OpenMesh::VertexHandle,double> outVertToCircleDisMap)
 {
-    OpenMesh::Vec3d centerP = mesh.point(centerVertHandle);
+    Traits::Point centerP = mesh.point(centerVertHandle);
     float maxDotValue = std::numeric_limits<float>::min();
     OpenMesh::VertexHandle topVert;
     OpenMesh::VertexHandle botVert;
@@ -88,11 +88,11 @@ bool MeshCommonArg::getVertsToCircleDis(MyMesh& mesh,std::set<OpenMesh::VertexHa
     //std::map<OpenMesh::VertexHandle,double> vertToCircleDisMap;
     for(auto& vert:originalVertInBallSet) //所有点到球面的底部的交点距离
     {
-         OpenMesh::Vec3d p = mesh.point(vert);
+         Traits::Point p = mesh.point(vert);
          float dotValue = Math3DHelper::dotProduct( (p-centerP),moveDir);
          if(dotValue >0)
          {
-             OpenMesh::Vec3d crossP;
+             Traits::Point crossP;
              bool res = Math3DHelper::getCrossPointFromCrayToCircle(centerP,(double)ballR,p,moveDir,crossP);
              if(res)
              {
@@ -121,7 +121,7 @@ bool MeshCommonArg::writePoints(std::vector<QVector3D>& pointVec,const std::stri
          MyMesh mesh;
          for(auto pQ:pointVec)
          {
-             OpenMesh::Vec3d p(pQ[0],pQ[1],pQ[2]);
+             Traits::Point p(pQ[0],pQ[1],pQ[2]);
              mesh.add_vertex(p);
 
          }
@@ -130,9 +130,9 @@ bool MeshCommonArg::writePoints(std::vector<QVector3D>& pointVec,const std::stri
 
      return true;
 }
-bool MeshCommonArg::writeSegmentPoints(std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec,const std::string &filename)
+bool MeshCommonArg::writeSegmentPoints(std::vector<std::pair<Traits::Point,Traits::Point>>& segmentVec,const std::string &filename)
 {
-    std::vector<OpenMesh::Vec3d> pointVec;
+    std::vector<Traits::Point> pointVec;
     for(auto& line:segmentVec)
     {
         Math3DHelper::getLinePoint(line.first,line.second,pointVec);
@@ -140,14 +140,14 @@ bool MeshCommonArg::writeSegmentPoints(std::vector<std::pair<OpenMesh::Vec3d,Ope
     writePoints( pointVec,filename);
     return true;
 }
-bool MeshCommonArg::writePoints(std::vector<OpenMesh::Vec3d>& pointVec,const std::string &filename)
+bool MeshCommonArg::writePoints(std::vector<Traits::Point>& pointVec,const std::string &filename)
 {
     if(isOpenWriteFile)
     {
         MyMesh mesh;
         for(auto pQ:pointVec)
         {
-            OpenMesh::Vec3d p(pQ[0],pQ[1],pQ[2]);
+            Traits::Point p(pQ[0],pQ[1],pQ[2]);
             mesh.add_vertex(p);
 
         }
@@ -184,7 +184,7 @@ bool MeshCommonArg::writeOutFaceSet(MyMesh& mesh,std::set<OpenMesh::FaceHandle>&
              int i=0;
              for(const auto& vert:mesh.fv_range(face))
              {
-                 OpenMesh::Vec3d p = mesh.point(vert);
+                 Traits::Point p = mesh.point(vert);
                  geo.vertex[i].setX(p[0]);
                  geo.vertex[i].setY(p[1]);
                  geo.vertex[i].setZ(p[2]);
@@ -202,24 +202,24 @@ bool MeshCommonArg::writeOutFaceSet(MyMesh& mesh,std::set<OpenMesh::FaceHandle>&
 
 
 
-bool MeshCommonArg::getCrossPointInsideFaces(MyMesh& mesh,OpenMesh::VertexHandle centerVert,OpenMesh::Vec3d dir,std::set<OpenMesh::FaceHandle>& faceInBallSetTemp,OpenMesh::Vec3d& crossPoint,OpenMesh::FaceHandle& outCrossface)
+bool MeshCommonArg::getCrossPointInsideFaces(MyMesh& mesh,OpenMesh::VertexHandle centerVert,Traits::Point dir,std::set<OpenMesh::FaceHandle>& faceInBallSetTemp,Traits::Point& crossPoint,OpenMesh::FaceHandle& outCrossface)
 {
-    OpenMesh::Vec3d centerPoint = mesh.point(centerVert);
-    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::FaceHandle>> crossPointVec;
-    std::vector<OpenMesh::Vec3d> vertPvec;
+    Traits::Point centerPoint = mesh.point(centerVert);
+    std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>> crossPointVec;
+    std::vector<Traits::Point> vertPvec;
     for(auto& face:faceInBallSetTemp)
     {
         if(!face.is_valid())
             continue;
-        OpenMesh::Vec3d  pFirstCrossPoint;
+        Traits::Point  pFirstCrossPoint;
         vertPvec.clear();
         for(const auto& vert:mesh.fv_range(face))
         {
-            OpenMesh::Vec3d vertP = mesh.point(vert);
+            Traits::Point vertP = mesh.point(vert);
             vertPvec.push_back(std::move(vertP));
         }
         FaceExp faceExp;
-        OpenMesh::Vec3d fNor = mesh.calc_face_normal(face);
+        Traits::Point fNor = mesh.calc_face_normal(face);
         RayCasterHelper::instance().getFaceExp(fNor,vertPvec[0], faceExp);
         RayCasterHelper::instance().getCrossPointOnFace(faceExp, dir, centerPoint, pFirstCrossPoint);
         bool isInside = Math3DHelper::IsPointInTriangle(pFirstCrossPoint,vertPvec[0],vertPvec[1],vertPvec[2]);
@@ -230,12 +230,12 @@ bool MeshCommonArg::getCrossPointInsideFaces(MyMesh& mesh,OpenMesh::VertexHandle
 
     }
     float lenMax = -1.f;
-    OpenMesh::Vec3d centerPointFarest;
+    Traits::Point centerPointFarest;
     OpenMesh::FaceHandle farestFace;
     bool isGetFarest = false;
     for(auto& p:crossPointVec)
     {
-        OpenMesh::Vec3d crossMoveP = p.first-centerPoint;
+        Traits::Point crossMoveP = p.first-centerPoint;
         double len = crossMoveP.length();
         if(len>lenMax && len > 1e-4 && Math3DHelper::dotProduct(crossMoveP,dir) >0)
         {
@@ -369,12 +369,12 @@ bool MeshCommonArg::meshToTri(MyMesh& mesh,QList<GeomTriangle> &originModelOut)
 
     return true;
 }
-bool MeshCommonArg::triToMesh(std::vector<std::vector<OpenMesh::Vec3d>> &originModel,MyMesh& mesh)
+bool MeshCommonArg::triToMesh(std::vector<std::vector<Traits::Point>> &originModel,MyMesh& mesh)
 {
     QList<GeomTriangle> originModelList;
     for(auto& face: originModel)
     {
-        OpenMesh::Vec3d face_normal = Math3DHelper::getNormal(face[0],face[1],face[2]);
+        Traits::Point face_normal = Math3DHelper::getNormal(face[0],face[1],face[2]);
         GeomTriangle temp;
         temp.normal[0] = face_normal[0];
         temp.normal[1] = face_normal[1];
@@ -396,13 +396,13 @@ bool MeshCommonArg::triToMesh(std::vector<std::vector<OpenMesh::Vec3d>> &originM
 bool MeshCommonArg::triToMesh(QList<GeomTriangle> &originModel,MyMesh& mesh)
 {
     CmpVec comp;
-    std::map<OpenMesh::Vec3d, OpenMesh::VertexHandle, CmpVec> vMap;
+    std::map<Traits::Point, OpenMesh::VertexHandle, CmpVec> vMap;
     for (const auto partface : originModel) // part_supportsVec 转成 part_supportsMesh
     {
         std::vector<OpenMesh::VertexHandle> vhs;
         for (int i = 0; i < 3; ++i)
         {
-            OpenMesh::Vec3d p(partface.vertex[i][0], partface.vertex[i][1], partface.vertex[i][2]);
+            Traits::Point p(partface.vertex[i][0], partface.vertex[i][1], partface.vertex[i][2]);
             OpenMesh::VertexHandle v;
             if ((vMap.find(p)) == vMap.end()) {
                 v = mesh.add_vertex(p);
@@ -412,7 +412,7 @@ bool MeshCommonArg::triToMesh(QList<GeomTriangle> &originModel,MyMesh& mesh)
             {
                 v = vMap[p];
                 /*
-                OpenMesh::Vec3d vp = mesh.point(v);
+                Traits::Point vp = mesh.point(v);
                 double d0 = std::abs(vp[0]-p[0]);
                 double d1 = std::abs(vp[1]-p[1]);
                 double d2 = std::abs(vp[2]-p[2]);
@@ -437,9 +437,9 @@ bool MeshCommonArg::triToMesh(QList<GeomTriangle> &originModel,MyMesh& mesh)
         if(!face.is_valid())
         {
             /*
-             OpenMesh::Vec3d vp0 = mesh.point(vhs[0]);
-             OpenMesh::Vec3d vp1 = mesh.point(vhs[1]);
-             OpenMesh::Vec3d vp2 = mesh.point(vhs[2]);
+             Traits::Point vp0 = mesh.point(vhs[0]);
+             Traits::Point vp1 = mesh.point(vhs[1]);
+             Traits::Point vp2 = mesh.point(vhs[2]);
              double vp00 = vp0[0];
              double vp01 = vp0[1];
              double vp02 = vp0[2];
@@ -469,13 +469,13 @@ bool MeshCommonArg::triToMesh(QList<GeomTriangle> &originModel,MyMesh& mesh)
 bool MeshCommonArg::GeomTriangleToGeomTrianglesPtr(QList<GeomTriangle> &originModel,std::vector<float>& vertVec,std::vector<int>& faceVec)
 {
     CmpVec comp;
-    std::map<OpenMesh::Vec3d, int, CmpVec> vMap;
+    std::map<Traits::Point, int, CmpVec> vMap;
     for (const auto partface : originModel) // part_supportsVec 转成 part_supportsMesh
     {
         std::vector<int> vhs;
         for (int i = 0; i < 3; ++i)
         {
-            OpenMesh::Vec3d p(partface.vertex[i][0], partface.vertex[i][1], partface.vertex[i][2]);
+            Traits::Point p(partface.vertex[i][0], partface.vertex[i][1], partface.vertex[i][2]);
             int v;
             if ((vMap.find(p)) == vMap.end()) {
                 vertVec.push_back((float)p[0]);
@@ -555,7 +555,7 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
         }
         QVector4D q(meshTri.vertsPtr[vertIndexTemp*3+0], meshTri.vertsPtr[vertIndexTemp*3+1], meshTri.vertsPtr[vertIndexTemp*3+2],0);
         q = mat*q;
-        OpenMesh::Vec3d p(q[0], q[1],q[2]);
+        Traits::Point p(q[0], q[1],q[2]);
 #pragma omp critical(noConcurrentArea)
         {
             OpenMesh::VertexHandle v = mesh.add_vertex(p);//mesh.add_vertex 不是线程安全
@@ -574,7 +574,7 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
         int vertIndex = -1;
         std::vector<OpenMesh::VertexHandle> vhs;
         std::vector<int> vhsIndexV;
-        std::vector<OpenMesh::Vec3d> faceVertPV;
+        std::vector<Traits::Point> faceVertPV;
 
         for (int i = 0; i < 3; ++i)
         {
@@ -584,9 +584,9 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
             faceVertPV.push_back(mesh.point(vhVec[vertIndex]));
 
         }
-        OpenMesh::Vec3d edg0 = faceVertPV[0]-faceVertPV[1];
-        OpenMesh::Vec3d edg1 = faceVertPV[0]-faceVertPV[2];
-        OpenMesh::Vec3d crossdir =  Math3DHelper::crossProduct(edg0,edg1);
+        Traits::Point edg0 = faceVertPV[0]-faceVertPV[1];
+        Traits::Point edg1 = faceVertPV[0]-faceVertPV[2];
+        Traits::Point crossdir =  Math3DHelper::crossProduct(edg0,edg1);
         float area = crossdir.length();
         if(area < 1e-6) //1e-6
             continue; //三点共线的面片，这种面片可能会引起add_face 崩溃
@@ -646,7 +646,7 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
             }
             QVector4D q(meshTri.vertsPtr[vertIndexTemp*3+0], meshTri.vertsPtr[vertIndexTemp*3+1], meshTri.vertsPtr[vertIndexTemp*3+2],0);
             q = mat*q;
-            OpenMesh::Vec3d p(q[0], q[1],q[2]);
+            Traits::Point p(q[0], q[1],q[2]);
             #pragma omp critical(noConcurrentArea)
             {
                 OpenMesh::VertexHandle v = meshTemp.add_vertex(p);//mesh.add_vertex 不是线程安全
@@ -696,7 +696,7 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
         for(auto& vertTemp:meshTemp.vertices())
         {
             int vertSourceId = vertTemp.idx();
-            OpenMesh::Vec3d pTemp = meshTemp.point(vertTemp);
+            Traits::Point pTemp = meshTemp.point(vertTemp);
             OpenMesh::VertexHandle desVert = mesh.add_vertex(pTemp);
             int vertDesId = desVert.idx();
             vertSour2DesMap[vertSourceId] = vertDesId;
@@ -755,7 +755,7 @@ bool MeshCommonArg::triToMeshOld(const AnycubicSupport::GeomTrianglesPtr& meshTr
         }
         QVector4D q(meshTri.vertsPtr[vertIndexTemp*3+0], meshTri.vertsPtr[vertIndexTemp*3+1], meshTri.vertsPtr[vertIndexTemp*3+2],0);
         q = mat*q;
-        OpenMesh::Vec3d p(q[0], q[1],q[2]);
+        Traits::Point p(q[0], q[1],q[2]);
         #pragma omp critical(noConcurrentArea)
         {
             OpenMesh::VertexHandle v = mesh.add_vertex(p);//mesh.add_vertex 不是线程安全
@@ -796,9 +796,9 @@ bool MeshCommonArg::triToMeshOld(const AnycubicSupport::GeomTrianglesPtr& meshTr
                 if(!face.is_valid())
                 {
                     noValidFaceNum++;
-                    OpenMesh::Vec3d v0p = mesh.point(vhs[2]);
-                    OpenMesh::Vec3d v1p = mesh.point(vhs[1]);
-                    OpenMesh::Vec3d v2p = mesh.point(vhs[0]);
+                    Traits::Point v0p = mesh.point(vhs[2]);
+                    Traits::Point v1p = mesh.point(vhs[1]);
+                    Traits::Point v2p = mesh.point(vhs[0]);
 
                     int vertIndex0 = meshTri.facesPtr[faceCnt*3+0];
                     int vertIndex1 = meshTri.facesPtr[faceCnt*3+1];
@@ -850,7 +850,7 @@ bool MeshCommonArg::triToMeshOld(const AnycubicSupport::GeomTrianglesPtr& meshTr
 bool MeshCommonArg::triToMesh_old(const AnycubicSupport::GeomTrianglesPtr& meshTri,MyMesh& mesh,std::map<int,int>& triIndexToFaceIDMap)
 {
     CmpVec comp;
-    std::map<OpenMesh::Vec3d, OpenMesh::VertexHandle, CmpVec> vMap;
+    std::map<Traits::Point, OpenMesh::VertexHandle, CmpVec> vMap;
     for (int faceCnt=0;faceCnt<meshTri.faceCount;faceCnt++) // part_supportsVec 转成 part_supportsMesh
     {
         std::vector<OpenMesh::VertexHandle> vhs;
@@ -858,7 +858,7 @@ bool MeshCommonArg::triToMesh_old(const AnycubicSupport::GeomTrianglesPtr& meshT
         {
             int vertIndex = meshTri.facesPtr[faceCnt*3+i];
 
-            OpenMesh::Vec3d p(meshTri.vertsPtr[vertIndex*3+0], meshTri.vertsPtr[vertIndex*3+1], meshTri.vertsPtr[vertIndex*3+2]);
+            Traits::Point p(meshTri.vertsPtr[vertIndex*3+0], meshTri.vertsPtr[vertIndex*3+1], meshTri.vertsPtr[vertIndex*3+2]);
             OpenMesh::VertexHandle v;
             if ((vMap.find(p)) == vMap.end()) {
                 v = mesh.add_vertex(p);
@@ -900,10 +900,10 @@ bool MeshCommonArg::getChildMesh(MyMesh& sourceMesh,std::set<OpenMesh::FaceHandl
 
             for(const auto& vert:sourceMesh.fv_range(faceTemp))
             {
-                OpenMesh::Vec3d vp = sourceMesh.point(vert);
+                Traits::Point vp = sourceMesh.point(vert);
                 geo.vertex[index++] = QVector3D(vp[0],vp[1],vp[2]);
             }
-            OpenMesh::Vec3d normal = sourceMesh.calc_face_normal(faceTemp);
+            Traits::Point normal = sourceMesh.calc_face_normal(faceTemp);
             geo.normal = QVector3D(normal[0],normal[1],normal[2]);
             originModel.push_back(geo);
         }
@@ -1170,17 +1170,17 @@ bool MeshCommonArg::flipEdges(MyMesh& mesh,std::set<OpenMesh::VertexHandle>& ver
         //才能保证细小的三角形可以在变形中消失，单次变形一步只能前进一点点，每次前进中检查下一次能允许前进的距离，出现不合理的面片则简化去除。
         //或者有没有办法在变形处理结果后，一次性将模型修复。否则需要计算单次变形允许的程序，然后逐步变形，但如何得到单次变形的程度数据
         //设置三边的最小长度，不符合的则简化与翻转，根据允许的最小边的长度可以知道单次变形的最小量。
-        OpenMesh::Vec3d triVp1 = mesh.point(firstVert);
-        OpenMesh::Vec3d triVp2 = mesh.point(secondVert);
-        OpenMesh::Vec3d triVp0 = mesh.point(curfaceThirdVert);
-        OpenMesh::Vec3d oppositfaceThirdVp = mesh.point(oppositfaceThirdVert);
+        Traits::Point triVp1 = mesh.point(firstVert);
+        Traits::Point triVp2 = mesh.point(secondVert);
+        Traits::Point triVp0 = mesh.point(curfaceThirdVert);
+        Traits::Point oppositfaceThirdVp = mesh.point(oppositfaceThirdVert);
         bool isNeedFlip = Math3DHelper::isTriCircumcircleHasVert(triVp0,triVp1,triVp2,oppositfaceThirdVp);
         if(isNeedFlip)
         {
             visitEdgeSet.insert(getEdgeVertIdPair(curfaceThirdVert.idx(),oppositfaceThirdVert.idx()) );
             OpenMesh::EdgeHandle edgeH = mesh.edge_handle(publicEdge);
-            OpenMesh::Vec3d curFaceNormal = mesh.calc_face_normal(curFace);
-            OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(oppositeFace);
+            Traits::Point curFaceNormal = mesh.calc_face_normal(curFace);
+            Traits::Point oppositeFaceNormal = mesh.calc_face_normal(oppositeFace);
             double dotValue = Math3DHelper::dotProduct(curFaceNormal,oppositeFaceNormal);
             float angle = 20;
             double cos = std::cos(angle * M_PI / 180.0);
@@ -1203,14 +1203,14 @@ bool MeshCommonArg::flipEdges(MyMesh& mesh,std::set<OpenMesh::VertexHandle>& ver
     return true;
 }
 
-bool MeshCommonArg::checkHasSameVert(MyMesh& mesh,std::map<OpenMesh::FaceHandle,OpenMesh::Vec3d>& faceNormalMap)
+bool MeshCommonArg::checkHasSameVert(MyMesh& mesh,std::map<OpenMesh::FaceHandle,Traits::Point>& faceNormalMap)
 {
     //return true;
     CmpVec comp;
-    std::map<OpenMesh::Vec3d, OpenMesh::Vec3d, CmpVec> vMap(comp);
+    std::map<Traits::Point, Traits::Point, CmpVec> vMap(comp);
     for(auto& vert:mesh.vertices())
     {
-        OpenMesh::Vec3d p = mesh.point(vert);
+        Traits::Point p = mesh.point(vert);
         if(vMap.find(p) != vMap.end())
         {
             p=p;
@@ -1227,12 +1227,12 @@ bool MeshCommonArg::checkHasSameVert(MyMesh& mesh,std::map<OpenMesh::FaceHandle,
     {
         if(needSaveNoraml)
         {
-            OpenMesh::Vec3d normal = mesh.calc_face_normal(face);
+            Traits::Point normal = mesh.calc_face_normal(face);
             faceNormalMap[face] = normal;
         }
         else
         {
-            OpenMesh::Vec3d normal = mesh.calc_face_normal(face);
+            Traits::Point normal = mesh.calc_face_normal(face);
             if(Math3DHelper::dotProduct(normal,faceNormalMap[face]) < 0)
             {
                 normal = normal;
@@ -1323,11 +1323,11 @@ bool MeshCommonArg::isCollapseOneEdgeOk(MyMesh& mesh,OpenMesh::HalfedgeHandle hf
         }
         /* openmesh 的面片点序一定是逆时针
 		{//test
-			OpenMesh::Vec3d vp0 = mesh.point(face.second[0]);
-			OpenMesh::Vec3d vp1 = mesh.point(face.second[1]);
-			OpenMesh::Vec3d vp2 = mesh.point(face.second[2]);
-			OpenMesh::Vec3d normal = Math3DHelper::getNormal(vp0, vp1, vp2);
-			OpenMesh::Vec3d normalOriginal = mesh.calc_face_normal(face.first);
+            Traits::Point vp0 = mesh.point(face.second[0]);
+            Traits::Point vp1 = mesh.point(face.second[1]);
+            Traits::Point vp2 = mesh.point(face.second[2]);
+            Traits::Point normal = Math3DHelper::getNormal(vp0, vp1, vp2);
+            Traits::Point normalOriginal = mesh.calc_face_normal(face.first);
 			double crossvalue = Math3DHelper::dotProduct(normal, normalOriginal);
 			if (crossvalue < std::cos(M_PI*5.0 / 180)) //手动计算的结果和openmmesh 计算的结果不一致
 			{
@@ -1355,11 +1355,11 @@ bool MeshCommonArg::isCollapseOneEdgeOk(MyMesh& mesh,OpenMesh::HalfedgeHandle hf
 
     for(auto& face:fvNewMap)
     {
-        OpenMesh::Vec3d vp0 = mesh.point(face.second[0]);
-        OpenMesh::Vec3d vp1 = mesh.point(face.second[1]);
-        OpenMesh::Vec3d vp2 = mesh.point(face.second[2]);
-        OpenMesh::Vec3d normal = Math3DHelper::getNormal(vp0,vp1,vp2);
-        OpenMesh::Vec3d normalOriginal = mesh.calc_face_normal(face.first);
+        Traits::Point vp0 = mesh.point(face.second[0]);
+        Traits::Point vp1 = mesh.point(face.second[1]);
+        Traits::Point vp2 = mesh.point(face.second[2]);
+        Traits::Point normal = Math3DHelper::getNormal(vp0,vp1,vp2);
+        Traits::Point normalOriginal = mesh.calc_face_normal(face.first);
         double crossvalue = Math3DHelper::dotProduct(normal,normalOriginal);
         //if(crossvalue < 1e-2)
         if(crossvalue < std::cos(M_PI*85.0/180)) //折叠后法向变形超过 80 度则不允许 ,crossvalue若接近 -1，则说明折叠出现面片反向的问题
@@ -2606,19 +2606,19 @@ bool MeshCommonArg::findFaceSetBoundary(MyMesh& mesh,std::set<OpenMesh::FaceHand
 
 bool MeshCommonArg::isCloseBoundaryTooLong(MyMesh& mesh,std::vector<OpenMesh::HalfedgeHandle>& boundaryLine,float areaThreshold)
 {
-    OpenMesh::Vec3d vertAvgP(0,0,0);
+    Traits::Point vertAvgP(0,0,0);
     float disThreshold = std::sqrt(areaThreshold/3.1415926f)*2;
     for(auto& hf:boundaryLine)
     {
         OpenMesh::VertexHandle vertTemp = mesh.from_vertex_handle(hf);
-        OpenMesh::Vec3d vertTempP = mesh.point(vertTemp);
+        Traits::Point vertTempP = mesh.point(vertTemp);
         vertAvgP += vertTempP;
     }
     vertAvgP /= boundaryLine.size();
     for(auto& hf:boundaryLine)
     {
         OpenMesh::VertexHandle vertTemp = mesh.from_vertex_handle(hf);
-        OpenMesh::Vec3d vertTempP = mesh.point(vertTemp);
+        Traits::Point vertTempP = mesh.point(vertTemp);
         float dis = Math3DHelper::distance(vertTempP,vertAvgP);
         if(dis > disThreshold)
             return true; //长条形的
@@ -2715,7 +2715,7 @@ bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh:
             for(auto& hf:line)
             {
                 OpenMesh::VertexHandle fromV = mesh.from_vertex_handle(hf);
-                OpenMesh::Vec3d fromVP = mesh.point(fromV);
+                Traits::Point fromVP = mesh.point(fromV);
                 poly.push_back(QVector3D(fromVP[0],fromVP[1],fromVP[2]));
             }
             double areaTemp = MeshCommonArg::calPolygenArea(poly);
@@ -2752,7 +2752,7 @@ bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh:
 
 bool MeshCommonArg::convertHfeBoundary2Contour(MyMesh& mesh,bool isClose,const std::vector<OpenMesh::HalfedgeHandle>& hfeBoundary,std::vector<QVector3D>& contour)
 {
-    OpenMesh::Vec3d vp;
+    Traits::Point vp;
     OpenMesh::VertexHandle vert;
     std::for_each(hfeBoundary.cbegin(), hfeBoundary.cend(), [&](const OpenMesh::HalfedgeHandle &hfHandle) {
         vert = mesh.from_vertex_handle(hfHandle);
@@ -2770,11 +2770,11 @@ bool MeshCommonArg::convertHfeBoundary2Contour(MyMesh& mesh,bool isClose,const s
 }
 bool MeshCommonArg::convertHfeBoundary2ContourWithOffset(MyMesh& mesh,bool isClose,const std::vector<OpenMesh::HalfedgeHandle>& hfeBoundary,std::vector<QVector3D>& contour)
 {
-    OpenMesh::Vec3d vp;
+    Traits::Point vp;
     OpenMesh::VertexHandle vert;
     std::for_each(hfeBoundary.cbegin(), hfeBoundary.cend(), [&](const OpenMesh::HalfedgeHandle &hfHandle) {
         OpenMesh::FaceHandle faceTemp = mesh.face_handle(hfHandle);
-        OpenMesh::Vec3d fn = mesh.calc_face_normal(faceTemp);
+        Traits::Point fn = mesh.calc_face_normal(faceTemp);
         vert = mesh.from_vertex_handle(hfHandle);
         vp = mesh.point(vert) - fn*0.1;
         contour.emplace_back(vp[0],vp[1],vp[2]);
@@ -2782,7 +2782,7 @@ bool MeshCommonArg::convertHfeBoundary2ContourWithOffset(MyMesh& mesh,bool isClo
     //if(!isClose)
     {
         OpenMesh::FaceHandle faceTemp = mesh.face_handle(hfeBoundary[hfeBoundary.size()-1]);
-        OpenMesh::Vec3d fn = mesh.calc_face_normal(faceTemp);
+        Traits::Point fn = mesh.calc_face_normal(faceTemp);
         vert = mesh.to_vertex_handle(hfeBoundary[hfeBoundary.size()-1]);
         vp = mesh.point(vert)- fn*0.1;;
         contour.emplace_back(vp[0],vp[1],vp[2]);
@@ -3905,10 +3905,10 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedgFilterHightFace(MyMesh& mesh,
     std::set<OpenMesh::FaceHandle> faceVisitSet;
     OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(halfEdeHandle);
     OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(halfEdeHandle);
-    OpenMesh::Vec3d fromP = mesh.point(vFrom);
-    OpenMesh::Vec3d toP = mesh.point(vTo);
-    OpenMesh::Vec3d verticalN(0,0,-1);
-    OpenMesh::Vec3d normalTemp;
+    Traits::Point fromP = mesh.point(vFrom);
+    Traits::Point toP = mesh.point(vTo);
+    Traits::Point verticalN(0,0,-1);
+    Traits::Point normalTemp;
     for(const auto& faceTemp:mesh.vf_range(vFrom))
     {
         if(mesh.status(faceTemp).selected())
@@ -3941,8 +3941,8 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedgFilterHightFace(MyMesh& mesh,
         mesh.status(faceTemp).set_selected(true);
         faceVisitSet.insert(faceTemp);
     }
-    OpenMesh::Vec3d vertP;
-    OpenMesh::Vec3d pCross;
+    Traits::Point vertP;
+    Traits::Point pCross;
     while(faceSeedSet.size() > 0)
     {
         auto seedItr = faceSeedSet.begin();
@@ -3959,9 +3959,9 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedgFilterHightFace(MyMesh& mesh,
             {
                 //continue;
             }
-            OpenMesh::Vec3d lineDir = toP - fromP;
+            Traits::Point lineDir = toP - fromP;
             lineDir = lineDir.normalized();
-            OpenMesh::Vec3d veritcalFaceN = Math3DHelper::crossProduct(lineDir,verticalN);
+            Traits::Point veritcalFaceN = Math3DHelper::crossProduct(lineDir,verticalN);
             veritcalFaceN = veritcalFaceN.normalized();
             for(const auto& vert:mesh.fv_range(faceTemp))
             {
@@ -3972,9 +3972,9 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedgFilterHightFace(MyMesh& mesh,
                     if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //垂点落在(fromP,toP）内，半径又下于cylinderR，所以 落在圆柱内
                     {
 
-                        OpenMesh::Vec3d verticalToLineDir = pCross - vertP;
+                        Traits::Point verticalToLineDir = pCross - vertP;
                         verticalToLineDir = verticalToLineDir.normalized();
-                        OpenMesh::Vec3d crossDir = Math3DHelper::crossProduct(verticalToLineDir,veritcalFaceN);
+                        Traits::Point crossDir = Math3DHelper::crossProduct(verticalToLineDir,veritcalFaceN);
                         crossDir = crossDir.normalized();
 
                         float dotValueTemp = Math3DHelper::dotProduct(crossDir,lineDir);
@@ -4014,30 +4014,30 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::Halfe
     std::set<OpenMesh::FaceHandle> faceVisitSet;
     OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(halfEdeHandle);
     OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(halfEdeHandle);
-    OpenMesh::Vec3d fromP = mesh.point(vFrom);
-    OpenMesh::Vec3d toP = mesh.point(vTo);
-    OpenMesh::Vec3d lineDir = toP - fromP;
+    Traits::Point fromP = mesh.point(vFrom);
+    Traits::Point toP = mesh.point(vTo);
+    Traits::Point lineDir = toP - fromP;
     lineDir = lineDir.normalize();
-    OpenMesh::Vec3d verticalN(0,0,-1);
-    OpenMesh::Vec3d normalTemp;
+    Traits::Point verticalN(0,0,-1);
+    Traits::Point normalTemp;
 
     OpenMesh::FaceHandle hfeFace = mesh.face_handle(halfEdeHandle);
     OpenMesh::FaceHandle hfeOppositeFace = mesh.face_handle(mesh.opposite_halfedge_handle(halfEdeHandle) );
-    OpenMesh::Vec3d hfeFaceN = mesh.calc_face_normal(hfeFace);
-    OpenMesh::Vec3d hfeOppositeFaceN = mesh.calc_face_normal(hfeOppositeFace);
-    OpenMesh::Vec3d middleFaceN =  Math3DHelper::crossProduct(lineDir,verticalN);
+    Traits::Point hfeFaceN = mesh.calc_face_normal(hfeFace);
+    Traits::Point hfeOppositeFaceN = mesh.calc_face_normal(hfeOppositeFace);
+    Traits::Point middleFaceN =  Math3DHelper::crossProduct(lineDir,verticalN);
     middleFaceN = middleFaceN.normalized();
 
     auto isFilterFace = [&](OpenMesh::FaceHandle faceIn)->bool{
-        OpenMesh::Vec3d centerP = mesh.calc_face_centroid(faceIn); //重心点
-        OpenMesh::Vec3d faceInN = mesh.calc_face_normal(faceIn);
-        OpenMesh::Vec3d pCross;
+        Traits::Point centerP = mesh.calc_face_centroid(faceIn); //重心点
+        Traits::Point faceInN = mesh.calc_face_normal(faceIn);
+        Traits::Point pCross;
         Math3DHelper::getVerticalPoint(fromP,toP, centerP, pCross); // centerP 到（fromp,toP）线的垂点pCross
-        OpenMesh::Vec3d pVerticalToLine = pCross - centerP;
+        Traits::Point pVerticalToLine = pCross - centerP;
         pVerticalToLine = pVerticalToLine.normalized();
         float flagValue = Math3DHelper::dotProduct(pVerticalToLine,middleFaceN);//middleFaceN 竖直面的法向
 
-        OpenMesh::Vec3d dirFlag =  Math3DHelper::crossProduct(faceInN,verticalN);
+        Traits::Point dirFlag =  Math3DHelper::crossProduct(faceInN,verticalN);
 
 
 
@@ -4103,8 +4103,8 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::Halfe
         mesh.status(faceTemp).set_selected(true);
         faceVisitSet.insert(faceTemp);
     }
-    OpenMesh::Vec3d vertP;
-    OpenMesh::Vec3d pCross;
+    Traits::Point vertP;
+    Traits::Point pCross;
     std::set<OpenMesh::FaceHandle> faceSeedSetAroundNOFilter = faceSeedSet ;
     faceInCylinderSetNoFilter = faceSeedSet;  //初始包含的面片
 
@@ -4143,9 +4143,9 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::Halfe
             {
                 //continue;
             }
-            OpenMesh::Vec3d lineDir = toP - fromP;
+            Traits::Point lineDir = toP - fromP;
             lineDir = lineDir.normalized();
-            OpenMesh::Vec3d veritcalFaceN = Math3DHelper::crossProduct(lineDir,verticalN);
+            Traits::Point veritcalFaceN = Math3DHelper::crossProduct(lineDir,verticalN);
             veritcalFaceN = veritcalFaceN.normalized();
 
             for(const auto& vert:mesh.fv_range(faceTemp))
@@ -4189,9 +4189,9 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::Halfe
             }
 
 
-            OpenMesh::Vec3d lineDir = toP - fromP;
+            Traits::Point lineDir = toP - fromP;
             lineDir = lineDir.normalized();
-            OpenMesh::Vec3d veritcalFaceN = Math3DHelper::crossProduct(lineDir,verticalN);
+            Traits::Point veritcalFaceN = Math3DHelper::crossProduct(lineDir,verticalN);
             veritcalFaceN = veritcalFaceN.normalized();
 
             for(const auto& vert:mesh.fv_range(faceTemp))
@@ -4232,10 +4232,10 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedgOld(MyMesh& mesh,OpenMesh::Ha
     std::set<OpenMesh::FaceHandle> faceVisitSet;
     OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(halfEdeHandle);
     OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(halfEdeHandle);
-    OpenMesh::Vec3d fromP = mesh.point(vFrom);
-    OpenMesh::Vec3d toP = mesh.point(vTo);
-    OpenMesh::Vec3d verticalN(0,0,-1);
-    OpenMesh::Vec3d normalTemp;
+    Traits::Point fromP = mesh.point(vFrom);
+    Traits::Point toP = mesh.point(vTo);
+    Traits::Point verticalN(0,0,-1);
+    Traits::Point normalTemp;
     for(const auto& faceTemp:mesh.vf_range(vFrom))
     {
         if(mesh.status(faceTemp).selected())
@@ -4268,8 +4268,8 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedgOld(MyMesh& mesh,OpenMesh::Ha
         mesh.status(faceTemp).set_selected(true);
         faceVisitSet.insert(faceTemp);
     }
-    OpenMesh::Vec3d vertP;
-    OpenMesh::Vec3d pCross;
+    Traits::Point vertP;
+    Traits::Point pCross;
     while(faceSeedSet.size() > 0)
     {
         auto seedItr = faceSeedSet.begin();
@@ -4286,9 +4286,9 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedgOld(MyMesh& mesh,OpenMesh::Ha
             {
                 //continue;
             }
-            OpenMesh::Vec3d lineDir = toP - fromP;
+            Traits::Point lineDir = toP - fromP;
             lineDir = lineDir.normalized();
-            OpenMesh::Vec3d veritcalFaceN = Math3DHelper::crossProduct(lineDir,verticalN);
+            Traits::Point veritcalFaceN = Math3DHelper::crossProduct(lineDir,verticalN);
             veritcalFaceN = veritcalFaceN.normalized();
             for(const auto& vert:mesh.fv_range(faceTemp))
             {
@@ -4299,9 +4299,9 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedgOld(MyMesh& mesh,OpenMesh::Ha
                     if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //垂点落在(fromP,toP）内，半径又下于cylinderR，所以 落在圆柱内
                     {
 
-                        OpenMesh::Vec3d verticalToLineDir = pCross - vertP;
+                        Traits::Point verticalToLineDir = pCross - vertP;
                         verticalToLineDir = verticalToLineDir.normalized();
-                        OpenMesh::Vec3d crossDir = Math3DHelper::crossProduct(verticalToLineDir,veritcalFaceN);
+                        Traits::Point crossDir = Math3DHelper::crossProduct(verticalToLineDir,veritcalFaceN);
                         crossDir = crossDir.normalized();
 
                         float dotValueTemp = Math3DHelper::dotProduct(crossDir,lineDir);
@@ -4337,12 +4337,12 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedgFilterUpFace(MyMesh& mesh,Ope
     std::set<OpenMesh::FaceHandle> faceVisitSet;
     OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(halfEdeHandle);
     OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(halfEdeHandle);
-    OpenMesh::Vec3d fromP = mesh.point(vFrom);
-    OpenMesh::Vec3d toP = mesh.point(vTo);
-    OpenMesh::Vec3d hfDir = toP - fromP;
+    Traits::Point fromP = mesh.point(vFrom);
+    Traits::Point toP = mesh.point(vTo);
+    Traits::Point hfDir = toP - fromP;
     hfDir.normalize();
-    OpenMesh::Vec3d verticalN(0,0,-1);
-    OpenMesh::Vec3d normalTemp;
+    Traits::Point verticalN(0,0,-1);
+    Traits::Point normalTemp;
     for(const auto& faceTemp:mesh.vf_range(vFrom))
     {
         if(mesh.status(faceTemp).selected())
@@ -4375,8 +4375,8 @@ bool MeshCommonArg::getCylinderRegionFacesByHalfedgFilterUpFace(MyMesh& mesh,Ope
         mesh.status(faceTemp).set_selected(true);
         faceVisitSet.insert(faceTemp);
     }
-    OpenMesh::Vec3d vertP;
-    OpenMesh::Vec3d pCross;
+    Traits::Point vertP;
+    Traits::Point pCross;
     while(faceSeedSet.size() > 0)
     {
         auto seedItr = faceSeedSet.begin();
@@ -4449,24 +4449,24 @@ bool MeshCommonArg::isDowmSupportFace(MyMesh& mesh,OpenMesh::FaceHandle upFace,O
     OpenMesh::VertexHandle firstVert = mesh.from_vertex_handle(upFaceHf);
     OpenMesh::VertexHandle secondVert = mesh.to_vertex_handle(upFaceHf);
 
-    OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
-    OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
-    OpenMesh::Vec3d thirdVertP = mesh.point(thirdVert);
+    Traits::Point firstVertP = mesh.point(firstVert);
+    Traits::Point secondVertP = mesh.point(secondVert);
+    Traits::Point thirdVertP = mesh.point(thirdVert);
     OpenMesh::FaceHandle supportFace = mesh.face_handle(upFaceHf);//悬垂区域的面片
-    OpenMesh::Vec3d faceNormal = mesh.calc_face_normal(supportFace);
+    Traits::Point faceNormal = mesh.calc_face_normal(supportFace);
 
     OpenMesh::HalfedgeHandle oppositeNextHf = mesh.next_halfedge_handle(oppositeHf);
     OpenMesh::VertexHandle oppositeThirdVert = mesh.to_vertex_handle(oppositeNextHf);
 
-    OpenMesh::Vec3d hfDir = secondVertP - firstVertP;
-    OpenMesh::Vec3d hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
+    Traits::Point hfDir = secondVertP - firstVertP;
+    Traits::Point hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
     hfH.normalize();
 
-    OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
-    OpenMesh::Vec3d oppositeHfDir = -hfDir;
-    OpenMesh::Vec3d oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
+    Traits::Point oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+    Traits::Point oppositeHfDir = -hfDir;
+    Traits::Point oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
     oppositeHfH.normalize();
-    OpenMesh::Vec3d vericalDowm(0,0,-1);
+    Traits::Point vericalDowm(0,0,-1);
 
     float upDownFlag = Math3DHelper::dotProduct(hfH,vericalDowm);//upDownFlag<0 悬垂面片在上方
     float upDownFlagError = std::cos(Math3DHelper::angleToRadian(88)); //88 度就认为是水平
@@ -4475,7 +4475,7 @@ bool MeshCommonArg::isDowmSupportFace(MyMesh& mesh,OpenMesh::FaceHandle upFace,O
     //if(oppositeUpDownFlag>oppositeUpDownFlagError && upDownFlag< upDownFlagError) // if(oppositeUpDownFlag>0 && upDownFlag< 0)
     if(oppositeUpDownFlag>0 && upDownFlag< 0)
     {
-        OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+        Traits::Point oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
         float dotValue = Math3DHelper::dotProduct(faceNormal,oppositeFaceNormal);
         float valueTemp = std::cos(Math3DHelper::angleToRadian(80));
         float dotValueError = std::cos(Math3DHelper::angleToRadian(92));
@@ -4494,18 +4494,18 @@ bool MeshCommonArg::getBallRegionFacesByVertHandleOld(MyMesh& mesh,OpenMesh::Ver
 {
     if (!centerVertHandle.is_valid())
         return false;
-    OpenMesh::Vec3d centerVertP = mesh.point(centerVertHandle);
+    Traits::Point centerVertP = mesh.point(centerVertHandle);
     std::set<OpenMesh::FaceHandle> growFaceInBallSet;
     std::set<OpenMesh::FaceHandle> visiteFaceInBallSet;
     std::set<OpenMesh::VertexHandle> inBallVertSet;
     std::set<OpenMesh::VertexHandle> outBallVertSet;
-    OpenMesh::Vec3d  vertticalN(0,0,-1);
+    Traits::Point  vertticalN(0,0,-1);
     //faceJudgeIn 的法向是朝下的
     auto isFilterFace = [&](OpenMesh::FaceHandle faceEnhanceIn,OpenMesh::FaceHandle faceJudgeIn)->bool{
-        OpenMesh::Vec3d faceEnhanceN = mesh.calc_face_normal(faceEnhanceIn);
-        OpenMesh::Vec3d faceJudgeN = mesh.calc_face_normal(faceJudgeIn);
+        Traits::Point faceEnhanceN = mesh.calc_face_normal(faceEnhanceIn);
+        Traits::Point faceJudgeN = mesh.calc_face_normal(faceJudgeIn);
         float angleCos = Math3DHelper::dotProduct(faceEnhanceN,faceJudgeN);
-        OpenMesh::Vec3d crossDir = Math3DHelper::crossProduct(faceEnhanceN,faceJudgeN);
+        Traits::Point crossDir = Math3DHelper::crossProduct(faceEnhanceN,faceJudgeN);
         float crossDirDotVertical = Math3DHelper::dotProduct(crossDir,vertticalN);
         /* //这种约束条件不如用 下述的 std::abs(crossDirDotVertical)进行约束更合理，而且这个约束会导致 bitshop5模型的盾牌位置没有了最低点的加强点
         if(angleCos > std::cos(Math3DHelper::angleToRadian(80))) //种子面片 faceEnhanceIn 生长的目标面片 faceJudgeIn 之间的夹角太大，则不去生长
@@ -4517,9 +4517,9 @@ bool MeshCommonArg::getBallRegionFacesByVertHandleOld(MyMesh& mesh,OpenMesh::Ver
         {
             return true;
         }
-        OpenMesh::Vec3d dir1 = Math3DHelper::crossProduct(faceEnhanceN,vertticalN);
+        Traits::Point dir1 = Math3DHelper::crossProduct(faceEnhanceN,vertticalN);
         dir1 = dir1.normalize();
-        OpenMesh::Vec3d dir2 = Math3DHelper::crossProduct(faceJudgeN,vertticalN);
+        Traits::Point dir2 = Math3DHelper::crossProduct(faceJudgeN,vertticalN);
         dir2 = dir2.normalize();
         float flagValue = Math3DHelper::dotProduct(dir1,dir2);
         if(flagValue <0) //调试了很多模型，弱化这个约束条件并没有发现支撑有明显某个地方增多的情况，所以考虑注释这个约束条件
@@ -4546,7 +4546,7 @@ bool MeshCommonArg::getBallRegionFacesByVertHandleOld(MyMesh& mesh,OpenMesh::Ver
     inBallVertSet.insert(centerVertHandle);
     for(auto face:mesh.vf_range(centerVertHandle))
     {
-        OpenMesh::Vec3d faceN = mesh.calc_face_normal(face);
+        Traits::Point faceN = mesh.calc_face_normal(face);
         if(faceN[2]>0) //法向朝上的面片不作为种子
         {
             visiteFaceInBallSet.insert(face);
@@ -4559,7 +4559,7 @@ bool MeshCommonArg::getBallRegionFacesByVertHandleOld(MyMesh& mesh,OpenMesh::Ver
         {
             if(inBallVertSet.find(vert)==inBallVertSet.end() && outBallVertSet.find(vert)==outBallVertSet.end())
             {
-                OpenMesh::Vec3d p = mesh.point(vert);
+                Traits::Point p = mesh.point(vert);
                 float disSquare = Math3DHelper::distanceSquare(p,centerVertP);
                 if(disSquare < ballR*ballR)
                     inBallVertSet.insert(vert);
@@ -4577,7 +4577,7 @@ bool MeshCommonArg::getBallRegionFacesByVertHandleOld(MyMesh& mesh,OpenMesh::Ver
         {
             if(visiteFaceInBallSet.find(rangeFace) == visiteFaceInBallSet.end())
             {
-                OpenMesh::Vec3d rangeFaceN = mesh.calc_face_normal(rangeFace);
+                Traits::Point rangeFaceN = mesh.calc_face_normal(rangeFace);
                 if(rangeFaceN[2]>0)
                 {
                     visiteFaceInBallSet.insert(rangeFace);
@@ -4602,7 +4602,7 @@ bool MeshCommonArg::getBallRegionFacesByVertHandleOld(MyMesh& mesh,OpenMesh::Ver
                      }
                      else
                      {
-                         OpenMesh::Vec3d p = mesh.point(vert);
+                         Traits::Point p = mesh.point(vert);
                          float disSquare = Math3DHelper::distanceSquare(p,centerVertP);
                          if(disSquare < ballR*ballR)//不取等于号，这样后续加密处理时不需要考虑点在球面上的情况
                          {
@@ -4619,15 +4619,15 @@ bool MeshCommonArg::getBallRegionFacesByVertHandleOld(MyMesh& mesh,OpenMesh::Ver
                 {
                     for(const auto& hfe:mesh.fh_range(rangeFace))
                     {
-                        OpenMesh::Vec3d startP = mesh.point(mesh.from_vertex_handle(hfe));
-                        OpenMesh::Vec3d endP = mesh.point(mesh.to_vertex_handle(hfe));
-                        OpenMesh::Vec3d dir = endP-startP;
-                        OpenMesh::Vec3d crossP;
+                        Traits::Point startP = mesh.point(mesh.from_vertex_handle(hfe));
+                        Traits::Point endP = mesh.point(mesh.to_vertex_handle(hfe));
+                        Traits::Point dir = endP-startP;
+                        Traits::Point crossP;
                         crossP = Math3DHelper::getVerticalPoint(startP,dir, centerVertP);
                         if(Math3DHelper::distanceSquare(crossP,centerVertP)>=ballR*ballR)
                             continue;
-                        OpenMesh::Vec3d seg1 = crossP - startP;
-                        OpenMesh::Vec3d seg2 = crossP - endP;
+                        Traits::Point seg1 = crossP - startP;
+                        Traits::Point seg2 = crossP - endP;
                         if(Math3DHelper::dotProduct(seg1,seg2) < 0)
                         {
 
@@ -4651,12 +4651,12 @@ bool MeshCommonArg::getBallRegionFacesByVertHandleOld(MyMesh& mesh,OpenMesh::Ver
     return true;
 }
 //调试发现使用 selectFlag，std::vector<OpenMesh::VertexHandle>& 代替 std::set 都没有达到效率提升的效果。所以这些修改进行还原
-bool MeshCommonArg::getHorizontalAroundRegionVerts(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float xyBallR,std::set<OpenMesh::Vec3d>& pointInXYBallVec,std::set<OpenMesh::VertexHandle>& vertHorizontalAroundSetOut)
+bool MeshCommonArg::getHorizontalAroundRegionVerts(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float xyBallR,std::set<Traits::Point>& pointInXYBallVec,std::set<OpenMesh::VertexHandle>& vertHorizontalAroundSetOut)
 {
 
     //int vertNum = mesh.n_vertices();
     //std::vector<bool> selectFlag(vertNum,false);
-    OpenMesh::Vec3d centerVertP = mesh.point(centerVertHandle);
+    Traits::Point centerVertP = mesh.point(centerVertHandle);
     std::set<OpenMesh::VertexHandle> vertGrowSet;
     std::set<OpenMesh::VertexHandle> vertVisiteSet;
     //std::vector<OpenMesh::VertexHandle> vertVisiteSet;
@@ -4670,10 +4670,10 @@ bool MeshCommonArg::getHorizontalAroundRegionVerts(MyMesh& mesh,OpenMesh::Vertex
         auto itr = vertGrowSet.begin();
         OpenMesh::VertexHandle seedVert = *itr;
         vertGrowSet.erase(itr);
-        OpenMesh::Vec3d seedVertPTemp = mesh.point(seedVert);
+        Traits::Point seedVertPTemp = mesh.point(seedVert);
         for(const auto& vertRangTemp:mesh.vv_range(seedVert))
         {
-            OpenMesh::Vec3d vertRangPTemp = mesh.point(vertRangTemp);
+            Traits::Point vertRangPTemp = mesh.point(vertRangTemp);
             if(std::abs(vertRangPTemp[2] - centerVertP[2]) > 0.05f) // 0.05f  0.1f
                 continue;
             float disTemp = Math3DHelper::distanceInXY(centerVertP,vertRangPTemp);
@@ -4696,7 +4696,7 @@ bool MeshCommonArg::getHorizontalAroundRegionVerts(MyMesh& mesh,OpenMesh::Vertex
                 int cnt = disTemp/step;
                 for(int i=1;i<=cnt;i++)
                 {
-                   OpenMesh::Vec3d tempP = seedVertPTemp+ (vertRangPTemp-seedVertPTemp)*float(i)/cnt ;
+                   Traits::Point tempP = seedVertPTemp+ (vertRangPTemp-seedVertPTemp)*float(i)/cnt ;
                    float disTemp2 = Math3DHelper::distanceInXY(centerVertP,tempP);
                    if(disTemp2 < xyBallR)
                    {
@@ -4713,10 +4713,10 @@ bool MeshCommonArg::getHorizontalAroundRegionVerts(MyMesh& mesh,OpenMesh::Vertex
 }
 //对修改过的点的select 属性恢复，不能影响后续的使用，这个属性用完就恢复为 false, 使用这个性质需要做到前提是进入该函数时，所有点的select属性都是false
 //使用属性标识机制线程不安全，但最低点采样是并发机制的。
-bool MeshCommonArg::getXYBallBelowRegionPointsByVertHandle(MyMesh& mesh,float reinforceBallR,OpenMesh::VertexHandle centerVertHandle,float xyBallR,std::set<OpenMesh::Vec3d>& pointInXYBallVec)
+bool MeshCommonArg::getXYBallBelowRegionPointsByVertHandle(MyMesh& mesh,float reinforceBallR,OpenMesh::VertexHandle centerVertHandle,float xyBallR,std::set<Traits::Point>& pointInXYBallVec)
 {
 
-    OpenMesh::Vec3d centerVertP = mesh.point(centerVertHandle);
+    Traits::Point centerVertP = mesh.point(centerVertHandle);
     std::set<OpenMesh::VertexHandle> vertGrowSet;
     std::set<OpenMesh::VertexHandle> vertVisiteSet;
     vertGrowSet.insert(centerVertHandle);
@@ -4728,10 +4728,10 @@ bool MeshCommonArg::getXYBallBelowRegionPointsByVertHandle(MyMesh& mesh,float re
         auto itr = vertGrowSet.begin();
         OpenMesh::VertexHandle seedVert = *itr;
         vertGrowSet.erase(itr);
-        OpenMesh::Vec3d seedVertPTemp = mesh.point(seedVert);
+        Traits::Point seedVertPTemp = mesh.point(seedVert);
         for(const auto& vertRangTemp:mesh.vv_range(seedVert))
         {
-            OpenMesh::Vec3d vertRangPTemp = mesh.point(vertRangTemp);
+            Traits::Point vertRangPTemp = mesh.point(vertRangTemp);
             if(vertRangPTemp[2] > centerVertP[2])
                 continue;
             float disTempE = Math3DHelper::distance(centerVertP,vertRangPTemp);
@@ -4756,7 +4756,7 @@ bool MeshCommonArg::getXYBallBelowRegionPointsByVertHandle(MyMesh& mesh,float re
                 int cnt = disTemp/step;
                 for(int i=1;i<=cnt;i++)
                 {
-                   OpenMesh::Vec3d tempP = seedVertPTemp+ (vertRangPTemp-seedVertPTemp)*float(i)/cnt ;
+                   Traits::Point tempP = seedVertPTemp+ (vertRangPTemp-seedVertPTemp)*float(i)/cnt ;
                    float disTemp2 = Math3DHelper::distanceInXY(centerVertP,tempP);
                    if(disTemp2 < xyBallR)
                    {
@@ -4792,25 +4792,25 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
         OpenMesh::VertexHandle firstVert = mesh.from_vertex_handle(seedFaceHf);
         OpenMesh::VertexHandle secondVert = mesh.to_vertex_handle(seedFaceHf);
 
-        OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
-        OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
-        OpenMesh::Vec3d thirdVertP = mesh.point(thirdVert);
+        Traits::Point firstVertP = mesh.point(firstVert);
+        Traits::Point secondVertP = mesh.point(secondVert);
+        Traits::Point thirdVertP = mesh.point(thirdVert);
         OpenMesh::FaceHandle supportFace = mesh.face_handle(seedFaceHf);//最低点生长的种子面片
-        OpenMesh::Vec3d faceNormal = mesh.calc_face_normal(supportFace);
+        Traits::Point faceNormal = mesh.calc_face_normal(supportFace);
 
         OpenMesh::HalfedgeHandle oppositeNextHf = mesh.next_halfedge_handle(oppositeHf);
         OpenMesh::VertexHandle oppositeThirdVert = mesh.to_vertex_handle(oppositeNextHf);
 
-        OpenMesh::Vec3d hfDir = secondVertP - firstVertP;
+        Traits::Point hfDir = secondVertP - firstVertP;
         hfDir.normalize();
-        OpenMesh::Vec3d hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
+        Traits::Point hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
         hfH.normalize();
 
-        OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
-        OpenMesh::Vec3d oppositeHfDir = -hfDir;
-        OpenMesh::Vec3d oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
+        Traits::Point oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+        Traits::Point oppositeHfDir = -hfDir;
+        Traits::Point oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
         oppositeHfH.normalize();
-        OpenMesh::Vec3d vericalDowm(0,0,-1);
+        Traits::Point vericalDowm(0,0,-1);
 
         float upDownFlag = Math3DHelper::dotProduct(hfH,vericalDowm);//upDownFlag>0 seedFace面片在下方
         float upDownFlagError = std::cos(Math3DHelper::angleToRadian(88)); //88 度就认为是水平
@@ -4819,7 +4819,7 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
         if(oppositeUpDownFlag>0 && upDownFlag> 0)
         //if(oppositeUpDownFlag<0 && upDownFlag< 0)
         {
-            OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+            Traits::Point oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
             float dotValue = Math3DHelper::dotProduct(faceNormal,oppositeFaceNormal);
             float valueTemp = std::cos(Math3DHelper::angleToRadian(80));
             float dotValueError = std::cos(Math3DHelper::angleToRadian(92));
@@ -4842,21 +4842,21 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
 
     if (!centerVertHandle.is_valid())
         return false;
-    OpenMesh::Vec3d centerVertP = mesh.point(centerVertHandle);
+    Traits::Point centerVertP = mesh.point(centerVertHandle);
     std::set<OpenMesh::FaceHandle> growFaceInBallSet;
     std::set<OpenMesh::FaceHandle> visiteFaceInBallSet;
     std::set<OpenMesh::VertexHandle> inBallVertSet;
     std::set<OpenMesh::VertexHandle> outBallVertSet;
-    OpenMesh::Vec3d  vertticalN(0,0,-1);
+    Traits::Point  vertticalN(0,0,-1);
     //faceJudgeIn 的法向是朝下的
     auto isFilterFace = [&](OpenMesh::VertexHandle lowestVert, OpenMesh::FaceHandle faceEnhanceIn,OpenMesh::FaceHandle faceJudgeIn)->bool{
-        OpenMesh::Vec3d lowestVertP = mesh.point(lowestVert);
-        OpenMesh::Vec3d faceEnhanceN = mesh.calc_face_normal(faceEnhanceIn);
-        OpenMesh::Vec3d faceJudgeN = mesh.calc_face_normal(faceJudgeIn);
-        OpenMesh::Vec3d faceJudgeInCenterP; //面片中心
+        Traits::Point lowestVertP = mesh.point(lowestVert);
+        Traits::Point faceEnhanceN = mesh.calc_face_normal(faceEnhanceIn);
+        Traits::Point faceJudgeN = mesh.calc_face_normal(faceJudgeIn);
+        Traits::Point faceJudgeInCenterP; //面片中心
         mesh.calc_face_centroid(faceJudgeIn,faceJudgeInCenterP);
         float angleCos = Math3DHelper::dotProduct(faceEnhanceN,faceJudgeN);
-        OpenMesh::Vec3d crossDir = Math3DHelper::crossProduct(faceEnhanceN,faceJudgeN);
+        Traits::Point crossDir = Math3DHelper::crossProduct(faceEnhanceN,faceJudgeN);
         float crossDirDotVertical = Math3DHelper::dotProduct(crossDir,vertticalN);
         /* //这种约束条件不如用 下述的 std::abs(crossDirDotVertical)进行约束更合理，而且这个约束会导致 bitshop5模型的盾牌位置没有了最低点的加强点
         if(angleCos > std::cos(Math3DHelper::angleToRadian(80))) //种子面片 faceEnhanceIn 生长的目标面片 faceJudgeIn 之间的夹角太大，则不去生长
@@ -4868,9 +4868,9 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
         {
             return true;
         }
-        OpenMesh::Vec3d dir1 = Math3DHelper::crossProduct(faceEnhanceN,vertticalN);
+        Traits::Point dir1 = Math3DHelper::crossProduct(faceEnhanceN,vertticalN);
         dir1 = dir1.normalize();
-        OpenMesh::Vec3d dir2 = Math3DHelper::crossProduct(faceJudgeN,vertticalN);
+        Traits::Point dir2 = Math3DHelper::crossProduct(faceJudgeN,vertticalN);
         dir2 = dir2.normalize();
         float flagValue = Math3DHelper::dotProduct(dir1,dir2);
         if(flagValue <0) //调试了很多模型，弱化这个约束条件并没有发现支撑有明显某个地方增多的情况，所以考虑注释这个约束条件
@@ -4878,10 +4878,10 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
             //return true; //原先的
         }
 
-        OpenMesh::Vec3d lowestToFaceCentrerDir = faceJudgeInCenterP - lowestVertP;
+        Traits::Point lowestToFaceCentrerDir = faceJudgeInCenterP - lowestVertP;
         float h = faceJudgeInCenterP[2]-lowestVertP[2];
-        OpenMesh::Vec3d verticalUpDir(0,0,h);
-        OpenMesh::Vec3d  horizontalDir = verticalUpDir - lowestToFaceCentrerDir;
+        Traits::Point verticalUpDir(0,0,h);
+        Traits::Point  horizontalDir = verticalUpDir - lowestToFaceCentrerDir;
         float flag = Math3DHelper::dotProduct(faceJudgeN,horizontalDir);
         if(flag > 0) //这段代码是在 splider模型丢失最低点时添加的代码，好像是要解决触角丢失加强支撑的问题，4.0版本再次调试注释这段代码发现不会再丢失加强支撑点
             return true; //重新考虑这段代码是否需要删除？？
@@ -4892,7 +4892,7 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
     inBallVertSet.insert(centerVertHandle);
     for(auto face:mesh.vf_range(centerVertHandle))
     {
-        OpenMesh::Vec3d faceN = mesh.calc_face_normal(face);
+        Traits::Point faceN = mesh.calc_face_normal(face);
         if(faceN[2]>0) //法向朝上的面片不作为种子
         {
             visiteFaceInBallSet.insert(face);
@@ -4906,7 +4906,7 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
         {
             if(inBallVertSet.find(vert)==inBallVertSet.end() && outBallVertSet.find(vert)==outBallVertSet.end())
             {
-                OpenMesh::Vec3d p = mesh.point(vert);
+                Traits::Point p = mesh.point(vert);
                 float disSquare = Math3DHelper::distanceSquare(p,centerVertP);
                 if(disSquare < ballR*ballR)
                     inBallVertSet.insert(vert);
@@ -4925,7 +4925,7 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
         {
             if(visiteFaceInBallSet.find(rangeFace) == visiteFaceInBallSet.end())
             {
-                OpenMesh::Vec3d rangeFaceN = mesh.calc_face_normal(rangeFace);
+                Traits::Point rangeFaceN = mesh.calc_face_normal(rangeFace);
                 //此处可以找出加强点不能超出的边缘线
                 /*
                 for(const auto& hfTemp:mesh.fh_range(oneFace)) //为解决 bitshop 出现不必要的加强点的问题添加的代码
@@ -4968,7 +4968,7 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
                     }
                     else
                     {
-                        OpenMesh::Vec3d p = mesh.point(vert);
+                        Traits::Point p = mesh.point(vert);
                         float disSquare = Math3DHelper::distanceSquare(p,centerVertP);
                         if(disSquare < ballR*ballR)//不取等于号，这样后续加密处理时不需要考虑点在球面上的情况
                         {
@@ -4985,15 +4985,15 @@ bool MeshCommonArg::getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::Vertex
                 {
                     for(const auto& hfe:mesh.fh_range(rangeFace))
                     {
-                        OpenMesh::Vec3d startP = mesh.point(mesh.from_vertex_handle(hfe));
-                        OpenMesh::Vec3d endP = mesh.point(mesh.to_vertex_handle(hfe));
-                        OpenMesh::Vec3d dir = endP-startP;
-                        OpenMesh::Vec3d crossP;
+                        Traits::Point startP = mesh.point(mesh.from_vertex_handle(hfe));
+                        Traits::Point endP = mesh.point(mesh.to_vertex_handle(hfe));
+                        Traits::Point dir = endP-startP;
+                        Traits::Point crossP;
                         crossP = Math3DHelper::getVerticalPoint(startP,dir, centerVertP);
                         if(Math3DHelper::distanceSquare(crossP,centerVertP)>=ballR*ballR)
                             continue;
-                        OpenMesh::Vec3d seg1 = crossP - startP;
-                        OpenMesh::Vec3d seg2 = crossP - endP;
+                        Traits::Point seg1 = crossP - startP;
+                        Traits::Point seg2 = crossP - endP;
                         if(Math3DHelper::dotProduct(seg1,seg2) < 0)
                         {
 
@@ -5060,25 +5060,25 @@ bool MeshCommonArg::getValidReinforceBallRegionFacesByVertHandle(MyMesh& mesh,Op
         OpenMesh::VertexHandle firstVert = mesh.from_vertex_handle(seedFaceHf);
         OpenMesh::VertexHandle secondVert = mesh.to_vertex_handle(seedFaceHf);
 
-        OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
-        OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
-        OpenMesh::Vec3d thirdVertP = mesh.point(thirdVert);
+        Traits::Point firstVertP = mesh.point(firstVert);
+        Traits::Point secondVertP = mesh.point(secondVert);
+        Traits::Point thirdVertP = mesh.point(thirdVert);
         OpenMesh::FaceHandle supportFace = mesh.face_handle(seedFaceHf);//最低点生长的种子面片
-        OpenMesh::Vec3d faceNormal = mesh.calc_face_normal(supportFace);
+        Traits::Point faceNormal = mesh.calc_face_normal(supportFace);
 
         OpenMesh::HalfedgeHandle oppositeNextHf = mesh.next_halfedge_handle(oppositeHf);
         OpenMesh::VertexHandle oppositeThirdVert = mesh.to_vertex_handle(oppositeNextHf);
 
-        OpenMesh::Vec3d hfDir = secondVertP - firstVertP;
+        Traits::Point hfDir = secondVertP - firstVertP;
         hfDir.normalize();
-        OpenMesh::Vec3d hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
+        Traits::Point hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
         hfH.normalize();
 
-        OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
-        OpenMesh::Vec3d oppositeHfDir = -hfDir;
-        OpenMesh::Vec3d oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
+        Traits::Point oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+        Traits::Point oppositeHfDir = -hfDir;
+        Traits::Point oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
         oppositeHfH.normalize();
-        OpenMesh::Vec3d vericalDowm(0,0,-1);
+        Traits::Point vericalDowm(0,0,-1);
 
         float upDownFlag = Math3DHelper::dotProduct(hfH,vericalDowm);//upDownFlag>0 seedFace面片在下方
         float upDownFlagError = std::cos(Math3DHelper::angleToRadian(88)); //88 度就认为是水平
@@ -5087,7 +5087,7 @@ bool MeshCommonArg::getValidReinforceBallRegionFacesByVertHandle(MyMesh& mesh,Op
         if(oppositeUpDownFlag>0 && upDownFlag> 0)
         //if(oppositeUpDownFlag<0 && upDownFlag< 0)
         {
-            OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+            Traits::Point oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
             float dotValue = Math3DHelper::dotProduct(faceNormal,oppositeFaceNormal);
             float valueTemp = std::cos(Math3DHelper::angleToRadian(80));
             float dotValueError = std::cos(Math3DHelper::angleToRadian(92));
@@ -5110,21 +5110,21 @@ bool MeshCommonArg::getValidReinforceBallRegionFacesByVertHandle(MyMesh& mesh,Op
 
     if (!centerVertHandle.is_valid())
         return false;
-    OpenMesh::Vec3d centerVertP = mesh.point(centerVertHandle);
+    Traits::Point centerVertP = mesh.point(centerVertHandle);
     std::set<OpenMesh::FaceHandle> growFaceInBallSet;
     std::set<OpenMesh::FaceHandle> visiteFaceInBallSet;
     std::set<OpenMesh::VertexHandle> inBallVertSet;
     std::set<OpenMesh::VertexHandle> outBallVertSet;
-    OpenMesh::Vec3d  vertticalN(0,0,-1);
+    Traits::Point  vertticalN(0,0,-1);
     //faceJudgeIn 的法向是朝下的
     auto isFilterFace = [&](OpenMesh::VertexHandle lowestVert, OpenMesh::FaceHandle faceEnhanceIn,OpenMesh::FaceHandle faceJudgeIn)->bool{
-        OpenMesh::Vec3d lowestVertP = mesh.point(lowestVert);
-        OpenMesh::Vec3d faceEnhanceN = mesh.calc_face_normal(faceEnhanceIn);
-        OpenMesh::Vec3d faceJudgeN = mesh.calc_face_normal(faceJudgeIn);
-        OpenMesh::Vec3d faceJudgeInCenterP; //面片中心
+        Traits::Point lowestVertP = mesh.point(lowestVert);
+        Traits::Point faceEnhanceN = mesh.calc_face_normal(faceEnhanceIn);
+        Traits::Point faceJudgeN = mesh.calc_face_normal(faceJudgeIn);
+        Traits::Point faceJudgeInCenterP; //面片中心
         mesh.calc_face_centroid(faceJudgeIn,faceJudgeInCenterP);
         float angleCos = Math3DHelper::dotProduct(faceEnhanceN,faceJudgeN);
-        OpenMesh::Vec3d crossDir = Math3DHelper::crossProduct(faceEnhanceN,faceJudgeN);
+        Traits::Point crossDir = Math3DHelper::crossProduct(faceEnhanceN,faceJudgeN);
         float crossDirDotVertical = Math3DHelper::dotProduct(crossDir,vertticalN);
         /* //这种约束条件不如用 下述的 std::abs(crossDirDotVertical)进行约束更合理，而且这个约束会导致 bitshop5模型的盾牌位置没有了最低点的加强点
         if(angleCos > std::cos(Math3DHelper::angleToRadian(80))) //种子面片 faceEnhanceIn 生长的目标面片 faceJudgeIn 之间的夹角太大，则不去生长
@@ -5136,9 +5136,9 @@ bool MeshCommonArg::getValidReinforceBallRegionFacesByVertHandle(MyMesh& mesh,Op
         {
             return true;
         }
-        OpenMesh::Vec3d dir1 = Math3DHelper::crossProduct(faceEnhanceN,vertticalN);
+        Traits::Point dir1 = Math3DHelper::crossProduct(faceEnhanceN,vertticalN);
         dir1 = dir1.normalize();
-        OpenMesh::Vec3d dir2 = Math3DHelper::crossProduct(faceJudgeN,vertticalN);
+        Traits::Point dir2 = Math3DHelper::crossProduct(faceJudgeN,vertticalN);
         dir2 = dir2.normalize();
         float flagValue = Math3DHelper::dotProduct(dir1,dir2);
         if(flagValue <0) //调试了很多模型，弱化这个约束条件并没有发现支撑有明显某个地方增多的情况，所以考虑注释这个约束条件
@@ -5146,10 +5146,10 @@ bool MeshCommonArg::getValidReinforceBallRegionFacesByVertHandle(MyMesh& mesh,Op
             //return true; //原先的
         }
 
-        OpenMesh::Vec3d lowestToFaceCentrerDir = faceJudgeInCenterP - lowestVertP;
+        Traits::Point lowestToFaceCentrerDir = faceJudgeInCenterP - lowestVertP;
         float h = faceJudgeInCenterP[2]-lowestVertP[2];
-        OpenMesh::Vec3d verticalUpDir(0,0,h);
-        OpenMesh::Vec3d  horizontalDir = verticalUpDir - lowestToFaceCentrerDir;
+        Traits::Point verticalUpDir(0,0,h);
+        Traits::Point  horizontalDir = verticalUpDir - lowestToFaceCentrerDir;
         float flag = Math3DHelper::dotProduct(faceJudgeN,horizontalDir);
         if(flag > 0) //这段代码是在 splider模型丢失最低点时添加的代码，好像是要解决触角丢失加强支撑的问题，4.0版本再次调试注释这段代码发现不会再丢失加强支撑点
             return true; //重新考虑这段代码是否需要删除？？
@@ -5160,7 +5160,7 @@ bool MeshCommonArg::getValidReinforceBallRegionFacesByVertHandle(MyMesh& mesh,Op
     inBallVertSet.insert(centerVertHandle);
     for(auto face:mesh.vf_range(centerVertHandle))
     {
-        OpenMesh::Vec3d faceN = mesh.calc_face_normal(face);
+        Traits::Point faceN = mesh.calc_face_normal(face);
         if(faceN[2]>0) //法向朝上的面片不作为种子
         {
             visiteFaceInBallSet.insert(face);
@@ -5174,7 +5174,7 @@ bool MeshCommonArg::getValidReinforceBallRegionFacesByVertHandle(MyMesh& mesh,Op
         {
             if(inBallVertSet.find(vert)==inBallVertSet.end() && outBallVertSet.find(vert)==outBallVertSet.end())
             {
-                OpenMesh::Vec3d p = mesh.point(vert);
+                Traits::Point p = mesh.point(vert);
                 float disSquare = Math3DHelper::distanceSquare(p,centerVertP);
                 if(disSquare < ballR*ballR)
                     inBallVertSet.insert(vert);
@@ -5193,7 +5193,7 @@ bool MeshCommonArg::getValidReinforceBallRegionFacesByVertHandle(MyMesh& mesh,Op
         {
             if(visiteFaceInBallSet.find(rangeFace) == visiteFaceInBallSet.end())
             {
-                OpenMesh::Vec3d rangeFaceN = mesh.calc_face_normal(rangeFace);
+                Traits::Point rangeFaceN = mesh.calc_face_normal(rangeFace);
                 //此处可以找出加强点不能超出的边缘线
                 /*
                 bool isDowmFlexFaceHfFlag = false;
@@ -5249,7 +5249,7 @@ bool MeshCommonArg::getValidReinforceBallRegionFacesByVertHandle(MyMesh& mesh,Op
                     }
                     else
                     {
-                        OpenMesh::Vec3d p = mesh.point(vert);
+                        Traits::Point p = mesh.point(vert);
                         float disSquare = Math3DHelper::distanceSquare(p,centerVertP);
                         if(disSquare < ballR*ballR)//不取等于号，这样后续加密处理时不需要考虑点在球面上的情况
                         {
@@ -5266,15 +5266,15 @@ bool MeshCommonArg::getValidReinforceBallRegionFacesByVertHandle(MyMesh& mesh,Op
                 {
                     for(const auto& hfe:mesh.fh_range(rangeFace))
                     {
-                        OpenMesh::Vec3d startP = mesh.point(mesh.from_vertex_handle(hfe));
-                        OpenMesh::Vec3d endP = mesh.point(mesh.to_vertex_handle(hfe));
-                        OpenMesh::Vec3d dir = endP-startP;
-                        OpenMesh::Vec3d crossP;
+                        Traits::Point startP = mesh.point(mesh.from_vertex_handle(hfe));
+                        Traits::Point endP = mesh.point(mesh.to_vertex_handle(hfe));
+                        Traits::Point dir = endP-startP;
+                        Traits::Point crossP;
                         crossP = Math3DHelper::getVerticalPoint(startP,dir, centerVertP);
                         if(Math3DHelper::distanceSquare(crossP,centerVertP)>=ballR*ballR)
                             continue;
-                        OpenMesh::Vec3d seg1 = crossP - startP;
-                        OpenMesh::Vec3d seg2 = crossP - endP;
+                        Traits::Point seg1 = crossP - startP;
+                        Traits::Point seg2 = crossP - endP;
                         if(Math3DHelper::dotProduct(seg1,seg2) < 0)
                         {
 
@@ -5309,7 +5309,7 @@ bool MeshCommonArg::findAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHan
         startFace = face;
         break;
     }
-    OpenMesh::Vec3d lowestVertP = mesh.point(lowestVert);
+    Traits::Point lowestVertP = mesh.point(lowestVert);
 
     std::set<OpenMesh::FaceHandle> faceSeedSet;
     std::set<OpenMesh::FaceHandle> visitFaceSet;
@@ -5333,7 +5333,7 @@ bool MeshCommonArg::findAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexHan
             int upZPlaneCnt = 0;
             for(auto vertTemp:mesh.fv_range(faceTemp))
             {
-                OpenMesh::Vec3d vertP = mesh.point(vertTemp);
+                Traits::Point vertP = mesh.point(vertTemp);
                 if((lowestVertP[2] - vertP[2]) > 1e-5)//有面片顶点比最低点更低的情况，这种面片不考虑，不属于盾牌类模型的情景
                 {
                     isLegalFace = false;

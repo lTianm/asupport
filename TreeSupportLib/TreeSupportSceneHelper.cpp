@@ -522,7 +522,7 @@ bool TreeSupportSceneHelper::getSupportScene(AnycubicSupport::TreeGroup& treeDat
             vector<QVector3D> bottomPoints;
             for(auto& tree:treeVec)
             {
-                OpenMesh::Vec3d bot;
+                Traits::Point bot;
                 bool isMainTree = false;
                 if(tree->isMergeTo || (!tree->isMergeFrom && !tree->isMergeTo))
                 {
@@ -605,7 +605,7 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
             vector<QVector3D> bottomPoints;
             for(auto& tree:treeVec)
             {
-                OpenMesh::Vec3d bot;
+                Traits::Point bot;
                 bool isMainTree = false;
                 if(tree->isMergeTo || (!tree->isMergeFrom && !tree->isMergeTo))
                 {

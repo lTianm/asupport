@@ -204,7 +204,7 @@ public:
      bool exchangeCrossBarEntityListImf2Topo(bool isPreview,CrossBarEntityListImf& supportTri,TreeEntityTopo& topoDataOut);
      bool exchangeStyleEditEntityImf2Topo(EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut);
 
-     int isStopMergePosSearch( std::vector<DrawTreePara>& drawTreeParaVec,int eleFirst,std::vector<int>& eleSecond,std::vector<std::tuple<int,TreeMy*,OpenMesh::Vec3d>>& mergeImfV, OpenMesh::Vec3d centerTreeStickNodeP,OpenMesh::Vec3d centerTreeTrunkDowmNodeP,int nearestTreeIndex,float mergePosOffsetDis,int maxBranchNum);
+     int isStopMergePosSearch( std::vector<DrawTreePara>& drawTreeParaVec,int eleFirst,std::vector<int>& eleSecond,std::vector<std::tuple<int,TreeMy*,Traits::Point>>& mergeImfV, Traits::Point centerTreeStickNodeP,Traits::Point centerTreeTrunkDowmNodeP,int nearestTreeIndex,float mergePosOffsetDis,int maxBranchNum);
 
 
 
@@ -315,8 +315,8 @@ private:
    ProgressCallback m_callbackFun;
    ProgressCallbackWithReturn m_callbackFunWithReturn;
 
-   OpenMesh::Vec3d boundMinP;
-   OpenMesh::Vec3d boundMaxP;
+   Traits::Point boundMinP;
+   Traits::Point boundMaxP;
 
    int m_modeConfigId;
 

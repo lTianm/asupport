@@ -691,7 +691,7 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
     vector<int> convexIdx;
 
     for (auto&vert : mesh.all_vertices()) {
-        OpenMesh::Vec3d p = mesh.point(vert);
+        Traits::Point p = mesh.point(vert);
         projPoints.push_back(QVector3D(p[0],p[1],0.0));
     }
 
@@ -1348,9 +1348,9 @@ int SupportBase::generateShadowPoints(vector<QVector3D> rangeBox, vector<QVector
     if(m_collisionCheckHelpler == nullptr){
         return -1;
     }
-    OpenMesh::Vec3d dir(0,0,1);
+    Traits::Point dir(0,0,1);
     float step = 0.50;  //步长，那么投影到xoy平面上的投影区域的厚度如果比这个薄则可能会产生错误。
-    vector<OpenMesh::Vec3d> rangePointVec;
+    vector<Traits::Point> rangePointVec;
     Math3DHelper::getRangePointVec(rangeBox, dir, step, rangePointVec); //竖直向下的方向做投影射线
     for (auto&ray : rangePointVec) { //rangePointVec 中的 0序号的点是左下角，
         if(m_collisionCheckHelpler->checkRayCollision(ray, dir)){

@@ -32,7 +32,7 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
 
     mergeTreeSearchAroundR *= 2;
 
-    OpenMesh::Vec3d newSupportTip =  oneTree->leafNodeVec[0]->point;
+    Traits::Point newSupportTip =  oneTree->leafNodeVec[0]->point;
 
     float mergePosOffsetDis = TreeSupportConfigHelper::treeSupportConfig._mergePosOffsetDis;
 
@@ -74,7 +74,7 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
     std::vector<int> groundTreeGroup;
     std::vector<std::pair<uint32_t, Scalar>> indexDistances;
     std::vector<int> oneGroup ;
-    std::vector<std::tuple<int,TreeMy*,OpenMesh::Vec3d>> mergeImfV;
+    std::vector<std::tuple<int,TreeMy*,Traits::Point>> mergeImfV;
     std::vector<int> sucTreeIndexV;
 
     Vector centerP;
@@ -83,8 +83,8 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
     centerP[2] = newSupportTip[2];
     float rSq = _connectTreeSearchR*_connectTreeSearchR; //这个值不该写死
     kdtree.radiusSearch(centerP,rSq,indexDistances);
-    OpenMesh::Vec3d centerTrunckUpP = oneTree->stickNode->point;
-    OpenMesh::Vec3d centerTrunckDowmP = oneTree->jointPointVec[0]->point;
+    Traits::Point centerTrunckUpP = oneTree->stickNode->point;
+    Traits::Point centerTrunckDowmP = oneTree->jointPointVec[0]->point;
     int cnt = 0;
     //寻找一颗条件允许归并上去的树
     std::vector<TreeMy*> groundTreeVec;
@@ -111,12 +111,12 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
     bool isFindMergeTree = false;
     //TreeMy* mergeToTreeSearch = nullptr; //寻找要归并的树
     mergeToTreeSearch = nullptr; //寻找要归并的树
-    OpenMesh::Vec3d oneTreeStickNodeP = oneTree->stickNode->point;
-    OpenMesh::Vec3d verticlUpDir(0,0,1);
+    Traits::Point oneTreeStickNodeP = oneTree->stickNode->point;
+    Traits::Point verticlUpDir(0,0,1);
     for(auto& groundTreeTemp:groundTreeVec) //优先归并到周围的落平台的树上，归并到落模型树上的情况可以不考虑
     {
-        OpenMesh::Vec3d searchTreeStickNodeP = groundTreeTemp->stickNode->point;
-        OpenMesh::Vec3d dir = oneTreeStickNodeP - searchTreeStickNodeP;
+        Traits::Point searchTreeStickNodeP = groundTreeTemp->stickNode->point;
+        Traits::Point dir = oneTreeStickNodeP - searchTreeStickNodeP;
         dir.normalize();
         float cosTemp = Math3DHelper::dotProduct(dir,verticlUpDir);
         if(cosTemp < std::cos(Math3DHelper::angleToRadian(45))) //不能归并到这个树上，角度不允许
@@ -165,8 +165,8 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
         if(mergeToTreeSearch !=nullptr) //可能上述找到的 groundTree的允许归并的树已经数量上满额了，不能再归并了
         {
             //找到可以承载归并的树 mergeToTreeSearch，尝试做归并，并做碰撞检测
-            OpenMesh::Vec3d upLinkDownP = oneTree->leafNodeVec[0]->pre->point;
-            OpenMesh::Vec3d mergePosTemp = mergeToTreeSearch->stickNode->point;
+            Traits::Point upLinkDownP = oneTree->leafNodeVec[0]->pre->point;
+            Traits::Point mergePosTemp = mergeToTreeSearch->stickNode->point;
             float scale = oneTree->isAdaptivePara ? oneTree->upLinkScale : 1.f;
             checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
             bool isColl = collisionCheckHelplerPtr->checkConeCollision(upLinkDownP, supportUpLinkDownCircleR*scale,mergePosTemp,supportStickDownCircleR*scale,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
@@ -183,8 +183,8 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
     {
         for(auto& modelTreeTemp:modelTreeVec) //从落模型上的支撑中查找
         {
-            OpenMesh::Vec3d searchTreeStickNodeP = modelTreeTemp->stickNode->point;
-            OpenMesh::Vec3d dir = oneTreeStickNodeP - searchTreeStickNodeP;
+            Traits::Point searchTreeStickNodeP = modelTreeTemp->stickNode->point;
+            Traits::Point dir = oneTreeStickNodeP - searchTreeStickNodeP;
             dir.normalize();
             float cosTemp = Math3DHelper::dotProduct(dir,verticlUpDir);
             if(cosTemp < std::cos(Math3DHelper::angleToRadian(45))) //不能归并到这个树上，角度不允许
@@ -230,8 +230,8 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
             if(mergeToTreeSearch !=nullptr) //可能上述找到的 groundTree的允许归并的树已经数量上满额了，不能再归并了
             {
                 //找到可以承载归并的树 mergeToTreeSearch，尝试做归并，并做碰撞检测
-                OpenMesh::Vec3d upLinkDownP = oneTree->leafNodeVec[0]->pre->point;
-                OpenMesh::Vec3d mergePosTemp = mergeToTreeSearch->stickNode->point;
+                Traits::Point upLinkDownP = oneTree->leafNodeVec[0]->pre->point;
+                Traits::Point mergePosTemp = mergeToTreeSearch->stickNode->point;
                 float scale = oneTree->isAdaptivePara ? oneTree->upLinkScale : 1.f;
                 checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                 bool isColl = collisionCheckHelplerPtr->checkConeCollision(upLinkDownP, supportUpLinkDownCircleR*scale,mergePosTemp,supportStickDownCircleR*scale,false,TreeSupportConfigMy::PERPENDICULAR,antiCollision,checkCollPort);
@@ -248,7 +248,7 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
     }
     if(isFindMergeTree)
     {
-        OpenMesh::Vec3d mergePos = mergeToTreeSearch->stickNode->point;
+        Traits::Point mergePos = mergeToTreeSearch->stickNode->point;
         if(oneTree->isHasStick)
         {
             oneTree->stickNode->point = mergePos;
@@ -258,7 +258,7 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
         }
         else
         {
-            OpenMesh::Vec3d upLinkDownP = oneTree->leafNodeVec[0]->pre->point;
+            Traits::Point upLinkDownP = oneTree->leafNodeVec[0]->pre->point;
             NodeMy* link = new NodeMy();
             link->childNodeList.push_back(oneTree->leafNodeVec[0]);
             oneTree->leafNodeVec[0]->pre = link;
@@ -298,7 +298,7 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
 }
 //先不做出预览效果，预览效果对速度要求太快，可以点点击生成，不合适再调整或者删除，预览效果需要用到临时存储
 //这个函数没有更新 tree中的 connnet 连接关系，需要维护这个 connect ,另外不要搞混淆 connect 与merge
-bool TreeSupportHandlerHelper::oneTreeConnectByHandle(TreeMy* oneTree,std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>>& crossBarDataVec)
+bool TreeSupportHandlerHelper::oneTreeConnectByHandle(TreeMy* oneTree,std::vector<std::tuple<int,Traits::Point,int,Traits::Point>>& crossBarDataVec)
 {
     std::vector<TreeMy*> treeVec;
     std::map<int,int> connectNumMap;
@@ -339,7 +339,7 @@ bool TreeSupportHandlerHelper::oneTreeConnectByHandle(TreeMy* oneTree,std::vecto
     float _connectTreeSearchR = TreeSupportConfigHelper::treeSupportConfig._connectTreeSearchR;
     int maxConnectNum = TreeSupportConfigHelper::treeSupportConfig._maxConnectNum;
 
-    //std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVec;
+    //std::vector<std::tuple<int,Traits::Point,int,Traits::Point>> crossBarDataVec;
     KdTree kdtree;
     KdTree::PointCloud pointCloud;
     for(int i=0;i<treeVec.size();i++) //需要动态新增节点，更新 KD 树
@@ -363,8 +363,8 @@ bool TreeSupportHandlerHelper::oneTreeConnectByHandle(TreeMy* oneTree,std::vecto
         centerP[2] = 0;
         float rSq = _connectTreeSearchR*_connectTreeSearchR;
         kdtree.radiusSearch(centerP,rSq,indexDistances);
-        OpenMesh::Vec3d centerTrunckUpP = oneTree->stickNode->point;
-        OpenMesh::Vec3d centerTrunckDowmP = oneTree->jointPointVec[0]->point;
+        Traits::Point centerTrunckUpP = oneTree->stickNode->point;
+        Traits::Point centerTrunckDowmP = oneTree->jointPointVec[0]->point;
         int cnt = 0;
         for(int k=0;k<indexDistances.size();k++)
         {
@@ -375,8 +375,8 @@ bool TreeSupportHandlerHelper::oneTreeConnectByHandle(TreeMy* oneTree,std::vecto
                 cnt++;
                 continue;
             }
-            OpenMesh::Vec3d searchTrunckUpP = treeVec[searchIndex]->stickNode->point;
-            OpenMesh::Vec3d searchTrunckDowmP = treeVec[searchIndex]->jointPointVec[0]->point;
+            Traits::Point searchTrunckUpP = treeVec[searchIndex]->stickNode->point;
+            Traits::Point searchTrunckDowmP = treeVec[searchIndex]->jointPointVec[0]->point;
             if( (searchTrunckUpP[2] < centerTrunckDowmP[2] )||(searchTrunckDowmP[2] > centerTrunckUpP[2] ))
             {
                 cnt++;
@@ -390,16 +390,16 @@ bool TreeSupportHandlerHelper::oneTreeConnectByHandle(TreeMy* oneTree,std::vecto
                 cnt++;
                 continue;
             }
-            std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;
-            //std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVecTemp;
+            std::vector<std::pair<Traits::Point,Traits::Point>> crossLineVec;
+            //std::vector<std::tuple<int,Traits::Point,int,Traits::Point>> crossBarDataVecTemp;
             float curZ = downPosZ + startHeight;
             while(true)
             {
-                OpenMesh::Vec3d crossStartP1 ={centerTrunckDowmP[0],centerTrunckDowmP[1],curZ};
-                OpenMesh::Vec3d crossEndP1 ={searchTrunckUpP[0],searchTrunckUpP[1],curZ+crossBarHeight};
+                Traits::Point crossStartP1 ={centerTrunckDowmP[0],centerTrunckDowmP[1],curZ};
+                Traits::Point crossEndP1 ={searchTrunckUpP[0],searchTrunckUpP[1],curZ+crossBarHeight};
                 crossLineVec.emplace_back(crossStartP1,crossEndP1);
-                OpenMesh::Vec3d crossStartP2 ={centerTrunckDowmP[0],centerTrunckDowmP[1],curZ+crossBarHeight};
-                OpenMesh::Vec3d crossEndP2 ={searchTrunckUpP[0],searchTrunckUpP[1],curZ};
+                Traits::Point crossStartP2 ={centerTrunckDowmP[0],centerTrunckDowmP[1],curZ+crossBarHeight};
+                Traits::Point crossEndP2 ={searchTrunckUpP[0],searchTrunckUpP[1],curZ};
                 crossLineVec.emplace_back(crossStartP2,crossEndP2);
                 curZ += crossBarHeight + interval;
                 if( (curZ+crossBarHeight) > upPosZ)
@@ -448,8 +448,8 @@ bool TreeSupportHandlerHelper::addCrossBarByHandle(bool isPreview,int startTreeI
         return false;
     if(endTree==NULL)
         return false;
-    OpenMesh::Vec3d startTreeTrunckDownP = startTree->jointPointVec[0]->point;
-    OpenMesh::Vec3d endTreeTrunckDownP = endTree->jointPointVec[0]->point;
+    Traits::Point startTreeTrunckDownP = startTree->jointPointVec[0]->point;
+    Traits::Point endTreeTrunckDownP = endTree->jointPointVec[0]->point;
     CrossBarMy* crossBar = new CrossBarMy();
     std::map<int,CrossBarMy*> idToCrossBarMapTemp;
     OneStepRecord oneStepRecord;
@@ -597,8 +597,8 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     if(!face.is_valid())
         return false;
 */
-    OpenMesh::Vec3d fn = mesh.calc_face_normal(face);
-    OpenMesh::Vec3d verticalN(0,0,-1);
+    Traits::Point fn = mesh.calc_face_normal(face);
+    Traits::Point verticalN(0,0,-1);
     double dotValue = Math3DHelper::dotProduct(fn,verticalN);
     if(dotValue < -0.01) // 这个数值与客户端提供的误差保持一致，以前是 <0 ,但竖直面片可能用户看着竖直，但实际上面片可能轻微朝向上方，这种误差容许
     {
@@ -606,7 +606,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     }
 
     SupportTip tip;
-    tip.point = OpenMesh::Vec3d{point[0],point[1],point[2]};
+    tip.point = Traits::Point{point[0],point[1],point[2]};
     tip.normnal = fn;
     if(!isPreview)
         tip.tipId = TreeSupportConfigHelper::getTipID();
@@ -624,14 +624,14 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
         {
             tip.normnal = {0,0,-1};
         }
-        OpenMesh::Vec3d vertical(0,0,-1);
+        Traits::Point vertical(0,0,-1);
         QVector3D verticalQ(0,0,-1);
         float dotValue = Math3DHelper::dotProduct(tip.normnal,vertical);
         //TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToVerticalDowm = 75;
         float maxLinkAngleToVerticalDowm = TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToVerticalDowm;
         if(dotValue < std::cos(Math3DHelper::angleToRadian(maxLinkAngleToVerticalDowm))) //85  //面片法向与竖直向下方向的夹角 大于 maxLinkAngleToHorizontal
         {
-            OpenMesh::Vec3d crossDir =  Math3DHelper::crossProduct(tip.normnal,vertical);
+            Traits::Point crossDir =  Math3DHelper::crossProduct(tip.normnal,vertical);
             crossDir.normalize();
             QVector3D dir(crossDir[0],crossDir[1],crossDir[2]);
             //float angle = (80.f/180.f)*3.1415926;
@@ -666,7 +666,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
         DrawTreePara para;
         drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
         int filterType = -1;
-        OpenMesh::Vec3d newBottomPt;
+        Traits::Point newBottomPt;
         if(!oneTreeHelperPtr->checkVerticalTrunckCollision(mesh,false,tree, para,filterType,newBottomPt))
         {
             /*
@@ -722,7 +722,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     if(!isMergeSuc && crossBarEnable) //没有归并则需要尝试生成 crossbar
     {
         //生成连接 crossbar
-        std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVec;
+        std::vector<std::tuple<int,Traits::Point,int,Traits::Point>> crossBarDataVec;
         oneTreeConnectByHandle(tree, crossBarDataVec);
         int crossBarCnt = 0;
         for(auto& ele:crossBarDataVec)
@@ -850,11 +850,11 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
 
     NodeMy* trunckDownNode = tree->jointPointVec[0];
     NodeMy* trunckUpNode = tree->stickNode;
-    OpenMesh::Vec3d oldStickNodeP = trunckUpNode->point;
-    OpenMesh::Vec3d newTrunckUpNodeP = {newPos[0],newPos[1],trunckUpNode->point[2]};
-    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
+    Traits::Point oldStickNodeP = trunckUpNode->point;
+    Traits::Point newTrunckUpNodeP = {newPos[0],newPos[1],trunckUpNode->point[2]};
+    std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
     bool isHitTemp;
-    OpenMesh::Vec3d intersect_pt;
+    Traits::Point intersect_pt;
     size_t intersect_id;
     size_t highestBotIntersectId;
     bool isFront = false; // 一定初始化为 false
@@ -869,8 +869,8 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     {
 
 
-        OpenMesh::Vec3d trunckDownPoint;
-        OpenMesh::Vec3d bottomPoint;
+        Traits::Point trunckDownPoint;
+        Traits::Point bottomPoint;
         bool isGroud;
         bool isVertical;
         bool isAdaptivePara = false;
@@ -929,8 +929,8 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
         }
 
         /*
-        OpenMesh::Vec3d botP = trunckDownNode->point;
-        OpenMesh::Vec3d dir = trunckUpNode->point - botP;
+        Traits::Point botP = trunckDownNode->point;
+        Traits::Point dir = trunckUpNode->point - botP;
         dir.normalize();
         drawHelperPtr->calDrawtreePara(tree,tree->isAdaptivePara,tree->wholeScale,para);
         roundLineVec.clear();
@@ -943,10 +943,10 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     bool isHit = false;
     for (auto& seg : roundLineVec) {
         //isHitTemp = checkSegmentCollision(seg,isFromUpLinkUp,TreeSupportConfigMy::VERTICAL,r, isSomeSegInModelTemp);
-        OpenMesh::Vec3d segDir = seg.second - seg.first;
+        Traits::Point segDir = seg.second - seg.first;
         segDir.normalize();
         isFront = false;
-        OpenMesh::Vec3d intersect_pt;
+        Traits::Point intersect_pt;
         bool isHitTemp = ccollisionCheckHelplerPtr->checkRayCollision(seg.first,segDir,true,TreeSupportConfigMy::VERTICAL,para.supportDownLinkDownCircleR,intersect_pt);
         if(isHitTemp)
         {
@@ -1041,7 +1041,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     if(crossBarEnable)
     {
         //生成连接 crossbar
-        std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVec;
+        std::vector<std::tuple<int,Traits::Point,int,Traits::Point>> crossBarDataVec;
         oneTreeConnectByHandle(tree, crossBarDataVec);
         std::map<int,CrossBarMy*> idToCrossBarMapTemp;
         for(auto& ele:crossBarDataVec)
@@ -1367,9 +1367,9 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
         return false;
     NodeMy* trunckDownNode = tree->jointPointVec[0];
     NodeMy* trunckUpNode = tree->stickNode;
-    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
+    std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
     bool isHitTemp;
-    OpenMesh::Vec3d intersect_pt;
+    Traits::Point intersect_pt;
     size_t intersect_id;
     size_t highestBotIntersectId;
     bool isFront = false; // 一定初始化为 false
@@ -1424,10 +1424,10 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
     {
         //        trunckDownNode->point = {newPos[0],newPos[1],newPos[2]};
         //trunckDownNode->point[2] = newPos[2];
-        OpenMesh::Vec3d newTrunckDownNodePos = trunckDownNode->point;
+        Traits::Point newTrunckDownNodePos = trunckDownNode->point;
         newTrunckDownNodePos[2] = newPos[2];
-        OpenMesh::Vec3d botP = tree->bottomPointVec[0]->point;
-        OpenMesh::Vec3d dir = newTrunckDownNodePos - botP;
+        Traits::Point botP = tree->bottomPointVec[0]->point;
+        Traits::Point dir = newTrunckDownNodePos - botP;
         dir.normalize();//TreeSupportConfigHelper::getCurConfigId()
         drawHelperPtr->calDrawtreePara(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,true,para);
         roundLineVec.clear();
@@ -1436,10 +1436,10 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
         // 碰撞检测
         bool isHit = false;
         for (auto& seg : roundLineVec) {
-            OpenMesh::Vec3d segDir = seg.second - seg.first;
+            Traits::Point segDir = seg.second - seg.first;
             segDir.normalize();
             isFront = false;
-            OpenMesh::Vec3d intersect_pt;
+            Traits::Point intersect_pt;
             bool isSomeSegInModel = false;
             bool isHitTemp = collisionCheckHelplerPtr->checkSegmentCollision(seg, intersect_pt,isSomeSegInModel);
             //bool isHitTemp = collisionCheckHelplerPtr->checkRayCollision(seg.first,segDir,true,TreeSupportConfigMy::VERTICAL,para.supportDownLinkDownCircleR,intersect_pt);
@@ -1470,16 +1470,16 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
                 bool isUpLink = false;
                 //                trunckUpNode->point = {newPos[0],newPos[1],newPos[2]};
                 //trunckUpNode->point[2] = newPos[2];
-                OpenMesh::Vec3d newTrunckUpNodePos = trunckUpNode->point;
+                Traits::Point newTrunckUpNodePos = trunckUpNode->point;
                 newTrunckUpNodePos[2] = newPos[2];
                 preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
 
-                OpenMesh::Vec3d trunckUChildNodeP = trunckUpNode->childNodeList[0]->point;
+                Traits::Point trunckUChildNodeP = trunckUpNode->childNodeList[0]->point;
                 if(trunckUpNode->childNodeList[0]->attr == LEAF_NODE)
                 {
                     isUpLink = true;
                 }
-                OpenMesh::Vec3d dir =  newTrunckUpNodePos - trunckUChildNodeP ;
+                Traits::Point dir =  newTrunckUpNodePos - trunckUChildNodeP ;
                 dir.normalize(); //TreeSupportConfigHelper::getCurConfigId()
                 drawHelperPtr->calDrawtreePara(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,true,para);
                 roundLineVec.clear();
@@ -1496,10 +1496,10 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
                 bool isHit = false;
                 for (auto& seg : roundLineVec) {
                     //isHitTemp = checkSegmentCollision(seg,isFromUpLinkUp,TreeSupportConfigMy::VERTICAL,r, isSomeSegInModelTemp);
-                    OpenMesh::Vec3d segDir = seg.second - seg.first;
+                    Traits::Point segDir = seg.second - seg.first;
                     segDir.normalize();
                     isFront = false;
-                    OpenMesh::Vec3d intersect_pt;
+                    Traits::Point intersect_pt;
                     bool isSomeSegInModel = false;
                     bool isHitTemp = false;
                     if(isUpLink)//trunck 直接连接 link 段的 碰撞检测
@@ -1622,7 +1622,7 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
     if(crossBarEnable)
     {
         //生成连接 crossbar
-        std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVec;
+        std::vector<std::tuple<int,Traits::Point,int,Traits::Point>> crossBarDataVec;
         oneTreeConnectByHandle(tree, crossBarDataVec);
         std::map<int,CrossBarMy*> idToCrossBarMapTemp;
         for(auto& ele:crossBarDataVec)

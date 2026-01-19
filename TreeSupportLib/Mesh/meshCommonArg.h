@@ -21,7 +21,7 @@ public:
     public:
         explicit CmpVec(double _eps = 1e-24 ) : eps_(_eps) {} //float _eps = 1e-15    _eps = 1e-24     _eps = std::abs(std::numeric_limits<double>::min())    1e-24
 
-        bool operator()( const OpenMesh::Vec3d& _v0, const OpenMesh::Vec3d& _v1 ) const
+        bool operator()( const Traits::Point& _v0, const Traits::Point& _v1 ) const
         {
             if (fabs(_v0[0] - _v1[0]) <= eps_)
             {
@@ -123,13 +123,13 @@ public:
     using PathLists = std::vector<TreeSupportLib_ClipperLib::Paths>;
     MeshCommonArg(){
     }
-    static OpenMesh::Vec3d calVertNormal(MyMesh& mesh,OpenMesh::VertexHandle vert);
-    static OpenMesh::Vec3d calVertNormalByAvgAngle(MyMesh& mesh,OpenMesh::VertexHandle vert);
+    static Traits::Point calVertNormal(MyMesh& mesh,OpenMesh::VertexHandle vert);
+    static Traits::Point calVertNormalByAvgAngle(MyMesh& mesh,OpenMesh::VertexHandle vert);
 
     static bool searchRegionFaceVertByVert(MyMesh& mesh, OpenMesh::VertexHandle vert,int regionNum,std::unordered_set<OpenMesh::FaceHandle>& allRegionFaceSetOut,std::unordered_set<OpenMesh::VertexHandle>& allRegionVertSetOut,std::vector<std::unordered_set<OpenMesh::VertexHandle>>& regionVertVec);
     static bool meshToTri(MyMesh& mesh,QList<GeomTriangle> &originModelOut);
     static bool triToMesh(QList<GeomTriangle> &originModel,MyMesh& mesh);
-    static bool triToMesh(std::vector<std::vector<OpenMesh::Vec3d>> &originModel,MyMesh& mesh);
+    static bool triToMesh(std::vector<std::vector<Traits::Point>> &originModel,MyMesh& mesh);
     static bool getChildMesh(MyMesh& sourceMesh,std::set<OpenMesh::FaceHandle>& childMeshfaceSet,MyMesh& outChildMesh);
     static bool read(MyMesh& mesh,const std::string &filename);
     static bool write(MyMesh& mesh,const std::string &filename);
@@ -141,12 +141,12 @@ public:
     static bool  writeOutFaceSet(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& faceInBallSet,std::string wholePath);
     static bool writeOutFaceSet(MyMesh& mesh,std::vector<OpenMesh::FaceHandle>& faceVec,std::string wholePath);
     static bool writePoints(std::vector<QVector3D>& pointVec,const std::string &filename);
-    static bool writePoints(std::vector<OpenMesh::Vec3d>& pointVec,const std::string &filename);
-    static bool writeSegmentPoints(std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec,const std::string &filename);
+    static bool writePoints(std::vector<Traits::Point>& pointVec,const std::string &filename);
+    static bool writeSegmentPoints(std::vector<std::pair<Traits::Point,Traits::Point>>& segmentVec,const std::string &filename);
 
-    static bool getVertsToCircleDis(MyMesh& mesh,std::set<OpenMesh::VertexHandle>& originalVertInBallSet,OpenMesh::VertexHandle centerVertHandle,float ballR,OpenMesh::Vec3d moveDir,std::map<OpenMesh::VertexHandle,double> outVertToCircleDisMap);
+    static bool getVertsToCircleDis(MyMesh& mesh,std::set<OpenMesh::VertexHandle>& originalVertInBallSet,OpenMesh::VertexHandle centerVertHandle,float ballR,Traits::Point moveDir,std::map<OpenMesh::VertexHandle,double> outVertToCircleDisMap);
 
-    static bool checkHasSameVert(MyMesh& mesh,std::map<OpenMesh::FaceHandle,OpenMesh::Vec3d>& faceNormalMap);
+    static bool checkHasSameVert(MyMesh& mesh,std::map<OpenMesh::FaceHandle,Traits::Point>& faceNormalMap);
     static bool collapseEdges(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& faceSet);
     static bool checkFaceEdgeValid(MyMesh& mesh,OpenMesh::HalfedgeHandle hf,double lenCritical);
     static bool collapseOneEdge(MyMesh& mesh,OpenMesh::HalfedgeHandle hf,std::set<OpenMesh::FaceHandle>& regionFaceSet,std::vector<OpenMesh::HalfedgeHandle>& newAddHalfedgeVec,std::vector<OpenMesh::FaceHandle>& newAddFaceVec);
@@ -157,7 +157,7 @@ public:
 
     static bool collapseFacesByEgeFactor(MyMesh& mesh,double criticalEdgeFactor,std::set<OpenMesh::FaceHandle>& faceSet,OpenMesh::VertexHandle noMoveVert);
 
-    static bool getCrossPointInsideFaces(MyMesh& mesh,OpenMesh::VertexHandle centerVert,OpenMesh::Vec3d dir,std::set<OpenMesh::FaceHandle>& faceInBallSetTemp,OpenMesh::Vec3d& crossPoint,OpenMesh::FaceHandle& ouCrossface);
+    static bool getCrossPointInsideFaces(MyMesh& mesh,OpenMesh::VertexHandle centerVert,Traits::Point dir,std::set<OpenMesh::FaceHandle>& faceInBallSetTemp,Traits::Point& crossPoint,OpenMesh::FaceHandle& ouCrossface);
     static double calFacesArea( MyMesh& mesh, std::set<OpenMesh::FaceHandle>& faces);
     static double calLineLen( MyMesh& mesh, const std::vector<OpenMesh::HalfedgeHandle>& line);
 
@@ -208,8 +208,8 @@ public:
 
     static bool getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::HalfedgeHandle halfEdeHandle,float cylinderR,std::set<OpenMesh::FaceHandle>& faceInCylinderSet, std::set<OpenMesh::FaceHandle>& faceInCylinderSetNoFilter);
     static bool getCylinderRegionFacesByHalfedgOld(MyMesh& mesh,OpenMesh::HalfedgeHandle halfEdeHandle,float cylinderR,std::set<OpenMesh::FaceHandle>& faceInCylinderVec);
-    static bool getXYBallBelowRegionPointsByVertHandle(MyMesh& mesh,float reinforceBallR,OpenMesh::VertexHandle centerVertHandle,float xyBallR,std::set<OpenMesh::Vec3d>& pointInXYBallVec);
-    static bool getHorizontalAroundRegionVerts(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float xyBallR,std::set<OpenMesh::Vec3d>& pointInXYBallVec,std::set<OpenMesh::VertexHandle>& vertHorizontalAroundSetOut);
+    static bool getXYBallBelowRegionPointsByVertHandle(MyMesh& mesh,float reinforceBallR,OpenMesh::VertexHandle centerVertHandle,float xyBallR,std::set<Traits::Point>& pointInXYBallVec);
+    static bool getHorizontalAroundRegionVerts(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float xyBallR,std::set<Traits::Point>& pointInXYBallVec,std::set<OpenMesh::VertexHandle>& vertHorizontalAroundSetOut);
 
     static bool getCylinderRegionFacesByHalfedgFilterUpFace(MyMesh& mesh,OpenMesh::HalfedgeHandle halfEdeHandle,float cylinderR,std::set<OpenMesh::FaceHandle>& faceInCylinderVec);
     static bool getCylinderRegionFacesByHalfedgFilterHightFace(MyMesh& mesh,OpenMesh::HalfedgeHandle halfEdeHandle,float cylinderR,std::set<OpenMesh::FaceHandle>& faceInCylinderVec);

@@ -109,7 +109,7 @@ private:
     RTCIntersectContext m_context;
 #endif
     std::vector<Triangle> _triangles;
-    std::vector<OpenMesh::Vec3d> _verticeVec;
+    std::vector<Traits::Point> _verticeVec;
     std::map<int,OpenMesh::FaceHandle> _triIndexToFaceHandlerMap;
     //static std::map<int,OpenMesh::FaceHandle> _initTriIndexToFaceHandlerMap;
     static bool _isHitFront;

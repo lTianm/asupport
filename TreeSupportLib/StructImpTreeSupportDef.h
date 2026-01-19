@@ -74,15 +74,15 @@ struct SceneOldIdToNew{
     class SupportTip
     {
     public:
-        OpenMesh::Vec3d point;
-        OpenMesh::Vec3d normnal;
+        Traits::Point point;
+        Traits::Point normnal;
         int faceId; //为了解决场景恢复时支撑点与支撑区域的关联关系，定义的变量，后面需要再多考虑下？？？方法不是那么好
         SupportTipAttr attr;
         SupportTipAttr attrChild; //子属性
         int tipId;
         int faceIndex; //在多次撤销操作中，重新setmodel，支撑锚点需要绑定到新的model空间关系上，但因为 mesh构建采用并发方式，faceid不规律，与构建时的faceid不一致，所以需要利用faceindex去绑定新的空间关系
 
-        SupportTip(OpenMesh::Vec3d pointT,OpenMesh::Vec3d normnalT,int faceIdT,SupportTipAttr attrT)
+        SupportTip(Traits::Point pointT,Traits::Point normnalT,int faceIdT,SupportTipAttr attrT)
         {
             point = pointT;
             normnal = normnalT;
@@ -90,7 +90,7 @@ struct SceneOldIdToNew{
             attr = attrT;
         }
         /*
-        SupportTip(OpenMesh::Vec3d pointT,OpenMesh::Vec3d normnalT,SupportTipAttr attrT,int faceIdT)
+        SupportTip(Traits::Point pointT,Traits::Point normnalT,SupportTipAttr attrT,int faceIdT)
         {
             point = pointT;
             normnal = normnalT;
@@ -99,7 +99,7 @@ struct SceneOldIdToNew{
         }
         */
 
-        SupportTip(OpenMesh::Vec3d pointT,OpenMesh::Vec3d normnalT,SupportTipAttr attrT,int faceIdT,int faceIndexT)
+        SupportTip(Traits::Point pointT,Traits::Point normnalT,SupportTipAttr attrT,int faceIdT,int faceIndexT)
         {
             point = pointT;
             normnal = normnalT;
@@ -107,7 +107,7 @@ struct SceneOldIdToNew{
             attr = attrT;
             faceIndex = faceIndexT;
         }
-        SupportTip(OpenMesh::Vec3d pointT,OpenMesh::Vec3d normnalT,SupportTipAttr attrT)
+        SupportTip(Traits::Point pointT,Traits::Point normnalT,SupportTipAttr attrT)
         {
             point = pointT;
             normnal = normnalT;
@@ -204,8 +204,8 @@ struct SceneOldIdToNew{
     public:
         NodeMy* pre;
         QList<NodeMy*> childNodeList; //树枝的分叉节点
-        OpenMesh::Vec3d point;
-        OpenMesh::Vec3d normal; //不是每种node类型都存入normal，或者 childNodeList，pre数据 ,normal暂时设定给锚点使用
+        Traits::Point point;
+        Traits::Point normal; //不是每种node类型都存入normal，或者 childNodeList，pre数据 ,normal暂时设定给锚点使用
         int nodeId; //通过id 与 当前node的地址建立map映射关系。 通过node*得到QList迭代器进行删除修改操作。  这种id值需要具备自增功能。外界传入数据时需要重新修改id值，并将这个id值告诉给客户端，这个id值不用存入文件中
         int treeId; //node所属的tree
         NodeArttibute attr;
@@ -221,8 +221,8 @@ struct SceneOldIdToNew{
     public:
         NodeMy* stickNode; //此处进行树枝分叉
         //关节点和底部点也需要nodeid，这样跟外界方便实现手动操控，需要补上这个数据。。。考虑关节和底部点也改成node指针形式，方便map统一管理
-        // std::vector<OpenMesh::Vec3d> jointPointVec;//主干的关节点，垂直方向从上到下顺序存放
-        // std::vector<OpenMesh::Vec3d> bottomPointVec; //底部接触点，可以是落地点，也可以是落在模型表面的点，甚至落地点可以支持多个
+        // std::vector<Traits::Point> jointPointVec;//主干的关节点，垂直方向从上到下顺序存放
+        // std::vector<Traits::Point> bottomPointVec; //底部接触点，可以是落地点，也可以是落在模型表面的点，甚至落地点可以支持多个
 
         std::vector<NodeMy*> jointPointVec;  //主干的关节点，垂直方向从 下到上 顺序存放, 主干最上方的关节点是 stickNode
         std::vector<NodeMy*> bottomPointVec; //底部接触点，可以是落地点，也可以是落在模型表面的点，甚至落地点可以支持多个
@@ -320,12 +320,12 @@ struct SceneOldIdToNew{
         TreeAttribute treeAttr;
         bool isHasStick;
         bool isGroundTree;
-        OpenMesh::Vec3d bottomP;
-        OpenMesh::Vec3d trunckDowmP;
-        OpenMesh::Vec3d trunckUpP;
-        OpenMesh::Vec3d upLinkDownP; //当 isHasStick为false,没有树枝时， linkDownP == trunckUpP
-        OpenMesh::Vec3d upLinkUpP;
-        OpenMesh::Vec3d tipNormal;
+        Traits::Point bottomP;
+        Traits::Point trunckDowmP;
+        Traits::Point trunckUpP;
+        Traits::Point upLinkDownP; //当 isHasStick为false,没有树枝时， linkDownP == trunckUpP
+        Traits::Point upLinkUpP;
+        Traits::Point tipNormal;
     };
     enum CreateTreeFailCode
     {
@@ -364,8 +364,8 @@ struct SceneOldIdToNew{
     public:
         NodeRecord* pre;
         QList<NodeRecord*> childNodeList; //树枝的分叉节点
-        OpenMesh::Vec3d point;
-        OpenMesh::Vec3d normal; //不是每种node类型都存入normal，或者 childNodeList，pre数据 ,normal暂时设定给锚点使用
+        Traits::Point point;
+        Traits::Point normal; //不是每种node类型都存入normal，或者 childNodeList，pre数据 ,normal暂时设定给锚点使用
         int nodeId; //通过id 与 当前node的地址建立map映射关系。 通过node*得到QList迭代器进行删除修改操作。  这种id值需要具备自增功能。外界传入数据时需要重新修改id值，并将这个id值告诉给客户端，这个id值不用存入文件中
         int treeId; //node所属的tree
         NodeArttibute attr;
@@ -383,8 +383,8 @@ struct SceneOldIdToNew{
     public:
         NodeRecord* stickNode; //此处进行树枝分叉
         //关节点和底部点也需要nodeid，这样跟外界方便实现手动操控，需要补上这个数据。。。考虑关节和底部点也改成node指针形式，方便map统一管理
-        // std::vector<OpenMesh::Vec3d> jointPointVec;//主干的关节点，垂直方向从上到下顺序存放
-        // std::vector<OpenMesh::Vec3d> bottomPointVec; //底部接触点，可以是落地点，也可以是落在模型表面的点，甚至落地点可以支持多个
+        // std::vector<Traits::Point> jointPointVec;//主干的关节点，垂直方向从上到下顺序存放
+        // std::vector<Traits::Point> bottomPointVec; //底部接触点，可以是落地点，也可以是落在模型表面的点，甚至落地点可以支持多个
 
         std::vector<NodeRecord*> jointPointVec;  //主干的关节点，垂直方向从 下到上 顺序存放, 主干最上方的关节点是 stickNode
         std::vector<NodeRecord*> bottomPointVec; //底部接触点，可以是落地点，也可以是落在模型表面的点，甚至落地点可以支持多个

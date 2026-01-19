@@ -102,25 +102,25 @@ double DelaunayTriangulation::judgePointLineRelation(dt::Vector2<double>& lineP1
 
 }
 
-void DelaunayTriangulation::getTrigs(const std::set<OpenMesh::Vec3d> &inOrigin3DPoint,const std::vector<OpenMesh::Vec3d> &infaceVertx3DPoint,const std::vector<OpenMesh::Vec3d> &inLeadingDelauVertx3DPoint,
-                                     const OpenMesh::Vec3d &normal,
-                                     std::vector<std::vector<OpenMesh::Vec3d>> &faces)
+void DelaunayTriangulation::getTrigs(const std::set<Traits::Point> &inOrigin3DPoint,const std::vector<Traits::Point> &infaceVertx3DPoint,const std::vector<Traits::Point> &inLeadingDelauVertx3DPoint,
+                                     const Traits::Point &normal,
+                                     std::vector<std::vector<Traits::Point>> &faces)
 {
 
     CmpVec2 c;
     size_t redDimIndex = get3DTo2DIndex(normal);
-    std::map<dt::Vector2<double>, OpenMesh::Vec3d, CmpVec2> pointMap(c);
+    std::map<dt::Vector2<double>, Traits::Point, CmpVec2> pointMap(c);
     std::vector<dt::Vector2<double> > pointVec;
     std::vector<dt::Vector2<double>> pointsInside;
     std::vector<dt::Vector2<double>> pointsTrigVert;
     std::vector<dt::Vector2<double>> facerVertexPoints;
-    std::set<OpenMesh::Vec3d> origin3DPoint ;//= inOrigin3DPoint;
+    std::set<Traits::Point> origin3DPoint ;//= inOrigin3DPoint;
     CmpVec comp;
-    std::map<OpenMesh::Vec3d, OpenMesh::Vec3d,CmpVec> origin3DPointChangeMap((comp));
-    std::vector<OpenMesh::Vec3d> faceVertx3DPoint;
+    std::map<Traits::Point, Traits::Point,CmpVec> origin3DPointChangeMap((comp));
+    std::vector<Traits::Point> faceVertx3DPoint;
     pointsInside.reserve(inOrigin3DPoint.size());
     pointsTrigVert.reserve(3);
-    OpenMesh::Vec3d centerP3f;
+    Traits::Point centerP3f;
     centerP3f[0] = (infaceVertx3DPoint[0][0]+infaceVertx3DPoint[1][0]+infaceVertx3DPoint[2][0])/3;
     centerP3f[1] = (infaceVertx3DPoint[0][1]+infaceVertx3DPoint[1][1]+infaceVertx3DPoint[2][1])/3;
     centerP3f[2] = (infaceVertx3DPoint[0][2]+infaceVertx3DPoint[1][2]+infaceVertx3DPoint[2][2])/3;
@@ -128,7 +128,7 @@ void DelaunayTriangulation::getTrigs(const std::set<OpenMesh::Vec3d> &inOrigin3D
 
     for(int i=0;i<infaceVertx3DPoint.size();++i)
     {
-        OpenMesh::Vec3d  temp = infaceVertx3DPoint[i];
+        Traits::Point  temp = infaceVertx3DPoint[i];
         dt::Vector2<double> p;
         tranPointTo2D(temp, redDimIndex, p);
         pointsTrigVert.push_back(p);
@@ -477,7 +477,7 @@ const std::vector<dt::Triangle<double>> triangles =
     bool firstLoop = true;
     bool normalSame = false;
     for(const auto &trig : triangles) { //二维映射回三维的点
-        std::vector<OpenMesh::Vec3d> face;
+        std::vector<Traits::Point> face;
         face.reserve(3);
         dt::Vector2<double> p;
         p.x = static_cast<double>(trig.a->x);
@@ -505,14 +505,14 @@ const std::vector<dt::Triangle<double>> triangles =
 
         if(firstLoop) {
             firstLoop = false;
-            OpenMesh::Vec3d newNormal = Math3DHelper::getNormal(face[0], face[1], face[2]);
-            normalSame = Math3DHelper::lengthSquared(OpenMesh::Vec3d(normal + newNormal))
-                    > Math3DHelper::lengthSquared(OpenMesh::Vec3d(normal));
+            Traits::Point newNormal = Math3DHelper::getNormal(face[0], face[1], face[2]);
+            normalSame = Math3DHelper::lengthSquared(Traits::Point(normal + newNormal))
+                    > Math3DHelper::lengthSquared(Traits::Point(normal));
 
         }
 
         if(normalSame) { //delau处理得到的面片与原先面片的法向量方向，则调整点的排序
-            OpenMesh::Vec3d tmpPoint = face[1];
+            Traits::Point tmpPoint = face[1];
             face[1] = face[2];
             face[2] = tmpPoint;
         }
@@ -522,24 +522,24 @@ const std::vector<dt::Triangle<double>> triangles =
 
 }
 /*
-void DelaunayTriangulation::getTrigs_(const std::set<OpenMesh::Vec3d> &inOrigin3DPoint,const std::vector<OpenMesh::Vec3d> &infaceVertx3DPoint,
-                                     const OpenMesh::Vec3d &normal,
-                                     std::vector<std::vector<OpenMesh::Vec3d>> &faces)
+void DelaunayTriangulation::getTrigs_(const std::set<Traits::Point> &inOrigin3DPoint,const std::vector<Traits::Point> &infaceVertx3DPoint,
+                                     const Traits::Point &normal,
+                                     std::vector<std::vector<Traits::Point>> &faces)
 {
     CmpVec2 c;
     size_t redDimIndex = get3DTo2DIndex(normal);
-    std::map<dt::Vector2<double>, OpenMesh::Vec3d, CmpVec2> pointMap(c);
+    std::map<dt::Vector2<double>, Traits::Point, CmpVec2> pointMap(c);
     std::vector<dt::Vector2<double> > pointVec;
     std::vector<dt::Vector2<double>> points;
     std::vector<dt::Vector2<double>> pointsVert;
     std::vector<dt::Vector2<double>> facerVertexPoints;
-    std::set<OpenMesh::Vec3d> origin3DPoint ;//= inOrigin3DPoint;
+    std::set<Traits::Point> origin3DPoint ;//= inOrigin3DPoint;
     CmpVec comp;
-    std::map<OpenMesh::Vec3d, OpenMesh::Vec3d,CmpVec> origin3DPointChangeMap((comp));
-    std::vector<OpenMesh::Vec3d> faceVertx3DPoint;
+    std::map<Traits::Point, Traits::Point,CmpVec> origin3DPointChangeMap((comp));
+    std::vector<Traits::Point> faceVertx3DPoint;
     points.reserve(inOrigin3DPoint.size());
     pointsVert.reserve(3);
-    OpenMesh::Vec3d centerP3f;
+    Traits::Point centerP3f;
     centerP3f[0] = (infaceVertx3DPoint[0][0]+infaceVertx3DPoint[1][0]+infaceVertx3DPoint[2][0])/3;
     centerP3f[1] = (infaceVertx3DPoint[0][1]+infaceVertx3DPoint[1][1]+infaceVertx3DPoint[2][1])/3;
     centerP3f[2] = (infaceVertx3DPoint[0][2]+infaceVertx3DPoint[1][2]+infaceVertx3DPoint[2][2])/3;
@@ -547,7 +547,7 @@ void DelaunayTriangulation::getTrigs_(const std::set<OpenMesh::Vec3d> &inOrigin3
 
     for(int i=0;i<infaceVertx3DPoint.size();i++)
     {
-        OpenMesh::Vec3d  temp = infaceVertx3DPoint[i]+ (infaceVertx3DPoint[i]-centerP3f)*10 ;
+        Traits::Point  temp = infaceVertx3DPoint[i]+ (infaceVertx3DPoint[i]-centerP3f)*10 ;
 
         dt::Vector2<double> p;
         tranPointTo2D(temp, redDimIndex, p);
@@ -557,7 +557,7 @@ void DelaunayTriangulation::getTrigs_(const std::set<OpenMesh::Vec3d> &inOrigin3
     {
         if(infaceVertx3DPoint.end() != std::find(infaceVertx3DPoint.begin(),infaceVertx3DPoint.end(),trig))
         {
-            OpenMesh::Vec3d  temp = trig+ (trig-centerP3f)*10 ;
+            Traits::Point  temp = trig+ (trig-centerP3f)*10 ;
             origin3DPointChangeMap[temp] = trig;
             origin3DPoint.insert(temp);
             faceVertx3DPoint.push_back(temp);
@@ -600,8 +600,8 @@ void DelaunayTriangulation::getTrigs_(const std::set<OpenMesh::Vec3d> &inOrigin3
 
     //test2
     FaceExp faceExp;
-    OpenMesh::Vec3d lineOnFace= faceVertx3DPoint[1]-faceVertx3DPoint[0];
-    OpenMesh::Vec3d fNor = Math3DHelper::crossProduct(normal,lineOnFace);
+    Traits::Point lineOnFace= faceVertx3DPoint[1]-faceVertx3DPoint[0];
+    Traits::Point fNor = Math3DHelper::crossProduct(normal,lineOnFace);
     RayCasterHelper::instance().getFaceExp(fNor,faceVertx3DPoint[1], faceExp);
 
 
@@ -618,20 +618,20 @@ void DelaunayTriangulation::getTrigs_(const std::set<OpenMesh::Vec3d> &inOrigin3
             continue;
         }
 
-        OpenMesh::Vec3d lineOnFace= faceVertx3DPoint[1]-faceVertx3DPoint[0];
-        OpenMesh::Vec3d fNor = Math3DHelper::crossProduct(normal,lineOnFace);
+        Traits::Point lineOnFace= faceVertx3DPoint[1]-faceVertx3DPoint[0];
+        Traits::Point fNor = Math3DHelper::crossProduct(normal,lineOnFace);
         RayCasterHelper::instance().getFaceExp(fNor,faceVertx3DPoint[0], faceExp);
         double res1 = RayCasterHelper::instance().judgePointToFace(faceExp,faceVertx3DPoint[0],centerP3f);
         double res2 = RayCasterHelper::instance().judgePointToFace(faceExp,faceVertx3DPoint[0],ele);
 
-        OpenMesh::Vec3d lineOnFace2= faceVertx3DPoint[2]-faceVertx3DPoint[1];
-        OpenMesh::Vec3d fNor2 = Math3DHelper::crossProduct(normal,lineOnFace2);
+        Traits::Point lineOnFace2= faceVertx3DPoint[2]-faceVertx3DPoint[1];
+        Traits::Point fNor2 = Math3DHelper::crossProduct(normal,lineOnFace2);
         RayCasterHelper::instance().getFaceExp(fNor2,faceVertx3DPoint[1], faceExp);
         double res3 = RayCasterHelper::instance().judgePointToFace(faceExp,faceVertx3DPoint[1],centerP3f);
         double res4 = RayCasterHelper::instance().judgePointToFace(faceExp,faceVertx3DPoint[1],ele);
 
-        OpenMesh::Vec3d lineOnFace3= faceVertx3DPoint[0]-faceVertx3DPoint[2];
-        OpenMesh::Vec3d fNor3 = Math3DHelper::crossProduct(normal,lineOnFace3);
+        Traits::Point lineOnFace3= faceVertx3DPoint[0]-faceVertx3DPoint[2];
+        Traits::Point fNor3 = Math3DHelper::crossProduct(normal,lineOnFace3);
         RayCasterHelper::instance().getFaceExp(fNor3,faceVertx3DPoint[2], faceExp);
         double res5 = RayCasterHelper::instance().judgePointToFace(faceExp,faceVertx3DPoint[2],centerP3f);
         double res6 = RayCasterHelper::instance().judgePointToFace(faceExp,faceVertx3DPoint[2],ele);
@@ -770,7 +770,7 @@ void DelaunayTriangulation::getTrigs_(const std::set<OpenMesh::Vec3d> &inOrigin3
     bool firstLoop = true;
     bool normalSame = false;
     for(const auto &trig : triangles) { //二维映射回三维的点
-        std::vector<OpenMesh::Vec3d> face;
+        std::vector<Traits::Point> face;
         face.reserve(3);
         dt::Vector2<double> p;
         p.x = static_cast<double>(trig.a->x);
@@ -785,14 +785,14 @@ void DelaunayTriangulation::getTrigs_(const std::set<OpenMesh::Vec3d> &inOrigin3
 
         if(firstLoop) {
             firstLoop = false;
-            OpenMesh::Vec3d newNormal = Math3DHelper::getNormal(face[0], face[1], face[2]);
-            normalSame = Math3DHelper::lengthSquared(OpenMesh::Vec3d(normal + newNormal))
-                    > Math3DHelper::lengthSquared(OpenMesh::Vec3d(normal));
+            Traits::Point newNormal = Math3DHelper::getNormal(face[0], face[1], face[2]);
+            normalSame = Math3DHelper::lengthSquared(Traits::Point(normal + newNormal))
+                    > Math3DHelper::lengthSquared(Traits::Point(normal));
 
         }
 
         if(normalSame) { //delau处理得到的面片与原先面片的法向量方向，则调整点的排序
-            OpenMesh::Vec3d tmpPoint = face[1];
+            Traits::Point tmpPoint = face[1];
             face[1] = face[2];
             face[2] = tmpPoint;
         }
@@ -805,9 +805,9 @@ void DelaunayTriangulation::getTrigs_(const std::set<OpenMesh::Vec3d> &inOrigin3
 
 
 
-size_t DelaunayTriangulation::get3DTo2DIndex(const OpenMesh::Vec3d &nor)
+size_t DelaunayTriangulation::get3DTo2DIndex(const Traits::Point &nor)
 {
-    OpenMesh::Vec3d normal(std::abs(nor[0]), std::abs(nor[1]), std::abs(nor[2]));
+    Traits::Point normal(std::abs(nor[0]), std::abs(nor[1]), std::abs(nor[2]));
 
     size_t index = 0;
     float max = normal[0];
@@ -820,7 +820,7 @@ size_t DelaunayTriangulation::get3DTo2DIndex(const OpenMesh::Vec3d &nor)
     return index;
 }
 
-void DelaunayTriangulation::tranPointTo2D(const OpenMesh::Vec3d &p3D,
+void DelaunayTriangulation::tranPointTo2D(const Traits::Point &p3D,
                                           size_t index, dt::Vector2<double> &p2D)
 {
     size_t i = 0;

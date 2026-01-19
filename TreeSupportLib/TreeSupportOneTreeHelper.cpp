@@ -10,7 +10,7 @@ void TreeSupportOneTreeHelper::initTreeSupportOneTreeHelper(TreeSupportCollision
     m_supportLibMutexPtr = supportLibMutexPtr;
 }
 
-bool TreeSupportOneTreeHelper::connectReinforceTree(MyMesh& mesh,TreeMy* treeIn,TreeMy* reinforceTree,std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>>& crossBarDataVec)
+bool TreeSupportOneTreeHelper::connectReinforceTree(MyMesh& mesh,TreeMy* treeIn,TreeMy* reinforceTree,std::vector<std::tuple<int,Traits::Point,int,Traits::Point>>& crossBarDataVec)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float angle  = curConfig.configOld.supportParaBar.structure.cross.angle;
@@ -21,12 +21,12 @@ bool TreeSupportOneTreeHelper::connectReinforceTree(MyMesh& mesh,TreeMy* treeIn,
     int checkCollPort = TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort;
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
 
-    //std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVec;
+    //std::vector<std::tuple<int,Traits::Point,int,Traits::Point>> crossBarDataVec;
 
-    OpenMesh::Vec3d centerTrunckUpP = treeIn->stickNode->point;
-    OpenMesh::Vec3d centerTrunckDowmP = treeIn->jointPointVec[0]->point;
-    OpenMesh::Vec3d searchTrunckUpP = reinforceTree->stickNode->point;
-    OpenMesh::Vec3d searchTrunckDowmP = reinforceTree->jointPointVec[0]->point;
+    Traits::Point centerTrunckUpP = treeIn->stickNode->point;
+    Traits::Point centerTrunckDowmP = treeIn->jointPointVec[0]->point;
+    Traits::Point searchTrunckUpP = reinforceTree->stickNode->point;
+    Traits::Point searchTrunckDowmP = reinforceTree->jointPointVec[0]->point;
     int cnt=0;
 
     float upPosZ = std::min(centerTrunckUpP[2],searchTrunckUpP[2]);
@@ -36,16 +36,16 @@ bool TreeSupportOneTreeHelper::connectReinforceTree(MyMesh& mesh,TreeMy* treeIn,
     {//能进行连接的区间发现一层 crossbar都没法添加
         cnt++;
     }
-    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;
-    std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>> crossBarDataVecTemp;
+    std::vector<std::pair<Traits::Point,Traits::Point>> crossLineVec;
+    std::vector<std::tuple<int,Traits::Point,int,Traits::Point>> crossBarDataVecTemp;
     float curZ = downPosZ + startHeight;
     while((curZ+crossBarHeight) < upPosZ)
     {//生成交叉crossbar
-        OpenMesh::Vec3d crossStartP1 ={centerTrunckDowmP[0],centerTrunckDowmP[1],curZ};
-        OpenMesh::Vec3d crossEndP1 ={searchTrunckUpP[0],searchTrunckUpP[1],curZ+crossBarHeight};
+        Traits::Point crossStartP1 ={centerTrunckDowmP[0],centerTrunckDowmP[1],curZ};
+        Traits::Point crossEndP1 ={searchTrunckUpP[0],searchTrunckUpP[1],curZ+crossBarHeight};
         crossLineVec.emplace_back(crossStartP1,crossEndP1);
-        OpenMesh::Vec3d crossStartP2 ={centerTrunckDowmP[0],centerTrunckDowmP[1],curZ+crossBarHeight};
-        OpenMesh::Vec3d crossEndP2 ={searchTrunckUpP[0],searchTrunckUpP[1],curZ};
+        Traits::Point crossStartP2 ={centerTrunckDowmP[0],centerTrunckDowmP[1],curZ+crossBarHeight};
+        Traits::Point crossEndP2 ={searchTrunckUpP[0],searchTrunckUpP[1],curZ};
         crossLineVec.emplace_back(crossStartP2,crossEndP2);
         curZ += crossBarHeight + interval;
         //if( (curZ+crossBarHeight) > upPosZ)
@@ -83,7 +83,7 @@ bool TreeSupportOneTreeHelper::connectReinforceTree(MyMesh& mesh,TreeMy* treeIn,
     return true;
 }
 
-bool TreeSupportOneTreeHelper::reinforceSingleTree(MyMesh& mesh,TreeMy* treeIn,TreeMy*& reinforceTree,std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>>& crossBarDataVec)
+bool TreeSupportOneTreeHelper::reinforceSingleTree(MyMesh& mesh,TreeMy* treeIn,TreeMy*& reinforceTree,std::vector<std::tuple<int,Traits::Point,int,Traits::Point>>& crossBarDataVec)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float reinforceSingleTreeMaxHorizontalDis = curConfig.configNew.reinforceSingleTreeMaxHorizontalDis;
@@ -96,15 +96,15 @@ bool TreeSupportOneTreeHelper::reinforceSingleTree(MyMesh& mesh,TreeMy* treeIn,T
     TreeSupportConfigMy::ConnectTipTypeMy connectType = TreeSupportConfigMy::VERTICAL;
 
 
-    OpenMesh::Vec3d treeInTrunckUpP = treeIn->stickNode->point;
-    OpenMesh::Vec3d treeInTrunckUpChildP = treeIn->stickNode->childNodeList[0]->point;
-    OpenMesh::Vec3d initLinkDir = treeInTrunckUpP - treeInTrunckUpChildP;
+    Traits::Point treeInTrunckUpP = treeIn->stickNode->point;
+    Traits::Point treeInTrunckUpChildP = treeIn->stickNode->childNodeList[0]->point;
+    Traits::Point initLinkDir = treeInTrunckUpP - treeInTrunckUpChildP;
     initLinkDir.normalized();
-    OpenMesh::Vec3d downDir(0,0,-1);
-    OpenMesh::Vec3d groundP(0,0,0);
+    Traits::Point downDir(0,0,-1);
+    Traits::Point groundP(0,0,0);
 
     bool isFindSuc = false;
-    OpenMesh::Vec3d reinforceTreeStickNodeP;
+    Traits::Point reinforceTreeStickNodeP;
     for(int k=0;k<3;k++)
     {
         if(k>0)
@@ -112,13 +112,13 @@ bool TreeSupportOneTreeHelper::reinforceSingleTree(MyMesh& mesh,TreeMy* treeIn,T
             reinforceSingleTreeMaxHorizontalDis *= 0.5;
             reinforceSingleTreeMaxHorizontalDis  = std::max(reinforceSingleTreeHorizontalDisMin, reinforceSingleTreeMaxHorizontalDis);
         }
-        OpenMesh::Vec3d trunckUpPDown = treeInTrunckUpP + downDir*reinforceSingleTreeMaxHorizontalDisInit; //treeInTrunckUpP位置下降一定距离作为坚强支撑的trunckUp高度位置
-        std::vector<OpenMesh::Vec3d> roundPointVec;
+        Traits::Point trunckUpPDown = treeInTrunckUpP + downDir*reinforceSingleTreeMaxHorizontalDisInit; //treeInTrunckUpP位置下降一定距离作为坚强支撑的trunckUp高度位置
+        std::vector<Traits::Point> roundPointVec;
         //Math3DHelper::getRoundPointVec(trunckUpPDown,downDir,reinforceSingleTreeMaxHorizontalDis,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort, roundPointVec);
         Math3DHelper::getRoundPointVec(trunckUpPDown,downDir,reinforceSingleTreeMaxHorizontalDis,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum, roundPointVec);
         for(int i=0;i<roundPointVec.size();i++)
         {
-            OpenMesh::Vec3d& reinforceTreeStickNodePTemp = roundPointVec[i];
+            Traits::Point& reinforceTreeStickNodePTemp = roundPointVec[i];
             bool isSomeSegInModel;
             //bool isReinforceTreeLinkHit = collisionCheckHelpler->checkConeCollision(treeInTrunckUpP, supportUpLinkUpCircleR,reinforceTreeStickNodePTemp,trunckUpCircleR,true,connectType,antiCollision,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,isSomeSegInModel);
             bool isReinforceTreeLinkHit = collisionCheckHelpler->checkConeCollision(treeInTrunckUpP, supportUpLinkUpCircleR,reinforceTreeStickNodePTemp,trunckUpCircleR,true,connectType,antiCollision,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,isSomeSegInModel);
@@ -149,7 +149,7 @@ bool TreeSupportOneTreeHelper::reinforceSingleTree(MyMesh& mesh,TreeMy* treeIn,T
 
     OriginalTreeDataMy treeData;
     SupportTip supportTip;
-    OpenMesh::Vec3d trunckDownPointTemp(0,0,0);
+    Traits::Point trunckDownPointTemp(0,0,0);
     //getOriginalTreeDataBeforeLinkCal(supportTip,treeInTrunckUpP,groundP,trunckDownPointTemp,true, false,treeData);
 
     getOriginalTreeDataAfterLinkCal(supportTip,treeInTrunckUpP,reinforceTreeStickNodeP,groundP,trunckDownPointTemp, true,false,treeData);
@@ -207,22 +207,22 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
     scale = 1.f;
 
 
-    OpenMesh::Vec3d upLinkDowmP;
-    OpenMesh::Vec3d upLinkUpP;
-    OpenMesh::Vec3d verticalDownDir(0,0,-1);
-    OpenMesh::Vec3d linkDir;
+    Traits::Point upLinkDowmP;
+    Traits::Point upLinkUpP;
+    Traits::Point verticalDownDir(0,0,-1);
+    Traits::Point linkDir;
 
     {//支撑点竖直向下距离模型太近，也就是缝隙中的点，这种点舍弃不需要添加支撑
-        OpenMesh::Vec3d segDir(0,0,-1);
-        OpenMesh::Vec3d originalP = supportTip.point + segDir*1e-3 ;
+        Traits::Point segDir(0,0,-1);
+        Traits::Point originalP = supportTip.point + segDir*1e-3 ;
         segDir.normalize();
         bool isFront = false;
-        OpenMesh::Vec3d intersect_pt;
+        Traits::Point intersect_pt;
         size_t intersect_id;
         bool isHitTemp = collisionCheckHelpler->checkRayCollision(originalP,segDir, intersect_pt,intersect_id,isFront);
         if(isHitTemp && !isFront) //originalP发出的竖直向下的射线相交到模型内侧反面的面片
         {
-            OpenMesh::Vec3d fn = mesh.calc_face_normal(OpenMesh::FaceHandle(supportTip.faceId)); //不能用 supportTip中的fn，因为可能是针对面片法向作为支撑uplink方向不合理时进行方向调整过的
+            Traits::Point fn = mesh.calc_face_normal(OpenMesh::FaceHandle(supportTip.faceId)); //不能用 supportTip中的fn，因为可能是针对面片法向作为支撑uplink方向不合理时进行方向调整过的
             float dotValueTemp = Math3DHelper::dotProduct(segDir,fn);
             if( std::abs(dotValueTemp) < 1e-4) //手动支撑时的锚点落在竖直面片上，竖直面片上的一个点向下做射线,
             {
@@ -235,8 +235,8 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
         }
         else if(isHitTemp) //或者相交的点距离 originalP 太近，所以 originalP 是躲在缝隙中的点
         {
-             OpenMesh::Vec3d fn = mesh.calc_face_normal(OpenMesh::FaceHandle(supportTip.faceId));
-            OpenMesh::Vec3d fnIntersect = mesh.calc_face_normal(OpenMesh::FaceHandle(int(intersect_id)));
+             Traits::Point fn = mesh.calc_face_normal(OpenMesh::FaceHandle(supportTip.faceId));
+            Traits::Point fnIntersect = mesh.calc_face_normal(OpenMesh::FaceHandle(int(intersect_id)));
 
             float dis = Math3DHelper::distance(intersect_pt,supportTip.point);
             if(dis < 1e-1)
@@ -264,8 +264,8 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
     { // 放置不下 uplink，或者 放置不下 最短的trunck（长度是trunckUpCircleR*2 ）则  退化成短小支撑
         //add code
         //退化成竖直的支撑杆
-        OpenMesh::Vec3d trunckDownPoint;
-        OpenMesh::Vec3d bottomPoint;
+        Traits::Point trunckDownPoint;
+        Traits::Point bottomPoint;
         bool isVertical;
         bool isGround;
         int res = createVerticalTrunck(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
@@ -322,8 +322,8 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
         {
             //add code
             //退化成竖直的支撑杆
-            OpenMesh::Vec3d trunckDownPoint;
-            OpenMesh::Vec3d bottomPoint;
+            Traits::Point trunckDownPoint;
+            Traits::Point bottomPoint;
             bool isVertical;
             bool isGround;
             int res = createVerticalTrunck(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
@@ -366,8 +366,8 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
         if(tipType == AnycubicSupport::TreeSupportConfig::VERTICAL)
         {
             //退化成垂直的杆子，从支撑点垂直下落到模型
-            OpenMesh::Vec3d trunckDownPoint;
-            OpenMesh::Vec3d bottomPoint;
+            Traits::Point trunckDownPoint;
+            Traits::Point bottomPoint;
             bool isVertical;
             bool isGround;
             int res = createVerticalTrunck(mesh,isDecreaseAntiCollision,supportTip.attr,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
@@ -378,13 +378,13 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
         else */
         {
             // 旋转 link，探测一个可行的link,这个link的最低点要距离地面一定高度，道理同上
-            std::vector<OpenMesh::Vec3d> pointAroundLinkDirVec; //pointAroundVerticalVec 与
-            //OpenMesh::Vec3d linkDir = upLinkDowmP - upLinkUpP;
+            std::vector<Traits::Point> pointAroundLinkDirVec; //pointAroundVerticalVec 与
+            //Traits::Point linkDir = upLinkDowmP - upLinkUpP;
             //linkDir = linkDir.normalized();
             //绕着 linkDir 倾斜45度旋转一周的点作为要探测 的 linkDownTemp
             //Math3DHelper::getRoundPointVec(upLinkDowmP,linkDir, supportUpLinkLength*std::tan(Math3DHelper::angleToRadian(TreeSupportConfigHelper::treeSupportConfig._linkSearchAngle)) , TreeSupportConfigHelper::treeSupportConfig._stickSearchPort ,pointAroundLinkDirVec);
             Math3DHelper::getRoundPointVec(upLinkDowmP,linkDir, supportUpLinkLength*std::tan(Math3DHelper::angleToRadian(TreeSupportConfigHelper::treeSupportConfig._linkSearchAngle)) , TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum ,pointAroundLinkDirVec);
-            OpenMesh::Vec3d linkDirTemp;
+            Traits::Point linkDirTemp;
             for(auto& linkDownTemp:pointAroundLinkDirVec) //
             {
                 linkDirTemp = linkDownTemp - upLinkUpP;
@@ -392,7 +392,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
                 linkDownTemp = upLinkUpP + supportUpLinkLength*linkDirTemp;
             }
             float linkSearchMinZ = std::numeric_limits<float>::max();
-            OpenMesh::Vec3d linkDownSearchRes;
+            Traits::Point linkDownSearchRes;
             bool isFindLink = false;
             connectType = TreeSupportConfigMy::ROLATION_PERPENDICULAR_45;
             for(int t=0;t<3;t++) //对uplink 上接触与模型的穿模误差从严格要求到逐步放宽的处理，严格要求能找到则按照严格要求找到的uplink处理
@@ -414,7 +414,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
                 pointVec.push_back(QVector3D(upLinkUpP[0],upLinkUpP[1],upLinkUpP[2]));
                 for(int i=0;i<20;i++)
                 {
-                    OpenMesh::Vec3d p = upLinkUpP+ 0.2*linkDirTemp;
+                    Traits::Point p = upLinkUpP+ 0.2*linkDirTemp;
                     pointVec.emplace_back(p[0],p[1],p[2]);
                 }
                 MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\checkConeCollision_upLinkUpPDir.obj");
@@ -446,8 +446,8 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
             {
                 //退化成垂直支撑杆,此处的支撑杆不是前面的那种 upLinkDowmP[2] < trunckUpCircleR*2 类型，所以是需要的流程
                 // add code
-                OpenMesh::Vec3d trunckDownPoint;
-                OpenMesh::Vec3d bottomPoint;
+                Traits::Point trunckDownPoint;
+                Traits::Point bottomPoint;
                 bool isVertical;
                 bool isGround;
                 int res = createVerticalTrunck(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
@@ -505,14 +505,14 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
         return CREATETREE_SUC;
     }
     //探测stick
-    OpenMesh::Vec3d centerPForStickSearch = upLinkDowmP + OpenMesh::Vec3d(0,0,-1);
-    std::vector<OpenMesh::Vec3d> pointAroundVerticalVec; //pointAroundVerticalVec 与
-    //Math3DHelper::getRoundPointVec(centerPForStickSearch,OpenMesh::Vec3d(0,0,-1), std::tan(Math3DHelper::angleToRadian(stickMaxAngleToVertical)) , TreeSupportConfigHelper::treeSupportConfig._stickSearchPort ,pointAroundVerticalVec);
-    Math3DHelper::getRoundPointVec(centerPForStickSearch,OpenMesh::Vec3d(0,0,-1), std::tan(Math3DHelper::angleToRadian(stickMaxAngleToVertical)) , TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum ,pointAroundVerticalVec);
+    Traits::Point centerPForStickSearch = upLinkDowmP + Traits::Point(0,0,-1);
+    std::vector<Traits::Point> pointAroundVerticalVec; //pointAroundVerticalVec 与
+    //Math3DHelper::getRoundPointVec(centerPForStickSearch,Traits::Point(0,0,-1), std::tan(Math3DHelper::angleToRadian(stickMaxAngleToVertical)) , TreeSupportConfigHelper::treeSupportConfig._stickSearchPort ,pointAroundVerticalVec);
+    Math3DHelper::getRoundPointVec(centerPForStickSearch,Traits::Point(0,0,-1), std::tan(Math3DHelper::angleToRadian(stickMaxAngleToVertical)) , TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum ,pointAroundVerticalVec);
     float stickMaxLength =  curConfig.configNew._stickMaxHorizontalLength /(std::sin(Math3DHelper::angleToRadian(stickMaxAngleToVertical))); //允许的树枝的最大长度
     int maxStep = std::ceil(stickMaxLength/TreeSupportConfigHelper::treeSupportConfig._stickGrowStepLength);
-    OpenMesh::Vec3d searchTrunckStartP;
-    OpenMesh::Vec3d searchTrunckEndP;
+    Traits::Point searchTrunckStartP;
+    Traits::Point searchTrunckEndP;
     float stickLength = std::numeric_limits<float>::max();
     bool isFindTrunck = false;
     static int stickSearchFailCnt = 0;
@@ -520,14 +520,14 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
     // pointAroundVerticalVec 是 uplinkDown 位置下方1单位 centerPForStickSearch 的周围点，(upLinkDowmP, stickPoint) 构成可能得stick 方向
     for(auto& stickPoint:pointAroundVerticalVec) // (upLinkDowmP, stickPoint) 生成一根用于探测的 stick,探测所有可能的树枝，尝试从中找到树枝最短的落地trunck的情况，若找不到则是落在模型上的支撑
     {
-        OpenMesh::Vec3d searchTrunckStartPTemp;
-        OpenMesh::Vec3d searchTrunckEndPTemp;
+        Traits::Point searchTrunckStartPTemp;
+        Traits::Point searchTrunckEndPTemp;
         if(collisionCheckHelpler->checkRayGroupCollision(upLinkDowmP,(stickPoint-upLinkDowmP),biggerStickWidth/2 +antiCollision )) //这种情况就不要去考虑寻找一个能落地的 trunck，虽然特殊情况下可能落地。
         { //用于探测的树枝会交模型，取消
             //  Math3DHelper::getLinePoint(upLinkDowmP,stickPoint,linePoint);
             continue;
         }
-        OpenMesh::Vec3d stickDir = stickPoint - upLinkDowmP;
+        Traits::Point stickDir = stickPoint - upLinkDowmP;
         stickDir = stickDir.normalize();
         int step = 1;
         bool isFindTrunckCur = true;
@@ -565,7 +565,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
                     {
                         //再检测此刻的底座是否碰撞模型
                         float bottomBaseColR = std::max(bottomBaseUpR,bottomBaseDownR);  // bottomBaseUpR std::max(biggerTrunckWidth/2,bottomBaseDownR);
-                        OpenMesh::Vec3d bottomCenter(searchTrunckEndPTemp[0],searchTrunckEndPTemp[1],0);
+                        Traits::Point bottomCenter(searchTrunckEndPTemp[0],searchTrunckEndPTemp[1],0);
                         checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                         bool isBottomBaseCollision = collisionCheckHelpler->checkConeCollision(searchTrunckEndPTemp, bottomBaseColR,bottomCenter,bottomBaseColR,false,connectType,antiCollision,checkCollPort);
                         if(isBottomBaseCollision)
@@ -655,8 +655,8 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
     else //落在模型上的支撑，或者落地距离太短的支撑
     {
         //从uplink 的下端点位置，垂直下落到模型上。
-        OpenMesh::Vec3d trunckDownPoint;
-        OpenMesh::Vec3d bottomPoint;
+        Traits::Point trunckDownPoint;
+        Traits::Point bottomPoint;
         bool isVertical;
         bool isGround;
         int res = createVerticalTrunck(mesh,isDecreaseAntiCollision,supportTip.attr,false,upLinkDowmP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
@@ -745,22 +745,22 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
     scale = 1.f;
 
 
-    OpenMesh::Vec3d upLinkDowmP;
-    OpenMesh::Vec3d upLinkUpP;
-    OpenMesh::Vec3d verticalDownDir(0,0,-1);
-    OpenMesh::Vec3d linkDir;
+    Traits::Point upLinkDowmP;
+    Traits::Point upLinkUpP;
+    Traits::Point verticalDownDir(0,0,-1);
+    Traits::Point linkDir;
 
     {//支撑点竖直向下距离模型太近，也就是缝隙中的点，这种点舍弃不需要添加支撑
-        OpenMesh::Vec3d segDir(0,0,-1);
-        OpenMesh::Vec3d originalP = supportTip.point + segDir*1e-3 ;
+        Traits::Point segDir(0,0,-1);
+        Traits::Point originalP = supportTip.point + segDir*1e-3 ;
         segDir.normalize();
         bool isFront = false;
-        OpenMesh::Vec3d intersect_pt;
+        Traits::Point intersect_pt;
         size_t intersect_id;
         bool isHitTemp = collisionCheckHelpler->checkRayCollision(originalP,segDir, intersect_pt,intersect_id,isFront);
         if(isHitTemp && !isFront) //originalP发出的竖直向下的射线相交到模型内侧反面的面片
         {
-            OpenMesh::Vec3d fn = mesh.calc_face_normal(OpenMesh::FaceHandle(supportTip.faceId)); //不能用 supportTip中的fn，因为可能是针对面片法向作为支撑uplink方向不合理时进行方向调整过的
+            Traits::Point fn = mesh.calc_face_normal(OpenMesh::FaceHandle(supportTip.faceId)); //不能用 supportTip中的fn，因为可能是针对面片法向作为支撑uplink方向不合理时进行方向调整过的
             float dotValueTemp = Math3DHelper::dotProduct(segDir,fn);
             if( std::abs(dotValueTemp) < 1e-4) //手动支撑时的锚点落在竖直面片上，竖直面片上的一个点向下做射线,
             {
@@ -773,8 +773,8 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
         }
         else if(isHitTemp) //或者相交的点距离 originalP 太近，所以 originalP 是躲在缝隙中的点
         {
-            OpenMesh::Vec3d fn = mesh.calc_face_normal(OpenMesh::FaceHandle(supportTip.faceId));
-            OpenMesh::Vec3d fnIntersect = mesh.calc_face_normal(OpenMesh::FaceHandle(int(intersect_id)));
+            Traits::Point fn = mesh.calc_face_normal(OpenMesh::FaceHandle(supportTip.faceId));
+            Traits::Point fnIntersect = mesh.calc_face_normal(OpenMesh::FaceHandle(int(intersect_id)));
 
             float dis = Math3DHelper::distance(intersect_pt,supportTip.point);
             if(dis < 1e-1)
@@ -802,8 +802,8 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
     { // 放置不下 uplink，或者 放置不下 最短的trunck（长度是trunckUpCircleR*2 ）则  退化成短小支撑
         //add code
         //退化成竖直的支撑杆
-        OpenMesh::Vec3d trunckDownPoint;
-        OpenMesh::Vec3d bottomPoint;
+        Traits::Point trunckDownPoint;
+        Traits::Point bottomPoint;
         bool isVertical;
         bool isGround;
         int res = createVerticalTrunckUpdate(mesh,isSearchSmallPillar,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
@@ -884,8 +884,8 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
         {
             //add code
             //退化成竖直的支撑杆
-            OpenMesh::Vec3d trunckDownPoint;
-            OpenMesh::Vec3d bottomPoint;
+            Traits::Point trunckDownPoint;
+            Traits::Point bottomPoint;
             bool isVertical;
             bool isGround;
             int res = createVerticalTrunckUpdate(mesh,isSearchSmallPillar,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
@@ -949,8 +949,8 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
         if(tipType == AnycubicSupport::TreeSupportConfig::VERTICAL)
         {
             //退化成垂直的杆子，从支撑点垂直下落到模型
-            OpenMesh::Vec3d trunckDownPoint;
-            OpenMesh::Vec3d bottomPoint;
+            Traits::Point trunckDownPoint;
+            Traits::Point bottomPoint;
             bool isVertical;
             bool isGround;
             int res = createVerticalTrunckUpdate(mesh,isSearchSmallPillar,isDecreaseAntiCollision,supportTip.attr,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
@@ -961,13 +961,13 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
         else */
         {
             // 旋转 link，探测一个可行的link,这个link的最低点要距离地面一定高度，道理同上
-            std::vector<OpenMesh::Vec3d> pointAroundLinkDirVec; //pointAroundVerticalVec 与
-            //OpenMesh::Vec3d linkDir = upLinkDowmP - upLinkUpP;
+            std::vector<Traits::Point> pointAroundLinkDirVec; //pointAroundVerticalVec 与
+            //Traits::Point linkDir = upLinkDowmP - upLinkUpP;
             //linkDir = linkDir.normalized();
             //绕着 linkDir 倾斜45度旋转一周的点作为要探测 的 linkDownTemp
             //Math3DHelper::getRoundPointVec(upLinkDowmP,linkDir, supportUpLinkLength*std::tan(Math3DHelper::angleToRadian(TreeSupportConfigHelper::treeSupportConfig._linkSearchAngle)) , TreeSupportConfigHelper::treeSupportConfig._stickSearchPort ,pointAroundLinkDirVec);
             Math3DHelper::getRoundPointVec(upLinkDowmP,linkDir, supportUpLinkLength*std::tan(Math3DHelper::angleToRadian(TreeSupportConfigHelper::treeSupportConfig._linkSearchAngle)) , TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum ,pointAroundLinkDirVec);
-            OpenMesh::Vec3d linkDirTemp;
+            Traits::Point linkDirTemp;
             for(auto& linkDownTemp:pointAroundLinkDirVec) //
             {
                 linkDirTemp = linkDownTemp - upLinkUpP;
@@ -975,7 +975,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                 linkDownTemp = upLinkUpP + supportUpLinkLength*linkDirTemp;
             }
             float linkSearchMinZ = std::numeric_limits<float>::max();
-            OpenMesh::Vec3d linkDownSearchRes;
+            Traits::Point linkDownSearchRes;
             bool isFindLink = false;
             connectType = TreeSupportConfigMy::ROLATION_PERPENDICULAR_45;
             for(int t=0;t<3;t++) //对uplink 上接触与模型的穿模误差从严格要求到逐步放宽的处理，严格要求能找到则按照严格要求找到的uplink处理
@@ -997,7 +997,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                 pointVec.push_back(QVector3D(upLinkUpP[0],upLinkUpP[1],upLinkUpP[2]));
                 for(int i=0;i<20;i++)
                 {
-                    OpenMesh::Vec3d p = upLinkUpP+ 0.2*linkDirTemp;
+                    Traits::Point p = upLinkUpP+ 0.2*linkDirTemp;
                     pointVec.emplace_back(p[0],p[1],p[2]);
                 }
                 MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\checkConeCollision_upLinkUpPDir.obj");
@@ -1029,8 +1029,8 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
             {
                 //退化成垂直支撑杆,此处的支撑杆不是前面的那种 upLinkDowmP[2] < trunckUpCircleR*2 类型，所以是需要的流程
                 // add code
-                OpenMesh::Vec3d trunckDownPoint;
-                OpenMesh::Vec3d bottomPoint;
+                Traits::Point trunckDownPoint;
+                Traits::Point bottomPoint;
                 bool isVertical;
                 bool isGround;
                 int res = createVerticalTrunckUpdate(mesh,isSearchSmallPillar,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
@@ -1111,14 +1111,14 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
         return CREATETREE_SUC;
     }
     //探测stick
-    OpenMesh::Vec3d centerPForStickSearch = upLinkDowmP + OpenMesh::Vec3d(0,0,-1);
-    std::vector<OpenMesh::Vec3d> pointAroundVerticalVec; //pointAroundVerticalVec 与
-    //Math3DHelper::getRoundPointVec(centerPForStickSearch,OpenMesh::Vec3d(0,0,-1), std::tan(Math3DHelper::angleToRadian(stickMaxAngleToVertical)) , TreeSupportConfigHelper::treeSupportConfig._stickSearchPort ,pointAroundVerticalVec);
-    Math3DHelper::getRoundPointVec(centerPForStickSearch,OpenMesh::Vec3d(0,0,-1), std::tan(Math3DHelper::angleToRadian(stickMaxAngleToVertical)) , TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum ,pointAroundVerticalVec);
+    Traits::Point centerPForStickSearch = upLinkDowmP + Traits::Point(0,0,-1);
+    std::vector<Traits::Point> pointAroundVerticalVec; //pointAroundVerticalVec 与
+    //Math3DHelper::getRoundPointVec(centerPForStickSearch,Traits::Point(0,0,-1), std::tan(Math3DHelper::angleToRadian(stickMaxAngleToVertical)) , TreeSupportConfigHelper::treeSupportConfig._stickSearchPort ,pointAroundVerticalVec);
+    Math3DHelper::getRoundPointVec(centerPForStickSearch,Traits::Point(0,0,-1), std::tan(Math3DHelper::angleToRadian(stickMaxAngleToVertical)) , TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum ,pointAroundVerticalVec);
     float stickMaxLength =  curConfig.configNew._stickMaxHorizontalLength /(std::sin(Math3DHelper::angleToRadian(stickMaxAngleToVertical))); //允许的树枝的最大长度
     int maxStep = std::ceil(stickMaxLength/TreeSupportConfigHelper::treeSupportConfig._stickGrowStepLength);
-    OpenMesh::Vec3d searchTrunckStartP;
-    OpenMesh::Vec3d searchTrunckEndP;
+    Traits::Point searchTrunckStartP;
+    Traits::Point searchTrunckEndP;
     float stickLength = std::numeric_limits<float>::max();
     bool isFindTrunck = false;
     static int stickSearchFailCnt = 0;
@@ -1126,14 +1126,14 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
     // pointAroundVerticalVec 是 uplinkDown 位置下方1单位 centerPForStickSearch 的周围点，(upLinkDowmP, stickPoint) 构成可能得stick 方向
     for(auto& stickPoint:pointAroundVerticalVec) // (upLinkDowmP, stickPoint) 生成一根用于探测的 stick,探测所有可能的树枝，尝试从中找到树枝最短的落地trunck的情况，若找不到则是落在模型上的支撑
     {
-        OpenMesh::Vec3d searchTrunckStartPTemp;
-        OpenMesh::Vec3d searchTrunckEndPTemp;
+        Traits::Point searchTrunckStartPTemp;
+        Traits::Point searchTrunckEndPTemp;
         if(collisionCheckHelpler->checkRayGroupCollision(upLinkDowmP,(stickPoint-upLinkDowmP),biggerStickWidth/2 +antiCollision )) //这种情况就不要去考虑寻找一个能落地的 trunck，虽然特殊情况下可能落地。
         { //用于探测的树枝会交模型，取消
             //  Math3DHelper::getLinePoint(upLinkDowmP,stickPoint,linePoint);
             continue;
         }
-        OpenMesh::Vec3d stickDir = stickPoint - upLinkDowmP;
+        Traits::Point stickDir = stickPoint - upLinkDowmP;
         stickDir = stickDir.normalize();
         int step = 1;
         bool isFindTrunckCur = true;
@@ -1171,7 +1171,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                     {
                         //再检测此刻的底座是否碰撞模型
                         float bottomBaseColR = std::max(bottomBaseUpR,bottomBaseDownR);  // bottomBaseUpR std::max(biggerTrunckWidth/2,bottomBaseDownR);
-                        OpenMesh::Vec3d bottomCenter(searchTrunckEndPTemp[0],searchTrunckEndPTemp[1],0);
+                        Traits::Point bottomCenter(searchTrunckEndPTemp[0],searchTrunckEndPTemp[1],0);
                         checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                         bool isBottomBaseCollision = collisionCheckHelpler->checkConeCollision(searchTrunckEndPTemp, bottomBaseColR,bottomCenter,bottomBaseColR,false,connectType,antiCollision,checkCollPort);
                         if(isBottomBaseCollision)
@@ -1263,8 +1263,8 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
     else //落在模型上的支撑，或者落地距离太短的支撑
     {
         //从uplink 的下端点位置，垂直下落到模型上。
-        OpenMesh::Vec3d trunckDownPoint;
-        OpenMesh::Vec3d bottomPoint;
+        Traits::Point trunckDownPoint;
+        Traits::Point bottomPoint;
         bool isVertical;
         bool isGround;
         int res = createVerticalTrunckUpdate(mesh,isSearchSmallPillar,isDecreaseAntiCollision,supportTip.attr,false,upLinkDowmP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
@@ -1317,7 +1317,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
     return CREATETREE_SUC;
 }
 
-bool TreeSupportOneTreeHelper::createDownLink(MyMesh& mesh,bool isDecreaseAntiCollision,OpenMesh::Vec3d trunckDownP,float trunckLen,bool& isAdaptivePara,float& scale,OpenMesh::Vec3d& bottomP)
+bool TreeSupportOneTreeHelper::createDownLink(MyMesh& mesh,bool isDecreaseAntiCollision,Traits::Point trunckDownP,float trunckLen,bool& isAdaptivePara,float& scale,Traits::Point& bottomP)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
@@ -1345,15 +1345,15 @@ bool TreeSupportOneTreeHelper::createDownLink(MyMesh& mesh,bool isDecreaseAntiCo
             scale = scaleTemp;
     }
 
-    OpenMesh::Vec3d dirSearchDowmP = {trunckDownP[0],trunckDownP[1],trunckDownP[2]-1};
-    OpenMesh::Vec3d verticalDir(0,0,-1);
-    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
+    Traits::Point dirSearchDowmP = {trunckDownP[0],trunckDownP[1],trunckDownP[2]-1};
+    Traits::Point verticalDir(0,0,-1);
+    std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
     bool isHitTemp;
-    OpenMesh::Vec3d intersect_pt;
+    Traits::Point intersect_pt;
     size_t intersect_id;
     size_t highestBotIntersectId;
     bool isFront = false; // 一定初始化为 false
-    std::vector<std::pair<OpenMesh::Vec3d,int>> tipVec;
+    std::vector<std::pair<Traits::Point,int>> tipVec;
     float localScal = 1.f;
     for(int k=0;k<4;k++) //自适应调整
     {
@@ -1367,7 +1367,7 @@ bool TreeSupportOneTreeHelper::createDownLink(MyMesh& mesh,bool isDecreaseAntiCo
             Math3DHelper::getRoundLine(trunckDownP,0,dirSearchDowmP,aroundR,verticalDir,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,roundLineVec);
             for (auto& seg : roundLineVec) {
                 //isHitTemp = checkSegmentCollision(seg,isFromUpLinkUp,TreeSupportConfigMy::VERTICAL,r, isSomeSegInModelTemp);
-                OpenMesh::Vec3d segDir = seg.second - seg.first;
+                Traits::Point segDir = seg.second - seg.first;
                 segDir.normalize();
                 isFront = false;
                 isHitTemp = collisionCheckHelpler->checkRayCollision(seg.first,segDir, intersect_pt,intersect_id,isFront);
@@ -1381,8 +1381,8 @@ bool TreeSupportOneTreeHelper::createDownLink(MyMesh& mesh,bool isDecreaseAntiCo
                     else
                     {
                         OpenMesh::FaceHandle intersectFace = mesh.face_handle(intersect_id);
-                        OpenMesh::Vec3d fn = mesh.calc_face_normal(intersectFace);
-                        OpenMesh::Vec3d segDirOpposite = -segDir;
+                        Traits::Point fn = mesh.calc_face_normal(intersectFace);
+                        Traits::Point segDirOpposite = -segDir;
                         if(Math3DHelper::dotProduct(fn,segDirOpposite) < std::cos(Math3DHelper::angleToRadian(createDownLinkToFaceMinAngle))) //？？这个变量可调，法向与射线夹角超出 70度
                         {
                             continue;
@@ -1428,8 +1428,8 @@ bool TreeSupportOneTreeHelper::createDownLink(MyMesh& mesh,bool isDecreaseAntiCo
         for(auto& tip: tipVec)
         {
             OpenMesh::FaceHandle intersectFace = mesh.face_handle(tip.second);
-            OpenMesh::Vec3d fn = mesh.calc_face_normal(intersectFace);
-            OpenMesh::Vec3d segDirOpposite = trunckDownP - tip.first;
+            Traits::Point fn = mesh.calc_face_normal(intersectFace);
+            Traits::Point segDirOpposite = trunckDownP - tip.first;
             segDirOpposite.normalize();
             if(Math3DHelper::dotProduct(fn,segDirOpposite) < std::cos(Math3DHelper::angleToRadian(createDownLinkToFaceMinAngle))) //？？这个变量可调，法向与射线夹角超出 70度
             {
@@ -1457,7 +1457,7 @@ bool TreeSupportOneTreeHelper::createDownLink(MyMesh& mesh,bool isDecreaseAntiCo
 
 }
 
-bool TreeSupportOneTreeHelper::createDownLinkUpdate(MyMesh& mesh,bool isSearchSmallPillar, bool isDecreaseAntiCollision,OpenMesh::Vec3d trunckDownP,float trunckLen,bool& isAdaptivePara,float& scale,OpenMesh::Vec3d& bottomP)
+bool TreeSupportOneTreeHelper::createDownLinkUpdate(MyMesh& mesh,bool isSearchSmallPillar, bool isDecreaseAntiCollision,Traits::Point trunckDownP,float trunckLen,bool& isAdaptivePara,float& scale,Traits::Point& bottomP)
 {
    // if(isSearchSmallPillar)
      //   return false; //小柱子不支持探测 downlink,需要使用一截支撑的形态作为小柱子的形态，探测一截支撑
@@ -1497,15 +1497,15 @@ bool TreeSupportOneTreeHelper::createDownLinkUpdate(MyMesh& mesh,bool isSearchSm
             scale = scaleTemp;
     }
 
-    OpenMesh::Vec3d dirSearchDowmP = {trunckDownP[0],trunckDownP[1],trunckDownP[2]-1};
-    OpenMesh::Vec3d verticalDir(0,0,-1);
-    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
+    Traits::Point dirSearchDowmP = {trunckDownP[0],trunckDownP[1],trunckDownP[2]-1};
+    Traits::Point verticalDir(0,0,-1);
+    std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
     bool isHitTemp;
-    OpenMesh::Vec3d intersect_pt;
+    Traits::Point intersect_pt;
     size_t intersect_id;
     size_t highestBotIntersectId;
     bool isFront = false; // 一定初始化为 false
-    std::vector<std::pair<OpenMesh::Vec3d,int>> tipVec;
+    std::vector<std::pair<Traits::Point,int>> tipVec;
     float localScal = 1.f;
     for(int k=0;k<4;k++) //自适应调整
     {
@@ -1519,7 +1519,7 @@ bool TreeSupportOneTreeHelper::createDownLinkUpdate(MyMesh& mesh,bool isSearchSm
             Math3DHelper::getRoundLine(trunckDownP,0,dirSearchDowmP,aroundR,verticalDir,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,roundLineVec);
             for (auto& seg : roundLineVec) {
                 //isHitTemp = checkSegmentCollision(seg,isFromUpLinkUp,TreeSupportConfigMy::VERTICAL,r, isSomeSegInModelTemp);
-                OpenMesh::Vec3d segDir = seg.second - seg.first;
+                Traits::Point segDir = seg.second - seg.first;
                 segDir.normalize();
                 isFront = false;
                 isHitTemp = collisionCheckHelpler->checkRayCollision(seg.first,segDir, intersect_pt,intersect_id,isFront);
@@ -1533,8 +1533,8 @@ bool TreeSupportOneTreeHelper::createDownLinkUpdate(MyMesh& mesh,bool isSearchSm
                     else
                     {
                         OpenMesh::FaceHandle intersectFace = mesh.face_handle(intersect_id);
-                        OpenMesh::Vec3d fn = mesh.calc_face_normal(intersectFace);
-                        OpenMesh::Vec3d segDirOpposite = -segDir;
+                        Traits::Point fn = mesh.calc_face_normal(intersectFace);
+                        Traits::Point segDirOpposite = -segDir;
                         if(Math3DHelper::dotProduct(fn,segDirOpposite) < std::cos(Math3DHelper::angleToRadian(createDownLinkToFaceMinAngle))) //？？这个变量可调，法向与射线夹角超出 70度
                         {
                             continue;
@@ -1581,8 +1581,8 @@ bool TreeSupportOneTreeHelper::createDownLinkUpdate(MyMesh& mesh,bool isSearchSm
         for(auto& tip: tipVec)
         {
             OpenMesh::FaceHandle intersectFace = mesh.face_handle(tip.second);
-            OpenMesh::Vec3d fn = mesh.calc_face_normal(intersectFace);
-            OpenMesh::Vec3d segDirOpposite = trunckDownP - tip.first;
+            Traits::Point fn = mesh.calc_face_normal(intersectFace);
+            Traits::Point segDirOpposite = trunckDownP - tip.first;
             segDirOpposite.normalize();
             if(Math3DHelper::dotProduct(fn,segDirOpposite) < std::cos(Math3DHelper::angleToRadian(createDownLinkToFaceMinAngle))) //？？这个变量可调，法向与射线夹角超出 70度
             {
@@ -1613,7 +1613,7 @@ bool TreeSupportOneTreeHelper::createDownLinkUpdate(MyMesh& mesh,bool isSearchSm
 //垂直落地，或者垂直落模型，不发生底部downlink折弯,所以trunckDownPointOut无效
 //createVerticalTrunck 的处理需要区别对待，分为退化型短小支撑，和正常支撑
 //这个版本不会引起穿模
-int TreeSupportOneTreeHelper::createVerticalTrunck_old(MyMesh& mesh,bool isDecreaseAntiCollision,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale)
+int TreeSupportOneTreeHelper::createVerticalTrunck_old(MyMesh& mesh,bool isDecreaseAntiCollision,bool isFromUpLinkUp,Traits::Point trunckUpPoint,Traits::Point& trunckDownPointOut,Traits::Point& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
@@ -1623,7 +1623,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck_old(MyMesh& mesh,bool isDecre
     int port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
     float downLinkLen = curConfig.configOld.supportParaBar.structure.connect.bottom.length;
     float downLinkToFnMaxAngle = 90 - curConfig.configNew.downLinkToFaceMinAngle ;
-    OpenMesh::Vec3d verticalDir(0,0,-1);
+    Traits::Point verticalDir(0,0,-1);
 
     scale = 1.f;
     upLinkScale = 1.f;
@@ -1635,7 +1635,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck_old(MyMesh& mesh,bool isDecre
     }
 
 
-    OpenMesh::Vec3d trunckDowmGroudPoint(trunckUpPoint[0],trunckUpPoint[1],0);
+    Traits::Point trunckDowmGroudPoint(trunckUpPoint[0],trunckUpPoint[1],0);
     bool isSomeSegInModel  =false;
     bool isTrunckCollision ;
     if(isFromUpLinkUp)  //这两个  if else 没啥区别？？？，如果是 uplink 则需要其他检测方法
@@ -1696,8 +1696,8 @@ int TreeSupportOneTreeHelper::createVerticalTrunck_old(MyMesh& mesh,bool isDecre
     }
     //有可能防碰撞距离作用下，不能垂直落地，但做折弯落模型又出现模型上的落点找不到，不在搜索半径内，所以需要解决这个问题，搜索半径要能覆盖防碰撞距离。这个问题后面考虑优化。
 
-    std::vector<OpenMesh::Vec3d> pointAroundDirVec;
-    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
+    std::vector<Traits::Point> pointAroundDirVec;
+    std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
     //此处的旋转搜索半径有待优化。
     //此处存在 downLinkMaxRolationR 比 fun_widdth（trunckUpCircleR，trunckDowmCircleR，antiCollision）小的问题，如此会导致可能支撑杆触碰模型。
     float downLinkMaxRolationR = std::sin(Math3DHelper::angleToRadian(curConfig.configNew._downLinkMaxDegrees)) * curConfig.configOld.supportParaBar.structure.connect.bottom.length;
@@ -1705,11 +1705,11 @@ int TreeSupportOneTreeHelper::createVerticalTrunck_old(MyMesh& mesh,bool isDecre
     //可以按照downLink 的默认长度，但是不能固定底部的45的保障。
     downLinkMaxRolationR = std::min( downLinkMaxRolationR, biggerTrunckWidth+antiCollision );
     bool isHitTemp = false;
-    OpenMesh::Vec3d intersect_pt;
+    Traits::Point intersect_pt;
     size_t intersect_id;
     size_t highestBotIntersectId;
-    OpenMesh::Vec3d straightBottom(trunckUpPoint[0],trunckUpPoint[1],0);
-    OpenMesh::Vec3d highestBottom = straightBottom;
+    Traits::Point straightBottom(trunckUpPoint[0],trunckUpPoint[1],0);
+    Traits::Point highestBottom = straightBottom;
     float highestRadius = 0.f;
     isHitTemp = collisionCheckHelpler->checkRayCollision(trunckUpPoint,verticalDir,intersect_pt);
     if(isHitTemp)
@@ -1720,8 +1720,8 @@ int TreeSupportOneTreeHelper::createVerticalTrunck_old(MyMesh& mesh,bool isDecre
     bool isFindOtherHighest = false;
     float increaseR = 0.5;
     bool isSomeSegInModelTemp; //解决避开垂直方向的模型区域的方法，让射线倾斜，倾斜后底部中央会有 increaseR的半径区域无法在倾斜方式探测中覆盖，需要补充探测
-    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;
-    OpenMesh::Vec3d highestBottomPre = straightBottom;
+    std::vector<std::pair<Traits::Point,Traits::Point>> crossLineVec;
+    Traits::Point highestBottomPre = straightBottom;
     while(true) //应对竖直的面片区域，通过不断的水涨船高计算得到竖直墙壁上的最高点。
     {
         bool isFindNewHighestTemp = false;
@@ -1737,9 +1737,9 @@ int TreeSupportOneTreeHelper::createVerticalTrunck_old(MyMesh& mesh,bool isDecre
 
                 if (isHitTemp && intersect_pt[2] > highestBottom[2]
                     && intersect_pt[2] > highestBottomPre[2] + 0.1f) { // 0.1f 需要和原先笔直下落的落点产生一些高度差，那才有更换最高点的价值 ？？？0.1需要研究下这个参数值
-                    OpenMesh::Vec3d dir = (intersect_pt - trunckUpPoint).normalized();
+                    Traits::Point dir = (intersect_pt - trunckUpPoint).normalized();
                     //这种情况会导致探测到的link斜向上相交超出到 trunck 的 trunckUpPoint点之上方，不允许
-                    if(Math3DHelper::dotProduct(dir,  OpenMesh::Vec3d(0,0,-1)) < cos(Math3DHelper::angleToRadian(curConfig.configNew._downLinkMaxDegrees)))
+                    if(Math3DHelper::dotProduct(dir,  Traits::Point(0,0,-1)) < cos(Math3DHelper::angleToRadian(curConfig.configNew._downLinkMaxDegrees)))
                         continue;
 
                     highestBottom = intersect_pt;
@@ -1791,7 +1791,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck_old(MyMesh& mesh,bool isDecre
             else
                 z =  (trunckUpPoint[2] + highestBottom[2]-0.1 )/2;
             trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
-            OpenMesh::Vec3d bottomP;
+            Traits::Point bottomP;
             float trunckLen = trunckUpPoint[2] - trunckDownPointOut[2];
             bool res = createDownLink(mesh,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
             if(res)
@@ -1828,9 +1828,9 @@ int TreeSupportOneTreeHelper::createVerticalTrunck_old(MyMesh& mesh,bool isDecre
             if( bottomJointUseDefaultLinkZ >trunckBottomJointZ45 && bottomJointUseDefaultLinkZ < (trunckUpPoint[2]-0.1) )//使用默认的Downlink
             {
                 OpenMesh::FaceHandle faceIntersect =  mesh.face_handle(highestBotIntersectId);
-                OpenMesh::Vec3d fn = mesh.calc_face_normal(faceIntersect);
-                OpenMesh::Vec3d trunckDownPointTemp = {trunckUpPoint[0], trunckUpPoint[1], bottomJointUseDefaultLinkZ };
-                OpenMesh::Vec3d downLinkDir = trunckDownPointTemp - highestBottom;
+                Traits::Point fn = mesh.calc_face_normal(faceIntersect);
+                Traits::Point trunckDownPointTemp = {trunckUpPoint[0], trunckUpPoint[1], bottomJointUseDefaultLinkZ };
+                Traits::Point downLinkDir = trunckDownPointTemp - highestBottom;
                 downLinkDir = downLinkDir.normalize();
                 if(Math3DHelper::dotProduct(downLinkDir,fn) < std::cos(Math3DHelper::angleToRadian(downLinkToFnMaxAngle)))
                 {
@@ -1851,7 +1851,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck_old(MyMesh& mesh,bool isDecre
             //自适应微调
             if( (trunckUpPoint[2]-trunckBottomJointZ) <0.5f )// 在上述 if(trunckBottomJointZ45 > (trunckUpPoint[2]-0.5)) 后，此处的自适应加粗可能不再需要
             {
-                OpenMesh::Vec3d trunckDownPointTemp = {trunckUpPoint[0], trunckUpPoint[1], trunckBottomJointZ};
+                Traits::Point trunckDownPointTemp = {trunckUpPoint[0], trunckUpPoint[1], trunckBottomJointZ};
                 float disTemp = Math3DHelper::distance(trunckDownPointTemp,highestBottom);
                 float cosValue = (trunckBottomJointZ-highestBottom[2])/disTemp;
                 float angleTemp1 = std::acos(cosValue)*180;
@@ -1880,7 +1880,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck_old(MyMesh& mesh,bool isDecre
 //createVerticalTrunck 的处理需要区别对待，分为退化型短小支撑，和正常支撑
 //trunckDownPointOut 的返回值没有做到统一，这会导致数据管理混乱，需要做优化。
 //link 探测时距离地面太近的需要退化成短小支撑，link探测时全部探测方向都穿模的需要调用此函数，trunck+stick 探测失败的需要调用此函数（共三种情况）
-int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale)
+int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,Traits::Point trunckUpPoint,Traits::Point& trunckDownPointOut,Traits::Point& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
@@ -1901,7 +1901,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
 
     float supportDownLinkDownCircleR = curConfig.configNew.supportDownLinkDownWidth/2;
 
-    OpenMesh::Vec3d verticalDir(0,0,-1);
+    Traits::Point verticalDir(0,0,-1);
 
     scale = 1.f;
     upLinkScale = 1.f;
@@ -1912,17 +1912,17 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
         trunckUpPoint += 1e-3*verticalDir;
     }
     bool isHitTemp = false;
-    OpenMesh::Vec3d intersect_pt;
+    Traits::Point intersect_pt;
     isHitTemp = collisionCheckHelpler->checkRayCollision(trunckUpPoint,verticalDir,intersect_pt);
-    OpenMesh::Vec3d straightBottom(trunckUpPoint[0],trunckUpPoint[1],0);
-    OpenMesh::Vec3d highestBottom = straightBottom;
+    Traits::Point straightBottom(trunckUpPoint[0],trunckUpPoint[1],0);
+    Traits::Point highestBottom = straightBottom;
     if(isHitTemp)
     {
         straightBottom = intersect_pt;
         highestBottom = straightBottom;
     }
 
-    OpenMesh::Vec3d trunckDowmGroudPoint(trunckUpPoint[0],trunckUpPoint[1],0);
+    Traits::Point trunckDowmGroudPoint(trunckUpPoint[0],trunckUpPoint[1],0);
     bool isSomeSegInModel  =false;
     bool isTrunckCollision ;
     bool isUplinkCollision ;
@@ -1935,7 +1935,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
             len1 = Math3DHelper::distance(intersect_pt,trunckUpPoint)/3; //到模型交点的距离的 1/3 作为 uplinklen
         }
         float minUplinkLen = std::min(uplinkLenPara,len1);
-        OpenMesh::Vec3d heighestUplinkDownPos(trunckUpPoint[0],trunckUpPoint[1],trunckUpPoint[2]-minUplinkLen);
+        Traits::Point heighestUplinkDownPos(trunckUpPoint[0],trunckUpPoint[1],trunckUpPoint[2]-minUplinkLen);
         port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
         isUplinkCollision = collisionCheckHelpler->checkConeCollisionWithError(true,trunckUpPoint,supportUpLinkUpWidth,heighestUplinkDownPos,trunckUpCircleR,isFromUpLinkUp, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModel);
         isTrunckCollision = collisionCheckHelpler->checkConeCollision(heighestUplinkDownPos,trunckUpCircleR,trunckDowmGroudPoint,trunckDowmCircleR,isFromUpLinkUp, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModel);
@@ -2044,8 +2044,8 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
 
     //有可能防碰撞距离作用下，不能垂直落地，但做折弯落模型又出现模型上的落点找不到，不在搜索半径内，所以需要解决这个问题，搜索半径要能覆盖防碰撞距离。这个问题后面考虑优化。
 
-    std::vector<OpenMesh::Vec3d> pointAroundDirVec;
-    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
+    std::vector<Traits::Point> pointAroundDirVec;
+    std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
     //此处的旋转搜索半径有待优化。
     //此处存在 downLinkMaxRolationR 比 fun_widdth（trunckUpCircleR，trunckDowmCircleR，antiCollision）小的问题，如此会导致可能支撑杆触碰模型。
     float downLinkMaxRolationR = std::sin(Math3DHelper::angleToRadian(curConfig.configNew._downLinkMaxDegrees)) * curConfig.configOld.supportParaBar.structure.connect.bottom.length;
@@ -2054,8 +2054,8 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
     downLinkMaxRolationR = std::min( downLinkMaxRolationR, biggerTrunckWidth+antiCollision );
     size_t intersect_id;
     size_t highestBotIntersectId;
-    //OpenMesh::Vec3d straightBottom(trunckUpPoint[0],trunckUpPoint[1],0);
-    //OpenMesh::Vec3d highestBottom = straightBottom;
+    //Traits::Point straightBottom(trunckUpPoint[0],trunckUpPoint[1],0);
+    //Traits::Point highestBottom = straightBottom;
     float highestRadius = 0.f;
     //isHitTemp = collisionCheckHelpler->checkRayCollision(trunckUpPoint,verticalDir,intersect_pt);
    // if(isHitTemp)
@@ -2066,8 +2066,8 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
     bool isFindOtherHighest = false;
     float increaseR = 0.5;
     bool isSomeSegInModelTemp; //解决避开垂直方向的模型区域的方法，让射线倾斜，倾斜后底部中央会有 increaseR的半径区域无法在倾斜方式探测中覆盖，需要补充探测
-    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;
-    OpenMesh::Vec3d highestBottomPre = straightBottom;
+    std::vector<std::pair<Traits::Point,Traits::Point>> crossLineVec;
+    Traits::Point highestBottomPre = straightBottom;
     //找出一个圆筒范围内的最高点，则认为这个圆筒不会与模型发生碰撞，除非是与竖直墙壁碰撞，这点会在后续做检测。
     while(true) //应对竖直的面片区域，通过不断的水涨船高计算得到竖直墙壁上的最高点。
     {
@@ -2093,9 +2093,9 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
 
                 if (isHitTemp && intersect_pt[2] > highestBottom[2]
                     && intersect_pt[2] > highestBottomPre[2] + 0.1f) { // 0.1f 需要和原先笔直下落的落点产生一些高度差，那才有更换最高点的价值 ？？？0.1需要研究下这个参数值
-                    OpenMesh::Vec3d dir = (intersect_pt - trunckUpPoint).normalized();
+                    Traits::Point dir = (intersect_pt - trunckUpPoint).normalized();
                     //这种情况会导致探测到的link斜向上相交超出到 trunck 的 trunckUpPoint点之上方，不允许
-                    if(Math3DHelper::dotProduct(dir,  OpenMesh::Vec3d(0,0,-1)) < cos(Math3DHelper::angleToRadian(curConfig.configNew._downLinkMaxDegrees)))
+                    if(Math3DHelper::dotProduct(dir,  Traits::Point(0,0,-1)) < cos(Math3DHelper::angleToRadian(curConfig.configNew._downLinkMaxDegrees)))
                         continue;
 
                     highestBottom = intersect_pt;
@@ -2151,7 +2151,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
                 {
                     z= highestBottom[2] + 1.f;
                     trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
-                    OpenMesh::Vec3d bottomP;
+                    Traits::Point bottomP;
                     float trunckLen = trunckUpPoint[2] - trunckDownPointOut[2];
                     bool res = createDownLink(mesh,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
                     if(res)
@@ -2178,7 +2178,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
                 {
                     z =  (trunckUpPoint[2] + highestBottom[2]-0.1 )/2;
                     trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
-                    OpenMesh::Vec3d bottomP;
+                    Traits::Point bottomP;
                     float trunckLen = trunckUpPoint[2] - trunckDownPointOut[2];
                     bool res = createDownLink(mesh,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
                     if(res)
@@ -2210,8 +2210,8 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
             bool isFindDownLink = false;
             while(z< (trunckUpPoint[2]-0.5))
             {
-                OpenMesh::Vec3d downLinkUpP = {trunckUpPoint[0], trunckUpPoint[1], z};
-                OpenMesh::Vec3d downLinkDir = downLinkUpP - highestBottom;
+                Traits::Point downLinkUpP = {trunckUpPoint[0], trunckUpPoint[1], z};
+                Traits::Point downLinkDir = downLinkUpP - highestBottom;
                 downLinkDir = downLinkDir.normalized();
                 bool isUpLinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(true,highestBottom+ 1e-3*downLinkDir, supportDownLinkDownCircleR,downLinkUpP,trunckDowmCircleR,true,TreeSupportConfigMy::VERTICAL,antiCollision,TreeSupportConfigHelper::treeSupportConfig._createVerticalTrunckPort,0); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
                 if(isUpLinkCollision)
@@ -2237,7 +2237,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
             {
                 z =  trunckBottomJointZ45;
                 trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
-                OpenMesh::Vec3d bottomP;
+                Traits::Point bottomP;
                 float trunckLen = trunckUpPoint[2] - trunckDownPointOut[2];
                 bool res = createDownLink(mesh,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
                 if(res)
@@ -2280,7 +2280,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
             else
                 z =  (trunckUpPoint[2] + highestBottom[2]-0.1 )/2;
             trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
-            OpenMesh::Vec3d bottomP;
+            Traits::Point bottomP;
             float trunckLen = trunckUpPoint[2] - trunckDownPointOut[2];
             bool res = createDownLink(mesh,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
             if(res)
@@ -2317,9 +2317,9 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
             if( bottomJointUseDefaultLinkZ >trunckBottomJointZ45 && bottomJointUseDefaultLinkZ < (trunckUpPoint[2]-0.1) )//使用默认的Downlink
             {
                 OpenMesh::FaceHandle faceIntersect =  mesh.face_handle(highestBotIntersectId);
-                OpenMesh::Vec3d fn = mesh.calc_face_normal(faceIntersect);
-                OpenMesh::Vec3d trunckDownPointTemp = {trunckUpPoint[0], trunckUpPoint[1], bottomJointUseDefaultLinkZ };
-                OpenMesh::Vec3d downLinkDir = trunckDownPointTemp - highestBottom;
+                Traits::Point fn = mesh.calc_face_normal(faceIntersect);
+                Traits::Point trunckDownPointTemp = {trunckUpPoint[0], trunckUpPoint[1], bottomJointUseDefaultLinkZ };
+                Traits::Point downLinkDir = trunckDownPointTemp - highestBottom;
                 downLinkDir = downLinkDir.normalize();
                 if(Math3DHelper::dotProduct(downLinkDir,fn) < std::cos(Math3DHelper::angleToRadian(downLinkToFnMaxAngle)))
                 {
@@ -2340,7 +2340,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
             //自适应微调
             if( (trunckUpPoint[2]-trunckBottomJointZ) <0.5f )// 在上述 if(trunckBottomJointZ45 > (trunckUpPoint[2]-0.5)) 后，此处的自适应加粗可能不再需要
             {
-                OpenMesh::Vec3d trunckDownPointTemp = {trunckUpPoint[0], trunckUpPoint[1], trunckBottomJointZ};
+                Traits::Point trunckDownPointTemp = {trunckUpPoint[0], trunckUpPoint[1], trunckBottomJointZ};
                 float disTemp = Math3DHelper::distance(trunckDownPointTemp,highestBottom);
                 float cosValue = (trunckBottomJointZ-highestBottom[2])/disTemp;
                 float angleTemp1 = std::acos(cosValue)*180;
@@ -2365,7 +2365,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
 
 }
 
-int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSearchSmallPillar,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale)
+int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSearchSmallPillar,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,Traits::Point trunckUpPoint,Traits::Point& trunckDownPointOut,Traits::Point& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
@@ -2396,7 +2396,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSea
         supportUpLinkUpWidth = curConfig.configNew._smallPillarWidth/2;
         supportDownLinkDownCircleR = curConfig.configNew._smallPillarWidth/2;
     }
-    OpenMesh::Vec3d verticalDir(0,0,-1);
+    Traits::Point verticalDir(0,0,-1);
 
     scale = 1.f;
     upLinkScale = 1.f;
@@ -2407,17 +2407,17 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSea
         trunckUpPoint += 1e-3*verticalDir;
     }
     bool isHitTemp = false;
-    OpenMesh::Vec3d intersect_pt;
+    Traits::Point intersect_pt;
     isHitTemp = collisionCheckHelpler->checkRayCollision(trunckUpPoint,verticalDir,intersect_pt);
-    OpenMesh::Vec3d straightBottom(trunckUpPoint[0],trunckUpPoint[1],0);
-    OpenMesh::Vec3d highestBottom = straightBottom;
+    Traits::Point straightBottom(trunckUpPoint[0],trunckUpPoint[1],0);
+    Traits::Point highestBottom = straightBottom;
     if(isHitTemp)
     {
         straightBottom = intersect_pt;
         highestBottom = straightBottom;
     }
 
-    OpenMesh::Vec3d trunckDowmGroudPoint(trunckUpPoint[0],trunckUpPoint[1],0);
+    Traits::Point trunckDowmGroudPoint(trunckUpPoint[0],trunckUpPoint[1],0);
     bool isSomeSegInModel  =false;
     bool isTrunckCollision ;
     bool isUplinkCollision ;
@@ -2430,7 +2430,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSea
             len1 = Math3DHelper::distance(intersect_pt,trunckUpPoint)/3; //到模型交点的距离的 1/3 作为 uplinklen
         }
         float minUplinkLen = std::min(uplinkLenPara,len1);
-        OpenMesh::Vec3d heighestUplinkDownPos(trunckUpPoint[0],trunckUpPoint[1],trunckUpPoint[2]-minUplinkLen);
+        Traits::Point heighestUplinkDownPos(trunckUpPoint[0],trunckUpPoint[1],trunckUpPoint[2]-minUplinkLen);
         port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
         isUplinkCollision = collisionCheckHelpler->checkConeCollisionWithError(true,trunckUpPoint,supportUpLinkUpWidth,heighestUplinkDownPos,trunckUpCircleR,isFromUpLinkUp, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModel);
         isTrunckCollision = collisionCheckHelpler->checkConeCollision(heighestUplinkDownPos,trunckUpCircleR,trunckDowmGroudPoint,trunckDowmCircleR,isFromUpLinkUp, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModel);
@@ -2539,8 +2539,8 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSea
 
     //有可能防碰撞距离作用下，不能垂直落地，但做折弯落模型又出现模型上的落点找不到，不在搜索半径内，所以需要解决这个问题，搜索半径要能覆盖防碰撞距离。这个问题后面考虑优化。
 
-    std::vector<OpenMesh::Vec3d> pointAroundDirVec;
-    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
+    std::vector<Traits::Point> pointAroundDirVec;
+    std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
     //此处的旋转搜索半径有待优化。
     //此处存在 downLinkMaxRolationR 比 fun_widdth（trunckUpCircleR，trunckDowmCircleR，antiCollision）小的问题，如此会导致可能支撑杆触碰模型。
     float downLinkMaxRolationR = std::sin(Math3DHelper::angleToRadian(curConfig.configNew._downLinkMaxDegrees)) * curConfig.configOld.supportParaBar.structure.connect.bottom.length;
@@ -2549,8 +2549,8 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSea
     downLinkMaxRolationR = std::min( downLinkMaxRolationR, biggerTrunckWidth+antiCollision );
     size_t intersect_id;
     size_t highestBotIntersectId;
-    //OpenMesh::Vec3d straightBottom(trunckUpPoint[0],trunckUpPoint[1],0);
-    //OpenMesh::Vec3d highestBottom = straightBottom;
+    //Traits::Point straightBottom(trunckUpPoint[0],trunckUpPoint[1],0);
+    //Traits::Point highestBottom = straightBottom;
     float highestRadius = 0.f;
     //isHitTemp = collisionCheckHelpler->checkRayCollision(trunckUpPoint,verticalDir,intersect_pt);
     // if(isHitTemp)
@@ -2561,8 +2561,8 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSea
     bool isFindOtherHighest = false;
     float increaseR = 0.5;
     bool isSomeSegInModelTemp; //解决避开垂直方向的模型区域的方法，让射线倾斜，倾斜后底部中央会有 increaseR的半径区域无法在倾斜方式探测中覆盖，需要补充探测
-    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;
-    OpenMesh::Vec3d highestBottomPre = straightBottom;
+    std::vector<std::pair<Traits::Point,Traits::Point>> crossLineVec;
+    Traits::Point highestBottomPre = straightBottom;
     //找出一个圆筒范围内的最高点，则认为这个圆筒不会与模型发生碰撞，除非是与竖直墙壁碰撞，这点会在后续做检测。
     while(true) //应对竖直的面片区域，通过不断的水涨船高计算得到竖直墙壁上的最高点。
     {
@@ -2588,9 +2588,9 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSea
 
                 if (isHitTemp && intersect_pt[2] > highestBottom[2]
                     && intersect_pt[2] > highestBottomPre[2] + 0.1f) { // 0.1f 需要和原先笔直下落的落点产生一些高度差，那才有更换最高点的价值 ？？？0.1需要研究下这个参数值
-                    OpenMesh::Vec3d dir = (intersect_pt - trunckUpPoint).normalized();
+                    Traits::Point dir = (intersect_pt - trunckUpPoint).normalized();
                     //这种情况会导致探测到的link斜向上相交超出到 trunck 的 trunckUpPoint点之上方，不允许
-                    if(Math3DHelper::dotProduct(dir,  OpenMesh::Vec3d(0,0,-1)) < cos(Math3DHelper::angleToRadian(curConfig.configNew._downLinkMaxDegrees)))
+                    if(Math3DHelper::dotProduct(dir,  Traits::Point(0,0,-1)) < cos(Math3DHelper::angleToRadian(curConfig.configNew._downLinkMaxDegrees)))
                         continue;
 
                     highestBottom = intersect_pt;
@@ -2635,7 +2635,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSea
     {
 
         float trunckBottomJointZ45 = highestBottom[2] + highestRadius*std::tan(Math3DHelper::angleToRadian(45)); //highestBottom斜向上45度发出射线相交 trunck线
-        OpenMesh::Vec3d trunckBottomJointP45(trunckUpPoint[0],trunckUpPoint[1],trunckBottomJointZ45);
+        Traits::Point trunckBottomJointP45(trunckUpPoint[0],trunckUpPoint[1],trunckBottomJointZ45);
         float downLinkSeach45 = Math3DHelper::distance(highestBottom,trunckBottomJointP45);
         float minDownLinkLen = 3.f;
         if(downLinkSeach45 < minDownLinkLen) //需要downlink 的 up点沿着 trunck 向上移动，移动到符合最小的 minDownLinkLen 长度
@@ -2649,7 +2649,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSea
                 else
                     z =  (trunckUpPoint[2] + highestBottom[2]-0.1 )/2;
                 trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
-                OpenMesh::Vec3d bottomP;
+                Traits::Point bottomP;
                 float trunckLen = trunckUpPoint[2] - trunckDownPointOut[2];
                 bool res = createDownLinkUpdate(mesh,isSearchSmallPillar,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
                 if(res)
@@ -2692,7 +2692,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSea
                 else
                     z =  (trunckUpPoint[2] + highestBottom[2]-0.1 )/2;
                 trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
-                OpenMesh::Vec3d bottomP;
+                Traits::Point bottomP;
                 float trunckLen = trunckUpPoint[2] - trunckDownPointOut[2];
                 bool res = createDownLinkUpdate(mesh,isSearchSmallPillar,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
                 if(res)
@@ -2735,7 +2735,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSea
 }
 
 //探测一条线形式的小柱子支撑
-bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink(MyMesh& mesh,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical)
+bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink(MyMesh& mesh,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,Traits::Point trunckUpPoint,Traits::Point& bottomPointOut,bool& isGroud, bool& isVertical)
 {
     return false;
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -2747,17 +2747,17 @@ bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink(MyMesh& mesh,bool isD
         antiCollision = 0.1;
 
 
-    OpenMesh::Vec3d verticalDir(0,0,-1);
+    Traits::Point verticalDir(0,0,-1);
 
     if(isFromUpLinkUp)
     {
         trunckUpPoint += 1e-3*verticalDir;
     }
     bool isHitTemp = false;
-    OpenMesh::Vec3d intersect_pt;
+    Traits::Point intersect_pt;
     isHitTemp = collisionCheckHelpler->checkRayCollision(trunckUpPoint,verticalDir,intersect_pt);
-    OpenMesh::Vec3d straightBottom(trunckUpPoint[0],trunckUpPoint[1],0);
-    OpenMesh::Vec3d highestBottom = straightBottom;
+    Traits::Point straightBottom(trunckUpPoint[0],trunckUpPoint[1],0);
+    Traits::Point highestBottom = straightBottom;
     if(isHitTemp)
     {
         straightBottom = intersect_pt;
@@ -2766,8 +2766,8 @@ bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink(MyMesh& mesh,bool isD
 
     //有可能防碰撞距离作用下，不能垂直落地，但做折弯落模型又出现模型上的落点找不到，不在搜索半径内，所以需要解决这个问题，搜索半径要能覆盖防碰撞距离。这个问题后面考虑优化。
 
-    std::vector<OpenMesh::Vec3d> pointAroundDirVec;
-    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
+    std::vector<Traits::Point> pointAroundDirVec;
+    std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
     //此处的旋转搜索半径有待优化。
     //此处存在 downLinkMaxRolationR 比 fun_widdth（trunckUpCircleR，trunckDowmCircleR，antiCollision）小的问题，如此会导致可能支撑杆触碰模型。
     float downLinkMaxRolationR = std::sin(Math3DHelper::angleToRadian(curConfig.configNew._downLinkMaxDegrees)) * curConfig.configOld.supportParaBar.structure.connect.bottom.length;
@@ -2776,8 +2776,8 @@ bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink(MyMesh& mesh,bool isD
     downLinkMaxRolationR = std::min( downLinkMaxRolationR, biggerTrunckWidth+antiCollision );
     size_t intersect_id;
     size_t highestBotIntersectId;
-    //OpenMesh::Vec3d straightBottom(trunckUpPoint[0],trunckUpPoint[1],0);
-    //OpenMesh::Vec3d highestBottom = straightBottom;
+    //Traits::Point straightBottom(trunckUpPoint[0],trunckUpPoint[1],0);
+    //Traits::Point highestBottom = straightBottom;
     float highestRadius = 0.f;
     //isHitTemp = collisionCheckHelpler->checkRayCollision(trunckUpPoint,verticalDir,intersect_pt);
     // if(isHitTemp)
@@ -2788,8 +2788,8 @@ bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink(MyMesh& mesh,bool isD
     bool isFindOtherHighest = false;
     float increaseR = 0.5;
     bool isSomeSegInModelTemp; //解决避开垂直方向的模型区域的方法，让射线倾斜，倾斜后底部中央会有 increaseR的半径区域无法在倾斜方式探测中覆盖，需要补充探测
-    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;
-    OpenMesh::Vec3d highestBottomPre = straightBottom;
+    std::vector<std::pair<Traits::Point,Traits::Point>> crossLineVec;
+    Traits::Point highestBottomPre = straightBottom;
     //找出一个圆筒范围内的最高点，则认为这个圆筒不会与模型发生碰撞，除非是与竖直墙壁碰撞，这点会在后续做检测。
     while(true) //应对竖直的面片区域，通过不断的水涨船高计算得到竖直墙壁上的最高点。
     {
@@ -2815,9 +2815,9 @@ bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink(MyMesh& mesh,bool isD
 
                 if (isHitTemp && intersect_pt[2] > highestBottom[2]
                     && intersect_pt[2] > highestBottomPre[2] + 0.1f) { // 0.1f 需要和原先笔直下落的落点产生一些高度差，那才有更换最高点的价值 ？？？0.1需要研究下这个参数值
-                    OpenMesh::Vec3d dir = (intersect_pt - trunckUpPoint).normalized();
+                    Traits::Point dir = (intersect_pt - trunckUpPoint).normalized();
                     //这种情况会导致探测到的link斜向上相交超出到 trunck 的 trunckUpPoint点之上方，不允许
-                    if(Math3DHelper::dotProduct(dir,  OpenMesh::Vec3d(0,0,-1)) < cos(Math3DHelper::angleToRadian(curConfig.configNew._downLinkMaxDegrees)))
+                    if(Math3DHelper::dotProduct(dir,  Traits::Point(0,0,-1)) < cos(Math3DHelper::angleToRadian(curConfig.configNew._downLinkMaxDegrees)))
                         continue;
 
                     highestBottom = intersect_pt;
@@ -2871,7 +2871,7 @@ bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink(MyMesh& mesh,bool isD
 
 }
 //需要考虑如何分配部件的策略.
-bool TreeSupportOneTreeHelper::getOneLineUplinkDownLink(const SupportTip& supportTip,OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d bottomPoint, bool isGround, bool isVertical,OriginalTreeDataMy& treeData)
+bool TreeSupportOneTreeHelper::getOneLineUplinkDownLink(const SupportTip& supportTip,Traits::Point upLinkUpP,Traits::Point bottomPoint, bool isGround, bool isVertical,OriginalTreeDataMy& treeData)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float supportUpLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length;
@@ -2894,7 +2894,7 @@ bool TreeSupportOneTreeHelper::getOneLineUplinkDownLink(const SupportTip& suppor
     }
     else if(!isVertical) //落模型，底部downLink发生折弯
     {
-        OpenMesh::Vec3d middleP = (upLinkUpP+bottomPoint)/2;
+        Traits::Point middleP = (upLinkUpP+bottomPoint)/2;
         treeData.treeAttr = RETROGRADE;
         treeData.isGroundTree = false;
         treeData.isHasStick = false;
@@ -2906,7 +2906,7 @@ bool TreeSupportOneTreeHelper::getOneLineUplinkDownLink(const SupportTip& suppor
     }
     else //落模型，底部downLink没有发生折弯
     {
-        OpenMesh::Vec3d middleP = (upLinkUpP+bottomPoint)/2;
+        Traits::Point middleP = (upLinkUpP+bottomPoint)/2;
         treeData.treeAttr = RETROGRADE;
         treeData.isGroundTree = false;
         treeData.isHasStick = false;
@@ -2923,7 +2923,7 @@ bool TreeSupportOneTreeHelper::getOneLineUplinkDownLink(const SupportTip& suppor
 }
 
 //从 upLinkUpP 位置直接生成竖直向下的支撑，
-bool TreeSupportOneTreeHelper::getOriginalTreeDataBeforeLinkCal(const SupportTip& supportTip,OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint, bool isGround, bool isVertical,OriginalTreeDataMy& treeData)
+bool TreeSupportOneTreeHelper::getOriginalTreeDataBeforeLinkCal(const SupportTip& supportTip,Traits::Point upLinkUpP,Traits::Point bottomPoint,Traits::Point trunckDownPoint, bool isGround, bool isVertical,OriginalTreeDataMy& treeData)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float supportUpLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length;
@@ -3033,7 +3033,7 @@ bool TreeSupportOneTreeHelper::getOriginalTreeDataBeforeLinkCal(const SupportTip
 
 // 垂直的杆子，则传入的数据中trunckDownPoint 是无效的，这个需要根据平台连接的高度去计算得到
 // isVertical true时
-bool TreeSupportOneTreeHelper::getOriginalTreeDataAfterLinkCal(const SupportTip& supportTip, OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d upLinkDownP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint,bool isGround, bool isVertical,OriginalTreeDataMy& treeData)
+bool TreeSupportOneTreeHelper::getOriginalTreeDataAfterLinkCal(const SupportTip& supportTip, Traits::Point upLinkUpP,Traits::Point upLinkDownP,Traits::Point bottomPoint,Traits::Point trunckDownPoint,bool isGround, bool isVertical,OriginalTreeDataMy& treeData)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float supportUpLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length;
@@ -3507,7 +3507,7 @@ bool TreeSupportOneTreeHelper::allocationTreeMemory(OriginalTreeDataMy& treeData
 }
 
 
-bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool isDecreaseAntiCollision,TreeMy*& tree,DrawTreePara& para,int& type,OpenMesh::Vec3d& newBottomPt)
+bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool isDecreaseAntiCollision,TreeMy*& tree,DrawTreePara& para,int& type,Traits::Point& newBottomPt)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
@@ -3520,19 +3520,19 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
     }
     if(tree->supportTip.attr== LOWEST_VERT_POINT)
     {
-        std::vector<OpenMesh::Vec3d> pointAroundVerticalVec;
-        OpenMesh::Vec3d verticalDownP(0,0,-1);
-        OpenMesh::Vec3d tipPoint = tree->supportTip.point + 1e-3*verticalDownP;
+        std::vector<Traits::Point> pointAroundVerticalVec;
+        Traits::Point verticalDownP(0,0,-1);
+        Traits::Point tipPoint = tree->supportTip.point + 1e-3*verticalDownP;
         float lengthShort = 0.02f; //0.1f //修改缝隙的参数阈值，解决 Klee_torso.stl 模型头发位置最低点的支撑在此处被过滤的问题
-        OpenMesh::Vec3d tipPointDown = tipPoint+ lengthShort*verticalDownP;
+        Traits::Point tipPointDown = tipPoint+ lengthShort*verticalDownP;
         /*
         bool isFront = false;
-        OpenMesh::Vec3d intersect_pt;
+        Traits::Point intersect_pt;
         size_t intersect_id; //TreeSupportConfigHelper::treeSupportConfig._stickSearchPort
-        Math3DHelper::getRoundPointVec(tipPoint,OpenMesh::Vec3d(0,0,-1), 0.1 , 360 ,pointAroundVerticalVec);
+        Math3DHelper::getRoundPointVec(tipPoint,Traits::Point(0,0,-1), 0.1 , 360 ,pointAroundVerticalVec);
         for(auto& originalPTemp:pointAroundVerticalVec)
         {
-            bool isHitTemp = collisionCheckHelpler->checkRayCollision(originalPTemp,OpenMesh::Vec3d(0,0,-1), intersect_pt,intersect_id,isFront);
+            bool isHitTemp = collisionCheckHelpler->checkRayCollision(originalPTemp,Traits::Point(0,0,-1), intersect_pt,intersect_id,isFront);
             if(isHitTemp)
             {
                 if(!isFront)  //接近躲在模型内部的最低点
@@ -3574,18 +3574,18 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
 
 
         bool isHitTemp;
-        std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
-        std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;
-        std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVecWithNoErr;
-        std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVecWithNoErr;
-        OpenMesh::Vec3d trunckUpPoint = tree->stickNode->point;
-        OpenMesh::Vec3d bottomPoint = tree->bottomPointVec[0]->point;//1e-1 这个数值导致了不合理的支撑过滤，需要检查？？？？
+        std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
+        std::vector<std::pair<Traits::Point,Traits::Point>> crossLineVec;
+        std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVecWithNoErr;
+        std::vector<std::pair<Traits::Point,Traits::Point>> crossLineVecWithNoErr;
+        Traits::Point trunckUpPoint = tree->stickNode->point;
+        Traits::Point bottomPoint = tree->bottomPointVec[0]->point;//1e-1 这个数值导致了不合理的支撑过滤，需要检查？？？？
         //存在斜坡，1e-3抬升这些微小距离后仍然会有碰撞。
-        //OpenMesh::Vec3d  highestBottomCenter{trunckUpPoint[0],trunckUpPoint[1],bottomPoint[2]+1e-3}; //1e-1 这个数值是在之前生成verticlTrunck时探测最高点写的误差，
-        // OpenMesh::Vec3d  highestBottomCenter{trunckUpPoint[0],trunckUpPoint[1],bottomPoint[2]};
-        OpenMesh::Vec3d  trunckDowmCenter{trunckUpPoint[0],trunckUpPoint[1],tree->jointPointVec[0]->point[2]};
-        OpenMesh::Vec3d verticalDir(0,0,-1);
-        OpenMesh::Vec3d intersect_pt;
+        //Traits::Point  highestBottomCenter{trunckUpPoint[0],trunckUpPoint[1],bottomPoint[2]+1e-3}; //1e-1 这个数值是在之前生成verticlTrunck时探测最高点写的误差，
+        // Traits::Point  highestBottomCenter{trunckUpPoint[0],trunckUpPoint[1],bottomPoint[2]};
+        Traits::Point  trunckDowmCenter{trunckUpPoint[0],trunckUpPoint[1],tree->jointPointVec[0]->point[2]};
+        Traits::Point verticalDir(0,0,-1);
+        Traits::Point intersect_pt;
         bool isSomeSegInModelTemp;
         //对生成的trunck 和底部的 downLink 做碰撞检测，对于退化型的碰撞检测的参数需要动态计算。
         roundLineVec.clear();
@@ -3618,13 +3618,13 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
         {
             for(int i=0;i<5;i++)
             {
-                OpenMesh::Vec3d p = line.first + (line.second - line.first)*float(i)/4;
+                Traits::Point p = line.first + (line.second - line.first)*float(i)/4;
                 pointVec.emplace_back(p[0],p[1],p[2]);
             }
         }
         for(int i=0;i<10;i++)
         {
-            OpenMesh::Vec3d p = trunckDowmCenter + (tree->stickNode->point - trunckDowmCenter)*float(i)/9;
+            Traits::Point p = trunckDowmCenter + (tree->stickNode->point - trunckDowmCenter)*float(i)/9;
             centerLineVec.emplace_back(p[0],p[1],p[2]);
         }
         //MeshCommonArg::writePoints( centerLineVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\checkVerticalTrunckCollision_centerLine.obj");
@@ -3669,11 +3669,11 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
         crossLineVec.clear();
         roundLineVecWithNoErr.clear();
         crossLineVecWithNoErr.clear();
-        OpenMesh::Vec3d downLinkDir = tree->bottomPointVec[0]->point - tree->jointPointVec[0]->point;
+        Traits::Point downLinkDir = tree->bottomPointVec[0]->point - tree->jointPointVec[0]->point;
         downLinkDir = downLinkDir.normalize();
-        OpenMesh::Vec3d bottomPointTemp = tree->bottomPointVec[0]->point - 1e-3*downLinkDir; //tree->bottomPointVec[0]->point 落在模型表面，需要上抬一点距离
+        Traits::Point bottomPointTemp = tree->bottomPointVec[0]->point - 1e-3*downLinkDir; //tree->bottomPointVec[0]->point 落在模型表面，需要上抬一点距离
 
-        std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg = {tree->jointPointVec[0]->point,bottomPointTemp};
+        std::pair<Traits::Point,Traits::Point> seg = {tree->jointPointVec[0]->point,bottomPointTemp};
         isHitTemp = collisionCheckHelpler->checkSegmentCollision(seg, intersect_pt,isSomeSegInModelTemp); //底座或者downlink 的检测，为何是线段检测而不是柱体检测？？？这段的检测目的认为只要拿到新的downlink的落脚点即可以避开downlin穿模，当时参照自由女神模型中出现的downlink插入到模型内部比较深的位置
         if(isHitTemp)
         {

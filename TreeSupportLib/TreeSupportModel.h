@@ -134,8 +134,8 @@ public:
    bool isFinishCaculateWhenSceneRecover;
 
 
-   OpenMesh::Vec3d boundMinP;
-   OpenMesh::Vec3d boundMaxP;
+   Traits::Point boundMinP;
+   Traits::Point boundMaxP;
    GridVoxel m_gridVoxel; //暂时没用上
 public:
    ProcessManager processManeger; //mode 有自己独立的进度，支撑模块也有自己独立的进度，因为mode模块可以被过个支撑模块共享一份，必须做到进度独立

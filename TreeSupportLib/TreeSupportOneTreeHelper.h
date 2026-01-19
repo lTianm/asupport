@@ -22,23 +22,23 @@ public:
     int createOneTree(MyMesh& mesh,bool isDecreaseAntiCollision, const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave = true);
     int createOneTreeUpdate(MyMesh& mesh,bool isSearchSmallPillar,bool isDecreaseAntiCollision,const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave = true);
 
-    bool createDownLink(MyMesh& mesh,bool isDecreaseAntiCollision,OpenMesh::Vec3d trunckDownP,float trunckLen,bool& isAdaptivePara,float& scale,OpenMesh::Vec3d& bottomP);
-    bool createDownLinkUpdate(MyMesh& mesh,bool isSearchSmallPillar,bool isDecreaseAntiCollision,OpenMesh::Vec3d trunckDownP,float trunckLen,bool& isAdaptivePara,float& scale,OpenMesh::Vec3d& bottomP);
+    bool createDownLink(MyMesh& mesh,bool isDecreaseAntiCollision,Traits::Point trunckDownP,float trunckLen,bool& isAdaptivePara,float& scale,Traits::Point& bottomP);
+    bool createDownLinkUpdate(MyMesh& mesh,bool isSearchSmallPillar,bool isDecreaseAntiCollision,Traits::Point trunckDownP,float trunckLen,bool& isAdaptivePara,float& scale,Traits::Point& bottomP);
 
-    int createVerticalTrunck(MyMesh& mesh,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale);
-    int createVerticalTrunckUpdate(MyMesh& mesh,bool isSearchSmallPillar,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale);
+    int createVerticalTrunck(MyMesh& mesh,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,Traits::Point trunckUpPoint,Traits::Point& trunckDownPointOut,Traits::Point& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale);
+    int createVerticalTrunckUpdate(MyMesh& mesh,bool isSearchSmallPillar,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,Traits::Point trunckUpPoint,Traits::Point& trunckDownPointOut,Traits::Point& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale);
 
-    int createVerticalTrunck_old(MyMesh& mesh,bool isDecreaseAntiCollision,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& trunckDownPointOut,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale);
-    bool getOriginalTreeDataBeforeLinkCal(const SupportTip& supportTip, OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint,bool isGround, bool isVertical,OriginalTreeDataMy& treeDataOut);
-    bool getOriginalTreeDataAfterLinkCal(const SupportTip& supportTip, OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d upLinkDownP,OpenMesh::Vec3d bottomPoint,OpenMesh::Vec3d trunckDownPoint,bool isGround, bool isVertical,OriginalTreeDataMy& treeDataOut);
+    int createVerticalTrunck_old(MyMesh& mesh,bool isDecreaseAntiCollision,bool isFromUpLinkUp,Traits::Point trunckUpPoint,Traits::Point& trunckDownPointOut,Traits::Point& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale);
+    bool getOriginalTreeDataBeforeLinkCal(const SupportTip& supportTip, Traits::Point upLinkUpP,Traits::Point bottomPoint,Traits::Point trunckDownPoint,bool isGround, bool isVertical,OriginalTreeDataMy& treeDataOut);
+    bool getOriginalTreeDataAfterLinkCal(const SupportTip& supportTip, Traits::Point upLinkUpP,Traits::Point upLinkDownP,Traits::Point bottomPoint,Traits::Point trunckDownPoint,bool isGround, bool isVertical,OriginalTreeDataMy& treeDataOut);
     bool allocationTreeMemory(OriginalTreeDataMy& treeDataOut,TreeMy*& tree,bool isNeedSave);
-    bool checkVerticalTrunckCollision(MyMesh& mesh,bool isDecreaseAntiCollision,TreeMy*& tree,DrawTreePara& para,int& type,OpenMesh::Vec3d& newBottomPt);
-    bool reinforceSingleTree(MyMesh& mesh,TreeMy* treeIn,TreeMy*& reinforceTree,std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>>& crossBarDataVec);
+    bool checkVerticalTrunckCollision(MyMesh& mesh,bool isDecreaseAntiCollision,TreeMy*& tree,DrawTreePara& para,int& type,Traits::Point& newBottomPt);
+    bool reinforceSingleTree(MyMesh& mesh,TreeMy* treeIn,TreeMy*& reinforceTree,std::vector<std::tuple<int,Traits::Point,int,Traits::Point>>& crossBarDataVec);
 private:
-    bool connectReinforceTree(MyMesh& mesh,TreeMy* treeIn,TreeMy* reinforceTree,std::vector<std::tuple<int,OpenMesh::Vec3d,int,OpenMesh::Vec3d>>& crossBarDataVec);
+    bool connectReinforceTree(MyMesh& mesh,TreeMy* treeIn,TreeMy* reinforceTree,std::vector<std::tuple<int,Traits::Point,int,Traits::Point>>& crossBarDataVec);
     void testIdNode();
-    bool searchOneLineUplinkDownLink(MyMesh& mesh,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,OpenMesh::Vec3d trunckUpPoint,OpenMesh::Vec3d& bottomPointOut,bool& isGroud, bool& isVertical);
-    bool getOneLineUplinkDownLink(const SupportTip& supportTip,OpenMesh::Vec3d upLinkUpP,OpenMesh::Vec3d bottomPoint, bool isGround, bool isVertical,OriginalTreeDataMy& treeData);
+    bool searchOneLineUplinkDownLink(MyMesh& mesh,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,Traits::Point trunckUpPoint,Traits::Point& bottomPointOut,bool& isGroud, bool& isVertical);
+    bool getOneLineUplinkDownLink(const SupportTip& supportTip,Traits::Point upLinkUpP,Traits::Point bottomPoint, bool isGround, bool isVertical,OriginalTreeDataMy& treeData);
 
 
 public:

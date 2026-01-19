@@ -13,17 +13,17 @@
 class DelaunayTriangulation
 {
 public:
-    void getTrigs(const std::set<OpenMesh::Vec3d> &origin3DPoint,const std::vector<OpenMesh::Vec3d> &faceVertx3DPoint,const std::vector<OpenMesh::Vec3d> &inLeadingDelauVertx3DPoint,
-                  const OpenMesh::Vec3d &normal,
-                  std::vector<std::vector<OpenMesh::Vec3d>> &faces);
+    void getTrigs(const std::set<Traits::Point> &origin3DPoint,const std::vector<Traits::Point> &faceVertx3DPoint,const std::vector<Traits::Point> &inLeadingDelauVertx3DPoint,
+                  const Traits::Point &normal,
+                  std::vector<std::vector<Traits::Point>> &faces);
     /*
-    void getTrigs_(const std::set<OpenMesh::Vec3d> &origin3DPoint,const std::vector<OpenMesh::Vec3d> &faceVertx3DPoint,
-                  const OpenMesh::Vec3d &normal,
-                  std::vector<std::vector<OpenMesh::Vec3d>> &faces);
+    void getTrigs_(const std::set<Traits::Point> &origin3DPoint,const std::vector<Traits::Point> &faceVertx3DPoint,
+                  const Traits::Point &normal,
+                  std::vector<std::vector<Traits::Point>> &faces);
 */
 private:
-    size_t get3DTo2DIndex(const OpenMesh::Vec3d &nor);
-    void tranPointTo2D(const OpenMesh::Vec3d &p3D,
+    size_t get3DTo2DIndex(const Traits::Point &nor);
+    void tranPointTo2D(const Traits::Point &p3D,
                        size_t index, dt::Vector2<double> &p2D);
     double judgePointLineRelation(dt::Vector2<double>& lineP1,dt::Vector2<double>& lineP2,dt::Vector2<double>& point);
 

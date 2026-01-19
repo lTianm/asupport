@@ -7,9 +7,9 @@
 
 
 
-size_t PointInPolyLine::get3DTo2DIndex(const OpenMesh::Vec3d &nor)
+size_t PointInPolyLine::get3DTo2DIndex(const Traits::Point &nor)
 {
-    OpenMesh::Vec3d normal(std::abs(nor[0]), std::abs(nor[1]), std::abs(nor[2]));
+    Traits::Point normal(std::abs(nor[0]), std::abs(nor[1]), std::abs(nor[2]));
 
     size_t index = 0;
     float max = normal[0];
@@ -21,7 +21,7 @@ size_t PointInPolyLine::get3DTo2DIndex(const OpenMesh::Vec3d &nor)
     }
     return index;
 }
-void PointInPolyLine::tranPointTo2D(const OpenMesh::Vec3d &p3D,
+void PointInPolyLine::tranPointTo2D(const Traits::Point &p3D,
                                           size_t index, QVector2D &p2D)
 {
     size_t i = 0;
@@ -30,7 +30,7 @@ void PointInPolyLine::tranPointTo2D(const OpenMesh::Vec3d &p3D,
     ++i; if(i == index) ++i;
     p2D[1] = p3D[i];
 }
-bool PointInPolyLine::checkPointInPolyline(OpenMesh::Vec3d point,std::vector<OpenMesh::Vec3d>& polyLine,bool& res)
+bool PointInPolyLine::checkPointInPolyline(Traits::Point point,std::vector<Traits::Point>& polyLine,bool& res)
 {
     if(polyLine.size()<4)
         return false;
@@ -67,11 +67,11 @@ bool PointInPolyLine::checkPointInPolyline(OpenMesh::Vec3d point,std::vector<Ope
     {
         return false;
     }
-    OpenMesh::Vec3d normal =  Math3DHelper::getNormal(polyLine[0],polyLine[indexSecond],polyLine[indexThird]);
+    Traits::Point normal =  Math3DHelper::getNormal(polyLine[0],polyLine[indexSecond],polyLine[indexThird]);
     size_t axisIndex = get3DTo2DIndex(normal);
     std::vector<QVector2D> polyLine2D;
     QVector2D p2DTemp;
-    std::for_each(polyLine.cbegin(), polyLine.cend(), [&](const OpenMesh::Vec3d &vertex) {
+    std::for_each(polyLine.cbegin(), polyLine.cend(), [&](const Traits::Point &vertex) {
         tranPointTo2D(vertex, axisIndex, p2DTemp);
         polyLine2D.push_back(p2DTemp);
     });

@@ -313,7 +313,7 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
                 bool isInKdArea = false;
                 for(const auto& vertTemp: mesh.fv_range(faceTemp))
                 {
-                    OpenMesh::Vec3d p = mesh.point(vertTemp);
+                    Traits::Point p = mesh.point(vertTemp);
                     kdCenterP[0] = p[0];
                     kdCenterP[1] = p[1];
                     kdCenterP[2] = p[2];
@@ -493,7 +493,7 @@ bool TreeSupportModel::updatePartSupportTipDescToWholeDesc(std::vector<SupportTi
             for(auto itr=m_supportVertV.begin();itr!=m_supportVertV.end();itr++)
             {
                 OpenMesh::VertexHandle vertTemp = *itr;
-                OpenMesh::Vec3d p = mesh.point(vertTemp);
+                Traits::Point p = mesh.point(vertTemp);
                 float dis = Math3DHelper::distance(p,tipTemp.point);
                 if(dis < 1e-5)
                 {
@@ -549,7 +549,7 @@ bool TreeSupportModel::updatePartSupportTipDescToWholeDesc(std::vector<SupportTi
             for(auto itr=m_lowestVertToRangeFaceMap.begin();itr!=m_lowestVertToRangeFaceMap.end();itr++)
             {
                 OpenMesh::VertexHandle vertTemp = itr->first;
-                OpenMesh::Vec3d p = mesh.point(vertTemp);
+                Traits::Point p = mesh.point(vertTemp);
                 float dis = Math3DHelper::distance(p,tipTemp.point);
                 if(dis < reinforceBallR)
                 {
@@ -587,10 +587,10 @@ bool TreeSupportModel::updatePartSupportTipDescToWholeDesc(std::vector<SupportTi
             {
                 OpenMesh::VertexHandle vertFrom = mesh.from_vertex_handle(hfe);
                 OpenMesh::VertexHandle vertTo = mesh.to_vertex_handle(hfe);
-                OpenMesh::Vec3d fromP = mesh.point(vertFrom);
-                OpenMesh::Vec3d toP = mesh.point(vertTo);
-                OpenMesh::Vec3d dir1 = fromP - tipTemp.point;
-                OpenMesh::Vec3d dir2 = toP - tipTemp.point;
+                Traits::Point fromP = mesh.point(vertFrom);
+                Traits::Point toP = mesh.point(vertTo);
+                Traits::Point dir1 = fromP - tipTemp.point;
+                Traits::Point dir2 = toP - tipTemp.point;
                 dir1.normalize();
                 dir2.normalize();
                 float dotValue = Math3DHelper::dotProduct(dir1,dir2);
@@ -668,12 +668,12 @@ bool TreeSupportModel::updatePartSupportTipDescToWholeDesc(std::vector<SupportTi
                         OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(hf);
                         OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(hf);
 
-                        OpenMesh::Vec3d fromP = mesh.point(vFrom);
-                        OpenMesh::Vec3d toP = mesh.point(vTo);
-                        OpenMesh::Vec3d hfDir = toP - fromP;
+                        Traits::Point fromP = mesh.point(vFrom);
+                        Traits::Point toP = mesh.point(vTo);
+                        Traits::Point hfDir = toP - fromP;
                         hfDir.normalize();
-                        OpenMesh::Vec3d pCross;
-                        OpenMesh::Vec3d fnTemp;
+                        Traits::Point pCross;
+                        Traits::Point fnTemp;
                         Math3DHelper::getVerticalPoint(fromP,toP, tipTemp.point, pCross);
                         if(Math3DHelper::distance(tipTemp.point,pCross) < reinforceBallR)
                         {
@@ -782,7 +782,7 @@ bool  TreeSupportModel::caculateTipNewMerge(MyMesh& mesh,GeomTrianglesType type,
     {
         auto& vertTemp = m_supportVertV[i];
         std::vector<QVector3D> pointVec;
-        OpenMesh::Vec3d p = mesh.point(vertTemp);
+        Traits::Point p = mesh.point(vertTemp);
         pointVec.emplace_back(p[0],p[1],p[2]);
         QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestPoint_"+QString::number(i) +".obj";
         MeshCommonArg::writePoints( pointVec,path.toStdString());
@@ -791,7 +791,7 @@ bool  TreeSupportModel::caculateTipNewMerge(MyMesh& mesh,GeomTrianglesType type,
     {
         auto& vertTemp = m_supportVertV[i];
         std::vector<QVector3D> pointVec;
-        OpenMesh::Vec3d p = mesh.point(vertTemp);
+        Traits::Point p = mesh.point(vertTemp);
         int lowestVoxelIndex = m_gridVoxel.pos2VoxelIndex(QVector3D(p[0],p[1],p[2]));
         QVector3D lowestVoxelPos = m_gridVoxel.voxelIndex2Pos(lowestVoxelIndex);
         pointVec.emplace_back(lowestVoxelPos[0],lowestVoxelPos[1],lowestVoxelPos[2]);
@@ -821,7 +821,7 @@ bool  TreeSupportModel::caculateTipNewMerge(MyMesh& mesh,GeomTrianglesType type,
                 std::vector<OpenMesh::FaceHandle> areaFaceVFilter;
                 for(auto& faceTemp: areaFaceV)
                 {
-                    OpenMesh::Vec3d fn = mesh.calc_face_normal(faceTemp);
+                    Traits::Point fn = mesh.calc_face_normal(faceTemp);
                     if(fn[2] <0)
                     {
                         areaFaceVFilter.push_back(faceTemp);
@@ -881,7 +881,7 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
     {
         auto& vertTemp = m_supportVertV[i];
         std::vector<QVector3D> pointVec;
-        OpenMesh::Vec3d p = mesh.point(vertTemp);
+        Traits::Point p = mesh.point(vertTemp);
         pointVec.emplace_back(p[0],p[1],p[2]);
         QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestPoint_"+QString::number(i) +".obj";
         MeshCommonArg::writePoints( pointVec,path.toStdString());
@@ -890,7 +890,7 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
     {
         auto& vertTemp = m_supportVertV[i];
         std::vector<QVector3D> pointVec;
-        OpenMesh::Vec3d p = mesh.point(vertTemp);
+        Traits::Point p = mesh.point(vertTemp);
         int lowestVoxelIndex = m_gridVoxel.pos2VoxelIndex(QVector3D(p[0],p[1],p[2]));
         QVector3D lowestVoxelPos = m_gridVoxel.voxelIndex2Pos(lowestVoxelIndex);
         pointVec.emplace_back(lowestVoxelPos[0],lowestVoxelPos[1],lowestVoxelPos[2]);
@@ -920,7 +920,7 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
                 std::vector<OpenMesh::FaceHandle> areaFaceVFilter;
                 for(auto& faceTemp: areaFaceV)
                 {
-                    OpenMesh::Vec3d fn = mesh.calc_face_normal(faceTemp);
+                    Traits::Point fn = mesh.calc_face_normal(faceTemp);
                     if(fn[2] <0)
                     {
                         areaFaceVFilter.push_back(faceTemp);
@@ -1061,8 +1061,8 @@ bool  TreeSupportModel::getPartAreaFeature(MyMesh& mesh,GeomTrianglesType meshTy
         // cout<<" setModel index == " <<index<<"omp_get_thread_num == "<<omp_get_thread_num() <<std::endl;
 
         OpenMesh::FaceHandle face = mesh.face_handle(faceId);
-        OpenMesh::Vec3d fn = mesh.calc_face_normal(face);
-        OpenMesh::Vec3d verticalN(0,0,-1);
+        Traits::Point fn = mesh.calc_face_normal(face);
+        Traits::Point verticalN(0,0,-1);
         double dotValue = Math3DHelper::dotProduct(fn,verticalN);
         //std::lock_guard<std::mutex> locker(mutex); // 多个线程对容器做插入操作，加锁，但会影响效率，最好用无锁机制
         float angleCosValue = std::cos(Math3DHelper::angleToRadian( TreeSupportConfigHelper::treeSupportConfig._lowestFaceAngle ));
@@ -1148,8 +1148,8 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
     int n =         mesh.n_faces();
     cout <<"nnnn== "<<n<<std::endl;
 #ifdef NEED_DUNPAI
-        OpenMesh::Vec3d boundMinPTemp(1e8,1e8,1e8);
-        OpenMesh::Vec3d boundMaxPTemp(-1e8,-1e8,-1e8);
+        Traits::Point boundMinPTemp(1e8,1e8,1e8);
+        Traits::Point boundMaxPTemp(-1e8,-1e8,-1e8);
 #pragma omp parallel for num_threads(2) schedule(dynamic,30000)
         //  #pragma omp parallel for schedule(dynamic,100)
         for(int index=0; index< mesh.n_vertices();index++)
@@ -1157,7 +1157,7 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
             #pragma omp critical(noConcurrentArea)
             {
                 OpenMesh::VertexHandle vert = mesh.vertex_handle(index);
-                OpenMesh::Vec3d p = mesh.point(vert);
+                Traits::Point p = mesh.point(vert);
                 if(p[0] < boundMinPTemp[0])
                     boundMinPTemp[0] = p[0];
                 if(p[1] < boundMinPTemp[1])
@@ -1201,8 +1201,8 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
         // cout<<" setModel index == " <<index<<"omp_get_thread_num == "<<omp_get_thread_num() <<std::endl;
 
         OpenMesh::FaceHandle face = mesh.face_handle(index);
-        OpenMesh::Vec3d fn = mesh.calc_face_normal(face);
-        OpenMesh::Vec3d verticalN(0,0,-1);
+        Traits::Point fn = mesh.calc_face_normal(face);
+        Traits::Point verticalN(0,0,-1);
         double dotValue = Math3DHelper::dotProduct(fn,verticalN);
         //std::lock_guard<std::mutex> locker(mutex); // 多个线程对容器做插入操作，加锁，但会影响效率，最好用无锁机制
         float angleCosValue = std::cos(Math3DHelper::angleToRadian( TreeSupportConfigHelper::treeSupportConfig._lowestFaceAngle ));
@@ -1317,7 +1317,7 @@ bool TreeSupportModel::calSupportTipAtrrMerge(MyMesh& mesh,int faceId,SupportTip
                 {
 
                     OpenMesh::VertexHandle vertTemp = ele.first;
-                    OpenMesh::Vec3d p = mesh.point(vertTemp);
+                    Traits::Point p = mesh.point(vertTemp);
                     float dis = Math3DHelper::distance(p,tipInOut.point);
                     if(dis < reinforceBallR)
                     {
@@ -1345,12 +1345,12 @@ bool TreeSupportModel::calSupportTipAtrrMerge(MyMesh& mesh,int faceId,SupportTip
                         OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(hf);
                         OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(hf);
 
-                        OpenMesh::Vec3d fromP = mesh.point(vFrom);
-                        OpenMesh::Vec3d toP = mesh.point(vTo);
-                        OpenMesh::Vec3d hfDir = toP - fromP;
+                        Traits::Point fromP = mesh.point(vFrom);
+                        Traits::Point toP = mesh.point(vTo);
+                        Traits::Point hfDir = toP - fromP;
                         hfDir.normalize();
-                        OpenMesh::Vec3d pCross;
-                        OpenMesh::Vec3d fnTemp;
+                        Traits::Point pCross;
+                        Traits::Point fnTemp;
                         Math3DHelper::getVerticalPoint(fromP,toP, tipInOut.point, pCross);
                         if(Math3DHelper::distance(tipInOut.point,pCross) < reinforceBallR)
                         {
@@ -1374,8 +1374,8 @@ bool TreeSupportModel::calSupportTipAtrrMerge(MyMesh& mesh,int faceId,SupportTip
             {
                 if(faceSearch == face)
                 {
-                    OpenMesh::Vec3d fn = mesh.calc_face_normal(faceSearch);
-                    OpenMesh::Vec3d verticalN(0,0,-1);
+                    Traits::Point fn = mesh.calc_face_normal(faceSearch);
+                    Traits::Point verticalN(0,0,-1);
                     double dotValue = Math3DHelper::dotProduct(fn,verticalN);
                     if(Math3DHelper::dotProduct(verticalN,fn) > angleCosValue) //最低面
                     {
@@ -1412,7 +1412,7 @@ bool TreeSupportModel::calSupportTipAtrr(MyMesh& mesh,int faceId,SupportTip& tip
                 {
 
                     OpenMesh::VertexHandle vertTemp = ele.first;
-                    OpenMesh::Vec3d p = mesh.point(vertTemp);
+                    Traits::Point p = mesh.point(vertTemp);
                     float dis = Math3DHelper::distance(p,tipInOut.point);
                     if(dis < reinforceBallR)
                     {
@@ -1440,12 +1440,12 @@ bool TreeSupportModel::calSupportTipAtrr(MyMesh& mesh,int faceId,SupportTip& tip
                         OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(hf);
                         OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(hf);
 
-                        OpenMesh::Vec3d fromP = mesh.point(vFrom);
-                        OpenMesh::Vec3d toP = mesh.point(vTo);
-                        OpenMesh::Vec3d hfDir = toP - fromP;
+                        Traits::Point fromP = mesh.point(vFrom);
+                        Traits::Point toP = mesh.point(vTo);
+                        Traits::Point hfDir = toP - fromP;
                         hfDir.normalize();
-                        OpenMesh::Vec3d pCross;
-                        OpenMesh::Vec3d fnTemp;
+                        Traits::Point pCross;
+                        Traits::Point fnTemp;
                         Math3DHelper::getVerticalPoint(fromP,toP, tipInOut.point, pCross);
                         if(Math3DHelper::distance(tipInOut.point,pCross) < reinforceBallR)
                         {
@@ -1647,7 +1647,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
         // continue;
 
 
-        OpenMesh::Vec3d testP(-45.6656,   -3.60701,   43.5048);
+        Traits::Point testP(-45.6656,   -3.60701,   43.5048);
         float disTest = Math3DHelper::distance( ele.second.point ,testP);
         if(disTest<1e-3)
         {
@@ -1675,7 +1675,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             lenNormalTest = lenNormalTest;
         }
         tipFaceNormal.normalize(); //如果没有这行代码，手动绘制导出的自由女神模型会出现 mormal 数据错误的情况，需要检查
-        OpenMesh::Vec3d verticalN(0,0,-1);
+        Traits::Point verticalN(0,0,-1);
         QVector3D verticalNQ(0,0,-1);
 
         QVector3D supportPoint = {(float)ele.second.point[0],(float)ele.second.point[1],(float)ele.second.point[2]};
@@ -1683,10 +1683,10 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
         QVector3D verticalRayOrigin = supportPoint + 1e-3 *verticalNQ;
 
         QVector3D ray_originOpposite = supportPoint - 1e-3 *tipFaceNormal;
-        std::vector<OpenMesh::Vec3d> roundPointVec;
-        std::vector<OpenMesh::Vec3d> verticalRoundPointVec;
+        std::vector<Traits::Point> roundPointVec;
+        std::vector<Traits::Point> verticalRoundPointVec;
         float circleR = 1e-5; // 支撑点浮起  1e-4 的距离，再以半径 circleR = 1e-4 的锥线，这种情况锥线若相交到多个面片则支撑点必定处于 面片顶点或者两个面的交线上。因为手动添加支撑无法这么精细范围添加，自动支撑也只有采样到最低点和最低线时才有这种情况发生
-        OpenMesh::Vec3d dirVec3d = {tipFaceNormal[0],tipFaceNormal[1],tipFaceNormal[2]};
+        Traits::Point dirVec3d = {tipFaceNormal[0],tipFaceNormal[1],tipFaceNormal[2]};
         Math3DHelper::getRoundPointVec(ele.second.point,dirVec3d,circleR,360, roundPointVec);
         Math3DHelper::getRoundPointVec(ele.second.point,verticalN,circleR,360, verticalRoundPointVec);
 
@@ -1841,7 +1841,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
         }
         else // intersectResMap 没有找到原先面片id，有这几个原因： 1.intersectResMap为空（这个原因可能是两个面片上下堆叠），2.最低点搜寻中因为限定了只搜寻法向朝下的面片，老的面片是法向向上的， 3.最低点的加强点刚好在两个面的公共边上，而原先老的面片法向向上
         {
-            OpenMesh::Vec3d oldFaceNormal =  mesh.calc_face_normal(OpenMesh::FaceHandle(oldFaceId_id));
+            Traits::Point oldFaceNormal =  mesh.calc_face_normal(OpenMesh::FaceHandle(oldFaceId_id));
             oldFaceId_id = oldFaceId_id;
             noHasDesFaceIndexCnt++;
 
@@ -1919,7 +1919,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
                 if(disToCenterTemp < 1e-3)
                 {
                     int faceIdTemp = intersectEle.first;
-                    OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(mesh.face_handle(faceIdTemp));
+                    Traits::Point fnTemp = mesh.calc_face_normal(mesh.face_handle(faceIdTemp));
                     //if(fnTemp[2] < 0 ) //面片朝下，但有的手动支撑可以对稍微朝上的法向的面片添加支撑，需要考虑这个细节？？？
                     if(fnTemp[2] < 1e-2 )
                     {
@@ -2000,7 +2000,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
                         for(auto itr=m_supportVertV.begin();itr!=m_supportVertV.end();itr++)
                         {
                             OpenMesh::VertexHandle vertTemp = *itr;
-                            OpenMesh::Vec3d p = mesh.point(vertTemp);
+                            Traits::Point p = mesh.point(vertTemp);
                             float dis = Math3DHelper::distance(p,ele.second.point);
                             if(dis < 1e-5)
                             {
@@ -2027,7 +2027,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
                         for(auto itr=m_lowestVertToRangeFaceMap.begin();itr!=m_lowestVertToRangeFaceMap.end();itr++)
                         {
                             OpenMesh::VertexHandle vertTemp = itr->first;
-                            OpenMesh::Vec3d p = mesh.point(vertTemp);
+                            Traits::Point p = mesh.point(vertTemp);
                             float dis = Math3DHelper::distance(p,ele.second.point);
                             if(dis < reinforceBallR)
                             {
@@ -2059,10 +2059,10 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
                         {
                             OpenMesh::VertexHandle vertFrom = mesh.from_vertex_handle(hfe);
                             OpenMesh::VertexHandle vertTo = mesh.to_vertex_handle(hfe);
-                            OpenMesh::Vec3d fromP = mesh.point(vertFrom);
-                            OpenMesh::Vec3d toP = mesh.point(vertTo);
-                            OpenMesh::Vec3d dir1 = fromP - ele.second.point;
-                            OpenMesh::Vec3d dir2 = toP - ele.second.point;
+                            Traits::Point fromP = mesh.point(vertFrom);
+                            Traits::Point toP = mesh.point(vertTo);
+                            Traits::Point dir1 = fromP - ele.second.point;
+                            Traits::Point dir2 = toP - ele.second.point;
                             dir1.normalize();
                             dir2.normalize();
                             float dotValue = Math3DHelper::dotProduct(dir1,dir2);
@@ -2136,12 +2136,12 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
                                     OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(hf);
                                     OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(hf);
 
-                                    OpenMesh::Vec3d fromP = mesh.point(vFrom);
-                                    OpenMesh::Vec3d toP = mesh.point(vTo);
-                                    OpenMesh::Vec3d hfDir = toP - fromP;
+                                    Traits::Point fromP = mesh.point(vFrom);
+                                    Traits::Point toP = mesh.point(vTo);
+                                    Traits::Point hfDir = toP - fromP;
                                     hfDir.normalize();
-                                    OpenMesh::Vec3d pCross;
-                                    OpenMesh::Vec3d fnTemp;
+                                    Traits::Point pCross;
+                                    Traits::Point fnTemp;
                                     Math3DHelper::getVerticalPoint(fromP,toP, ele.second.point, pCross);
                                     if(Math3DHelper::distance(ele.second.point,pCross) < reinforceBallR)
                                     {
@@ -2472,7 +2472,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
             for(auto itr=m_supportVertV.begin();itr!=m_supportVertV.end();itr++)
             {
                 OpenMesh::VertexHandle vertTemp = *itr;
-                OpenMesh::Vec3d p = mesh.point(vertTemp);
+                Traits::Point p = mesh.point(vertTemp);
                 float dis = Math3DHelper::distance(p,tipTemp.point);
                 if(dis < 1e-5)
                 {
@@ -2503,7 +2503,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
                 for(auto itr=m_supportVertV.begin();itr!=m_supportVertV.end();itr++)
                 {
                     OpenMesh::VertexHandle vertTemp = *itr;
-                    OpenMesh::Vec3d p = mesh.point(vertTemp);
+                    Traits::Point p = mesh.point(vertTemp);
                     float dis = Math3DHelper::distance(p,tipTemp.point);
                     if(dis<minDis)
                     {
@@ -2551,7 +2551,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
             for(auto itr=m_lowestVertToRangeFaceMap.begin();itr!=m_lowestVertToRangeFaceMap.end();itr++)
             {
                 OpenMesh::VertexHandle vertTemp = itr->first;
-                OpenMesh::Vec3d p = mesh.point(vertTemp);
+                Traits::Point p = mesh.point(vertTemp);
                 float dis = Math3DHelper::distance(p,tipTemp.point);
                 if(dis < reinforceBallR)
                 {
@@ -2593,10 +2593,10 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
             {
                 OpenMesh::VertexHandle vertFrom = mesh.from_vertex_handle(hfe);
                 OpenMesh::VertexHandle vertTo = mesh.to_vertex_handle(hfe);
-                OpenMesh::Vec3d fromP = mesh.point(vertFrom);
-                OpenMesh::Vec3d toP = mesh.point(vertTo);
-                OpenMesh::Vec3d dir1 = fromP - tipTemp.point;
-                OpenMesh::Vec3d dir2 = toP - tipTemp.point;
+                Traits::Point fromP = mesh.point(vertFrom);
+                Traits::Point toP = mesh.point(vertTo);
+                Traits::Point dir1 = fromP - tipTemp.point;
+                Traits::Point dir2 = toP - tipTemp.point;
                 dir1.normalize();
                 dir2.normalize();
                 float dotValue = Math3DHelper::dotProduct(dir1,dir2);
@@ -2679,12 +2679,12 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
                         OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(hf);
                         OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(hf);
 
-                        OpenMesh::Vec3d fromP = mesh.point(vFrom);
-                        OpenMesh::Vec3d toP = mesh.point(vTo);
-                        OpenMesh::Vec3d hfDir = toP - fromP;
+                        Traits::Point fromP = mesh.point(vFrom);
+                        Traits::Point toP = mesh.point(vTo);
+                        Traits::Point hfDir = toP - fromP;
                         hfDir.normalize();
-                        OpenMesh::Vec3d pCross;
-                        OpenMesh::Vec3d fnTemp;
+                        Traits::Point pCross;
+                        Traits::Point fnTemp;
                         Math3DHelper::getVerticalPoint(fromP,toP, tipTemp.point, pCross);
                         if(Math3DHelper::distance(tipTemp.point,pCross) < reinforceBallR)
                         {
@@ -2818,7 +2818,7 @@ bool TreeSupportModel::updateSupportTipDescMerge(GeomTrianglesType type,std::map
             for(auto itr=m_supportVertV.begin();itr!=m_supportVertV.end();itr++)
             {
                 OpenMesh::VertexHandle vertTemp = *itr;
-                OpenMesh::Vec3d p = mesh.point(vertTemp);
+                Traits::Point p = mesh.point(vertTemp);
                 float dis = Math3DHelper::distance(p,tipTemp.point);
                 if(dis < 1e-5)
                 {
@@ -2850,7 +2850,7 @@ bool TreeSupportModel::updateSupportTipDescMerge(GeomTrianglesType type,std::map
             for(auto itr=m_lowestVertToRangeFaceMap.begin();itr!=m_lowestVertToRangeFaceMap.end();itr++)
             {
                 OpenMesh::VertexHandle vertTemp = itr->first;
-                OpenMesh::Vec3d p = mesh.point(vertTemp);
+                Traits::Point p = mesh.point(vertTemp);
                 float dis = Math3DHelper::distance(p,tipTemp.point);
                 if(dis < reinforceBallR)
                 {
@@ -2890,10 +2890,10 @@ bool TreeSupportModel::updateSupportTipDescMerge(GeomTrianglesType type,std::map
             {
                 OpenMesh::VertexHandle vertFrom = mesh.from_vertex_handle(hfe);
                 OpenMesh::VertexHandle vertTo = mesh.to_vertex_handle(hfe);
-                OpenMesh::Vec3d fromP = mesh.point(vertFrom);
-                OpenMesh::Vec3d toP = mesh.point(vertTo);
-                OpenMesh::Vec3d dir1 = fromP - tipTemp.point;
-                OpenMesh::Vec3d dir2 = toP - tipTemp.point;
+                Traits::Point fromP = mesh.point(vertFrom);
+                Traits::Point toP = mesh.point(vertTo);
+                Traits::Point dir1 = fromP - tipTemp.point;
+                Traits::Point dir2 = toP - tipTemp.point;
                 dir1.normalize();
                 dir2.normalize();
                 float dotValue = Math3DHelper::dotProduct(dir1,dir2);
@@ -2974,12 +2974,12 @@ bool TreeSupportModel::updateSupportTipDescMerge(GeomTrianglesType type,std::map
                         OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(hf);
                         OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(hf);
 
-                        OpenMesh::Vec3d fromP = mesh.point(vFrom);
-                        OpenMesh::Vec3d toP = mesh.point(vTo);
-                        OpenMesh::Vec3d hfDir = toP - fromP;
+                        Traits::Point fromP = mesh.point(vFrom);
+                        Traits::Point toP = mesh.point(vTo);
+                        Traits::Point hfDir = toP - fromP;
                         hfDir.normalize();
-                        OpenMesh::Vec3d pCross;
-                        OpenMesh::Vec3d fnTemp;
+                        Traits::Point pCross;
+                        Traits::Point fnTemp;
                         Math3DHelper::getVerticalPoint(fromP,toP, tipTemp.point, pCross);
                         if(Math3DHelper::distance(tipTemp.point,pCross) < reinforceBallR)
                         {
@@ -3092,8 +3092,8 @@ bool TreeSupportModel::calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexH
         QString path2 =  "E:\\zyl\\modelData\\supportModelData\\outputData\\AreaBelowHorizontal_boundary"+QString::number(lowestVertIndex)+"_"+QString::number(i)+ ".obj";
         MeshCommonArg::writeOutFaceSet(mesh,areaFaceBoundaryV, path2.toStdString());
     }
-    std::vector<OpenMesh::Vec3d> downZPlanePVec;
-    std::vector<OpenMesh::Vec3d> upZPlanePVec;
+    std::vector<Traits::Point> downZPlanePVec;
+    std::vector<Traits::Point> upZPlanePVec;
     float boundaryAreaSum = 0;
     float InnerAreaSum = 0;
     for(auto faceTemp: areaFaceBoundaryV) //界面截取到的边缘面片的法向朝下的面片面积
@@ -3102,7 +3102,7 @@ bool TreeSupportModel::calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexH
         {
             for(auto vert:mesh.fv_range(faceTemp))
             {
-                OpenMesh::Vec3d vertP = mesh.point(vert);
+                Traits::Point vertP = mesh.point(vert);
                 if(vertP[2] > zPlane)//面片在截面上方的顶点
                 {
                     upZPlanePVec.push_back(vertP);
@@ -3114,17 +3114,17 @@ bool TreeSupportModel::calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexH
             }
             if(upZPlanePVec.size()>1)//两个点在平面上方，取平面下方的面积
             {
-                OpenMesh::Vec3d fNor(0,0,1);
-                OpenMesh::Vec3d pointOnFace(0,0,zPlane);
-                OpenMesh::Vec3d lineNor = upZPlanePVec[0] - downZPlanePVec[0];
+                Traits::Point fNor(0,0,1);
+                Traits::Point pointOnFace(0,0,zPlane);
+                Traits::Point lineNor = upZPlanePVec[0] - downZPlanePVec[0];
                 lineNor.normalized();
-                OpenMesh::Vec3d p = upZPlanePVec[0];
-                OpenMesh::Vec3d pCross;
+                Traits::Point p = upZPlanePVec[0];
+                Traits::Point pCross;
                 Math3DHelper::getCrossPointOnFace(fNor,pointOnFace,lineNor,p,pCross);//得到面片一条边与截面的交点
-                OpenMesh::Vec3d lineNor1 = upZPlanePVec[1] - downZPlanePVec[0];
+                Traits::Point lineNor1 = upZPlanePVec[1] - downZPlanePVec[0];
                 lineNor1.normalized();
-                OpenMesh::Vec3d p1 = upZPlanePVec[1];
-                OpenMesh::Vec3d pCross1;
+                Traits::Point p1 = upZPlanePVec[1];
+                Traits::Point pCross1;
                 Math3DHelper::getCrossPointOnFace(fNor,pointOnFace,lineNor1,p1,pCross1); //另一条边与截面的交点
                 float area = std::abs(Math3DHelper::calTriangleArea(downZPlanePVec[0],pCross,pCross1)); //面片在截面下方的面积
                 if( mesh.texture_index(faceTemp)==MAX_DEGREE_DOWN_INDEX)
@@ -3139,17 +3139,17 @@ bool TreeSupportModel::calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexH
             }
             else  //一个点在面片上方，取下方多边形面积
             {
-                OpenMesh::Vec3d fNor(0,0,1);
-                OpenMesh::Vec3d pointOnFace(0,0,zPlane);
-                OpenMesh::Vec3d lineNor = upZPlanePVec[0] - downZPlanePVec[0];
+                Traits::Point fNor(0,0,1);
+                Traits::Point pointOnFace(0,0,zPlane);
+                Traits::Point lineNor = upZPlanePVec[0] - downZPlanePVec[0];
                 lineNor.normalized();
-                OpenMesh::Vec3d p = upZPlanePVec[0];
-                OpenMesh::Vec3d pCross;
+                Traits::Point p = upZPlanePVec[0];
+                Traits::Point pCross;
                 Math3DHelper::getCrossPointOnFace(fNor,pointOnFace,lineNor,p,pCross);
-                OpenMesh::Vec3d lineNor1 = upZPlanePVec[0] - downZPlanePVec[1];
+                Traits::Point lineNor1 = upZPlanePVec[0] - downZPlanePVec[1];
                 lineNor1.normalized();
-                OpenMesh::Vec3d p1 = upZPlanePVec[0];
-                OpenMesh::Vec3d pCross1;
+                Traits::Point p1 = upZPlanePVec[0];
+                Traits::Point pCross1;
                 Math3DHelper::getCrossPointOnFace(fNor,pointOnFace,lineNor1,p1,pCross1);
                 float areaBig = std::abs(Math3DHelper::calTriangleArea(downZPlanePVec[0],downZPlanePVec[1],upZPlanePVec[0]));
                 float areaUp = std::abs(Math3DHelper::calTriangleArea(upZPlanePVec[0],pCross,pCross1));//三角面片在截面上方的面积
@@ -3190,7 +3190,7 @@ bool TreeSupportModel::isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestV
     static int lowestVertIndex = 0;
     lowestVertIndex++;
     const float PRESSURE_THRESHOLD = 100.f;
-    OpenMesh::Vec3d lowestVertP = mesh.point(lowestVert);
+    Traits::Point lowestVertP = mesh.point(lowestVert);
     int lowestVoxelIndex = m_gridVoxel.pos2VoxelIndex(QVector3D(lowestVertP[0],lowestVertP[1],lowestVertP[2]));
     QVector3D lowestVoxelPos = m_gridVoxel.voxelIndex2Pos(lowestVoxelIndex);
     bool isOnLeft = false;

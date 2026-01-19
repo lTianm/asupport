@@ -12,7 +12,7 @@ void TreeSupportCollisionHelper::clearCollisionCheck()
     m_meshBvh.clearEmbreeInterface();
 }
 //上下底面半径不相等的圆柱体两侧防碰撞距离，根据这个距离计算出上下底面半径要扩大的数值
-float TreeSupportCollisionHelper::getAntiCollisionR(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,float antiCollision)
+float TreeSupportCollisionHelper::getAntiCollisionR(Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,float antiCollision)
 {
     float height = Math3DHelper::distance(centerp1,centerp2);
     float angleRadius = std::atan(height/std::abs(r1-r2));
@@ -20,7 +20,7 @@ float TreeSupportCollisionHelper::getAntiCollisionR(OpenMesh::Vec3d centerp1, fl
     return increaseR;
 }
 //heightError 是底部误差 ,默认为0，不做底部误差考虑，只有在探测uplink 时才做这种考虑
-bool TreeSupportCollisionHelper::checkConeCollisionWithError(bool isSerachUpLinkTopPart,OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel,float heightError,float coneCollErrorScal)
+bool TreeSupportCollisionHelper::checkConeCollisionWithError(bool isSerachUpLinkTopPart,Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel,float heightError,float coneCollErrorScal)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float criticalAngle = curConfig.configOld.supportParaBar.criticalAngle;
@@ -43,9 +43,9 @@ bool TreeSupportCollisionHelper::checkConeCollisionWithError(bool isSerachUpLink
             firstInsectError = std::tan(Math3DHelper::angleToRadian(linkSearchAngle))*(r1+increaseR) *2*coneCollErrorScal; //从模型内部射出的射线距离第一个交点的距离容忍误差，在误差范围内则继续前进与模型碰撞检测
         }
     }
-    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
-    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;
-    OpenMesh::Vec3d coneDir = centerp2 - centerp1;
+    std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
+    std::vector<std::pair<Traits::Point,Traits::Point>> crossLineVec;
+    Traits::Point coneDir = centerp2 - centerp1;
     coneDir = coneDir.normalized();
     port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
     Math3DHelper::getRoundAndCrossLine(centerp1,r1+increaseR,centerp2,r2+increaseR,coneDir, port,roundLineVec,crossLineVec);
@@ -55,7 +55,7 @@ bool TreeSupportCollisionHelper::checkConeCollisionWithError(bool isSerachUpLink
     {
        for(int i=0;i<5;i++)
        {
-           OpenMesh::Vec3d p = line.first + (line.second - line.first)*float(i)/4;
+           Traits::Point p = line.first + (line.second - line.first)*float(i)/4;
            pointVec.emplace_back(p[0],p[1],p[2]);
        }
     }
@@ -66,7 +66,7 @@ bool TreeSupportCollisionHelper::checkConeCollisionWithError(bool isSerachUpLink
        auto& line = roundLineVec[j];
        for(int i=0;i<5;i++)
        {
-           OpenMesh::Vec3d p = line.first + (line.second - line.first)*float(i)/4;
+           Traits::Point p = line.first + (line.second - line.first)*float(i)/4;
            pointVec.emplace_back(p[0],p[1],p[2]);
        }
     }
@@ -77,7 +77,7 @@ bool TreeSupportCollisionHelper::checkConeCollisionWithError(bool isSerachUpLink
     return isConeCollision;
 }
 
-bool TreeSupportCollisionHelper::checkConeCollision(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel)
+bool TreeSupportCollisionHelper::checkConeCollision(Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel)
 {
     float firstInsectError  = 0.f;
     float increaseR = getAntiCollisionR(centerp1, r1, centerp2, r2, antiCollision);
@@ -86,9 +86,9 @@ bool TreeSupportCollisionHelper::checkConeCollision(OpenMesh::Vec3d centerp1, fl
         return false;
     }
 
-    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> roundLineVec;
-    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> crossLineVec;
-    OpenMesh::Vec3d coneDir = centerp2 - centerp1;
+    std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
+    std::vector<std::pair<Traits::Point,Traits::Point>> crossLineVec;
+    Traits::Point coneDir = centerp2 - centerp1;
     coneDir = coneDir.normalized();
     port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
     Math3DHelper::getRoundAndCrossLine(centerp1,r1+increaseR,centerp2,r2+increaseR,coneDir, port,roundLineVec,crossLineVec);
@@ -97,21 +97,21 @@ bool TreeSupportCollisionHelper::checkConeCollision(OpenMesh::Vec3d centerp1, fl
     return isConeCollision;
 }
 
-bool TreeSupportCollisionHelper::checkConeCollision(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port)
+bool TreeSupportCollisionHelper::checkConeCollision(Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port)
 {
     bool isSomeSegInModel;
     return checkConeCollision(centerp1,  r1,centerp2, r2, isUplink,connectType,antiCollision, port, isSomeSegInModel);
 }
-bool TreeSupportCollisionHelper::checkConeCollisionWithError(bool isSerachUpLinkTopPart,OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port)
+bool TreeSupportCollisionHelper::checkConeCollisionWithError(bool isSerachUpLinkTopPart,Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port)
 {
     bool isSomeSegInModel;
     return checkConeCollisionWithError(isSerachUpLinkTopPart,centerp1,  r1,centerp2, r2, isUplink,connectType,antiCollision, port, isSomeSegInModel);
 }
 
-bool TreeSupportCollisionHelper::checkUplinkCollisionWithError(OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,float heightError,float coneCollErrorScal)
+bool TreeSupportCollisionHelper::checkUplinkCollisionWithError(Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,float heightError,float coneCollErrorScal)
 {
     float uplinkLen = Math3DHelper::distance(centerp1,centerp2);
-    OpenMesh::Vec3d uplinkDir = centerp2 - centerp1;
+    Traits::Point uplinkDir = centerp2 - centerp1;
     float connectLen = 2.f;
     uplinkDir.normalize();
     if(uplinkLen < connectLen)
@@ -122,7 +122,7 @@ bool TreeSupportCollisionHelper::checkUplinkCollisionWithError(OpenMesh::Vec3d c
     }
     else
     {
-        OpenMesh::Vec3d centerMiddle = centerp1 + connectLen*uplinkDir;
+        Traits::Point centerMiddle = centerp1 + connectLen*uplinkDir;
         float rMiddle = (connectLen/uplinkLen)*r2 + ((uplinkLen-connectLen)/uplinkLen)*r1;
         float antiCollisionConnect = std::min(0.5f,antiCollision);
         bool res1 = checkConeDoubleCollisionWithError(true,centerp1,  r1, centerMiddle, rMiddle, isUplink,connectType, antiCollisionConnect, port, heightError,coneCollErrorScal);
@@ -140,7 +140,7 @@ bool TreeSupportCollisionHelper::checkUplinkCollisionWithError(OpenMesh::Vec3d c
 // heightError 是cone的下方点在cone 的延长方向上的误差，cone的底部误差，
 // antiCollision 是膨胀避障误差
 //firstInsectError  是顶部误差
-bool TreeSupportCollisionHelper::checkConeDoubleCollisionWithError(bool isSerachUpLinkTopPart,OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,float heightError,float coneCollErrorScal)
+bool TreeSupportCollisionHelper::checkConeDoubleCollisionWithError(bool isSerachUpLinkTopPart,Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,float heightError,float coneCollErrorScal)
 {
     bool isSomeSegInModel;
     bool isColl1 = checkConeCollisionWithError(isSerachUpLinkTopPart,centerp1,  r1,centerp2, r2, isUplink,connectType,0, port, isSomeSegInModel,heightError,coneCollErrorScal);
@@ -156,20 +156,20 @@ bool TreeSupportCollisionHelper::checkConeDoubleCollisionWithError(bool isSerach
     return false ;
 
 }
-bool TreeSupportCollisionHelper::checkSegmentCollision(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,OpenMesh::Vec3d& intersect_pt, bool& isSomeSegInModel)
+bool TreeSupportCollisionHelper::checkSegmentCollision(std::pair<Traits::Point,Traits::Point> seg,Traits::Point& intersect_pt, bool& isSomeSegInModel)
 {
     size_t intersect_id;
     return checkSegmentCollision(seg,intersect_pt,intersect_id,  isSomeSegInModel);
 
 }
 
-bool TreeSupportCollisionHelper::checkSegmentCollisionWithError(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,float error,OpenMesh::Vec3d& intersect_pt, bool& isSomeSegInModel)
+bool TreeSupportCollisionHelper::checkSegmentCollisionWithError(std::pair<Traits::Point,Traits::Point> seg,float error,Traits::Point& intersect_pt, bool& isSomeSegInModel)
 {
     size_t intersect_id;
     return checkSegmentCollisionWithError(seg,error,intersect_pt,intersect_id,  isSomeSegInModel);
 
 }
-bool TreeSupportCollisionHelper::checkSegmentCollisionWithError(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,float error,OpenMesh::Vec3d& intersect_pt,size_t& intersect_id, bool& isSomeSegInModel)
+bool TreeSupportCollisionHelper::checkSegmentCollisionWithError(std::pair<Traits::Point,Traits::Point> seg,float error,Traits::Point& intersect_pt,size_t& intersect_id, bool& isSomeSegInModel)
 {
     QVector3D original;
     QVector3D target;
@@ -229,7 +229,7 @@ bool TreeSupportCollisionHelper::checkSegmentCollisionWithError(std::pair<OpenMe
     }
     return false;
 }
-bool TreeSupportCollisionHelper::checkSegmentCollisionFront(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,OpenMesh::Vec3d& intersect_pt,size_t& intersect_id)
+bool TreeSupportCollisionHelper::checkSegmentCollisionFront(std::pair<Traits::Point,Traits::Point> seg,Traits::Point& intersect_pt,size_t& intersect_id)
 {
     QVector3D original;
     QVector3D target;
@@ -256,7 +256,7 @@ bool TreeSupportCollisionHelper::checkSegmentCollisionFront(std::pair<OpenMesh::
     }
     return false;
 }
-bool TreeSupportCollisionHelper::checkSegmentCollision(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,OpenMesh::Vec3d& intersect_pt,size_t& intersect_id, bool& isSomeSegInModel)
+bool TreeSupportCollisionHelper::checkSegmentCollision(std::pair<Traits::Point,Traits::Point> seg,Traits::Point& intersect_pt,size_t& intersect_id, bool& isSomeSegInModel)
 {
     QVector3D original;
     QVector3D target;
@@ -291,7 +291,7 @@ bool TreeSupportCollisionHelper::checkSegmentCollision(std::pair<OpenMesh::Vec3d
     return false;
 }
 
-bool TreeSupportCollisionHelper::checkSegmentCollision(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float r, bool& isSomeSegInModel)
+bool TreeSupportCollisionHelper::checkSegmentCollision(std::pair<Traits::Point,Traits::Point> seg,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float r, bool& isSomeSegInModel)
 {
 
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -367,10 +367,10 @@ bool TreeSupportCollisionHelper::checkSegmentCollision(std::pair<OpenMesh::Vec3d
 }
 
 //线段碰撞的检测
-//线段的求交有方向性，std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>，第一个点作为射线起始方向。
+//线段的求交有方向性，std::pair<Traits::Point,Traits::Point>，第一个点作为射线起始方向。
 // firstInsectError 是cone 的顶部误差，heightError 是底部误差
 //cone 的上顶点
-bool TreeSupportCollisionHelper::checkSegmentGroupCollisionMerge(bool isSerachUpLinkTopPart,OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,OpenMesh::Vec3d coneDir,int port,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec,float firstInsectError, bool& isSomeSegInModel,float heightError)
+bool TreeSupportCollisionHelper::checkSegmentGroupCollisionMerge(bool isSerachUpLinkTopPart,Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,Traits::Point coneDir,int port,std::vector<std::pair<Traits::Point,Traits::Point>>& segmentVec,float firstInsectError, bool& isSomeSegInModel,float heightError)
 {
     static int cnt = 0;
     cnt++;
@@ -380,11 +380,11 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollisionMerge(bool isSerachUp
         int jj=0;
         jj++;
     }
-    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> segmentVecCopy;
+    std::vector<std::pair<Traits::Point,Traits::Point>> segmentVecCopy;
     if(isSerachUpLinkTopPart)
     {
         //使用同心收缩圆去探测
-        //std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> concentricRoundLineVec;
+        //std::vector<std::pair<Traits::Point,Traits::Point>> concentricRoundLineVec;
         for(int i=0;i<10;i++)
         {
             float scaleTemp = 0.1*(i+1);
@@ -414,7 +414,7 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollisionMerge(bool isSerachUp
         target[2] = seg.second[2];
         dir = target - original;
         float length = Math3DHelper::distance(original,target);
-        OpenMesh::Vec3d dirVec3d = {dir[0],dir[1],dir[2]};
+        Traits::Point dirVec3d = {dir[0],dir[1],dir[2]};
         float dis0 = std::abs(Math3DHelper::dotProduct(dirVec3d,coneDir) ); //target 到上圆的距离
         isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);
         if(isHit)
@@ -543,8 +543,8 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollisionMerge(bool isSerachUp
                                     }
                                     QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+".obj";
                                     MeshCommonArg::writeSegmentPoints(segmentVec,path.toStdString());
-                                    OpenMesh::Vec3d pFrom = seg.first;
-                                    OpenMesh::Vec3d pTo = seg.second;
+                                    Traits::Point pFrom = seg.first;
+                                    Traits::Point pTo = seg.second;
                                     std::vector<QVector3D> linePointVec;
                                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                                     QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+"_JudgeLine"+".obj";
@@ -626,7 +626,7 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollisionMerge(bool isSerachUp
 
 }
 
-bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkTopPart,OpenMesh::Vec3d centerp1, float r1,OpenMesh::Vec3d centerp2,float r2,OpenMesh::Vec3d coneDir,int port,std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>>& segmentVec,float firstInsectError, bool& isSomeSegInModel,float heightError)
+bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkTopPart,Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,Traits::Point coneDir,int port,std::vector<std::pair<Traits::Point,Traits::Point>>& segmentVec,float firstInsectError, bool& isSomeSegInModel,float heightError)
 {
     static int cnt = 0;
     cnt++;
@@ -636,12 +636,12 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
         int jj=0;
         jj++;
     }
-    std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> concentricRoundLineVec;
+    std::vector<std::pair<Traits::Point,Traits::Point>> concentricRoundLineVec;
     isSerachUpLinkTopPart = false;
     if(isSerachUpLinkTopPart)
     {
         //使用同心收缩圆去探测
-        //std::vector<std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>> concentricRoundLineVec;
+        //std::vector<std::pair<Traits::Point,Traits::Point>> concentricRoundLineVec;
         for(int i=0;i<10;i++)
         {
             float scaleTemp = 0.1*(i+1);
@@ -667,7 +667,7 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
             target[2] = seg.second[2];
             dir = target - original;
             float length = Math3DHelper::distance(original,target);
-            OpenMesh::Vec3d dirVec3d = {dir[0],dir[1],dir[2]};
+            Traits::Point dirVec3d = {dir[0],dir[1],dir[2]};
             float dis0 = std::abs(Math3DHelper::dotProduct(dirVec3d,coneDir) ); //target 到上圆的距离
             isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);
             if(isHit)
@@ -773,8 +773,8 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
                                         /*
                                         QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+".obj";
                                         MeshCommonArg::writeSegmentPoints(segmentVec,path.toStdString());
-                                        OpenMesh::Vec3d pFrom = seg.first;
-                                        OpenMesh::Vec3d pTo = seg.second;
+                                        Traits::Point pFrom = seg.first;
+                                        Traits::Point pTo = seg.second;
                                         std::vector<QVector3D> linePointVec;
                                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                                         QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+"_JudgeLine"+".obj";
@@ -859,7 +859,7 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
         target[2] = seg.second[2];
         dir = target - original;
         float length = Math3DHelper::distance(original,target);
-        OpenMesh::Vec3d dirVec3d = {dir[0],dir[1],dir[2]};
+        Traits::Point dirVec3d = {dir[0],dir[1],dir[2]};
         float dis0 = std::abs(Math3DHelper::dotProduct(dirVec3d,coneDir) ); //target 到上圆的距离
         isHit = m_meshBvh.intersect(original, dir, intersect_id, intersect_pt,isHitFront);
         if(isHit)
@@ -991,8 +991,8 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
                                     }
                                     QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+".obj";
                                     MeshCommonArg::writeSegmentPoints(segmentVec,path.toStdString());
-                                    OpenMesh::Vec3d pFrom = seg.first;
-                                    OpenMesh::Vec3d pTo = seg.second;
+                                    Traits::Point pFrom = seg.first;
+                                    Traits::Point pTo = seg.second;
                                     std::vector<QVector3D> linePointVec;
                                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                                     QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+"_JudgeLine"+".obj";
@@ -1075,22 +1075,22 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
 
 }
 
-bool TreeSupportCollisionHelper::checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir)
+bool TreeSupportCollisionHelper::checkRayCollision(Traits::Point originalPoint,Traits::Point dir)
 {
 
-    OpenMesh::Vec3d intersect_pt;
+    Traits::Point intersect_pt;
     bool isHit = false;
     isHit = checkRayCollision(originalPoint,dir,intersect_pt);
     return isHit;
 }
-bool TreeSupportCollisionHelper::checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir,OpenMesh::Vec3d& intersect_pt)
+bool TreeSupportCollisionHelper::checkRayCollision(Traits::Point originalPoint,Traits::Point dir,Traits::Point& intersect_pt)
 {
     size_t intersect_id;
     bool isFront;
     return checkRayCollision(originalPoint,dir,intersect_pt,intersect_id,isFront);
 
 }
-bool TreeSupportCollisionHelper::checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir,OpenMesh::Vec3d& intersect_pt,size_t& intersect_id,bool& isFront)
+bool TreeSupportCollisionHelper::checkRayCollision(Traits::Point originalPoint,Traits::Point dir,Traits::Point& intersect_pt,size_t& intersect_id,bool& isFront)
 {
     QVector3D original;
     QVector3D dirq;
@@ -1112,7 +1112,7 @@ bool TreeSupportCollisionHelper::checkRayCollision(OpenMesh::Vec3d originalPoint
 }
 
 
-bool TreeSupportCollisionHelper::checkRayCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float r,OpenMesh::Vec3d& intersect_pt)
+bool TreeSupportCollisionHelper::checkRayCollision(Traits::Point originalPoint,Traits::Point dir,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float r,Traits::Point& intersect_pt)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float criticalAngle = curConfig.configOld.supportParaBar.criticalAngle;
@@ -1167,13 +1167,13 @@ bool TreeSupportCollisionHelper::checkRayCollision(OpenMesh::Vec3d originalPoint
 
 }
 
-bool TreeSupportCollisionHelper::checkRayGroupCollision(OpenMesh::Vec3d originalPoint,OpenMesh::Vec3d dir,float r)
+bool TreeSupportCollisionHelper::checkRayGroupCollision(Traits::Point originalPoint,Traits::Point dir,float r)
 {
     if(checkRayCollision(originalPoint,dir))
     {
         return true;
     }
-    std::vector<OpenMesh::Vec3d> pointAroundDirVec; //pointAroundVerticalVec 与
+    std::vector<Traits::Point> pointAroundDirVec; //pointAroundVerticalVec 与
     //Math3DHelper::getRoundPointVec(originalPoint,dir, r , TreeSupportConfigHelper::treeSupportConfig._stickSearchPort ,pointAroundDirVec);
     Math3DHelper::getRoundPointVec(originalPoint,dir, r , TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum ,pointAroundDirVec);
     for(auto& pOrig:pointAroundDirVec)
@@ -1187,7 +1187,7 @@ bool TreeSupportCollisionHelper::checkRayGroupCollision(OpenMesh::Vec3d original
     return false;
 }
 //判断线段是否在模型内部，包含点落在模型表面的情况，不做轻微内缩的误差处理效率
-bool TreeSupportCollisionHelper::checkSegmentInsideModel(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d> seg)
+bool TreeSupportCollisionHelper::checkSegmentInsideModel(std::pair<Traits::Point,Traits::Point> seg)
 {
 
     QVector3D original;
@@ -1197,7 +1197,7 @@ bool TreeSupportCollisionHelper::checkSegmentInsideModel(std::pair<OpenMesh::Vec
     QVector3D qIntersect_pt;
     bool isHitFront1 = true;
     bool isHitFront2 = true;
-    OpenMesh::Vec3d dir = seg.first - seg.second;
+    Traits::Point dir = seg.first - seg.second;
     dir.normalize();
     original[0] = seg.second[0];
     original[1] = seg.second[1];

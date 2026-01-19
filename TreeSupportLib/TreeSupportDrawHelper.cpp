@@ -608,7 +608,7 @@ bool TreeSupportDrawHelper::drawTree_old(TreeMy* tree,DrawTreePara& para,TreeEnt
             ConeAttribute coneType;
             if(isDownLinkBallContact) //下接触 顶尖球形接触
             {
-                OpenMesh::Vec3d downPoint =  tree->bottomPointVec[0]->point;//下接触的点
+                Traits::Point downPoint =  tree->bottomPointVec[0]->point;//下接触的点
                 drawSphere(downPoint,downEmbedBallDiameter,sphereEnt.triGeo);
                 sphereEnt.attribute = BottEmbedSphere;
                 sphereEnt.nodeId = -1;
@@ -618,9 +618,9 @@ bool TreeSupportDrawHelper::drawTree_old(TreeMy* tree,DrawTreePara& para,TreeEnt
             else //无球形接触，就正常的插入深度  ,底部插入深度的自适应设置处理不完善，后续需要补充
             {
                 coneType = DownEmbed;
-                OpenMesh::Vec3d normal = tree->jointPointVec[0]->point - tree->bottomPointVec[0]->point;
+                Traits::Point normal = tree->jointPointVec[0]->point - tree->bottomPointVec[0]->point;
                 normal = normal.normalize();
-                OpenMesh::Vec3d downEmbedEndPoint =  tree->bottomPointVec[0]->point - normal*downEmbedDistanceInPart;
+                Traits::Point downEmbedEndPoint =  tree->bottomPointVec[0]->point - normal*downEmbedDistanceInPart;
                 drawCone(  downEmbedWidthInPart/2,downEmbedEndPoint,supportDownLinkDownCircleR,tree->bottomPointVec[0]->point, port,coneEnt.triGeo);
                 coneEnt.nodeConnect.parentNodeId1 = -1;//没有为 embed 控件分配nodeid ，
                 coneEnt.nodeConnect.childNodeId2 = tree->bottomPointVec[0]->nodeId;
@@ -640,7 +640,7 @@ bool TreeSupportDrawHelper::drawTree_old(TreeMy* tree,DrawTreePara& para,TreeEnt
         if(!tree->isGroundTree)
         {
             //绘制trunckDown 位置处的关节球
-            OpenMesh::Vec3d trunckDownPoint =  tree->jointPointVec[0]->point;//下接触的点
+            Traits::Point trunckDownPoint =  tree->jointPointVec[0]->point;//下接触的点
             drawSphere(trunckDownPoint,trunckDowmCircleR,sphereEnt.triGeo);
             sphereEnt.attribute = TrunckDownSphere;
             sphereEnt.nodeId = tree->jointPointVec[0]->nodeId;
@@ -660,7 +660,7 @@ bool TreeSupportDrawHelper::drawTree_old(TreeMy* tree,DrawTreePara& para,TreeEnt
 
         //绘制trunckUp 位置处的关节球 ,最好确定是否存在拐弯，拐弯才绘制关节球
 
-        OpenMesh::Vec3d trunckUpPoint =  tree->stickNode->point;//下接触的点
+        Traits::Point trunckUpPoint =  tree->stickNode->point;//下接触的点
         drawSphere(trunckUpPoint,trunckUpCircleR,sphereEnt.triGeo);
         sphereEnt.attribute = TrunckUpSphere;
         sphereEnt.nodeId = tree->jointPointVec[0]->nodeId;
@@ -686,7 +686,7 @@ bool TreeSupportDrawHelper::drawTree_old(TreeMy* tree,DrawTreePara& para,TreeEnt
                 {
                     coneType = Stick;
                     drawCone( supportStickDownCircleR,curNode->point, supportStickUpCircleR,childNode->point,port,coneEnt.triGeo);
-                    OpenMesh::Vec3d curPoint =  curNode->point;//Stick关节球
+                    Traits::Point curPoint =  curNode->point;//Stick关节球
                     drawSphere(curPoint,supportStickDownCircleR,sphereEnt.triGeo);
                     sphereEnt.attribute = StickToLinkSphere;
                     sphereEnt.nodeId = curNode->nodeId;
@@ -697,7 +697,7 @@ bool TreeSupportDrawHelper::drawTree_old(TreeMy* tree,DrawTreePara& para,TreeEnt
                 {
                     coneType = UpLink;
                     drawCone(  supportUpLinkDownCircleR,curNode->point,supportUpLinkUpCircleR,childNode->point,port,coneEnt.triGeo);
-                    OpenMesh::Vec3d curPoint =  curNode->point;//link底部的关节球
+                    Traits::Point curPoint =  curNode->point;//link底部的关节球
                     drawSphere(curPoint,supportStickDownCircleR,sphereEnt.triGeo);
                     sphereEnt.attribute = StickToLinkSphere;
                     sphereEnt.nodeId = curNode->nodeId;
@@ -711,7 +711,7 @@ bool TreeSupportDrawHelper::drawTree_old(TreeMy* tree,DrawTreePara& para,TreeEnt
                         coneType = UpLink;
                         drawCone(  supportUpLinkDownCircleR,curNode->point,supportUpLinkUpCircleR,childNode->point, port,coneEnt.triGeo);
                         //此处要出现拐弯才需要绘制关节球 ,此处在 trunck 绘制过程中已经绘制，不需要重复绘制
-                        // OpenMesh::Vec3d curPoint =  curNode->point;//trunck 上部的关节球
+                        // Traits::Point curPoint =  curNode->point;//trunck 上部的关节球
                         // drawSphere(curPoint,supportUpLinkDownCircleR,sphereEnt.triGeo);
                         // sphereEnt.attribute = TrunckToLinkSphere;
                         // sphereEnt.nodeId = curNode->nodeId;
@@ -725,7 +725,7 @@ bool TreeSupportDrawHelper::drawTree_old(TreeMy* tree,DrawTreePara& para,TreeEnt
                         //此处要出现拐弯才需要绘制关节球
                         // TrunckUpSphere 关节球已经在前面绘制过。
                         /*
-                        OpenMesh::Vec3d curPoint =  curNode->point;//trunck 上部的关节球
+                        Traits::Point curPoint =  curNode->point;//trunck 上部的关节球
                         drawSphere(curPoint,supportStickDownCircleR,sphereEnt.triGeo);
                         sphereEnt.attribute = TrunckUpSphere;
                         sphereEnt.nodeId = curNode->nodeId;
@@ -747,7 +747,7 @@ bool TreeSupportDrawHelper::drawTree_old(TreeMy* tree,DrawTreePara& para,TreeEnt
             if(isUpLinkBallContact) //顶尖球形接触
             {
                 coneType = UpEmbed;
-                OpenMesh::Vec3d tipPoint =  curNode->point;//支撑点为中心绘制球体
+                Traits::Point tipPoint =  curNode->point;//支撑点为中心绘制球体
                 drawSphere(tipPoint,upEmbedBallDiameter*0.5f,sphereEnt.triGeo);
                 sphereEnt.attribute = TopEmbedSphere;
                 sphereEnt.nodeId = -1;
@@ -757,7 +757,7 @@ bool TreeSupportDrawHelper::drawTree_old(TreeMy* tree,DrawTreePara& para,TreeEnt
             else //无球形接触，就正常的插入深度
             {
                 coneType = UpEmbed;
-                OpenMesh::Vec3d embedEndPoint =  curNode->point - curNode->normal*upEmbedDistanceInPart;
+                Traits::Point embedEndPoint =  curNode->point - curNode->normal*upEmbedDistanceInPart;
                 drawCone(  supportUpLinkUpCircleR,curNode->point,upEmbedWidthInPart/2,embedEndPoint, port,coneEnt.triGeo);
                 coneEnt.nodeConnect.parentNodeId1 = curNode->nodeId;
                 coneEnt.nodeConnect.childNodeId2 = -1; //没有为 embed 控件分配nodeid ，
@@ -896,7 +896,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
             /*
             if(isDownLinkBallContact) //下接触 顶尖球形接触
             {
-                OpenMesh::Vec3d downPoint =  tree->bottomPointVec[0]->point;//下接触的点
+                Traits::Point downPoint =  tree->bottomPointVec[0]->point;//下接触的点
                 drawSphere(downPoint,downEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri); //downEmbedBallDiameter 是直径，但实际上需要输入的是半径
 
                 sphereEnt.attribute = BottEmbedSphere;
@@ -919,11 +919,11 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                 coneType = UpEmbed;
                 if(downEmbedDistanceInPart <= downEmbedBallDiameter*0.5f)
                 {
-                    OpenMesh::Vec3d dirDownLinkTemp =  tree->jointPointVec[0]->point - tree->bottomPointVec[0]->point;
+                    Traits::Point dirDownLinkTemp =  tree->jointPointVec[0]->point - tree->bottomPointVec[0]->point;
                     dirDownLinkTemp = dirDownLinkTemp.normalized();
-                    OpenMesh::Vec3d leafNewP = tree->bottomPointVec[0]->point + dirDownLinkTemp *(downEmbedBallDiameter*0.5f - downEmbedDistanceInPart);
+                    Traits::Point leafNewP = tree->bottomPointVec[0]->point + dirDownLinkTemp *(downEmbedBallDiameter*0.5f - downEmbedDistanceInPart);
 
-                    OpenMesh::Vec3d tipPoint =  tree->bottomPointVec[0]->point;//支撑点为中心绘制球体
+                    Traits::Point tipPoint =  tree->bottomPointVec[0]->point;//支撑点为中心绘制球体
                     //drawSphere(tipPoint,downEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri);
                     drawSphere(leafNewP,downEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri);
                     sphereEnt.attribute = BottEmbedSphere;
@@ -940,11 +940,11 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                 }
                 else
                 {
-                    OpenMesh::Vec3d dirDownLinkTemp = tree->bottomPointVec[0]->point - tree->jointPointVec[0]->point;
+                    Traits::Point dirDownLinkTemp = tree->bottomPointVec[0]->point - tree->jointPointVec[0]->point;
                     dirDownLinkTemp = dirDownLinkTemp.normalized();
-                    OpenMesh::Vec3d leafNewP = tree->bottomPointVec[0]->point + dirDownLinkTemp*(downEmbedDistanceInPart - downEmbedBallDiameter*0.5f);
+                    Traits::Point leafNewP = tree->bottomPointVec[0]->point + dirDownLinkTemp*(downEmbedDistanceInPart - downEmbedBallDiameter*0.5f);
 
-                    OpenMesh::Vec3d tipPoint =  tree->bottomPointVec[0]->point;//支撑点为中心绘制球体
+                    Traits::Point tipPoint =  tree->bottomPointVec[0]->point;//支撑点为中心绘制球体
                     //drawSphere(tipPoint,upEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri);
                     drawSphere(leafNewP,downEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri);
                     sphereEnt.attribute = BottEmbedSphere;
@@ -960,10 +960,10 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                     }
                     { //补充插入深度的 圆柱体，衔接球体的那个小部件
                         coneType = DownEmbed;
-                        OpenMesh::Vec3d embedNormal = dirDownLinkTemp;
+                        Traits::Point embedNormal = dirDownLinkTemp;
                         embedNormal.normalize();
-                        //OpenMesh::Vec3d embedEndPoint =  curNode->point - curNode->normal*upEmbedDistanceInPart;
-                        OpenMesh::Vec3d embedEndPoint =  tree->bottomPointVec[0]->point + embedNormal*(downEmbedDistanceInPart - downEmbedBallDiameter*0.5f);
+                        //Traits::Point embedEndPoint =  curNode->point - curNode->normal*upEmbedDistanceInPart;
+                        Traits::Point embedEndPoint =  tree->bottomPointVec[0]->point + embedNormal*(downEmbedDistanceInPart - downEmbedBallDiameter*0.5f);
 
                         drawCone(  supportDownLinkDownCircleR,tree->bottomPointVec[0]->point,downEmbedWidthInPart/2,embedEndPoint, port,coneEnt.triGeo,isNeedDrawTri);
                         coneEnt.nodeConnect.parentNodeId1 = -1; //没有为 embed 控件分配nodeid
@@ -991,9 +991,9 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
             else //无球形接触，就正常的插入深度  ,底部插入深度的自适应设置处理不完善，后续需要补充
             {
                 coneType = DownEmbed;
-                OpenMesh::Vec3d normal = tree->jointPointVec[0]->point - tree->bottomPointVec[0]->point;
+                Traits::Point normal = tree->jointPointVec[0]->point - tree->bottomPointVec[0]->point;
                 normal = normal.normalize();
-                OpenMesh::Vec3d downEmbedEndPoint =  tree->bottomPointVec[0]->point - normal*downEmbedDistanceInPart;
+                Traits::Point downEmbedEndPoint =  tree->bottomPointVec[0]->point - normal*downEmbedDistanceInPart;
                 drawCone(  downEmbedWidthInPart/2,downEmbedEndPoint,supportDownLinkDownCircleR,tree->bottomPointVec[0]->point, port,coneEnt.triGeo,isNeedDrawTri);
                 coneEnt.nodeConnect.parentNodeId1 = -1;//没有为 embed 控件分配nodeid ，
                 coneEnt.nodeConnect.childNodeId2 = tree->bottomPointVec[0]->nodeId;
@@ -1038,16 +1038,16 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
         if(!tree->isGroundTree)
         {
             //绘制trunckDown 位置处的关节球
-            OpenMesh::Vec3d trunckDownPoint =  tree->jointPointVec[0]->point;//下接触的点
+            Traits::Point trunckDownPoint =  tree->jointPointVec[0]->point;//下接触的点
             // drawSphere(trunckDownPoint,trunckDowmCircleR*sphereScale,sphereEnt.triGeo);
 
-            OpenMesh::Vec3d fn1 = trunckDownPoint - tree->bottomPointVec[0]->point;
+            Traits::Point fn1 = trunckDownPoint - tree->bottomPointVec[0]->point;
             fn1 = fn1.normalize();
-            OpenMesh::Vec3d fn2 = trunckDownPoint - tree->stickNode->point;
+            Traits::Point fn2 = trunckDownPoint - tree->stickNode->point;
             fn2 = fn2.normalize();
             float radius1 = trunckDowmCircleR;
             float radius2 = trunckDowmCircleR;
-            OpenMesh::Vec3d center = trunckDownPoint;
+            Traits::Point center = trunckDownPoint;
             drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo,isNeedDrawTri);
 
             sphereEnt.attribute = TrunckDownSphere;
@@ -1087,18 +1087,18 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
 
         //绘制trunckUp 位置处的关节球 ,最好确定是否存在拐弯，拐弯才绘制关节球
 
-        OpenMesh::Vec3d trunckUpPoint =  tree->stickNode->point;//下接触的点
+        Traits::Point trunckUpPoint =  tree->stickNode->point;//下接触的点
         //drawSphere(trunckUpPoint,trunckUpCircleR*sphereScale,sphereEnt.triGeo);
 
         if(!(tree->isMergeFrom&&!tree->isMergeTo)) //除了归并树中 from 树不用绘制这个sphere，其他情况都需要绘制这个sphere,但需要保证一个归并树只会在 trunckUP位置绘制一个sphere
         { //哪怕中央支撑树是halfTree,也照样绘制trunckUp 位置处的 sphere，halftree 不会绘制trunckUP以上的部分
-            OpenMesh::Vec3d fn1 = trunckUpPoint - tree->jointPointVec[0]->point;
+            Traits::Point fn1 = trunckUpPoint - tree->jointPointVec[0]->point;
             fn1 = fn1.normalize();
-            OpenMesh::Vec3d fn2 = trunckUpPoint - tree->stickNode->childNodeList[0]->point;
+            Traits::Point fn2 = trunckUpPoint - tree->stickNode->childNodeList[0]->point;
             fn2 = fn2.normalize();
             float radius1 = trunckUpCircleR;
             float radius2 = trunckUpCircleR;
-            OpenMesh::Vec3d center = trunckUpPoint;
+            Traits::Point center = trunckUpPoint;
             drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo,isNeedDrawTri);// trunckUp 位置处的关节球，中央支撑树绘制一个即可
 
             sphereEnt.attribute = TrunckUpSphere;
@@ -1119,7 +1119,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
 
     if(!tree->isHalfTree) //不是半树，只有trunkUP以下的部分则为半树，有下半部分没有上半部分， 此处表示存在上半部分的树，则绘制上半部分
     {
-        OpenMesh::Vec3d dirUpLinkTemp;
+        Traits::Point dirUpLinkTemp;
         std::set<NodeMy*> drawNodeSet;
         drawNodeSet.insert(tree->stickNode);
         while(drawNodeSet.size()>0) //树的 trunck的up顶点以上的绘制，所有树都会绘制这个区域，但 这个顶点以下区域只会对单根支撑或者 合并后的中央支撑绘制
@@ -1133,8 +1133,8 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                 {
                     drawNodeSet.insert(childNode);
                     ConeAttribute coneType;
-                    OpenMesh::Vec3d parentNodeCenterP;
-                    OpenMesh::Vec3d childNodeCenterP;
+                    Traits::Point parentNodeCenterP;
+                    Traits::Point childNodeCenterP;
                     float parentNodeCircleR;
                     float childNodeCircleR;
                     if(curNode->attr == STICK_NODE) //多层树枝stick时会出现这类节点,  这段逻辑因为目前不会运行到此处，所以没有管理此处代码
@@ -1147,16 +1147,16 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                             parentNodeCircleR = supportStickDownCircleR;
                             childNodeCircleR = supportStickUpCircleR;
                         }
-                        OpenMesh::Vec3d curPoint =  curNode->point;//Stick关节球
+                        Traits::Point curPoint =  curNode->point;//Stick关节球
                         //drawSphere(curPoint,supportStickDownCircleR*sphereScale,sphereEnt.triGeo);
 
-                        OpenMesh::Vec3d fn1 = curNode->point - curNode->pre->point;
+                        Traits::Point fn1 = curNode->point - curNode->pre->point;
                         fn1 = fn1.normalize();
-                        OpenMesh::Vec3d fn2 = curNode->point - curNode->childNodeList[0]->point;
+                        Traits::Point fn2 = curNode->point - curNode->childNodeList[0]->point;
                         fn2 = fn2.normalize();
                         float radius1 = supportStickDownCircleR;
                         float radius2 = supportStickDownCircleR;
-                        OpenMesh::Vec3d center = curNode->point;
+                        Traits::Point center = curNode->point;
                         drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo,isNeedDrawTri);//stick与stick之间的关节
 
                         sphereEnt.attribute = StickSphere;
@@ -1176,10 +1176,10 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                         coneType = UpLink;
                         if(isUpLinkBallContact &&(upEmbedDistanceInPart <= upEmbedBallDiameter*0.5f) ) //插入深度小于球体半径
                         {
-                            OpenMesh::Vec3d dirTemp = curNode->point - childNode->point;
+                            Traits::Point dirTemp = curNode->point - childNode->point;
                             dirTemp = dirTemp.normalized();
                             dirUpLinkTemp = dirTemp;
-                            OpenMesh::Vec3d leafNewP = childNode->point + dirTemp*(upEmbedBallDiameter*0.5f - upEmbedDistanceInPart);
+                            Traits::Point leafNewP = childNode->point + dirTemp*(upEmbedBallDiameter*0.5f - upEmbedDistanceInPart);
                             drawCone(  supportUpLinkDownCircleR,curNode->point,supportUpLinkUpCircleR,leafNewP,port,coneEnt.triGeo,isNeedDrawTri);
                             {
                                 parentNodeCenterP = curNode->point;
@@ -1199,16 +1199,16 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                             }
                         }
 
-                        OpenMesh::Vec3d curPoint =  curNode->point;//link底部的关节球
+                        Traits::Point curPoint =  curNode->point;//link底部的关节球
                         //drawSphere(curPoint,supportStickDownCircleR*sphereScale,sphereEnt.triGeo);
 
-                        OpenMesh::Vec3d fn1 = curNode->point - curNode->pre->point;
+                        Traits::Point fn1 = curNode->point - curNode->pre->point;
                         fn1 = fn1.normalize();
-                        OpenMesh::Vec3d fn2 = curNode->point - curNode->childNodeList[0]->point;
+                        Traits::Point fn2 = curNode->point - curNode->childNodeList[0]->point;
                         fn2 = fn2.normalize();
                         float radius1 = supportUpLinkDownCircleR;
                         float radius2 = supportUpLinkDownCircleR;
-                        OpenMesh::Vec3d center = curNode->point;
+                        Traits::Point center = curNode->point;
                         drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo,isNeedDrawTri);// stick与 link 之间的关节
 
                         sphereEnt.attribute = StickToLinkSphere;
@@ -1231,10 +1231,10 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
 
                             if(isUpLinkBallContact &&(upEmbedDistanceInPart <= upEmbedBallDiameter*0.5f) ) //插入深度小于球体半径
                             {
-                                OpenMesh::Vec3d dirTemp = curNode->point - childNode->point;
+                                Traits::Point dirTemp = curNode->point - childNode->point;
                                 dirTemp = dirTemp.normalized();
                                 dirUpLinkTemp = dirTemp;
-                                OpenMesh::Vec3d leafNewP = childNode->point + dirTemp*(upEmbedBallDiameter*0.5f - upEmbedDistanceInPart);
+                                Traits::Point leafNewP = childNode->point + dirTemp*(upEmbedBallDiameter*0.5f - upEmbedDistanceInPart);
                                 //drawCone(  supportUpLinkDownCircleR,curNode->point,supportUpLinkUpCircleR,childNode->point, port,coneEnt.triGeo,isNeedDrawTri);
                                 drawCone(  supportUpLinkDownCircleR,curNode->point,supportUpLinkUpCircleR,leafNewP, port,coneEnt.triGeo,isNeedDrawTri);
                                 {
@@ -1245,7 +1245,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                                     childNodeCircleR = supportUpLinkUpCircleR;
                                 }
                                 //此处要出现拐弯才需要绘制关节球 ,此处在 trunck 绘制过程中已经绘制，不需要重复绘制
-                                // OpenMesh::Vec3d curPoint =  curNode->point;//trunck 上部的关节球
+                                // Traits::Point curPoint =  curNode->point;//trunck 上部的关节球
                                 // drawSphere(curPoint,supportUpLinkDownCircleR,sphereEnt.triGeo);
                                 // sphereEnt.attribute = TrunckToLinkSphere;
                                 // sphereEnt.nodeId = curNode->nodeId;
@@ -1253,9 +1253,9 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                             }
                             else
                             {
-                                OpenMesh::Vec3d dirTemp = curNode->point - childNode->point;
+                                Traits::Point dirTemp = curNode->point - childNode->point;
                                 dirTemp = dirTemp.normalized();
-                                OpenMesh::Vec3d leafNewP = childNode->point + dirTemp*(upEmbedBallDiameter*0.5f - upEmbedDistanceInPart);
+                                Traits::Point leafNewP = childNode->point + dirTemp*(upEmbedBallDiameter*0.5f - upEmbedDistanceInPart);
                                 drawCone(  supportUpLinkDownCircleR,curNode->point,supportUpLinkUpCircleR,childNode->point, port,coneEnt.triGeo,isNeedDrawTri);
                                 {
                                     parentNodeCenterP = curNode->point;
@@ -1264,7 +1264,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                                     childNodeCircleR = supportUpLinkUpCircleR;
                                 }
                                 //此处要出现拐弯才需要绘制关节球 ,此处在 trunck 绘制过程中已经绘制，不需要重复绘制
-                                // OpenMesh::Vec3d curPoint =  curNode->point;//trunck 上部的关节球
+                                // Traits::Point curPoint =  curNode->point;//trunck 上部的关节球
                                 // drawSphere(curPoint,supportUpLinkDownCircleR,sphereEnt.triGeo);
                                 // sphereEnt.attribute = TrunckToLinkSphere;
                                 // sphereEnt.nodeId = curNode->nodeId;
@@ -1286,17 +1286,17 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                                 childNodeCircleR = supportStickUpCircleR;
                             }
                             //此处要出现拐弯才需要绘制关节球
-                            OpenMesh::Vec3d curPoint =  curNode->point;//trunck 上部的关节球
+                            Traits::Point curPoint =  curNode->point;//trunck 上部的关节球
                             //drawSphere(curPoint,supportStickDownCircleR*sphereScale,sphereEnt.triGeo);
 
                             /* //trunckUp 与 stick 之间的 sphere 已经绘制，不用重复绘制
-                            OpenMesh::Vec3d fn1 = curNode->point - tree->jointPointVec[0]->point;
+                            Traits::Point fn1 = curNode->point - tree->jointPointVec[0]->point;
                             fn1 = fn1.normalize();
-                            OpenMesh::Vec3d fn2 = curNode->point - curNode->childNodeList[0]->point;
+                            Traits::Point fn2 = curNode->point - curNode->childNodeList[0]->point;
                             fn2 = fn2.normalize();
                             float radius1 = trunckUpCircleR;
                             float radius2 = trunckUpCircleR;
-                            OpenMesh::Vec3d center = curNode->point;
+                            Traits::Point center = curNode->point;
                             drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo);
                             sphereEnt.attribute = TrunckUpSphere;
                             sphereEnt.nodeId = curNode->nodeId;
@@ -1335,11 +1335,11 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                     coneType = UpEmbed;
                     if(upEmbedDistanceInPart <= upEmbedBallDiameter*0.5f)
                     {
-                        OpenMesh::Vec3d dirTemp = curNode->pre->point - curNode->point;
+                        Traits::Point dirTemp = curNode->pre->point - curNode->point;
                         dirTemp = dirTemp.normalized();
-                        OpenMesh::Vec3d leafNewP = curNode->point + dirUpLinkTemp *(upEmbedBallDiameter*0.5f - upEmbedDistanceInPart);
+                        Traits::Point leafNewP = curNode->point + dirUpLinkTemp *(upEmbedBallDiameter*0.5f - upEmbedDistanceInPart);
 
-                        OpenMesh::Vec3d tipPoint =  curNode->point;//支撑点为中心绘制球体
+                        Traits::Point tipPoint =  curNode->point;//支撑点为中心绘制球体
                         //drawSphere(tipPoint,upEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri);
                         drawSphere(leafNewP,upEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri);
                         sphereEnt.attribute = TopEmbedSphere;
@@ -1356,11 +1356,11 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                     }
                     else
                     {
-                        OpenMesh::Vec3d dirTemp = curNode->point - curNode->pre->point;
+                        Traits::Point dirTemp = curNode->point - curNode->pre->point;
                         dirTemp = dirTemp.normalized();
-                        OpenMesh::Vec3d leafNewP = curNode->point + dirTemp*(upEmbedDistanceInPart - upEmbedBallDiameter*0.5f);
+                        Traits::Point leafNewP = curNode->point + dirTemp*(upEmbedDistanceInPart - upEmbedBallDiameter*0.5f);
 
-                        OpenMesh::Vec3d tipPoint =  curNode->point;//支撑点为中心绘制球体
+                        Traits::Point tipPoint =  curNode->point;//支撑点为中心绘制球体
                         //drawSphere(tipPoint,upEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri);
                         drawSphere(leafNewP,upEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri);
                         sphereEnt.attribute = TopEmbedSphere;
@@ -1376,10 +1376,10 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                         }
                         { //补充插入深度的 圆柱体，衔接球体的那个小部件
                             coneType = UpEmbed;
-                            OpenMesh::Vec3d embedNormal = curNode->pre->point - curNode->point;
+                            Traits::Point embedNormal = curNode->pre->point - curNode->point;
                             embedNormal.normalize();
-                            //OpenMesh::Vec3d embedEndPoint =  curNode->point - curNode->normal*upEmbedDistanceInPart;
-                            OpenMesh::Vec3d embedEndPoint =  curNode->point - embedNormal*(upEmbedDistanceInPart - upEmbedBallDiameter*0.5f);
+                            //Traits::Point embedEndPoint =  curNode->point - curNode->normal*upEmbedDistanceInPart;
+                            Traits::Point embedEndPoint =  curNode->point - embedNormal*(upEmbedDistanceInPart - upEmbedBallDiameter*0.5f);
 
                             drawCone(  supportUpLinkUpCircleR,curNode->point,upEmbedWidthInPart/2,embedEndPoint, port,coneEnt.triGeo,isNeedDrawTri);
                             coneEnt.nodeConnect.parentNodeId1 = curNode->nodeId;
@@ -1406,10 +1406,10 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                 else //无球形接触，就正常的插入深度
                 {
                     coneType = UpEmbed;
-                    OpenMesh::Vec3d embedNormal = curNode->pre->point - curNode->point;
+                    Traits::Point embedNormal = curNode->pre->point - curNode->point;
                     embedNormal.normalize();
-                    //OpenMesh::Vec3d embedEndPoint =  curNode->point - curNode->normal*upEmbedDistanceInPart;
-                    OpenMesh::Vec3d embedEndPoint =  curNode->point - embedNormal*upEmbedDistanceInPart;
+                    //Traits::Point embedEndPoint =  curNode->point - curNode->normal*upEmbedDistanceInPart;
+                    Traits::Point embedEndPoint =  curNode->point - embedNormal*upEmbedDistanceInPart;
 
                     drawCone(  supportUpLinkUpCircleR,curNode->point,upEmbedWidthInPart/2,embedEndPoint, port,coneEnt.triGeo,isNeedDrawTri);
                     coneEnt.nodeConnect.parentNodeId1 = curNode->nodeId;
@@ -1565,7 +1565,7 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
             /*
             if(isDownLinkBallContact) //下接触 顶尖球形接触
             {
-                OpenMesh::Vec3d downPoint =  tree->bottomPointVec[0]->point;//下接触的点
+                Traits::Point downPoint =  tree->bottomPointVec[0]->point;//下接触的点
                 drawSphere(downPoint,downEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri); //downEmbedBallDiameter 是直径，但实际上需要输入的是半径
 
                 sphereEnt.attribute = BottEmbedSphere;
@@ -1588,11 +1588,11 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
                 coneType = UpEmbed;
                 if(downEmbedDistanceInPart <= downEmbedBallDiameter*0.5f)
                 {
-                    OpenMesh::Vec3d dirDownLinkTemp =  tree->jointPointVec[0]->point - tree->bottomPointVec[0]->point;
+                    Traits::Point dirDownLinkTemp =  tree->jointPointVec[0]->point - tree->bottomPointVec[0]->point;
                     dirDownLinkTemp = dirDownLinkTemp.normalized();
-                    OpenMesh::Vec3d leafNewP = tree->bottomPointVec[0]->point + dirDownLinkTemp *(downEmbedBallDiameter*0.5f - downEmbedDistanceInPart);
+                    Traits::Point leafNewP = tree->bottomPointVec[0]->point + dirDownLinkTemp *(downEmbedBallDiameter*0.5f - downEmbedDistanceInPart);
 
-                    OpenMesh::Vec3d tipPoint =  tree->bottomPointVec[0]->point;//支撑点为中心绘制球体
+                    Traits::Point tipPoint =  tree->bottomPointVec[0]->point;//支撑点为中心绘制球体
                     //drawSphere(tipPoint,downEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri);
                     drawSphere(leafNewP,downEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri);
                     sphereEnt.attribute = BottEmbedSphere;
@@ -1609,11 +1609,11 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
                 }
                 else
                 {
-                    OpenMesh::Vec3d dirDownLinkTemp = tree->bottomPointVec[0]->point - tree->jointPointVec[0]->point;
+                    Traits::Point dirDownLinkTemp = tree->bottomPointVec[0]->point - tree->jointPointVec[0]->point;
                     dirDownLinkTemp = dirDownLinkTemp.normalized();
-                    OpenMesh::Vec3d leafNewP = tree->bottomPointVec[0]->point + dirDownLinkTemp*(downEmbedDistanceInPart - downEmbedBallDiameter*0.5f);
+                    Traits::Point leafNewP = tree->bottomPointVec[0]->point + dirDownLinkTemp*(downEmbedDistanceInPart - downEmbedBallDiameter*0.5f);
 
-                    OpenMesh::Vec3d tipPoint =  tree->bottomPointVec[0]->point;//支撑点为中心绘制球体
+                    Traits::Point tipPoint =  tree->bottomPointVec[0]->point;//支撑点为中心绘制球体
                     //drawSphere(tipPoint,upEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri);
                     drawSphere(leafNewP,downEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri);
                     sphereEnt.attribute = BottEmbedSphere;
@@ -1629,10 +1629,10 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
                     }
                     { //补充插入深度的 圆柱体，衔接球体的那个小部件
                         coneType = DownEmbed;
-                        OpenMesh::Vec3d embedNormal = dirDownLinkTemp;
+                        Traits::Point embedNormal = dirDownLinkTemp;
                         embedNormal.normalize();
-                        //OpenMesh::Vec3d embedEndPoint =  curNode->point - curNode->normal*upEmbedDistanceInPart;
-                        OpenMesh::Vec3d embedEndPoint =  tree->bottomPointVec[0]->point + embedNormal*(downEmbedDistanceInPart - downEmbedBallDiameter*0.5f);
+                        //Traits::Point embedEndPoint =  curNode->point - curNode->normal*upEmbedDistanceInPart;
+                        Traits::Point embedEndPoint =  tree->bottomPointVec[0]->point + embedNormal*(downEmbedDistanceInPart - downEmbedBallDiameter*0.5f);
 
                         drawCone(  supportDownLinkDownCircleR,tree->bottomPointVec[0]->point,downEmbedWidthInPart/2,embedEndPoint, port,coneEnt.triGeo,isNeedDrawTri);
                         coneEnt.nodeConnect.parentNodeId1 = -1; //没有为 embed 控件分配nodeid
@@ -1660,9 +1660,9 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
             else //无球形接触，就正常的插入深度  ,底部插入深度的自适应设置处理不完善，后续需要补充
             {
                 coneType = DownEmbed;
-                OpenMesh::Vec3d normal = tree->jointPointVec[0]->point - tree->bottomPointVec[0]->point;
+                Traits::Point normal = tree->jointPointVec[0]->point - tree->bottomPointVec[0]->point;
                 normal = normal.normalize();
-                OpenMesh::Vec3d downEmbedEndPoint =  tree->bottomPointVec[0]->point - normal*downEmbedDistanceInPart;
+                Traits::Point downEmbedEndPoint =  tree->bottomPointVec[0]->point - normal*downEmbedDistanceInPart;
                 drawCone(  downEmbedWidthInPart/2,downEmbedEndPoint,supportDownLinkDownCircleR,tree->bottomPointVec[0]->point, port,coneEnt.triGeo,isNeedDrawTri);
                 coneEnt.nodeConnect.parentNodeId1 = -1;//没有为 embed 控件分配nodeid ，
                 coneEnt.nodeConnect.childNodeId2 = tree->bottomPointVec[0]->nodeId;
@@ -1707,16 +1707,16 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
         if(!tree->isGroundTree)
         {
             //绘制trunckDown 位置处的关节球
-            OpenMesh::Vec3d trunckDownPoint =  tree->jointPointVec[0]->point;//下接触的点
+            Traits::Point trunckDownPoint =  tree->jointPointVec[0]->point;//下接触的点
             // drawSphere(trunckDownPoint,trunckDowmCircleR*sphereScale,sphereEnt.triGeo);
 
-            OpenMesh::Vec3d fn1 = trunckDownPoint - tree->bottomPointVec[0]->point;
+            Traits::Point fn1 = trunckDownPoint - tree->bottomPointVec[0]->point;
             fn1 = fn1.normalize();
-            OpenMesh::Vec3d fn2 = trunckDownPoint - tree->stickNode->point;
+            Traits::Point fn2 = trunckDownPoint - tree->stickNode->point;
             fn2 = fn2.normalize();
             float radius1 = trunckDowmCircleR;
             float radius2 = trunckDowmCircleR;
-            OpenMesh::Vec3d center = trunckDownPoint;
+            Traits::Point center = trunckDownPoint;
             drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo,isNeedDrawTri);
 
             sphereEnt.attribute = TrunckDownSphere;
@@ -1736,8 +1736,8 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
         //绘制主干
         auto& upJoint = tree->stickNode;
         auto& downJoint = tree->jointPointVec[0];
-        OpenMesh::Vec3d trunckUpPont = upJoint->point;
-         OpenMesh::Vec3d trunckDownPont = downJoint->point;
+        Traits::Point trunckUpPont = upJoint->point;
+         Traits::Point trunckDownPont = downJoint->point;
         if(isOnLineTree) //此处
         {
              trunckUpPont[2] += 1e-2;
@@ -1763,18 +1763,18 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
 
         //绘制trunckUp 位置处的关节球 ,最好确定是否存在拐弯，拐弯才绘制关节球
 
-        OpenMesh::Vec3d trunckUpPoint =  tree->stickNode->point;//下接触的点
+        Traits::Point trunckUpPoint =  tree->stickNode->point;//下接触的点
         //drawSphere(trunckUpPoint,trunckUpCircleR*sphereScale,sphereEnt.triGeo);
 
         if(!(tree->isMergeFrom&&!tree->isMergeTo)) //除了归并树中 from 树不用绘制这个sphere，其他情况都需要绘制这个sphere,但需要保证一个归并树只会在 trunckUP位置绘制一个sphere
         { //哪怕中央支撑树是halfTree,也照样绘制trunckUp 位置处的 sphere，halftree 不会绘制trunckUP以上的部分
-            OpenMesh::Vec3d fn1 = trunckUpPoint - tree->jointPointVec[0]->point;
+            Traits::Point fn1 = trunckUpPoint - tree->jointPointVec[0]->point;
             fn1 = fn1.normalize();
-            OpenMesh::Vec3d fn2 = trunckUpPoint - tree->stickNode->childNodeList[0]->point;
+            Traits::Point fn2 = trunckUpPoint - tree->stickNode->childNodeList[0]->point;
             fn2 = fn2.normalize();
             float radius1 = trunckUpCircleR;
             float radius2 = trunckUpCircleR;
-            OpenMesh::Vec3d center = trunckUpPoint;
+            Traits::Point center = trunckUpPoint;
             drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo,isNeedDrawTri);// trunckUp 位置处的关节球，中央支撑树绘制一个即可
 
             sphereEnt.attribute = TrunckUpSphere;
@@ -1795,7 +1795,7 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
 
     if(!tree->isHalfTree) //不是半树，只有trunkUP以下的部分则为半树，有下半部分没有上半部分， 此处表示存在上半部分的树，则绘制上半部分
     {
-        OpenMesh::Vec3d dirUpLinkTemp;
+        Traits::Point dirUpLinkTemp;
         std::set<NodeMy*> drawNodeSet;
         drawNodeSet.insert(tree->stickNode);
         while(drawNodeSet.size()>0) //树的 trunck的up顶点以上的绘制，所有树都会绘制这个区域，但 这个顶点以下区域只会对单根支撑或者 合并后的中央支撑绘制
@@ -1809,8 +1809,8 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
                 {
                     drawNodeSet.insert(childNode);
                     ConeAttribute coneType;
-                    OpenMesh::Vec3d parentNodeCenterP;
-                    OpenMesh::Vec3d childNodeCenterP;
+                    Traits::Point parentNodeCenterP;
+                    Traits::Point childNodeCenterP;
                     float parentNodeCircleR;
                     float childNodeCircleR;
                     if(curNode->attr == STICK_NODE) //多层树枝stick时会出现这类节点,  这段逻辑因为目前不会运行到此处，所以没有管理此处代码
@@ -1823,16 +1823,16 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
                             parentNodeCircleR = supportStickDownCircleR;
                             childNodeCircleR = supportStickUpCircleR;
                         }
-                        OpenMesh::Vec3d curPoint =  curNode->point;//Stick关节球
+                        Traits::Point curPoint =  curNode->point;//Stick关节球
                         //drawSphere(curPoint,supportStickDownCircleR*sphereScale,sphereEnt.triGeo);
 
-                        OpenMesh::Vec3d fn1 = curNode->point - curNode->pre->point;
+                        Traits::Point fn1 = curNode->point - curNode->pre->point;
                         fn1 = fn1.normalize();
-                        OpenMesh::Vec3d fn2 = curNode->point - curNode->childNodeList[0]->point;
+                        Traits::Point fn2 = curNode->point - curNode->childNodeList[0]->point;
                         fn2 = fn2.normalize();
                         float radius1 = supportStickDownCircleR;
                         float radius2 = supportStickDownCircleR;
-                        OpenMesh::Vec3d center = curNode->point;
+                        Traits::Point center = curNode->point;
                         drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo,isNeedDrawTri);//stick与stick之间的关节
 
                         sphereEnt.attribute = StickSphere;
@@ -1852,10 +1852,10 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
                         coneType = UpLink;
                         if(isUpLinkBallContact &&(upEmbedDistanceInPart <= upEmbedBallDiameter*0.5f) ) //插入深度小于球体半径
                         {
-                            OpenMesh::Vec3d dirTemp = curNode->point - childNode->point;
+                            Traits::Point dirTemp = curNode->point - childNode->point;
                             dirTemp = dirTemp.normalized();
                             dirUpLinkTemp = dirTemp;
-                            OpenMesh::Vec3d leafNewP = childNode->point + dirTemp*(upEmbedBallDiameter*0.5f - upEmbedDistanceInPart);
+                            Traits::Point leafNewP = childNode->point + dirTemp*(upEmbedBallDiameter*0.5f - upEmbedDistanceInPart);
                             drawCone(  supportUpLinkDownCircleR,curNode->point,supportUpLinkUpCircleR,leafNewP,port,coneEnt.triGeo,isNeedDrawTri);
                             {
                                 parentNodeCenterP = curNode->point;
@@ -1875,16 +1875,16 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
                             }
                         }
 
-                        OpenMesh::Vec3d curPoint =  curNode->point;//link底部的关节球
+                        Traits::Point curPoint =  curNode->point;//link底部的关节球
                         //drawSphere(curPoint,supportStickDownCircleR*sphereScale,sphereEnt.triGeo);
 
-                        OpenMesh::Vec3d fn1 = curNode->point - curNode->pre->point;
+                        Traits::Point fn1 = curNode->point - curNode->pre->point;
                         fn1 = fn1.normalize();
-                        OpenMesh::Vec3d fn2 = curNode->point - curNode->childNodeList[0]->point;
+                        Traits::Point fn2 = curNode->point - curNode->childNodeList[0]->point;
                         fn2 = fn2.normalize();
                         float radius1 = supportUpLinkDownCircleR;
                         float radius2 = supportUpLinkDownCircleR;
-                        OpenMesh::Vec3d center = curNode->point;
+                        Traits::Point center = curNode->point;
                         drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo,isNeedDrawTri);// stick与 link 之间的关节
 
                         sphereEnt.attribute = StickToLinkSphere;
@@ -1907,10 +1907,10 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
 
                             if(isUpLinkBallContact &&(upEmbedDistanceInPart <= upEmbedBallDiameter*0.5f) ) //插入深度小于球体半径
                             {
-                                OpenMesh::Vec3d dirTemp = curNode->point - childNode->point;
+                                Traits::Point dirTemp = curNode->point - childNode->point;
                                 dirTemp = dirTemp.normalized();
                                 dirUpLinkTemp = dirTemp;
-                                OpenMesh::Vec3d leafNewP = childNode->point + dirTemp*(upEmbedBallDiameter*0.5f - upEmbedDistanceInPart);
+                                Traits::Point leafNewP = childNode->point + dirTemp*(upEmbedBallDiameter*0.5f - upEmbedDistanceInPart);
                                 //drawCone(  supportUpLinkDownCircleR,curNode->point,supportUpLinkUpCircleR,childNode->point, port,coneEnt.triGeo,isNeedDrawTri);
                                 drawCone(  supportUpLinkDownCircleR,curNode->point,supportUpLinkUpCircleR,leafNewP, port,coneEnt.triGeo,isNeedDrawTri);
                                 {
@@ -1921,7 +1921,7 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
                                     childNodeCircleR = supportUpLinkUpCircleR;
                                 }
                                 //此处要出现拐弯才需要绘制关节球 ,此处在 trunck 绘制过程中已经绘制，不需要重复绘制
-                                // OpenMesh::Vec3d curPoint =  curNode->point;//trunck 上部的关节球
+                                // Traits::Point curPoint =  curNode->point;//trunck 上部的关节球
                                 // drawSphere(curPoint,supportUpLinkDownCircleR,sphereEnt.triGeo);
                                 // sphereEnt.attribute = TrunckToLinkSphere;
                                 // sphereEnt.nodeId = curNode->nodeId;
@@ -1929,9 +1929,9 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
                             }
                             else
                             {
-                                OpenMesh::Vec3d dirTemp = curNode->point - childNode->point;
+                                Traits::Point dirTemp = curNode->point - childNode->point;
                                 dirTemp = dirTemp.normalized();
-                                OpenMesh::Vec3d leafNewP = childNode->point + dirTemp*(upEmbedBallDiameter*0.5f - upEmbedDistanceInPart);
+                                Traits::Point leafNewP = childNode->point + dirTemp*(upEmbedBallDiameter*0.5f - upEmbedDistanceInPart);
                                 drawCone(  supportUpLinkDownCircleR,curNode->point,supportUpLinkUpCircleR,childNode->point, port,coneEnt.triGeo,isNeedDrawTri);
                                 {
                                     parentNodeCenterP = curNode->point;
@@ -1940,7 +1940,7 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
                                     childNodeCircleR = supportUpLinkUpCircleR;
                                 }
                                 //此处要出现拐弯才需要绘制关节球 ,此处在 trunck 绘制过程中已经绘制，不需要重复绘制
-                                // OpenMesh::Vec3d curPoint =  curNode->point;//trunck 上部的关节球
+                                // Traits::Point curPoint =  curNode->point;//trunck 上部的关节球
                                 // drawSphere(curPoint,supportUpLinkDownCircleR,sphereEnt.triGeo);
                                 // sphereEnt.attribute = TrunckToLinkSphere;
                                 // sphereEnt.nodeId = curNode->nodeId;
@@ -1962,17 +1962,17 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
                                 childNodeCircleR = supportStickUpCircleR;
                             }
                             //此处要出现拐弯才需要绘制关节球
-                            OpenMesh::Vec3d curPoint =  curNode->point;//trunck 上部的关节球
+                            Traits::Point curPoint =  curNode->point;//trunck 上部的关节球
                             //drawSphere(curPoint,supportStickDownCircleR*sphereScale,sphereEnt.triGeo);
 
                             /* //trunckUp 与 stick 之间的 sphere 已经绘制，不用重复绘制
-                            OpenMesh::Vec3d fn1 = curNode->point - tree->jointPointVec[0]->point;
+                            Traits::Point fn1 = curNode->point - tree->jointPointVec[0]->point;
                             fn1 = fn1.normalize();
-                            OpenMesh::Vec3d fn2 = curNode->point - curNode->childNodeList[0]->point;
+                            Traits::Point fn2 = curNode->point - curNode->childNodeList[0]->point;
                             fn2 = fn2.normalize();
                             float radius1 = trunckUpCircleR;
                             float radius2 = trunckUpCircleR;
-                            OpenMesh::Vec3d center = curNode->point;
+                            Traits::Point center = curNode->point;
                             drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo);
                             sphereEnt.attribute = TrunckUpSphere;
                             sphereEnt.nodeId = curNode->nodeId;
@@ -2011,11 +2011,11 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
                     coneType = UpEmbed;
                     if(upEmbedDistanceInPart <= upEmbedBallDiameter*0.5f)
                     {
-                        OpenMesh::Vec3d dirTemp = curNode->pre->point - curNode->point;
+                        Traits::Point dirTemp = curNode->pre->point - curNode->point;
                         dirTemp = dirTemp.normalized();
-                        OpenMesh::Vec3d leafNewP = curNode->point + dirUpLinkTemp *(upEmbedBallDiameter*0.5f - upEmbedDistanceInPart);
+                        Traits::Point leafNewP = curNode->point + dirUpLinkTemp *(upEmbedBallDiameter*0.5f - upEmbedDistanceInPart);
 
-                        OpenMesh::Vec3d tipPoint =  curNode->point;//支撑点为中心绘制球体
+                        Traits::Point tipPoint =  curNode->point;//支撑点为中心绘制球体
                         //drawSphere(tipPoint,upEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri);
                         drawSphere(leafNewP,upEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri);
                         sphereEnt.attribute = TopEmbedSphere;
@@ -2032,11 +2032,11 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
                     }
                     else
                     {
-                        OpenMesh::Vec3d dirTemp = curNode->point - curNode->pre->point;
+                        Traits::Point dirTemp = curNode->point - curNode->pre->point;
                         dirTemp = dirTemp.normalized();
-                        OpenMesh::Vec3d leafNewP = curNode->point + dirTemp*(upEmbedDistanceInPart - upEmbedBallDiameter*0.5f);
+                        Traits::Point leafNewP = curNode->point + dirTemp*(upEmbedDistanceInPart - upEmbedBallDiameter*0.5f);
 
-                        OpenMesh::Vec3d tipPoint =  curNode->point;//支撑点为中心绘制球体
+                        Traits::Point tipPoint =  curNode->point;//支撑点为中心绘制球体
                         //drawSphere(tipPoint,upEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri);
                         drawSphere(leafNewP,upEmbedBallDiameter*0.5f,sphereEnt.triGeo,isNeedDrawTri);
                         sphereEnt.attribute = TopEmbedSphere;
@@ -2052,10 +2052,10 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
                         }
                         { //补充插入深度的 圆柱体，衔接球体的那个小部件
                             coneType = UpEmbed;
-                            OpenMesh::Vec3d embedNormal = curNode->pre->point - curNode->point;
+                            Traits::Point embedNormal = curNode->pre->point - curNode->point;
                             embedNormal.normalize();
-                            //OpenMesh::Vec3d embedEndPoint =  curNode->point - curNode->normal*upEmbedDistanceInPart;
-                            OpenMesh::Vec3d embedEndPoint =  curNode->point - embedNormal*(upEmbedDistanceInPart - upEmbedBallDiameter*0.5f);
+                            //Traits::Point embedEndPoint =  curNode->point - curNode->normal*upEmbedDistanceInPart;
+                            Traits::Point embedEndPoint =  curNode->point - embedNormal*(upEmbedDistanceInPart - upEmbedBallDiameter*0.5f);
 
                             drawCone(  supportUpLinkUpCircleR,curNode->point,upEmbedWidthInPart/2,embedEndPoint, port,coneEnt.triGeo,isNeedDrawTri);
                             coneEnt.nodeConnect.parentNodeId1 = curNode->nodeId;
@@ -2082,10 +2082,10 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
                 else //无球形接触，就正常的插入深度
                 {
                     coneType = UpEmbed;
-                    OpenMesh::Vec3d embedNormal = curNode->pre->point - curNode->point;
+                    Traits::Point embedNormal = curNode->pre->point - curNode->point;
                     embedNormal.normalize();
-                    //OpenMesh::Vec3d embedEndPoint =  curNode->point - curNode->normal*upEmbedDistanceInPart;
-                    OpenMesh::Vec3d embedEndPoint =  curNode->point - embedNormal*upEmbedDistanceInPart;
+                    //Traits::Point embedEndPoint =  curNode->point - curNode->normal*upEmbedDistanceInPart;
+                    Traits::Point embedEndPoint =  curNode->point - embedNormal*upEmbedDistanceInPart;
 
                     drawCone(  supportUpLinkUpCircleR,curNode->point,upEmbedWidthInPart/2,embedEndPoint, port,coneEnt.triGeo,isNeedDrawTri);
                     coneEnt.nodeConnect.parentNodeId1 = curNode->nodeId;
@@ -2205,7 +2205,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
             ConeAttribute coneType;
             if(isDownLinkBallContact) //下接触 顶尖球形接触
             {
-                OpenMesh::Vec3d downPoint =  tree->bottomPointVec[0]->point;//下接触的点
+                Traits::Point downPoint =  tree->bottomPointVec[0]->point;//下接触的点
                 drawSphere(downPoint,downEmbedBallDiameter,sphereEnt.triGeo);
 
                 sphereEnt.attribute = BottEmbedSphere;
@@ -2216,9 +2216,9 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
             else //无球形接触，就正常的插入深度  ,底部插入深度的自适应设置处理不完善，后续需要补充
             {
                 coneType = DownEmbed;
-                OpenMesh::Vec3d normal = tree->jointPointVec[0]->point - tree->bottomPointVec[0]->point;
+                Traits::Point normal = tree->jointPointVec[0]->point - tree->bottomPointVec[0]->point;
                 normal = normal.normalize();
-                OpenMesh::Vec3d downEmbedEndPoint =  tree->bottomPointVec[0]->point - normal*downEmbedDistanceInPart;
+                Traits::Point downEmbedEndPoint =  tree->bottomPointVec[0]->point - normal*downEmbedDistanceInPart;
                 drawCone(  downEmbedWidthInPart/2,downEmbedEndPoint,supportDownLinkDownCircleR,tree->bottomPointVec[0]->point, port,coneEnt.triGeo);
                 coneEnt.nodeConnect.parentNodeId1 = -1;//没有为 embed 控件分配nodeid ，
                 coneEnt.nodeConnect.childNodeId2 = tree->bottomPointVec[0]->nodeId;
@@ -2238,16 +2238,16 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
         if(!tree->isGroundTree)
         {
             //绘制trunckDown 位置处的关节球
-            OpenMesh::Vec3d trunckDownPoint =  tree->jointPointVec[0]->point;//下接触的点
+            Traits::Point trunckDownPoint =  tree->jointPointVec[0]->point;//下接触的点
            // drawSphere(trunckDownPoint,trunckDowmCircleR*sphereScale,sphereEnt.triGeo);
 
-            OpenMesh::Vec3d fn1 = trunckDownPoint - tree->bottomPointVec[0]->point;
+            Traits::Point fn1 = trunckDownPoint - tree->bottomPointVec[0]->point;
             fn1 = fn1.normalize();
-            OpenMesh::Vec3d fn2 = trunckDownPoint - tree->stickNode->point;
+            Traits::Point fn2 = trunckDownPoint - tree->stickNode->point;
             fn2 = fn2.normalize();
             float radius1 = trunckDowmCircleR;
             float radius2 = trunckDowmCircleR;
-            OpenMesh::Vec3d center = trunckDownPoint;
+            Traits::Point center = trunckDownPoint;
             drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo);
 
             sphereEnt.attribute = TrunckDownSphere;
@@ -2268,18 +2268,18 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
 
         //绘制trunckUp 位置处的关节球 ,最好确定是否存在拐弯，拐弯才绘制关节球
 
-        OpenMesh::Vec3d trunckUpPoint =  tree->stickNode->point;//下接触的点
+        Traits::Point trunckUpPoint =  tree->stickNode->point;//下接触的点
         //drawSphere(trunckUpPoint,trunckUpCircleR*sphereScale,sphereEnt.triGeo);
 
         if(!(tree->isMergeFrom&&!tree->isMergeTo)) //除了归并树中 from 树不用绘制这个sphere，其他情况都需要绘制这个sphere,但需要保证一个归并树只会在 trunckUP位置绘制一个sphere
         { //哪怕中央支撑树是halfTree,也照样绘制trunckUp 位置处的 sphere，halftree 不会绘制trunckUP以上的部分
-            OpenMesh::Vec3d fn1 = trunckUpPoint - tree->jointPointVec[0]->point;
+            Traits::Point fn1 = trunckUpPoint - tree->jointPointVec[0]->point;
             fn1 = fn1.normalize();
-            OpenMesh::Vec3d fn2 = trunckUpPoint - tree->stickNode->childNodeList[0]->point;
+            Traits::Point fn2 = trunckUpPoint - tree->stickNode->childNodeList[0]->point;
             fn2 = fn2.normalize();
             float radius1 = trunckUpCircleR;
             float radius2 = trunckUpCircleR;
-            OpenMesh::Vec3d center = trunckUpPoint;
+            Traits::Point center = trunckUpPoint;
             drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo);// trunckUp 位置处的关节球，中央支撑树绘制一个即可
 
             sphereEnt.attribute = TrunckUpSphere;
@@ -2310,16 +2310,16 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                     {
                         coneType = Stick;
                         drawCone( supportStickDownCircleR,curNode->point, supportStickUpCircleR,childNode->point,port,coneEnt.triGeo);
-                        OpenMesh::Vec3d curPoint =  curNode->point;//Stick关节球
+                        Traits::Point curPoint =  curNode->point;//Stick关节球
                         //drawSphere(curPoint,supportStickDownCircleR*sphereScale,sphereEnt.triGeo);
 
-                        OpenMesh::Vec3d fn1 = curNode->point - curNode->pre->point;
+                        Traits::Point fn1 = curNode->point - curNode->pre->point;
                         fn1 = fn1.normalize();
-                        OpenMesh::Vec3d fn2 = curNode->point - curNode->childNodeList[0]->point;
+                        Traits::Point fn2 = curNode->point - curNode->childNodeList[0]->point;
                         fn2 = fn2.normalize();
                         float radius1 = supportStickDownCircleR;
                         float radius2 = supportStickDownCircleR;
-                        OpenMesh::Vec3d center = curNode->point;
+                        Traits::Point center = curNode->point;
                         drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo);//stick与stick之间的关节
 
                         sphereEnt.attribute = StickSphere;
@@ -2331,16 +2331,16 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                     {
                         coneType = UpLink;
                         drawCone(  supportUpLinkDownCircleR,curNode->point,supportUpLinkUpCircleR,childNode->point,port,coneEnt.triGeo);
-                        OpenMesh::Vec3d curPoint =  curNode->point;//link底部的关节球
+                        Traits::Point curPoint =  curNode->point;//link底部的关节球
                         //drawSphere(curPoint,supportStickDownCircleR*sphereScale,sphereEnt.triGeo);
 
-                        OpenMesh::Vec3d fn1 = curNode->point - curNode->pre->point;
+                        Traits::Point fn1 = curNode->point - curNode->pre->point;
                         fn1 = fn1.normalize();
-                        OpenMesh::Vec3d fn2 = curNode->point - curNode->childNodeList[0]->point;
+                        Traits::Point fn2 = curNode->point - curNode->childNodeList[0]->point;
                         fn2 = fn2.normalize();
                         float radius1 = supportUpLinkDownCircleR;
                         float radius2 = supportUpLinkDownCircleR;
-                        OpenMesh::Vec3d center = curNode->point;
+                        Traits::Point center = curNode->point;
                         drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo);// stick与 link 之间的关节
 
                         sphereEnt.attribute = StickToLinkSphere;
@@ -2355,7 +2355,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                             coneType = UpLink;
                             drawCone(  supportUpLinkDownCircleR,curNode->point,supportUpLinkUpCircleR,childNode->point, port,coneEnt.triGeo);
                             //此处要出现拐弯才需要绘制关节球 ,此处在 trunck 绘制过程中已经绘制，不需要重复绘制
-                            // OpenMesh::Vec3d curPoint =  curNode->point;//trunck 上部的关节球
+                            // Traits::Point curPoint =  curNode->point;//trunck 上部的关节球
                             // drawSphere(curPoint,supportUpLinkDownCircleR,sphereEnt.triGeo);
                             // sphereEnt.attribute = TrunckToLinkSphere;
                             // sphereEnt.nodeId = curNode->nodeId;
@@ -2367,17 +2367,17 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                             coneType = Stick;
                             drawCone(  supportStickDownCircleR,curNode->point,supportStickUpCircleR,childNode->point, port,coneEnt.triGeo);
                             //此处要出现拐弯才需要绘制关节球
-                            OpenMesh::Vec3d curPoint =  curNode->point;//trunck 上部的关节球
+                            Traits::Point curPoint =  curNode->point;//trunck 上部的关节球
                             //drawSphere(curPoint,supportStickDownCircleR*sphereScale,sphereEnt.triGeo);
 
                             /* //trunckUp 与 stick 之间的 sphere 已经绘制，不用重复绘制
-                            OpenMesh::Vec3d fn1 = curNode->point - tree->jointPointVec[0]->point;
+                            Traits::Point fn1 = curNode->point - tree->jointPointVec[0]->point;
                             fn1 = fn1.normalize();
-                            OpenMesh::Vec3d fn2 = curNode->point - curNode->childNodeList[0]->point;
+                            Traits::Point fn2 = curNode->point - curNode->childNodeList[0]->point;
                             fn2 = fn2.normalize();
                             float radius1 = trunckUpCircleR;
                             float radius2 = trunckUpCircleR;
-                            OpenMesh::Vec3d center = curNode->point;
+                            Traits::Point center = curNode->point;
                             drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo);
                             sphereEnt.attribute = TrunckUpSphere;
                             sphereEnt.nodeId = curNode->nodeId;
@@ -2399,7 +2399,7 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                 if(isUpLinkBallContact) //顶尖球形接触
                 {
                     coneType = UpEmbed;
-                    OpenMesh::Vec3d tipPoint =  curNode->point;//支撑点为中心绘制球体
+                    Traits::Point tipPoint =  curNode->point;//支撑点为中心绘制球体
                     drawSphere(tipPoint,upEmbedBallDiameter*0.5f,sphereEnt.triGeo);
                     sphereEnt.attribute = TopEmbedSphere;
                     sphereEnt.nodeId = -1; //这种sphere 是不用考虑sphere的链接关系的
@@ -2409,10 +2409,10 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
                 else //无球形接触，就正常的插入深度
                 {
                     coneType = UpEmbed;
-                    OpenMesh::Vec3d embedNormal = curNode->pre->point - curNode->point;
+                    Traits::Point embedNormal = curNode->pre->point - curNode->point;
                     embedNormal.normalize();
-                    //OpenMesh::Vec3d embedEndPoint =  curNode->point - curNode->normal*upEmbedDistanceInPart;
-                    OpenMesh::Vec3d embedEndPoint =  curNode->point - embedNormal*upEmbedDistanceInPart;
+                    //Traits::Point embedEndPoint =  curNode->point - curNode->normal*upEmbedDistanceInPart;
+                    Traits::Point embedEndPoint =  curNode->point - embedNormal*upEmbedDistanceInPart;
 
                     drawCone(  supportUpLinkUpCircleR,curNode->point,upEmbedWidthInPart/2,embedEndPoint, port,coneEnt.triGeo);
                     coneEnt.nodeConnect.parentNodeId1 = curNode->nodeId;
@@ -2431,17 +2431,17 @@ bool TreeSupportDrawHelper::drawTree(TreeMy* tree,DrawTreePara& para,TreeEntity&
     return true;
 }
 
-bool TreeSupportDrawHelper::drawCone(float downR,OpenMesh::Vec3d downCenter,float upR,OpenMesh::Vec3d upCenter,int port,GeomTriangles& cone,bool isNeedDrawTri)
+bool TreeSupportDrawHelper::drawCone(float downR,Traits::Point downCenter,float upR,Traits::Point upCenter,int port,GeomTriangles& cone,bool isNeedDrawTri)
 {
     if(!isNeedDrawTri)
         return true;
-    std::vector<OpenMesh::Vec3d> downRoundPointVec;
-    std::vector<OpenMesh::Vec3d> upRoundPointVec;
+    std::vector<Traits::Point> downRoundPointVec;
+    std::vector<Traits::Point> upRoundPointVec;
     float height = Math3DHelper::distance(upCenter,downCenter);
     float decreaseAngle = 360.0f/port;
     float angle = 0.f;
-    OpenMesh::Vec3d p;
-    OpenMesh::Vec3d pUp;
+    Traits::Point p;
+    Traits::Point pUp;
     for(int i=0;i<port;i++)
     {
         angle = decreaseAngle*i;
@@ -2455,7 +2455,7 @@ bool TreeSupportDrawHelper::drawCone(float downR,OpenMesh::Vec3d downCenter,floa
         upRoundPointVec.emplace_back(std::move(pUp));
 
     }
-    OpenMesh::Vec3d dir = upCenter - downCenter;
+    Traits::Point dir = upCenter - downCenter;
     QMatrix4x4 trans;
     auto rotationQua = QQuaternion::rotationTo(QVector3D(0,0,1),QVector3D(dir[0],dir[1],dir[2]));
     QMatrix4x4 transRotation;
@@ -2467,20 +2467,20 @@ bool TreeSupportDrawHelper::drawCone(float downR,OpenMesh::Vec3d downCenter,floa
 
     for(int i=0;i<downRoundPointVec.size();i++) //下圈点
     {
-        OpenMesh::Vec3d& pTemp = downRoundPointVec[i];
+        Traits::Point& pTemp = downRoundPointVec[i];
         tempQp = trans*QVector3D(pTemp[0],pTemp[1],pTemp[2]);
         cone.vertices.push_back(std::array<float, 3>{(float)tempQp[0],(float)tempQp[1],(float)tempQp[2]});
     }
     for(int i=0;i<upRoundPointVec.size();i++) //上圈点
     {
-        OpenMesh::Vec3d& pTemp = upRoundPointVec[i];
+        Traits::Point& pTemp = upRoundPointVec[i];
         tempQp = trans*QVector3D(pTemp[0],pTemp[1],pTemp[2]);
         cone.vertices.push_back(std::array<float, 3>{(float)tempQp[0],(float)tempQp[1],(float)tempQp[2]});
     }
-    OpenMesh::Vec3d downCenterTemp = {0,0,0}; //下中心
+    Traits::Point downCenterTemp = {0,0,0}; //下中心
     tempQp = trans*QVector3D(downCenterTemp[0],downCenterTemp[1],downCenterTemp[2]);
     cone.vertices.push_back(std::array<float, 3>{(float)tempQp[0],(float)tempQp[1],(float)tempQp[2]});
-    OpenMesh::Vec3d upCenterTemp = {0,0,height}; //上中心
+    Traits::Point upCenterTemp = {0,0,height}; //上中心
     tempQp = trans*QVector3D(upCenterTemp[0],upCenterTemp[1],upCenterTemp[2]);
     cone.vertices.push_back(std::array<float, 3>{(float)tempQp[0],(float)tempQp[1],(float)tempQp[2]});
 
@@ -2499,7 +2499,7 @@ bool TreeSupportDrawHelper::drawCone(float downR,OpenMesh::Vec3d downCenter,floa
     return true;
 }
 
-bool TreeSupportDrawHelper::drawSphere(OpenMesh::Vec3d center, float radius,GeomTriangles& sphere,bool isNeedDrawTri)
+bool TreeSupportDrawHelper::drawSphere(Traits::Point center, float radius,GeomTriangles& sphere,bool isNeedDrawTri)
 {
     if(!isNeedDrawTri)
         return true;
@@ -2596,9 +2596,9 @@ bool TreeSupportDrawHelper::drawSphere(OpenMesh::Vec3d center, float radius,Geom
 
 bool TreeSupportDrawHelper::testDrawPartSphere()
 {
-    OpenMesh::Vec3d center(0,0,0);
-    OpenMesh::Vec3d fn1(0,1,0);
-    OpenMesh::Vec3d fn2(1,0,0);
+    Traits::Point center(0,0,0);
+    Traits::Point fn1(0,1,0);
+    Traits::Point fn2(1,0,0);
     float radius = 5;
     float dotValue =  Math3DHelper::dotProduct(fn1,fn2);
     float angle = std::acos(dotValue);
@@ -2623,7 +2623,7 @@ bool TreeSupportDrawHelper::testDrawPartSphere()
     return true;
 }
 //fn1 圆面的法向
-bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d fn1,OpenMesh::Vec3d fn2, float radius1,float radius2,OpenMesh::Vec3d center,int port,GeomTriangles& sphere,bool isNeedDrawTri)
+bool TreeSupportDrawHelper::drawPartSphere(Traits::Point fn1,Traits::Point fn2, float radius1,float radius2,Traits::Point center,int port,GeomTriangles& sphere,bool isNeedDrawTri)
 {
     if(!isNeedDrawTri)
         return true;
@@ -2631,14 +2631,14 @@ bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d fn1,OpenMesh::Vec3d f
     float angle = M_PI - std::acos(dotValue); //180度 - 法向量的夹角 得到两个平面的夹角
     //float angle = std::acos(dotValue);
     float radius = std::max(radius1,radius2);
-    OpenMesh::Vec3d dir = fn1;
+    Traits::Point dir = fn1;
 
     drawPartSphere(dir, fn2,center, radius, angle,port, sphere);
     return true;
 }
 
 //球体上下被截去一部分的图形  angle 两个圆形的夹角  ， dir 是第一序号，也就是底部的面片的法向
-bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d fn2,OpenMesh::Vec3d center, float radius, float angle,int port,GeomTriangles& sphere)
+bool TreeSupportDrawHelper::drawPartSphere(Traits::Point dir, Traits::Point fn2,Traits::Point center, float radius, float angle,int port,GeomTriangles& sphere)
 {
     port = 32;
     QList<GeomTriangle> unitCirleTriangles;
@@ -2728,15 +2728,15 @@ bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d 
     QMatrix4x4 transRotation;
     if(!isStrait)
     {
-        OpenMesh::Vec3d fn1CrossFn2Axis = Math3DHelper::crossProduct(dir,fn2);
+        Traits::Point fn1CrossFn2Axis = Math3DHelper::crossProduct(dir,fn2);
         fn1CrossFn2Axis.normalize();
-        OpenMesh::Vec3d tangleOneEdgeDir = Math3DHelper::crossProduct(fn2,fn1CrossFn2Axis);
+        Traits::Point tangleOneEdgeDir = Math3DHelper::crossProduct(fn2,fn1CrossFn2Axis);
         tangleOneEdgeDir.normalize();
-        OpenMesh::Vec3d tangleOneVertP = center + tangleOneEdgeDir*radius;
+        Traits::Point tangleOneVertP = center + tangleOneEdgeDir*radius;
         float secondEdgeLen = std::atan(angle/2)*radius;
-        OpenMesh::Vec3d tangleSecondVertP = tangleOneVertP + fn2*secondEdgeLen;
-        OpenMesh::Vec3d midleDirBetFn1AndFn2 = tangleSecondVertP - center;
-        OpenMesh::Vec3d midelAxis = Math3DHelper::crossProduct(midleDirBetFn1AndFn2,fn1CrossFn2Axis);
+        Traits::Point tangleSecondVertP = tangleOneVertP + fn2*secondEdgeLen;
+        Traits::Point midleDirBetFn1AndFn2 = tangleSecondVertP - center;
+        Traits::Point midelAxis = Math3DHelper::crossProduct(midleDirBetFn1AndFn2,fn1CrossFn2Axis);
         midelAxis.normalize();
         QVector3D  upDir(0,0,1);
         auto rotationQua = QQuaternion::rotationTo(upDir,QVector3D(midelAxis[0],midelAxis[1],midelAxis[2]));
@@ -2745,7 +2745,7 @@ bool TreeSupportDrawHelper::drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d 
     else
     {
         QVector3D  upDir(0,0,1);
-        OpenMesh::Vec3d midelAxis = dir;
+        Traits::Point midelAxis = dir;
         auto rotationQua = QQuaternion::rotationTo(upDir,QVector3D(midelAxis[0],midelAxis[1],midelAxis[2]));
         transRotation.rotate(rotationQua);
     }

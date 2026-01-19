@@ -17,7 +17,7 @@ class CmpVec
 public:
     explicit CmpVec(double _eps = 1e-24) : eps_(_eps) {} //1e-15
 
-    bool operator()( const OpenMesh::Vec3d& _v0, const OpenMesh::Vec3d& _v1 ) const
+    bool operator()( const Traits::Point& _v0, const Traits::Point& _v1 ) const
     {
         if (fabs(_v0[0] - _v1[0]) <= eps_)
         {
@@ -38,21 +38,21 @@ class TrigDivManager
 {
 public:
     TrigDivManager();
-    void getEdges(MyMesh &mesh, const OpenMesh::Vec3d &p,
+    void getEdges(MyMesh &mesh, const Traits::Point &p,
                    std::vector<OpenMesh::SmartHalfedgeHandle> &halfEdges);
-    bool getVertex(const OpenMesh::Vec3d &p,
+    bool getVertex(const Traits::Point &p,
                    OpenMesh::VertexHandle &vhandle);
     OpenMesh::VertexHandle checkVertByReferPoint(MyMesh &mesh, const QVector3D &referPoint);
-    OpenMesh::VertexHandle checkVertByReferPoint(MyMesh &mesh, const OpenMesh::Vec3d &referPoint);
+    OpenMesh::VertexHandle checkVertByReferPoint(MyMesh &mesh, const Traits::Point &referPoint);
 
-    bool PointExist(const OpenMesh::Vec3d &point);
+    bool PointExist(const Traits::Point &point);
 
     void tryAddPointToList(MyMesh &mesh);
 
     bool tryAddPoint(MyMesh &mesh, const QVector3D &point);
     bool tryAddPoint(MyMesh &mesh, const QVector3D &point, OpenMesh::VertexHandle &v);
-    bool tryAddPoint(MyMesh &mesh, const OpenMesh::Vec3d &point);
-    bool tryAddPoint(MyMesh &mesh, const OpenMesh::Vec3d &point, OpenMesh::VertexHandle &v);
+    bool tryAddPoint(MyMesh &mesh, const Traits::Point &point);
+    bool tryAddPoint(MyMesh &mesh, const Traits::Point &point, OpenMesh::VertexHandle &v);
 
     bool addFace(std::vector<OpenMesh::VertexHandle> vhandles,
                  MyMesh &mesh, int pointIndex, const OpenMesh::VertexHandle &v);
@@ -63,29 +63,29 @@ public:
                       int &index);
 
     void updatePoint(MyMesh &mesh, const OpenMesh::VertexHandle &v,
-                     const OpenMesh::Vec3d &nor);
+                     const Traits::Point &nor);
 
     void updatePointOfHalfEdge(MyMesh &mesh,
                                const OpenMesh::HalfedgeHandle &e,
-                               const OpenMesh::Vec3d &p,
-                               const OpenMesh::Vec3d &nor);
+                               const Traits::Point &p,
+                               const Traits::Point &nor);
 
     void clear();
-    bool tryAddPointTemp(const OpenMesh::Vec3d &point, const OpenMesh::VertexHandle& v);
-    bool getVertexTemp(const OpenMesh::Vec3d &p,OpenMesh::VertexHandle &vhandle);
+    bool tryAddPointTemp(const Traits::Point &point, const OpenMesh::VertexHandle& v);
+    bool getVertexTemp(const Traits::Point &p,OpenMesh::VertexHandle &vhandle);
     bool checkPointVertHandleValidTemp(MyMesh &mesh);
-    bool checkPointVertHandleValidTemp(MyMesh &mesh,OpenMesh::Vec3d& p);
-    std::map<OpenMesh::Vec3d, OpenMesh::VertexHandle, CmpVec>& getVMap();
+    bool checkPointVertHandleValidTemp(MyMesh &mesh,Traits::Point& p);
+    std::map<Traits::Point, OpenMesh::VertexHandle, CmpVec>& getVMap();
 
 
 
 
 private:
     CmpVec comp;
-    std::map<OpenMesh::Vec3d, OpenMesh::VertexHandle, CmpVec> vMap;
-    std::map<OpenMesh::Vec3d, OpenMesh::VertexHandle, CmpVec>::iterator vMapIt;
-    std::map<OpenMesh::Vec3d, OpenMesh::VertexHandle, CmpVec> vMapTemp;
-    std::map<OpenMesh::Vec3d, OpenMesh::VertexHandle, CmpVec>::iterator vMapItTemp;
+    std::map<Traits::Point, OpenMesh::VertexHandle, CmpVec> vMap;
+    std::map<Traits::Point, OpenMesh::VertexHandle, CmpVec>::iterator vMapIt;
+    std::map<Traits::Point, OpenMesh::VertexHandle, CmpVec> vMapTemp;
+    std::map<Traits::Point, OpenMesh::VertexHandle, CmpVec>::iterator vMapItTemp;
 };
 
 #endif // TRIGDIVMANAGER_H

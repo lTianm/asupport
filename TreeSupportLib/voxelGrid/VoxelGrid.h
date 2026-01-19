@@ -28,7 +28,7 @@ class GridVoxel
     };
 
  public:
-    void init(MyMesh* meshPtrTemp,   OpenMesh::Vec3d boundMinPTemp,OpenMesh::Vec3d boundMaxPTemp);
+    void init(MyMesh* meshPtrTemp,   Traits::Point boundMinPTemp,Traits::Point boundMaxPTemp);
 
     bool buildVoxels();
     bool buildVoxels2();
@@ -57,8 +57,8 @@ class GridVoxel
 
     void  testGridVoxel(int startVoxelIndex);
 public:
-    OpenMesh::Vec3d boundMinP;
-    OpenMesh::Vec3d boundMaxP;
+    Traits::Point boundMinP;
+    Traits::Point boundMaxP;
     int xSize; //模型的最左下端是 体素（0,0,0）位置
     int ySize;
     int zSize;

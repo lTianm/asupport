@@ -32,7 +32,7 @@ public:
 class SupportTipWithRelation
 {
 public:
-    OpenMesh::Vec3d point;
+    Traits::Point point;
     SupportTipAttr atrr;
     SupportTipAttr atrrChild;
     //union BeyondEle{
@@ -124,20 +124,20 @@ public:
     bool operator()(const SupportTipWithRelation& ele1,const SupportTipWithRelation& ele2) const
     {
 
-        OpenMesh::Vec3d pointCenter1(5.03065,5.03912,12.0669);
-        OpenMesh::Vec3d pointTest2(3.522027,6.279874,12.761656);
-        OpenMesh::Vec3d testP4(25.012962, 1.612942, 125.474144); //刺背龙  左边
-        OpenMesh::Vec3d testP5(25.112644, 2.062984, 125.368507); //刺背龙  右边
-        OpenMesh::Vec3d testP6(20.505314, 2.734534, 120.422424); //刺背龙侧边牙齿
-        OpenMesh::Vec3d testP7(-5.37313,-9.06308,5.29102); //高达模型手指位置，简化支撑测试  悬垂点 需要检查这组数据中 最低点的  lowestVertToSupportFaceMap 中的数据为空，调查原因？？？
-        OpenMesh::Vec3d testP8(-4.51495,-9.05308,5); // 高达模型手指位置，简化支撑测试  最低点
-        OpenMesh::Vec3d testP9(-4.81374,-7.26517,5.39172 ); //最低面性质点
-        OpenMesh::Vec3d testP10( -5.96888,-7.26517,5.39624); //悬垂区域性质点
-         //OpenMesh::Vec3d testP11(-9.1603,   -9.08567,   9.99999 );//Blastoise_Head 底部最低点
-         //OpenMesh::Vec3d testP12(-9.4172,   -8.89279,   9.99999 );//Blastoise_Head 底部最低点
+        Traits::Point pointCenter1(5.03065,5.03912,12.0669);
+        Traits::Point pointTest2(3.522027,6.279874,12.761656);
+        Traits::Point testP4(25.012962, 1.612942, 125.474144); //刺背龙  左边
+        Traits::Point testP5(25.112644, 2.062984, 125.368507); //刺背龙  右边
+        Traits::Point testP6(20.505314, 2.734534, 120.422424); //刺背龙侧边牙齿
+        Traits::Point testP7(-5.37313,-9.06308,5.29102); //高达模型手指位置，简化支撑测试  悬垂点 需要检查这组数据中 最低点的  lowestVertToSupportFaceMap 中的数据为空，调查原因？？？
+        Traits::Point testP8(-4.51495,-9.05308,5); // 高达模型手指位置，简化支撑测试  最低点
+        Traits::Point testP9(-4.81374,-7.26517,5.39172 ); //最低面性质点
+        Traits::Point testP10( -5.96888,-7.26517,5.39624); //悬垂区域性质点
+         //Traits::Point testP11(-9.1603,   -9.08567,   9.99999 );//Blastoise_Head 底部最低点
+         //Traits::Point testP12(-9.4172,   -8.89279,   9.99999 );//Blastoise_Head 底部最低点
 
-         OpenMesh::Vec3d testP11(-5.81371 ,  13.056,   10); //Blastoise_Head 最低点
-         OpenMesh::Vec3d testP12(-5.4367,   12.6326,   10); // Blastoise_Head 最低面上的点
+         Traits::Point testP11(-5.81371 ,  13.056,   10); //Blastoise_Head 最低点
+         Traits::Point testP12(-5.4367,   12.6326,   10); // Blastoise_Head 最低面上的点
         float disTest1 = Math3DHelper::distance( ele1.point ,testP7);
         float disTest3 = Math3DHelper::distance( ele1.point ,testP8);
         float disTest2 = Math3DHelper::distance( ele2.point ,testP7);
@@ -176,8 +176,8 @@ public:
 
         const SupportTipWithRelation& eleLowerTest = (ele1.atrr > ele2.atrr)?ele2:ele1;
         const SupportTipWithRelation& eleHigherTest = (ele1.atrr > ele2.atrr)?ele1:ele2;
-        OpenMesh::Vec3d testP13( 2.0506,   -21.1734,   6.9608 );
-        OpenMesh::Vec3d testP14( 2.0349,   -20.6861,   6.9722  ); //最低线
+        Traits::Point testP13( 2.0506,   -21.1734,   6.9608 );
+        Traits::Point testP14( 2.0349,   -20.6861,   6.9722  ); //最低线
         float disTest13 = Math3DHelper::distance( eleLowerTest.point ,testP13);
         float disTest14 = Math3DHelper::distance( eleHigherTest.point ,testP14);
         float disTest15 = Math3DHelper::distance( eleLowerTest.point ,testP14);
@@ -459,20 +459,20 @@ public:
     bool operator()(const SupportTipWithRelation& ele1,const SupportTipWithRelation& ele2) const
     {
         /*
-        OpenMesh::Vec3d pointCenter1(5.03065,5.03912,12.0669);
-        OpenMesh::Vec3d pointTest2(3.522027,6.279874,12.761656);
-        OpenMesh::Vec3d testP4(25.012962, 1.612942, 125.474144); //刺背龙  左边
-        OpenMesh::Vec3d testP5(25.112644, 2.062984, 125.368507); //刺背龙  右边
-        OpenMesh::Vec3d testP6(20.505314, 2.734534, 120.422424); //刺背龙侧边牙齿
-        OpenMesh::Vec3d testP7(-5.37313,-9.06308,5.29102); //高达模型手指位置，简化支撑测试  悬垂点 需要检查这组数据中 最低点的  lowestVertToSupportFaceMap 中的数据为空，调查原因？？？
-        OpenMesh::Vec3d testP8(-4.51495,-9.05308,5); // 高达模型手指位置，简化支撑测试  最低点
-        OpenMesh::Vec3d testP9(-4.81374,-7.26517,5.39172 ); //最低面性质点
-        OpenMesh::Vec3d testP10( -5.96888,-7.26517,5.39624); //悬垂区域性质点
-        //OpenMesh::Vec3d testP11(-9.1603,   -9.08567,   9.99999 );//Blastoise_Head 底部最低点
-        //OpenMesh::Vec3d testP12(-9.4172,   -8.89279,   9.99999 );//Blastoise_Head 底部最低点
+        Traits::Point pointCenter1(5.03065,5.03912,12.0669);
+        Traits::Point pointTest2(3.522027,6.279874,12.761656);
+        Traits::Point testP4(25.012962, 1.612942, 125.474144); //刺背龙  左边
+        Traits::Point testP5(25.112644, 2.062984, 125.368507); //刺背龙  右边
+        Traits::Point testP6(20.505314, 2.734534, 120.422424); //刺背龙侧边牙齿
+        Traits::Point testP7(-5.37313,-9.06308,5.29102); //高达模型手指位置，简化支撑测试  悬垂点 需要检查这组数据中 最低点的  lowestVertToSupportFaceMap 中的数据为空，调查原因？？？
+        Traits::Point testP8(-4.51495,-9.05308,5); // 高达模型手指位置，简化支撑测试  最低点
+        Traits::Point testP9(-4.81374,-7.26517,5.39172 ); //最低面性质点
+        Traits::Point testP10( -5.96888,-7.26517,5.39624); //悬垂区域性质点
+        //Traits::Point testP11(-9.1603,   -9.08567,   9.99999 );//Blastoise_Head 底部最低点
+        //Traits::Point testP12(-9.4172,   -8.89279,   9.99999 );//Blastoise_Head 底部最低点
 
-        OpenMesh::Vec3d testP11(-5.81371 ,  13.056,   10); //Blastoise_Head 最低点
-        OpenMesh::Vec3d testP12(-5.4367,   12.6326,   10); // Blastoise_Head 最低面上的点
+        Traits::Point testP11(-5.81371 ,  13.056,   10); //Blastoise_Head 最低点
+        Traits::Point testP12(-5.4367,   12.6326,   10); // Blastoise_Head 最低面上的点
         float disTest1 = Math3DHelper::distance( ele1.point ,testP7);
         float disTest3 = Math3DHelper::distance( ele1.point ,testP8);
         float disTest2 = Math3DHelper::distance( ele2.point ,testP7);
@@ -511,8 +511,8 @@ public:
 
         const SupportTipWithRelation& eleLowerTest = (ele1.atrr > ele2.atrr)?ele2:ele1;
         const SupportTipWithRelation& eleHigherTest = (ele1.atrr > ele2.atrr)?ele1:ele2;
-        OpenMesh::Vec3d testP13(  6.67747,   -19.2359,   66.7196 );//最低面边缘上的点
-        OpenMesh::Vec3d testP14(  15.3211 ,  25.1295 ,  15  ); //最地面边缘内的点
+        Traits::Point testP13(  6.67747,   -19.2359,   66.7196 );//最低面边缘上的点
+        Traits::Point testP14(  15.3211 ,  25.1295 ,  15  ); //最地面边缘内的点
         float disTest13 = Math3DHelper::distance( eleLowerTest.point ,testP13);
         float disTest14 = Math3DHelper::distance( eleHigherTest.point ,testP14);
         float disTest15 = Math3DHelper::distance( eleLowerTest.point ,testP14);
@@ -723,8 +723,8 @@ public:
                     {
                         //最低点周围的面片，周围面片存在悬垂区域支撑点，如果用该最低点过滤悬垂点会存在bug，因为最低点在空间上与悬垂点之间可以存在弯折，这种弯折使得最低点无法支撑到 悬垂点。比如 Klee_torso.stl 模型的两个花球位置会因这种过滤逻辑导致支撑丢失
                         /*
-                        OpenMesh::Vec3d testP13(  6.67747,   -19.2359,   66.7196 );//悬垂区域点
-                        OpenMesh::Vec3d testP14(  6.1916923, -19.84874, 67.319152  ); //最低点
+                        Traits::Point testP13(  6.67747,   -19.2359,   66.7196 );//悬垂区域点
+                        Traits::Point testP14(  6.1916923, -19.84874, 67.319152  ); //最低点
                         float disTest13 = Math3DHelper::distance( eleLowerTest.point ,testP13);
                         float disTest14 = Math3DHelper::distance( eleHigherTest.point ,testP14);
                         */
@@ -941,20 +941,20 @@ low 点是  LOWEST_LINE_POINT 点:
     bool operator()(const SupportTipWithRelation& ele1,const SupportTipWithRelation& ele2) const
     {
 
-        OpenMesh::Vec3d pointCenter1(5.03065,5.03912,12.0669);
-        OpenMesh::Vec3d pointTest2(3.522027,6.279874,12.761656);
-        OpenMesh::Vec3d testP4(25.012962, 1.612942, 125.474144); //刺背龙  左边
-        OpenMesh::Vec3d testP5(25.112644, 2.062984, 125.368507); //刺背龙  右边
-        OpenMesh::Vec3d testP6(20.505314, 2.734534, 120.422424); //刺背龙侧边牙齿
-        OpenMesh::Vec3d testP7(-5.37313,-9.06308,5.29102); //高达模型手指位置，简化支撑测试  悬垂点 需要检查这组数据中 最低点的  lowestVertToSupportFaceMap 中的数据为空，调查原因？？？
-        OpenMesh::Vec3d testP8(-4.51495,-9.05308,5); // 高达模型手指位置，简化支撑测试  最低点
-        OpenMesh::Vec3d testP9(-4.81374,-7.26517,5.39172 ); //最低面性质点
-        OpenMesh::Vec3d testP10( -5.96888,-7.26517,5.39624); //悬垂区域性质点
-        //OpenMesh::Vec3d testP11(-9.1603,   -9.08567,   9.99999 );//Blastoise_Head 底部最低点
-        //OpenMesh::Vec3d testP12(-9.4172,   -8.89279,   9.99999 );//Blastoise_Head 底部最低点
+        Traits::Point pointCenter1(5.03065,5.03912,12.0669);
+        Traits::Point pointTest2(3.522027,6.279874,12.761656);
+        Traits::Point testP4(25.012962, 1.612942, 125.474144); //刺背龙  左边
+        Traits::Point testP5(25.112644, 2.062984, 125.368507); //刺背龙  右边
+        Traits::Point testP6(20.505314, 2.734534, 120.422424); //刺背龙侧边牙齿
+        Traits::Point testP7(-5.37313,-9.06308,5.29102); //高达模型手指位置，简化支撑测试  悬垂点 需要检查这组数据中 最低点的  lowestVertToSupportFaceMap 中的数据为空，调查原因？？？
+        Traits::Point testP8(-4.51495,-9.05308,5); // 高达模型手指位置，简化支撑测试  最低点
+        Traits::Point testP9(-4.81374,-7.26517,5.39172 ); //最低面性质点
+        Traits::Point testP10( -5.96888,-7.26517,5.39624); //悬垂区域性质点
+        //Traits::Point testP11(-9.1603,   -9.08567,   9.99999 );//Blastoise_Head 底部最低点
+        //Traits::Point testP12(-9.4172,   -8.89279,   9.99999 );//Blastoise_Head 底部最低点
 
-        OpenMesh::Vec3d testP11(-5.81371 ,  13.056,   10); //Blastoise_Head 最低点
-        OpenMesh::Vec3d testP12(-5.4367,   12.6326,   10); // Blastoise_Head 最低面上的点
+        Traits::Point testP11(-5.81371 ,  13.056,   10); //Blastoise_Head 最低点
+        Traits::Point testP12(-5.4367,   12.6326,   10); // Blastoise_Head 最低面上的点
         float disTest1 = Math3DHelper::distance( ele1.point ,testP7);
         float disTest3 = Math3DHelper::distance( ele1.point ,testP8);
         float disTest2 = Math3DHelper::distance( ele2.point ,testP7);
@@ -993,8 +993,8 @@ low 点是  LOWEST_LINE_POINT 点:
 
         const SupportTipWithRelation& eleLowerTest = (ele1.atrr > ele2.atrr)?ele2:ele1;
         const SupportTipWithRelation& eleHigherTest = (ele1.atrr > ele2.atrr)?ele1:ele2;
-        OpenMesh::Vec3d testP13( -4.70857,   -3.8674,   6.6958 );
-        OpenMesh::Vec3d testP14( -4.54181,   -3.78282,   6.61123  ); //最低线
+        Traits::Point testP13( -4.70857,   -3.8674,   6.6958 );
+        Traits::Point testP14( -4.54181,   -3.78282,   6.61123  ); //最低线
         float disTest13 = Math3DHelper::distance( eleLowerTest.point ,testP13);
         float disTest14 = Math3DHelper::distance( eleHigherTest.point ,testP14);
         if(disTest13 < 1e-3 && disTest14 < 1e-3)
@@ -1527,8 +1527,8 @@ private:
     bool getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec, int& outsideBoundaryIndex,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyboundaryResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& oppositeNoImdepencyCloseLineResVecOut);
     bool getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec,std::vector<int>& needFilterAllNoImpencyBoundarIndexVIn, std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyboundaryResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& oppositeNoImdepencyCloseLineResVecOut,std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> >& noImdepencyCloseLinePairVecOut, std::set<int>& insideBoundaryIndexSetOut);
     bool getSupportAndLowestFaceAreaNoImpendencyPartBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec,std::vector<int>& needFilterAllNoImpencyBoundarIndexVIn, std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyboundaryResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& oppositeNoImdepencyCloseLineResVecOut,std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> >& noImdepencyCloseLinePairVecOut, std::set<int>& insideBoundaryIndexSetOut);
-    bool isReinforceVertSelfSupportStable(MyMesh& mesh,OpenMesh::VertexHandle lowestVertHandle,OpenMesh::VertexHandle reinforceVertHandle,std::set<OpenMesh::Vec3d>& pointCheckSet ,std::set<OpenMesh::FaceHandle>& filterFaceSet);
-    bool isLowestVertSelfSupportStable(MyMesh& mesh,OpenMesh::VertexHandle lowestVertHandle,std::set<OpenMesh::Vec3d>& pointCheckSet);
+    bool isReinforceVertSelfSupportStable(MyMesh& mesh,OpenMesh::VertexHandle lowestVertHandle,OpenMesh::VertexHandle reinforceVertHandle,std::set<Traits::Point>& pointCheckSet ,std::set<OpenMesh::FaceHandle>& filterFaceSet);
+    bool isLowestVertSelfSupportStable(MyMesh& mesh,OpenMesh::VertexHandle lowestVertHandle,std::set<Traits::Point>& pointCheckSet);
     bool getOppositeNoImpendencyBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyboundaryResVecOut,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& oppositeNoImdepencyCloseLineResVecOut,std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> >& noImdepencyCloseLinePairVecOut);
 
 
@@ -1554,8 +1554,8 @@ private:
     bool filterNoImdepencyCurContourBySortNew(std::vector<std::vector<QVector3D>>& noImdepencyContourVec,std::vector<int>& validContoursBIndexV , std::vector<std::vector<QVector3D>>& noImdepencyContourVecCalOut);
 
     bool filterNoImdepencyCurContourOld(std::vector<std::vector<QVector3D>> &contoursBIn,std::vector<std::vector<QVector3D>>& noImdepencyContourVec,std::vector<int>& validContoursBIndexV );
-    bool getBoundarySamplingPoint(std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<OpenMesh::Vec3d>& pointVec);
-    bool getBoundaryPathsSamplingPoint(TreeSupportLib_ClipperLib::Paths& paths,std::vector<std::vector<OpenMesh::Vec3d>>& contoursOut);
+    bool getBoundarySamplingPoint(std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<Traits::Point>& pointVec);
+    bool getBoundaryPathsSamplingPoint(TreeSupportLib_ClipperLib::Paths& paths,std::vector<std::vector<Traits::Point>>& contoursOut);
 
     void getBoundaryTip(MyMesh& mesh, std::vector<int>& faceIdArea,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec, std::vector<SupportTip>& boundarySupportTipVecOut,int faceAreaIndexTest,int cntTempTest,int typeTest);
     void getPreAfterBoundaryTip(MyMesh& mesh, std::vector<int>& faceIdArea,std::vector<std::tuple<bool,TreeSupportLib_ClipperLib::Paths,TreeSupportLib_ClipperLib::Paths,float,bool,TreeSupportLib_ClipperLib::Paths,std::vector<TreeSupportLib_ClipperLib::Paths>,TreeSupportLib_ClipperLib::Paths,std::vector<std::vector<TreeSupportLib_ClipperLib::Paths>> >>& classifyContoursPolygonPreAfterVec,std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >>& classifyContoursSupportTipPreAfterVecOut,int faceAreaIndexTest,int cntTempTest,int typeTest);
@@ -1580,7 +1580,7 @@ private:
     bool filterAreaTipsForSupportAndLowestFaceNew3(MyMesh& mesh,int faceAreaIndex,std::vector<int>& faceIdArea,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip> >>& classifyContoursSupportTipPreAfterVec,std::vector<SupportTip>& supportFaceSamplingPointV,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointV,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<SupportTip>& areaFliterTipOut);
     bool filterAreaTipsForSupportAndLowestFaceNew4(MyMesh& mesh,int faceAreaIndex,std::vector<int>& faceIdArea,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip> >>& classifyContoursSupportTipPreAfterVec,std::vector<SupportTip>& supportFaceSamplingPointV,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointV,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<SupportTip>& areaFliterTipOut);
 
-    bool filterAreaTipsForSupportAndLowestFaceNewWithReiforeLowestArea(MyMesh& mesh,int faceAreaIndex,bool isNeedBoundaryFilter,std::vector<int>& faceIdArea,std::vector<std::set<OpenMesh::FaceHandle>>& seperatorlowestFaceAreaVIn,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<std::vector<QVector3D>>& validNoImdepencyOpenContourThickVecIn,std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >>& classifyContoursSupportTipPreAfterVec,std::vector<SupportTip>& supportFaceSamplingPointV,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointV,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<TreeSupportLib_ClipperLib::Paths>& longNarrowAreaPolygonVec,std::vector<OpenMesh::Vec3d>& lowestFaceAreaNoImdepencyBoundaryPointVec,std::vector<SupportTip>& supportAreaAndLowestAreaInnerBoundaryPointVec,std::vector<SupportTip>& areaFliterTipOut);
+    bool filterAreaTipsForSupportAndLowestFaceNewWithReiforeLowestArea(MyMesh& mesh,int faceAreaIndex,bool isNeedBoundaryFilter,std::vector<int>& faceIdArea,std::vector<std::set<OpenMesh::FaceHandle>>& seperatorlowestFaceAreaVIn,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<std::vector<QVector3D>>& validNoImdepencyOpenContourThickVecIn,std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >>& classifyContoursSupportTipPreAfterVec,std::vector<SupportTip>& supportFaceSamplingPointV,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointV,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<TreeSupportLib_ClipperLib::Paths>& longNarrowAreaPolygonVec,std::vector<Traits::Point>& lowestFaceAreaNoImdepencyBoundaryPointVec,std::vector<SupportTip>& supportAreaAndLowestAreaInnerBoundaryPointVec,std::vector<SupportTip>& areaFliterTipOut);
 
 
     void combineAllAreaTip(
@@ -1648,9 +1648,9 @@ private:
 
     bool isTipAround(MyMesh& mesh,float ballR,const SupportTip& supportEle1, const SupportTip& supportEle2);
     bool judgeFilterRangeNoPologySupportTip(MyMesh& mesh,float lowestAnchorDistance,float lowestFaceAnchorDistance, float anchorDistance, const SupportTipWithRelation& ele1,const SupportTip& supportEle1In ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2In, SupportTip& supportTipFilterOut);
-    bool isTipCanSupportAnother(MyMesh& mesh,OpenMesh::Vec3d p1In,OpenMesh::Vec3d p2In);
-    bool isTipCanSupportAnother(MyMesh& mesh,OpenMesh::Vec3d p1In,OpenMesh::Vec3d p2In,float heigth);
-    bool isTipCanSupportAnother2(MyMesh& mesh,OpenMesh::Vec3d p1In,OpenMesh::Vec3d p2In,float heigth);
+    bool isTipCanSupportAnother(MyMesh& mesh,Traits::Point p1In,Traits::Point p2In);
+    bool isTipCanSupportAnother(MyMesh& mesh,Traits::Point p1In,Traits::Point p2In,float heigth);
+    bool isTipCanSupportAnother2(MyMesh& mesh,Traits::Point p1In,Traits::Point p2In,float heigth);
 
     bool simpleTip(std::vector<SupportTip>& tipPointVIn,std::vector<SupportTip>& tipPointVOut);
 

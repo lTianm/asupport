@@ -43,10 +43,10 @@ public:
     bool drawConnectBranch(std::map<int,CrossBarMy*>& idToCrossBarMap, CrossBarEntityList& crossBarEntityListOut,CrossBarEntityListImf& crossBarEntityListImfOut,bool isNeedDraw=true);
 
 
-    bool drawCone( float downR,OpenMesh::Vec3d downCenter,float upR,OpenMesh::Vec3d upCenter,int port,GeomTriangles& cone,bool isNeedDrawTri=true);
+    bool drawCone( float downR,Traits::Point downCenter,float upR,Traits::Point upCenter,int port,GeomTriangles& cone,bool isNeedDrawTri=true);
     bool drawTreeLine(TreeMy* tree,std::vector<QVector3D>& linePoint);
-    bool drawSphere(OpenMesh::Vec3d center, float radius,GeomTriangles& sphere,bool isNeedDrawTri=true);
-    bool drawPartSphere(OpenMesh::Vec3d fn1,OpenMesh::Vec3d fn2, float radius1,float radius2,OpenMesh::Vec3d center,int port,GeomTriangles& sphere,bool isNeedDrawTri=true);
+    bool drawSphere(Traits::Point center, float radius,GeomTriangles& sphere,bool isNeedDrawTri=true);
+    bool drawPartSphere(Traits::Point fn1,Traits::Point fn2, float radius1,float radius2,Traits::Point center,int port,GeomTriangles& sphere,bool isNeedDrawTri=true);
 
     bool drawAllTree(std::map<int,TreeMy*>& m_idToTreeMap,TreeEntityList& treeEntityList);
     bool drawTreeVec(std::vector<TreeMy*>& treeVec,TreeEntityList& treeEntityList);
@@ -55,7 +55,7 @@ public:
     bool drawConnectBranch(CrossBarMy* crossBar, CrossBarEntityList& crossBarEntityListOut,CrossBarEntityListImf& crossBarEntityListOutImf,bool isNeedDraw=true);
 
 private:
-    bool drawPartSphere(OpenMesh::Vec3d dir, OpenMesh::Vec3d fn2,OpenMesh::Vec3d center, float radius, float angle,int port,GeomTriangles& sphere);
+    bool drawPartSphere(Traits::Point dir, Traits::Point fn2,Traits::Point center, float radius, float angle,int port,GeomTriangles& sphere);
 
 public:
     TreeSupportSearchTip* tipSearchHelpler;

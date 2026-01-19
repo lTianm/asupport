@@ -9,11 +9,11 @@
 class PointInPolyLine
 {
 public:
-    static bool checkPointInPolyline(OpenMesh::Vec3d point,std::vector<OpenMesh::Vec3d>& polyLine,bool& res);
+    static bool checkPointInPolyline(Traits::Point point,std::vector<Traits::Point>& polyLine,bool& res);
 
 private:
-    static size_t get3DTo2DIndex(const OpenMesh::Vec3d &nor);
-    static void tranPointTo2D(const OpenMesh::Vec3d &p3D,
+    static size_t get3DTo2DIndex(const Traits::Point &nor);
+    static void tranPointTo2D(const Traits::Point &p3D,
                                               size_t index, QVector2D &p2D);
 
 

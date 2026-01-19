@@ -138,7 +138,7 @@ bool TreeSupportSearchTip::filterLowestPointOld(MyMesh& mesh,std::vector<OpenMes
     std::vector<QVector3D> lowestPointVec;
     for(auto& vertTemp:supportVertVFilter)
     {
-        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        Traits::Point point = mesh.point(vertTemp);
         lowestPointVec.emplace_back(point[0],point[1],point[2]);
     }
     MeshCommonArg::writePoints( lowestPointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_filterTest.obj");
@@ -212,9 +212,9 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
     {
         // :  moveFlag== leafNode=  1.07877   0.552287   5.01892  treeId== 3503  tipId== 3493  attr== 5  attrChild== 0  attrChild== 0
         /*
-        OpenMesh::Vec3d vertPTemp = mesh.point(vert);
-        //OpenMesh::Vec3d testP( 11.4575f,   6.68534f,   10.f ); //
-         OpenMesh::Vec3d testP( -2.50558f,   3.95395f,   5.55802f  );
+        Traits::Point vertPTemp = mesh.point(vert);
+        //Traits::Point testP( 11.4575f,   6.68534f,   10.f ); //
+         Traits::Point testP( -2.50558f,   3.95395f,   5.55802f  );
         if(Math3DHelper::distance(vertPTemp,testP) < 0.01)
         {
             testP = testP;
@@ -335,7 +335,7 @@ bool TreeSupportSearchTip::filterLowestPoint(MyMesh& mesh,std::vector<OpenMesh::
     std::vector<QVector3D> lowestPointVec;
     for(auto& vertTemp:supportVertVFilter)
     {
-        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        Traits::Point point = mesh.point(vertTemp);
         lowestPointVec.emplace_back(point[0],point[1],point[2]);
     }
     MeshCommonArg::writePoints( lowestPointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_filterTest.obj");
@@ -354,7 +354,7 @@ bool TreeSupportSearchTip::filterSelfStableLowestLine(MyMesh& mesh,std::vector<s
         {
             std::vector<OpenMesh::HalfedgeHandle> lineFilter;
             OpenMesh::VertexHandle startV = mesh.from_vertex_handle( line[0] );
-            OpenMesh::Vec3d startVP = mesh.point(startV);
+            Traits::Point startVP = mesh.point(startV);
             OpenMesh::VertexHandle toV = mesh.to_vertex_handle( line[0] );
             std::vector<bool> deleteHfFlagV(line.size(),false);
 
@@ -363,7 +363,7 @@ bool TreeSupportSearchTip::filterSelfStableLowestLine(MyMesh& mesh,std::vector<s
             {
                 if(rangV != toV)
                 {
-                    OpenMesh::Vec3d rangVP = mesh.point(rangV);
+                    Traits::Point rangVP = mesh.point(rangV);
                     if(rangVP[2] < startVP[2]) //暂时用这种简单方法认为最低线一段是自稳定的
                     {
                         isStartStable = true;
@@ -378,9 +378,9 @@ bool TreeSupportSearchTip::filterSelfStableLowestLine(MyMesh& mesh,std::vector<s
                 for(int i=0;i<line.size();i++)
                 {
                     OpenMesh::VertexHandle startVTemp = mesh.from_vertex_handle( line[i] );
-                    OpenMesh::Vec3d startVPTemp = mesh.point(startVTemp);
+                    Traits::Point startVPTemp = mesh.point(startVTemp);
                     OpenMesh::VertexHandle toVTemp = mesh.to_vertex_handle( line[i] );
-                    OpenMesh::Vec3d toVPTemp = mesh.point(toVTemp);
+                    Traits::Point toVPTemp = mesh.point(toVTemp);
                     filterLen += mesh.calc_edge_length(line[i]);
                     if(toVPTemp[2] >= startVPTemp[2]) //一层层向高处的最低线
                     {
@@ -409,13 +409,13 @@ bool TreeSupportSearchTip::filterSelfStableLowestLine(MyMesh& mesh,std::vector<s
                     OpenMesh::VertexHandle hfToVert = mesh.to_vertex_handle( line[i] );
                     OpenMesh::VertexHandle hfFromVert = mesh.from_vertex_handle( line[i] );
                     OpenMesh::VertexHandle preHfFromVert = mesh.from_vertex_handle( line[i-1] );
-                    OpenMesh::Vec3d hfFromVertP = mesh.point(hfFromVert);
+                    Traits::Point hfFromVertP = mesh.point(hfFromVert);
                     bool isMidHfStable = false;
                     for(auto rangV:mesh.vv_range(hfFromVert))
                     {
                         if(rangV != hfToVert && rangV != preHfFromVert)
                         {
-                            OpenMesh::Vec3d rangVP = mesh.point(rangV);
+                            Traits::Point rangVP = mesh.point(rangV);
                             if(rangVP[2] < hfFromVertP[2]) //line[i] 简单认为是自稳定的
                             {
                                 isMidHfStable = true;
@@ -429,9 +429,9 @@ bool TreeSupportSearchTip::filterSelfStableLowestLine(MyMesh& mesh,std::vector<s
                         for(int k=i;k<line.size();k++)
                         {
                             OpenMesh::VertexHandle startVTemp = mesh.from_vertex_handle( line[k] );
-                            OpenMesh::Vec3d startVPTemp = mesh.point(startVTemp);
+                            Traits::Point startVPTemp = mesh.point(startVTemp);
                             OpenMesh::VertexHandle toVTemp = mesh.to_vertex_handle( line[k] );
-                            OpenMesh::Vec3d toVPTemp = mesh.point(toVTemp);
+                            Traits::Point toVPTemp = mesh.point(toVTemp);
                             filterLen += mesh.calc_edge_length(line[k]);
                             if(toVPTemp[2] >= startVPTemp[2]) //一层层向高处的最低线
                             {
@@ -454,9 +454,9 @@ bool TreeSupportSearchTip::filterSelfStableLowestLine(MyMesh& mesh,std::vector<s
                         for(int k=(i-1);k>=0;k--)
                         {
                             OpenMesh::VertexHandle startVTemp = mesh.from_vertex_handle( line[k] );
-                            OpenMesh::Vec3d startVPTemp = mesh.point(startVTemp);
+                            Traits::Point startVPTemp = mesh.point(startVTemp);
                             OpenMesh::VertexHandle toVTemp = mesh.to_vertex_handle( line[k] );
-                            OpenMesh::Vec3d toVPTemp = mesh.point(toVTemp);
+                            Traits::Point toVPTemp = mesh.point(toVTemp);
                             filterLen += mesh.calc_edge_length(line[k]);
                             if( startVPTemp[2] >= toVPTemp[2])
                             {
@@ -481,13 +481,13 @@ bool TreeSupportSearchTip::filterSelfStableLowestLine(MyMesh& mesh,std::vector<s
 
             bool isEndStable = false;
             OpenMesh::VertexHandle lastHfEndV = mesh.to_vertex_handle( line[line.size()-1] );
-            OpenMesh::Vec3d lastHfEndVP = mesh.point(lastHfEndV);
+            Traits::Point lastHfEndVP = mesh.point(lastHfEndV);
             OpenMesh::VertexHandle lastHfFromV = mesh.from_vertex_handle( line[line.size()-1] );
             for(auto rangV : mesh.vv_range(lastHfEndV))
             {
                 if(rangV != lastHfFromV)
                 {
-                    OpenMesh::Vec3d rangVP = mesh.point(rangV);
+                    Traits::Point rangVP = mesh.point(rangV);
                     if(rangVP[2] < lastHfEndVP[2]) //暂时用这种简单方法认为最低线一段是自稳定的
                     {
                         isEndStable = true;
@@ -502,9 +502,9 @@ bool TreeSupportSearchTip::filterSelfStableLowestLine(MyMesh& mesh,std::vector<s
                 for(int i=line.size()-1;i>=0;i--)
                 {
                     OpenMesh::VertexHandle startVTemp = mesh.from_vertex_handle( line[i] );
-                    OpenMesh::Vec3d startVPTemp = mesh.point(startVTemp);
+                    Traits::Point startVPTemp = mesh.point(startVTemp);
                     OpenMesh::VertexHandle toVTemp = mesh.to_vertex_handle( line[i] );
-                    OpenMesh::Vec3d toVPTemp = mesh.point(toVTemp);
+                    Traits::Point toVPTemp = mesh.point(toVTemp);
                     filterLen += mesh.calc_edge_length(line[i]);
                     if( startVPTemp[2] >= toVPTemp[2])
                     {
@@ -565,7 +565,7 @@ bool TreeSupportSearchTip::filterSelfStableLowestLineOld(MyMesh& mesh,std::vecto
         {
             std::vector<OpenMesh::HalfedgeHandle> lineFilter;
             OpenMesh::VertexHandle startV = mesh.from_vertex_handle( line[0] );
-            OpenMesh::Vec3d startVP = mesh.point(startV);
+            Traits::Point startVP = mesh.point(startV);
             OpenMesh::VertexHandle toV = mesh.to_vertex_handle( line[0] );
             std::vector<bool> deleteHfFlagV(line.size(),false);
 
@@ -574,7 +574,7 @@ bool TreeSupportSearchTip::filterSelfStableLowestLineOld(MyMesh& mesh,std::vecto
             {
                 if(rangV != toV)
                 {
-                    OpenMesh::Vec3d rangVP = mesh.point(rangV);
+                    Traits::Point rangVP = mesh.point(rangV);
                     if(rangVP[2] < startVP[2]) //暂时用这种简单方法认为最低线一段是自稳定的
                     {
                         isStartStable = true;
@@ -589,9 +589,9 @@ bool TreeSupportSearchTip::filterSelfStableLowestLineOld(MyMesh& mesh,std::vecto
                 for(int i=0;i<line.size();i++)
                 {
                     OpenMesh::VertexHandle startVTemp = mesh.from_vertex_handle( line[i] );
-                    OpenMesh::Vec3d startVPTemp = mesh.point(startVTemp);
+                    Traits::Point startVPTemp = mesh.point(startVTemp);
                     OpenMesh::VertexHandle toVTemp = mesh.to_vertex_handle( line[i] );
-                    OpenMesh::Vec3d toVPTemp = mesh.point(toVTemp);
+                    Traits::Point toVPTemp = mesh.point(toVTemp);
                     filterLen += mesh.calc_edge_length(line[i]);
                     if(toVPTemp[2] >= startVPTemp[2]) //一层层向高处的最低线
                     {
@@ -614,13 +614,13 @@ bool TreeSupportSearchTip::filterSelfStableLowestLineOld(MyMesh& mesh,std::vecto
 
             bool isEndStable = false;
             OpenMesh::VertexHandle lastHfEndV = mesh.to_vertex_handle( line[line.size()-1] );
-            OpenMesh::Vec3d lastHfEndVP = mesh.point(lastHfEndV);
+            Traits::Point lastHfEndVP = mesh.point(lastHfEndV);
             OpenMesh::VertexHandle lastHfFromV = mesh.from_vertex_handle( line[line.size()-1] );
             for(auto rangV : mesh.vv_range(lastHfEndV))
             {
                 if(rangV != lastHfFromV)
                 {
-                    OpenMesh::Vec3d rangVP = mesh.point(rangV);
+                    Traits::Point rangVP = mesh.point(rangV);
                     if(rangVP[2] < lastHfEndVP[2]) //暂时用这种简单方法认为最低线一段是自稳定的
                     {
                         isEndStable = true;
@@ -635,9 +635,9 @@ bool TreeSupportSearchTip::filterSelfStableLowestLineOld(MyMesh& mesh,std::vecto
                 for(int i=line.size()-1;i>=0;i--)
                 {
                     OpenMesh::VertexHandle startVTemp = mesh.from_vertex_handle( line[i] );
-                    OpenMesh::Vec3d startVPTemp = mesh.point(startVTemp);
+                    Traits::Point startVPTemp = mesh.point(startVTemp);
                     OpenMesh::VertexHandle toVTemp = mesh.to_vertex_handle( line[i] );
-                    OpenMesh::Vec3d toVPTemp = mesh.point(toVTemp);
+                    Traits::Point toVPTemp = mesh.point(toVTemp);
                     filterLen += mesh.calc_edge_length(line[i]);
                     if( startVPTemp[2] >= toVPTemp[2])
                     {
@@ -835,7 +835,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh,GeomTrianglesType typ
    std::vector<QVector3D> pointVec;
    for(auto& vertTemp:supportVertV)
    {
-       OpenMesh::Vec3d p = mesh.point(vertTemp);
+       Traits::Point p = mesh.point(vertTemp);
        pointVec.emplace_back(p[0],p[1],p[2]);
    }
    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestPoint.obj");
@@ -891,7 +891,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh,GeomTrianglesType typ
     std::vector<QVector3D> pointVecT;
     for(auto& vertTemp:supportVertV)
     {
-        OpenMesh::Vec3d p = mesh.point(vertTemp);
+        Traits::Point p = mesh.point(vertTemp);
         pointVecT.emplace_back(p[0],p[1],p[2]);
     }
 //    MeshCommonArg::writePoints( pointVecT,"E:\\test_output\\supportLowestPoint.obj");
@@ -902,8 +902,8 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh,GeomTrianglesType typ
         {
             for(auto& hfEle:oneLine)
             {
-                OpenMesh::Vec3d pFrom = mesh.point(mesh.from_vertex_handle(hfEle));
-                OpenMesh::Vec3d pTo = mesh.point(mesh.to_vertex_handle(hfEle));
+                Traits::Point pFrom = mesh.point(mesh.from_vertex_handle(hfEle));
+                Traits::Point pTo = mesh.point(mesh.to_vertex_handle(hfEle));
 
                 float len = mesh.calc_edge_length(hfEle);
                 int cnt = std::ceil(len/0.1f);
@@ -911,7 +911,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh,GeomTrianglesType typ
                 lineVec.emplace_back(pTo[0],pTo[1],pTo[2]);
                 for(int i=1;i<=cnt;i++)
                 {
-                    OpenMesh::Vec3d midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
+                    Traits::Point midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
                     lineVec.emplace_back(midP[0],midP[1],midP[2]);
                 }
             }
@@ -925,8 +925,8 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh,GeomTrianglesType typ
         {
             for(auto& hfEle:oneLine)
             {
-                OpenMesh::Vec3d pFrom = mesh.point(mesh.from_vertex_handle(hfEle));
-                OpenMesh::Vec3d pTo = mesh.point(mesh.to_vertex_handle(hfEle));
+                Traits::Point pFrom = mesh.point(mesh.from_vertex_handle(hfEle));
+                Traits::Point pTo = mesh.point(mesh.to_vertex_handle(hfEle));
 
                 float len = mesh.calc_edge_length(hfEle);
                 int cnt = std::ceil(len/0.1f);
@@ -934,7 +934,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh,GeomTrianglesType typ
                 lineVec2.emplace_back(pTo[0],pTo[1],pTo[2]);
                 for(int i=1;i<=cnt;i++)
                 {
-                    OpenMesh::Vec3d midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
+                    Traits::Point midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
                     lineVec2.emplace_back(midP[0],midP[1],midP[2]);
                 }
             }
@@ -977,8 +977,8 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh,GeomTrianglesType typ
         {
             for(auto& hfEle:oneLine)
             {
-                OpenMesh::Vec3d pFrom = mesh.point(mesh.from_vertex_handle(hfEle));
-                OpenMesh::Vec3d pTo = mesh.point(mesh.to_vertex_handle(hfEle));
+                Traits::Point pFrom = mesh.point(mesh.from_vertex_handle(hfEle));
+                Traits::Point pTo = mesh.point(mesh.to_vertex_handle(hfEle));
 
                 float len = mesh.calc_edge_length(hfEle);
                 int cnt = std::ceil(len/0.1f);
@@ -986,7 +986,7 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh,GeomTrianglesType typ
                 lineVecFilter.emplace_back(pTo[0],pTo[1],pTo[2]);
                 for(int i=1;i<=cnt;i++)
                 {
-                    OpenMesh::Vec3d midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
+                    Traits::Point midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
                     lineVecFilter.emplace_back(midP[0],midP[1],midP[2]);
                 }
             }
@@ -1070,7 +1070,7 @@ bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh,GeomTrianglesType t
    std::vector<QVector3D> pointVec;
    for(auto& vertTemp:supportVertV)
    {
-       OpenMesh::Vec3d p = mesh.point(vertTemp);
+       Traits::Point p = mesh.point(vertTemp);
        pointVec.emplace_back(p[0],p[1],p[2]);
    }
    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\part_supportLowestPoint.obj");
@@ -1126,7 +1126,7 @@ bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh,GeomTrianglesType t
     std::vector<QVector3D> pointVecT;
     for(auto& vertTemp:supportVertVOut)
     {
-        OpenMesh::Vec3d p = mesh.point(vertTemp);
+        Traits::Point p = mesh.point(vertTemp);
         pointVecT.emplace_back(p[0],p[1],p[2]);
     }
 //    MeshCommonArg::writePoints( pointVecT,"E:\\test_output\\part_supportLowestPoint.obj");
@@ -1137,8 +1137,8 @@ bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh,GeomTrianglesType t
         {
             for(auto& hfEle:oneLine)
             {
-                OpenMesh::Vec3d pFrom = mesh.point(mesh.from_vertex_handle(hfEle));
-                OpenMesh::Vec3d pTo = mesh.point(mesh.to_vertex_handle(hfEle));
+                Traits::Point pFrom = mesh.point(mesh.from_vertex_handle(hfEle));
+                Traits::Point pTo = mesh.point(mesh.to_vertex_handle(hfEle));
 
                 float len = mesh.calc_edge_length(hfEle);
                 int cnt = std::ceil(len/0.1f);
@@ -1146,7 +1146,7 @@ bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh,GeomTrianglesType t
                 lineVec.emplace_back(pTo[0],pTo[1],pTo[2]);
                 for(int i=1;i<=cnt;i++)
                 {
-                    OpenMesh::Vec3d midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
+                    Traits::Point midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
                     lineVec.emplace_back(midP[0],midP[1],midP[2]);
                 }
             }
@@ -1160,8 +1160,8 @@ bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh,GeomTrianglesType t
         {
             for(auto& hfEle:oneLine)
             {
-                OpenMesh::Vec3d pFrom = mesh.point(mesh.from_vertex_handle(hfEle));
-                OpenMesh::Vec3d pTo = mesh.point(mesh.to_vertex_handle(hfEle));
+                Traits::Point pFrom = mesh.point(mesh.from_vertex_handle(hfEle));
+                Traits::Point pTo = mesh.point(mesh.to_vertex_handle(hfEle));
 
                 float len = mesh.calc_edge_length(hfEle);
                 int cnt = std::ceil(len/0.1f);
@@ -1169,7 +1169,7 @@ bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh,GeomTrianglesType t
                 lineVec2.emplace_back(pTo[0],pTo[1],pTo[2]);
                 for(int i=1;i<=cnt;i++)
                 {
-                    OpenMesh::Vec3d midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
+                    Traits::Point midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
                     lineVec2.emplace_back(midP[0],midP[1],midP[2]);
                 }
             }
@@ -1212,8 +1212,8 @@ bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh,GeomTrianglesType t
         {
             for(auto& hfEle:oneLine)
             {
-                OpenMesh::Vec3d pFrom = mesh.point(mesh.from_vertex_handle(hfEle));
-                OpenMesh::Vec3d pTo = mesh.point(mesh.to_vertex_handle(hfEle));
+                Traits::Point pFrom = mesh.point(mesh.from_vertex_handle(hfEle));
+                Traits::Point pTo = mesh.point(mesh.to_vertex_handle(hfEle));
 
                 float len = mesh.calc_edge_length(hfEle);
                 int cnt = std::ceil(len/0.1f);
@@ -1221,7 +1221,7 @@ bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh,GeomTrianglesType t
                 lineVecFilter.emplace_back(pTo[0],pTo[1],pTo[2]);
                 for(int i=1;i<=cnt;i++)
                 {
-                    OpenMesh::Vec3d midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
+                    Traits::Point midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
                     lineVecFilter.emplace_back(midP[0],midP[1],midP[2]);
                 }
             }
@@ -1311,7 +1311,7 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
    std::vector<QVector3D> pointVec;
    for(auto& vertTemp:supportVertV)
    {
-       OpenMesh::Vec3d p = mesh.point(vertTemp);
+       Traits::Point p = mesh.point(vertTemp);
        pointVec.emplace_back(p[0],p[1],p[2]);
    }
    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestPoint.obj");
@@ -1367,7 +1367,7 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
     std::vector<QVector3D> pointVecT;
     for(auto& vertTemp:supportVertVOut)
     {
-        OpenMesh::Vec3d p = mesh.point(vertTemp);
+        Traits::Point p = mesh.point(vertTemp);
         pointVecT.emplace_back(p[0],p[1],p[2]);
     }
     MeshCommonArg::writePoints( pointVecT,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestPoint.obj");
@@ -1378,8 +1378,8 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
         {
             for(auto& hfEle:oneLine)
             {
-                OpenMesh::Vec3d pFrom = mesh.point(mesh.from_vertex_handle(hfEle));
-                OpenMesh::Vec3d pTo = mesh.point(mesh.to_vertex_handle(hfEle));
+                Traits::Point pFrom = mesh.point(mesh.from_vertex_handle(hfEle));
+                Traits::Point pTo = mesh.point(mesh.to_vertex_handle(hfEle));
 
                 float len = mesh.calc_edge_length(hfEle);
                 int cnt = std::ceil(len/0.1f);
@@ -1387,7 +1387,7 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
                 lineVec.emplace_back(pTo[0],pTo[1],pTo[2]);
                 for(int i=1;i<=cnt;i++)
                 {
-                    OpenMesh::Vec3d midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
+                    Traits::Point midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
                     lineVec.emplace_back(midP[0],midP[1],midP[2]);
                 }
             }
@@ -1401,8 +1401,8 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
         {
             for(auto& hfEle:oneLine)
             {
-                OpenMesh::Vec3d pFrom = mesh.point(mesh.from_vertex_handle(hfEle));
-                OpenMesh::Vec3d pTo = mesh.point(mesh.to_vertex_handle(hfEle));
+                Traits::Point pFrom = mesh.point(mesh.from_vertex_handle(hfEle));
+                Traits::Point pTo = mesh.point(mesh.to_vertex_handle(hfEle));
 
                 float len = mesh.calc_edge_length(hfEle);
                 int cnt = std::ceil(len/0.1f);
@@ -1410,7 +1410,7 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
                 lineVec2.emplace_back(pTo[0],pTo[1],pTo[2]);
                 for(int i=1;i<=cnt;i++)
                 {
-                    OpenMesh::Vec3d midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
+                    Traits::Point midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
                     lineVec2.emplace_back(midP[0],midP[1],midP[2]);
                 }
             }
@@ -1453,8 +1453,8 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
         {
             for(auto& hfEle:oneLine)
             {
-                OpenMesh::Vec3d pFrom = mesh.point(mesh.from_vertex_handle(hfEle));
-                OpenMesh::Vec3d pTo = mesh.point(mesh.to_vertex_handle(hfEle));
+                Traits::Point pFrom = mesh.point(mesh.from_vertex_handle(hfEle));
+                Traits::Point pTo = mesh.point(mesh.to_vertex_handle(hfEle));
 
                 float len = mesh.calc_edge_length(hfEle);
                 int cnt = std::ceil(len/0.1f);
@@ -1462,7 +1462,7 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
                 lineVecFilter.emplace_back(pTo[0],pTo[1],pTo[2]);
                 for(int i=1;i<=cnt;i++)
                 {
-                    OpenMesh::Vec3d midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
+                    Traits::Point midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
                     lineVecFilter.emplace_back(midP[0],midP[1],midP[2]);
                 }
             }
@@ -1691,7 +1691,7 @@ bool TreeSupportSearchTip::findLowestVert_oldSuc(MyMesh& mesh, std::set<OpenMesh
         visitVertSet.insert(vert);
         visitFaceSet.clear();
 
-        OpenMesh::Vec3d centerVertP = mesh.point(vert);
+        Traits::Point centerVertP = mesh.point(vert);
         bool isLowestVert = true;
         for(int i=0; i<neighborNum; i++) //周围领域遍历,一个个领域依序遍历
         {
@@ -1722,7 +1722,7 @@ bool TreeSupportSearchTip::findLowestVert_oldSuc(MyMesh& mesh, std::set<OpenMesh
             }
             for(auto& neigVert:nextNeighborVertSetTemp)
             {
-                OpenMesh::Vec3d neigVertP = mesh.point(neigVert);
+                Traits::Point neigVertP = mesh.point(neigVert);
                 //很细小的面片，相邻顶点高度落差不大，很小，但面片又不是最低面，且因为这个区域很小，作为悬垂面会被过滤掉，所以需要解决这种特殊情况
                 //假设某个点距离 centerVertP[2]  落差刚好在(centerVertP[2] + 1e-4)的下方，则该点误判为 非最低点，而它周围的点其实都比它高而不可能判定为最低点，于是这个最低点被丢失
                 //if(neigVertP[2] < (centerVertP[2] ) )则最低面处的点都会被判定为最低点 ？？？？？？这个问题需要后续解决
@@ -1813,7 +1813,7 @@ bool TreeSupportSearchTip::findLowestVert(MyMesh& mesh, std::set<OpenMesh::FaceH
         visitVertSet.insert(vert);
         visitFaceSet.clear();
 
-        OpenMesh::Vec3d centerVertP = mesh.point(vert);
+        Traits::Point centerVertP = mesh.point(vert);
         bool isLowestVert = true;
         for(int i=0; i<neighborNum; i++) //周围领域遍历,一个个领域依序遍历
         {
@@ -1837,7 +1837,7 @@ bool TreeSupportSearchTip::findLowestVert(MyMesh& mesh, std::set<OpenMesh::FaceH
                                 mesh.status(fvTemp).set_selected(true);
                                 nextNeighborVertSetTemp.insert(fvTemp); //下下一个领域的顶点
 
-                                OpenMesh::Vec3d neigVertP = mesh.point(fvTemp);
+                                Traits::Point neigVertP = mesh.point(fvTemp);
                                 //很细小的面片，相邻顶点高度落差不大，很小，但面片又不是最低面，且因为这个区域很小，作为悬垂面会被过滤掉，所以需要解决这种特殊情况
                                 //假设某个点距离 centerVertP[2]  落差刚好在(centerVertP[2] + 1e-4)的下方，则该点误判为 非最低点，而它周围的点其实都比它高而不可能判定为最低点，于是这个最低点被丢失
                                 //if(neigVertP[2] < (centerVertP[2] ) )则最低面处的点都会被判定为最低点 ？？？？？？这个问题需要后续解决
@@ -1859,7 +1859,7 @@ bool TreeSupportSearchTip::findLowestVert(MyMesh& mesh, std::set<OpenMesh::FaceH
             /*
             for(auto& neigVert:nextNeighborVertSetTemp)
             {
-                OpenMesh::Vec3d neigVertP = mesh.point(neigVert);
+                Traits::Point neigVertP = mesh.point(neigVert);
                 if(neigVertP[2] < (centerVertP[2] + 1e-3) ) //有点落在中心点下方，那么中心点就不是局部最低点
                 {
                     isLowestVert = false;
@@ -1966,9 +1966,9 @@ bool TreeSupportSearchTip::findLowestVertFast_pre(MyMesh& mesh, std::vector<Open
         //neighborSearchR = 2.f;// 2.f; // 0.2f; 在 neighborSearchR 的极小范围内，周围点都比当前点高，那么当前点就是最低点，以前这个参数是 2.f，后面 孙悟空.stl 模型发现有更细微的最低点，所以将半径进一步缩小
 
 
-        OpenMesh::Vec3d centerVertP = mesh.point(vert);
-        OpenMesh::Vec3d testP1(25.012962f, 1.612942f, 125.474144f);
-        OpenMesh::Vec3d testP2(18.802700, -0.131758, 120.624138); //刺背龙牙齿侧面最低点
+        Traits::Point centerVertP = mesh.point(vert);
+        Traits::Point testP1(25.012962f, 1.612942f, 125.474144f);
+        Traits::Point testP2(18.802700, -0.131758, 120.624138); //刺背龙牙齿侧面最低点
         bool isTest = false;
         if(Math3DHelper::distance(centerVertP,testP1) < 0.01f)
         {
@@ -1987,7 +1987,7 @@ bool TreeSupportSearchTip::findLowestVertFast_pre(MyMesh& mesh, std::vector<Open
             std::set<OpenMesh::VertexHandle> nextHorizontalGrowVertSetTemp;
             for(auto& vertSeedTemp:horizontalBoundaryGrowVertSet)//最外层的水平方向生长边缘的点
             {
-                OpenMesh::Vec3d vertSeedTempP = mesh.point(vertSeedTemp);
+                Traits::Point vertSeedTempP = mesh.point(vertSeedTemp);
                 double disTemp = Math3DHelper::distance(vertSeedTempP,centerVertP);
                 if(disTemp > neighborSearchR)//距离中心点太远了，可以不用再继续生长了
                 {
@@ -2003,7 +2003,7 @@ bool TreeSupportSearchTip::findLowestVertFast_pre(MyMesh& mesh, std::vector<Open
                         }
                         else
                         {
-                            OpenMesh::Vec3d vertRangeTempP = mesh.point(vertRangeTemp);
+                            Traits::Point vertRangeTempP = mesh.point(vertRangeTemp);
                             //刺背龙模型牙齿位置，10*1e-2 会导致丢失一个最低点，但 5*1e-2 又太精确会导致增加很多最低点
                             //chiguotianwang  模型 5*1e-2会引起大量最低点出现，10*1e-2 会相对好很多
                             float heightDis = vertRangeTempP[2]-centerVertP[2];
@@ -2053,7 +2053,7 @@ bool TreeSupportSearchTip::findLowestVertFast_pre(MyMesh& mesh, std::vector<Open
                std::vector<QVector3D> lowestPointVec2;
                 for(auto& vertTemp : allHorizontalGrowVertSet)
                 {
-                    OpenMesh::Vec3d point = mesh.point(vertTemp);
+                    Traits::Point point = mesh.point(vertTemp);
                     lowestPointVec2.emplace_back(point[0],point[1],point[2]);
                     std::vector<QVector3D> lowestPointVecTemp;
                     lowestPointVecTemp.emplace_back(point[0],point[1],point[2]);
@@ -2073,19 +2073,19 @@ bool TreeSupportSearchTip::findLowestVertFast_pre(MyMesh& mesh, std::vector<Open
             {
                 supportVertTest.push_back(vert);
             }
-            OpenMesh::Vec3d vertN = MeshCommonArg::calVertNormalByAvgAngle(mesh,vert);
+            Traits::Point vertN = MeshCommonArg::calVertNormalByAvgAngle(mesh,vert);
             //if(vertN[2] < 0 ) //存在顶点平均法向向上的最低点，比如头发末端位置，一些尖端顶点的领域面片向上，一些向下，平均可能就向上。但探测的顶点本身就是取朝向下的面片进行探测，所以不会去取到一大片向上的面片区域中的凹陷点，不用担心这种情况
             {
                 //局部最低面可以是cad软件绘制出来的最低点，可以做到与周围点的z轴坐标完全一样，这种情况也需要考虑，其上会有很多最低点，这时 sumVeritcalDis/NeighborVertNum 几乎可以认为就是 0，
                 //这种情况得到的最低点在最地面上会有很多，若最低面大于最小面积阈值则最低点全部过滤，若最低面小于阈值，则悬空的则保留最低点（这种情况中的最低点保留一个即可，其他点去除），非悬空的则过滤最低点。
                 bool isFilter = false;
                 {
-                    OpenMesh::Vec3d vertP = mesh.point(vert);
-                    OpenMesh::Vec3d segDir(0,0,-1);
-                    OpenMesh::Vec3d originalP = vertP + segDir*1e-3 ;
+                    Traits::Point vertP = mesh.point(vert);
+                    Traits::Point segDir(0,0,-1);
+                    Traits::Point originalP = vertP + segDir*1e-3 ;
                     segDir.normalize();
                     bool isFront = false;
-                    OpenMesh::Vec3d intersect_pt;
+                    Traits::Point intersect_pt;
                     size_t intersect_id;
                     bool isHitTemp = collisionCheckHelpler->checkRayCollision(originalP,segDir, intersect_pt,intersect_id,isFront);
                     //射中模型内部，这种点不作为最低点，这会导致有些模型有缝隙的，射线刚好从缝隙射入模型内部，而射线的起点原本是局部最低点，如此最低点会丢失
@@ -2104,19 +2104,19 @@ bool TreeSupportSearchTip::findLowestVertFast_pre(MyMesh& mesh, std::vector<Open
                 }
                 if(!isFilter)//上述竖直方向缝隙的判断过滤没有被过滤，再水平方向进行过滤检测
                 {
-                    OpenMesh::Vec3d vertP = mesh.point(vert);
-                    OpenMesh::Vec3d segDir(0,0,-1);
-                    OpenMesh::Vec3d originalP = vertP + segDir*1e-3 ;
+                    Traits::Point vertP = mesh.point(vert);
+                    Traits::Point segDir(0,0,-1);
+                    Traits::Point originalP = vertP + segDir*1e-3 ;
                     float circleR = 1.f;
                     int port = 360;
-                    std::vector<OpenMesh::Vec3d> roundPointVec;
+                    std::vector<Traits::Point> roundPointVec;
                     Math3DHelper::getRoundPointVec(vertP,segDir,circleR,port,roundPointVec);
                     for(auto& pTemp:roundPointVec)
                     {
-                        OpenMesh::Vec3d dirTemp = pTemp - vertP;
+                        Traits::Point dirTemp = pTemp - vertP;
                         dirTemp.normalized();
                         bool isFront = false;
-                        OpenMesh::Vec3d intersect_pt;
+                        Traits::Point intersect_pt;
                         size_t intersect_id;
                         bool isHitTemp = collisionCheckHelpler->checkRayCollision(originalP,dirTemp, intersect_pt,intersect_id,isFront);
                         if(isHitTemp)
@@ -2150,7 +2150,7 @@ bool TreeSupportSearchTip::findLowestVertFast_pre(MyMesh& mesh, std::vector<Open
     std::vector<QVector3D> lowestPointVec;
     for(auto& vertTemp:supportVertTest)
     {
-        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        Traits::Point point = mesh.point(vertTemp);
         lowestPointVec.emplace_back(point[0],point[1],point[2]);
     }
     MeshCommonArg::writePoints( lowestPointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_findTest.obj");
@@ -2158,7 +2158,7 @@ bool TreeSupportSearchTip::findLowestVertFast_pre(MyMesh& mesh, std::vector<Open
     for(int indexTemp=0;indexTemp <supportVertVOut.size();indexTemp++)
     {
         auto& vertTemp = supportVertVOut[indexTemp];
-        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        Traits::Point point = mesh.point(vertTemp);
         lowestPointVec2.emplace_back(point[0],point[1],point[2]);
         std::vector<QVector3D> lowestPointVecTemp;
         lowestPointVecTemp.emplace_back(point[0],point[1],point[2]);
@@ -2228,8 +2228,8 @@ bool TreeSupportSearchTip::findLowestVertFast_normal(MyMesh& mesh, std::vector<O
         //neighborSearchR = 2.f;// 2.f; // 0.2f; 在 neighborSearchR 的极小范围内，周围点都比当前点高，那么当前点就是最低点，以前这个参数是 2.f，后面 孙悟空.stl 模型发现有更细微的最低点，所以将半径进一步缩小
 
 
-        OpenMesh::Vec3d centerVertP = mesh.point(vert);
-        OpenMesh::Vec3d testP1(25.012962f, 1.612942f, 125.474144f);
+        Traits::Point centerVertP = mesh.point(vert);
+        Traits::Point testP1(25.012962f, 1.612942f, 125.474144f);
         bool isTest = false;
         if(Math3DHelper::distance(centerVertP,testP1) < 0.01f)
         {
@@ -2248,7 +2248,7 @@ bool TreeSupportSearchTip::findLowestVertFast_normal(MyMesh& mesh, std::vector<O
             std::set<OpenMesh::VertexHandle> nextHorizontalGrowVertSetTemp;
             for(auto& vertSeedTemp:horizontalBoundaryGrowVertSet)//最外层的水平方向生长边缘的点
             {
-                OpenMesh::Vec3d vertSeedTempP = mesh.point(vertSeedTemp);
+                Traits::Point vertSeedTempP = mesh.point(vertSeedTemp);
                 double disTemp = Math3DHelper::distance(vertSeedTempP,centerVertP);
                 if(disTemp > neighborSearchR)//距离中心点太远了，可以不用再继续生长了
                 {
@@ -2264,7 +2264,7 @@ bool TreeSupportSearchTip::findLowestVertFast_normal(MyMesh& mesh, std::vector<O
                         }
                         else
                         {
-                            OpenMesh::Vec3d vertRangeTempP = mesh.point(vertRangeTemp);
+                            Traits::Point vertRangeTempP = mesh.point(vertRangeTemp);
                             //刺背龙模型牙齿位置，10*1e-2 会导致丢失一个最低点，但 5*1e-2 又太精确会导致增加很多最低点
                             //chiguotianwang  模型 5*1e-2会引起大量最低点出现，10*1e-2 会相对好很多
                             float heightDis = vertRangeTempP[2]-centerVertP[2];
@@ -2313,7 +2313,7 @@ bool TreeSupportSearchTip::findLowestVertFast_normal(MyMesh& mesh, std::vector<O
                std::vector<QVector3D> lowestPointVec2;
                 for(auto& vertTemp : allHorizontalGrowVertSet)
                 {
-                    OpenMesh::Vec3d point = mesh.point(vertTemp);
+                    Traits::Point point = mesh.point(vertTemp);
                     lowestPointVec2.emplace_back(point[0],point[1],point[2]);
                     std::vector<QVector3D> lowestPointVecTemp;
                     lowestPointVecTemp.emplace_back(point[0],point[1],point[2]);
@@ -2333,19 +2333,19 @@ bool TreeSupportSearchTip::findLowestVertFast_normal(MyMesh& mesh, std::vector<O
             {
                 supportVertTest.push_back(vert);
             }
-            OpenMesh::Vec3d vertN = MeshCommonArg::calVertNormalByAvgAngle(mesh,vert);
+            Traits::Point vertN = MeshCommonArg::calVertNormalByAvgAngle(mesh,vert);
             //if(vertN[2] < 0 ) //存在顶点平均法向向上的最低点，比如头发末端位置，一些尖端顶点的领域面片向上，一些向下，平均可能就向上。但探测的顶点本身就是取朝向下的面片进行探测，所以不会去取到一大片向上的面片区域中的凹陷点，不用担心这种情况
             {
                 //局部最低面可以是cad软件绘制出来的最低点，可以做到与周围点的z轴坐标完全一样，这种情况也需要考虑，其上会有很多最低点，这时 sumVeritcalDis/NeighborVertNum 几乎可以认为就是 0，
                 //这种情况得到的最低点在最地面上会有很多，若最低面大于最小面积阈值则最低点全部过滤，若最低面小于阈值，则悬空的则保留最低点（这种情况中的最低点保留一个即可，其他点去除），非悬空的则过滤最低点。
                 bool isFilter = false;
                 {
-                    OpenMesh::Vec3d vertP = mesh.point(vert);
-                    OpenMesh::Vec3d segDir(0,0,-1);
-                    OpenMesh::Vec3d originalP = vertP + segDir*1e-3 ;
+                    Traits::Point vertP = mesh.point(vert);
+                    Traits::Point segDir(0,0,-1);
+                    Traits::Point originalP = vertP + segDir*1e-3 ;
                     segDir.normalize();
                     bool isFront = false;
-                    OpenMesh::Vec3d intersect_pt;
+                    Traits::Point intersect_pt;
                     size_t intersect_id;
                     bool isHitTemp = collisionCheckHelpler->checkRayCollision(originalP,segDir, intersect_pt,intersect_id,isFront);
                     //射中模型内部，这种点不作为最低点，这会导致有些模型有缝隙的，射线刚好从缝隙射入模型内部，而射线的起点原本是局部最低点，如此最低点会丢失
@@ -2364,19 +2364,19 @@ bool TreeSupportSearchTip::findLowestVertFast_normal(MyMesh& mesh, std::vector<O
                 }
                 if(!isFilter)//上述竖直方向缝隙的判断过滤没有被过滤，再水平方向进行过滤检测
                 {
-                    OpenMesh::Vec3d vertP = mesh.point(vert);
-                    OpenMesh::Vec3d segDir(0,0,-1);
-                    OpenMesh::Vec3d originalP = vertP + segDir*1e-3 ;
+                    Traits::Point vertP = mesh.point(vert);
+                    Traits::Point segDir(0,0,-1);
+                    Traits::Point originalP = vertP + segDir*1e-3 ;
                     float circleR = 1.f;
                     int port = 360;
-                    std::vector<OpenMesh::Vec3d> roundPointVec;
+                    std::vector<Traits::Point> roundPointVec;
                     Math3DHelper::getRoundPointVec(vertP,segDir,circleR,port,roundPointVec);
                     for(auto& pTemp:roundPointVec)
                     {
-                        OpenMesh::Vec3d dirTemp = pTemp - vertP;
+                        Traits::Point dirTemp = pTemp - vertP;
                         dirTemp.normalized();
                         bool isFront = false;
-                        OpenMesh::Vec3d intersect_pt;
+                        Traits::Point intersect_pt;
                         size_t intersect_id;
                         bool isHitTemp = collisionCheckHelpler->checkRayCollision(originalP,dirTemp, intersect_pt,intersect_id,isFront);
                         if(isHitTemp)
@@ -2410,7 +2410,7 @@ bool TreeSupportSearchTip::findLowestVertFast_normal(MyMesh& mesh, std::vector<O
     std::vector<QVector3D> lowestPointVec;
     for(auto& vertTemp:supportVertTest)
     {
-        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        Traits::Point point = mesh.point(vertTemp);
         lowestPointVec.emplace_back(point[0],point[1],point[2]);
     }
     MeshCommonArg::writePoints( lowestPointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_findTest.obj");
@@ -2418,7 +2418,7 @@ bool TreeSupportSearchTip::findLowestVertFast_normal(MyMesh& mesh, std::vector<O
     for(int indexTemp=0;indexTemp <supportVertVOut.size();indexTemp++)
     {
         auto& vertTemp = supportVertVOut[indexTemp];
-        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        Traits::Point point = mesh.point(vertTemp);
         lowestPointVec2.emplace_back(point[0],point[1],point[2]);
         std::vector<QVector3D> lowestPointVecTemp;
         lowestPointVecTemp.emplace_back(point[0],point[1],point[2]);
@@ -2491,9 +2491,9 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::vector<OpenMesh
         //neighborSearchR = 2.f;// 2.f; // 0.2f; 在 neighborSearchR 的极小范围内，周围点都比当前点高，那么当前点就是最低点，以前这个参数是 2.f，后面 孙悟空.stl 模型发现有更细微的最低点，所以将半径进一步缩小
 
 
-        OpenMesh::Vec3d centerVertP = mesh.point(vert);
-        OpenMesh::Vec3d testP1( -11.15,   -21.1,   6.85566);
-        OpenMesh::Vec3d testP2(-46.15,   17.8395,   6.85566 ); //生效不是最低点
+        Traits::Point centerVertP = mesh.point(vert);
+        Traits::Point testP1( -11.15,   -21.1,   6.85566);
+        Traits::Point testP2(-46.15,   17.8395,   6.85566 ); //生效不是最低点
         bool isTest = false;
         if(Math3DHelper::distance(centerVertP,testP1) < 0.01f)
         {
@@ -2517,7 +2517,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::vector<OpenMesh
             std::set<OpenMesh::VertexHandle> nextHorizontalGrowVertSetTemp;
             for(auto& vertSeedTemp:horizontalBoundaryGrowVertSet)//最外层的水平方向生长边缘的点
             {
-                OpenMesh::Vec3d vertSeedTempP = mesh.point(vertSeedTemp);
+                Traits::Point vertSeedTempP = mesh.point(vertSeedTemp);
                 double disTemp = Math3DHelper::distance(vertSeedTempP,centerVertP);
                 if(disTemp > neighborSearchR)//距离中心点太远了，可以不用再继续生长了
                 {
@@ -2533,7 +2533,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::vector<OpenMesh
                         }
                         else
                         {
-                            OpenMesh::Vec3d vertRangeTempP = mesh.point(vertRangeTemp);
+                            Traits::Point vertRangeTempP = mesh.point(vertRangeTemp);
                             //刺背龙模型牙齿位置，10*1e-2 会导致丢失一个最低点，但 5*1e-2 又太精确会导致增加很多最低点
                             //chiguotianwang  模型 5*1e-2会引起大量最低点出现，10*1e-2 会相对好很多
                             float heightDis = vertRangeTempP[2]-centerVertP[2];
@@ -2647,7 +2647,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::vector<OpenMesh
                std::vector<QVector3D> lowestPointVec2;
                 for(auto& vertTemp : allHorizontalGrowVertSet)
                 {
-                    OpenMesh::Vec3d point = mesh.point(vertTemp);
+                    Traits::Point point = mesh.point(vertTemp);
                     lowestPointVec2.emplace_back(point[0],point[1],point[2]);
                     std::vector<QVector3D> lowestPointVecTemp;
                     lowestPointVecTemp.emplace_back(point[0],point[1],point[2]);
@@ -2667,19 +2667,19 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::vector<OpenMesh
             {
                 supportVertTest.push_back(vert);
             }
-            OpenMesh::Vec3d vertN = MeshCommonArg::calVertNormalByAvgAngle(mesh,vert);
+            Traits::Point vertN = MeshCommonArg::calVertNormalByAvgAngle(mesh,vert);
             //if(vertN[2] < 0 ) //存在顶点平均法向向上的最低点，比如头发末端位置，一些尖端顶点的领域面片向上，一些向下，平均可能就向上。但探测的顶点本身就是取朝向下的面片进行探测，所以不会去取到一大片向上的面片区域中的凹陷点，不用担心这种情况
             {
                 //局部最低面可以是cad软件绘制出来的最低点，可以做到与周围点的z轴坐标完全一样，这种情况也需要考虑，其上会有很多最低点，这时 sumVeritcalDis/NeighborVertNum 几乎可以认为就是 0，
                 //这种情况得到的最低点在最地面上会有很多，若最低面大于最小面积阈值则最低点全部过滤，若最低面小于阈值，则悬空的则保留最低点（这种情况中的最低点保留一个即可，其他点去除），非悬空的则过滤最低点。
                 bool isFilter = false;
                 {
-                    OpenMesh::Vec3d vertP = mesh.point(vert);
-                    OpenMesh::Vec3d segDir(0,0,-1);
-                    OpenMesh::Vec3d originalP = vertP + segDir*1e-3 ;
+                    Traits::Point vertP = mesh.point(vert);
+                    Traits::Point segDir(0,0,-1);
+                    Traits::Point originalP = vertP + segDir*1e-3 ;
                     segDir.normalize();
                     bool isFront = false;
-                    OpenMesh::Vec3d intersect_pt;
+                    Traits::Point intersect_pt;
                     size_t intersect_id;
                     bool isHitTemp = collisionCheckHelpler->checkRayCollision(originalP,segDir, intersect_pt,intersect_id,isFront);
                     //射中模型内部，这种点不作为最低点，这会导致有些模型有缝隙的，射线刚好从缝隙射入模型内部，而射线的起点原本是局部最低点，如此最低点会丢失
@@ -2698,19 +2698,19 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::vector<OpenMesh
                 }
                 if(!isFilter)//上述竖直方向缝隙的判断过滤没有被过滤，再水平方向进行过滤检测
                 {
-                    OpenMesh::Vec3d vertP = mesh.point(vert);
-                    OpenMesh::Vec3d segDir(0,0,-1);
-                    OpenMesh::Vec3d originalP = vertP + segDir*1e-3 ;
+                    Traits::Point vertP = mesh.point(vert);
+                    Traits::Point segDir(0,0,-1);
+                    Traits::Point originalP = vertP + segDir*1e-3 ;
                     float circleR = 1.f;
                     int port = 360;
-                    std::vector<OpenMesh::Vec3d> roundPointVec;
+                    std::vector<Traits::Point> roundPointVec;
                     Math3DHelper::getRoundPointVec(vertP,segDir,circleR,port,roundPointVec);
                     for(auto& pTemp:roundPointVec)
                     {
-                        OpenMesh::Vec3d dirTemp = pTemp - vertP;
+                        Traits::Point dirTemp = pTemp - vertP;
                         dirTemp.normalized();
                         bool isFront = false;
-                        OpenMesh::Vec3d intersect_pt;
+                        Traits::Point intersect_pt;
                         size_t intersect_id;
                         bool isHitTemp = collisionCheckHelpler->checkRayCollision(originalP,dirTemp, intersect_pt,intersect_id,isFront);
                         if(isHitTemp)
@@ -2755,9 +2755,9 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::vector<OpenMesh
 
                     {
                         /*
-                        OpenMesh::Vec3d vertP = mesh.point(vert);
-                       // OpenMesh::Vec3d testP1(-14.3742,   2.39641 ,  25.612 ); //刻字的最低点，生效不是最低点
-                        OpenMesh::Vec3d testP1(10.8868,   4.80969,   5);
+                        Traits::Point vertP = mesh.point(vert);
+                       // Traits::Point testP1(-14.3742,   2.39641 ,  25.612 ); //刻字的最低点，生效不是最低点
+                        Traits::Point testP1(10.8868,   4.80969,   5);
 
                         if(Math3DHelper::distance(vertP,testP1) < 0.001f)
                         {
@@ -2766,7 +2766,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::vector<OpenMesh
                         }
                         */
 
-                        std::set<OpenMesh::Vec3d> pointInXYBallVec;
+                        std::set<Traits::Point> pointInXYBallVec;
                         std::set<OpenMesh::VertexHandle> vertHorizontalAroundSet;
                         //std::vector<OpenMesh::VertexHandle> vertHorizontalAroundSet;
                         MeshCommonArg::getHorizontalAroundRegionVerts(mesh,vert,2.f, pointInXYBallVec,vertHorizontalAroundSet);
@@ -2795,7 +2795,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::vector<OpenMesh
     std::vector<QVector3D> lowestPointVec;
     for(auto& vertTemp:supportVertTest)
     {
-        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        Traits::Point point = mesh.point(vertTemp);
         lowestPointVec.emplace_back(point[0],point[1],point[2]);
     }
     MeshCommonArg::writePoints( lowestPointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_findTest.obj");
@@ -2803,7 +2803,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::vector<OpenMesh
     for(int indexTemp=0;indexTemp <supportVertVOut.size();indexTemp++)
     {
         auto& vertTemp = supportVertVOut[indexTemp];
-        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        Traits::Point point = mesh.point(vertTemp);
         lowestPointVec2.emplace_back(point[0],point[1],point[2]);
         std::vector<QVector3D> lowestPointVecTemp;
         lowestPointVecTemp.emplace_back(point[0],point[1],point[2]);
@@ -2880,9 +2880,9 @@ bool TreeSupportSearchTip::findLowestVertFastOld1(MyMesh& mesh, std::set<OpenMes
         visitVertSet.insert(vert);
         visitFaceSet.clear();
 
-        OpenMesh::Vec3d centerVertP = mesh.point(vert);
-        OpenMesh::Vec3d testP1(-1.93635,3.08296,10.3);
-        OpenMesh::Vec3d testP2(-2.92584,3.80802,10.2989);
+        Traits::Point centerVertP = mesh.point(vert);
+        Traits::Point testP1(-1.93635,3.08296,10.3);
+        Traits::Point testP2(-2.92584,3.80802,10.2989);
         bool isTest = false;
         if(Math3DHelper::distance(centerVertP,testP1) < 0.01)
         {
@@ -2921,7 +2921,7 @@ bool TreeSupportSearchTip::findLowestVertFastOld1(MyMesh& mesh, std::set<OpenMes
                             if(insertResTemp.second) //没有遍历过这个点
                             {
                                 visitVertSet.insert(fvTemp);
-                                OpenMesh::Vec3d neigVertP = mesh.point(fvTemp);
+                                Traits::Point neigVertP = mesh.point(fvTemp);
                                 float dis = Math3DHelper::distance(neigVertP,centerVertP);
                                 if( (dis < neighborSearchR && i > 0) || (i==0)) //超出一领域时，球体范围内的领域点做比较, 一领域时直接进入比较
                                 {
@@ -2979,7 +2979,7 @@ bool TreeSupportSearchTip::findLowestVertFastOld1(MyMesh& mesh, std::set<OpenMes
                 std::vector<QVector3D> lowestPointVec;
                 for(auto& vertTemp:nextNeighborVertSetTempVec[k])
                 {
-                    OpenMesh::Vec3d point = mesh.point(vertTemp);
+                    Traits::Point point = mesh.point(vertTemp);
                     lowestPointVec.emplace_back(point[0],point[1],point[2]);
                 }
                 QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_aroundPoint"+QString::number(k)+   ".obj";
@@ -2996,7 +2996,7 @@ bool TreeSupportSearchTip::findLowestVertFastOld1(MyMesh& mesh, std::set<OpenMes
             {
                 supportVertTest.push_back(vert);
             }
-            OpenMesh::Vec3d vertN = MeshCommonArg::calVertNormalByAvgAngle(mesh,vert);
+            Traits::Point vertN = MeshCommonArg::calVertNormalByAvgAngle(mesh,vert);
             //if(vertN[2] < 0 ) //存在顶点平均法向向上的最低点，比如头发末端位置，一些尖端顶点的领域面片向上，一些向下，平均可能就向上。但探测的顶点本身就是取朝向下的面片进行探测，所以不会去取到一大片向上的面片区域中的凹陷点，不用担心这种情况
             {
                 //局部最低面可以是cad软件绘制出来的最低点，可以做到与周围点的z轴坐标完全一样，这种情况也需要考虑，其上会有很多最低点，这时 sumVeritcalDis/NeighborVertNum 几乎可以认为就是 0，
@@ -3005,12 +3005,12 @@ bool TreeSupportSearchTip::findLowestVertFastOld1(MyMesh& mesh, std::set<OpenMes
                 {
                     bool isFilter = false;
                     {
-                        OpenMesh::Vec3d vertP = mesh.point(vert);
-                        OpenMesh::Vec3d segDir(0,0,-1);
-                        OpenMesh::Vec3d originalP = vertP + segDir*1e-3 ;
+                        Traits::Point vertP = mesh.point(vert);
+                        Traits::Point segDir(0,0,-1);
+                        Traits::Point originalP = vertP + segDir*1e-3 ;
                         segDir.normalize();
                         bool isFront = false;
-                        OpenMesh::Vec3d intersect_pt;
+                        Traits::Point intersect_pt;
                         size_t intersect_id;
                         bool isHitTemp = collisionCheckHelpler->checkRayCollision(originalP,segDir, intersect_pt,intersect_id,isFront);
                         //射中模型内部，这种点不作为最低点，这会导致有些模型有缝隙的，射线刚好从缝隙射入模型内部，而射线的起点原本是局部最低点，如此最低点会丢失
@@ -3044,7 +3044,7 @@ bool TreeSupportSearchTip::findLowestVertFastOld1(MyMesh& mesh, std::set<OpenMes
     std::vector<QVector3D> lowestPointVec;
     for(auto& vertTemp:supportVertTest)
     {
-        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        Traits::Point point = mesh.point(vertTemp);
         lowestPointVec.emplace_back(point[0],point[1],point[2]);
     }
     MeshCommonArg::writePoints( lowestPointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_findTest.obj");
@@ -3052,7 +3052,7 @@ bool TreeSupportSearchTip::findLowestVertFastOld1(MyMesh& mesh, std::set<OpenMes
     for(int indexTemp=0;indexTemp <supportVertVOut.size();indexTemp++)
     {
         auto& vertTemp = supportVertVOut[indexTemp];
-        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        Traits::Point point = mesh.point(vertTemp);
         lowestPointVec2.emplace_back(point[0],point[1],point[2]);
         std::vector<QVector3D> lowestPointVecTemp;
         lowestPointVecTemp.emplace_back(point[0],point[1],point[2]);
@@ -3130,9 +3130,9 @@ bool TreeSupportSearchTip::findLowestVertFastOld2(MyMesh& mesh, std::set<OpenMes
         visitVertSet.insert(vert);
         visitFaceSet.clear();
 
-        OpenMesh::Vec3d centerVertP = mesh.point(vert);
-        OpenMesh::Vec3d testP1(5.35994,7.45139,59.8343);
-        OpenMesh::Vec3d testP2(-2.92584,3.80802,10.2989);
+        Traits::Point centerVertP = mesh.point(vert);
+        Traits::Point testP1(5.35994,7.45139,59.8343);
+        Traits::Point testP2(-2.92584,3.80802,10.2989);
         bool isTest = false;
         if(Math3DHelper::distance(centerVertP,testP1) < 0.1f)
         {
@@ -3193,7 +3193,7 @@ bool TreeSupportSearchTip::findLowestVertFastOld2(MyMesh& mesh, std::set<OpenMes
                             if(insertResTemp.second) //没有遍历过这个点
                             {
                                 visitVertSet.insert(fvTemp);
-                                OpenMesh::Vec3d neigVertP = mesh.point(fvTemp);
+                                Traits::Point neigVertP = mesh.point(fvTemp);
                                 float dis = Math3DHelper::distance(neigVertP,centerVertP);
                                 if( (dis < neighborSearchR && i > 0) || (i==0)) //超出一领域时，球体范围内的领域点做比较, 一领域时直接进入比较
                                 {
@@ -3271,7 +3271,7 @@ bool TreeSupportSearchTip::findLowestVertFastOld2(MyMesh& mesh, std::set<OpenMes
                 std::set<OpenMesh::VertexHandle> nextHorizontalGrowVertSetTemp;
                 for(auto& vertNeighTemp:nextNeighborVertSetTemp)
                 {
-                    OpenMesh::Vec3d vertNeighTempP = mesh.point(vertNeighTemp);
+                    Traits::Point vertNeighTempP = mesh.point(vertNeighTemp);
                     if(std::abs(vertNeighTempP[2]-centerVertP[2]) < 1e-2)//1e-2   上下浮动一点点作为接近水平的判断标准
                     {
                         for(auto& preHorizontalVertTemp:horizontalGrowVertSet)
@@ -3306,7 +3306,7 @@ bool TreeSupportSearchTip::findLowestVertFastOld2(MyMesh& mesh, std::set<OpenMes
                 std::vector<QVector3D> lowestPointVec;
                 for(auto& vertTemp:nextNeighborVertSetTempVec[k])
                 {
-                    OpenMesh::Vec3d point = mesh.point(vertTemp);
+                    Traits::Point point = mesh.point(vertTemp);
                     lowestPointVec.emplace_back(point[0],point[1],point[2]);
                 }
                 QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_aroundPoint"+QString::number(k)+   ".obj";
@@ -3320,7 +3320,7 @@ bool TreeSupportSearchTip::findLowestVertFastOld2(MyMesh& mesh, std::set<OpenMes
         {
             // 大球体范围不是最低点，小球体范围是最低点，这时再检测这个最低点是否能被周围更低区域支撑，从而排除这种极小范围的最低点。
             {
-                OpenMesh::Vec3d interrupLowestFindVertP = mesh.point(interrupLowestFindVert);
+                Traits::Point interrupLowestFindVertP = mesh.point(interrupLowestFindVert);
 
                 for(auto& preHorizontalVertTemp:horizontalGrowVertSet)
                 {
@@ -3343,7 +3343,7 @@ bool TreeSupportSearchTip::findLowestVertFastOld2(MyMesh& mesh, std::set<OpenMes
                         std::set<OpenMesh::VertexHandle> nextHorizontalGrowVertSetTemp;
                         for(auto& vertSeedTemp:horizontalGrowVertSet)//最外层的水平方向生长边缘的点
                         {
-                            OpenMesh::Vec3d vertSeedTempP = mesh.point(vertSeedTemp);
+                            Traits::Point vertSeedTempP = mesh.point(vertSeedTemp);
                             double disTemp = Math3DHelper::distance(vertSeedTempP,centerVertP);
                             if(disTemp > 2.f)//距离中心点太远了，可以不用再继续生长了
                             {
@@ -3359,7 +3359,7 @@ bool TreeSupportSearchTip::findLowestVertFastOld2(MyMesh& mesh, std::set<OpenMes
                                     }
                                     else
                                     {
-                                        OpenMesh::Vec3d vertRangeTempP = mesh.point(vertRangeTemp);
+                                        Traits::Point vertRangeTempP = mesh.point(vertRangeTemp);
                                         if(std::abs(vertRangeTempP[2]-centerVertP[2]) < 1e-2)
                                         {
                                             nextHorizontalGrowVertSetTemp.insert(vertRangeTemp);
@@ -3406,7 +3406,7 @@ bool TreeSupportSearchTip::findLowestVertFastOld2(MyMesh& mesh, std::set<OpenMes
             {
                 supportVertTest.push_back(vert);
             }
-            OpenMesh::Vec3d vertN = MeshCommonArg::calVertNormalByAvgAngle(mesh,vert);
+            Traits::Point vertN = MeshCommonArg::calVertNormalByAvgAngle(mesh,vert);
             //if(vertN[2] < 0 ) //存在顶点平均法向向上的最低点，比如头发末端位置，一些尖端顶点的领域面片向上，一些向下，平均可能就向上。但探测的顶点本身就是取朝向下的面片进行探测，所以不会去取到一大片向上的面片区域中的凹陷点，不用担心这种情况
             {
                 //局部最低面可以是cad软件绘制出来的最低点，可以做到与周围点的z轴坐标完全一样，这种情况也需要考虑，其上会有很多最低点，这时 sumVeritcalDis/NeighborVertNum 几乎可以认为就是 0，
@@ -3417,12 +3417,12 @@ bool TreeSupportSearchTip::findLowestVertFastOld2(MyMesh& mesh, std::set<OpenMes
                 { //要么是大范围下的最低点，要么大范围不是最低点但是小范围内有一定颠簸起伏的最低点
                     bool isFilter = false;
                     {
-                        OpenMesh::Vec3d vertP = mesh.point(vert);
-                        OpenMesh::Vec3d segDir(0,0,-1);
-                        OpenMesh::Vec3d originalP = vertP + segDir*1e-3 ;
+                        Traits::Point vertP = mesh.point(vert);
+                        Traits::Point segDir(0,0,-1);
+                        Traits::Point originalP = vertP + segDir*1e-3 ;
                         segDir.normalize();
                         bool isFront = false;
-                        OpenMesh::Vec3d intersect_pt;
+                        Traits::Point intersect_pt;
                         size_t intersect_id;
                         bool isHitTemp = collisionCheckHelpler->checkRayCollision(originalP,segDir, intersect_pt,intersect_id,isFront);
                         //射中模型内部，这种点不作为最低点，这会导致有些模型有缝隙的，射线刚好从缝隙射入模型内部，而射线的起点原本是局部最低点，如此最低点会丢失
@@ -3456,7 +3456,7 @@ bool TreeSupportSearchTip::findLowestVertFastOld2(MyMesh& mesh, std::set<OpenMes
     std::vector<QVector3D> lowestPointVec;
     for(auto& vertTemp:supportVertTest)
     {
-        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        Traits::Point point = mesh.point(vertTemp);
         lowestPointVec.emplace_back(point[0],point[1],point[2]);
     }
     MeshCommonArg::writePoints( lowestPointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert_findTest.obj");
@@ -3464,7 +3464,7 @@ bool TreeSupportSearchTip::findLowestVertFastOld2(MyMesh& mesh, std::set<OpenMes
     for(int indexTemp=0;indexTemp <supportVertVOut.size();indexTemp++)
     {
         auto& vertTemp = supportVertVOut[indexTemp];
-        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        Traits::Point point = mesh.point(vertTemp);
         lowestPointVec2.emplace_back(point[0],point[1],point[2]);
         std::vector<QVector3D> lowestPointVecTemp;
         lowestPointVecTemp.emplace_back(point[0],point[1],point[2]);
@@ -3497,8 +3497,8 @@ bool TreeSupportSearchTip::findSupportLine(MyMesh& mesh,std::set<OpenMesh::FaceH
     auto isSupportLowestLine = [&](OpenMesh::HalfedgeHandle hfeSeed)->bool{
         OpenMesh::HalfedgeHandle oppositHf = mesh.opposite_halfedge_handle(hfeSeed);
         OpenMesh::FaceHandle oppositFace = mesh.face_handle(oppositHf);
-        OpenMesh::Vec3d hfeDir = mesh.calc_edge_vector(hfeSeed).normalize();
-        float lineDotValue = Math3DHelper::dotProduct(hfeDir,OpenMesh::Vec3d(0,0,-1) );
+        Traits::Point hfeDir = mesh.calc_edge_vector(hfeSeed).normalize();
+        float lineDotValue = Math3DHelper::dotProduct(hfeDir,Traits::Point(0,0,-1) );
         if(std::abs(lineDotValue) > std::cos( Math3DHelper::angleToRadian(90-TreeSupportConfigHelper::treeSupportConfig._supportLineSlantingAngle)) ) //超出阈值不是支撑线
         {
             return false;
@@ -3509,8 +3509,8 @@ bool TreeSupportSearchTip::findSupportLine(MyMesh& mesh,std::set<OpenMesh::FaceH
         float seedArea = mesh.calc_face_area(hfeSeedFace);
         if(seedArea < 1e-2)
             return false;
-        OpenMesh::Vec3d hfeSeedFaceNormal = mesh.calc_face_normal(hfeSeedFace);
-        OpenMesh::Vec3d hfeCrossDown = Math3DHelper::crossProduct(hfeSeedFaceNormal,OpenMesh::Vec3d(0,0,-1));
+        Traits::Point hfeSeedFaceNormal = mesh.calc_face_normal(hfeSeedFace);
+        Traits::Point hfeCrossDown = Math3DHelper::crossProduct(hfeSeedFaceNormal,Traits::Point(0,0,-1));
 
         if(Math3DHelper::dotProduct(hfeCrossDown,hfeDir) <= 1e-4 || !oppositFace.is_valid())//hfeSeed的面片位于该半边下方，或者 hfeSeed 是边界边，对于边界边直接避开，不作为支撑线
         {
@@ -3519,9 +3519,9 @@ bool TreeSupportSearchTip::findSupportLine(MyMesh& mesh,std::set<OpenMesh::FaceH
         float seedOppositeArea = mesh.calc_face_area(oppositFace);
         if(seedOppositeArea < 1e-2) //有的面片是异常面片，没有面积，三点几乎共线的面片
             return false;
-        OpenMesh::Vec3d oppositFaceNormal = mesh.calc_face_normal(oppositFace);
+        Traits::Point oppositFaceNormal = mesh.calc_face_normal(oppositFace);
 
-        OpenMesh::Vec3d oppositHfeCrossDown = Math3DHelper::crossProduct(oppositFaceNormal,OpenMesh::Vec3d(0,0,-1));
+        Traits::Point oppositHfeCrossDown = Math3DHelper::crossProduct(oppositFaceNormal,Traits::Point(0,0,-1));
         if(Math3DHelper::dotProduct(oppositHfeCrossDown,hfeDir) >= -1e-4 )//hfeSeed的对向面片位于该半边下方
         {
             return false;
@@ -3530,7 +3530,7 @@ bool TreeSupportSearchTip::findSupportLine(MyMesh& mesh,std::set<OpenMesh::FaceH
         {
             return false;
         }
-        OpenMesh::Vec3d hfeCrossOpposite = Math3DHelper::crossProduct(hfeSeedFaceNormal,oppositFaceNormal);
+        Traits::Point hfeCrossOpposite = Math3DHelper::crossProduct(hfeSeedFaceNormal,oppositFaceNormal);
         if(Math3DHelper::dotProduct(hfeCrossOpposite,hfeDir) < 0 )//两张纸片挨着，两个面片的正向在内侧，相对着，这种情况舍弃，需要两个正向背对着的面片
         {
             return false;
@@ -3546,7 +3546,7 @@ bool TreeSupportSearchTip::findSupportLine(MyMesh& mesh,std::set<OpenMesh::FaceH
         }
 
 
-        OpenMesh::Vec3d planeDir = Math3DHelper::crossProduct(Math3DHelper::crossProduct(hfeDir,OpenMesh::Vec3d(0,0,-1)) , hfeDir);
+        Traits::Point planeDir = Math3DHelper::crossProduct(Math3DHelper::crossProduct(hfeDir,Traits::Point(0,0,-1)) , hfeDir);
         planeDir = planeDir.normalize();
         if( std::abs(Math3DHelper::dotProduct(planeDir,hfeSeedFaceNormal) ) > std::cos( Math3DHelper::angleToRadian( TreeSupportConfigHelper::treeSupportConfig._supportFaceBesidelineSlantingAngle)) || std::abs(Math3DHelper::dotProduct(planeDir,oppositFaceNormal) ) > std::cos( Math3DHelper::angleToRadian(TreeSupportConfigHelper::treeSupportConfig._supportFaceBesidelineSlantingAngle))  ) //局部最低线两侧面片必须与顺着中间边的平面有一定的张角，否则认为不构成最低线
         {
@@ -3555,25 +3555,25 @@ bool TreeSupportSearchTip::findSupportLine(MyMesh& mesh,std::set<OpenMesh::FaceH
 
         //有一个面片是接近水平的
         if(
-            Math3DHelper::dotProduct(oppositFaceNormal,OpenMesh::Vec3d(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(10))
+            Math3DHelper::dotProduct(oppositFaceNormal,Traits::Point(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(10))
             )
         {
             return false;
         }
         if(
-            ( Math3DHelper::dotProduct(hfeSeedFaceNormal,OpenMesh::Vec3d(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(10)) ))
+            ( Math3DHelper::dotProduct(hfeSeedFaceNormal,Traits::Point(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(10)) ))
         {
             return false;
         }
         /*
-         if(( Math3DHelper::dotProduct(hfeSeedFaceNormal,OpenMesh::Vec3d(0,0,-1)) < std::cos(Math3DHelper::angleToRadian(85)) )
-             && Math3DHelper::dotProduct(oppositFaceNormal,OpenMesh::Vec3d(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(5))
+         if(( Math3DHelper::dotProduct(hfeSeedFaceNormal,Traits::Point(0,0,-1)) < std::cos(Math3DHelper::angleToRadian(85)) )
+             && Math3DHelper::dotProduct(oppositFaceNormal,Traits::Point(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(5))
             )
          {
              return false;
          }
-         if(Math3DHelper::dotProduct(oppositFaceNormal,OpenMesh::Vec3d(0,0,-1)) < std::cos(Math3DHelper::angleToRadian(85))
-             && ( Math3DHelper::dotProduct(hfeSeedFaceNormal,OpenMesh::Vec3d(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(5)) ))
+         if(Math3DHelper::dotProduct(oppositFaceNormal,Traits::Point(0,0,-1)) < std::cos(Math3DHelper::angleToRadian(85))
+             && ( Math3DHelper::dotProduct(hfeSeedFaceNormal,Traits::Point(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(5)) ))
          {
               return false;
          }
@@ -3763,8 +3763,8 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::vector<OpenMesh
         }
         */
 
-        OpenMesh::Vec3d hfeDir = mesh.calc_edge_vector(hfeSeed).normalize();
-        float lineDotValue = Math3DHelper::dotProduct(hfeDir,OpenMesh::Vec3d(0,0,-1) );
+        Traits::Point hfeDir = mesh.calc_edge_vector(hfeSeed).normalize();
+        float lineDotValue = Math3DHelper::dotProduct(hfeDir,Traits::Point(0,0,-1) );
         //TreeSupportConfigHelper::treeSupportConfig._supportLineSlantingAngle = 10;
 
         if(std::abs(lineDotValue) > std::cos( Math3DHelper::angleToRadian(90-TreeSupportConfigHelper::treeSupportConfig._supportLineSlantingAngle)) ) //超出阈值不是支撑线
@@ -3778,26 +3778,26 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::vector<OpenMesh
         if(seedArea < 1e-2)
             return false;
 
-        OpenMesh::Vec3d hfeDirShadow(hfeDir[0],hfeDir[1],0);
+        Traits::Point hfeDirShadow(hfeDir[0],hfeDir[1],0);
         float hfeDirShadowLen = hfeDirShadow.length();//cos()函数值
-        OpenMesh::Vec3d referenceFn(0,0,-1);
+        Traits::Point referenceFn(0,0,-1);
         if(std::abs(hfeDirShadowLen-1) < 1e-3)
         {
             //使用（0,0，-1）
         }
         else
         {
-            OpenMesh::Vec3d perpendicularP = hfeDir*hfeDirShadowLen; //得到hfeDirShadow末端到 hfeDir的垂足点。
-            OpenMesh::Vec3d referenceFn = hfeDirShadow - perpendicularP;
+            Traits::Point perpendicularP = hfeDir*hfeDirShadowLen; //得到hfeDirShadow末端到 hfeDir的垂足点。
+            Traits::Point referenceFn = hfeDirShadow - perpendicularP;
             referenceFn.normalize();
             if(referenceFn[2] >0)
                 referenceFn = -referenceFn; //referenceFn 必须向下的方向。
         }
 
 
-        OpenMesh::Vec3d hfeSeedFaceNormal = mesh.calc_face_normal(hfeSeedFace);
-        //OpenMesh::Vec3d hfeCrossDown = Math3DHelper::crossProduct(hfeSeedFaceNormal,OpenMesh::Vec3d(0,0,-1));
-        OpenMesh::Vec3d hfeCrossDown = Math3DHelper::crossProduct(hfeSeedFaceNormal,referenceFn);
+        Traits::Point hfeSeedFaceNormal = mesh.calc_face_normal(hfeSeedFace);
+        //Traits::Point hfeCrossDown = Math3DHelper::crossProduct(hfeSeedFaceNormal,Traits::Point(0,0,-1));
+        Traits::Point hfeCrossDown = Math3DHelper::crossProduct(hfeSeedFaceNormal,referenceFn);
         float cosThreValue = 1e-4; //这是原先严格的阈值，但会带来一些误差，导致一些可以不作为最低线的地方成了最低线。需要结合自支撑线的查找逻辑重新审视最低线的查找逻辑，当前这个逻辑感觉不是那么精确，存在一定偏差？？？
         //cosThreValue = std::cos(Math3DHelper::angleToRadian(2));
         float valueTemp =  Math3DHelper::dotProduct(hfeCrossDown,hfeDir);
@@ -3805,7 +3805,7 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::vector<OpenMesh
         {
             return false;
         }
-        OpenMesh::Vec3d hfeCrossDown2 = Math3DHelper::crossProduct(hfeSeedFaceNormal,OpenMesh::Vec3d(0,0,-1));
+        Traits::Point hfeCrossDown2 = Math3DHelper::crossProduct(hfeSeedFaceNormal,Traits::Point(0,0,-1));
         if(Math3DHelper::dotProduct(hfeCrossDown2,hfeDir) <= cosThreValue || !oppositFace.is_valid())//hfeSeed的面片位于该半边下方，或者 hfeSeed 是边界边，对于边界边直接避开，不作为支撑线
         {
             return false;
@@ -3815,15 +3815,15 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::vector<OpenMesh
         float seedOppositeArea = mesh.calc_face_area(oppositFace);
         if(seedOppositeArea < 1e-2) //有的面片是异常面片，没有面积，三点几乎共线的面片
             return false;
-        OpenMesh::Vec3d oppositFaceNormal = mesh.calc_face_normal(oppositFace);
+        Traits::Point oppositFaceNormal = mesh.calc_face_normal(oppositFace);
 
-        //OpenMesh::Vec3d oppositHfeCrossDown = Math3DHelper::crossProduct(oppositFaceNormal,OpenMesh::Vec3d(0,0,-1));
-        OpenMesh::Vec3d oppositHfeCrossDown = Math3DHelper::crossProduct(oppositFaceNormal,referenceFn);
+        //Traits::Point oppositHfeCrossDown = Math3DHelper::crossProduct(oppositFaceNormal,Traits::Point(0,0,-1));
+        Traits::Point oppositHfeCrossDown = Math3DHelper::crossProduct(oppositFaceNormal,referenceFn);
         if(Math3DHelper::dotProduct(oppositHfeCrossDown,hfeDir) >= -cosThreValue )//  -1e-4 hfeSeed的对向面片位于该半边下方
         {
             return false;
         }
-        OpenMesh::Vec3d oppositHfeCrossDown2 = Math3DHelper::crossProduct(oppositFaceNormal,OpenMesh::Vec3d(0,0,-1));
+        Traits::Point oppositHfeCrossDown2 = Math3DHelper::crossProduct(oppositFaceNormal,Traits::Point(0,0,-1));
         if(Math3DHelper::dotProduct(oppositHfeCrossDown2,hfeDir) >= -cosThreValue )//  -1e-4 hfeSeed的对向面片位于该半边下方
         {
             return false;
@@ -3833,7 +3833,7 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::vector<OpenMesh
         {
             return false;
         }
-        OpenMesh::Vec3d hfeCrossOpposite = Math3DHelper::crossProduct(hfeSeedFaceNormal,oppositFaceNormal);
+        Traits::Point hfeCrossOpposite = Math3DHelper::crossProduct(hfeSeedFaceNormal,oppositFaceNormal);
         if(Math3DHelper::dotProduct(hfeCrossOpposite,hfeDir) < 0 )//两张纸片挨着，两个面片的正向在内侧，相对着，这种情况舍弃，需要两个正向背对着的面片
         {
             return false;
@@ -3849,7 +3849,7 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::vector<OpenMesh
         }
 
 
-        OpenMesh::Vec3d planeDir = Math3DHelper::crossProduct(Math3DHelper::crossProduct(hfeDir,OpenMesh::Vec3d(0,0,-1)) , hfeDir);//不再使用这种老的不精确的写法
+        Traits::Point planeDir = Math3DHelper::crossProduct(Math3DHelper::crossProduct(hfeDir,Traits::Point(0,0,-1)) , hfeDir);//不再使用这种老的不精确的写法
         planeDir = planeDir.normalize(); //_supportFaceBesidelineSlantingAngle 原先的值是 10 度。
         //planeDir = referenceFn;
         //TreeSupportConfigHelper::treeSupportConfig._supportFaceBesidelineSlantingAngle = 10;// test1_qinxie 对比这个模型进行自测
@@ -3863,25 +3863,25 @@ bool TreeSupportSearchTip::findSupportLineFast(MyMesh& mesh,std::vector<OpenMesh
         //最低线，那么这条半边就必须添加支撑点，否则会打印失败 ,这个需要自测，这会导致比较接近水平的平整的底座上会出现很多最低线。
         float angleHorizontalTemp = 3.f; //原先的值  10.f,改成 3 度，是因为出现过 test1_qinxie.stl 这个模型有接近水平的悬垂面，也可以认为是最低面，一侧是最低线，面的水平倾斜大概5度。
         if(
-            Math3DHelper::dotProduct(oppositFaceNormal,OpenMesh::Vec3d(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(angleHorizontalTemp))
+            Math3DHelper::dotProduct(oppositFaceNormal,Traits::Point(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(angleHorizontalTemp))
             )
         {
             return false;
         }
         if(
-            ( Math3DHelper::dotProduct(hfeSeedFaceNormal,OpenMesh::Vec3d(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(angleHorizontalTemp)) ))
+            ( Math3DHelper::dotProduct(hfeSeedFaceNormal,Traits::Point(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(angleHorizontalTemp)) ))
         {
             return false;
         }
         /*
-         if(( Math3DHelper::dotProduct(hfeSeedFaceNormal,OpenMesh::Vec3d(0,0,-1)) < std::cos(Math3DHelper::angleToRadian(85)) )
-             && Math3DHelper::dotProduct(oppositFaceNormal,OpenMesh::Vec3d(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(5))
+         if(( Math3DHelper::dotProduct(hfeSeedFaceNormal,Traits::Point(0,0,-1)) < std::cos(Math3DHelper::angleToRadian(85)) )
+             && Math3DHelper::dotProduct(oppositFaceNormal,Traits::Point(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(5))
             )
          {
              return false;
          }
-         if(Math3DHelper::dotProduct(oppositFaceNormal,OpenMesh::Vec3d(0,0,-1)) < std::cos(Math3DHelper::angleToRadian(85))
-             && ( Math3DHelper::dotProduct(hfeSeedFaceNormal,OpenMesh::Vec3d(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(5)) ))
+         if(Math3DHelper::dotProduct(oppositFaceNormal,Traits::Point(0,0,-1)) < std::cos(Math3DHelper::angleToRadian(85))
+             && ( Math3DHelper::dotProduct(hfeSeedFaceNormal,Traits::Point(0,0,-1)) > std::cos(Math3DHelper::angleToRadian(5)) ))
          {
               return false;
          }
@@ -4061,9 +4061,9 @@ bool TreeSupportSearchTip::isLowestFaceAreaImpendency(MyMesh& mesh,std::vector<s
             OpenMesh::VertexHandle thirdVert = mesh.to_vertex_handle(oppositeNextHf);
             OpenMesh::VertexHandle firstVert = mesh.from_vertex_handle(oppositeHf);
             OpenMesh::VertexHandle secondVert = mesh.to_vertex_handle(oppositeHf);
-            OpenMesh::Vec3d thirdVertP = mesh.point(thirdVert);
-            OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
-            OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
+            Traits::Point thirdVertP = mesh.point(thirdVert);
+            Traits::Point firstVertP = mesh.point(firstVert);
+            Traits::Point secondVertP = mesh.point(secondVert);
             float d1 = (firstVertP[2]-thirdVertP[2]);
             float d2 = (secondVertP[2]-thirdVertP[2]);
             //if((firstVertP[2]-thirdVertP[2])>1e-2 && (secondVertP[2]-thirdVertP[2])>1e-2) //boundaryLineResVec 中有一条边的两个端点 高于 侧边第三点，说明该边对应的面片a的另一侧有更低洼的地方，所以 a 不是悬空的，旁边有支撑面片的
@@ -4120,24 +4120,24 @@ bool TreeSupportSearchTip::getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& me
             OpenMesh::VertexHandle firstVert = mesh.from_vertex_handle(hf);
             OpenMesh::VertexHandle secondVert = mesh.to_vertex_handle(hf);
 
-            OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
-            OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
-            OpenMesh::Vec3d thirdVertP = mesh.point(thirdVert);
+            Traits::Point firstVertP = mesh.point(firstVert);
+            Traits::Point secondVertP = mesh.point(secondVert);
+            Traits::Point thirdVertP = mesh.point(thirdVert);
             OpenMesh::FaceHandle supportFace = mesh.face_handle(hf);
-            OpenMesh::Vec3d faceNormal = mesh.calc_face_normal(supportFace);
+            Traits::Point faceNormal = mesh.calc_face_normal(supportFace);
 
             OpenMesh::HalfedgeHandle oppositeNextHf = mesh.next_halfedge_handle(oppositeHf);
             OpenMesh::VertexHandle oppositeThirdVert = mesh.to_vertex_handle(oppositeNextHf);
 
-            OpenMesh::Vec3d hfDir = secondVertP - firstVertP;
-            OpenMesh::Vec3d hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
+            Traits::Point hfDir = secondVertP - firstVertP;
+            Traits::Point hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
             hfH.normalize();
 
-            OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
-            OpenMesh::Vec3d oppositeHfDir = -hfDir;
-            OpenMesh::Vec3d oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
+            Traits::Point oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+            Traits::Point oppositeHfDir = -hfDir;
+            Traits::Point oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
             oppositeHfH.normalize();
-            OpenMesh::Vec3d vericalDowm(0,0,-1);
+            Traits::Point vericalDowm(0,0,-1);
 
             float upDownFlag = Math3DHelper::dotProduct(hfH,vericalDowm);//upDownFlag<0 悬垂面片在上方
             float oppositeUpDownFlag = Math3DHelper::dotProduct(oppositeHfH,vericalDowm); //oppositeUpDownFlag>0 支撑面片在下方
@@ -4146,14 +4146,14 @@ bool TreeSupportSearchTip::getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& me
 
 
             /*
-            OpenMesh::Vec3d dir = thirdVertP - firstVertP;
+            Traits::Point dir = thirdVertP - firstVertP;
 
             float upDownFlag = Math3DHelper::dotProduct(dir,faceNormal);
             if(upDownFlag > 0) // 邻接面对当前面支撑关系 上满足的第一个要求
             */
             if(oppositeUpDownFlag>0 && upDownFlag<0)
             {
-                OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+                Traits::Point oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
                 float dotValue = Math3DHelper::dotProduct(faceNormal,oppositeFaceNormal);
                 float valueTemp = std::cos(Math3DHelper::angleToRadian(80));
                 if(dotValue > 0)// && dotValue < valueTemp) // opppositeFace 对 face 起到了支撑作用，hf 是非悬空的边
@@ -4244,24 +4244,24 @@ bool TreeSupportSearchTip::isDowmFlexFaceHf(MyMesh& mesh,OpenMesh::FaceHandle se
     OpenMesh::VertexHandle firstVert = mesh.from_vertex_handle(seedFaceHf);
     OpenMesh::VertexHandle secondVert = mesh.to_vertex_handle(seedFaceHf);
 
-    OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
-    OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
-    OpenMesh::Vec3d thirdVertP = mesh.point(thirdVert);
+    Traits::Point firstVertP = mesh.point(firstVert);
+    Traits::Point secondVertP = mesh.point(secondVert);
+    Traits::Point thirdVertP = mesh.point(thirdVert);
     OpenMesh::FaceHandle supportFace = mesh.face_handle(seedFaceHf);//最低点生长的种子面片
-    OpenMesh::Vec3d faceNormal = mesh.calc_face_normal(supportFace);
+    Traits::Point faceNormal = mesh.calc_face_normal(supportFace);
 
     OpenMesh::HalfedgeHandle oppositeNextHf = mesh.next_halfedge_handle(oppositeHf);
     OpenMesh::VertexHandle oppositeThirdVert = mesh.to_vertex_handle(oppositeNextHf);
 
-    OpenMesh::Vec3d hfDir = secondVertP - firstVertP;
-    OpenMesh::Vec3d hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
+    Traits::Point hfDir = secondVertP - firstVertP;
+    Traits::Point hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
     hfH.normalize();
 
-    OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
-    OpenMesh::Vec3d oppositeHfDir = -hfDir;
-    OpenMesh::Vec3d oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
+    Traits::Point oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+    Traits::Point oppositeHfDir = -hfDir;
+    Traits::Point oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
     oppositeHfH.normalize();
-    OpenMesh::Vec3d vericalDowm(0,0,-1);
+    Traits::Point vericalDowm(0,0,-1);
 
     float upDownFlag = Math3DHelper::dotProduct(hfH,vericalDowm);//upDownFlag>0 seedFace面片在下方
     float upDownFlagError = std::cos(Math3DHelper::angleToRadian(88)); //88 度就认为是水平
@@ -4269,7 +4269,7 @@ bool TreeSupportSearchTip::isDowmFlexFaceHf(MyMesh& mesh,OpenMesh::FaceHandle se
     //if(oppositeUpDownFlag>oppositeUpDownFlagError && upDownFlag< upDownFlagError) // if(oppositeUpDownFlag>0 && upDownFlag< 0)
     if(oppositeUpDownFlag>0 && upDownFlag> 0)
     {
-        OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+        Traits::Point oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
         float dotValue = Math3DHelper::dotProduct(faceNormal,oppositeFaceNormal);
         float valueTemp = std::cos(Math3DHelper::angleToRadian(80));
         float dotValueError = std::cos(Math3DHelper::angleToRadian(92));
@@ -4294,24 +4294,24 @@ bool TreeSupportSearchTip::isDowmSupportFace(MyMesh& mesh,OpenMesh::FaceHandle u
     OpenMesh::VertexHandle firstVert = mesh.from_vertex_handle(upFaceHf);
     OpenMesh::VertexHandle secondVert = mesh.to_vertex_handle(upFaceHf);
 
-    OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
-    OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
-    OpenMesh::Vec3d thirdVertP = mesh.point(thirdVert);
+    Traits::Point firstVertP = mesh.point(firstVert);
+    Traits::Point secondVertP = mesh.point(secondVert);
+    Traits::Point thirdVertP = mesh.point(thirdVert);
     OpenMesh::FaceHandle supportFace = mesh.face_handle(upFaceHf);//悬垂区域的面片
-    OpenMesh::Vec3d faceNormal = mesh.calc_face_normal(supportFace);
+    Traits::Point faceNormal = mesh.calc_face_normal(supportFace);
 
     OpenMesh::HalfedgeHandle oppositeNextHf = mesh.next_halfedge_handle(oppositeHf);
     OpenMesh::VertexHandle oppositeThirdVert = mesh.to_vertex_handle(oppositeNextHf);
 
-    OpenMesh::Vec3d hfDir = secondVertP - firstVertP;
-    OpenMesh::Vec3d hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
+    Traits::Point hfDir = secondVertP - firstVertP;
+    Traits::Point hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
     hfH.normalize();
 
-    OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
-    OpenMesh::Vec3d oppositeHfDir = -hfDir;
-    OpenMesh::Vec3d oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
+    Traits::Point oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+    Traits::Point oppositeHfDir = -hfDir;
+    Traits::Point oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
     oppositeHfH.normalize();
-    OpenMesh::Vec3d vericalDowm(0,0,-1);
+    Traits::Point vericalDowm(0,0,-1);
 
     float upDownFlag = Math3DHelper::dotProduct(hfH,vericalDowm);//upDownFlag<0 悬垂面片在上方
     float upDownFlagError = std::cos(Math3DHelper::angleToRadian(88)); //88 度就认为是水平
@@ -4320,7 +4320,7 @@ bool TreeSupportSearchTip::isDowmSupportFace(MyMesh& mesh,OpenMesh::FaceHandle u
     //if(oppositeUpDownFlag>oppositeUpDownFlagError && upDownFlag< upDownFlagError) // if(oppositeUpDownFlag>0 && upDownFlag< 0)
     if(oppositeUpDownFlag>0 && upDownFlag< 0)
     {
-        OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+        Traits::Point oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
         float dotValue = Math3DHelper::dotProduct(faceNormal,oppositeFaceNormal);
         float valueTemp = std::cos(Math3DHelper::angleToRadian(80));
         float dotValueError = std::cos(Math3DHelper::angleToRadian(92));
@@ -4421,32 +4421,32 @@ bool TreeSupportSearchTip::getSupportAndLowestFaceAreaNoImpendencyPartBoundary(M
                 OpenMesh::VertexHandle firstVert = mesh.from_vertex_handle(hf);
                 OpenMesh::VertexHandle secondVert = mesh.to_vertex_handle(hf);
 
-                OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
-                OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
-                OpenMesh::Vec3d thirdVertP = mesh.point(thirdVert);
+                Traits::Point firstVertP = mesh.point(firstVert);
+                Traits::Point secondVertP = mesh.point(secondVert);
+                Traits::Point thirdVertP = mesh.point(thirdVert);
                 OpenMesh::FaceHandle supportFace = mesh.face_handle(hf);//悬垂区域的面片
-                OpenMesh::Vec3d faceNormal = mesh.calc_face_normal(supportFace);
+                Traits::Point faceNormal = mesh.calc_face_normal(supportFace);
 
                 OpenMesh::HalfedgeHandle oppositeNextHf = mesh.next_halfedge_handle(oppositeHf);
                 OpenMesh::VertexHandle oppositeThirdVert = mesh.to_vertex_handle(oppositeNextHf);
-                OpenMesh::Vec3d oppositeThirdVertP = mesh.point(oppositeThirdVert);
+                Traits::Point oppositeThirdVertP = mesh.point(oppositeThirdVert);
 
-                OpenMesh::Vec3d hfDir = secondVertP - firstVertP;
-                OpenMesh::Vec3d hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
+                Traits::Point hfDir = secondVertP - firstVertP;
+                Traits::Point hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
                 hfH.normalize();
 
-                OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
-                OpenMesh::Vec3d oppositeHfDir = -hfDir;
-                OpenMesh::Vec3d oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
+                Traits::Point oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+                Traits::Point oppositeHfDir = -hfDir;
+                Traits::Point oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
                 oppositeHfH.normalize();
-                OpenMesh::Vec3d vericalDowm(0,0,-1);
+                Traits::Point vericalDowm(0,0,-1);
 
                 float upDownFlag = Math3DHelper::dotProduct(hfH,vericalDowm);//upDownFlag<0 悬垂面片在上方， 两张面片沿着交线翻书一样翻开，面片内部逆时针，悬垂面在上方，hfH 是垂直面片交线的方向，该方向终止于 thirdVertP。
                 float oppositeUpDownFlag = Math3DHelper::dotProduct(oppositeHfH,vericalDowm); //oppositeUpDownFlag>0 支撑面片在下方      oppositeHfH 该方向垂直交线，终止于 oppositeThirdVert
                 ////// oppositeUpDownFlag<0 时也存在 自支撑线判定为 true 的情况，为了解决 bomb_big模型边缘窄边上的多余支撑的简化添加的代码考虑，但并未解决这个bug，是其他原因。
 
-                OpenMesh::Vec3d hfHCrossVertical = Math3DHelper::crossProduct(hfH,vericalDowm);
-                OpenMesh::Vec3d oppositeHfHCrossVertical = Math3DHelper::crossProduct(oppositeHfH,vericalDowm);
+                Traits::Point hfHCrossVertical = Math3DHelper::crossProduct(hfH,vericalDowm);
+                Traits::Point oppositeHfHCrossVertical = Math3DHelper::crossProduct(oppositeHfH,vericalDowm);
                 float isSameBeside = Math3DHelper::dotProduct(hfHCrossVertical,oppositeHfHCrossVertical);
                 bool isAnotherKindSelfSupport = false;
                 if( (oppositeUpDownFlag > upDownFlag) && upDownFlag<0 && oppositeUpDownFlag<0 && isSameBeside ) //下支撑面片和 被支撑面片都斜着向上的情况也可能出现自稳定情况
@@ -4467,7 +4467,7 @@ bool TreeSupportSearchTip::getSupportAndLowestFaceAreaNoImpendencyPartBoundary(M
 
 
                 /*
-                OpenMesh::Vec3d dir = thirdVertP - firstVertP;
+                Traits::Point dir = thirdVertP - firstVertP;
 
                 float upDownFlag = Math3DHelper::dotProduct(dir,faceNormal);
                 if(upDownFlag > 0) // 邻接面对当前面支撑关系 上满足的第一个要求
@@ -4498,7 +4498,7 @@ bool TreeSupportSearchTip::getSupportAndLowestFaceAreaNoImpendencyPartBoundary(M
                 }
                 else if( (oppositeUpDownFlag>0 && upDownFlag<0) ||isAnotherKindSelfSupport || isAnotherKindSelfSupport2) // || isAnotherKindSelfSupport    oppositeUpDownFlag>0 保证了 opppositeFace不会超出到水平面上方，就在水平面下方摆动
                 {
-                    OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+                    Traits::Point oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
                     float dotValue = Math3DHelper::dotProduct(faceNormal,oppositeFaceNormal);
                     float valueTemp = std::cos(Math3DHelper::angleToRadian(80));
                     if(true )//  || dotValue > 0 && dotValue < valueTemp) // opppositeFace 对 face 起到了支撑作用，hf 是非悬空的边
@@ -4637,24 +4637,24 @@ bool TreeSupportSearchTip::getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& me
                 OpenMesh::VertexHandle firstVert = mesh.from_vertex_handle(hf);
                 OpenMesh::VertexHandle secondVert = mesh.to_vertex_handle(hf);
 
-                OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
-                OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
-                OpenMesh::Vec3d thirdVertP = mesh.point(thirdVert);
+                Traits::Point firstVertP = mesh.point(firstVert);
+                Traits::Point secondVertP = mesh.point(secondVert);
+                Traits::Point thirdVertP = mesh.point(thirdVert);
                 OpenMesh::FaceHandle supportFace = mesh.face_handle(hf);//悬垂区域的面片
-                OpenMesh::Vec3d faceNormal = mesh.calc_face_normal(supportFace);
+                Traits::Point faceNormal = mesh.calc_face_normal(supportFace);
 
                 OpenMesh::HalfedgeHandle oppositeNextHf = mesh.next_halfedge_handle(oppositeHf);
                 OpenMesh::VertexHandle oppositeThirdVert = mesh.to_vertex_handle(oppositeNextHf);
 
-                OpenMesh::Vec3d hfDir = secondVertP - firstVertP;
-                OpenMesh::Vec3d hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
+                Traits::Point hfDir = secondVertP - firstVertP;
+                Traits::Point hfH = Math3DHelper::crossProduct(faceNormal,hfDir);
                 hfH.normalize();
 
-                OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
-                OpenMesh::Vec3d oppositeHfDir = -hfDir;
-                OpenMesh::Vec3d oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
+                Traits::Point oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+                Traits::Point oppositeHfDir = -hfDir;
+                Traits::Point oppositeHfH = Math3DHelper::crossProduct(oppositeFaceNormal,oppositeHfDir);
                 oppositeHfH.normalize();
-                OpenMesh::Vec3d vericalDowm(0,0,-1);
+                Traits::Point vericalDowm(0,0,-1);
 
                 float upDownFlag = Math3DHelper::dotProduct(hfH,vericalDowm);//upDownFlag<0 悬垂面片在上方， 两张面片沿着交线翻书一样翻开，面片内部逆时针，悬垂面在上方，hfH 是垂直面片交线的方向，该方向终止于 thirdVertP。
                 float oppositeUpDownFlag = Math3DHelper::dotProduct(oppositeHfH,vericalDowm); //oppositeUpDownFlag>0 支撑面片在下方      oppositeHfH 该方向垂直交线，终止于 oppositeThirdVert
@@ -4663,14 +4663,14 @@ bool TreeSupportSearchTip::getSupportFaceAreaNoImpendencyPartBoundary(MyMesh& me
 
 
                 /*
-                OpenMesh::Vec3d dir = thirdVertP - firstVertP;
+                Traits::Point dir = thirdVertP - firstVertP;
 
                 float upDownFlag = Math3DHelper::dotProduct(dir,faceNormal);
                 if(upDownFlag > 0) // 邻接面对当前面支撑关系 上满足的第一个要求
                 */
                 if(oppositeUpDownFlag>0 && upDownFlag<0) //oppositeUpDownFlag>0 保证了 opppositeFace不会超出到水平面上方，就在水平面下方摆动
                 {
-                    OpenMesh::Vec3d oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
+                    Traits::Point oppositeFaceNormal = mesh.calc_face_normal(opppositeFace);
                     float dotValue = Math3DHelper::dotProduct(faceNormal,oppositeFaceNormal);
                     float valueTemp = std::cos(Math3DHelper::angleToRadian(80));
                     if(true || dotValue > 0)// && dotValue < valueTemp) // opppositeFace 对 face 起到了支撑作用，hf 是非悬空的边
@@ -4797,9 +4797,9 @@ bool TreeSupportSearchTip::getLowestFaceAreaNoImpendencyPartBoundary(MyMesh& mes
             OpenMesh::VertexHandle thirdVert = mesh.to_vertex_handle(oppositeNextHf);
             OpenMesh::VertexHandle firstVert = mesh.from_vertex_handle(oppositeHf);
             OpenMesh::VertexHandle secondVert = mesh.to_vertex_handle(oppositeHf);
-            OpenMesh::Vec3d thirdVertP = mesh.point(thirdVert);
-            OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
-            OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
+            Traits::Point thirdVertP = mesh.point(thirdVert);
+            Traits::Point firstVertP = mesh.point(firstVert);
+            Traits::Point secondVertP = mesh.point(secondVert);
             //可以取 1e-6, 原先写的是 1e-2, 精度改成 1e-6,因为bitshop5模型的
             if((firstVertP[2]-thirdVertP[2])>1e-6 && (secondVertP[2]-thirdVertP[2])>1e-6) //hf对应的面片受到了更低处的区域支撑，所以该线 hf 是非悬垂的 noImdepency
             //if((firstVertP[2]-thirdVertP[2])>1e-2 && (secondVertP[2]-thirdVertP[2])>1e-2)
@@ -4881,12 +4881,12 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::vector<OpenMesh::Fac
 
     /*
     std::set<OpenMesh::FaceHandle> allLowstFaceSet;
-    OpenMesh::Vec3d fn;
-    OpenMesh::Vec3d verticalN(0,0,-1);
+    Traits::Point fn;
+    Traits::Point verticalN(0,0,-1);
     float angleCosValue = std::cos(Math3DHelper::angleToRadian( TreeSupportConfigHelper::treeSupportConfig._lowestFaceAngle ));
     for(auto& faceTemp:allSupportFaceSet)
     {
-        OpenMesh::Vec3d fn = mesh.calc_face_normal(faceTemp);
+        Traits::Point fn = mesh.calc_face_normal(faceTemp);
         if(Math3DHelper::dotProduct(verticalN,fn) > angleCosValue)
         {
             allLowstFaceSet.insert(faceTemp);
@@ -5239,17 +5239,17 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::vector<OpenMesh::Fac
                     {
                         QVector3D& p = line[index];
                         pointVec.emplace_back(p[0],p[1],p[2]);
-                        OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                        Traits::Point pFrom = {p[0],p[1],p[2]};
                         QVector3D& pNext = line[(index+1)%line.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                        Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         pointVec.emplace_back(p[0],p[1],p[2]);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
-                        OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                        Traits::Point pFrom2 = {p[0],p[1],0};
                         QVector3D& pNext2 = line[(index+1)%line.size()];
-                        OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                        Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                         std::vector<QVector3D> linePointVec2;
                         Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                         pointxyVec.emplace_back(p[0],p[1],0);
@@ -5293,17 +5293,17 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::vector<OpenMesh::Fac
                     {
                         QVector3D& p = line[index];
                         pointVec.emplace_back(p[0],p[1],p[2]);
-                        OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                        Traits::Point pFrom = {p[0],p[1],p[2]};
                         QVector3D& pNext = line[(index+1)%line.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                        Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         pointVec.emplace_back(p[0],p[1],p[2]);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
-                        OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                        Traits::Point pFrom2 = {p[0],p[1],0};
                         QVector3D& pNext2 = line[(index+1)%line.size()];
-                        OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                        Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                         std::vector<QVector3D> linePointVec2;
                         Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                         pointxyVec.emplace_back(p[0],p[1],0);
@@ -5347,9 +5347,9 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::vector<OpenMesh::Fac
                         {
                             TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                             pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                            OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                            Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                             TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                            OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                            Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                             std::vector<QVector3D> linePointVec;
                             Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                             std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -5379,17 +5379,17 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::vector<OpenMesh::Fac
                         continue;
                     QVector3D& p = line[index];
                     pointVec.emplace_back(p[0],p[1],p[2]);
-                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    Traits::Point pFrom = {p[0],p[1],p[2]};
                     QVector3D& pNext = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                     std::vector<QVector3D> linePointVec;
                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                     pointVec.emplace_back(p[0],p[1],p[2]);
                     std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
-                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    Traits::Point pFrom2 = {p[0],p[1],0};
                     QVector3D& pNext2 = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                     std::vector<QVector3D> linePointVec2;
                     Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                     pointxyVec.emplace_back(p[0],p[1],0);
@@ -5418,9 +5418,9 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::vector<OpenMesh::Fac
                     {
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -5444,9 +5444,9 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::vector<OpenMesh::Fac
                     {
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -5471,9 +5471,9 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::vector<OpenMesh::Fac
                     {
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -5519,17 +5519,17 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::vector<OpenMesh::Fac
                                     continue;
                                 QVector3D& p = line[index];
                                 pointVec.emplace_back(p[0],p[1],p[2]);
-                                OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                                Traits::Point pFrom = {p[0],p[1],p[2]};
                                 QVector3D& pNext = line[(index+1)%line.size()];
-                                OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                                Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                                 std::vector<QVector3D> linePointVec;
                                 Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                                 pointVec.emplace_back(p[0],p[1],p[2]);
                                 std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
-                                OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                                Traits::Point pFrom2 = {p[0],p[1],0};
                                 QVector3D& pNext2 = line[(index+1)%line.size()];
-                                OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                                Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                                 std::vector<QVector3D> linePointVec2;
                                 Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                                 pointxyVec.emplace_back(p[0],p[1],0);
@@ -5566,9 +5566,9 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::vector<OpenMesh::Fac
                             {
                                 TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                                 pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                                OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                                Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                                 TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                                OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                                Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                                 std::vector<QVector3D> linePointVec;
                                 Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                                 std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -5614,7 +5614,7 @@ bool TreeSupportSearchTip::calTipThickness(MyMesh& mesh,std::vector<SupportTip>&
 
     for(auto& supportTip: supportTipV)
     {
-        OpenMesh::Vec3d startPoint = supportTip.point -supportTip.normnal*1e-4;
+        Traits::Point startPoint = supportTip.point -supportTip.normnal*1e-4;
         QVector3D startPointQ(startPoint[0],startPoint[1],startPoint[2]);
         QVector3D dir(-supportTip.normnal[0],-supportTip.normnal[1],-supportTip.normnal[2]);
         isHit = collisionCheckHelpler->intersect(startPointQ, dir, intersect_id, intersect_pt,isHitFront);
@@ -5687,8 +5687,8 @@ bool TreeSupportSearchTip::samplingPartAreaTipsNewMerge(MyMesh& mesh,std::map<in
         float angleCosValue = std::cos(Math3DHelper::angleToRadian( TreeSupportConfigHelper::treeSupportConfig._lowestFaceAngle ));
         for(auto& faceTemp:supportAndLowestArea)
         {
-            OpenMesh::Vec3d fn = mesh.calc_face_normal(faceTemp);
-            OpenMesh::Vec3d verticalN(0,0,-1);
+            Traits::Point fn = mesh.calc_face_normal(faceTemp);
+            Traits::Point verticalN(0,0,-1);
             double dotValue = Math3DHelper::dotProduct(fn,verticalN);
             if(Math3DHelper::dotProduct(verticalN,fn) > angleCosValue) //最低面
             {
@@ -5721,7 +5721,7 @@ bool TreeSupportSearchTip::samplingPartAreaTipsNewMerge(MyMesh& mesh,std::map<in
         {
             float rSq = error*error; //这个值不该写死
             indexDistances.clear();
-            OpenMesh::Vec3d p = tipTemp.point;
+            Traits::Point p = tipTemp.point;
             kdCenterP[0] = p[0];
             kdCenterP[1] = p[1];
             kdCenterP[2] = p[2];
@@ -5759,7 +5759,7 @@ bool TreeSupportSearchTip::samplingPartAreaTipsNewMerge(MyMesh& mesh,std::map<in
     }
     for(auto& vertTemp:lowestVertV)
     {
-        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        Traits::Point point = mesh.point(vertTemp);
         lowestPointVec.emplace_back(point[0],point[1],point[2]);
     }
     MeshCommonArg::writePoints( lowestPointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert.obj");
@@ -5789,7 +5789,7 @@ bool TreeSupportSearchTip::samplingPartAreaTipsNewMerge(MyMesh& mesh,std::map<in
         {
             float rSq = error*error; //这个值不该写死
             indexDistances.clear();
-            OpenMesh::Vec3d p = tipTemp.point;
+            Traits::Point p = tipTemp.point;
             kdCenterP[0] = p[0];
             kdCenterP[1] = p[1];
             kdCenterP[2] = p[2];
@@ -5895,7 +5895,7 @@ bool TreeSupportSearchTip::samplingPartAreaTipsNewMerge(MyMesh& mesh,std::map<in
     {
         float rSq = error*error; //这个值不该写死
         indexDistances.clear();
-        OpenMesh::Vec3d p = mesh.point(vertTemp);
+        Traits::Point p = mesh.point(vertTemp);
         kdCenterP[0] = p[0];
         kdCenterP[1] = p[1];
         kdCenterP[2] = p[2];
@@ -5930,17 +5930,17 @@ bool TreeSupportSearchTip::samplingPartAreaTipsNewMerge(MyMesh& mesh,std::map<in
                 OpenMesh::FaceHandle faceTemp = mesh.face_handle(hfTemp); //最低线是否存在边界边的可能性，假定最低线一定不会是边界边 ？？？？
                 OpenMesh::VertexHandle vertToTemp = mesh.to_vertex_handle(hfTemp);
                 OpenMesh::VertexHandle vertFromTemp = mesh.from_vertex_handle(hfTemp);
-                OpenMesh::Vec3d pFrom = mesh.point(vertFromTemp);
-                OpenMesh::Vec3d pTo = mesh.point(vertToTemp);
-                OpenMesh::Vec3d hfDir = pTo-pFrom;
+                Traits::Point pFrom = mesh.point(vertFromTemp);
+                Traits::Point pTo = mesh.point(vertToTemp);
+                Traits::Point hfDir = pTo-pFrom;
                 hfDir.normalize();
                 OpenMesh::FaceHandle face1 = mesh.face_handle(hfTemp);
                 OpenMesh::FaceHandle face2 = mesh.face_handle(mesh.opposite_halfedge_handle( hfTemp));
-                OpenMesh::Vec3d pDir = (mesh.calc_face_normal(face1)+mesh.calc_face_normal(face2))/2;
+                Traits::Point pDir = (mesh.calc_face_normal(face1)+mesh.calc_face_normal(face2))/2;
                 float len = mesh.calc_edge_length(hfTemp);
                 if(len < lowestAnchorDistance)
                 {
-                    OpenMesh::Vec3d pCenter = (pTo+pFrom)/2;
+                    Traits::Point pCenter = (pTo+pFrom)/2;
 
                     float rSq = error*error; //这个值不该写死
                     indexDistances.clear();
@@ -5972,14 +5972,14 @@ bool TreeSupportSearchTip::samplingPartAreaTipsNewMerge(MyMesh& mesh,std::map<in
                 }
                 else //最低线上会不断采样点，采样的点需要落在绘制区域
                 {
-                    OpenMesh::Vec3d startP = pFrom + hfDir*0.5*lowestAnchorDistance;
-                    OpenMesh::Vec3d endP = pTo - hfDir*0.5*lowestAnchorDistance;
+                    Traits::Point startP = pFrom + hfDir*0.5*lowestAnchorDistance;
+                    Traits::Point endP = pTo - hfDir*0.5*lowestAnchorDistance;
                     float insertLen = Math3DHelper::distance(startP,endP);
                     int insertPCnt = std::floor(insertLen/(0.3*lowestAnchorDistance))+1;
-                    std::vector<OpenMesh::Vec3d> pv;
+                    std::vector<Traits::Point> pv;
                     for(int t=0;t<=insertPCnt;t++) //插入
                     {
-                        OpenMesh::Vec3d pTemp = startP + (endP-startP)*float(t)/float(insertPCnt);
+                        Traits::Point pTemp = startP + (endP-startP)*float(t)/float(insertPCnt);
                         pv.push_back(pTemp);
                     }
                     for(auto& p:pv)
@@ -6046,15 +6046,15 @@ bool TreeSupportSearchTip::samplingPartAreaTipsNewMerge(MyMesh& mesh,std::map<in
             {
                 supportTip.normnal = {0,0,-1};
             }
-            OpenMesh::Vec3d vertical(0,0,-1);
+            Traits::Point vertical(0,0,-1);
             QVector3D verticalQ(0,0,-1);
             float dotValue = Math3DHelper::dotProduct(supportTip.normnal,vertical);
             //TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToVerticalDowm = 75;
             float maxLinkAngleToVerticalDowm = TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToVerticalDowm;
             if(dotValue < std::cos(Math3DHelper::angleToRadian(maxLinkAngleToVerticalDowm))) //85
             {
-                 //高达模型 出现了 supportTip.normnal==（0,0,1） dotValue==-1  OpenMesh::Vec3d crossDir =  Math3DHelper::crossProduct(supportTip.normnal,vertical);  值为 nan  的异常
-                OpenMesh::Vec3d crossDir =  Math3DHelper::crossProduct(supportTip.normnal,vertical);
+                 //高达模型 出现了 supportTip.normnal==（0,0,1） dotValue==-1  Traits::Point crossDir =  Math3DHelper::crossProduct(supportTip.normnal,vertical);  值为 nan  的异常
+                Traits::Point crossDir =  Math3DHelper::crossProduct(supportTip.normnal,vertical);
                 crossDir.normalize();
                 QVector3D dir(crossDir[0],crossDir[1],crossDir[2]);
                 //float angle = (80.f/180.f)*3.1415926;
@@ -6122,8 +6122,8 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         float angleCosValue = std::cos(Math3DHelper::angleToRadian( TreeSupportConfigHelper::treeSupportConfig._lowestFaceAngle ));
         for(auto& faceTemp:supportAndLowestArea)
         {
-            OpenMesh::Vec3d fn = mesh.calc_face_normal(faceTemp);
-            OpenMesh::Vec3d verticalN(0,0,-1);
+            Traits::Point fn = mesh.calc_face_normal(faceTemp);
+            Traits::Point verticalN(0,0,-1);
             double dotValue = Math3DHelper::dotProduct(fn,verticalN);
             if(Math3DHelper::dotProduct(verticalN,fn) > angleCosValue) //最低面
             {
@@ -6182,7 +6182,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     }
     for(auto& vertTemp:lowestVertV)
     {
-        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        Traits::Point point = mesh.point(vertTemp);
         lowestPointVec.emplace_back(point[0],point[1],point[2]);
     }
     MeshCommonArg::writePoints( lowestPointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert.obj");
@@ -6322,15 +6322,15 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
             {
                 supportTip.normnal = {0,0,-1};
             }
-            OpenMesh::Vec3d vertical(0,0,-1);
+            Traits::Point vertical(0,0,-1);
             QVector3D verticalQ(0,0,-1);
             float dotValue = Math3DHelper::dotProduct(supportTip.normnal,vertical);
             //TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToVerticalDowm = 75;
             float maxLinkAngleToVerticalDowm = TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToVerticalDowm;
             if(dotValue < std::cos(Math3DHelper::angleToRadian(maxLinkAngleToVerticalDowm))) //85
             {
-                 //高达模型 出现了 supportTip.normnal==（0,0,1） dotValue==-1  OpenMesh::Vec3d crossDir =  Math3DHelper::crossProduct(supportTip.normnal,vertical);  值为 nan  的异常
-                OpenMesh::Vec3d crossDir =  Math3DHelper::crossProduct(supportTip.normnal,vertical);
+                 //高达模型 出现了 supportTip.normnal==（0,0,1） dotValue==-1  Traits::Point crossDir =  Math3DHelper::crossProduct(supportTip.normnal,vertical);  值为 nan  的异常
+                Traits::Point crossDir =  Math3DHelper::crossProduct(supportTip.normnal,vertical);
                 crossDir.normalize();
                 QVector3D dir(crossDir[0],crossDir[1],crossDir[2]);
                 //float angle = (80.f/180.f)*3.1415926;
@@ -6425,7 +6425,7 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
     }
     for(auto& vertTemp:lowestVertV)
     {
-        OpenMesh::Vec3d point = mesh.point(vertTemp);
+        Traits::Point point = mesh.point(vertTemp);
         lowestPointVec.emplace_back(point[0],point[1],point[2]);
     }
     MeshCommonArg::writePoints( lowestPointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert.obj");
@@ -6560,15 +6560,15 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
             {
                 supportTip.normnal = {0,0,-1};
             }
-            OpenMesh::Vec3d vertical(0,0,-1);
+            Traits::Point vertical(0,0,-1);
             QVector3D verticalQ(0,0,-1);
             float dotValue = Math3DHelper::dotProduct(supportTip.normnal,vertical);
             //TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToVerticalDowm = 75;
             float maxLinkAngleToVerticalDowm = TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToVerticalDowm;
             if(dotValue < std::cos(Math3DHelper::angleToRadian(maxLinkAngleToVerticalDowm))) //85
             {
-                 //高达模型 出现了 supportTip.normnal==（0,0,1） dotValue==-1  OpenMesh::Vec3d crossDir =  Math3DHelper::crossProduct(supportTip.normnal,vertical);  值为 nan  的异常
-                OpenMesh::Vec3d crossDir =  Math3DHelper::crossProduct(supportTip.normnal,vertical);
+                 //高达模型 出现了 supportTip.normnal==（0,0,1） dotValue==-1  Traits::Point crossDir =  Math3DHelper::crossProduct(supportTip.normnal,vertical);  值为 nan  的异常
+                Traits::Point crossDir =  Math3DHelper::crossProduct(supportTip.normnal,vertical);
                 crossDir.normalize();
                 QVector3D dir(crossDir[0],crossDir[1],crossDir[2]);
                 //float angle = (80.f/180.f)*3.1415926;
@@ -6604,7 +6604,7 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
     return true;
 
 }
-bool TreeSupportSearchTip::isTipCanSupportAnother(MyMesh& mesh,OpenMesh::Vec3d p1In,OpenMesh::Vec3d p2In)
+bool TreeSupportSearchTip::isTipCanSupportAnother(MyMesh& mesh,Traits::Point p1In,Traits::Point p2In)
 {
     bool res1 = isTipCanSupportAnother(mesh,p1In,p2In,0);
     if(!res1)
@@ -6618,27 +6618,27 @@ bool TreeSupportSearchTip::isTipCanSupportAnother(MyMesh& mesh,OpenMesh::Vec3d p
     }
     return res1;
 }
-bool TreeSupportSearchTip::isTipCanSupportAnother2(MyMesh& mesh,OpenMesh::Vec3d p1In,OpenMesh::Vec3d p2In,float height)
+bool TreeSupportSearchTip::isTipCanSupportAnother2(MyMesh& mesh,Traits::Point p1In,Traits::Point p2In,float height)
 {
-    OpenMesh::Vec3d p1 = p1In[2]<=p2In[2] ?p1In:p2In;
-    OpenMesh::Vec3d p2 = p1In[2] > p2In[2] ?p1In:p2In;
+    Traits::Point p1 = p1In[2]<=p2In[2] ?p1In:p2In;
+    Traits::Point p2 = p1In[2] > p2In[2] ?p1In:p2In;
     //p1[2] += 1e-5;
     //p2[2] += 1e-5;
     p1[2] += height;
     p2[2] += height; //0.5*1e-5
-    OpenMesh::Vec3d p1Up = {p1[0],p1[1],p2[2]};
-    OpenMesh::Vec3d dir = p1Up - p2;
+    Traits::Point p1Up = {p1[0],p1[1],p2[2]};
+    Traits::Point dir = p1Up - p2;
     float dirLen = dir.length();
     int num = 20; //风险是间距太大造成误差引起错误
     float stepLen = dirLen/num; //分成5段
     dir.normalize();
     for(int i=1;i<=num;i++)//p1,p2完全相等怎么办？
     {
-        OpenMesh::Vec3d pTemp = p2 + (float)i/num *dirLen* dir;
-        bool res1 = collisionCheckHelpler->checkSegmentInsideModel(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>(p2,pTemp));
+        Traits::Point pTemp = p2 + (float)i/num *dirLen* dir;
+        bool res1 = collisionCheckHelpler->checkSegmentInsideModel(std::pair<Traits::Point,Traits::Point>(p2,pTemp));
         if(res1)
         {
-            bool res2 = collisionCheckHelpler->checkSegmentInsideModel(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>(p1,pTemp));
+            bool res2 = collisionCheckHelpler->checkSegmentInsideModel(std::pair<Traits::Point,Traits::Point>(p1,pTemp));
             if(res2)
             {
                 return true;
@@ -6652,29 +6652,29 @@ bool TreeSupportSearchTip::isTipCanSupportAnother2(MyMesh& mesh,OpenMesh::Vec3d 
     return false;
 
 }
-bool TreeSupportSearchTip::isTipCanSupportAnother(MyMesh& mesh,OpenMesh::Vec3d p1In,OpenMesh::Vec3d p2In,float height)
+bool TreeSupportSearchTip::isTipCanSupportAnother(MyMesh& mesh,Traits::Point p1In,Traits::Point p2In,float height)
 {
-    OpenMesh::Vec3d p1 = p1In[2]<=p2In[2] ?p1In:p2In; //低位置，
-    OpenMesh::Vec3d p2 = p1In[2] > p2In[2] ?p1In:p2In; //高位置
+    Traits::Point p1 = p1In[2]<=p2In[2] ?p1In:p2In; //低位置，
+    Traits::Point p2 = p1In[2] > p2In[2] ?p1In:p2In; //高位置
     //p1[2] += 1e-5;
     //p2[2] += 1e-5;
     p1[2] += height;
     p2[2] += height; //0.5*1e-5
-    OpenMesh::Vec3d p1Up = {p1[0],p1[1],p2[2]};
-    OpenMesh::Vec3d dir = p1Up - p2;
+    Traits::Point p1Up = {p1[0],p1[1],p2[2]};
+    Traits::Point dir = p1Up - p2;
     float hDis = p2[2] - p1[2]; // 需要考虑特殊的相等等高情况  等高情况需要继续考虑，做特殊处理。
-    OpenMesh::Vec3d p2Down(p2[0],p2[1],p1[2]);
-    OpenMesh::Vec3d circleDir = p2Down - p1;
+    Traits::Point p2Down(p2[0],p2[1],p1[2]);
+    Traits::Point circleDir = p2Down - p1;
     circleDir.normalize();
-    std::vector<OpenMesh::Vec3d> roundPointVec;
+    std::vector<Traits::Point> roundPointVec;
     Math3DHelper::getRoundPointVec(p1,circleDir,1.0f,60,roundPointVec);
     for(auto& pTemp:roundPointVec)
     {
         if(pTemp[2] < p1[2])
             continue;
-        OpenMesh::Vec3d dirTemp = pTemp - p1;
+        Traits::Point dirTemp = pTemp - p1;
         dirTemp.normalize();
-        float dotValue = Math3DHelper::dotProduct(dirTemp,OpenMesh::Vec3d(0,0,1));
+        float dotValue = Math3DHelper::dotProduct(dirTemp,Traits::Point(0,0,1));
         float dis = std::abs(hDis/dotValue);
         if(dis > 1.5f) //阈值需要酌情考虑
             continue;
@@ -6687,20 +6687,20 @@ bool TreeSupportSearchTip::isTipCanSupportAnother(MyMesh& mesh,OpenMesh::Vec3d p
         bool res = collisionCheckHelpler->intersect(original, dirq, intersect_id, qIntersect_pt,isHitFront);
         if(!res || (res&& isHitFront))
             continue;
-        OpenMesh::Vec3d p1UpTemp = p1 + dirTemp* dis;
+        Traits::Point p1UpTemp = p1 + dirTemp* dis;
 
-        OpenMesh::Vec3d dirP1UpToP2 = p1UpTemp - p2;
+        Traits::Point dirP1UpToP2 = p1UpTemp - p2;
         float dirP1UpToP2Len = dirP1UpToP2.length();
         int num = 20; //风险是间距太大造成误差引起错误
         float stepLen = dirP1UpToP2Len/num; //分成5段
         dirP1UpToP2.normalize();
         for(int i=1;i<=num;i++)//p1,p2完全相等怎么办？
         {
-            OpenMesh::Vec3d pTemp = p2 + (float)i/num *dirP1UpToP2Len* dirP1UpToP2;
-            bool res1 = collisionCheckHelpler->checkSegmentInsideModel(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>(p2,pTemp));
+            Traits::Point pTemp = p2 + (float)i/num *dirP1UpToP2Len* dirP1UpToP2;
+            bool res1 = collisionCheckHelpler->checkSegmentInsideModel(std::pair<Traits::Point,Traits::Point>(p2,pTemp));
             if(res1)
             {
-                bool res2 = collisionCheckHelpler->checkSegmentInsideModel(std::pair<OpenMesh::Vec3d,OpenMesh::Vec3d>(p1,pTemp));
+                bool res2 = collisionCheckHelpler->checkSegmentInsideModel(std::pair<Traits::Point,Traits::Point>(p1,pTemp));
                 if(res2)
                 {
                     return true;
@@ -6724,13 +6724,13 @@ bool TreeSupportSearchTip::isTipCanSupportAnother(MyMesh& mesh,OpenMesh::Vec3d p
 bool TreeSupportSearchTip::isTipAround(MyMesh& mesh,float ballR,const SupportTip& supportEleCenter, const SupportTip& supportEleAround)
 {
        //float ballR = 2.f;
-       OpenMesh::Vec3d centerVertP = supportEleCenter.point;
-       OpenMesh::Vec3d aroundVertP = supportEleAround.point;
+       Traits::Point centerVertP = supportEleCenter.point;
+       Traits::Point aroundVertP = supportEleAround.point;
        std::set<OpenMesh::FaceHandle> growFaceInBallSet;
        std::set<OpenMesh::FaceHandle> visiteFaceInBallSet;
        std::set<OpenMesh::VertexHandle> inBallVertSet;
        std::set<OpenMesh::VertexHandle> outBallVertSet;
-       OpenMesh::Vec3d  vertticalN(0,0,-1);
+       Traits::Point  vertticalN(0,0,-1);
 
       // inBallVertSet.insert(centerVertHandle);
        OpenMesh::FaceHandle faceSeed(supportEleCenter.faceId);
@@ -6755,7 +6755,7 @@ bool TreeSupportSearchTip::isTipAround(MyMesh& mesh,float ballR,const SupportTip
            {
                if(inBallVertSet.find(vert)==inBallVertSet.end() && outBallVertSet.find(vert)==outBallVertSet.end())
                {
-                   OpenMesh::Vec3d p = mesh.point(vert);
+                   Traits::Point p = mesh.point(vert);
                    float disSquare = Math3DHelper::distanceSquare(p,centerVertP);
                    if(disSquare < ballR*ballR)
                        inBallVertSet.insert(vert);
@@ -6774,7 +6774,7 @@ bool TreeSupportSearchTip::isTipAround(MyMesh& mesh,float ballR,const SupportTip
            {
                if(visiteFaceInBallSet.find(rangeFace) == visiteFaceInBallSet.end())
                {
-                   OpenMesh::Vec3d rangeFaceN = mesh.calc_face_normal(rangeFace);
+                   Traits::Point rangeFaceN = mesh.calc_face_normal(rangeFace);
                    float valueDot =  Math3DHelper::dotProduct(vertticalN,rangeFaceN);
                    if(std::abs(valueDot) < std::cos(Math3DHelper::angleToRadian(85))) //haizeiwang 模型螺旋位置，螺旋中间缝隙有支撑点向四周扩散寻找面片，找到了与下一格的支撑点存在领接关系，从而产生了过滤，此处限制扩散，太倾斜的面片不去扩散
                    {
@@ -6802,7 +6802,7 @@ bool TreeSupportSearchTip::isTipAround(MyMesh& mesh,float ballR,const SupportTip
                        }
                        else
                        {
-                           OpenMesh::Vec3d p = mesh.point(vert);
+                           Traits::Point p = mesh.point(vert);
                            float disSquare = Math3DHelper::distanceSquare(p,centerVertP);
                            if(disSquare < ballR*ballR)//不取等于号，这样后续加密处理时不需要考虑点在球面上的情况
                            {
@@ -6819,15 +6819,15 @@ bool TreeSupportSearchTip::isTipAround(MyMesh& mesh,float ballR,const SupportTip
                    {
                        for(const auto& hfe:mesh.fh_range(rangeFace))
                        {
-                           OpenMesh::Vec3d startP = mesh.point(mesh.from_vertex_handle(hfe));
-                           OpenMesh::Vec3d endP = mesh.point(mesh.to_vertex_handle(hfe));
-                           OpenMesh::Vec3d dir = endP-startP;
-                           OpenMesh::Vec3d crossP;
+                           Traits::Point startP = mesh.point(mesh.from_vertex_handle(hfe));
+                           Traits::Point endP = mesh.point(mesh.to_vertex_handle(hfe));
+                           Traits::Point dir = endP-startP;
+                           Traits::Point crossP;
                            crossP = Math3DHelper::getVerticalPoint(startP,dir, centerVertP);
                            if(Math3DHelper::distanceSquare(crossP,centerVertP)>=ballR*ballR)
                                continue;
-                           OpenMesh::Vec3d seg1 = crossP - startP;
-                           OpenMesh::Vec3d seg2 = crossP - endP;
+                           Traits::Point seg1 = crossP - startP;
+                           Traits::Point seg2 = crossP - endP;
                            if(Math3DHelper::dotProduct(seg1,seg2) < 0)
                            {
 
@@ -6875,8 +6875,8 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTip(MyMesh& mesh,float distanc
     const SupportTip& supportEleLower = (ele1.atrr > ele2.atrr)?supportEle2In:supportEle1In;
     const SupportTip& supportEleHigher = (ele1.atrr > ele2.atrr)?supportEle1In:supportEle2In;
 
-    OpenMesh::Vec3d testP13( 4.4787,   -4.57745,   7.24497 );//悬垂点
-    OpenMesh::Vec3d testP14( 3.50026,   -3.77333,   6.8436  ); //加强点
+    Traits::Point testP13( 4.4787,   -4.57745,   7.24497 );//悬垂点
+    Traits::Point testP14( 3.50026,   -3.77333,   6.8436  ); //加强点
     float disTest13 = Math3DHelper::distance( eleLower.point ,testP13);
     float disTest14 = Math3DHelper::distance( eleHigher.point ,testP14);
     if(disTest13 < 1e-3  && disTest14 < 1e-3)
@@ -6954,8 +6954,8 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
     const SupportTip& supportEleLower = (ele1.atrr > ele2.atrr)?supportEle2In:supportEle1In;
     const SupportTip& supportEleHigher = (ele1.atrr > ele2.atrr)?supportEle1In:supportEle2In;
 
-    OpenMesh::Vec3d testP13(  24.8442,   1.06532,   125.033 );
-    OpenMesh::Vec3d testP14(24.8442,   1.06532,   125.033  ); //最低线
+    Traits::Point testP13(  24.8442,   1.06532,   125.033 );
+    Traits::Point testP14(24.8442,   1.06532,   125.033  ); //最低线
     float disTest13 = Math3DHelper::distance( eleLower.point ,testP13);
     float disTest14 = Math3DHelper::distance( eleHigher.point ,testP14);
     if(disTest13 < 1e-3 || disTest14 < 1e-3)
@@ -6988,7 +6988,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
                 {
                     //supportTipFilterOut = supportEleLower;
                     //isFilter = true;
-                    OpenMesh::Vec3d testP( -1.75659,   1.57203,   5.97746  ); //最低线
+                    Traits::Point testP( -1.75659,   1.57203,   5.97746  ); //最低线
                     float disTest = Math3DHelper::distance( supportEleLower.point ,testP);
                     if(disTest<1e-3)
                     {
@@ -7041,7 +7041,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
                 //对于在接近一个水平面，且连通的最低点可以执行过滤一些靠太近的最低点
                 if(std::abs(eleLower.point[2]-eleHigher.point[2]) < 0.05 )
                 {
-                    std::set<OpenMesh::Vec3d> pointInXYBallVec;
+                    std::set<Traits::Point> pointInXYBallVec;
                     std::set<OpenMesh::VertexHandle> vertHorizontalAroundSet;
                     //std::vector<OpenMesh::VertexHandle> vertHorizontalAroundSet;
                     MeshCommonArg::getHorizontalAroundRegionVerts(mesh,eleLower.lowestVertH,1.f,pointInXYBallVec,vertHorizontalAroundSet);
@@ -7346,8 +7346,8 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlugWithPrintJudge(MyMesh& 
     const SupportTip& supportEleLower = (ele1.atrr > ele2.atrr)?supportEle2In:supportEle1In;
     const SupportTip& supportEleHigher = (ele1.atrr > ele2.atrr)?supportEle1In:supportEle2In;
 
-    OpenMesh::Vec3d testP13(  24.8442,   1.06532,   125.033 );
-    OpenMesh::Vec3d testP14(24.8442,   1.06532,   125.033  ); //最低线
+    Traits::Point testP13(  24.8442,   1.06532,   125.033 );
+    Traits::Point testP14(24.8442,   1.06532,   125.033  ); //最低线
     float disTest13 = Math3DHelper::distance( eleLower.point ,testP13);
     float disTest14 = Math3DHelper::distance( eleHigher.point ,testP14);
     if(disTest13 < 1e-3 || disTest14 < 1e-3)
@@ -7385,7 +7385,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlugWithPrintJudge(MyMesh& 
                 {
                     //supportTipFilterOut = supportEleLower;
                     //isFilter = true;
-                    OpenMesh::Vec3d testP( -1.75659,   1.57203,   5.97746  ); //最低线
+                    Traits::Point testP( -1.75659,   1.57203,   5.97746  ); //最低线
                     float disTest = Math3DHelper::distance( supportEleLower.point ,testP);
                     if(disTest<1e-3)
                     {
@@ -7438,7 +7438,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlugWithPrintJudge(MyMesh& 
                 //对于在接近一个水平面，且连通的最低点可以执行过滤一些靠太近的最低点
                 if(std::abs(eleLower.point[2]-eleHigher.point[2]) < 0.05 )
                 {
-                    std::set<OpenMesh::Vec3d> pointInXYBallVec;
+                    std::set<Traits::Point> pointInXYBallVec;
                     std::set<OpenMesh::VertexHandle> vertHorizontalAroundSet;
                     //std::vector<OpenMesh::VertexHandle> vertHorizontalAroundSet;
                     MeshCommonArg::getHorizontalAroundRegionVerts(mesh,eleLower.lowestVertH,1.f,pointInXYBallVec,vertHorizontalAroundSet);
@@ -7767,8 +7767,8 @@ bool TreeSupportSearchTip::judgeFilterRangeNoPologySupportTip(MyMesh& mesh,float
     const SupportTip& supportEleHigher = (ele1.atrr > ele2.atrr)?supportEle1In:supportEle2In;
 
 
-    OpenMesh::Vec3d testP13(  15.0608 ,  24.6686,   15  );//最低面边缘上的点
-    OpenMesh::Vec3d testP14(  15.3211 ,  25.1295 ,  15  ); //最地面边缘内的点
+    Traits::Point testP13(  15.0608 ,  24.6686,   15  );//最低面边缘上的点
+    Traits::Point testP14(  15.3211 ,  25.1295 ,  15  ); //最地面边缘内的点
     float disTest13 = Math3DHelper::distance( eleLower.point ,testP13);
     float disTest14 = Math3DHelper::distance( eleHigher.point ,testP14);
     float disTest15 = Math3DHelper::distance( eleLower.point ,testP14);
@@ -8181,17 +8181,17 @@ void TreeSupportSearchTip::combineAllAreaTip(
                 OpenMesh::FaceHandle faceTemp = mesh.face_handle(hfTemp); //最低线是否存在边界边的可能性，假定最低线一定不会是边界边 ？？？？
                 OpenMesh::VertexHandle vertToTemp = mesh.to_vertex_handle(hfTemp);
                 OpenMesh::VertexHandle vertFromTemp = mesh.from_vertex_handle(hfTemp);
-                OpenMesh::Vec3d pFrom = mesh.point(vertFromTemp);
-                OpenMesh::Vec3d pTo = mesh.point(vertToTemp);
-                OpenMesh::Vec3d hfDir = pTo-pFrom;
+                Traits::Point pFrom = mesh.point(vertFromTemp);
+                Traits::Point pTo = mesh.point(vertToTemp);
+                Traits::Point hfDir = pTo-pFrom;
                 hfDir.normalize();
                 OpenMesh::FaceHandle face1 = mesh.face_handle(hfTemp);
                 OpenMesh::FaceHandle face2 = mesh.face_handle(mesh.opposite_halfedge_handle( hfTemp));
-                OpenMesh::Vec3d pDir = (mesh.calc_face_normal(face1)+mesh.calc_face_normal(face2))/2;
+                Traits::Point pDir = (mesh.calc_face_normal(face1)+mesh.calc_face_normal(face2))/2;
                 float len = mesh.calc_edge_length(hfTemp);
                 if(len < lowestAnchorDistance)
                 {
-                    OpenMesh::Vec3d pCenter = (pTo+pFrom)/2;
+                    Traits::Point pCenter = (pTo+pFrom)/2;
                     SupportTip supportTipTemp;
                     supportTipTemp.point = pCenter;
                     //supportTipTemp.normnal = mesh.calc_vertex_normal(vertTemp);
@@ -8214,14 +8214,14 @@ void TreeSupportSearchTip::combineAllAreaTip(
                 }
                 else
                 {
-                    OpenMesh::Vec3d startP = pFrom + hfDir*0.5*lowestAnchorDistance;
-                    OpenMesh::Vec3d endP = pTo - hfDir*0.5*lowestAnchorDistance;
+                    Traits::Point startP = pFrom + hfDir*0.5*lowestAnchorDistance;
+                    Traits::Point endP = pTo - hfDir*0.5*lowestAnchorDistance;
                     float insertLen = Math3DHelper::distance(startP,endP);
                     int insertPCnt = std::floor(insertLen/(0.3*lowestAnchorDistance))+1;
-                    std::vector<OpenMesh::Vec3d> pv;
+                    std::vector<Traits::Point> pv;
                     for(int t=0;t<=insertPCnt;t++) //插入
                     {
-                        OpenMesh::Vec3d pTemp = startP + (endP-startP)*float(t)/float(insertPCnt);
+                        Traits::Point pTemp = startP + (endP-startP)*float(t)/float(insertPCnt);
                         pv.push_back(pTemp);
                     }
                     for(auto& p:pv)
@@ -8255,8 +8255,8 @@ void TreeSupportSearchTip::combineAllAreaTip(
     {
         for(auto& tipTemp:vertAroundTipTemp.second)
         {
-            OpenMesh::Vec3d pointTest2(5.0317792,5.095228,12.0775966);
-            OpenMesh::Vec3d pointTest3(3.836616,6.07748,12.62417);
+            Traits::Point pointTest2(5.0317792,5.095228,12.0775966);
+            Traits::Point pointTest3(3.836616,6.07748,12.62417);
             float disTest1 = Math3DHelper::distance( tipTemp.point ,pointTest2);
             float disTest2 = Math3DHelper::distance( tipTemp.point ,pointTest3);
             if(disTest1 <0.1f)
@@ -8529,8 +8529,8 @@ void TreeSupportSearchTip::combineAllAreaTipForPartArea(
     {
         for(auto& tipTemp:vertAroundTipTemp.second)
         {
-            OpenMesh::Vec3d pointTest2(5.0317792,5.095228,12.0775966);
-            OpenMesh::Vec3d pointTest3(3.836616,6.07748,12.62417);
+            Traits::Point pointTest2(5.0317792,5.095228,12.0775966);
+            Traits::Point pointTest3(3.836616,6.07748,12.62417);
             float disTest1 = Math3DHelper::distance( tipTemp.point ,pointTest2);
             float disTest2 = Math3DHelper::distance( tipTemp.point ,pointTest3);
             if(disTest1 <0.1f)
@@ -8759,11 +8759,11 @@ void TreeSupportSearchTip::selectTipFromAllAreaTip(MyMesh& mesh,std::vector<Supp
     {
         /*
         KdTree::Point kdpTemp = pointCloud.pts[t];
-        OpenMesh::Vec3d pTemp(kdpTemp.x,kdpTemp.y,kdpTemp.z);
-         OpenMesh::Vec3d testP1( 0.130005,   -1.501 ,  16.138);
-         OpenMesh::Vec3d testP2( 0.083996 ,  -0.899428 ,  16.1412 );
-         OpenMesh::Vec3d testP3(  0.144997,   2.001 ,  16.138  );
-         OpenMesh::Vec3d testP4( 0.129001,   1.591,   16.1388 );
+        Traits::Point pTemp(kdpTemp.x,kdpTemp.y,kdpTemp.z);
+         Traits::Point testP1( 0.130005,   -1.501 ,  16.138);
+         Traits::Point testP2( 0.083996 ,  -0.899428 ,  16.1412 );
+         Traits::Point testP3(  0.144997,   2.001 ,  16.138  );
+         Traits::Point testP4( 0.129001,   1.591,   16.1388 );
         float disTest1 = Math3DHelper::distance( testP1 ,pTemp);
         float disTest3 = Math3DHelper::distance( testP2 ,pTemp);
         float disTest2 = Math3DHelper::distance( testP3 ,pTemp);
@@ -8912,11 +8912,11 @@ void TreeSupportSearchTip::selectTipFromAllAreaTip(MyMesh& mesh,std::vector<Supp
     for(auto& pIndexTemp:remainSupportTipIndexVOut)
     {
         KdTree::Point kdpTemp = pointCloud.pts[pIndexTemp];
-        OpenMesh::Vec3d pTemp(kdpTemp.x,kdpTemp.y,kdpTemp.z);
-         OpenMesh::Vec3d testP1( 0.130005,   -1.501 ,  16.138);
-         OpenMesh::Vec3d testP2( 0.083996 ,  -0.899428 ,  16.1412 );
-         OpenMesh::Vec3d testP3(  0.144997,   2.001 ,  16.138  );
-         OpenMesh::Vec3d testP4( 0.129001,   1.591,   16.1388 );
+        Traits::Point pTemp(kdpTemp.x,kdpTemp.y,kdpTemp.z);
+         Traits::Point testP1( 0.130005,   -1.501 ,  16.138);
+         Traits::Point testP2( 0.083996 ,  -0.899428 ,  16.1412 );
+         Traits::Point testP3(  0.144997,   2.001 ,  16.138  );
+         Traits::Point testP4( 0.129001,   1.591,   16.1388 );
         float disTest1 = Math3DHelper::distance( testP1 ,pTemp);
         float disTest3 = Math3DHelper::distance( testP2 ,pTemp);
         float disTest2 = Math3DHelper::distance( testP3 ,pTemp);
@@ -8976,11 +8976,11 @@ void TreeSupportSearchTip::selectTipFromAllAreaTipWithPrintJudge(MyMesh& mesh,st
     {
         /*
         KdTree::Point kdpTemp = pointCloud.pts[t];
-        OpenMesh::Vec3d pTemp(kdpTemp.x,kdpTemp.y,kdpTemp.z);
-         OpenMesh::Vec3d testP1( 0.130005,   -1.501 ,  16.138);
-         OpenMesh::Vec3d testP2( 0.083996 ,  -0.899428 ,  16.1412 );
-         OpenMesh::Vec3d testP3(  0.144997,   2.001 ,  16.138  );
-         OpenMesh::Vec3d testP4( 0.129001,   1.591,   16.1388 );
+        Traits::Point pTemp(kdpTemp.x,kdpTemp.y,kdpTemp.z);
+         Traits::Point testP1( 0.130005,   -1.501 ,  16.138);
+         Traits::Point testP2( 0.083996 ,  -0.899428 ,  16.1412 );
+         Traits::Point testP3(  0.144997,   2.001 ,  16.138  );
+         Traits::Point testP4( 0.129001,   1.591,   16.1388 );
         float disTest1 = Math3DHelper::distance( testP1 ,pTemp);
         float disTest3 = Math3DHelper::distance( testP2 ,pTemp);
         float disTest2 = Math3DHelper::distance( testP3 ,pTemp);
@@ -9058,10 +9058,10 @@ void TreeSupportSearchTip::selectTipFromAllAreaTipWithPrintJudge(MyMesh& mesh,st
                     setEleFilter = comp(supportTipWithRelationVCloud[j.first],supportTipWithRelationVCloud[t]);
                     if(setEleFilter)
                     {
-                        OpenMesh::Vec3d testP13(  4.64357,   26.5346 ,  163.398);//最低点
-                        OpenMesh::Vec3d testP14(4.7685,   26.2623,   163.424); //悬垂点
-                        OpenMesh::Vec3d p1 =  supportTipWithRelationVCloud[j.first].point;
-                        OpenMesh::Vec3d p2 =  supportTipWithRelationVCloud[t].point; //最低点
+                        Traits::Point testP13(  4.64357,   26.5346 ,  163.398);//最低点
+                        Traits::Point testP14(4.7685,   26.2623,   163.424); //悬垂点
+                        Traits::Point p1 =  supportTipWithRelationVCloud[j.first].point;
+                        Traits::Point p2 =  supportTipWithRelationVCloud[t].point; //最低点
                         float disTest13 = Math3DHelper::distance( p1 ,testP13);
                         float disTest14 = Math3DHelper::distance( p2 ,testP13);
                         float disTest15 = Math3DHelper::distance( p1 ,testP14);
@@ -9074,10 +9074,10 @@ void TreeSupportSearchTip::selectTipFromAllAreaTipWithPrintJudge(MyMesh& mesh,st
                             setEleFilter = setEleFilter;
                         }
                         /*
-                        OpenMesh::Vec3d testP13(  6.67747,   -19.2359,   66.7196 );//最低面边缘上的点
-                        OpenMesh::Vec3d testP14(  6.1916923, -19.84874, 67.319152  ); //最低点
-                        OpenMesh::Vec3d p1 =  supportTipWithRelationVCloud[j.first].point;
-                        OpenMesh::Vec3d p2 =  supportTipWithRelationVCloud[t].point; //最低点
+                        Traits::Point testP13(  6.67747,   -19.2359,   66.7196 );//最低面边缘上的点
+                        Traits::Point testP14(  6.1916923, -19.84874, 67.319152  ); //最低点
+                        Traits::Point p1 =  supportTipWithRelationVCloud[j.first].point;
+                        Traits::Point p2 =  supportTipWithRelationVCloud[t].point; //最低点
                         float disTest13 = Math3DHelper::distance( p1 ,testP13);
                         float disTest14 = Math3DHelper::distance( p2 ,testP14);
                         SupportTipWithRelation& r1 = supportTipWithRelationVCloud[j.first]; //最低面点
@@ -9158,10 +9158,10 @@ void TreeSupportSearchTip::selectTipFromAllAreaTipWithPrintJudge(MyMesh& mesh,st
                 isFilterRangSupportTipPlug = judgeFilterRangeSupportTipPlug(mesh,lowestAnchorDistance,lowestFaceAnchorDistance, anchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
 
                 {
-                    OpenMesh::Vec3d testP13(   -13.1737,   -5.09415,   20 );//最低点
-                    OpenMesh::Vec3d testP14(-12.9497 ,  -5.42556,   20); //悬垂点
-                    OpenMesh::Vec3d p1 =  supportTipWithRelationVCloud[j.first].point;
-                    OpenMesh::Vec3d p2 =  supportTipWithRelationVCloud[t].point;
+                    Traits::Point testP13(   -13.1737,   -5.09415,   20 );//最低点
+                    Traits::Point testP14(-12.9497 ,  -5.42556,   20); //悬垂点
+                    Traits::Point p1 =  supportTipWithRelationVCloud[j.first].point;
+                    Traits::Point p2 =  supportTipWithRelationVCloud[t].point;
                     float disTest13 = Math3DHelper::distance( p1 ,testP13);
                     float disTest14 = Math3DHelper::distance( p2 ,testP14);
                     float disTest15 = Math3DHelper::distance( p1 ,testP14);
@@ -9241,11 +9241,11 @@ void TreeSupportSearchTip::selectTipFromAllAreaTipWithPrintJudge(MyMesh& mesh,st
     for(auto& pIndexTemp:remainSupportTipIndexVOut)
     {
         KdTree::Point kdpTemp = pointCloud.pts[pIndexTemp];
-        OpenMesh::Vec3d pTemp(kdpTemp.x,kdpTemp.y,kdpTemp.z);
-         OpenMesh::Vec3d testP1( 0.130005,   -1.501 ,  16.138);
-         OpenMesh::Vec3d testP2( 0.083996 ,  -0.899428 ,  16.1412 );
-         OpenMesh::Vec3d testP3(  0.144997,   2.001 ,  16.138  );
-         OpenMesh::Vec3d testP4( 0.129001,   1.591,   16.1388 );
+        Traits::Point pTemp(kdpTemp.x,kdpTemp.y,kdpTemp.z);
+         Traits::Point testP1( 0.130005,   -1.501 ,  16.138);
+         Traits::Point testP2( 0.083996 ,  -0.899428 ,  16.1412 );
+         Traits::Point testP3(  0.144997,   2.001 ,  16.138  );
+         Traits::Point testP4( 0.129001,   1.591,   16.1388 );
         float disTest1 = Math3DHelper::distance( testP1 ,pTemp);
         float disTest3 = Math3DHelper::distance( testP2 ,pTemp);
         float disTest2 = Math3DHelper::distance( testP3 ,pTemp);
@@ -9370,23 +9370,23 @@ bool TreeSupportSearchTip::addNewTips(MyMesh& mesh,VertLineFaceRelation& spaceRe
 bool TreeSupportSearchTip::samplingFaceTips(MyMesh& mesh, const std::vector<OpenMesh::FaceHandle>& supportArea, std::vector<SupportTip>& faceSamplingPointV)
 {
     std::vector<SupportTip> tipv; //存放面片顶点
-    OpenMesh::Vec3d seg1P;
-    OpenMesh::Vec3d seg2P;
+    Traits::Point seg1P;
+    Traits::Point seg2P;
 
     faceSamplingPointV.clear();
-    OpenMesh::Vec3d pTemp;
-    OpenMesh::Vec3d normalTemp;
+    Traits::Point pTemp;
+    Traits::Point normalTemp;
 
     int faceIndextest = -1;
     int testCnt = 0;
     QVector3D pTest ;
     /*
-    OpenMesh::Vec3d dir0;
-    OpenMesh::Vec3d val0 ;
-    OpenMesh::Vec3d val1 ;
-    OpenMesh::Vec3d dir01;
-    OpenMesh::Vec3d val01 ;
-    OpenMesh::Vec3d val11 ;
+    Traits::Point dir0;
+    Traits::Point val0 ;
+    Traits::Point val1 ;
+    Traits::Point dir01;
+    Traits::Point val01 ;
+    Traits::Point val11 ;
 */
     /*
     for(auto& faceTemp:supportArea)
@@ -9404,9 +9404,9 @@ bool TreeSupportSearchTip::samplingFaceTips(MyMesh& mesh, const std::vector<Open
         }
         double edgeLen = Math3DHelper::distance(tipv[0].point,tipv[1].point);
         int seg1 = std::ceil(edgeLen/TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity);
-       // OpenMesh::Vec3d dir0 = (tipv[1].point-tipv[0].point);
-        //OpenMesh::Vec3d val0 = dir0/float(seg1+1);
-        //OpenMesh::Vec3d val1 = val0 + tipv[0].point;
+       // Traits::Point dir0 = (tipv[1].point-tipv[0].point);
+        //Traits::Point val0 = dir0/float(seg1+1);
+        //Traits::Point val1 = val0 + tipv[0].point;
         for(int i=0;i<seg1;i++) //面片内部插点
         {
             seg1P = (tipv[1].point-tipv[0].point)*(float(i+1)/(seg1+1)) + tipv[0].point;
@@ -9471,8 +9471,8 @@ bool TreeSupportSearchTip::samplingFaceTips(MyMesh& mesh, const std::vector<Open
             if(mesh.status(edgeTemp).selected())
                 continue;
             mesh.status(edgeTemp).set_selected(true);
-            OpenMesh::Vec3d startP = mesh.point(mesh.from_vertex_handle(edgeTemp));
-            OpenMesh::Vec3d toP = mesh.point(mesh.to_vertex_handle(edgeTemp));
+            Traits::Point startP = mesh.point(mesh.from_vertex_handle(edgeTemp));
+            Traits::Point toP = mesh.point(mesh.to_vertex_handle(edgeTemp));
             double edgeLen2 = Math3DHelper::distance(toP,startP);
             int seg = std::ceil(edgeLen2/TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity);
             for(int i=0;i<seg;i++) //面片内部插点
@@ -9518,10 +9518,10 @@ bool TreeSupportSearchTip::samplingFaceTips(MyMesh& mesh, const std::vector<Open
 bool TreeSupportSearchTip::samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle face, float samplingDensity,std::vector<SupportTip>& faceSamplingPointV)
 {
     std::vector<SupportTip> tipv; //存放面片顶点
-    OpenMesh::Vec3d pTemp;
-    OpenMesh::Vec3d normalTemp;
-    OpenMesh::Vec3d seg1P;
-    OpenMesh::Vec3d seg2P;
+    Traits::Point pTemp;
+    Traits::Point normalTemp;
+    Traits::Point seg1P;
+    Traits::Point seg2P;
     normalTemp = mesh.calc_face_normal(face);
     int faceId = face.idx();
     for(const auto& vertTemp : mesh.fv_range(face))
@@ -9567,7 +9567,7 @@ bool TreeSupportSearchTip::searchLowestVertAroundFaces(MyMesh& mesh,OpenMesh::Ve
     float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
     bool reinforceLowestPtsFlag = curConfig.configOld.supportParaBar.reinforceLowestPts;
     //std::set<OpenMesh::FaceHandle> faceInBallVecOut;
-    OpenMesh::Vec3d centerVertP = mesh.point(centerVert);
+    Traits::Point centerVertP = mesh.point(centerVert);
     //if(reinforceLowestPtsFlag)//不论是否加强，最低点的周围面片作为空间特征需要计算出来，不加强可以后续不对周围面片采样点即可
     {
         std::vector<OpenMesh::HalfedgeHandle> downFlexBoundaryHfV;
@@ -9576,9 +9576,9 @@ bool TreeSupportSearchTip::searchLowestVertAroundFaces(MyMesh& mesh,OpenMesh::Ve
 
     return true;
 }
-bool TreeSupportSearchTip::isLowestVertSelfSupportStable(MyMesh& mesh,OpenMesh::VertexHandle lowestVertHandle,std::set<OpenMesh::Vec3d>& pointCheckSet )
+bool TreeSupportSearchTip::isLowestVertSelfSupportStable(MyMesh& mesh,OpenMesh::VertexHandle lowestVertHandle,std::set<Traits::Point>& pointCheckSet )
 {
-    OpenMesh::Vec3d lowestVertP = mesh.point(lowestVertHandle);
+    Traits::Point lowestVertP = mesh.point(lowestVertHandle);
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
     bool isStableVert = false;
@@ -9586,9 +9586,9 @@ bool TreeSupportSearchTip::isLowestVertSelfSupportStable(MyMesh& mesh,OpenMesh::
     for(auto& pTemp:pointCheckSet)
     {
         /*
-        std::vector<OpenMesh::Vec3d> roundPointVec;
+        std::vector<Traits::Point> roundPointVec;
         float circleR = 0.1f;
-        OpenMesh::Vec3d dirVec3d = {0,0,-1};
+        Traits::Point dirVec3d = {0,0,-1};
         Math3DHelper::getRoundPointVec(pTemp,dirVec3d,circleR,10, roundPointVec);
         bool isNeedContinueCheck = false;
         for(auto& rangeP:roundPointVec)//初步判断是否周围有没落在 filterFaceSet 中的射线
@@ -9613,18 +9613,18 @@ bool TreeSupportSearchTip::isLowestVertSelfSupportStable(MyMesh& mesh,OpenMesh::
         */
         if(true)
         {
-            std::vector<OpenMesh::Vec3d> roundPointVec2;
+            std::vector<Traits::Point> roundPointVec2;
             float circleR = 1.f;
-            OpenMesh::Vec3d dirVec3d = {0,0,-1};
+            Traits::Point dirVec3d = {0,0,-1};
             Math3DHelper::getRoundPointVec(pTemp,dirVec3d,circleR,36, roundPointVec2);
             for(auto& roundPTemp:roundPointVec2)
             {
-                OpenMesh::Vec3d dirSearch = roundPTemp - pTemp; //沿着这个单位方向不断向前寻找 射线的起点，从射线起点向下做射线探测地形
+                Traits::Point dirSearch = roundPTemp - pTemp; //沿着这个单位方向不断向前寻找 射线的起点，从射线起点向下做射线探测地形
                 float step = 0.1f;
                 bool isSearchValidDir = false;
                 for(int i=0;i<10;i++) //总长度 1.f  2.f 取探测
                 {
-                    OpenMesh::Vec3d ray_originVec3d = pTemp + dirSearch*step*(i+1);
+                    Traits::Point ray_originVec3d = pTemp + dirSearch*step*(i+1);
                     QVector3D ray_origin2 = {(float)ray_originVec3d[0],(float)ray_originVec3d[1],(float)ray_originVec3d[2]};
 
                     size_t intersect_id;
@@ -9641,7 +9641,7 @@ bool TreeSupportSearchTip::isLowestVertSelfSupportStable(MyMesh& mesh,OpenMesh::
                         }
                         else
                         {
-                            OpenMesh::Vec3d intersect_ptVec3d = {intersect_pt[0],intersect_pt[1],intersect_pt[2]};
+                            Traits::Point intersect_ptVec3d = {intersect_pt[0],intersect_pt[1],intersect_pt[2]};
                             if( (lowestVertP[2]-intersect_ptVec3d[2]) > 0.2f ) //intersect_ptVec3d 交点落在 最低点 竖直方向的下方 至少 0.2f 距离
                             {
                                 isSearchValidDir = true;
@@ -9664,7 +9664,7 @@ bool TreeSupportSearchTip::isLowestVertSelfSupportStable(MyMesh& mesh,OpenMesh::
                                     }
                                     else
                                     {
-                                        OpenMesh::Vec3d intersect_ptVec3d2 = {intersect_pt3[0],intersect_pt3[1],intersect_pt3[2]};
+                                        Traits::Point intersect_ptVec3d2 = {intersect_pt3[0],intersect_pt3[1],intersect_pt3[2]};
                                         if( (lowestVertP[2]-intersect_ptVec3d2[2]) > 0.2f ) //intersect_ptVec3d 交点落在 最低点 竖直方向的下方 至少 0.2f 距离
                                         {
                                             isSearchValidDir = true;
@@ -9706,9 +9706,9 @@ bool TreeSupportSearchTip::isLowestVertSelfSupportStable(MyMesh& mesh,OpenMesh::
 }
 
 //判断一个点位置是否能自支撑稳定，如果可以，这个点如果是加强点则可以省略,采用射线探测地形的方式。
-bool TreeSupportSearchTip::isReinforceVertSelfSupportStable(MyMesh& mesh,OpenMesh::VertexHandle lowestVertHandle,OpenMesh::VertexHandle reinforceVertHandle,std::set<OpenMesh::Vec3d>& pointCheckSet ,std::set<OpenMesh::FaceHandle>& filterFaceSet)
+bool TreeSupportSearchTip::isReinforceVertSelfSupportStable(MyMesh& mesh,OpenMesh::VertexHandle lowestVertHandle,OpenMesh::VertexHandle reinforceVertHandle,std::set<Traits::Point>& pointCheckSet ,std::set<OpenMesh::FaceHandle>& filterFaceSet)
 {
-    OpenMesh::Vec3d lowestVertP = mesh.point(lowestVertHandle);
+    Traits::Point lowestVertP = mesh.point(lowestVertHandle);
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
     bool isStableVert = false;
@@ -9723,9 +9723,9 @@ bool TreeSupportSearchTip::isReinforceVertSelfSupportStable(MyMesh& mesh,OpenMes
     */
     for(auto& pTemp:pointCheckSet)
     {
-        std::vector<OpenMesh::Vec3d> roundPointVec;
+        std::vector<Traits::Point> roundPointVec;
         float circleR = 1e-5;
-        OpenMesh::Vec3d dirVec3d = {0,0,-1};
+        Traits::Point dirVec3d = {0,0,-1};
         Math3DHelper::getRoundPointVec(pTemp,dirVec3d,circleR,10, roundPointVec);
         bool isNeedContinueCheck = false;
 
@@ -9751,18 +9751,18 @@ bool TreeSupportSearchTip::isReinforceVertSelfSupportStable(MyMesh& mesh,OpenMes
         }
         if(isNeedContinueCheck)
         {
-            std::vector<OpenMesh::Vec3d> roundPointVec2;
+            std::vector<Traits::Point> roundPointVec2;
             float circleR = 1.f;
-            OpenMesh::Vec3d dirVec3d = {0,0,-1};
+            Traits::Point dirVec3d = {0,0,-1};
             Math3DHelper::getRoundPointVec(pTemp,dirVec3d,circleR,36, roundPointVec2);
             for(auto& roundPTemp:roundPointVec2)
             {
-                OpenMesh::Vec3d dirSearch = roundPTemp - pTemp; //沿着这个单位方向不断向前寻找 射线的起点，从射线起点向下做射线探测地形
+                Traits::Point dirSearch = roundPTemp - pTemp; //沿着这个单位方向不断向前寻找 射线的起点，从射线起点向下做射线探测地形
                 float step = 0.1f;
                 bool isSearchValidDir = false;
                 for(int i=0;i<20;i++) //总长度  2.f 取探测
                 {
-                    OpenMesh::Vec3d ray_originVec3d = pTemp + dirSearch*step*(i+1);
+                    Traits::Point ray_originVec3d = pTemp + dirSearch*step*(i+1);
                     QVector3D ray_origin2 = {(float)ray_originVec3d[0],(float)ray_originVec3d[1],(float)ray_originVec3d[2]};
 
                     size_t intersect_id;
@@ -9788,7 +9788,7 @@ bool TreeSupportSearchTip::isReinforceVertSelfSupportStable(MyMesh& mesh,OpenMes
                             else //可能具备自稳定性质的 方向
                             {
                                 // 如果射中的交点落在 最低点的上半部分加强球体外，则具备自稳定性质
-                                OpenMesh::Vec3d intersect_ptVec3d = {intersect_pt[0],intersect_pt[1],intersect_pt[2]};
+                                Traits::Point intersect_ptVec3d = {intersect_pt[0],intersect_pt[1],intersect_pt[2]};
                                 if(intersect_ptVec3d[2] < lowestVertP[2])
                                 {
                                     float disTemp = Math3DHelper::distance(lowestVertP,intersect_ptVec3d);
@@ -9838,9 +9838,9 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
     float canNotReinforceFaceAngleThreshold = TreeSupportConfigHelper::treeSupportConfig.canNotReinforceFaceAngleThreshold;
 
     //std::set<OpenMesh::FaceHandle> faceInBallVecOut;
-    OpenMesh::Vec3d centerVertP = mesh.point(centerVert);
-    //OpenMesh::Vec3d testP(25.5815 ,  -22.161,   25.9186);//splider 触角位置
-    OpenMesh::Vec3d testP(-0.420001,   2.238,   8.288); //
+    Traits::Point centerVertP = mesh.point(centerVert);
+    //Traits::Point testP(25.5815 ,  -22.161,   25.9186);//splider 触角位置
+    Traits::Point testP(-0.420001,   2.238,   8.288); //
     std::vector<SupportTip> vertAroundTip;
     if(Math3DHelper::distance(centerVertP,testP)<0.01) //splider 触角位置的调试
     {
@@ -9854,8 +9854,8 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
     float hMin = std::numeric_limits<float>::max();
     for(auto& hfTemp: downFlexBoundaryHfV)
     {
-        OpenMesh::Vec3d pFrom = mesh.point(mesh.from_vertex_handle(hfTemp));
-        OpenMesh::Vec3d pTo = mesh.point(mesh.to_vertex_handle(hfTemp));
+        Traits::Point pFrom = mesh.point(mesh.from_vertex_handle(hfTemp));
+        Traits::Point pTo = mesh.point(mesh.to_vertex_handle(hfTemp));
         if(pFrom[2] < hMin)
             hMin = pFrom[2];
         if(pTo[2] < hMin)
@@ -9867,12 +9867,12 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
     if(reinforceLowestPtsFlag)
     {
         std::vector<SupportTip> faceSamplingPointV;
-        OpenMesh::Vec3d verticalDir(0,0,-1);
+        Traits::Point verticalDir(0,0,-1);
         for(auto& faceTemp:faceInBallVecOut)
         {
             if(mesh.texture_index(faceTemp) == UP_FACE_INDEX)
                 continue;
-            OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+            Traits::Point fnTemp = mesh.calc_face_normal(faceTemp);
             if(Math3DHelper::dotProduct(fnTemp,verticalDir) < std::cos(Math3DHelper::angleToRadian(canNotReinforceFaceAngleThreshold)) ) //大于60 度的面片不添加加强点
             {
                 continue;
@@ -9886,7 +9886,7 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
         SupportTipComparator::updateDistance(lowestAnchorDistance);
         std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet;
 
-        SupportTip supportCenterTip(centerVertP,OpenMesh::Vec3d(0,0,0),INIT_SUPPORT_TIP_ARR,-1,-1);
+        SupportTip supportCenterTip(centerVertP,Traits::Point(0,0,0),INIT_SUPPORT_TIP_ARR,-1,-1);
         tempSet.insert(supportCenterTip); //暂时存入当前最低点，用于加强点的互斥
         bool isPrint = false;
         for(auto& supportPTemp: faceSamplingPointV)
@@ -9901,7 +9901,7 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
             if(res.second)
             {
                 /* // 01-kg-f-greatsword-3-helmed-repaired-1_caijian.stl 最低点的加强点出现紧靠的问题调查
-                OpenMesh::Vec3d testPTemp(-0.369,   3.359,   9.692 );
+                Traits::Point testPTemp(-0.369,   3.359,   9.692 );
                 if(Math3DHelper::distance(testPTemp,supportPTemp.point)<0.01)
                 {
                     testPTemp = testPTemp;
@@ -9927,7 +9927,7 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
             for(const auto& vertTemp: mesh.fv_range(faceTemp))
             {
                 //todo 取三角面片最高处的点，输入  isVertSelfSupportStable， 暂时取每个点判断是否自稳定
-                std::set<OpenMesh::Vec3d> pointInXYBallVec;
+                std::set<Traits::Point> pointInXYBallVec;
                 MeshCommonArg::getXYBallBelowRegionPointsByVertHandle(mesh,reinforceBallR,vertTemp,2.f,pointInXYBallVec);
                 bool isStableTemp = isReinforceVertSelfSupportStable(mesh,centerVert,vertTemp,pointInXYBallVec ,faceInBallVecOut);
                 if(isStableTemp)
@@ -9958,12 +9958,12 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
         }
 
 #ifdef NEED_LOG
-        std::vector<OpenMesh::Vec3d> contour;
+        std::vector<Traits::Point> contour;
         for(auto& hfTemp:downFlexBoundaryHfV)
         {
-            OpenMesh::Vec3d pFrom = mesh.point(mesh.from_vertex_handle(hfTemp));
-            OpenMesh::Vec3d pTo = mesh.point(mesh.to_vertex_handle(hfTemp));
-            std::vector<OpenMesh::Vec3d> linePointVec;
+            Traits::Point pFrom = mesh.point(mesh.from_vertex_handle(hfTemp));
+            Traits::Point pTo = mesh.point(mesh.to_vertex_handle(hfTemp));
+            std::vector<Traits::Point> linePointVec;
             Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
             std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(contour) );
         }
@@ -9981,18 +9981,18 @@ bool TreeSupportSearchTip::samplingLowestVertTips(MyMesh& mesh,OpenMesh::VertexH
 
     return true;
 }
-bool TreeSupportSearchTip::getBoundaryPathsSamplingPoint(TreeSupportLib_ClipperLib::Paths& paths,std::vector<std::vector<OpenMesh::Vec3d>>& contoursOut)
+bool TreeSupportSearchTip::getBoundaryPathsSamplingPoint(TreeSupportLib_ClipperLib::Paths& paths,std::vector<std::vector<Traits::Point>>& contoursOut)
 {
-    std::vector<std::vector<std::vector<OpenMesh::Vec3d>> > classifyContoursVec;
+    std::vector<std::vector<std::vector<Traits::Point>> > classifyContoursVec;
     constexpr float kScale = 1.0e6f;
 
-    std::vector<std::vector<OpenMesh::Vec3d>> contoursPath;
+    std::vector<std::vector<Traits::Point>> contoursPath;
     for(auto& path:paths)
     {
-        std::vector<OpenMesh::Vec3d> contour;
+        std::vector<Traits::Point> contour;
         for(auto& p:path)
         {
-            OpenMesh::Vec3d point = {p.X/kScale,p.Y/kScale,0};
+            Traits::Point point = {p.X/kScale,p.Y/kScale,0};
             contour.push_back(std::move(point));
         }
         contoursPath.push_back(std::move(contour));
@@ -10000,15 +10000,15 @@ bool TreeSupportSearchTip::getBoundaryPathsSamplingPoint(TreeSupportLib_ClipperL
       //classifyContoursVec.push_back(std::move(contours));
 
     {
-        //std::vector<std::vector<OpenMesh::Vec3d>> contoursOut;
+        //std::vector<std::vector<Traits::Point>> contoursOut;
         for(auto& path:contoursPath)
         {
-            std::vector<OpenMesh::Vec3d> contour;
+            std::vector<Traits::Point> contour;
             for(int i=0;i<path.size();i++)
             {
-                OpenMesh::Vec3d& pCur = path[i];
-                OpenMesh::Vec3d& pNext = path[(i+1)%path.size()];
-                std::vector<OpenMesh::Vec3d> linePointVec;
+                Traits::Point& pCur = path[i];
+                Traits::Point& pNext = path[(i+1)%path.size()];
+                std::vector<Traits::Point> linePointVec;
                 Math3DHelper::getLinePoint(pCur,pNext,linePointVec);
                 std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(contour) );
             }
@@ -10019,37 +10019,37 @@ bool TreeSupportSearchTip::getBoundaryPathsSamplingPoint(TreeSupportLib_ClipperL
 
 }
 
-bool TreeSupportSearchTip::getBoundarySamplingPoint(std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<OpenMesh::Vec3d>& pointVec)
+bool TreeSupportSearchTip::getBoundarySamplingPoint(std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<Traits::Point>& pointVec)
 {
-    std::vector<std::vector<std::vector<OpenMesh::Vec3d>> > classifyContoursVec;
+    std::vector<std::vector<std::vector<Traits::Point>> > classifyContoursVec;
     constexpr float kScale = 1.0e6f;
     for(auto& paths:classifyContoursPolygonVec)
     {
-        std::vector<std::vector<OpenMesh::Vec3d>> contours;
+        std::vector<std::vector<Traits::Point>> contours;
         for(auto& path:paths)
         {
-            std::vector<OpenMesh::Vec3d> contour;
+            std::vector<Traits::Point> contour;
             for(auto& p:path)
             {
-                OpenMesh::Vec3d point = {p.X/kScale,p.Y/kScale,0};
+                Traits::Point point = {p.X/kScale,p.Y/kScale,0};
                 contour.push_back(std::move(point));
             }
             contours.push_back(std::move(contour));
         }
         classifyContoursVec.push_back(std::move(contours));
     }
-    std::vector<std::vector<std::vector<OpenMesh::Vec3d>> > contoursVec;
+    std::vector<std::vector<std::vector<Traits::Point>> > contoursVec;
     for(auto& paths:classifyContoursVec)
     {
-        std::vector<std::vector<OpenMesh::Vec3d>> contours;
+        std::vector<std::vector<Traits::Point>> contours;
         for(auto& path:paths)
         {
-            std::vector<OpenMesh::Vec3d> contour;
+            std::vector<Traits::Point> contour;
             for(int i=0;i<path.size();i++)
             {
-                OpenMesh::Vec3d& pCur = path[i];
-                OpenMesh::Vec3d& pNext = path[(i+1)%path.size()];
-                std::vector<OpenMesh::Vec3d> linePointVec;
+                Traits::Point& pCur = path[i];
+                Traits::Point& pNext = path[(i+1)%path.size()];
+                std::vector<Traits::Point> linePointVec;
                 Math3DHelper::getLinePoint(pCur,pNext,linePointVec);
                 std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(contour) );
                 std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -10081,10 +10081,10 @@ bool TreeSupportSearchTip::isInsideSelfSupportOpenContourByRayDetection(MyMesh& 
         OpenMesh::HalfedgeHandle hf = noImdepencyOpenboundary[i];
         OpenMesh::VertexHandle fromV = mesh.from_vertex_handle(hf);
         OpenMesh::VertexHandle toV = mesh.to_vertex_handle(hf);
-        OpenMesh::Vec3d fromVP = mesh.point(fromV);
-        OpenMesh::Vec3d toVP = mesh.point(toV);
-        OpenMesh::Vec3d middlePTemp = (fromVP+toVP)/2;
-        OpenMesh::Vec3d hfDirTemp = toVP - fromVP;
+        Traits::Point fromVP = mesh.point(fromV);
+        Traits::Point toVP = mesh.point(toV);
+        Traits::Point middlePTemp = (fromVP+toVP)/2;
+        Traits::Point hfDirTemp = toVP - fromVP;
         QVector3D middleP(middlePTemp[0],middlePTemp[1],middlePTemp[2]);
         QVector3D hfDir(hfDirTemp[0],hfDirTemp[1],hfDirTemp[2]);
         QVector3D upDir(0,0,1);
@@ -10262,10 +10262,10 @@ bool TreeSupportSearchTip::isInsideSelfSupportOpenContourByRayDetectionNew(MyMes
         OpenMesh::HalfedgeHandle hf = noImdepencyOpenboundary[i];
         OpenMesh::VertexHandle fromV = mesh.from_vertex_handle(hf);
         OpenMesh::VertexHandle toV = mesh.to_vertex_handle(hf);
-        OpenMesh::Vec3d fromVP = mesh.point(fromV);
-        OpenMesh::Vec3d toVP = mesh.point(toV);
-        OpenMesh::Vec3d middlePTemp = (fromVP+toVP)/2;
-        OpenMesh::Vec3d hfDirTemp = toVP - fromVP;
+        Traits::Point fromVP = mesh.point(fromV);
+        Traits::Point toVP = mesh.point(toV);
+        Traits::Point middlePTemp = (fromVP+toVP)/2;
+        Traits::Point hfDirTemp = toVP - fromVP;
         QVector3D middleP(middlePTemp[0],middlePTemp[1],middlePTemp[2]);
         QVector3D hfDir(hfDirTemp[0],hfDirTemp[1],hfDirTemp[2]);
         QVector3D upDir(0,0,1);
@@ -10442,10 +10442,10 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetection(MyMesh&
         OpenMesh::HalfedgeHandle hf = noImdepencyOpenboundary[i];
         OpenMesh::VertexHandle fromV = mesh.from_vertex_handle(hf);
         OpenMesh::VertexHandle toV = mesh.to_vertex_handle(hf);
-        OpenMesh::Vec3d fromVP = mesh.point(fromV);
-        OpenMesh::Vec3d toVP = mesh.point(toV);
-        OpenMesh::Vec3d middlePTemp = (fromVP+toVP)/2;
-        OpenMesh::Vec3d hfDirTemp = toVP - fromVP;
+        Traits::Point fromVP = mesh.point(fromV);
+        Traits::Point toVP = mesh.point(toV);
+        Traits::Point middlePTemp = (fromVP+toVP)/2;
+        Traits::Point hfDirTemp = toVP - fromVP;
         QVector3D middleP(middlePTemp[0],middlePTemp[1],middlePTemp[2]);
         QVector3D hfDir(hfDirTemp[0],hfDirTemp[1],hfDirTemp[2]);
         QVector3D upDir(0,0,1);
@@ -10622,10 +10622,10 @@ bool TreeSupportSearchTip::isOutsideSelfSupportOpenContourByRayDetectionNew(MyMe
         OpenMesh::HalfedgeHandle hf = noImdepencyOpenboundary[i];
         OpenMesh::VertexHandle fromV = mesh.from_vertex_handle(hf);
         OpenMesh::VertexHandle toV = mesh.to_vertex_handle(hf);
-        OpenMesh::Vec3d fromVP = mesh.point(fromV);
-        OpenMesh::Vec3d toVP = mesh.point(toV);
-        OpenMesh::Vec3d middlePTemp = (fromVP+toVP)/2;
-        OpenMesh::Vec3d hfDirTemp = toVP - fromVP;
+        Traits::Point fromVP = mesh.point(fromV);
+        Traits::Point toVP = mesh.point(toV);
+        Traits::Point middlePTemp = (fromVP+toVP)/2;
+        Traits::Point hfDirTemp = toVP - fromVP;
         QVector3D middleP(middlePTemp[0],middlePTemp[1],middlePTemp[2]);
         QVector3D hfDir(hfDirTemp[0],hfDirTemp[1],hfDirTemp[2]);
         QVector3D upDir(0,0,1);
@@ -10842,10 +10842,10 @@ bool TreeSupportSearchTip::filterTwoSideOpenContour(MyMesh& mesh,const std::vect
              OpenMesh::HalfedgeHandle hf = noImdepencyOpenboundary[i];
              OpenMesh::VertexHandle fromV = mesh.from_vertex_handle(hf);
              OpenMesh::VertexHandle toV = mesh.to_vertex_handle(hf);
-             OpenMesh::Vec3d fromVP = mesh.point(fromV);
-             OpenMesh::Vec3d toVP = mesh.point(toV);
-             OpenMesh::Vec3d middlePTemp = (fromVP+toVP)/2;
-             OpenMesh::Vec3d hfDirTemp = toVP - fromVP;
+             Traits::Point fromVP = mesh.point(fromV);
+             Traits::Point toVP = mesh.point(toV);
+             Traits::Point middlePTemp = (fromVP+toVP)/2;
+             Traits::Point hfDirTemp = toVP - fromVP;
              QVector3D middleP(middlePTemp[0],middlePTemp[1],middlePTemp[2]);
              QVector3D hfDir(hfDirTemp[0],hfDirTemp[1],hfDirTemp[2]);
              QVector3D upDir(0,0,1);
@@ -10969,9 +10969,9 @@ bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,const std::
                         QVector3D& p = line[index];
                         noImdepencyOpenboundaryInfilterSelfSupport.emplace_back(p[0],p[1],p[2]);
                         noImdepencyOpenboundaryInfilterSelfSupportAll.emplace_back(p[0],p[1],p[2]);
-                        OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                        Traits::Point pFrom = {p[0],p[1],p[2]};
                         QVector3D& pNext = line[(index+1)%line.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                        Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         noImdepencyOpenboundaryInfilterSelfSupport.emplace_back(p[0],p[1],p[2]);
@@ -10979,9 +10979,9 @@ bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,const std::
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(noImdepencyOpenboundaryInfilterSelfSupport) );
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(noImdepencyOpenboundaryInfilterSelfSupportAll) );
 
-                        OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                        Traits::Point pFrom2 = {p[0],p[1],0};
                         QVector3D& pNext2 = line[(index+1)%line.size()];
-                        OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                        Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                         std::vector<QVector3D> linePointVec2;
                         Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                         pointxyVec.emplace_back(p[0],p[1],0);
@@ -11064,16 +11064,16 @@ bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,const std::
                                 continue;
                             QVector3D& p = line[index];
                             pointVecInsideManyan.emplace_back(p[0],p[1],p[2]);
-                            OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                            Traits::Point pFrom = {p[0],p[1],p[2]};
                             QVector3D& pNext = line[(index+1)%line.size()];
-                            OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                            Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                             std::vector<QVector3D> linePointVec;
                             Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                             pointVecInsideManyan.emplace_back(p[0],p[1],p[2]);
                             std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVecInsideManyan) );
-                            OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                            Traits::Point pFrom2 = {p[0],p[1],0};
                             QVector3D& pNext2 = line[(index+1)%line.size()];
-                            OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                            Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                             std::vector<QVector3D> linePointVec2;
                             Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                             pointxyVec.emplace_back(p[0],p[1],0);
@@ -11110,16 +11110,16 @@ bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,const std::
                                 continue;
                             QVector3D& p = line[index];
                             pointVecInsideCray.emplace_back(p[0],p[1],p[2]);
-                            OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                            Traits::Point pFrom = {p[0],p[1],p[2]};
                             QVector3D& pNext = line[(index+1)%line.size()];
-                            OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                            Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                             std::vector<QVector3D> linePointVec;
                             Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                             pointVecInsideCray.emplace_back(p[0],p[1],p[2]);
                             std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVecInsideCray) );
-                            OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                            Traits::Point pFrom2 = {p[0],p[1],0};
                             QVector3D& pNext2 = line[(index+1)%line.size()];
-                            OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                            Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                             std::vector<QVector3D> linePointVec2;
                             Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                             pointxyVec.emplace_back(p[0],p[1],0);
@@ -11150,17 +11150,17 @@ bool TreeSupportSearchTip::filterSelfSupportOpenContour(MyMesh& mesh,const std::
                                 continue;
                             QVector3D& p = line[index];
                             pointVecOutside.emplace_back(p[0],p[1],p[2]);
-                            OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                            Traits::Point pFrom = {p[0],p[1],p[2]};
                             QVector3D& pNext = line[(index+1)%line.size()];
-                            OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                            Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                             std::vector<QVector3D> linePointVec;
                             Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                             pointVecOutside.emplace_back(p[0],p[1],p[2]);
                             std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVecOutside) );
 
-                            OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                            Traits::Point pFrom2 = {p[0],p[1],0};
                             QVector3D& pNext2 = line[(index+1)%line.size()];
-                            OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                            Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                             std::vector<QVector3D> linePointVec2;
                             Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                             pointxyVec.emplace_back(p[0],p[1],0);
@@ -11249,13 +11249,13 @@ bool TreeSupportSearchTip::isSelfSupportOpenContour(MyMesh& mesh,const std::vect
         selectedTrueFaceSet.push_back(faceTemp);
     }
     double maxDoubleValue =  std::numeric_limits<double>::max();
-    OpenMesh::Vec3d contourMinV(0,0,maxDoubleValue);
+    Traits::Point contourMinV(0,0,maxDoubleValue);
     for(auto& hfTemp:noImdepencyOpenboundary) //得到非悬垂线的外侧紧挨着的面片
     {
         OpenMesh::VertexHandle fromV =  mesh.from_vertex_handle(hfTemp);
         OpenMesh::VertexHandle toV =  mesh.to_vertex_handle(hfTemp);
-        OpenMesh::Vec3d fromVp = mesh.point(fromV);
-        OpenMesh::Vec3d toVp = mesh.point(toV);
+        Traits::Point fromVp = mesh.point(fromV);
+        Traits::Point toVp = mesh.point(toV);
         if(contourMinV[2]>fromVp[2])
             contourMinV = fromVp;
         if(contourMinV[2]>toVp[2])
@@ -11274,7 +11274,7 @@ bool TreeSupportSearchTip::isSelfSupportOpenContour(MyMesh& mesh,const std::vect
             growFaceSet.insert(faceOpposite);
         }
     }
-    OpenMesh::Vec3d growAreaMinV(0,0,maxDoubleValue);
+    Traits::Point growAreaMinV(0,0,maxDoubleValue);
     bool isGrowOutThreshold = false;
 
     while(seedFaceSet.size()) //向下蔓延到不能延伸时则可能是封闭的中空区域，也可能是复杂地形遇到需要短暂上升的区域，需要外层再借助射线探测方法
@@ -11302,7 +11302,7 @@ bool TreeSupportSearchTip::isSelfSupportOpenContour(MyMesh& mesh,const std::vect
 
                         for(auto vTemp:mesh.fv_range(faceOppositeTemp))
                         {
-                            OpenMesh::Vec3d vTempP = mesh.point(vTemp);
+                            Traits::Point vTempP = mesh.point(vTemp);
                             if(growAreaMinV[2]>vTempP[2])
                                 growAreaMinV = vTempP;
                         }
@@ -11342,17 +11342,17 @@ bool TreeSupportSearchTip::isSelfSupportOpenContour(MyMesh& mesh,const std::vect
                         continue;
                     QVector3D& p = line[index];
                     pointVec.emplace_back(p[0],p[1],p[2]);
-                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    Traits::Point pFrom = {p[0],p[1],p[2]};
                     QVector3D& pNext = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                     std::vector<QVector3D> linePointVec;
                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                     pointVec.emplace_back(p[0],p[1],p[2]);
                     std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
-                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    Traits::Point pFrom2 = {p[0],p[1],0};
                     QVector3D& pNext2 = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                     std::vector<QVector3D> linePointVec2;
                     Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                     pointxyVec.emplace_back(p[0],p[1],0);
@@ -11438,8 +11438,8 @@ bool TreeSupportSearchTip::bindTipToArea(MyMesh& mesh, std::map<int,std::vector<
         float angleCosValue = std::cos(Math3DHelper::angleToRadian( TreeSupportConfigHelper::treeSupportConfig._lowestFaceAngle ));
         for(auto& faceTemp:supportAndLowestArea)
         {
-            OpenMesh::Vec3d fn = mesh.calc_face_normal(faceTemp);
-            OpenMesh::Vec3d verticalN(0,0,-1);
+            Traits::Point fn = mesh.calc_face_normal(faceTemp);
+            Traits::Point verticalN(0,0,-1);
             double dotValue = Math3DHelper::dotProduct(fn,verticalN);
             if(Math3DHelper::dotProduct(verticalN,fn) > angleCosValue) //最低面
             {
@@ -11453,20 +11453,20 @@ bool TreeSupportSearchTip::bindTipToArea(MyMesh& mesh, std::map<int,std::vector<
         for(auto& faceTemp:supportArea)
         {
             int faceId  = faceTemp.idx();
-            OpenMesh::Vec3d normalTemp = mesh.calc_face_normal(faceTemp);
+            Traits::Point normalTemp = mesh.calc_face_normal(faceTemp);
             for(auto& p:faceToTipsMapIn[faceId])
             {
-                OpenMesh::Vec3d pVec3d = {p[0],p[1],p[2]};
+                Traits::Point pVec3d = {p[0],p[1],p[2]};
                 supportFaceSamplingPointV.emplace_back(pVec3d,normalTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
             }
         }
         for(auto& faceTemp:LowestFaceArea)
         {
             int faceId  = faceTemp.idx();
-            OpenMesh::Vec3d normalTemp = mesh.calc_face_normal(faceTemp);
+            Traits::Point normalTemp = mesh.calc_face_normal(faceTemp);
             for(auto& p:faceToTipsMapIn[faceId])
             {
-                OpenMesh::Vec3d pVec3d = {p[0],p[1],p[2]};
+                Traits::Point pVec3d = {p[0],p[1],p[2]};
                 lowestFaceSamplingPointV.emplace_back(pVec3d,normalTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
             }
         }
@@ -11623,12 +11623,12 @@ bool TreeSupportSearchTip::searchBoundaryBetweenSupportFaceAreaAndLowestFaceArea
         OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(hf);
         OpenMesh::HalfedgeHandle oppositeNextHf = mesh.next_halfedge_handle(oppositeHf);
         OpenMesh::VertexHandle oppositeThirdVert = mesh.to_vertex_handle(oppositeNextHf);
-        OpenMesh::Vec3d oppositeThirdVertP = mesh.point(oppositeThirdVert);
+        Traits::Point oppositeThirdVertP = mesh.point(oppositeThirdVert);
         OpenMesh::HalfedgeHandle nextHf = mesh.next_halfedge_handle(hf);
         OpenMesh::VertexHandle firstVert = mesh.from_vertex_handle(hf);
         OpenMesh::VertexHandle secondVert = mesh.to_vertex_handle(hf);
-        OpenMesh::Vec3d firstVertP = mesh.point(firstVert);
-        OpenMesh::Vec3d secondVertP = mesh.point(secondVert);
+        Traits::Point firstVertP = mesh.point(firstVert);
+        Traits::Point secondVertP = mesh.point(secondVert);
         if((firstVertP[2]-oppositeThirdVertP[2])>1e-6 && (secondVertP[2]-oppositeThirdVertP[2])>1e-6) //hf对应的面片受到了更低处的区域支撑，所以该线 hf 是非悬空的 noImdepency
         {
             return false;
@@ -11749,8 +11749,8 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         {
             lowestFaceAreaFilterLowestVertSet.insert(vertTemp);
             /*
-            OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
-            OpenMesh::Vec3d testP(  24.1188f,   0.946896f ,  125.113f     );
+            Traits::Point pTemp = mesh.point(vertTemp);
+            Traits::Point testP(  24.1188f,   0.946896f ,  125.113f     );
              float disTest = Math3DHelper::distance( pTemp ,testP);
             if(disTest < 1e-3)
                 disTest = disTest;
@@ -11803,8 +11803,8 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         float angleCosValue = std::cos(Math3DHelper::angleToRadian( TreeSupportConfigHelper::treeSupportConfig._lowestFaceAngle ));
         for(auto& faceTemp:supportAndLowestArea)
         {
-            OpenMesh::Vec3d fn = mesh.calc_face_normal(faceTemp);
-            OpenMesh::Vec3d verticalN(0,0,-1);
+            Traits::Point fn = mesh.calc_face_normal(faceTemp);
+            Traits::Point verticalN(0,0,-1);
             double dotValue = Math3DHelper::dotProduct(fn,verticalN);
             if(Math3DHelper::dotProduct(verticalN,fn) > angleCosValue) //最低面
             {
@@ -11831,7 +11831,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
     std::vector<QVector3D> pointSamplingVecTemp;
     for(int t=0;t<(supportFaceSamplingPointV.size());t++)
     {
-        OpenMesh::Vec3d pTemp = supportFaceSamplingPointV[t].point;
+        Traits::Point pTemp = supportFaceSamplingPointV[t].point;
         pointSamplingVecTemp.emplace_back(pTemp[0],pTemp[1],pTemp[2]);
     }
     QString pathTemp3 = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportFaceSamplingPointV_";
@@ -11840,7 +11840,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
     pointSamplingVecTemp.clear();
     for(int t=0;t<(lowestFaceSamplingPointV.size());t++)
     {
-        OpenMesh::Vec3d pTemp = lowestFaceSamplingPointV[t].point;
+        Traits::Point pTemp = lowestFaceSamplingPointV[t].point;
         pointSamplingVecTemp.emplace_back(pTemp[0],pTemp[1],pTemp[2]);
     }
     pathTemp3 = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceSamplingPointV_";
@@ -11973,14 +11973,14 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> supportAreaAndLowestAreaInnerBoundaryV;
         searchBoundaryBetweenSupportFaceAreaAndLowestFaceArea(mesh,lowestFaceIdArea, supportFaceIdArea,supportAreaAndLowestAreaInnerBoundaryV);
 
-        std::vector<OpenMesh::Vec3d> lowestFaceAreaNoImdepencyBoundaryPointVec;
+        std::vector<Traits::Point> lowestFaceAreaNoImdepencyBoundaryPointVec;
         for(int index=0;index<lowestFaceAreaNoImdepencyBoundaryHfV.size();index++)//支撑区域中的边缘中的水平边缘，如果该水平边缘悬空则会纳入 lowestFaceAreaNoImdepencyBoundaryHfV，最终用 lowestFaceAreaNoImdepencyBoundaryHfV 对扩张区域中的水平边缘加强点进行过滤
         {
             OpenMesh::HalfedgeHandle hf = lowestFaceAreaNoImdepencyBoundaryHfV[index];
-            OpenMesh::Vec3d& pFrom = mesh.point(mesh.from_vertex_handle(hf));
+            Traits::Point& pFrom = mesh.point(mesh.from_vertex_handle(hf));
             lowestFaceAreaNoImdepencyBoundaryPointVec.push_back(pFrom);
-            OpenMesh::Vec3d pTo = mesh.point(mesh.to_vertex_handle(hf));
-            std::vector<OpenMesh::Vec3d> linePointVec;
+            Traits::Point pTo = mesh.point(mesh.to_vertex_handle(hf));
+            std::vector<Traits::Point> linePointVec;
             Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
             std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(lowestFaceAreaNoImdepencyBoundaryPointVec) );
             lowestFaceAreaNoImdepencyBoundaryPointVec.push_back(pTo);
@@ -11994,10 +11994,10 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
             {
                 SupportTip tipFromTemp;
                 OpenMesh::HalfedgeHandle hf = line[index];
-                OpenMesh::Vec3d& pFrom = mesh.point(mesh.from_vertex_handle(hf));
+                Traits::Point& pFrom = mesh.point(mesh.from_vertex_handle(hf));
                 tipFromTemp.point = pFrom;
                 OpenMesh::FaceHandle faceTemp = mesh.face_handle(hf);
-                OpenMesh::Vec3d faceNormalTemp = mesh.calc_face_normal(faceTemp);
+                Traits::Point faceNormalTemp = mesh.calc_face_normal(faceTemp);
                 tipFromTemp.faceId = faceTemp.idx();//是否需要考虑无效面片？？？但逻辑上支撑区域计算得到的半边不存无效面片的问题
                 tipFromTemp.faceIndex = m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][tipFromTemp.faceId];
                 tipFromTemp.attr = LOWEST_FACE_POINT;
@@ -12005,8 +12005,8 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                 tipFromTemp.normnal = faceNormalTemp;
                 tipFromTemp.tipId = TreeSupportConfigHelper::getTipID();
                 supportAreaAndLowestAreaInnerBoundaryPointVec.push_back(tipFromTemp);
-                OpenMesh::Vec3d pTo = mesh.point(mesh.to_vertex_handle(hf));
-                std::vector<OpenMesh::Vec3d> linePointVec;
+                Traits::Point pTo = mesh.point(mesh.to_vertex_handle(hf));
+                std::vector<Traits::Point> linePointVec;
                 Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                 for(auto& pTemp:linePointVec)
                 {
@@ -12651,9 +12651,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                 {
                     QVector3D& p = line[index];
                     pointVec.emplace_back(p[0],p[1],p[2]);
-                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    Traits::Point pFrom = {p[0],p[1],p[2]};
                     QVector3D& pNext = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                     std::vector<QVector3D> linePointVec;
                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                     pointVec.emplace_back(p[0],p[1],p[2]);
@@ -12662,9 +12662,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     pointPathVec.push_back(QVector3D(pFrom[0],pFrom[1],pFrom[2]));
                     pointPathVec.push_back(QVector3D(pTo[0],pTo[1],pTo[2]));
 
-                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    Traits::Point pFrom2 = {p[0],p[1],0};
                     QVector3D& pNext2 = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                     std::vector<QVector3D> linePointVec2;
                     Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                     pointxyVec.emplace_back(p[0],p[1],0);
@@ -12699,17 +12699,17 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         continue;
                     QVector3D& p = line[index];
                     pointVec.emplace_back(p[0],p[1],p[2]);
-                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    Traits::Point pFrom = {p[0],p[1],p[2]};
                     QVector3D& pNext = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                     std::vector<QVector3D> linePointVec;
                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                     pointVec.emplace_back(p[0],p[1],p[2]);
                     std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
-                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    Traits::Point pFrom2 = {p[0],p[1],0};
                     QVector3D& pNext2 = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                     std::vector<QVector3D> linePointVec2;
                     Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                     pointxyVec.emplace_back(p[0],p[1],0);
@@ -12735,17 +12735,17 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         continue;
                     QVector3D& p = line[index];
                     pointVec.emplace_back(p[0],p[1],p[2]);
-                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    Traits::Point pFrom = {p[0],p[1],p[2]};
                     QVector3D& pNext = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                     std::vector<QVector3D> linePointVec;
                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                     pointVec.emplace_back(p[0],p[1],p[2]);
                     std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
-                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    Traits::Point pFrom2 = {p[0],p[1],0};
                     QVector3D& pNext2 = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                     std::vector<QVector3D> linePointVec2;
                     Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                     pointxyVec.emplace_back(p[0],p[1],0);
@@ -12771,16 +12771,16 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         continue;
                     QVector3D& p = line[index];
                     pointVec.emplace_back(p[0],p[1],p[2]);
-                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    Traits::Point pFrom = {p[0],p[1],p[2]};
                     QVector3D& pNext = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                     std::vector<QVector3D> linePointVec;
                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                     std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
-                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    Traits::Point pFrom2 = {p[0],p[1],0};
                     QVector3D& pNext2 = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                     std::vector<QVector3D> linePointVec2;
                     Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                     pointxyVec.emplace_back(p[0],p[1],0);
@@ -12813,17 +12813,17 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         continue;
                     QVector3D& p = line[index];
                     pointVec.emplace_back(p[0],p[1],p[2]);
-                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    Traits::Point pFrom = {p[0],p[1],p[2]};
                     QVector3D& pNext = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                     std::vector<QVector3D> linePointVec;
                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                     //pointVec.emplace_back(p[0],p[1],p[2]);
                     std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
-                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    Traits::Point pFrom2 = {p[0],p[1],0};
                     QVector3D& pNext2 = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                     std::vector<QVector3D> linePointVec2;
                     Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                     std::copy(linePointVec2.begin(),linePointVec2.end(), std::back_inserter(pointxyVec) );
@@ -12850,17 +12850,17 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         continue;
                     QVector3D& p = line[index];
                     pointVec.emplace_back(p[0],p[1],p[2]);
-                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    Traits::Point pFrom = {p[0],p[1],p[2]};
                     QVector3D& pNext = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                     std::vector<QVector3D> linePointVec;
                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                     //pointVec.emplace_back(p[0],p[1],p[2]);
                     std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
-                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    Traits::Point pFrom2 = {p[0],p[1],0};
                     QVector3D& pNext2 = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                     std::vector<QVector3D> linePointVec2;
                     Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                     std::copy(linePointVec2.begin(),linePointVec2.end(), std::back_inserter(pointxyVec) );
@@ -12888,17 +12888,17 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         continue;
                     QVector3D& p = line[index];
                     pointVec.emplace_back(p[0],p[1],p[2]);
-                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    Traits::Point pFrom = {p[0],p[1],p[2]};
                     QVector3D& pNext = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                     std::vector<QVector3D> linePointVec;
                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                     //pointVec.emplace_back(p[0],p[1],p[2]);
                     std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
-                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    Traits::Point pFrom2 = {p[0],p[1],0};
                     QVector3D& pNext2 = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                     std::vector<QVector3D> linePointVec2;
                     Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                     std::copy(linePointVec2.begin(),linePointVec2.end(), std::back_inserter(pointxyVec) );
@@ -12926,17 +12926,17 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         continue;
                     QVector3D& p = line[index];
                     pointVec.emplace_back(p[0],p[1],p[2]);
-                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    Traits::Point pFrom = {p[0],p[1],p[2]};
                     QVector3D& pNext = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                     std::vector<QVector3D> linePointVec;
                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                     //pointVec.emplace_back(p[0],p[1],p[2]);
                     std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
-                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    Traits::Point pFrom2 = {p[0],p[1],0};
                     QVector3D& pNext2 = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                     std::vector<QVector3D> linePointVec2;
                     Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                     std::copy(linePointVec2.begin(),linePointVec2.end(), std::back_inserter(pointxyVec) );
@@ -12965,17 +12965,17 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         continue;
                     QVector3D& p = line[index];
                     pointVec.emplace_back(p[0],p[1],p[2]);
-                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    Traits::Point pFrom = {p[0],p[1],p[2]};
                     QVector3D& pNext = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                     std::vector<QVector3D> linePointVec;
                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                     pointVec.emplace_back(p[0],p[1],p[2]);
                     std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
-                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    Traits::Point pFrom2 = {p[0],p[1],0};
                     QVector3D& pNext2 = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                     std::vector<QVector3D> linePointVec2;
                     Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                     pointxyVec.emplace_back(p[0],p[1],0);
@@ -13003,9 +13003,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     {
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -13037,9 +13037,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                                 TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                                 pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
                                 //pointGroupVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                                OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                                Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                                 TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                                OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                                Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                                 std::vector<QVector3D> linePointVec;
                                 Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                                 std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -13071,9 +13071,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
                         pointGroupVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -13107,9 +13107,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
                         pointGroupVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -13143,9 +13143,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
                         pointGroupVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -13175,9 +13175,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     {
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -13203,9 +13203,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
                         pointThickenVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointThickenVec) );
@@ -13237,9 +13237,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
                         pointThickenVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointThickenVec) );
@@ -13272,9 +13272,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     {
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -13301,9 +13301,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                             {
                                 TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                                 pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                                OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                                Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                                 TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                                OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                                Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                                 std::vector<QVector3D> linePointVec;
                                 Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                                 std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -13334,9 +13334,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
                         allPointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -13369,9 +13369,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                     {
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -13415,17 +13415,17 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                                    // continue;
                                 QVector3D& p = line[index];
                                 pointVec.emplace_back(p[0],p[1],p[2]);
-                                OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                                Traits::Point pFrom = {p[0],p[1],p[2]};
                                 QVector3D& pNext = line[(index+1)%line.size()];
-                                OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                                Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                                 std::vector<QVector3D> linePointVec;
                                 Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                                 pointVec.emplace_back(p[0],p[1],p[2]);
                                 std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
-                                OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                                Traits::Point pFrom2 = {p[0],p[1],0};
                                 QVector3D& pNext2 = line[(index+1)%line.size()];
-                                OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                                Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                                 std::vector<QVector3D> linePointVec2;
                                 Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                                 pointxyVec.emplace_back(p[0],p[1],0);
@@ -13462,9 +13462,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                             {
                                 TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                                 pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                                OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                                Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                                 TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                                OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                                Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                                 std::vector<QVector3D> linePointVec;
                                 Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                                 std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -13535,8 +13535,8 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
             std::vector<QVector3D> linePointVec;
             for(int i=0;i<(lineTemp.size()-1);i++)
             {
-                OpenMesh::Vec3d pFrom = {lineTemp[i][0],lineTemp[i][1],lineTemp[i][2]};
-                OpenMesh::Vec3d pTo = {lineTemp[i+1][0],lineTemp[i+1][1],lineTemp[i+1][2]};
+                Traits::Point pFrom = {lineTemp[i][0],lineTemp[i][1],lineTemp[i][2]};
+                Traits::Point pTo = {lineTemp[i+1][0],lineTemp[i+1][1],lineTemp[i+1][2]};
                 std::vector<QVector3D> linePointVecTemp;
                 Math3DHelper::getLinePoint(pFrom,pTo,linePointVecTemp);
                 std::copy(linePointVecTemp.begin(),linePointVecTemp.end(),std::back_inserter(linePointVec));
@@ -13598,8 +13598,8 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                 if(res&&isHitFront)
                 {
                     //faceSamplingPointOffetFilterV.emplace_back(intersect_pt[0],intersect_pt[1],intersect_pt[2]);
-                    OpenMesh::Vec3d pTemp = {intersect_pt[0],intersect_pt[1],intersect_pt[2]};
-                    OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(mesh.face_handle(intersect_id));
+                    Traits::Point pTemp = {intersect_pt[0],intersect_pt[1],intersect_pt[2]};
+                    Traits::Point fnTemp = mesh.calc_face_normal(mesh.face_handle(intersect_id));
                     faceSamplingPointOffetFilterV.emplace_back(pTemp,fnTemp,SUPPORT_FACE_POINT);
 
                 }
@@ -14136,9 +14136,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                 {
                     QVector3D& p = line[index];
                     pointVec.emplace_back(p[0],p[1],p[2]);
-                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    Traits::Point pFrom = {p[0],p[1],p[2]};
                     QVector3D& pNext = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                     std::vector<QVector3D> linePointVec;
                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                     pointVec.emplace_back(p[0],p[1],p[2]);
@@ -14147,9 +14147,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                     pointPathVec.push_back(QVector3D(pFrom[0],pFrom[1],pFrom[2]));
                     pointPathVec.push_back(QVector3D(pTo[0],pTo[1],pTo[2]));
 
-                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    Traits::Point pFrom2 = {p[0],p[1],0};
                     QVector3D& pNext2 = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                     std::vector<QVector3D> linePointVec2;
                     Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                     pointxyVec.emplace_back(p[0],p[1],0);
@@ -14184,17 +14184,17 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                         continue;
                     QVector3D& p = line[index];
                     pointVec.emplace_back(p[0],p[1],p[2]);
-                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    Traits::Point pFrom = {p[0],p[1],p[2]};
                     QVector3D& pNext = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                     std::vector<QVector3D> linePointVec;
                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                     pointVec.emplace_back(p[0],p[1],p[2]);
                     std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
-                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    Traits::Point pFrom2 = {p[0],p[1],0};
                     QVector3D& pNext2 = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                     std::vector<QVector3D> linePointVec2;
                     Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                     pointxyVec.emplace_back(p[0],p[1],0);
@@ -14220,17 +14220,17 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                         continue;
                     QVector3D& p = line[index];
                     pointVec.emplace_back(p[0],p[1],p[2]);
-                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    Traits::Point pFrom = {p[0],p[1],p[2]};
                     QVector3D& pNext = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                     std::vector<QVector3D> linePointVec;
                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                     pointVec.emplace_back(p[0],p[1],p[2]);
                     std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
-                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    Traits::Point pFrom2 = {p[0],p[1],0};
                     QVector3D& pNext2 = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                     std::vector<QVector3D> linePointVec2;
                     Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                     pointxyVec.emplace_back(p[0],p[1],0);
@@ -14256,17 +14256,17 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                         continue;
                     QVector3D& p = line[index];
                     pointVec.emplace_back(p[0],p[1],p[2]);
-                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    Traits::Point pFrom = {p[0],p[1],p[2]};
                     QVector3D& pNext = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                     std::vector<QVector3D> linePointVec;
                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                     pointVec.emplace_back(p[0],p[1],p[2]);
                     std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
-                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    Traits::Point pFrom2 = {p[0],p[1],0};
                     QVector3D& pNext2 = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                     std::vector<QVector3D> linePointVec2;
                     Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                     pointxyVec.emplace_back(p[0],p[1],0);
@@ -14299,17 +14299,17 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                         continue;
                     QVector3D& p = line[index];
                     pointVec.emplace_back(p[0],p[1],p[2]);
-                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    Traits::Point pFrom = {p[0],p[1],p[2]};
                     QVector3D& pNext = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                     std::vector<QVector3D> linePointVec;
                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                     pointVec.emplace_back(p[0],p[1],p[2]);
                     std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
-                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    Traits::Point pFrom2 = {p[0],p[1],0};
                     QVector3D& pNext2 = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                     std::vector<QVector3D> linePointVec2;
                     Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                     pointxyVec.emplace_back(p[0],p[1],0);
@@ -14339,17 +14339,17 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                         continue;
                     QVector3D& p = line[index];
                     pointVec.emplace_back(p[0],p[1],p[2]);
-                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    Traits::Point pFrom = {p[0],p[1],p[2]};
                     QVector3D& pNext = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                     std::vector<QVector3D> linePointVec;
                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                     pointVec.emplace_back(p[0],p[1],p[2]);
                     std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
-                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    Traits::Point pFrom2 = {p[0],p[1],0};
                     QVector3D& pNext2 = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                     std::vector<QVector3D> linePointVec2;
                     Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                     pointxyVec.emplace_back(p[0],p[1],0);
@@ -14377,9 +14377,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                     {
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -14404,9 +14404,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                     {
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -14430,9 +14430,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                     {
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -14456,9 +14456,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                     {
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -14485,9 +14485,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                     {
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -14514,9 +14514,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                             {
                                 TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                                 pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                                OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                                Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                                 TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                                OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                                Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                                 std::vector<QVector3D> linePointVec;
                                 Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                                 std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -14545,9 +14545,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                     {
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -14575,9 +14575,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                     {
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -14619,17 +14619,17 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                                     continue;
                                 QVector3D& p = line[index];
                                 pointVec.emplace_back(p[0],p[1],p[2]);
-                                OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                                Traits::Point pFrom = {p[0],p[1],p[2]};
                                 QVector3D& pNext = line[(index+1)%line.size()];
-                                OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                                Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                                 std::vector<QVector3D> linePointVec;
                                 Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                                 pointVec.emplace_back(p[0],p[1],p[2]);
                                 std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
-                                OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                                Traits::Point pFrom2 = {p[0],p[1],0};
                                 QVector3D& pNext2 = line[(index+1)%line.size()];
-                                OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                                Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                                 std::vector<QVector3D> linePointVec2;
                                 Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                                 pointxyVec.emplace_back(p[0],p[1],0);
@@ -14666,9 +14666,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                             {
                                 TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                                 pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                                OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                                Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                                 TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                                OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                                Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                                 std::vector<QVector3D> linePointVec;
                                 Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                                 std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -14772,8 +14772,8 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                 if(res&&isHitFront)
                 {
                     //faceSamplingPointOffetFilterV.emplace_back(intersect_pt[0],intersect_pt[1],intersect_pt[2]);
-                    OpenMesh::Vec3d pTemp = {intersect_pt[0],intersect_pt[1],intersect_pt[2]};
-                    OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(mesh.face_handle(intersect_id));
+                    Traits::Point pTemp = {intersect_pt[0],intersect_pt[1],intersect_pt[2]};
+                    Traits::Point fnTemp = mesh.calc_face_normal(mesh.face_handle(intersect_id));
                     faceSamplingPointOffetFilterV.emplace_back(pTemp,fnTemp,SUPPORT_FACE_POINT);
 
                 }
@@ -14802,7 +14802,7 @@ void TreeSupportSearchTip::getOnePathsBoundaryTip(MyMesh& mesh,std::vector<int>&
 {
     TreeSupportLib_ClipperLib::Paths input_pathsBOffset;
     MeshCommonArg::offset_openContours5(paths, (-1.f)*0.01,input_pathsBOffset); //*0.01
-    std::vector<std::vector<OpenMesh::Vec3d>> contours;
+    std::vector<std::vector<Traits::Point>> contours;
     getBoundaryPathsSamplingPoint(input_pathsBOffset,contours);
     int resFalsePointCnt = 0;
     int resFalsePointIndex = 0;
@@ -14810,7 +14810,7 @@ void TreeSupportSearchTip::getOnePathsBoundaryTip(MyMesh& mesh,std::vector<int>&
     float minFloatValue = std::numeric_limits<float>::min();
     for(auto& line:contours)
     {
-        OpenMesh::Vec3d curP(minFloatValue,minFloatValue,0);
+        Traits::Point curP(minFloatValue,minFloatValue,0);
         if(line.size()>0)
         {
             curP = line[0];
@@ -14972,9 +14972,9 @@ void   TreeSupportSearchTip::getPreAfterBoundaryTip(MyMesh& mesh, std::vector<in
                     {
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -15005,7 +15005,7 @@ void TreeSupportSearchTip::getBoundaryTip(MyMesh& mesh, std::vector<int>& faceId
 
         classifyContoursPolygonBoundaryVec.push_back(std::move(input_pathsBOffset));
     }
-    std::vector<OpenMesh::Vec3d> xyBoundaryPointVec;//边缘上进行采样
+    std::vector<Traits::Point> xyBoundaryPointVec;//边缘上进行采样
     getBoundarySamplingPoint(classifyContoursPolygonBoundaryVec, xyBoundaryPointVec); //classifyContoursPolygonVec
    /* // test 测试代码
     if(xyBoundaryPointVec.size()<1)
@@ -15089,9 +15089,9 @@ void TreeSupportSearchTip::getBoundaryTip(MyMesh& mesh, std::vector<int>& faceId
                     {
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -15840,7 +15840,7 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh,int faceAreaIndex
         mesh.set_texture_index(facetemp,10000);
         for(const auto& vertTemp:mesh.fv_range(facetemp))
         {
-            OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
+            Traits::Point pTemp = mesh.point(vertTemp);
             if(pTemp[2] < minZ)
                 minZ = pTemp[2];
         }
@@ -16160,9 +16160,9 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh,int faceAreaIndex
                   TreeSupportLib_ClipperLib::IntPoint& p = pathWhole[index];
                   pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
                   //pointGroupVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                  OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                  Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                   TreeSupportLib_ClipperLib::IntPoint& pNext = pathWhole[(index+1)%pathWhole.size()];
-                  OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                  Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                   std::vector<QVector3D> linePointVec;
                   Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                   std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -16183,9 +16183,9 @@ bool TreeSupportSearchTip::contoursADecreaseOpenB(MyMesh& mesh,int faceAreaIndex
                   TreeSupportLib_ClipperLib::IntPoint& p = srcPoly[index];
                   pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
                   //pointGroupVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                  OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                  Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                   TreeSupportLib_ClipperLib::IntPoint& pNext = srcPoly[(index+1)%srcPoly.size()];
-                  OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                  Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                   std::vector<QVector3D> linePointVec;
                   Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                   std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -16523,9 +16523,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTips(MyMesh& mesh, std::set<s
          MeshCommonArg::exchangeContourFromQvec2PolygonPoint(offsetFilterContours,contoursPolygen );
          std::vector<std::vector<std::vector<PointInPolygon::Point>>> classifyContoursPolygonVec;
          MeshCommonArg::classifyContours(contoursPolygen,classifyContoursPolygonVec); //对偏置后的轮廓线完成了分组，每组中的0序号是外层轮廓线
-         std::vector<OpenMesh::Vec3d> faceSamplingPointOffetFilterV;
+         std::vector<Traits::Point> faceSamplingPointOffetFilterV;
          faceSamplingPointOffetFilterV.reserve(faceSamplingPointV.size());
-         for_each(faceSamplingPointV.begin(),faceSamplingPointV.end(),[&](const OpenMesh::Vec3d& p){
+         for_each(faceSamplingPointV.begin(),faceSamplingPointV.end(),[&](const Traits::Point& p){
                 PointInPolygon::Point polygonP(static_cast<long long>(p[0]*kScale),static_cast<long long>(p[1]*kScale) );
                 bool isInArea = MeshCommonArg::checkPolyonPointInLineGroup(classifyContoursPolygonVec, polygonP);
                 if(isInArea)
@@ -16621,13 +16621,13 @@ bool TreeSupportSearchTip::isNeedSamplingLowestLineTips(MyMesh& mesh,std::set<st
             wholeReinforceLen += hfLen;
             OpenMesh::VertexHandle fromV = mesh.from_vertex_handle(hf);
             OpenMesh::VertexHandle toV = mesh.to_vertex_handle(hf);
-            OpenMesh::Vec3d fromVP = mesh.point(fromV);
-            OpenMesh::Vec3d toVP = mesh.point(toV);
-            OpenMesh::Vec3d centerP = (fromVP+toVP)/2;
-            OpenMesh::Vec3d hfDir = toVP - fromVP;
+            Traits::Point fromVP = mesh.point(fromV);
+            Traits::Point toVP = mesh.point(toV);
+            Traits::Point centerP = (fromVP+toVP)/2;
+            Traits::Point hfDir = toVP - fromVP;
             hfDir.normalized();
-            OpenMesh::Vec3d downDir(0,0,-1);
-            OpenMesh::Vec3d searchDir = Math3DHelper::crossProduct(hfDir,downDir);
+            Traits::Point downDir(0,0,-1);
+            Traits::Point searchDir = Math3DHelper::crossProduct(hfDir,downDir);
             size_t intersect_id;
             QVector3D intersect_pt;
             bool isHitFront;
@@ -16768,7 +16768,7 @@ bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,int index,std::ve
     }
     */
 
-    OpenMesh::Vec3d verticalDir(0,0,-1);
+    Traits::Point verticalDir(0,0,-1);
     std::vector<SupportTip> faceSamplingPointV;
     SupportTipComparator::updateDistance(lowestAnchorDistance);
     std::unordered_set<SupportTip,SupportTipHashCal,SupportTipComparator> tempSet; // tempSet 需要先放入最低线上的点，这样才能与加强点保持距离
@@ -16779,14 +16779,14 @@ bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,int index,std::ve
         {
             for(auto& hfe:line)
             {
-                OpenMesh::Vec3d pTemp = mesh.point(mesh.from_vertex_handle(hfe));
-                SupportTip supportTipTemp(pTemp,OpenMesh::Vec3d(0,0,0),INIT_SUPPORT_TIP_ARR,-1,-1);
+                Traits::Point pTemp = mesh.point(mesh.from_vertex_handle(hfe));
+                SupportTip supportTipTemp(pTemp,Traits::Point(0,0,0),INIT_SUPPORT_TIP_ARR,-1,-1);
                 tempSet.insert(supportTipTemp); //暂时存入当前最低线的点，用于加强点的互斥
             }
             if(line.size()>0)
             {
-                OpenMesh::Vec3d pTemp = mesh.point(mesh.to_vertex_handle(line[line.size()-1]));
-                SupportTip supportTipTemp(pTemp,OpenMesh::Vec3d(0,0,0),INIT_SUPPORT_TIP_ARR,-1,-1);
+                Traits::Point pTemp = mesh.point(mesh.to_vertex_handle(line[line.size()-1]));
+                SupportTip supportTipTemp(pTemp,Traits::Point(0,0,0),INIT_SUPPORT_TIP_ARR,-1,-1);
                 tempSet.insert(supportTipTemp);
             }
 
@@ -16801,12 +16801,12 @@ bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,int index,std::ve
             OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(aroundFaceSetP.first);
             OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(aroundFaceSetP.first);
 
-            OpenMesh::Vec3d fromP = mesh.point(vFrom);
-            OpenMesh::Vec3d toP = mesh.point(vTo);
-            OpenMesh::Vec3d hfDir = toP - fromP;
+            Traits::Point fromP = mesh.point(vFrom);
+            Traits::Point toP = mesh.point(vTo);
+            Traits::Point hfDir = toP - fromP;
             hfDir.normalize();
-            OpenMesh::Vec3d pCross;
-            OpenMesh::Vec3d fnTemp;
+            Traits::Point pCross;
+            Traits::Point fnTemp;
             for(auto& faceTemp:aroundFaceSetP.second)
             {
                 if(mesh.texture_index(faceTemp) == UP_FACE_INDEX)
@@ -16862,9 +16862,9 @@ bool TreeSupportSearchTip::samplingLowestLineTips(MyMesh& mesh,int index,std::ve
                                         for(auto& lineNoFilterRangeFaceEle: lineNoFilterRangeFaceV)
                                         {
                                             auto& hfTemp = lineNoFilterRangeFaceEle.first;
-                                            OpenMesh::Vec3d fromPTemp = mesh.point( mesh.from_vertex_handle(hfTemp) );
-                                            OpenMesh::Vec3d toPTemp = mesh.point( mesh.to_vertex_handle(hfTemp) );
-                                            OpenMesh::Vec3d pCrossTemp;
+                                            Traits::Point fromPTemp = mesh.point( mesh.from_vertex_handle(hfTemp) );
+                                            Traits::Point toPTemp = mesh.point( mesh.to_vertex_handle(hfTemp) );
+                                            Traits::Point pCrossTemp;
                                             Math3DHelper::getVerticalPoint(fromPTemp,toPTemp, supportPTemp.point, pCrossTemp);
                                             if(Math3DHelper::distance(supportPTemp.point,pCrossTemp) < reinforceBallR)
                                             {
@@ -17005,17 +17005,17 @@ bool TreeSupportSearchTip::samplingLowestFaceTips(MyMesh& mesh,const std::vector
                 {
                     QVector3D& p = line[index];
                     pointVec.emplace_back(p[0],p[1],p[2]);
-                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    Traits::Point pFrom = {p[0],p[1],p[2]};
                     QVector3D& pNext = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                     std::vector<QVector3D> linePointVec;
                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                     pointVec.emplace_back(p[0],p[1],p[2]);
                     std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
-                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    Traits::Point pFrom2 = {p[0],p[1],0};
                     QVector3D& pNext2 = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                     std::vector<QVector3D> linePointVec2;
                     Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                     pointxyVec.emplace_back(p[0],p[1],0);
@@ -17042,9 +17042,9 @@ bool TreeSupportSearchTip::samplingLowestFaceTips(MyMesh& mesh,const std::vector
                     {
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -17322,17 +17322,17 @@ bool TreeSupportSearchTip::samplingLowestFaceTipsNew(MyMesh& mesh,std::set<OpenM
                 {
                     QVector3D& p = line[index];
                     pointVec.emplace_back(p[0],p[1],p[2]);
-                    OpenMesh::Vec3d pFrom = {p[0],p[1],p[2]};
+                    Traits::Point pFrom = {p[0],p[1],p[2]};
                     QVector3D& pNext = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                    Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
                     std::vector<QVector3D> linePointVec;
                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                     pointVec.emplace_back(p[0],p[1],p[2]);
                     std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
-                    OpenMesh::Vec3d pFrom2 = {p[0],p[1],0};
+                    Traits::Point pFrom2 = {p[0],p[1],0};
                     QVector3D& pNext2 = line[(index+1)%line.size()];
-                    OpenMesh::Vec3d pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                    Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
                     std::vector<QVector3D> linePointVec2;
                     Math3DHelper::getLinePoint(pFrom2,pTo2,linePointVec2);
                     pointxyVec.emplace_back(p[0],p[1],0);
@@ -17362,9 +17362,9 @@ bool TreeSupportSearchTip::samplingLowestFaceTipsNew(MyMesh& mesh,std::set<OpenM
                     {
                         TreeSupportLib_ClipperLib::IntPoint& p = path[index];
                         pointVec.emplace_back((float)p.X/kScale,(float)p.Y/kScale,0);
-                        OpenMesh::Vec3d pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
+                        Traits::Point pFrom = {(float)p.X/kScale,(float)p.Y/kScale,0};
                         TreeSupportLib_ClipperLib::IntPoint& pNext = path[(index+1)%path.size()];
-                        OpenMesh::Vec3d pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
+                        Traits::Point pTo = {(float)pNext.X/kScale,(float)pNext.Y/kScale,0};
                         std::vector<QVector3D> linePointVec;
                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
                         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
@@ -17504,7 +17504,7 @@ bool TreeSupportSearchTip::filterAreaTipsForLowestFace(MyMesh& mesh,std::vector<
     std::vector<SupportTip> lowestFaceAreaFilterLowestVertSupportTipVec;
     for(auto& vertTemp:lowestFaceAreaFilterLowestVertVecIn) //局部最低面 上过滤掉的局部最低点，虽然会保留其他的点支撑这个最低面，但肯定是当前这个最低点优先采样加支撑更加合理
     {
-        OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
+        Traits::Point pTemp = mesh.point(vertTemp);
         TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pTemp[0]*kScale),static_cast<long long>(pTemp[1]*kScale) );
         bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
         if(isInArea)
@@ -17516,7 +17516,7 @@ bool TreeSupportSearchTip::filterAreaTipsForLowestFace(MyMesh& mesh,std::vector<
                     int faceId = faceTemp.idx(); //存在最低点刚好是两个最低面区域衔接紧挨着的点，需要确定好这个点所属的面片id，否则错误的面片id在后续确定空间关系时会出错
                     if(std::find(faceIdArea.begin(),faceIdArea.end(),faceId) != faceIdArea.end())
                     {
-                        OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+                        Traits::Point fnTemp = mesh.calc_face_normal(faceTemp);
 
                         int faceId = faceTemp.idx();
                         lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
@@ -17625,7 +17625,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFace(MyMesh& mesh,in
     std::vector<SupportTip> lowestFaceAreaFilterLowestVertSupportTipVec;
     for(auto& vertTemp:lowestFaceAreaFilterLowestVertVecIn) //局部最低面 上过滤掉的局部最低点，虽然会保留其他的点支撑这个最低面，但肯定是当前这个最低点优先采样加支撑更加合理
     {
-        OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
+        Traits::Point pTemp = mesh.point(vertTemp);
         TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pTemp[0]*kScale),static_cast<long long>(pTemp[1]*kScale) );
         bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
         if(isInArea) //大力2002.STL 模型只有最低面区域，最低点也都在边缘，如果不做判断边缘最低点会被采集但又被classifyContoursPolygonVec 过滤掉，所以需要先把 classifyContoursPolygonVec 外的最低点去除
@@ -17637,7 +17637,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFace(MyMesh& mesh,in
                     int faceId = faceTemp.idx(); //存在最低点刚好是两个最低面区域衔接紧挨着的点，需要确定好这个点所属的面片id，否则错误的面片id在后续确定空间关系时会出错
                     if(std::find(faceIdArea.begin(),faceIdArea.end(),faceId) != faceIdArea.end())
                     {
-                        OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+                        Traits::Point fnTemp = mesh.calc_face_normal(faceTemp);
 
                         int faceId = faceTemp.idx();
                         lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
@@ -17805,7 +17805,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew2(MyMesh& mes
     std::vector<SupportTip> lowestFaceAreaFilterLowestVertSupportTipVec;
     for(auto& vertTemp:lowestFaceAreaFilterLowestVertVecIn) //局部最低面 上过滤掉的局部最低点，虽然会保留其他的点支撑这个最低面，但肯定是当前这个最低点优先采样加支撑更加合理
     {
-        OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
+        Traits::Point pTemp = mesh.point(vertTemp);
         TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pTemp[0]*kScale),static_cast<long long>(pTemp[1]*kScale) );
         bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
         if(isInArea) //大力2002.STL 模型只有最低面区域，最低点也都在边缘，如果不做判断边缘最低点会被采集但又被classifyContoursPolygonVec 过滤掉，所以需要先把 classifyContoursPolygonVec 外的最低点去除
@@ -17817,7 +17817,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew2(MyMesh& mes
                     int faceId = faceTemp.idx(); //存在最低点刚好是两个最低面区域衔接紧挨着的点，需要确定好这个点所属的面片id，否则错误的面片id在后续确定空间关系时会出错
                     if(std::find(faceIdArea.begin(),faceIdArea.end(),faceId) != faceIdArea.end())
                     {
-                        OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+                        Traits::Point fnTemp = mesh.calc_face_normal(faceTemp);
 
                         int faceId = faceTemp.idx();
                         lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
@@ -17949,9 +17949,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew2(MyMesh& mes
     for(int t=0;t<pointCloud.pts.size();t++) //这种写法对于边缘外的采样点计算效率慢，所以速度上并没有充分提升，需要在边缘优先插入点，优先进行kdtree过滤，就会优先被保留下来。
     {
 
-        OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
-        OpenMesh::Vec3d testP14( 30.3774,   -0.170666,   5   ); //最地面边缘内的点
-        OpenMesh::Vec3d centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
+        Traits::Point testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
+        Traits::Point testP14( 30.3774,   -0.170666,   5   ); //最地面边缘内的点
+        Traits::Point centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
          float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
          float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
         if(disTest13 < 1e-3 || disTest14 < 1e-3)
@@ -18252,7 +18252,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew3(MyMesh& mes
     std::vector<SupportTip> lowestFaceAreaFilterLowestVertSupportTipVec;
     for(auto& vertTemp:lowestFaceAreaFilterLowestVertVecIn) //局部最低面 上过滤掉的局部最低点，虽然会保留其他的点支撑这个最低面，但肯定是当前这个最低点优先采样加支撑更加合理
     {
-        OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
+        Traits::Point pTemp = mesh.point(vertTemp);
         TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pTemp[0]*kScale),static_cast<long long>(pTemp[1]*kScale) );
         bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
         if(isInArea) //大力2002.STL 模型只有最低面区域，最低点也都在边缘，如果不做判断边缘最低点会被采集但又被classifyContoursPolygonVec 过滤掉，所以需要先把 classifyContoursPolygonVec 外的最低点去除
@@ -18264,7 +18264,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew3(MyMesh& mes
                     int faceId = faceTemp.idx(); //存在最低点刚好是两个最低面区域衔接紧挨着的点，需要确定好这个点所属的面片id，否则错误的面片id在后续确定空间关系时会出错
                     if(std::find(faceIdArea.begin(),faceIdArea.end(),faceId) != faceIdArea.end())
                     {
-                        OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+                        Traits::Point fnTemp = mesh.calc_face_normal(faceTemp);
 
                         int faceId = faceTemp.idx();
                         lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
@@ -18407,9 +18407,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew3(MyMesh& mes
     for(int t=0;t<pointCloud.pts.size();t++) //这种写法对于边缘外的采样点计算效率慢，所以速度上并没有充分提升，需要在边缘优先插入点，优先进行kdtree过滤，就会优先被保留下来。
     {
 
-        OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
-        OpenMesh::Vec3d testP14( 30.3774,   -0.170666,   5   ); //最地面边缘内的点
-        OpenMesh::Vec3d centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
+        Traits::Point testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
+        Traits::Point testP14( 30.3774,   -0.170666,   5   ); //最地面边缘内的点
+        Traits::Point centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
          float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
          float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
         if(disTest13 < 1e-3 || disTest14 < 1e-3)
@@ -18791,7 +18791,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew4(MyMesh& mes
     std::vector<SupportTip> lowestFaceAreaFilterLowestVertSupportTipVec;
     for(auto& vertTemp:lowestFaceAreaFilterLowestVertVecIn) //局部最低面 上过滤掉的局部最低点，虽然会保留其他的点支撑这个最低面，但肯定是当前这个最低点优先采样加支撑更加合理
     {
-        OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
+        Traits::Point pTemp = mesh.point(vertTemp);
         TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pTemp[0]*kScale),static_cast<long long>(pTemp[1]*kScale) );
         bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
         if(isInArea) //大力2002.STL 模型只有最低面区域，最低点也都在边缘，如果不做判断边缘最低点会被采集但又被classifyContoursPolygonVec 过滤掉，所以需要先把 classifyContoursPolygonVec 外的最低点去除
@@ -18803,7 +18803,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew4(MyMesh& mes
                     int faceId = faceTemp.idx(); //存在最低点刚好是两个最低面区域衔接紧挨着的点，需要确定好这个点所属的面片id，否则错误的面片id在后续确定空间关系时会出错
                     if(std::find(faceIdArea.begin(),faceIdArea.end(),faceId) != faceIdArea.end())
                     {
-                        OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+                        Traits::Point fnTemp = mesh.calc_face_normal(faceTemp);
 
                         int faceId = faceTemp.idx();
                         lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
@@ -18953,9 +18953,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew4(MyMesh& mes
     for(int t=0;t<pointCloud.pts.size();t++) //这种写法对于边缘外的采样点计算效率慢，所以速度上并没有充分提升，需要在边缘优先插入点，优先进行kdtree过滤，就会优先被保留下来。
     {
 
-        OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
-        OpenMesh::Vec3d testP14( 30.3774,   -0.170666,   5   ); //最地面边缘内的点
-        OpenMesh::Vec3d centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
+        Traits::Point testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
+        Traits::Point testP14( 30.3774,   -0.170666,   5   ); //最地面边缘内的点
+        Traits::Point centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
          float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
          float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
         if(disTest13 < 1e-3 || disTest14 < 1e-3)
@@ -19367,7 +19367,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew5(MyMesh& mes
     std::vector<SupportTip> lowestFaceAreaFilterLowestVertSupportTipVec;
     for(auto& vertTemp:lowestFaceAreaFilterLowestVertVecIn) //局部最低面 上过滤掉的局部最低点，虽然会保留其他的点支撑这个最低面，但肯定是当前这个最低点优先采样加支撑更加合理
     {
-        OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
+        Traits::Point pTemp = mesh.point(vertTemp);
         TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pTemp[0]*kScale),static_cast<long long>(pTemp[1]*kScale) );
         bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
         if(isInArea) //大力2002.STL 模型只有最低面区域，最低点也都在边缘，如果不做判断边缘最低点会被采集但又被classifyContoursPolygonVec 过滤掉，所以需要先把 classifyContoursPolygonVec 外的最低点去除
@@ -19379,7 +19379,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew5(MyMesh& mes
                     int faceId = faceTemp.idx(); //存在最低点刚好是两个最低面区域衔接紧挨着的点，需要确定好这个点所属的面片id，否则错误的面片id在后续确定空间关系时会出错
                     if(std::find(faceIdArea.begin(),faceIdArea.end(),faceId) != faceIdArea.end())
                     {
-                        OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+                        Traits::Point fnTemp = mesh.calc_face_normal(faceTemp);
 
                         int faceId = faceTemp.idx();
                         lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
@@ -19534,9 +19534,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew5(MyMesh& mes
     for(int t=0;t<pointCloud.pts.size();t++) //这种写法对于边缘外的采样点计算效率慢，所以速度上并没有充分提升，需要在边缘优先插入点，优先进行kdtree过滤，就会优先被保留下来。
     {
 
-        OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
-        OpenMesh::Vec3d testP14( 30.3774,   -0.170666,   5   ); //最地面边缘内的点
-        OpenMesh::Vec3d centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
+        Traits::Point testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
+        Traits::Point testP14( 30.3774,   -0.170666,   5   ); //最地面边缘内的点
+        Traits::Point centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
          float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
          float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
         if(disTest13 < 1e-3 || disTest14 < 1e-3)
@@ -19964,9 +19964,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew5(MyMesh& mes
             {
                 continue; // 最近的点连接的是 线条的首末点，这种点不对狭长边缘线过滤
             }
-            OpenMesh::Vec3d centerPoint(centerP[0],centerP[1],centerP[2]);
-            OpenMesh::Vec3d nearestPoint = noDivideOffsetBoundarySupportTipVec[nearestLongNarrowPIndex].point;
-            OpenMesh::Vec3d dir1 = nearestPoint - centerPoint;
+            Traits::Point centerPoint(centerP[0],centerP[1],centerP[2]);
+            Traits::Point nearestPoint = noDivideOffsetBoundarySupportTipVec[nearestLongNarrowPIndex].point;
+            Traits::Point dir1 = nearestPoint - centerPoint;
             dir1.normalized();
             float oppositeLineDis = std::numeric_limits<float>::max();
             int oppositeLineIndex = -10;
@@ -19978,8 +19978,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew5(MyMesh& mes
                     int lineIndex = longNarrowPIndex2LineIndexMap[pIndex];
                     if(lineIndex==nearestLongNarrowLineIndex)
                         continue;
-                    OpenMesh::Vec3d pointTemp = noDivideOffsetBoundarySupportTipVec[pIndex].point;
-                    OpenMesh::Vec3d dir2 = pointTemp-centerPoint;
+                    Traits::Point pointTemp = noDivideOffsetBoundarySupportTipVec[pIndex].point;
+                    Traits::Point dir2 = pointTemp-centerPoint;
                     float dotValueTemp = Math3DHelper::dotProduct(dir2,dir1);
                     if(dotValueTemp<0)
                     {
@@ -20107,7 +20107,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew5(MyMesh& mes
 
     return true;
 }
-bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLowestArea(MyMesh& mesh,int faceAreaIndex,bool isNeedBoundaryFilter,std::vector<int>& faceIdArea,std::vector<std::set<OpenMesh::FaceHandle>>& seperatorlowestFaceAreaVIn,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<std::vector<QVector3D>>& validNoImdepencyOpenContourThickVecIn,std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >>& classifyContoursSupportTipPreAfterVec,std::vector<SupportTip>& supportFaceSamplingPointV,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointV,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<TreeSupportLib_ClipperLib::Paths>& longNarrowAreaPolygonVec,std::vector<OpenMesh::Vec3d>& lowestFaceAreaNoImdepencyBoundaryPointVec,std::vector<SupportTip>& supportAreaAndLowestAreaInnerBoundaryPointVec,std::vector<SupportTip>& areaFliterTipOut)
+bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLowestArea(MyMesh& mesh,int faceAreaIndex,bool isNeedBoundaryFilter,std::vector<int>& faceIdArea,std::vector<std::set<OpenMesh::FaceHandle>>& seperatorlowestFaceAreaVIn,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<std::vector<QVector3D>>& validNoImdepencyOpenContourThickVecIn,std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >>& classifyContoursSupportTipPreAfterVec,std::vector<SupportTip>& supportFaceSamplingPointV,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointV,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<TreeSupportLib_ClipperLib::Paths>& longNarrowAreaPolygonVec,std::vector<Traits::Point>& lowestFaceAreaNoImdepencyBoundaryPointVec,std::vector<SupportTip>& supportAreaAndLowestAreaInnerBoundaryPointVec,std::vector<SupportTip>& areaFliterTipOut)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float borderOffset = curConfig.configOld.supportParaBar.borderOffset;
@@ -20197,7 +20197,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
     for(auto& oneGroup: longNarrowShrinkVGroup)
       {
           bool isHorizontal = true;
-          OpenMesh::Vec3d verticalDir(0,0,-1);
+          Traits::Point verticalDir(0,0,-1);
           for(int i=0;i<oneGroup.size();i++)
           {
               auto& oneOffsetV = oneGroup[i];
@@ -20215,7 +20215,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
           }
           if(isHorizontal)     //判断此处是否都是接近水平的面片。水平区域则居中采样，由内而外的排序
           {
-              OpenMesh::Vec3d avgTipP(0,0,0);
+              Traits::Point avgTipP(0,0,0);
               int sizeTemp =0;
               for(int i=0;i<oneGroup.size();i++)
               {
@@ -20273,7 +20273,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         std::vector<QVector3D> pointSamplingVecTemp;
         for(int t=0;t<(shrinkPreBoundarySupportTipVec.size());t++)
         {
-            OpenMesh::Vec3d pTemp = shrinkPreBoundarySupportTipVec[t].point;
+            Traits::Point pTemp = shrinkPreBoundarySupportTipVec[t].point;
             pointSamplingVecTemp.emplace_back(pTemp[0],pTemp[1],pTemp[2]);
         }
         QString pathTemp3 = "E:\\zyl\\modelData\\supportModelData\\outputData\\shrinkPreBoundarySupportTipVec_";
@@ -20283,7 +20283,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         std::vector<QVector3D> pointSamplingVecTemp2;
         for(int t=0;t<(boundarySupportTipVec.size());t++)
         {
-            OpenMesh::Vec3d pTemp = boundarySupportTipVec[t].point;
+            Traits::Point pTemp = boundarySupportTipVec[t].point;
             pointSamplingVecTemp2.emplace_back(pTemp[0],pTemp[1],pTemp[2]);
         }
         QString pathTemp4 = "E:\\zyl\\modelData\\supportModelData\\outputData\\boundarySupportTipVec_";
@@ -20293,7 +20293,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         std::vector<QVector3D> pointSamplingVecTemp3;
         for(int t=0;t<(supportAreaAndLowestAreaInnerBoundaryPointVec.size());t++)
         {
-            OpenMesh::Vec3d pTemp = supportAreaAndLowestAreaInnerBoundaryPointVec[t].point;
+            Traits::Point pTemp = supportAreaAndLowestAreaInnerBoundaryPointVec[t].point;
             pointSamplingVecTemp3.emplace_back(pTemp[0],pTemp[1],pTemp[2]);
         }
         QString pathTemp5 = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportAreaAndLowestAreaInnerBoundaryPointVec_";
@@ -20303,7 +20303,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         std::vector<QVector3D> pointSamplingVecTemp4;
         for(int t=0;t<(lowestFaceAreaNoImdepencyBoundaryPointVec.size());t++)
         {
-            OpenMesh::Vec3d pTemp = lowestFaceAreaNoImdepencyBoundaryPointVec[t];
+            Traits::Point pTemp = lowestFaceAreaNoImdepencyBoundaryPointVec[t];
             pointSamplingVecTemp4.emplace_back(pTemp[0],pTemp[1],pTemp[2]);
         }
         QString pathTemp6 = "E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceAreaNoImdepencyBoundaryPointVec_";
@@ -20342,7 +20342,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
        {
            if(lowestFaceSamplingPointV.size() >0)
            {
-               OpenMesh::Vec3d avgTipP(0,0,0);
+               Traits::Point avgTipP(0,0,0);
                for(auto& tipTemp:lowestFaceSamplingPointV)
                {
                    avgTipP += tipTemp.point;
@@ -20372,7 +20372,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
     std::vector<SupportTip> lowestFaceAreaFilterLowestVertSupportTipVec;
     for(auto& vertTemp:lowestFaceAreaFilterLowestVertVecIn) //局部最低面 上过滤掉的局部最低点，虽然会保留其他的点支撑这个最低面，但肯定是当前这个最低点优先采样加支撑更加合理
     {
-        OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
+        Traits::Point pTemp = mesh.point(vertTemp);
         //TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pTemp[0]*kScale),static_cast<long long>(pTemp[1]*kScale) );
         //bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
         //if(isInArea) //大力2002.STL 模型只有最低面区域，最低点也都在边缘，如果不做判断边缘最低点会被采集但又被classifyContoursPolygonVec 过滤掉，所以需要先把 classifyContoursPolygonVec 外的最低点去除
@@ -20389,13 +20389,13 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                         bool isInAreaTemp = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonPTemp);
                         if(isInAreaTemp) //最低面上的最低点直接落在 classifyContoursPolygonVec 内部则直接保留下来作为支撑点
                         {
-                            OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+                            Traits::Point fnTemp = mesh.calc_face_normal(faceTemp);
                             int faceId = faceTemp.idx();
                             lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
                         }
                         else
                         {
-                            std::set<OpenMesh::Vec3d> pointInXYBallVec;
+                            std::set<Traits::Point> pointInXYBallVec;
                             float xyBallR = 1.f; //这需要改成可设置的值 ？？？？
                             std::set<OpenMesh::VertexHandle> vertHorizontalAroundSet;
                             //std::vector<OpenMesh::VertexHandle> vertHorizontalAroundSet;
@@ -20414,7 +20414,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                             }
                             if(!isSelfStable)
                             {
-                                OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+                                Traits::Point fnTemp = mesh.calc_face_normal(faceTemp);
                                 int faceId = faceTemp.idx();
                                 lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
 
@@ -20497,7 +20497,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         pointCloud.pts.push_back(kdp);
     });
     //最低面非悬垂性质的自支撑线，用来过滤最低面边缘线缩进后的被扩张过滤的部分
-    for_each(lowestFaceAreaNoImdepencyBoundaryPointVec.begin(),lowestFaceAreaNoImdepencyBoundaryPointVec.end(),[&](const OpenMesh::Vec3d p){
+    for_each(lowestFaceAreaNoImdepencyBoundaryPointVec.begin(),lowestFaceAreaNoImdepencyBoundaryPointVec.end(),[&](const Traits::Point p){
         KdTree::Point kdp ;
         kdp.x = p[0];
         kdp.y = p[1];
@@ -20896,9 +20896,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
     {
         if(t<pointCloud.pts.size() && false)
         {
-            OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
-            OpenMesh::Vec3d testP14(  4.58129,   -5.30664,   5    ); //最地面边缘内的点
-            OpenMesh::Vec3d centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
+            Traits::Point testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
+            Traits::Point testP14(  4.58129,   -5.30664,   5    ); //最地面边缘内的点
+            Traits::Point centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
              float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
              float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
             if(disTest14 < 1e-3)
@@ -21503,9 +21503,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
              areaFliterTipOut.push_back(p);
          }
         /*
-         OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );
-         OpenMesh::Vec3d testP14( -18.0082,   -1.44359,   25.254    );
-         OpenMesh::Vec3d centerPTemp(pointCloud.pts[supportTipIndex].x,pointCloud.pts[supportTipIndex].y,pointCloud.pts[supportTipIndex].z);
+         Traits::Point testP13( -29.911,   0.432938,   5  );
+         Traits::Point testP14( -18.0082,   -1.44359,   25.254    );
+         Traits::Point centerPTemp(pointCloud.pts[supportTipIndex].x,pointCloud.pts[supportTipIndex].y,pointCloud.pts[supportTipIndex].z);
           float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
           float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
          if(disTest13 < 1e-3 || disTest14 < 1e-3)
@@ -22102,7 +22102,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     for(auto& oneGroup: longNarrowShrinkVGroup)
     {
         bool isHorizontal = true;
-        OpenMesh::Vec3d verticalDir(0,0,-1);
+        Traits::Point verticalDir(0,0,-1);
         for(int i=0;i<oneGroup.size();i++)
         {
             auto& oneOffsetV = oneGroup[i];
@@ -22120,7 +22120,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         }
         if(isHorizontal)     //判断此处是否都是接近水平的面片。水平区域则居中采样，由内而外的排序
         {
-            OpenMesh::Vec3d avgTipP(0,0,0);
+            Traits::Point avgTipP(0,0,0);
             int sizeTemp =0;
             for(int i=0;i<oneGroup.size();i++)
             {
@@ -22175,7 +22175,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         std::vector<QVector3D> pointSamplingVecTemp;
         for(int t=0;t<(shrinkPreBoundarySupportTipVec.size());t++)
         {
-            OpenMesh::Vec3d pTemp = shrinkPreBoundarySupportTipVec[t].point;
+            Traits::Point pTemp = shrinkPreBoundarySupportTipVec[t].point;
             pointSamplingVecTemp.emplace_back(pTemp[0],pTemp[1],pTemp[2]);
         }
         QString pathTemp3 = "E:\\zyl\\modelData\\supportModelData\\outputData\\shrinkPreBoundarySupportTipVec_";
@@ -22185,7 +22185,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         std::vector<QVector3D> pointSamplingVecTemp2;
         for(int t=0;t<(boundarySupportTipVec.size());t++)
         {
-            OpenMesh::Vec3d pTemp = boundarySupportTipVec[t].point;
+            Traits::Point pTemp = boundarySupportTipVec[t].point;
             pointSamplingVecTemp2.emplace_back(pTemp[0],pTemp[1],pTemp[2]);
         }
         QString pathTemp4 = "E:\\zyl\\modelData\\supportModelData\\outputData\\boundarySupportTipVec_";
@@ -22211,7 +22211,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
     {
         if(lowestFaceSamplingPointV.size() >0)
         {
-            OpenMesh::Vec3d avgTipP(0,0,0);
+            Traits::Point avgTipP(0,0,0);
             for(auto& tipTemp:lowestFaceSamplingPointV)
             {
                 avgTipP += tipTemp.point;
@@ -22240,7 +22240,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
 
     for(auto& vertTemp:lowestFaceAreaFilterLowestVertVecIn) //局部最低面 上过滤掉的局部最低点，虽然会保留其他的点支撑这个最低面，但肯定是当前这个最低点优先采样加支撑更加合理
     { //lowestFaceAreaFilterLowestVertVecIn 这是整个模型全局的所有的最低面过滤掉的最低点
-        OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
+        Traits::Point pTemp = mesh.point(vertTemp);
 
 
         //TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pTemp[0]*kScale),static_cast<long long>(pTemp[1]*kScale) );
@@ -22262,13 +22262,13 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                         bool isInAreaTemp = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonPTemp);
                         if(isInAreaTemp) //最低面上的最低点直接落在 classifyContoursPolygonVec 内部则直接保留下来作为支撑点
                         {
-                            OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+                            Traits::Point fnTemp = mesh.calc_face_normal(faceTemp);
                             int faceId = faceTemp.idx();
                             lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
                         }
                         else
                         {
-                            std::set<OpenMesh::Vec3d> pointInXYBallVec;
+                            std::set<Traits::Point> pointInXYBallVec;
                             float xyBallR = 1.f; //这需要改成可设置的值 ？？？？
                             std::set<OpenMesh::VertexHandle> vertHorizontalAroundSet;
                             //std::vector<OpenMesh::VertexHandle> vertHorizontalAroundSet;
@@ -22287,7 +22287,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                             }
                             if(!isSelfStable)
                             {
-                                OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+                                Traits::Point fnTemp = mesh.calc_face_normal(faceTemp);
                                 int faceId = faceTemp.idx();
                                 lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
 
@@ -22705,9 +22705,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
         /*
         if(t<pointCloud.pts.size() && false)
         {
-            OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
-            OpenMesh::Vec3d testP14(  4.58129,   -5.30664,   5    ); //最地面边缘内的点
-            OpenMesh::Vec3d centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
+            Traits::Point testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
+            Traits::Point testP14(  4.58129,   -5.30664,   5    ); //最地面边缘内的点
+            Traits::Point centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
              float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
              float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
             if(disTest14 < 1e-3)
@@ -23299,9 +23299,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
              areaFliterTipOut.push_back(p);
          }
         /*
-         OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );
-         OpenMesh::Vec3d testP14( -18.0082,   -1.44359,   25.254    );
-         OpenMesh::Vec3d centerPTemp(pointCloud.pts[supportTipIndex].x,pointCloud.pts[supportTipIndex].y,pointCloud.pts[supportTipIndex].z);
+         Traits::Point testP13( -29.911,   0.432938,   5  );
+         Traits::Point testP14( -18.0082,   -1.44359,   25.254    );
+         Traits::Point centerPTemp(pointCloud.pts[supportTipIndex].x,pointCloud.pts[supportTipIndex].y,pointCloud.pts[supportTipIndex].z);
           float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
           float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
          if(disTest13 < 1e-3 || disTest14 < 1e-3)
@@ -23721,7 +23721,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew11(MyMesh& me
     std::vector<SupportTip> lowestFaceAreaFilterLowestVertSupportTipVec;
     for(auto& vertTemp:lowestFaceAreaFilterLowestVertVecIn) //局部最低面 上过滤掉的局部最低点，虽然会保留其他的点支撑这个最低面，但肯定是当前这个最低点优先采样加支撑更加合理
     {
-        OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
+        Traits::Point pTemp = mesh.point(vertTemp);
         TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pTemp[0]*kScale),static_cast<long long>(pTemp[1]*kScale) );
         bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
         if(isInArea) //大力2002.STL 模型只有最低面区域，最低点也都在边缘，如果不做判断边缘最低点会被采集但又被classifyContoursPolygonVec 过滤掉，所以需要先把 classifyContoursPolygonVec 外的最低点去除
@@ -23733,7 +23733,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew11(MyMesh& me
                     int faceId = faceTemp.idx(); //存在最低点刚好是两个最低面区域衔接紧挨着的点，需要确定好这个点所属的面片id，否则错误的面片id在后续确定空间关系时会出错
                     if(std::find(faceIdArea.begin(),faceIdArea.end(),faceId) != faceIdArea.end())
                     {
-                        OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+                        Traits::Point fnTemp = mesh.calc_face_normal(faceTemp);
 
                         int faceId = faceTemp.idx();
                         lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
@@ -24000,9 +24000,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew11(MyMesh& me
     {
         if(t<pointCloud.pts.size())
         {
-            OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
-            OpenMesh::Vec3d testP14( -18.0082,   -1.44359,   25.254    ); //最地面边缘内的点
-            OpenMesh::Vec3d centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
+            Traits::Point testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
+            Traits::Point testP14( -18.0082,   -1.44359,   25.254    ); //最地面边缘内的点
+            Traits::Point centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
              float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
              float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
             if(disTest13 < 1e-3 || disTest14 < 1e-3)
@@ -24959,9 +24959,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew11(MyMesh& me
              areaFliterTipOut.push_back(p);
          }
 
-         OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );
-         OpenMesh::Vec3d testP14( -18.0082,   -1.44359,   25.254    );
-         OpenMesh::Vec3d centerPTemp(pointCloud.pts[supportTipIndex].x,pointCloud.pts[supportTipIndex].y,pointCloud.pts[supportTipIndex].z);
+         Traits::Point testP13( -29.911,   0.432938,   5  );
+         Traits::Point testP14( -18.0082,   -1.44359,   25.254    );
+         Traits::Point centerPTemp(pointCloud.pts[supportTipIndex].x,pointCloud.pts[supportTipIndex].y,pointCloud.pts[supportTipIndex].z);
           float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
           float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
          if(disTest13 < 1e-3 || disTest14 < 1e-3)
@@ -25253,7 +25253,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew10(MyMesh& me
     std::vector<SupportTip> lowestFaceAreaFilterLowestVertSupportTipVec;
     for(auto& vertTemp:lowestFaceAreaFilterLowestVertVecIn) //局部最低面 上过滤掉的局部最低点，虽然会保留其他的点支撑这个最低面，但肯定是当前这个最低点优先采样加支撑更加合理
     {
-        OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
+        Traits::Point pTemp = mesh.point(vertTemp);
         TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pTemp[0]*kScale),static_cast<long long>(pTemp[1]*kScale) );
         bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
         if(isInArea) //大力2002.STL 模型只有最低面区域，最低点也都在边缘，如果不做判断边缘最低点会被采集但又被classifyContoursPolygonVec 过滤掉，所以需要先把 classifyContoursPolygonVec 外的最低点去除
@@ -25265,7 +25265,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew10(MyMesh& me
                     int faceId = faceTemp.idx(); //存在最低点刚好是两个最低面区域衔接紧挨着的点，需要确定好这个点所属的面片id，否则错误的面片id在后续确定空间关系时会出错
                     if(std::find(faceIdArea.begin(),faceIdArea.end(),faceId) != faceIdArea.end())
                     {
-                        OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+                        Traits::Point fnTemp = mesh.calc_face_normal(faceTemp);
 
                         int faceId = faceTemp.idx();
                         lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
@@ -25460,9 +25460,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew10(MyMesh& me
     for(int t=0;t<pointCloud.pts.size();t++) //这种写法对于边缘外的采样点计算效率慢，所以速度上并没有充分提升，需要在边缘优先插入点，优先进行kdtree过滤，就会优先被保留下来。
     {
 
-        OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
-        OpenMesh::Vec3d testP14( -18.0082,   -1.44359,   25.254    ); //最地面边缘内的点
-        OpenMesh::Vec3d centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
+        Traits::Point testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
+        Traits::Point testP14( -18.0082,   -1.44359,   25.254    ); //最地面边缘内的点
+        Traits::Point centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
          float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
          float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
         if(disTest13 < 1e-3 || disTest14 < 1e-3)
@@ -25759,12 +25759,12 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew10(MyMesh& me
                                             {
                                                 int tip0 = belongToTipV2[k-start2C][0];
                                                 int tip1 = belongToTipV2[k-start2C][1];
-                                                OpenMesh::Vec3d p1 = {pointCloud.pts[tip0].x,pointCloud.pts[tip0].y,pointCloud.pts[tip0].z};
-                                                OpenMesh::Vec3d p2 = {pointCloud.pts[tip1].x,pointCloud.pts[tip1].y,pointCloud.pts[tip1].z};
+                                                Traits::Point p1 = {pointCloud.pts[tip0].x,pointCloud.pts[tip0].y,pointCloud.pts[tip0].z};
+                                                Traits::Point p2 = {pointCloud.pts[tip1].x,pointCloud.pts[tip1].y,pointCloud.pts[tip1].z};
                                                 float r1r2 = Math3DHelper::distance(p1,p2);
                                                 if(r1r2> 1.5f*supportAreaKdSearchR) //1.5
                                                 {
-                                                    OpenMesh::Vec3d curP = {pointCloud.pts[k].x,pointCloud.pts[k].y,pointCloud.pts[k].z};
+                                                    Traits::Point curP = {pointCloud.pts[k].x,pointCloud.pts[k].y,pointCloud.pts[k].z};
                                                     float curToR1 = Math3DHelper::distance(p1,curP);
                                                     float curToR2 = Math3DHelper::distance(curP,p2);
                                                     if(curToR1> 0.7f*supportAreaKdSearchR && curToR2> 0.7f*supportAreaKdSearchR)
@@ -26032,12 +26032,12 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew10(MyMesh& me
                                 {
                                     int tip0 = belongToTipV2[selfCoverP-start2C][0];
                                     int tip1 = belongToTipV2[selfCoverP-start2C][1];
-                                    OpenMesh::Vec3d p1 = {pointCloud.pts[tip0].x,pointCloud.pts[tip0].y,pointCloud.pts[tip0].z};
-                                    OpenMesh::Vec3d p2 = {pointCloud.pts[tip1].x,pointCloud.pts[tip1].y,pointCloud.pts[tip1].z};
+                                    Traits::Point p1 = {pointCloud.pts[tip0].x,pointCloud.pts[tip0].y,pointCloud.pts[tip0].z};
+                                    Traits::Point p2 = {pointCloud.pts[tip1].x,pointCloud.pts[tip1].y,pointCloud.pts[tip1].z};
                                     float r1r2 = Math3DHelper::distance(p1,p2);
                                     if(r1r2> 1.5f*supportAreaKdSearchR) //1.5
                                     {
-                                        OpenMesh::Vec3d curP = {pointCloud.pts[selfCoverP].x,pointCloud.pts[selfCoverP].y,pointCloud.pts[selfCoverP].z};
+                                        Traits::Point curP = {pointCloud.pts[selfCoverP].x,pointCloud.pts[selfCoverP].y,pointCloud.pts[selfCoverP].z};
                                         float curToR1 = Math3DHelper::distance(p1,curP);
                                         float curToR2 = Math3DHelper::distance(curP,p2);
                                         if(curToR1> 0.7f*supportAreaKdSearchR && curToR2> 0.7f*supportAreaKdSearchR)
@@ -26610,9 +26610,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew10(MyMesh& me
              areaFliterTipOut.push_back(p);
          }
 
-         OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );
-         OpenMesh::Vec3d testP14( -18.0082,   -1.44359,   25.254    );
-         OpenMesh::Vec3d centerPTemp(pointCloud.pts[supportTipIndex].x,pointCloud.pts[supportTipIndex].y,pointCloud.pts[supportTipIndex].z);
+         Traits::Point testP13( -29.911,   0.432938,   5  );
+         Traits::Point testP14( -18.0082,   -1.44359,   25.254    );
+         Traits::Point centerPTemp(pointCloud.pts[supportTipIndex].x,pointCloud.pts[supportTipIndex].y,pointCloud.pts[supportTipIndex].z);
           float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
           float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
          if(disTest13 < 1e-3 || disTest14 < 1e-3)
@@ -26772,7 +26772,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew9(MyMesh& mes
     std::vector<SupportTip> lowestFaceAreaFilterLowestVertSupportTipVec;
     for(auto& vertTemp:lowestFaceAreaFilterLowestVertVecIn) //局部最低面 上过滤掉的局部最低点，虽然会保留其他的点支撑这个最低面，但肯定是当前这个最低点优先采样加支撑更加合理
     {
-        OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
+        Traits::Point pTemp = mesh.point(vertTemp);
         TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pTemp[0]*kScale),static_cast<long long>(pTemp[1]*kScale) );
         bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
         if(isInArea) //大力2002.STL 模型只有最低面区域，最低点也都在边缘，如果不做判断边缘最低点会被采集但又被classifyContoursPolygonVec 过滤掉，所以需要先把 classifyContoursPolygonVec 外的最低点去除
@@ -26784,7 +26784,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew9(MyMesh& mes
                     int faceId = faceTemp.idx(); //存在最低点刚好是两个最低面区域衔接紧挨着的点，需要确定好这个点所属的面片id，否则错误的面片id在后续确定空间关系时会出错
                     if(std::find(faceIdArea.begin(),faceIdArea.end(),faceId) != faceIdArea.end())
                     {
-                        OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+                        Traits::Point fnTemp = mesh.calc_face_normal(faceTemp);
 
                         int faceId = faceTemp.idx();
                         lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
@@ -26976,9 +26976,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew9(MyMesh& mes
     for(int t=0;t<pointCloud.pts.size();t++) //这种写法对于边缘外的采样点计算效率慢，所以速度上并没有充分提升，需要在边缘优先插入点，优先进行kdtree过滤，就会优先被保留下来。
     {
 
-        OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
-        OpenMesh::Vec3d testP14( -18.0082,   -1.44359,   25.254    ); //最地面边缘内的点
-        OpenMesh::Vec3d centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
+        Traits::Point testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
+        Traits::Point testP14( -18.0082,   -1.44359,   25.254    ); //最地面边缘内的点
+        Traits::Point centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
          float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
          float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
         if(disTest13 < 1e-3 || disTest14 < 1e-3)
@@ -27107,12 +27107,12 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew9(MyMesh& mes
                 avgPoint.x /= centerLineSize;
                 avgPoint.y /= centerLineSize;
                 avgPoint.z /= centerLineSize;
-                OpenMesh::Vec3d centerPTemp(avgPoint.x,avgPoint.y,avgPoint.z);
+                Traits::Point centerPTemp(avgPoint.x,avgPoint.y,avgPoint.z);
                 float searchDis = std::numeric_limits<float>::max();
                 int searchPIndex = -1;
                 for(int centerLineStartIndex=oneLongNarrowCenterLineEle.first;centerLineStartIndex<=oneLongNarrowCenterLineEle.second;centerLineStartIndex++)
                 {
-                    OpenMesh::Vec3d PTemp(pointCloud.pts[centerLineStartIndex+size6].x,pointCloud.pts[centerLineStartIndex+size6].y,pointCloud.pts[centerLineStartIndex+size6].z);
+                    Traits::Point PTemp(pointCloud.pts[centerLineStartIndex+size6].x,pointCloud.pts[centerLineStartIndex+size6].y,pointCloud.pts[centerLineStartIndex+size6].z);
                      float disTemp = Math3DHelper::distance( PTemp ,centerPTemp);
                      if(disTemp<searchDis)
                      {
@@ -27806,9 +27806,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew9(MyMesh& mes
              areaFliterTipOut.push_back(p);
          }
 
-         OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );
-         OpenMesh::Vec3d testP14( -18.0082,   -1.44359,   25.254    );
-         OpenMesh::Vec3d centerPTemp(pointCloud.pts[supportTipIndex].x,pointCloud.pts[supportTipIndex].y,pointCloud.pts[supportTipIndex].z);
+         Traits::Point testP13( -29.911,   0.432938,   5  );
+         Traits::Point testP14( -18.0082,   -1.44359,   25.254    );
+         Traits::Point centerPTemp(pointCloud.pts[supportTipIndex].x,pointCloud.pts[supportTipIndex].y,pointCloud.pts[supportTipIndex].z);
           float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
           float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
          if(disTest13 < 1e-3 || disTest14 < 1e-3)
@@ -27969,7 +27969,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew8(MyMesh& mes
     std::vector<SupportTip> lowestFaceAreaFilterLowestVertSupportTipVec;
     for(auto& vertTemp:lowestFaceAreaFilterLowestVertVecIn) //局部最低面 上过滤掉的局部最低点，虽然会保留其他的点支撑这个最低面，但肯定是当前这个最低点优先采样加支撑更加合理
     {
-        OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
+        Traits::Point pTemp = mesh.point(vertTemp);
         TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pTemp[0]*kScale),static_cast<long long>(pTemp[1]*kScale) );
         bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
         if(isInArea) //大力2002.STL 模型只有最低面区域，最低点也都在边缘，如果不做判断边缘最低点会被采集但又被classifyContoursPolygonVec 过滤掉，所以需要先把 classifyContoursPolygonVec 外的最低点去除
@@ -27981,7 +27981,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew8(MyMesh& mes
                     int faceId = faceTemp.idx(); //存在最低点刚好是两个最低面区域衔接紧挨着的点，需要确定好这个点所属的面片id，否则错误的面片id在后续确定空间关系时会出错
                     if(std::find(faceIdArea.begin(),faceIdArea.end(),faceId) != faceIdArea.end())
                     {
-                        OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+                        Traits::Point fnTemp = mesh.calc_face_normal(faceTemp);
 
                         int faceId = faceTemp.idx();
                         lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
@@ -28171,9 +28171,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew8(MyMesh& mes
     for(int t=0;t<pointCloud.pts.size();t++) //这种写法对于边缘外的采样点计算效率慢，所以速度上并没有充分提升，需要在边缘优先插入点，优先进行kdtree过滤，就会优先被保留下来。
     {
 
-        OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
-        OpenMesh::Vec3d testP14( -18.0082,   -1.44359,   25.254    ); //最地面边缘内的点
-        OpenMesh::Vec3d centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
+        Traits::Point testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
+        Traits::Point testP14( -18.0082,   -1.44359,   25.254    ); //最地面边缘内的点
+        Traits::Point centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
          float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
          float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
         if(disTest13 < 1e-3 || disTest14 < 1e-3)
@@ -28224,12 +28224,12 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew8(MyMesh& mes
                 avgPoint.x /= centerLineSize;
                 avgPoint.y /= centerLineSize;
                 avgPoint.z /= centerLineSize;
-                OpenMesh::Vec3d centerPTemp(avgPoint.x,avgPoint.y,avgPoint.z);
+                Traits::Point centerPTemp(avgPoint.x,avgPoint.y,avgPoint.z);
                 float searchDis = std::numeric_limits<float>::max();
                 int searchPIndex = -1;
                 for(int centerLineStartIndex=oneLongNarrowCenterLineEle.first;centerLineStartIndex<=oneLongNarrowCenterLineEle.second;centerLineStartIndex++)
                 {
-                    OpenMesh::Vec3d PTemp(pointCloud.pts[centerLineStartIndex+size6].x,pointCloud.pts[centerLineStartIndex+size6].y,pointCloud.pts[centerLineStartIndex+size6].z);
+                    Traits::Point PTemp(pointCloud.pts[centerLineStartIndex+size6].x,pointCloud.pts[centerLineStartIndex+size6].y,pointCloud.pts[centerLineStartIndex+size6].z);
                      float disTemp = Math3DHelper::distance( PTemp ,centerPTemp);
                      if(disTemp<searchDis)
                      {
@@ -28647,9 +28647,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew8(MyMesh& mes
              areaFliterTipOut.push_back(p);
          }
 
-         OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );
-         OpenMesh::Vec3d testP14( -18.0082,   -1.44359,   25.254    );
-         OpenMesh::Vec3d centerPTemp(pointCloud.pts[supportTipIndex].x,pointCloud.pts[supportTipIndex].y,pointCloud.pts[supportTipIndex].z);
+         Traits::Point testP13( -29.911,   0.432938,   5  );
+         Traits::Point testP14( -18.0082,   -1.44359,   25.254    );
+         Traits::Point centerPTemp(pointCloud.pts[supportTipIndex].x,pointCloud.pts[supportTipIndex].y,pointCloud.pts[supportTipIndex].z);
           float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
           float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
          if(disTest13 < 1e-3 || disTest14 < 1e-3)
@@ -28797,7 +28797,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew7(MyMesh& mes
     std::vector<SupportTip> lowestFaceAreaFilterLowestVertSupportTipVec;
     for(auto& vertTemp:lowestFaceAreaFilterLowestVertVecIn) //局部最低面 上过滤掉的局部最低点，虽然会保留其他的点支撑这个最低面，但肯定是当前这个最低点优先采样加支撑更加合理
     {
-        OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
+        Traits::Point pTemp = mesh.point(vertTemp);
         TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pTemp[0]*kScale),static_cast<long long>(pTemp[1]*kScale) );
         bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
         if(isInArea) //大力2002.STL 模型只有最低面区域，最低点也都在边缘，如果不做判断边缘最低点会被采集但又被classifyContoursPolygonVec 过滤掉，所以需要先把 classifyContoursPolygonVec 外的最低点去除
@@ -28809,7 +28809,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew7(MyMesh& mes
                     int faceId = faceTemp.idx(); //存在最低点刚好是两个最低面区域衔接紧挨着的点，需要确定好这个点所属的面片id，否则错误的面片id在后续确定空间关系时会出错
                     if(std::find(faceIdArea.begin(),faceIdArea.end(),faceId) != faceIdArea.end())
                     {
-                        OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+                        Traits::Point fnTemp = mesh.calc_face_normal(faceTemp);
 
                         int faceId = faceTemp.idx();
                         lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
@@ -28954,9 +28954,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew7(MyMesh& mes
     for(int t=0;t<pointCloud.pts.size();t++) //这种写法对于边缘外的采样点计算效率慢，所以速度上并没有充分提升，需要在边缘优先插入点，优先进行kdtree过滤，就会优先被保留下来。
     {
 
-        OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
-        OpenMesh::Vec3d testP14( 30.3774,   -0.170666,   5   ); //最地面边缘内的点
-        OpenMesh::Vec3d centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
+        Traits::Point testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
+        Traits::Point testP14( 30.3774,   -0.170666,   5   ); //最地面边缘内的点
+        Traits::Point centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
          float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
          float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
         if(disTest13 < 1e-3 || disTest14 < 1e-3)
@@ -29426,7 +29426,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew6(MyMesh& mes
     std::vector<SupportTip> lowestFaceAreaFilterLowestVertSupportTipVec;
     for(auto& vertTemp:lowestFaceAreaFilterLowestVertVecIn) //局部最低面 上过滤掉的局部最低点，虽然会保留其他的点支撑这个最低面，但肯定是当前这个最低点优先采样加支撑更加合理
     {
-        OpenMesh::Vec3d pTemp = mesh.point(vertTemp);
+        Traits::Point pTemp = mesh.point(vertTemp);
         TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(pTemp[0]*kScale),static_cast<long long>(pTemp[1]*kScale) );
         bool isInArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(classifyContoursPolygonVec, polygonP);
         if(isInArea) //大力2002.STL 模型只有最低面区域，最低点也都在边缘，如果不做判断边缘最低点会被采集但又被classifyContoursPolygonVec 过滤掉，所以需要先把 classifyContoursPolygonVec 外的最低点去除
@@ -29438,7 +29438,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew6(MyMesh& mes
                     int faceId = faceTemp.idx(); //存在最低点刚好是两个最低面区域衔接紧挨着的点，需要确定好这个点所属的面片id，否则错误的面片id在后续确定空间关系时会出错
                     if(std::find(faceIdArea.begin(),faceIdArea.end(),faceId) != faceIdArea.end())
                     {
-                        OpenMesh::Vec3d fnTemp = mesh.calc_face_normal(faceTemp);
+                        Traits::Point fnTemp = mesh.calc_face_normal(faceTemp);
 
                         int faceId = faceTemp.idx();
                         lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
@@ -29579,9 +29579,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew6(MyMesh& mes
     for(int t=0;t<pointCloud.pts.size();t++) //这种写法对于边缘外的采样点计算效率慢，所以速度上并没有充分提升，需要在边缘优先插入点，优先进行kdtree过滤，就会优先被保留下来。
     {
 
-        OpenMesh::Vec3d testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
-        OpenMesh::Vec3d testP14( 30.3774,   -0.170666,   5   ); //最地面边缘内的点
-        OpenMesh::Vec3d centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
+        Traits::Point testP13( -29.911,   0.432938,   5  );//最低面边缘上的点
+        Traits::Point testP14( 30.3774,   -0.170666,   5   ); //最地面边缘内的点
+        Traits::Point centerPTemp(pointCloud.pts[t].x,pointCloud.pts[t].y,pointCloud.pts[t].z);
          float disTest13 = Math3DHelper::distance( centerPTemp ,testP13);
          float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
         if(disTest13 < 1e-3 || disTest14 < 1e-3)
@@ -29744,8 +29744,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew6(MyMesh& mes
                             }
                             if(isFindNearestLongNarrowBoundary)
                             {
-                                OpenMesh::Vec3d centerPTemp1(pointCloud.pts[pIndex].x,pointCloud.pts[pIndex].y,pointCloud.pts[pIndex].z);
-                                OpenMesh::Vec3d nearestPTemp1(pointCloud.pts[nearestLongNarrowBoundaryIndex].x,pointCloud.pts[nearestLongNarrowBoundaryIndex].y,pointCloud.pts[nearestLongNarrowBoundaryIndex].z);
+                                Traits::Point centerPTemp1(pointCloud.pts[pIndex].x,pointCloud.pts[pIndex].y,pointCloud.pts[pIndex].z);
+                                Traits::Point nearestPTemp1(pointCloud.pts[nearestLongNarrowBoundaryIndex].x,pointCloud.pts[nearestLongNarrowBoundaryIndex].y,pointCloud.pts[nearestLongNarrowBoundaryIndex].z);
                                 float disTemp = Math3DHelper::distance(centerPTemp1,nearestPTemp1);
                                 float dis = disTemp;
                                 if(dis>0.2)
@@ -29946,8 +29946,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew6(MyMesh& mes
                               //  continue;
                             if(isFindNearestLongNarrowBoundary)
                             {
-                                OpenMesh::Vec3d seedPTemp1(pointCloud.pts[seedP].x,pointCloud.pts[seedP].y,pointCloud.pts[seedP].z);
-                                OpenMesh::Vec3d nearestPTemp1(pointCloud.pts[nearestLongNarrowBoundaryIndex].x,pointCloud.pts[nearestLongNarrowBoundaryIndex].y,pointCloud.pts[nearestLongNarrowBoundaryIndex].z);
+                                Traits::Point seedPTemp1(pointCloud.pts[seedP].x,pointCloud.pts[seedP].y,pointCloud.pts[seedP].z);
+                                Traits::Point nearestPTemp1(pointCloud.pts[nearestLongNarrowBoundaryIndex].x,pointCloud.pts[nearestLongNarrowBoundaryIndex].y,pointCloud.pts[nearestLongNarrowBoundaryIndex].z);
                                 float disTemp = Math3DHelper::distance(seedPTemp1,nearestPTemp1);
                                 float dis = disTemp;
                                 if(dis>0.2)
@@ -30459,8 +30459,8 @@ bool TreeSupportSearchTip::calSpaceRelation(MyMesh& mesh, std::set<std::vector<O
             }
         }
         /*
-        OpenMesh::Vec3d testP13(  15.0608 ,  24.6686,   15  );
-        OpenMesh::Vec3d pointTemp = mesh.point(ele.first);
+        Traits::Point testP13(  15.0608 ,  24.6686,   15  );
+        Traits::Point pointTemp = mesh.point(ele.first);
         float disTemp = Math3DHelper::distance(testP13,pointTemp);
         if(disTemp <1e-3)
         {

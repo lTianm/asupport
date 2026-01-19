@@ -22,7 +22,7 @@ bool RayCasterHelper::getFaceExp(const MyMesh &mesh,
     Math3DHelper::getVertex(mesh, face, vs); //面片的三个顶点
     if(vs.size() != 3) return false;
 
-    OpenMesh::Vec3d p = mesh.point(vs[0]);
+    Traits::Point p = mesh.point(vs[0]);
 
     exp.a = fNor[0]; //面片法向量存入 exp
     exp.b = fNor[1];
@@ -32,11 +32,11 @@ bool RayCasterHelper::getFaceExp(const MyMesh &mesh,
     return true;
 }
 
-bool RayCasterHelper::getFaceExp(OpenMesh::Vec3d fNor,
-                const OpenMesh::Vec3d pointOnFace, FaceExp &exp)
+bool RayCasterHelper::getFaceExp(Traits::Point fNor,
+                const Traits::Point pointOnFace, FaceExp &exp)
 {
 
-    OpenMesh::Vec3d fNorCeil = fNor.normalized();
+    Traits::Point fNorCeil = fNor.normalized();
     exp.a = fNorCeil[0]; //面片法向量存入 exp
     exp.b = fNorCeil[1];
     exp.c = fNorCeil[2];
@@ -47,9 +47,9 @@ bool RayCasterHelper::getFaceExp(OpenMesh::Vec3d fNor,
 
 //根据比例计算，得到 光线方向nor，经过点p1的光线交 面face于 点 p2
 bool RayCasterHelper::getCrossPointOnFace(
-        const FaceExp &face, const OpenMesh::Vec3d &nor,
-        const OpenMesh::Vec3d &p1,
-        OpenMesh::Vec3d &p2)
+        const FaceExp &face, const Traits::Point &nor,
+        const Traits::Point &p1,
+        Traits::Point &p2)
 {
     //光线向量在面片法向量上的投影距离
     double temp = face.a * nor[0] + face.b * nor[1] + face.c * nor[2];
@@ -65,8 +65,8 @@ bool RayCasterHelper::getCrossPointOnFace(
 }
 
 double RayCasterHelper::judgePointToFace(
-        const FaceExp &face, const OpenMesh::Vec3d &pointOnface,
-        const OpenMesh::Vec3d &judgePoint)
+        const FaceExp &face, const Traits::Point &pointOnface,
+        const Traits::Point &judgePoint)
 {
 
     double d = -(face.a*pointOnface[0]+face.b*pointOnface[1]+face.c*pointOnface[2]);

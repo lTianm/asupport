@@ -73,7 +73,7 @@ void EmbreeInterface::build(const MyMesh &mesh,std::function<bool()> isStopFun)
             continue;
         }
         OpenMesh::VertexHandle vert = mesh.vertex_handle(i);
-        OpenMesh::Vec3d p = mesh.point(vert);
+        Traits::Point p = mesh.point(vert);
         #pragma omp critical(noConcurrentArea)
         {
             //_verticeVec[i] = p;

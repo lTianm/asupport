@@ -12,8 +12,8 @@
 
 /*
 struct PolyTraits : public OpenMesh::DefaultTraits {
-    typedef OpenMesh::Vec3d Point;
-    typedef OpenMesh::Vec3d Normal;
+    typedef OpenMesh::Vec3f Point;
+    typedef OpenMesh::Vec3f Normal;
     typedef OpenMesh::Vec4f Color;
 };
 typedef OpenMesh::TriMesh_ArrayKernelT<PolyTraits>  MyMesh;  //修改为 double
@@ -24,8 +24,8 @@ typedef OpenMesh::TriMesh_ArrayKernelT<PolyTraits>  MyMesh;  //修改为 double
 
 struct Traits : public OpenMesh::DefaultTraits
 {
-    typedef OpenMesh::Vec3d Point;
-    typedef OpenMesh::Vec3d Normal;
+    typedef OpenMesh::Vec3f Point;
+    typedef OpenMesh::Vec3f Normal;
     typedef OpenMesh::Vec4f Color;
 
     VertexAttributes(OpenMesh::Attributes::Status| OpenMesh::Attributes::TextureIndex);

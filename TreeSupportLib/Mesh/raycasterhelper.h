@@ -19,15 +19,15 @@ public:
     bool getFaceExp(const MyMesh &mesh,
                     const OpenMesh::FaceHandle &face, FaceExp &exp);
 
-    bool getFaceExp(OpenMesh::Vec3d fNor,
-                    const OpenMesh::Vec3d pointOnFace, FaceExp &exp);
+    bool getFaceExp(Traits::Point fNor,
+                    const Traits::Point pointOnFace, FaceExp &exp);
     bool getCrossPointOnFace(const FaceExp &face,
-                        const OpenMesh::Vec3d &nor,
-                        const OpenMesh::Vec3d &p1,
-                        OpenMesh::Vec3d &p2);
+                        const Traits::Point &nor,
+                        const Traits::Point &p1,
+                        Traits::Point &p2);
     double judgePointToFace(
-            const FaceExp &face, const OpenMesh::Vec3d &pointOnface,
-            const OpenMesh::Vec3d &judgePoint);
+            const FaceExp &face, const Traits::Point &pointOnface,
+            const Traits::Point &judgePoint);
 private:
     RayCasterHelper();
 

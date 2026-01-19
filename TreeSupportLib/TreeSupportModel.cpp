@@ -355,12 +355,19 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
 #endif
 
     //对面片分类，及计算空间关系，再采样最低点，最低线，支撑区域点，再做归并。
-
+/*
     std::set<OpenMesh::FaceHandle> supportAndLowestFaceS;
     std::set<OpenMesh::FaceHandle> supportFaceS;
     std::set<OpenMesh::FaceHandle> lowestFaceS;
     std::set<OpenMesh::FaceHandle> bigDegreeDownFaceS;
     std::set<OpenMesh::FaceHandle> upFaceS;
+*/
+    std::vector<OpenMesh::FaceHandle> supportAndLowestFaceS;
+    std::vector<OpenMesh::FaceHandle> supportFaceS;
+    std::vector<OpenMesh::FaceHandle> lowestFaceS;
+    std::vector<OpenMesh::FaceHandle> bigDegreeDownFaceS;
+    std::vector<OpenMesh::FaceHandle> upFaceS;
+
     std::map<int,int> faceTextureMap;
     try{
     getPartAreaFeature(mesh,type,isAllAreaFaceNeedSupport,areaFaceIndexV,supportAndLowestFaceS,supportFaceS,lowestFaceS,bigDegreeDownFaceS,upFaceS,faceTextureMap);
@@ -1008,7 +1015,7 @@ bool  TreeSupportModel::setModelWithException(const AnycubicSupport::SupportMode
 }
 
 //里面设置面片的属性，需要在手动绘制流程结束后恢复回去。
-bool  TreeSupportModel::getPartAreaFeature(MyMesh& mesh,GeomTrianglesType meshType,bool isAllAreaFaceNeedSupport,std::vector<int>& areaFaceIndexV,std::set<OpenMesh::FaceHandle>& supportAndLowestFaceS,std::set<OpenMesh::FaceHandle>& supportFaceS,std::set<OpenMesh::FaceHandle>& lowestFaceS,std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceS,std::set<OpenMesh::FaceHandle>& upFaceS, std::map<int,int>& faceTextureMapOut)
+bool  TreeSupportModel::getPartAreaFeature(MyMesh& mesh,GeomTrianglesType meshType,bool isAllAreaFaceNeedSupport,std::vector<int>& areaFaceIndexV,std::vector<OpenMesh::FaceHandle>& supportAndLowestFaceS,std::vector<OpenMesh::FaceHandle>& supportFaceS,std::vector<OpenMesh::FaceHandle>& lowestFaceS,std::vector<OpenMesh::FaceHandle>& bigDegreeDownFaceS,std::vector<OpenMesh::FaceHandle>& upFaceS, std::map<int,int>& faceTextureMapOut)
 {
     tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler,modelMeshPtr);
     MeshCommonArg::requestStatus(modelMeshPtr->m_meshMap[meshType]);
@@ -1064,7 +1071,7 @@ bool  TreeSupportModel::getPartAreaFeature(MyMesh& mesh,GeomTrianglesType meshTy
 
             if(dotValue > maxSupportFaceDegree) //将悬垂区域和最低面区域融为一体，解决支撑简化专项中的  支撑简化-偏移.stl 问题
             {
-                supportAndLowestFaceS.insert(face);
+                supportAndLowestFaceS.push_back(face);
             }
 
 
@@ -1072,26 +1079,26 @@ bool  TreeSupportModel::getPartAreaFeature(MyMesh& mesh,GeomTrianglesType meshTy
             {
                 faceTextureMapOut[faceId] = mesh.texture_index(face);
                 mesh.set_texture_index(face,LOWEST_FACE_INDEX); //标识为 1  LOWEST_FACE_INDEX
-                lowestFaceS.insert(face);
+                lowestFaceS.push_back(face);
 
             }
             else if(dotValue > maxSupportFaceDegree) // 悬垂面   ，这其中不包括最低面
             {
                 faceTextureMapOut[faceId] = mesh.texture_index(face);
                 mesh.set_texture_index(face,SUPPORT_FACE_INDEX); //标识为 1 ，是需要加支撑的面片,这其中包括了局部最低面
-                supportFaceS.insert(face);
+                supportFaceS.push_back(face);
             }
             else if( dotValue > 0) //面片超出了加支撑的要求，但是仍旧朝向下方的面片，仍旧朝向下方的角度可以加入异常临界值考虑，比如与垂直向下放下夹角大于 89度定义为朝下
             {
                 faceTextureMapOut[faceId] = mesh.texture_index(face);
                 mesh.set_texture_index(face,MAX_DEGREE_DOWN_INDEX);
-                bigDegreeDownFaceS.insert(face);
+                bigDegreeDownFaceS.push_back(face);
             }
             else
             {
                 faceTextureMapOut[faceId] = mesh.texture_index(face);
                 mesh.set_texture_index(face,UP_FACE_INDEX);//朝向上方的面片
-                upFaceS.insert(face);
+                upFaceS.push_back(face);
             }
         }
     }
@@ -1123,11 +1130,18 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
     //float maxSupportFaceDegree = std::cos( Math3DHelper::angleToRadian(maxFaceDegree+0.1) ); //+0.1，使得 maxFaceDegree 取到等于号
     float maxSupportFaceDegree = std::cos( Math3DHelper::angleToRadian(maxFaceDegree) )-0.0001; //+0.1，使得 maxFaceDegree 取到等于号
     start_timer();
+    /*
     std::set<OpenMesh::FaceHandle> supportAndLowestFaceS;
     std::set<OpenMesh::FaceHandle> supportFaceS;
     std::set<OpenMesh::FaceHandle> lowestFaceS;
     std::set<OpenMesh::FaceHandle> bigDegreeDownFaceS;
     std::set<OpenMesh::FaceHandle> upFaceS;
+    */
+    std::vector<OpenMesh::FaceHandle> supportAndLowestFaceS; //reserver 设置容量处理？？？
+    std::vector<OpenMesh::FaceHandle> supportFaceS;
+    std::vector<OpenMesh::FaceHandle> lowestFaceS;
+    std::vector<OpenMesh::FaceHandle> bigDegreeDownFaceS;
+    std::vector<OpenMesh::FaceHandle> upFaceS;
     std::mutex mutex;
     //num_threads(2) 调试发现：用两个线程去做，线程数量并非越多越好，线程之间切换也消耗时间，
     //schedule(dynamic,30000) 一个线程一次执行取 循环次数索引值30000个，这30000个索引值执行时会在同一次线程中
@@ -1197,30 +1211,30 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
 
             if(dotValue >= maxSupportFaceDegree) //将悬垂区域和最低面区域融为一体，解决支撑简化专项中的  支撑简化-偏移.stl 问题
             {
-                supportAndLowestFaceS.insert(face);
+                supportAndLowestFaceS.push_back(face);
             }
 
 
             if(Math3DHelper::dotProduct(verticalN,fn) > angleCosValue) //最低面
             {
                 mesh.set_texture_index(face,LOWEST_FACE_INDEX); //标识为 1  LOWEST_FACE_INDEX
-                lowestFaceS.insert(face);
+                lowestFaceS.push_back(face);
 
             }
             else if(dotValue >= maxSupportFaceDegree) // 悬垂面   ，这其中不包括最低面
             {
                 mesh.set_texture_index(face,SUPPORT_FACE_INDEX); //标识为 1 ，是需要加支撑的面片,这其中包括了局部最低面
-                supportFaceS.insert(face);
+                supportFaceS.push_back(face);
             }
             else if( dotValue > 0) //面片超出了加支撑的要求，但是仍旧朝向下方的面片，仍旧朝向下方的角度可以加入异常临界值考虑，比如与垂直向下放下夹角大于 89度定义为朝下
             {
                 mesh.set_texture_index(face,MAX_DEGREE_DOWN_INDEX);
-                bigDegreeDownFaceS.insert(face);
+                bigDegreeDownFaceS.push_back(face);
             }
             else
             {
                 mesh.set_texture_index(face,UP_FACE_INDEX);//朝向上方的面片
-                upFaceS.insert(face);
+                upFaceS.push_back(face);
             }
         }
     }
@@ -1280,6 +1294,7 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
 #endif
     }
 
+    end_timer("initSupportByMesh=======");
 
     return true;
 }

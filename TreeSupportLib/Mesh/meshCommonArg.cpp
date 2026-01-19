@@ -538,7 +538,9 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
 {
 
     start_timer();
-
+    size_t vertex_num = meshTri.vertsCount; // 假设2000万面片对应约1000万顶点
+    size_t face_num = meshTri.faceCount;
+    mesh.reserve(vertex_num, 3*face_num,face_num); // 预分配顶点+面片内存
     std::vector<OpenMesh::VertexHandle> vhVec;
     vhVec.resize(meshTri.vertsCount);
     MyMesh meshVert;

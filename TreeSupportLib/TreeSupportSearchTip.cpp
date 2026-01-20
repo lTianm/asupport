@@ -1577,8 +1577,14 @@ void TreeSupportSearchTip::isStopTipSearch()
     m_processManegerPtr->isNeedInterupWithSave();
 }
 //种子面生长的方式获取一个个连通区域，使用属性设置机制，性能已经最优
-bool TreeSupportSearchTip::seperatorFaces(MyMesh& mesh,int type,std::vector<OpenMesh::FaceHandle> allFaceSet,std::set<std::vector<OpenMesh::FaceHandle>>& faceAreaSet)
+bool TreeSupportSearchTip::seperatorFaces(MyMesh& mesh,int type,std::vector<OpenMesh::FaceHandle> allFaceVIn,std::set<std::vector<OpenMesh::FaceHandle>>& faceAreaSet)
 {
+    std::set<OpenMesh::FaceHandle> allFaceSet;
+    for(auto& faceTemp:allFaceVIn)
+    {
+        allFaceSet.insert(faceTemp);
+    }
+
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
 
     //分类 allFaceSet

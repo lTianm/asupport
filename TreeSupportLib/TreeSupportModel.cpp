@@ -367,6 +367,24 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
     std::vector<OpenMesh::FaceHandle> lowestFaceS;
     std::vector<OpenMesh::FaceHandle> bigDegreeDownFaceS;
     std::vector<OpenMesh::FaceHandle> upFaceS;
+    //此处是否考虑排序？？？
+    /*
+    std::sort(supportAndLowestFaceS.begin(),supportAndLowestFaceS.end(),[&](OpenMesh::FaceHandle& ele1,OpenMesh::FaceHandle& ele2){
+        return ele1.idx() < ele2.idx();
+    });
+    std::sort(lowestFaceS.begin(),lowestFaceS.end(),[&](OpenMesh::FaceHandle& ele1,OpenMesh::FaceHandle& ele2){
+        return ele1.idx() < ele2.idx();
+    });
+    std::sort(supportFaceS.begin(),supportFaceS.end(),[&](OpenMesh::FaceHandle& ele1,OpenMesh::FaceHandle& ele2){
+        return ele1.idx() < ele2.idx();
+    });
+    std::sort(bigDegreeDownFaceS.begin(),bigDegreeDownFaceS.end(),[&](OpenMesh::FaceHandle& ele1,OpenMesh::FaceHandle& ele2){
+        return ele1.idx() < ele2.idx();
+    });
+    std::sort(upFaceS.begin(),upFaceS.end(),[&](OpenMesh::FaceHandle& ele1,OpenMesh::FaceHandle& ele2){
+        return ele1.idx() < ele2.idx();
+    });
+*/
 
     std::map<int,int> faceTextureMap;
     try{
@@ -1255,7 +1273,20 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
 
 
     #endif
-
+    /*
+    std::sort(supportAndLowestFaceS.begin(),supportAndLowestFaceS.end(),[&](OpenMesh::FaceHandle& ele1,OpenMesh::FaceHandle& ele2){
+        return ele1.idx() < ele2.idx();
+    });
+    std::sort(lowestFaceS.begin(),lowestFaceS.end(),[&](OpenMesh::FaceHandle& ele1,OpenMesh::FaceHandle& ele2){
+        return ele1.idx() < ele2.idx();
+    });
+    std::sort(supportFaceS.begin(),supportFaceS.end(),[&](OpenMesh::FaceHandle& ele1,OpenMesh::FaceHandle& ele2){
+        return ele1.idx() < ele2.idx();
+    });
+    std::sort(bigDegreeDownFaceS.begin(),bigDegreeDownFaceS.end(),[&](OpenMesh::FaceHandle& ele1,OpenMesh::FaceHandle& ele2){
+        return ele1.idx() < ele2.idx();
+    });
+*/
     tipSearchHelpler.m_supportAndLowestFaceSMap[meshType] = std::move(supportAndLowestFaceS);
     tipSearchHelpler.m_lowestFaceSMap[meshType] = std::move(lowestFaceS);
     tipSearchHelpler.m_supportFaceSMap[meshType] = std::move(supportFaceS);

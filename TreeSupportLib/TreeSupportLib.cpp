@@ -3016,6 +3016,7 @@ bool TreeSupportLib::executeAgainAutoSupportClick(const AnycubicSupport::Support
     clearTreeSupportOnly(true,oneStepRecord);
     //modelPtr->clearMode(); //model 实现了共享机制，不要再轻易去手动清空，会影响到其他支撑对象
     bool setModelSuc = setModel(modelVec);
+    end_timer("end setModel into executeAutoSupportWithRecord=======");
     bool res = false;
     if(setModelSuc) //setModelSuc 为false 时，return res 为返回 false
     {

@@ -8196,7 +8196,12 @@ bool TreeSupportLib::setBaseStyle(int configIdNew,GeomTriangles& baseTriGeoImf)
 
     }else{
         m_baseConfigIdPre = m_baseConfigId;
-        m_baseConfigId = -1;
+        m_baseConfigId = configIdNew;
+        GeomTriangles baseTriGeo; //空的底阀
+        baseTriGeoImf = baseTriGeo;
+        m_preBaseGeo = m_curBaseGeo;
+        m_curBaseGeo = baseTriGeo;
+        //m_baseConfigId = -1; // -1 是没有支撑configID, 但如果是关闭底阀那么应该是 configID >0 ,但其内部的底阀开关是关闭状态。
     }
     return true;
 }

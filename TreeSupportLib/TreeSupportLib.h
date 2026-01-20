@@ -305,7 +305,7 @@ private:
    std::vector<TreeMy*> m_reinforceTreeV;  //撤销重做中不会去维护这个 m_reinforceTreeV ，这个变量是用的时候从 m_idToTreeMap临时计算得到
    ProcessManager processManeger;
    std::vector<QVector3D> m_modelProjectPts;
-   int m_baseConfigId = -1;
+   int m_baseConfigId = -1; // -1 是没有支撑configID, 但如果是关闭底阀那么应该是 configID >0 ,但其内部的底阀开关是关闭状态。
    int m_baseConfigIdPre = -1;
    int m_pushOperatorUseBaseId = -1;
    std::array<float, 16> m_invertMatrix;

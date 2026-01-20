@@ -4243,7 +4243,18 @@ bool TreeSupportLib::generateBase(MyMesh& mesh,GeomTriangles& baseTriGeo)
             m_modelProjectPts = supportBase.getModelProjectPoints();
         }
         if(m_baseConfigId <0) //这步修改底阀config数值会在后续操作中配套底阀面片数据写入一条操作记录，如果此处没有更新底阀configid ，那么就是用原先的底阀configid 配套生成的底阀面片写入一条记录
+        {
+            m_baseConfigIdPre = m_baseConfigId;
             m_baseConfigId = TreeSupportConfigHelper::getCurConfigId();
+        }
+    }
+    else
+    {
+        if(m_baseConfigId <0) //大于0 的情况不需要在此处赋值，其他地方已经赋值完成了。
+        {
+            m_baseConfigIdPre = m_baseConfigId;
+            m_baseConfigId = TreeSupportConfigHelper::getCurConfigId();
+        }
     }
     return true;
 }

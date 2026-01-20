@@ -101,6 +101,9 @@ bool TreeSupportModelMesh::setModelMesh(const AnycubicSupport::SupportModelType 
 
         std::map<int,int> triIndexToFaceIDMap;
         std::map<int,int> faceIDToTriIndexMap;
+
+        //std::vector<std::pair<int,int>> triIndexToFaceIDMap;
+       // std::vector<std::pair<int,int>> faceIDToTriIndexMap;
         MyMesh meshMain;
         QMatrix4x4 mat={model.meshMatrix[0],model.meshMatrix[1],model.meshMatrix[2],model.meshMatrix[3],
                           model.meshMatrix[4],model.meshMatrix[5],model.meshMatrix[6],model.meshMatrix[7],

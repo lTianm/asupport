@@ -534,13 +534,14 @@ bool MeshCommonArg::GeomTrianglesPtrToGeomTriangle(const AnycubicSupport::GeomTr
 }
 //调试发现 并没有达到多好的并发提速效果
 
+//bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,QMatrix4x4& mat,MyMesh& mesh,std::vector<std::pair<int,int>>& triIndexToFaceIDMap,std::vector<std::pair<int,int>>& faceIDToTriIndexMap,std::function<bool()> isStopFun)
 bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,QMatrix4x4& mat,MyMesh& mesh,std::map<int,int>& triIndexToFaceIDMap,std::map<int,int>& faceIDToTriIndexMap,std::function<bool()> isStopFun)
 {
 
     start_timer();
     size_t vertex_num = meshTri.vertsCount; // 假设2000万面片对应约1000万顶点
     size_t face_num = meshTri.faceCount;
-    mesh.reserve(vertex_num, 3*face_num,face_num); // 预分配顶点+面片内存
+    mesh.reserve(vertex_num, 6*face_num,face_num); // 预分配顶点+面片内存
     std::vector<OpenMesh::VertexHandle> vhVec;
     vhVec.resize(meshTri.vertsCount);
     MyMesh meshVert;
@@ -606,6 +607,8 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
             {
                 triIndexToFaceIDMap[faceCnt] = face.idx();
                 faceIDToTriIndexMap[face.idx()] = faceCnt;
+                //triIndexToFaceIDMap.emplace_back(faceCnt,face.idx());
+                //faceIDToTriIndexMap.emplace_back(face.idx(),faceCnt);
             }
         }
 
@@ -718,6 +721,8 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
             {
                 triIndexToFaceIDMap[sourFaceIDToTriIndexMapV[i][sourceFaceTemp.idx()]] = faceDesTemp.idx();
                 faceIDToTriIndexMap[faceDesTemp.idx()] = sourFaceIDToTriIndexMapV[i][sourceFaceTemp.idx()];
+                //triIndexToFaceIDMap.emplace_back(sourFaceIDToTriIndexMapV[i][sourceFaceTemp.idx()],faceDesTemp.idx());
+                //faceIDToTriIndexMap.emplace_back(faceDesTemp.idx(),sourFaceIDToTriIndexMapV[i][sourceFaceTemp.idx()]);
             }
         }
     }
@@ -733,6 +738,14 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
             minFaceId = ele.second;
 
     }
+    */
+    /*
+    std::sort(triIndexToFaceIDMap.begin(),triIndexToFaceIDMap.end(),[&](std::pair<int,int>& ele1,std::pair<int,int>& ele2){
+        return ele1.first < ele2.first;
+    });
+    std::sort(faceIDToTriIndexMap.begin(),faceIDToTriIndexMap.end(),[&](std::pair<int,int>& ele1,std::pair<int,int>& ele2){
+        return ele1.first < ele2.first;
+    });
     */
     end_timer("MeshCommonArg::triToMesh time== ");
     return true;

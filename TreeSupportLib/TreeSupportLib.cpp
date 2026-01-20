@@ -5333,7 +5333,11 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 
     }else{
         m_baseConfigIdPre = m_baseConfigId;
-        m_baseConfigId = -1;
+        m_baseConfigId = TreeSupportConfigHelper::getCurConfigId();
+        GeomTriangles baseTriGeoEmpty;
+        m_preBaseGeo = m_curBaseGeo;
+        m_curBaseGeo = baseTriGeoEmpty;
+        //m_baseConfigId = -1; //此处需要斟酌？？？ 没有底阀不是configid 为-1，而是id>0 ,但其中的开关处于关闭
     }
     //if(processManeger.finishBaseGenerate()) processManeger.setStopFlag(true); //底阀都生成完了，再回退就没意义了
     std::cout<<"end supportParaBase "<<std::endl;
@@ -6048,7 +6052,11 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
 
     }else{
         m_baseConfigIdPre = m_baseConfigId;
-        m_baseConfigId = -1;
+        m_baseConfigId = TreeSupportConfigHelper::getCurConfigId();
+        GeomTriangles baseTriGeoEmpty;
+        m_preBaseGeo = m_curBaseGeo;
+        m_curBaseGeo = baseTriGeoEmpty;
+        //m_baseConfigId = -1;
     }
     //if(processManeger.finishBaseGenerate()) processManeger.setStopFlag(true); //底阀都生成完了，再回退就没意义了
     std::cout<<"end supportParaBase "<<std::endl;

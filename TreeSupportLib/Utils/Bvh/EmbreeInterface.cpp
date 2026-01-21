@@ -123,7 +123,8 @@ void EmbreeInterface::build(const MyMesh &mesh,std::function<bool()> isStopFun)
         //_triangles[i] = {faceVertV[0], faceVertV[1], faceVertV[2]};
         #pragma omp critical(noConcurrentArea)
         {
-            _triIndexToFaceHandlerMap[i] = f_h; //_triIndexToFaceHandlerMap 并发状态下，仍旧保持着  _triangles[i] 对应的faceid 是 i. BVH 中的faceindex 就是mesh的faceid
+            //这个变量用不到了
+            //_triIndexToFaceHandlerMap[i] = f_h; //_triIndexToFaceHandlerMap 并发状态下，仍旧保持着  _triangles[i] 对应的faceid 是 i. BVH 中的faceindex 就是mesh的faceid
         }
     }
     /*
@@ -138,6 +139,10 @@ void EmbreeInterface::build(const MyMesh &mesh,std::function<bool()> isStopFun)
     indices[0] = 0; indices[1] = 1; indices[2] = 2;
 */
    end_timer("EmbreeInterface::build set geodata  time=======");
+
+
+   //rtcSetSceneBuildQuality(scene, RTC_BUILD_QUALITY_LOW); //优化内存时尝试写的代码，应该不需要这样设置，对比没有明显的内存变化。
+
 
     rtcCommitGeometry(geom);
     rtcAttachGeometry(scene, geom);

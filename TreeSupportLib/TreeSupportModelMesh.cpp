@@ -105,6 +105,11 @@ bool TreeSupportModelMesh::setModelMesh(const AnycubicSupport::SupportModelType 
         MapVec triIndexToFaceIDMap;
         MapVec faceIDToTriIndexMap;
         MyMesh meshMain;
+
+        m_triIndexToFaceIDMapS[model.meshType] = std::move(triIndexToFaceIDMap);
+        m_faceIDToTriIndexMapS[model.meshType] = std::move(faceIDToTriIndexMap);
+        m_meshMap[model.meshType] = std::move(meshMain);
+
         QMatrix4x4 mat={model.meshMatrix[0],model.meshMatrix[1],model.meshMatrix[2],model.meshMatrix[3],
                           model.meshMatrix[4],model.meshMatrix[5],model.meshMatrix[6],model.meshMatrix[7],
                           model.meshMatrix[8],model.meshMatrix[9],model.meshMatrix[10],model.meshMatrix[11],
@@ -117,15 +122,21 @@ bool TreeSupportModelMesh::setModelMesh(const AnycubicSupport::SupportModelType 
                           meshMatrix[12],meshMatrix[13],meshMatrix[14],meshMatrix[15]};
 */
         auto boundFunc = std::bind(&TreeSupportModelMesh::isStopMeshSet, this);
-        MeshCommonArg::triToMesh(model,mat,meshMain,triIndexToFaceIDMap,faceIDToTriIndexMap,boundFunc);
+        //MeshCommonArg::triToMesh(model,mat,meshMain,triIndexToFaceIDMap,faceIDToTriIndexMap,boundFunc);
+        //2G-->5G
+        MeshCommonArg::triToMesh(model,mat,m_meshMap[model.meshType],m_triIndexToFaceIDMapS[model.meshType],m_faceIDToTriIndexMapS[model.meshType],boundFunc);
         if(processManeger.setModel(3+loopCnt*stepProgress + stepProgress/2)) processManeger.setStopFlag(true);
         processManeger.isNeedInterupWithSave();
         m_meshMatrixMap[model.meshType] = std::move(mat);
+        /*
         m_triIndexToFaceIDMapS[model.meshType] = std::move(triIndexToFaceIDMap);
+        triIndexToFaceIDMap.clear();
         m_faceIDToTriIndexMapS[model.meshType] = std::move(faceIDToTriIndexMap);
+        faceIDToTriIndexMap.clear();
         m_meshMap[model.meshType] = std::move(meshMain);
+        */
         MyMesh& mesh = m_meshMap[model.meshType];
-        collisionCheckHelpler.initCollisionCheck(mesh,boundFunc);
+        collisionCheckHelpler.initCollisionCheck(mesh,boundFunc);//5G-->7.5G
         if(processManeger.setModel(3+loopCnt*stepProgress + stepProgress/2)) processManeger.setStopFlag(true);
         processManeger.isNeedInterupWithSave();
     }

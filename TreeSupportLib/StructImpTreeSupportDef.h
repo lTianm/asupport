@@ -508,7 +508,10 @@ struct SceneOldIdToNew{
             }
             return m_pairV[index].second;
         }
-
+        void clear()
+        {
+            m_pairV.clear();
+        }
         void insert(int key,int value)
         {
             m_pairV.emplace_back(key,value);

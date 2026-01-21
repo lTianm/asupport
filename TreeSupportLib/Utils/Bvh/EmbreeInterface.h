@@ -110,7 +110,7 @@ private:
 #endif
     std::vector<Triangle> _triangles;
     std::vector<Traits::Point> _verticeVec;
-    std::map<int,OpenMesh::FaceHandle> _triIndexToFaceHandlerMap;
+    std::map<int,OpenMesh::FaceHandle> _triIndexToFaceHandlerMap; //这个变量用不到了
     //static std::map<int,OpenMesh::FaceHandle> _initTriIndexToFaceHandlerMap;
     static bool _isHitFront;
     //static Vector3 from_mesh_pt(const QVector3D &pt) { return Vector3(pt[0], pt[1], pt[2]); }

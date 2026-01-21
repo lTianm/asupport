@@ -534,6 +534,7 @@ bool MeshCommonArg::GeomTrianglesPtrToGeomTriangle(const AnycubicSupport::GeomTr
 }
 //调试发现 并没有达到多好的并发提速效果
 
+//关闭 triIndexToFaceIDMap faceIDToTriIndexMap 存储，triToMesh 2G-->4.3G,放开则2G-->5G，说明两个变量每个占用内存350M , mesh 占用 2.3G
 bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,QMatrix4x4& mat,MyMesh& mesh,MapVec& triIndexToFaceIDMap,MapVec& faceIDToTriIndexMap,std::function<bool()> isStopFun)
 //bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,QMatrix4x4& mat,MyMesh& mesh,std::map<int,int>& triIndexToFaceIDMap,std::map<int,int>& faceIDToTriIndexMap,std::function<bool()> isStopFun)
 {
@@ -605,8 +606,9 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
             }
             else
             {
-                triIndexToFaceIDMap.insert(faceCnt,face.idx());
+                triIndexToFaceIDMap.insert(faceCnt,face.idx()); //关闭 triIndexToFaceIDMap faceIDToTriIndexMap 存储，triToMesh 2G-->4.3G,放开则2G-->5G，说明两个变量每个占用内存350M
                 faceIDToTriIndexMap.insert(face.idx(), faceCnt);
+
                 //triIndexToFaceIDMap.emplace_back(faceCnt,face.idx());
                 //faceIDToTriIndexMap.emplace_back(face.idx(),faceCnt);
             }
@@ -721,6 +723,7 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
             {
                 triIndexToFaceIDMap.insert( sourFaceIDToTriIndexMapV[i][sourceFaceTemp.idx()], faceDesTemp.idx());
                 faceIDToTriIndexMap.insert( faceDesTemp.idx(), sourFaceIDToTriIndexMapV[i][sourceFaceTemp.idx()] );
+
                 //triIndexToFaceIDMap.emplace_back(sourFaceIDToTriIndexMapV[i][sourceFaceTemp.idx()],faceDesTemp.idx());
                 //faceIDToTriIndexMap.emplace_back(faceDesTemp.idx(),sourFaceIDToTriIndexMapV[i][sourceFaceTemp.idx()]);
             }

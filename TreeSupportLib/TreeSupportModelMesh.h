@@ -12,6 +12,7 @@ using namespace  TreeSupportDef;
 using namespace  AnycubicSupport;
 class  TreeSupportModelMesh
 {
+
 public:
     TreeSupportModelMesh()
     {
@@ -33,11 +34,11 @@ public:
     std::map<GeomTrianglesType,MyMesh> m_meshMap;
     std::map<GeomTrianglesType,QMatrix4x4> m_meshMatrixMap;
 
-    std::map<GeomTrianglesType, std::map<int,int>> m_triIndexToFaceIDMapS;
-    std::map<GeomTrianglesType, std::map<int,int>> m_faceIDToTriIndexMapS;
+    //std::map<GeomTrianglesType, std::map<int,int>> m_triIndexToFaceIDMapS;
+    //std::map<GeomTrianglesType, std::map<int,int>> m_faceIDToTriIndexMapS;
 
-    std::map<GeomTrianglesType, std::vector<std::pair<int,int>>> m_triIndexToFaceIDMapS_t;
-    std::map<GeomTrianglesType, std::vector<std::pair<int,int>>> m_faceIDToTriIndexMapS_t;
+    std::map<GeomTrianglesType, MapVec> m_triIndexToFaceIDMapS;
+    std::map<GeomTrianglesType, MapVec> m_faceIDToTriIndexMapS;
 
     std::vector<float>     m_triVertsVec;
     std::vector<int>     m_triFaceVec;

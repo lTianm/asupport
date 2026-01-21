@@ -472,3 +472,73 @@ struct SceneOldIdToNew{
 
         }
     };
+
+    class MapVec
+    {
+    public:
+
+        const int operator[](int key) const
+        {
+             std::pair<int,int> keyValue{key,0};
+            auto itr = std::lower_bound(m_pairV.begin(), m_pairV.end(), keyValue,[&](const std::pair<int,int>& ele1,const std::pair<int,int>& ele2){
+                return ele1.first < ele2.first;
+            });
+            int index = itr - m_pairV.begin();
+            bool isFind = true;
+            if(index == m_pairV.size())
+                isFind = false;
+            else if(itr == m_pairV.end())
+                isFind = false;
+            else if(m_pairV[index].first != key)
+                isFind = false;
+            /*
+            if(!isFind)
+            {
+                m_pairV.emplace_back(key ,-1);
+                this->sort();
+                auto itr = std::lower_bound(m_pairV.begin(), m_pairV.end(), keyValue,[&](const std::pair<int,int>& ele1,const std::pair<int,int>& ele2){
+                    return ele1.first < ele2.first;
+                });
+                index = itr - m_pairV.begin();
+            }
+            */
+            if(!isFind)
+            {
+                return -1;
+            }
+            return m_pairV[index].second;
+        }
+
+        void insert(int key,int value)
+        {
+            m_pairV.emplace_back(key,value);
+        }
+        int size()
+        {
+            return m_pairV.size();
+        }
+        bool sort()//从小到大的排序
+        {
+            std::sort(m_pairV.begin(),m_pairV.end(),[&](std::pair<int,int>& ele1,std::pair<int,int>& ele2){
+                return ele1.first < ele2.first;
+            });
+            return true;
+        }
+        std::vector<std::pair<int,int>>::iterator end()
+        {
+            return m_pairV.end();
+        }
+        std::vector<std::pair<int,int>>::iterator find(int key)
+        {
+            std::pair<int,int> keyValue{key,0};
+            bool res = std::binary_search(m_pairV.begin(), m_pairV.end(), keyValue,[&](const std::pair<int,int>& ele1,const std::pair<int,int>& ele2){
+                return ele1.first < ele2.first;
+            });
+            if(res)
+                return m_pairV.begin();
+            return m_pairV.end();
+        }
+    public:
+        std::vector<std::pair<int,int>> m_pairV;
+    };
+

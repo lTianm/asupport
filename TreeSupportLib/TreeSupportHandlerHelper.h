@@ -25,7 +25,7 @@ class  TreeSupportHandlerHelper
 {
 public:
      void initTreeSupportHandlerHelper(std::map<int,TreeMy*>* idToTreeMapIn,std::map<int,NodeMy*>* idToNodeMapIn,
-                             std::map<int,CrossBarMy*>* idToCrossBarMapIn, std::map<GeomTrianglesType, std::map<int,int>>* triIndexToFaceIDMapSIn,
+                             std::map<int,CrossBarMy*>* idToCrossBarMapIn, std::map<GeomTrianglesType, MapVec>* triIndexToFaceIDMapSIn,
                                       std::map<GeomTrianglesType,MyMesh>* meshMapIn,
                                       std::map<int,SupportTip>* idToSupportTipMapIn,
                                       TreeSupportDrawHelper* drawHelperIn,
@@ -88,7 +88,7 @@ private:
                                              //解决这种问题的方法是提供析构没用到的备份数据的函数方法，在手动编辑流程中的适当位置进行数据备份的析构。
     std::map<int,NodeMy*>* m_idToNodeMapPtr; //通过id 快速找到对应node地址
     std::map<int,CrossBarMy*>* m_idToCrossBarMapPtr;
-    std::map<GeomTrianglesType, std::map<int,int>>* m_triIndexToFaceIDMapSPtr;
+    std::map<GeomTrianglesType, MapVec>* m_triIndexToFaceIDMapSPtr;
     std::map<GeomTrianglesType,MyMesh>* m_meshMapPtr;
     std::map<int,SupportTip>* m_idToSupportTipMapPtr;
 

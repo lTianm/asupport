@@ -11,6 +11,7 @@
 #include <QMatrix4x4>
 #include "Utils/kdTree/KdTree.h"
 #include "Mesh/meshDef.h"
+#include "Utils/CustomUtils.h"
 
 using namespace  AnycubicSupport;
 
@@ -504,6 +505,7 @@ struct SceneOldIdToNew{
             */
             if(!isFind)
             {
+                MY_ASSERT(false);
                 return -1;
             }
             return m_pairV[index].second;
@@ -541,7 +543,7 @@ struct SceneOldIdToNew{
                 return m_pairV.begin();
             return m_pairV.end();
         }
-    public:
+    private:
         std::vector<std::pair<int,int>> m_pairV;
     };
 

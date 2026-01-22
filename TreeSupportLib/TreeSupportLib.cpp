@@ -1,3 +1,4 @@
+
 #include "TreeSupportLib.h"
 #include "TreeSupportLibExport.h"
 #include "TreeSupportConfigHelper.h"
@@ -25,6 +26,7 @@
 #include <random> // std::default_random_engine
 #include <chrono> // std::chrono::system_clock
 #include <assert.h>
+
 
 
 
@@ -3002,6 +3004,8 @@ bool TreeSupportLib::getSupportPoint(std::vector<std::pair<QVector3D,int>>& lowe
     supportAreaSupportPointV = modelPtr->tipSearchHelpler.m_supportAreaSupportPointV;
     return true;
 }
+
+
 //新版本调用的函数
 //出现过手动支撑客户单setmode，导致里面的支撑点空间关系描述信息丢失，这个不会影响手动支撑，但完成手动编辑后直接去追加支撑就因为丢失了过去的支撑点描述信息导致无法做去重处理，导致重复添加支撑。
 //所以要么用户导入场景后进行手动编辑，这时需要设置mode，这个过程中会修复支撑点空间关系描述信息，从而可以追加支撑
@@ -3064,6 +3068,11 @@ bool TreeSupportLib::executeAgainAutoSupportClick(const AnycubicSupport::Support
     EntityListImf supportImfOut;
     setComponentsStyle(treeIdV,crossBarIdV,isNeedSetBaseStyle,configIn,supportImfOut);
     */
+
+
+
+
+    CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
 
     return res;
 }

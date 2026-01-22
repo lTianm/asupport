@@ -571,6 +571,10 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
 #pragma omp parallel for num_threads(2) schedule(dynamic,10000)
     for (int faceCnt=0;faceCnt<meshTri.faceCount;faceCnt++) // part_supportsVec 转成 part_supportsMesh
     {
+        if(faceCnt % (int)1e7 ==0)
+        {
+            CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
+        }
         if(isStopFun != NULL && isStopFun())
             continue;
         int vertIndex = -1;
@@ -692,6 +696,8 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
         sourFaceIDToTriIndexMapV.push_back(std::move(sourFaceIDToTriIndexMapTemp));
         meshV.push_back(std::move(meshTemp));
     }
+
+    CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
 
     //meshV.clear(); //关闭非流形功能的支持
     for(int i=0;i< meshV.size();i++) // meshV 加入 mesh 中， 损失拓扑结构，但不至于丢失面片

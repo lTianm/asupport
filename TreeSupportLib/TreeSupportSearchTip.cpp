@@ -6145,8 +6145,9 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     }
     */
     //samplingSupportFaceAreasTipsFastNew(mesh, supportFaceVV,belowMinAreaSupportFaceSetIn,belowMinAreaLowestFaceSetIn,supportFaceTipVTemp);
+    CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
     samplingSupportFaceAreasTipsFastNewMerge(mesh, supportAndLowestFaceVV,supportFaceVV,supportLowestFaceVV,belowMinAreaSupportAndLowestFaceSetIn,belowMinAreaLowestFaceSetIn,lowestFaceAreaFilterLowestVertMapIn,supportFaceTipV,lowestFaceTipV);
-
+    CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
     std::vector<std::pair<OpenMesh::VertexHandle,std::vector<SupportTip>> > vertAroundTipVec;
     //std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMap;
     int lowestVertCnt = 0;
@@ -6300,6 +6301,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
     float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
     float lowestFaceAnchorDistance = curConfig.configNew.lowestFaceAnchorDistance;
+    CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
     combineAllAreaTip(
             mesh,
              supportFaceTipV,
@@ -6317,7 +6319,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
              supportTipV,
              supportTipDescV
             );
-
+    CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
 
     for(auto& supportTip:supportTipV)
     {
@@ -11781,6 +11783,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
 #pragma omp parallel for   //num_threads(5) schedule(dynamic,100)
     for(int faceAreaIndex=0;faceAreaIndex<supportAndLowestFaceVVItrV.size();faceAreaIndex++)
     {
+        CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
 
         if(m_processManegerPtr->isNeedStop)
         {

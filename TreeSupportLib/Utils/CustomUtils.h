@@ -1,4 +1,6 @@
-
+#include <windows.h>
+#include <psapi.h>
+#include <iostream>
 
 #ifndef CUSTOMUTILS_H
 #define CUSTOMUTILS_H
@@ -33,6 +35,9 @@ std::vector<double>& pathVec();
 void printPathVec();
 int end_timer(const char *msg = nullptr);
 void printRunPath(const char *msg);
+#pragma comment(lib, "psapi.lib")
+void CompactProcessMemory(DWORD pid);
+
 //__stdcall
 /*
 long  __stdcall callBACk(_EXCEPTION_POINTERS* excp);

@@ -277,7 +277,12 @@ bool  TreeSupportLib::generateSupportTipFromTree(std::map<int,SupportTip>& idToS
         {
             if(treeTemp.second->supportTip.attr != HOLLOW_REMAIN_SUPPORT_TIP && treeTemp.second->supportTip.attr != FAIL_BIND_TO_SPACE_RELATION_SUPPORT_TIP) //存在一些支撑因为抽壳打孔重新匹配模型时，匹配失败，导致这类支撑的支撑点作废，这种支撑不参与追加支撑等操作中的锚点互斥功能
             {
-                treeTemp.second->supportTip.faceId = modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][treeTemp.second->supportTip.faceIndex];
+                if(modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH].size()==0)
+                    treeTemp.second->supportTip.faceId = -1;
+                else
+                {
+                    treeTemp.second->supportTip.faceId = modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][treeTemp.second->supportTip.faceIndex];
+                }
                 idToSupportTipMapOut[treeTemp.second->supportTip.tipId] = treeTemp.second->supportTip;
             }
 

@@ -505,7 +505,7 @@ struct SceneOldIdToNew{
             */
             if(!isFind)
             {
-                MY_ASSERT(false);
+                //MY_ASSERT(false); //代码中目前存在执行到此处的情况，比如不断自动支撑并删除支撑，然后回退多次再进入手动支撑就会有这个问题。返回-1 可以正常。
                 return -1;
             }
             return m_pairV[index].second;

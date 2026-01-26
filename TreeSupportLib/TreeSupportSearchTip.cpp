@@ -11783,7 +11783,10 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
 #pragma omp parallel for   //num_threads(5) schedule(dynamic,100)
     for(int faceAreaIndex=0;faceAreaIndex<supportAndLowestFaceVVItrV.size();faceAreaIndex++)
     {
-        CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
+        #pragma omp critical(noConcurrentArea2)
+        {
+            CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
+        }
 
         if(m_processManegerPtr->isNeedStop)
         {

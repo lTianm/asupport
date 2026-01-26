@@ -573,7 +573,10 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
     {
         if(faceCnt % (int)1e7 ==0)
         {
-            CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
+            #pragma omp critical(noConcurrentArea2)
+            {
+                CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
+            }
         }
         if(isStopFun != NULL && isStopFun())
             continue;

@@ -2680,6 +2680,10 @@ bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh:
     {
         mesh.status(hfe).set_selected(false);
     }
+    std::vector<OpenMesh::HalfedgeHandle> hfeBoundarySetCopy = hfeBoundarySet;
+    std::sort(hfeBoundarySetCopy.begin(),hfeBoundarySetCopy.end(),[&](OpenMesh::HalfedgeHandle& ele1,OpenMesh::HalfedgeHandle& ele2){
+        return ele1.idx() < ele2.idx();
+    });
     auto itr = hfeBoundarySet.begin();
     while(itr != hfeBoundarySet.end())
     {
@@ -2700,13 +2704,22 @@ bool MeshCommonArg::getFaceAreaBoundary(MyMesh& mesh,const std::vector<OpenMesh:
              bool isfindNextHf = false;
              for(const auto& hfeNeig:mesh.voh_range(toVert))
              {
-                 if(mesh.status(hfeNeig).selected()) //向前进，只会出现一条有标志的边
+
+                 //if(mesh.status(hfeNeig).selected() && std::find(hfeBoundarySet.begin(),hfeBoundarySet.end(),hfeNeig) != hfeBoundarySet.end()) //向前进，只会出现一条有标志的边,但要注意并发情况下存在两个支撑区域的面片刚好有来自两个区域的面片顶点尖对着尖，这时可能遍历到其他支撑区域，需要避开这个现象。
+                 if(mesh.status(hfeNeig).selected()) //向前进，只会出现一条有标志的边,但要注意并发情况下存在两个支撑区域的面片刚好有来自两个区域的面片顶点尖对着尖，这时可能遍历到其他支撑区域，需要避开这个现象。
                  {
-                     line.push_back(hfeNeig);
-                     mesh.status(hfeNeig).set_selected(false);
-                     curHfe = hfeNeig;
-                     isfindNextHf = true;
-                     break;
+                     bool findRes = std::binary_search(hfeBoundarySetCopy.begin(), hfeBoundarySetCopy.end(), hfeNeig,[&](const OpenMesh::HalfedgeHandle& ele1,const OpenMesh::HalfedgeHandle& ele2){
+                         return ele1.idx() < ele2.idx();
+                     });
+                     if(findRes)
+                     {
+                         line.push_back(hfeNeig);
+                         mesh.status(hfeNeig).set_selected(false);
+                         curHfe = hfeNeig;
+                         isfindNextHf = true;
+                         break;
+                     }
+
                  }
              }
              if(!isfindNextHf) //找完了一圈

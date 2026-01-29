@@ -31,7 +31,11 @@ void EmbreeInterface::build(const QList<GeomTriangle> &triList)
 
     */
 }
-/*
+    /*
+// 全局变量：统计 BVH 构建的任务总数/完成数
+std::atomic<int> totalTasks = 0;
+std::atomic<int> completedTasks = 0;
+
 // 任务调度回调（替代 Embree 内部线程池）
 void embreeTaskSchedulerCallback(RTCDevice device, RTCThreadTask* task, void* userPtr) {
     // task->run: 待执行的 BVH 构建任务
@@ -47,6 +51,7 @@ void embreeTaskSchedulerCallback(RTCDevice device, RTCThreadTask* task, void* us
     }).detach();
 }
 */
+
 //mesh 中的面片id  与 射线求交库中的faceindex 是 一致的数值
 void EmbreeInterface::build(const MyMesh &mesh,std::function<bool()> isStopFun)
 {
@@ -159,15 +164,18 @@ void EmbreeInterface::build(const MyMesh &mesh,std::function<bool()> isStopFun)
    //rtcSetSceneBuildQuality(scene, RTC_BUILD_QUALITY_LOW); //优化内存时尝试写的代码，应该不需要这样设置，对比没有明显的内存变化。
 
 
-   // 全局变量：统计 BVH 构建的任务总数/完成数
-   std::atomic<int> totalTasks = 0;
-   std::atomic<int> completedTasks = 0;
 
 
 
-   // 初始化时设置任务调度回调
-  // rtcSetDeviceTaskSchedulerFunction(device, embreeTaskSchedulerCallback, NULL);
+/*
+   // 初始化时设置任务调度回调  embree4 才有
+   //rtcSetDeviceTaskSchedulerFunction(device, embreeTaskSchedulerCallback, NULL);
 
+   // 2. 设置自定义任务调度函数（替代 Embree4 的 RTCThreadTask 逻辑）
+   rtcSetDeviceLaunchFunction(device, NULL);  //embree3 》 3.5 版本以后的才有，极早期的embree3 无任务回调接口。
+
+       rtcSetLaunchFunction(NULL);
+*/
 
     rtcCommitGeometry(geom);
     rtcAttachGeometry(scene, geom);

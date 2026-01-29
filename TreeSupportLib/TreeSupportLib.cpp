@@ -7869,7 +7869,28 @@ bool TreeSupportLib::exchangeStyleEditEntityImf2Topo(EntityListImf& supportTriIn
 {
 
     exchangeEntityImf2Topo(false,supportTriIn, topoDataOut);
+    /* //排查问题时，该段代码可以方便快速在QT 调试中观察到相关数值
+    std::vector<TreeEntityTopo::Cylinder> cylinderV;
+    std::vector<std::array<float, 3> > pointV;
+    for(auto& ele:topoDataOut.mForest)
+    {
+        cylinderV.push_back(ele.second);
+        pointV.push_back(ele.second.mPoints[0].mPoint);
+        pointV.push_back(ele.second.mPoints[1].mPoint);
 
+    }
+    for(auto& ele:topoDataOut.mTreeConnects)
+    {
+        std::vector<TreeEntityTopo::CylinderConnect> cylinderConnectV;
+        for(auto& cylinderConnectEle: ele.second.mCylinderConnects)
+        {
+            cylinderConnectV.push_back(cylinderConnectEle.second);
+            TreeEntityTopo::CylinderConnect& cylinderConnect = cylinderConnectEle.second;
+             ConeAttribute&                cylinderType = cylinderConnect.mCylinderType;
+             int cylinderId = cylinderConnect.mCylinderId;
+        }
+    }
+    */
     if(false)
     {
         for(auto& ele:topoDataOut.mCrossS)
@@ -8276,7 +8297,8 @@ bool TreeSupportLib::setComponentsStyle(std::vector<std::tuple< std::vector<int>
         bool isNeedSetBaseStyle = std::get<2>(configSetOperatorEle);
         treeIdVNum += treeIdV.size();
         crossIdVNum += crossBarIdV.size();
-        isNeedSetBaseStyleValue |= isNeedSetBaseStyle;
+        isNeedSetBaseStyleValue = isNeedSetBaseStyleValue||isNeedSetBaseStyle;
+        //isNeedSetBaseStyleValue |= isNeedSetBaseStyle;
         TreeSupportConfigG& configIn = std::get<3>(configSetOperatorEle);
         setComponentsStyle(treeIdV,crossBarIdV,isNeedSetBaseStyle,configIn,preAfterDataRecordMove,treeEntityListTemp,supportImfTemp); //前后如果有相同的支撑id，那么以后面的支撑id为准
     }
@@ -8304,6 +8326,10 @@ bool TreeSupportLib::setComponentsStyle(std::vector<std::tuple< std::vector<int>
         }
     }
     supportImfOut.baseTriGeo = supportImfTemp.baseTriGeo;
+    /* //方便测试看输出是否正常
+    drawHelper.writeTreeEntityList(treeEntityListTemp,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeEntityListTemp111.obj");
+    drawHelper.writeSupportBase(supportImfOut.baseTriGeo,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeEntityListTemp111baseTriGeo.obj");
+    */
 
     oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
     redoUndoHelper.pushBackOneStep(oneStepRecordMove);

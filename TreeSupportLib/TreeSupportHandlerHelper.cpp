@@ -824,8 +824,12 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     }
     if(moveFlag==AnycubicSupport::MOVE_FLAG_END)  //最后一次移动鼠标坐标作为 end标识，而不是单独发送一次end标志，这点后面需要修改。
     {
-        oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
-        redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        if(!preAfterDataRecordMove.empty())
+        {
+            oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
+            redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        }
+
         return true;
     }
     //PreAfterDataRecord preAfterDataRecord;
@@ -1099,8 +1103,11 @@ bool TreeSupportHandlerHelper::moveCrossBarByHandle(MoveFlag moveFlag,int crossB
     }
     if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
     {
-        oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
-        redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        if(!preAfterDataRecordMove.empty())
+        {
+            oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
+            redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        }
         return true;
     }
     //PreAfterDataRecord preAfterDataRecord;
@@ -1235,8 +1242,11 @@ bool TreeSupportHandlerHelper::moveSupportTipNodeByHandle(MoveFlag moveFlag,int 
     }
     if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
     {
-        oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
-        redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        if(!preAfterDataRecordMove.empty())
+        {
+            oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
+            redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        }
         return true;
     }
     //PreAfterDataRecord preAfterDataRecord;
@@ -1296,8 +1306,11 @@ bool TreeSupportHandlerHelper::moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int
     }
     if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
     {
-        oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
-        redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        if(!preAfterDataRecordMove.empty())
+        {
+            oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
+            redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        }
         return true;
     }
     if((*m_idToTreeMapPtr).find(treeId) == (*m_idToTreeMapPtr).end())
@@ -1346,8 +1359,12 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
     }
     if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
     {
-        oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
-        redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        if(!preAfterDataRecordMove.empty())
+        {
+            oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
+            redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        }
+
         return true;
     }
     //PreAfterDataRecord preAfterDataRecord;

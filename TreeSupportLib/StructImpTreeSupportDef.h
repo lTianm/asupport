@@ -449,6 +449,12 @@ struct SceneOldIdToNew{
             afterData.crossBarRecordVec.clear();
             afterData.treeRecordVec.clear();
         }
+        bool empty()
+        {
+            if(preData.treeRecordVec.empty() && preData.crossBarRecordVec.empty())
+                return true;
+            return false;
+        }
     };
 
     struct OneStepRecord

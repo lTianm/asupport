@@ -54,9 +54,8 @@ private:
      * @param baseTriangles     底筏几何数据
      * @return
      */
-    int convexHullBase(vector<QVector3D>& points, GeomTriangles& baseTriangles);
     int convexHullBaseNew(vector<QVector3D>& points, GeomTriangles& baseTriangles);
-    int convexHullBaseNoSlot(vector<QVector3D>& points, GeomTriangles& baseTriangles,Polygon& convex,Polygon& convexDownOut,Polygon& convexUpOut);
+    int convexHullBaseNoSlot(vector<QVector3D>& points, GeomTriangles& baseTriangles,Polygon& convexOut,Polygon& convexDownOut,Polygon& convexUpOut);
 
     /**
      * @brief rectangleBase     生成矩形底筏
@@ -65,6 +64,9 @@ private:
      * @return
      */
     int rectangleBase(vector<QVector3D>& points, GeomTriangles& baseTriangles);
+    int rectangleBaseNew(vector<QVector3D>& points, GeomTriangles& baseTriangles);
+    int rectangleBaseNoSlot(vector<QVector3D>& points, GeomTriangles& baseTriangles,Polygon& convexOut,Polygon& convexDownOut,Polygon& convexUpOut);
+
     /**
      * @brief minAreaBase       生成最小面积底筏
      * @param points            支撑在平台上的点

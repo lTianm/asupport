@@ -361,51 +361,31 @@ int SupportBase::convexHullBaseNoSlot(vector<QVector3D>& bottomPoints, GeomTrian
     return result;
 }
 
-int SupportBase::convexHullBase(vector<QVector3D>& bottomPoints, GeomTriangles& baseTriangles){
+int SupportBase::rectangleBaseNoSlot(vector<QVector3D>& bottomPoints, GeomTriangles& baseTriangles,Polygon& rect,Polygon& downConvex,Polygon& upRect)
+{
     if(bottomPoints.size()<3){
         return -1;
     }
+
     float offset = m_baseConfig.offset;
     float height = m_baseConfig.height;
     float enableHoles = m_baseConfig.enableHoles;
 
-    Polygon convex, expand, upConvex, temp;
+    Polygon  expand;
     vector<vector<QVector3D>> baseHoles, upHoles;
     GeomTriangles tempGeo;
 
-    TreeSupportDrawHelper drawHelper;
-
-    int result = convexHull(bottomPoints, convex);
-    if(result < 0)
+    //    int result = minAreaBoundingRectangle(bottomPoints, rect);
+    int result = boundingRectangle(bottomPoints, rect);
+    if(result<0)
         return result;
-    if(convex.size()==0)
+    if(rect.size()==0)
         return -1;
-    // MeshCommonArg::writePoints(convex,"D:\\testModels\\Log\\convex.obj");
-    // removeAcutePoints(convex);
-    // result = expandPolygon(convex, offset + 0.1, expand);
-    offset_contours(convex, offset + 0.1, expand);
-
-    /*
-    std::vector<QVector3D> linePointTemp2;
-    for(int i=0;i<(convex.size()-1);i++)
-    {
-        Math3DHelper::getLinePoint(convex[i],convex[i+1],linePointTemp2);
-    }
-    MeshCommonArg::writePoints(linePointTemp2,"E:\\zyl\\modelData\\supportModelData\\outputData\\convexHullBase_convex.obj");
-
-    std::vector<QVector3D> linePointTemp;
-    for(int i=0;i<(expand.size()-1);i++)
-    {
-        Math3DHelper::getLinePoint(expand[i],expand[i+1],linePointTemp);
-    }
-    MeshCommonArg::writePoints(linePointTemp,"E:\\zyl\\modelData\\supportModelData\\outputData\\convexHullBase_expand.obj");
-*/
-
-
+    // result = expandPolygon(rect, offset, expand);
+    offset_contours(rect, offset + 0.1, expand);
     if(expand.size()==0)
         return -1;
-    // MeshCommonArg::writePoints(expand,"D:\\testModels\\Log\\expand.obj");
-    // convex = expand;
+    // rect = expand;
     if(enableHoles){
         std::vector<vector<QVector3D>> projectHoleV;
         result = generateBaseHoles(expand, bottomPoints, projectHoleV,baseHoles);
@@ -423,33 +403,31 @@ int SupportBase::convexHullBase(vector<QVector3D>& bottomPoints, GeomTriangles& 
         baseTriangles.faces.push_back(face);
     }
 
-    result = generateUpBottomBoundary(convex, upConvex);
-    /*
-    upConvex = expand;
-    for (auto&ver:upConvex) {
+    upRect = expand;
+    downConvex = expand;
+    for (auto&ver:upRect) {
         ver[2] += height;
     }
-    */
-    // MeshCommonArg::writePoints(upConvex,"D:\\testModels\\Log\\upConvex.obj");
+
     idxOffset = baseTriangles.vertcount;
     baseTriangles.vertcount += tempGeo.vertcount;
 
-    for (auto&ver:upConvex) { //上底面边缘点
+    for (auto&ver:upRect) {
         baseTriangles.vertices.push_back(array<float,3>{ver.x(), ver.y(), ver.z()});
     }
-    for (int i = 0; i < baseHoles.size(); ++i) { //上底面中的孔洞边缘顶点， 上底面中总共就是 for (auto&ver:upConvex) 和 baseHoles的顶点，结合起来刚好也就是下底面的 tempGeo 中的顶点
+    for (int i = 0; i < baseHoles.size(); ++i) {
         for (int j = 0; j < baseHoles[i].size(); ++j) {
             baseTriangles.vertices.push_back(array<float,3>{baseHoles[i][j].x(), baseHoles[i][j].y(), height});
         }
     }
-    //上底面三角面片
+    //    上底面三角面
     for (int i = 0; i < tempGeo.facecount; ++i) {
         array<int,3> face = array<int,3>{tempGeo.faces[i][0]+idxOffset,tempGeo.faces[i][1]+idxOffset,tempGeo.faces[i][2]+idxOffset};
         baseTriangles.facecount++;
         baseTriangles.faces.push_back(face);
     }
 
-    // 上下侧面边缘
+    // 上下边缘
     for(int i = 0; i < expand.size(); i++) {
         int index = (i+1) % (expand.size());
         baseTriangles.faces.push_back(array<int,3>{i, index + bottomoffset,i + bottomoffset});//下上上
@@ -458,9 +436,9 @@ int SupportBase::convexHullBase(vector<QVector3D>& bottomPoints, GeomTriangles& 
         baseTriangles.facecount++;
     }
 
-    // 上下孔洞的侧面边缘
+    // 上下孔洞
     int baseHoleOffset = expand.size();
-    int upHoleOffset = bottomoffset + upConvex.size();
+    int upHoleOffset = bottomoffset + upRect.size();
     for (int j = 0; j < baseHoles.size(); ++j) {
         for(int i = 0; i < baseHoles[j].size(); i++) {
             int bottom = i+baseHoleOffset;
@@ -478,6 +456,22 @@ int SupportBase::convexHullBase(vector<QVector3D>& bottomPoints, GeomTriangles& 
     return result;
 }
 
+int SupportBase::rectangleBaseNew(vector<QVector3D>& bottomPoints, GeomTriangles& baseTriangles){
+    Polygon downConvex;
+    Polygon upConvex;
+    Polygon convex;
+    int res = rectangleBaseNoSlot(bottomPoints, baseTriangles,convex,downConvex,upConvex);
+    if(res < 0)
+        return res;
+    Polygon  upOffsetConvex;
+    int res2 = generateUpBottomBoundary(convex, upOffsetConvex);
+    if(res2 > 0)
+    {
+        addSlotComponent(upOffsetConvex,upConvex,downConvex, baseTriangles); //upOffsetConvex,upConvex,downConvex 都是逆时针顺序
+    }
+    return res;
+}
+//老的矩形底座是正常运行的，因为矩形多边形再如何扩张，得到的仍旧是四个点，不会出现上下边缘顶点数量不同的情况。
 int SupportBase::rectangleBase(vector<QVector3D>& bottomPoints, GeomTriangles& baseTriangles){
     if(bottomPoints.size()<3){
         return -1;
@@ -908,6 +902,7 @@ void SupportBase::filterBottomPoint(vector<QVector3D>& bottomPointsIn,std::vecto
 
 
 }
+//expandConcaveHull 输入的concavehull, convex 相同，则输出的扩张得到的新曲线必定也相同，不存在像 convexHullBase计算凸包投影的方式那样出现上下边缘顶点数量不同的问题。
 int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles){
     float offset = m_baseConfig.offset;
     float height = m_baseConfig.height;
@@ -976,7 +971,7 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
     float slotAngle = m_baseConfig.slotAngle;
     float rad = slotAngle / 180.0 *PI;
     float upoffset = abs(rad)< 1e-6?0:(height*(1/tan(rad)));
-    result = concaveHull.expandConcaveHull(concavehull, convex, upoffset+offset+0.5, upConcave);
+    result = concaveHull.expandConcaveHull(concavehull, convex, upoffset+offset+0.5, upConcave); //expandConcaveHull 输入的concavehull, convex 相同，则输出的扩张得到的新曲线必定也相同，不存在像 convexHullBase计算凸包投影的方式那样出现上下边缘顶点数量不同的问题。
     for (int i = 0; i < upConcave.size(); ++i) {
         upConcave[i].setZ(height);
     }
@@ -1644,7 +1639,7 @@ int SupportBase::offset_contours(Polygon &polygon, double offsetDis, Polygon& ou
     TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
     clipperOffset.AddPath(input_path, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon);
     clipperOffset.Execute(paths, offsetDis * kScale);
-    TreeSupportLib_ClipperLib::SimplifyPolygons(paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+    //TreeSupportLib_ClipperLib::SimplifyPolygons(paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
 
     for(auto path:paths)
     {

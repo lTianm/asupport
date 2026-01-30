@@ -575,7 +575,9 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
         {
             #pragma omp critical(noConcurrentArea2)
             {
+                #ifdef _WIN32
                 CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
+                #endif
             }
         }
         if(isStopFun != NULL && isStopFun())
@@ -700,7 +702,9 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
         meshV.push_back(std::move(meshTemp));
     }
 
+    #ifdef _WIN32
     CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
+    #endif
 
     //meshV.clear(); //关闭非流形功能的支持
     for(int i=0;i< meshV.size();i++) // meshV 加入 mesh 中， 损失拓扑结构，但不至于丢失面片

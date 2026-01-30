@@ -3077,7 +3077,9 @@ bool TreeSupportLib::executeAgainAutoSupportClick(const AnycubicSupport::Support
 
 
 
+    #ifdef _WIN32
     CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
+    #endif
 
     return res;
 }

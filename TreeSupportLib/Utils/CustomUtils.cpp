@@ -56,22 +56,26 @@ void printRunPath(const char *msg)
     return ;
     std::cout <<msg <<std::endl;
 }
-
+#ifdef _WIN32
 void CompactProcessMemory(DWORD pid) {
     HANDLE hProcess = OpenProcess(PROCESS_SET_QUOTA | PROCESS_QUERY_INFORMATION, FALSE, pid);
-    if (!hProcess) { std::cerr << "OpenProcess failed: " << GetLastError() << std::endl; return; }
+    if (!hProcess) {
+        //std::cerr << "OpenProcess failed: " << GetLastError() << std::endl;
+        return;
+    }
 
     // 紧缩工作集
     if (!SetProcessWorkingSetSizeEx(hProcess, (SIZE_T)-1, (SIZE_T)-1, QUOTA_LIMITS_HARDWS_MIN_ENABLE | QUOTA_LIMITS_HARDWS_MAX_DISABLE)) {
-        std::cerr << "SetProcessWorkingSetSizeEx failed: " << GetLastError() << std::endl;
+        //std::cerr << "SetProcessWorkingSetSizeEx failed: " << GetLastError() << std::endl;
     }
     // 清空未使用页
     if (!EmptyWorkingSet(hProcess)) {
-        std::cerr << "EmptyWorkingSet failed: " << GetLastError() << std::endl;
+        //std::cerr << "EmptyWorkingSet failed: " << GetLastError() << std::endl;
     }
 
     CloseHandle(hProcess);
 }
+#endif
 /*
 long  callBACk(_EXCEPTION_POINTERS* excp)
 {

@@ -124,9 +124,13 @@ bool TreeSupportModelMesh::setModelMesh(const AnycubicSupport::SupportModelType 
         auto boundFunc = std::bind(&TreeSupportModelMesh::isStopMeshSet, this);
         //MeshCommonArg::triToMesh(model,mat,meshMain,triIndexToFaceIDMap,faceIDToTriIndexMap,boundFunc);
         //2G-->5G
+        #ifdef _WIN32
         CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
+        #endif
         MeshCommonArg::triToMesh(model,mat,m_meshMap[model.meshType],m_triIndexToFaceIDMapS[model.meshType],m_faceIDToTriIndexMapS[model.meshType],boundFunc);
+        #ifdef _WIN32
         CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
+        #endif
         if(processManeger.setModel(3+loopCnt*stepProgress + stepProgress/2)) processManeger.setStopFlag(true);
         processManeger.isNeedInterupWithSave();
         m_meshMatrixMap[model.meshType] = std::move(mat);
@@ -140,7 +144,9 @@ bool TreeSupportModelMesh::setModelMesh(const AnycubicSupport::SupportModelType 
         MyMesh& mesh = m_meshMap[model.meshType];
         collisionCheckHelpler.initCollisionCheck(mesh,boundFunc);//5G-->7.5G
         if(processManeger.setModel(3+loopCnt*stepProgress + stepProgress/2)) processManeger.setStopFlag(true);
+        #ifdef _WIN32
         CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
+        #endif
         processManeger.isNeedInterupWithSave();
     }
     return true;

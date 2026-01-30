@@ -6145,9 +6145,13 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     }
     */
     //samplingSupportFaceAreasTipsFastNew(mesh, supportFaceVV,belowMinAreaSupportFaceSetIn,belowMinAreaLowestFaceSetIn,supportFaceTipVTemp);
+    #ifdef _WIN32
     CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
+    #endif
     samplingSupportFaceAreasTipsFastNewMerge(mesh, supportAndLowestFaceVV,supportFaceVV,supportLowestFaceVV,belowMinAreaSupportAndLowestFaceSetIn,belowMinAreaLowestFaceSetIn,lowestFaceAreaFilterLowestVertMapIn,supportFaceTipV,lowestFaceTipV);
+    #ifdef _WIN32
     CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
+    #endif
     std::vector<std::pair<OpenMesh::VertexHandle,std::vector<SupportTip>> > vertAroundTipVec;
     //std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMap;
     int lowestVertCnt = 0;
@@ -6301,7 +6305,9 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
     float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
     float lowestFaceAnchorDistance = curConfig.configNew.lowestFaceAnchorDistance;
+    #ifdef _WIN32
     CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
+    #endif
     combineAllAreaTip(
             mesh,
              supportFaceTipV,
@@ -6319,7 +6325,9 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
              supportTipV,
              supportTipDescV
             );
+    #ifdef _WIN32
     CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
+    #endif
 
     for(auto& supportTip:supportTipV)
     {
@@ -11785,7 +11793,9 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
     {
         #pragma omp critical(noConcurrentArea2)
         {
+            #ifdef _WIN32
             CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
+            #endif
         }
 
         if(m_processManegerPtr->isNeedStop)

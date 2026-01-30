@@ -153,7 +153,11 @@ private:
      * @param upBoundary    上底面轮廓
      * @return
      */
-    int generateUpBottomBoundary(Polygon& polygon, Polygon& upBoundary);
+    int generateUpBottomBoundaryForConvexHullBase(Polygon &polygon, double offsetDis, Polygon& output);
+    int generateUpBottomBoundaryForRectangleBase(Polygon& polygon, Polygon& upBoundary);
+    int generateUpBottomBoundaryForConvexHullBase(Polygon& polygon, Polygon& upBoundary);
+    int generateUpBottomBoundaryForRectangleBase(Polygon &polygon, double offsetDis, Polygon& output);
+
     /**
      * @brief expandPolygon 轮廓延展
      * @param polygon       轮廓

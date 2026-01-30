@@ -126,7 +126,7 @@ int SupportBase::generateSupportBase(MyMesh& mesh, vector<QVector3D> bottomPoint
     baseTriangles.vertices.clear();
     baseTriangles.faces.clear();
     if(baseType == TreeSupportConfig::RECTANGLE){
-        result = rectangleBase(bottomPoints, baseTriangles);
+        result = rectangleBaseNew(bottomPoints, baseTriangles);
     }else if(baseType == TreeSupportConfig::CONVEX_HULL){
         result = convexHullBaseNew(bottomPoints, baseTriangles);
     }else if(baseType == TreeSupportConfig::MINIMUM_AREA){
@@ -145,7 +145,7 @@ int SupportBase::generateSupportBase(vector<QVector3D> bottomPoints, GeomTriangl
     baseTriangles.facecount = 0;
     baseTriangles.vertcount = 0;
     if(baseType == TreeSupportConfig::RECTANGLE){
-        result = rectangleBase(bottomPoints, baseTriangles);
+        result = rectangleBaseNew(bottomPoints, baseTriangles);
     }else if(baseType == TreeSupportConfig::CONVEX_HULL){
         result = convexHullBaseNew(bottomPoints, baseTriangles);
     }else if(baseType == TreeSupportConfig::MINIMUM_AREA){
@@ -164,7 +164,7 @@ int SupportBase::convexHullBaseNew(vector<QVector3D>& bottomPoints, GeomTriangle
     if(res < 0)
         return res;
     Polygon  upOffsetConvex;
-    int res2 = generateUpBottomBoundary(convex, upOffsetConvex);
+    int res2 = generateUpBottomBoundaryForConvexHullBase(convex, upOffsetConvex);
     if(res2 > 0)
     {
         addSlotComponent(upOffsetConvex,upConvex,downConvex, baseTriangles); //upOffsetConvex,upConvex,downConvex 都是逆时针顺序
@@ -277,7 +277,7 @@ int SupportBase::convexHullBaseNoSlot(vector<QVector3D>& bottomPoints, GeomTrian
 
     TreeSupportDrawHelper drawHelper;
 
-    int result = convexHull(bottomPoints, convex);
+    int result = convexHull(bottomPoints, convex); //生成凸包
     if(result < 0)
         return result;
     if(convex.size()==0)
@@ -285,7 +285,9 @@ int SupportBase::convexHullBaseNoSlot(vector<QVector3D>& bottomPoints, GeomTrian
     // MeshCommonArg::writePoints(convex,"D:\\testModels\\Log\\convex.obj");
     // removeAcutePoints(convex);
     // result = expandPolygon(convex, offset + 0.1, expand);
-    offset_contours(convex, offset + 0.1, expand);
+
+    //offset_contours(convex, offset + 0.1, expand);
+    generateUpBottomBoundaryForConvexHullBase(convex, offset + 0.1, expand);
     if(expand.size()==0)
         return -1;
     // MeshCommonArg::writePoints(expand,"D:\\testModels\\Log\\expand.obj");
@@ -382,7 +384,8 @@ int SupportBase::rectangleBaseNoSlot(vector<QVector3D>& bottomPoints, GeomTriang
     if(rect.size()==0)
         return -1;
     // result = expandPolygon(rect, offset, expand);
-    offset_contours(rect, offset + 0.1, expand);
+    //offset_contours(rect, offset + 0.1, expand);
+    generateUpBottomBoundaryForRectangleBase(rect, offset + 0.1, expand);
     if(expand.size()==0)
         return -1;
     // rect = expand;
@@ -464,7 +467,7 @@ int SupportBase::rectangleBaseNew(vector<QVector3D>& bottomPoints, GeomTriangles
     if(res < 0)
         return res;
     Polygon  upOffsetConvex;
-    int res2 = generateUpBottomBoundary(convex, upOffsetConvex);
+    int res2 = generateUpBottomBoundaryForRectangleBase(convex, upOffsetConvex);
     if(res2 > 0)
     {
         addSlotComponent(upOffsetConvex,upConvex,downConvex, baseTriangles); //upOffsetConvex,upConvex,downConvex 都是逆时针顺序
@@ -492,7 +495,8 @@ int SupportBase::rectangleBase(vector<QVector3D>& bottomPoints, GeomTriangles& b
     if(rect.size()==0)
         return -1;
     // result = expandPolygon(rect, offset, expand);
-    offset_contours(rect, offset + 0.1, expand);
+    //offset_contours(rect, offset + 0.1, expand);
+    generateUpBottomBoundaryForRectangleBase(rect, offset + 0.1, expand);
     if(expand.size()==0)
         return -1;
     // rect = expand;
@@ -513,7 +517,7 @@ int SupportBase::rectangleBase(vector<QVector3D>& bottomPoints, GeomTriangles& b
         baseTriangles.faces.push_back(face);
     }
 
-    result = generateUpBottomBoundary(rect, upRect);
+    result = generateUpBottomBoundaryForRectangleBase(rect, upRect);
 
     idxOffset = baseTriangles.vertcount;
     baseTriangles.vertcount += tempGeo.vertcount;
@@ -1030,13 +1034,13 @@ int SupportBase::projectBase(vector<QVector3D>& bottomPoints, GeomTriangles& bas
     vector<QVector3D> convex, concave;
     vector<int> convexIdx;
 
-    int result = convexHull(m_modelPrjPts, convex, convexIdx);
+    int result = convexHull(m_modelPrjPts, convex, convexIdx);//生成凸包
     if(result <0)
         return result;
 
     vector<pair<int,QVector3D>> concavehull;
     ConcaveHull concaveHull(m_modelPrjPts);
-    concaveHull.generateConcaveHull(m_modelPrjPts, convex, convexIdx, 0.00, concavehull);
+    concaveHull.generateConcaveHull(m_modelPrjPts, convex, convexIdx, 0.00, concavehull);//生成凹包
 
     Polygon expand, upConcave;
     vector<vector<QVector3D>> baseHoles, upHoles;
@@ -1166,7 +1170,7 @@ int SupportBase::makeBaseTriangles(Polygon& polygon, vector<vector<QVector3D>>& 
 
     return result;
 }
-
+//生成凸包
 int SupportBase::convexHull(vector<QVector3D> points, Polygon& polygon) {
     if(points.size()<3){
         return -1;
@@ -1503,8 +1507,33 @@ int SupportBase::generateHoleBounding(QVector3D center,float radius, int edgeNum
     }
     return 1;
 }
+//生成上下相等边缘，和外围圈时使用相同的 generateUpBottomBoundaryForConvexHullBase，这样上下边缘的顶点数量才会一样多。
+//最好是通过clipper库重写一个等数量顶点的扩张函数，这样也可以应付多条polygon内外线圈的情景。
+int SupportBase::generateUpBottomBoundaryForConvexHullBase(Polygon &polygon, double offsetDis, Polygon& output)
+{
+    int result = 1;
+    // int result = expandPolygon(polygon, offset+0.1, upBoundary);
+    //int result = offset_contours(polygon, offset + m_baseConfig.offset + 0.1, upBoundary); //数量会改变的膨胀，虽然程序能兼容数量改变，不会崩溃，但上下边缘的顶点序号可能因为数量不一致而发生错乱，进而引起连接的面片整体形状看着不规则。
 
-int SupportBase::generateUpBottomBoundary(Polygon& polygon, Polygon& upBoundary){
+    result = ConcaveHull::expandPolyNoChangePSize(polygon, offsetDis, output); //数量不变的膨胀
+    /*
+    std::vector<std::vector<QVector3D>> paths;
+    std::vector<std::vector<QVector3D>> expendPaths;
+    paths.push_back(polygon);
+    expendPaths = ConcaveHull::OffsetWithSameVertexCount(paths, offset + m_baseConfig.offset + 0.1);
+    upBoundary = expendPaths[0];
+*/
+    return result;
+}
+int SupportBase::generateUpBottomBoundaryForRectangleBase(Polygon &polygon, double offsetDis, Polygon& output)
+{
+
+    // int result = expandPolygon(polygon, offset+0.1, upBoundary);
+    int result = offset_contours(polygon, offsetDis, output); //数量会改变的膨胀，虽然程序能兼容数量改变，不会崩溃，但上下边缘的顶点序号可能因为数量不一致而发生错乱，进而引起连接的面片整体形状看着不规则。
+    return result;
+}
+
+int SupportBase::generateUpBottomBoundaryForRectangleBase(Polygon& polygon, Polygon& upBoundary){
     float height = m_baseConfig.height;
     float slotAngle = m_baseConfig.slotAngle;
     float rad = slotAngle / 180.0 *PI;
@@ -1512,8 +1541,22 @@ int SupportBase::generateUpBottomBoundary(Polygon& polygon, Polygon& upBoundary)
     float offset = abs(rad)< 1e-6?0:(height*(1/tan(rad)));
     if(offset < 0.1)
         return -1;
-    // int result = expandPolygon(polygon, offset+0.1, upBoundary);
-    int result = offset_contours(polygon, offset + m_baseConfig.offset + 0.1, upBoundary);
+    //int result = offset_contours(polygon, offset + m_baseConfig.offset + 0.1, upBoundary); //数量会改变的膨胀，虽然程序能兼容数量改变，不会崩溃，但上下边缘的顶点序号可能因为数量不一致而发生错乱，进而引起连接的面片整体形状看着不规则。
+    int result = generateUpBottomBoundaryForRectangleBase(polygon, offset + m_baseConfig.offset + 0.1, upBoundary);
+    for (int i = 0; i < upBoundary.size(); ++i) {
+        upBoundary[i].setZ(height);
+    }
+    return result;
+}
+int SupportBase::generateUpBottomBoundaryForConvexHullBase(Polygon& polygon, Polygon& upBoundary){
+    float height = m_baseConfig.height;
+    float slotAngle = m_baseConfig.slotAngle;
+    float rad = slotAngle / 180.0 *PI;
+
+    float offset = abs(rad)< 1e-6?0:(height*(1/tan(rad)));
+    if(offset < 0.1)
+        return -1;
+    int result = generateUpBottomBoundaryForConvexHullBase(polygon, offset + m_baseConfig.offset + 0.1, upBoundary);
     for (int i = 0; i < upBoundary.size(); ++i) {
         upBoundary[i].setZ(height);
     }

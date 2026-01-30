@@ -492,8 +492,8 @@ int ConcaveHull::expandConcaveHull(vector<pair<int,QVector3D>>& concaveHull, vec
     for (auto&item : concaveHull) {
         int tag = item.first;
         QVector3D point = item.second;
-        if(find(convex.begin(), convex.end(),point)!=convex.end()){
-            //expand.push_back(expandConvex[tag]);
+        if(find(convex.begin(), convex.end(),point)!=convex.end()){ //凹包上的点如果在凸包中
+            //expand.push_back(expandConvex[tag]);  //注释取消这行代码看着好像会让凹包的扩张线异常
             continue;
         }
         QVector3D norm = edgeNormals[tag];
@@ -503,4 +503,168 @@ int ConcaveHull::expandConcaveHull(vector<pair<int,QVector3D>>& concaveHull, vec
     return 1;
 }
 
+int ConcaveHull::expandPolyNoChangePSize(vector<QVector3D>& convex, float offset, vector<QVector3D>& expandConvex)
+{
+    vector<QVector3D> verNormals;
+    //vector<QVector3D> expandConvex;
+    int num = convex.size();
+    QVector3D vec1,vec2;
+    for (int i = 0; i < num; i++) {
+        if (i == 0) {
+            vec1 = convex[num - 1] - convex[i];
+            vec2 = convex[i + 1] - convex[i];
+        }
+        else if (i == num - 1) {
+            vec1 = convex[i - 1] - convex[i];
+            vec2 = convex[0] - convex[i];
+        }
+        else
+        {
+            vec1 = convex[i - 1] - convex[i];
+            vec2 = convex[i + 1] - convex[i];
+        }
+
+        double cross = crossproduct(vec1.normalized(), vec2.normalized());
+        QVector3D expandPoint, dir;
+        bool checkDirect;
+        if (cross == 0){
+            dir = QVector3D(vec1.y(),-vec1.x(),vec1.z());
+            dir.normalize();
+            expandPoint = convex[i] + offset * dir;
+            checkDirect = inPolygon(convex,expandPoint);
+            if(offset<0){
+                checkDirect = !checkDirect;
+            }
+            if(checkDirect){
+                expandPoint = convex[i] - offset * dir;
+                dir = -dir;
+            }
+        }else{
+            dir = vec1.normalized() + vec2.normalized();
+            float length = offset / abs(cross);
+            expandPoint = convex[i] + length * dir;
+            checkDirect = inPolygon(convex,expandPoint);
+            if(offset<0){
+                checkDirect = !checkDirect;
+            }
+            if(checkDirect){
+                expandPoint = convex[i] - length * dir;
+                dir = -dir;
+            }
+        }
+        verNormals.push_back(dir);
+        expandConvex.push_back(expandPoint);
+    }
+/*
+    vector<QVector3D> edgeNormals;
+    for (int i = 0; i < verNormals.size(); ++i) {
+        int next = (i+1)%convex.size();
+        edgeNormals.push_back((verNormals[i]+verNormals[next]).normalized());
+    }
+
+    for (int i=0; i<convex.size();i++) {
+        QVector3D point = convex[i];
+        //QVector3D norm = edgeNormals[i];
+        QVector3D norm = verNormals[i];
+        expand.push_back(point+offset*norm);
+    }
+*/
+
+    return 1;
+}
+
+
+
+// 计算两点组成的向量的单位法向量（向外膨胀为正方向） 用很大的整数 1e6 放大
+QVector3D ConcaveHull::GetUnitNormal(const QVector3D& p1, const QVector3D& p2, bool is_outside)
+{
+    // 计算方向向量
+    int64_t dx = p2[0] - p1[0];
+    int64_t dy = p2[1] - p1[1];
+    // 向量长度
+    double len = sqrt(dx*dx + dy*dy);
+    if (len < 1e-6) return QVector3D(0, 0,0); // 避免除零
+
+    // 法向量（垂直于方向向量）：(dy, -dx) 为外法向，(-dy, dx) 为内法向
+    QVector3D normal;
+    if (is_outside) {
+        normal[0] = static_cast<int64_t>(dy / len);
+        normal[1] = static_cast<int64_t>(-dx / len);
+    } else {
+        normal[0] = static_cast<int64_t>(-dy / len);
+        normal[1] = static_cast<int64_t>(dx / len);
+    }
+    return normal;
+}
+
+// 逐顶点偏移：保证顶点数与原始一致,该函数豆包搜索的，调试没通过
+vector<vector<QVector3D>> ConcaveHull::OffsetWithSameVertexCount( vector<vector<QVector3D>>& src_paths, double offset_distance)
+{
+
+    constexpr float kScale = 1.0e6f;
+    offset_distance *= kScale;
+    for(auto& path:src_paths)
+    {
+        for(auto& p:path)
+        {
+            p[0] *= kScale;
+            p[1] *= kScale;
+            p[2] *= kScale;
+        }
+    }
+    vector<vector<QVector3D>> result;
+    for (const auto& path : src_paths) {
+        vector<QVector3D> offset_path;
+        size_t n = path.size();
+        if (n < 3) { // 忽略非多边形（点/线）
+            result.push_back(path);
+            continue;
+        }
+
+        // 遍历每个顶点，计算偏移后的位置
+        for (size_t i = 0; i < n; ++i) {
+            // 获取当前顶点的前后相邻顶点（闭合多边形，最后一个顶点的下一个是第一个）
+            size_t prev_idx = (i == 0) ? n-1 : i-1;
+            size_t next_idx = (i == n-1) ? 0 : i+1;
+            const QVector3D& p_prev = path[prev_idx];
+            const QVector3D& p_curr = path[i];
+            const QVector3D& p_next = path[next_idx];
+
+            // 计算当前顶点两侧边的法向量
+            QVector3D normal1 = GetUnitNormal(p_prev, p_curr);
+            QVector3D normal2 = GetUnitNormal(p_curr, p_next);
+
+            // 两个法向量的平均方向（避免顶点处偏移方向突变）
+            double avg_nx = (normal1[0] + normal2[0]) / 2.0;
+            double avg_ny = (normal1[1] + normal2[1]) / 2.0;
+            // 归一化平均法向量
+            double avg_len = sqrt(avg_nx*avg_nx + avg_ny*avg_ny);
+            if (avg_len < 1e-6) {
+                avg_nx = normal1[0];
+                avg_ny = normal1[1];
+            } else {
+                avg_nx /= avg_len;
+                avg_ny /= avg_len;
+            }
+
+            // 沿平均法向量偏移指定距离
+            QVector3D offset_p;
+            offset_p[0] = static_cast<int64_t>(p_curr[0] + avg_nx * offset_distance);
+            offset_p[1] = static_cast<int64_t>(p_curr[1] + avg_ny * offset_distance);
+            offset_path.push_back(offset_p);
+        }
+        result.push_back(offset_path);
+    }
+
+    for(auto& path:result)
+    {
+       for(auto& p:path)
+        {
+            p[0] /= kScale;
+            p[1] /= kScale;
+            p[2] /= kScale;
+       }
+    }
+    return result;
+}
 

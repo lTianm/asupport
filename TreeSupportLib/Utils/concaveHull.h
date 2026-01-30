@@ -41,6 +41,8 @@ public:
     int generateConcaveHull(vector<QVector3D> points, vector<QVector3D> convex, vector<int> indices, float concavity, vector<QVector3D>& concaveHull);
     int generateConcaveHull(vector<QVector3D> points, vector<QVector3D> convex, vector<int> indices, float concavity, vector<pair<int,QVector3D>>& concaveHull);
     int expandConcaveHull(vector<pair<int,QVector3D>>& concaveHull, vector<QVector3D> convex, float offset, vector<QVector3D>& expand);
+    static int expandPolyNoChangePSize(vector<QVector3D>& convex, float offset, vector<QVector3D>& expand);
+    static vector<vector<QVector3D>> OffsetWithSameVertexCount( vector<vector<QVector3D>>& src_paths, double offset_distance);
 
 private:
     QVector3D getFirstPoint(vector<QVector3D> points);
@@ -51,6 +53,7 @@ private:
     bool boundingBoxIntersect(QVector3D a, QVector3D b, QVector3D c, QVector3D d);
     bool lineSegmentCross(QVector3D a, QVector3D b, QVector3D c, QVector3D d);
     bool lineIntersect(QVector3D a, QVector3D b, QVector3D c, QVector3D d);
+    static QVector3D GetUnitNormal(const QVector3D& p1, const QVector3D& p2, bool is_outside = true);
 
 private:
     KdTree* _kdtree;

@@ -55,6 +55,9 @@ private:
      * @return
      */
     int convexHullBase(vector<QVector3D>& points, GeomTriangles& baseTriangles);
+    int convexHullBaseNew(vector<QVector3D>& points, GeomTriangles& baseTriangles);
+    int convexHullBaseNoSlot(vector<QVector3D>& points, GeomTriangles& baseTriangles,Polygon& convex,Polygon& convexDownOut,Polygon& convexUpOut);
+
     /**
      * @brief rectangleBase     生成矩形底筏
      * @param points            支撑在平台上的点
@@ -172,6 +175,9 @@ private:
     void getModelProjectHole(float offset, std::vector<vector<QVector3D>>&  pointsNoCollVV,std::vector<vector<QVector3D>>& projectHoleV);
     void expandPolygen(vector<QVector3D>& contoursA,float offset,std::vector<QVector3D>& polyOut);
     void filterBottomPoint(vector<QVector3D>& bottomPointsIn,std::vector<vector<QVector3D>>& projectHoleV,vector<QVector3D>& bottomPointsOut);
+    int addSlotComponent(Polygon&  upOffsetConvex,Polygon&  upConvex,Polygon&  downConvex, GeomTriangles& baseTriangles);
+    void connetTwoLine(std::vector<int>& downPolyPointIndexV,std::vector<int>& upPolyPointIndexV,GeomTriangles& baseTriangles);// 两个逆时针线，缝合出一个外侧看过去是正面的面片集合
+
 
 private:
     TreeSupportConfig::SupportParaBase m_baseConfig;

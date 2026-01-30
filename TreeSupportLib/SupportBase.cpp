@@ -128,7 +128,7 @@ int SupportBase::generateSupportBase(MyMesh& mesh, vector<QVector3D> bottomPoint
     if(baseType == TreeSupportConfig::RECTANGLE){
         result = rectangleBase(bottomPoints, baseTriangles);
     }else if(baseType == TreeSupportConfig::CONVEX_HULL){
-        result = convexHullBase(bottomPoints, baseTriangles);
+        result = convexHullBaseNew(bottomPoints, baseTriangles);
     }else if(baseType == TreeSupportConfig::MINIMUM_AREA){
         result = minAreaBase(bottomPoints, baseTriangles);
     }else if(baseType == TreeSupportConfig::PROJECT_AREA){
@@ -147,7 +147,7 @@ int SupportBase::generateSupportBase(vector<QVector3D> bottomPoints, GeomTriangl
     if(baseType == TreeSupportConfig::RECTANGLE){
         result = rectangleBase(bottomPoints, baseTriangles);
     }else if(baseType == TreeSupportConfig::CONVEX_HULL){
-        result = convexHullBase(bottomPoints, baseTriangles);
+        result = convexHullBaseNew(bottomPoints, baseTriangles);
     }else if(baseType == TreeSupportConfig::MINIMUM_AREA){
         result = minAreaBase(bottomPoints, baseTriangles);
     }else if(baseType == TreeSupportConfig::PROJECT_AREA){
@@ -156,7 +156,113 @@ int SupportBase::generateSupportBase(vector<QVector3D> bottomPoints, GeomTriangl
     return result;
 }
 
-int SupportBase::convexHullBase(vector<QVector3D>& bottomPoints, GeomTriangles& baseTriangles){
+int SupportBase::convexHullBaseNew(vector<QVector3D>& bottomPoints, GeomTriangles& baseTriangles){
+    Polygon downConvex;
+    Polygon upConvex;
+    Polygon convex;
+    int res = convexHullBaseNoSlot(bottomPoints, baseTriangles,convex,downConvex,upConvex);
+    if(res < 0)
+        return res;
+    Polygon  upOffsetConvex;
+    int res2 = generateUpBottomBoundary(convex, upOffsetConvex);
+    if(res2 > 0)
+    {
+        addSlotComponent(upOffsetConvex,upConvex,downConvex, baseTriangles); //upOffsetConvex,upConvex,downConvex 都是逆时针顺序
+    }
+    return res;
+}
+int SupportBase::addSlotComponent(Polygon&  upOffsetConvex,Polygon&  upConvex,Polygon&  downConvex, GeomTriangles& baseTriangles){
+
+    int initVertSize = baseTriangles.vertcount;
+    baseTriangles.vertcount += upOffsetConvex.size();
+    std::vector<int> upOffsetPolyPointIndexV;
+    for(int t = 0;t<upOffsetConvex.size();t++)
+    {
+        auto& ele = upOffsetConvex[t];
+        upOffsetPolyPointIndexV.push_back(initVertSize+t);
+        baseTriangles.vertices.push_back({ele[0],ele[1],ele[2]});
+    }
+
+    initVertSize = baseTriangles.vertcount;
+    baseTriangles.vertcount += upConvex.size();
+    std::vector<int> upPolyPointIndexV;
+    for(int t = 0;t<upConvex.size();t++)
+    {
+        auto& ele = upConvex[t];
+        upPolyPointIndexV.push_back(initVertSize+t);
+        baseTriangles.vertices.push_back({ele[0],ele[1],ele[2]});
+    }
+
+    initVertSize = baseTriangles.vertcount;
+    baseTriangles.vertcount += downConvex.size();
+    std::vector<int> downPolyPointIndexV;
+    for(int t = 0;t<downConvex.size();t++)
+    {
+        auto& ele = downConvex[t];
+        downPolyPointIndexV.push_back(initVertSize+t);
+        baseTriangles.vertices.push_back({ele[0],ele[1],ele[2]});
+    }
+    connetTwoLine(downPolyPointIndexV,upOffsetPolyPointIndexV,baseTriangles);
+    connetTwoLine(upOffsetPolyPointIndexV,upPolyPointIndexV,baseTriangles);
+    connetTwoLine(upPolyPointIndexV,downPolyPointIndexV,baseTriangles);
+
+    return 0;
+
+}
+void SupportBase::connetTwoLine(std::vector<int>& downPolyPointIndexV,std::vector<int>& upPolyPointIndexV,GeomTriangles& baseTriangles)// 两个逆时针线，缝合出一个外侧看过去是正面的面片集合
+{
+    int downPolyPointSize = downPolyPointIndexV.size();
+    int upPolyPointSize = upPolyPointIndexV.size();
+    int minSize = std::min(downPolyPointSize,upPolyPointSize);
+    int morePolySizeIndex = 1;//下方线初始化为更长
+    if(minSize == downPolyPointSize)
+    {
+        morePolySizeIndex = 2; //上方线更长
+        if(minSize == upPolyPointSize)
+            morePolySizeIndex = 0; //上下相等
+    }
+    for(int i = 0; i < (minSize-1); i++) {
+        int index = (i+1) % (minSize);
+        baseTriangles.faces.push_back(array<int,3>{downPolyPointIndexV[i], upPolyPointIndexV[index],upPolyPointIndexV[i]});//下上上
+        baseTriangles.facecount++;
+        baseTriangles.faces.push_back(array<int,3>{downPolyPointIndexV[i], downPolyPointIndexV[index], upPolyPointIndexV[index]}); // 下下上
+        baseTriangles.facecount++;
+    }
+    if(morePolySizeIndex==0)//上下相等
+    {
+        baseTriangles.faces.push_back(array<int,3>{downPolyPointIndexV[minSize-1], upPolyPointIndexV[0],upPolyPointIndexV[minSize-1]});//下上上
+        baseTriangles.facecount++;
+        baseTriangles.faces.push_back(array<int,3>{downPolyPointIndexV[minSize-1], downPolyPointIndexV[0], upPolyPointIndexV[0]}); // 下下上
+        baseTriangles.facecount++;
+    }
+    else if(morePolySizeIndex==1)//下方线初始化为更长
+    {
+        baseTriangles.faces.push_back(array<int,3>{downPolyPointIndexV[minSize-1], upPolyPointIndexV[0],upPolyPointIndexV[minSize-1]});//下上上
+        baseTriangles.facecount++;
+        baseTriangles.faces.push_back(array<int,3>{downPolyPointIndexV[minSize-1], downPolyPointIndexV[minSize], upPolyPointIndexV[0]}); // 下下上
+        baseTriangles.facecount++;
+        for(int t=(minSize);t<downPolyPointSize;t++)
+        {
+            int index = (t+1) % (downPolyPointSize);
+            baseTriangles.faces.push_back(array<int,3>{downPolyPointIndexV[t], downPolyPointIndexV[index], upPolyPointIndexV[0]}); // 下下上
+            baseTriangles.facecount++;
+        }
+    }
+    else if(morePolySizeIndex==2)//上方线初始化为更长
+    {
+        baseTriangles.faces.push_back(array<int,3>{downPolyPointIndexV[minSize-1], upPolyPointIndexV[minSize],upPolyPointIndexV[minSize-1]});//下上上
+        baseTriangles.facecount++;
+        baseTriangles.faces.push_back(array<int,3>{downPolyPointIndexV[minSize-1], downPolyPointIndexV[0], upPolyPointIndexV[minSize]}); // 下下上
+        baseTriangles.facecount++;
+        for(int t=(minSize);t<upPolyPointSize;t++)
+        {
+            int index = (t+1) % (upPolyPointSize);
+            baseTriangles.faces.push_back(array<int,3>{downPolyPointIndexV[0], upPolyPointIndexV[index], upPolyPointIndexV[t]}); // 下上上
+            baseTriangles.facecount++;
+        }
+    }
+}
+int SupportBase::convexHullBaseNoSlot(vector<QVector3D>& bottomPoints, GeomTriangles& baseTriangles,Polygon& convex,Polygon& downConvex,Polygon& upConvex){
     if(bottomPoints.size()<3){
         return -1;
     }
@@ -164,7 +270,8 @@ int SupportBase::convexHullBase(vector<QVector3D>& bottomPoints, GeomTriangles& 
     float height = m_baseConfig.height;
     float enableHoles = m_baseConfig.enableHoles;
 
-    Polygon convex, expand, upConvex, temp;
+    //Polygon convex;
+    Polygon expand, temp;
     vector<vector<QVector3D>> baseHoles, upHoles;
     GeomTriangles tempGeo;
 
@@ -200,15 +307,20 @@ int SupportBase::convexHullBase(vector<QVector3D>& bottomPoints, GeomTriangles& 
         baseTriangles.faces.push_back(face);
     }
 
-    result = generateUpBottomBoundary(convex, upConvex);
+    //result = generateUpBottomBoundary(convex, upConvex);
+    upConvex = expand;
+    downConvex = expand;
+    for (auto&ver:upConvex) {
+        ver[2] += height;
+    }
     // MeshCommonArg::writePoints(upConvex,"D:\\testModels\\Log\\upConvex.obj");
     idxOffset = baseTriangles.vertcount;
     baseTriangles.vertcount += tempGeo.vertcount;
 
-    for (auto&ver:upConvex) {
+    for (auto&ver:upConvex) { //上底面边缘点
         baseTriangles.vertices.push_back(array<float,3>{ver.x(), ver.y(), ver.z()});
     }
-    for (int i = 0; i < baseHoles.size(); ++i) {
+    for (int i = 0; i < baseHoles.size(); ++i) { //上底面中的孔洞边缘顶点， 上底面中总共就是 for (auto&ver:upConvex) 和 baseHoles的顶点，结合起来刚好也就是下底面的 tempGeo 中的顶点
         for (int j = 0; j < baseHoles[i].size(); ++j) {
             baseTriangles.vertices.push_back(array<float,3>{baseHoles[i][j].x(), baseHoles[i][j].y(), height});
         }
@@ -220,7 +332,7 @@ int SupportBase::convexHullBase(vector<QVector3D>& bottomPoints, GeomTriangles& 
         baseTriangles.faces.push_back(face);
     }
 
-    // 上下边缘
+    // 上下侧面边缘
     for(int i = 0; i < expand.size(); i++) {
         int index = (i+1) % (expand.size());
         baseTriangles.faces.push_back(array<int,3>{i, index + bottomoffset,i + bottomoffset});//下上上
@@ -229,7 +341,124 @@ int SupportBase::convexHullBase(vector<QVector3D>& bottomPoints, GeomTriangles& 
         baseTriangles.facecount++;
     }
 
-    // 上下孔洞
+    // 上下孔洞的侧面边缘
+    int baseHoleOffset = expand.size();
+    int upHoleOffset = bottomoffset + upConvex.size();
+    for (int j = 0; j < baseHoles.size(); ++j) {
+        for(int i = 0; i < baseHoles[j].size(); i++) {
+            int bottom = i+baseHoleOffset;
+            int up = i+upHoleOffset;
+            int index = (i+1) % (baseHoles[j].size());
+            baseTriangles.faces.push_back(array<int,3>{bottom,  index + upHoleOffset, up});//下上上
+            baseTriangles.facecount++;
+            baseTriangles.faces.push_back(array<int,3>{bottom, index + baseHoleOffset, index + upHoleOffset}); // 下下上
+            baseTriangles.facecount++;
+        }
+        baseHoleOffset += baseHoles[j].size();
+        upHoleOffset += baseHoles[j].size();
+    }
+
+    return result;
+}
+
+int SupportBase::convexHullBase(vector<QVector3D>& bottomPoints, GeomTriangles& baseTriangles){
+    if(bottomPoints.size()<3){
+        return -1;
+    }
+    float offset = m_baseConfig.offset;
+    float height = m_baseConfig.height;
+    float enableHoles = m_baseConfig.enableHoles;
+
+    Polygon convex, expand, upConvex, temp;
+    vector<vector<QVector3D>> baseHoles, upHoles;
+    GeomTriangles tempGeo;
+
+    TreeSupportDrawHelper drawHelper;
+
+    int result = convexHull(bottomPoints, convex);
+    if(result < 0)
+        return result;
+    if(convex.size()==0)
+        return -1;
+    // MeshCommonArg::writePoints(convex,"D:\\testModels\\Log\\convex.obj");
+    // removeAcutePoints(convex);
+    // result = expandPolygon(convex, offset + 0.1, expand);
+    offset_contours(convex, offset + 0.1, expand);
+
+    /*
+    std::vector<QVector3D> linePointTemp2;
+    for(int i=0;i<(convex.size()-1);i++)
+    {
+        Math3DHelper::getLinePoint(convex[i],convex[i+1],linePointTemp2);
+    }
+    MeshCommonArg::writePoints(linePointTemp2,"E:\\zyl\\modelData\\supportModelData\\outputData\\convexHullBase_convex.obj");
+
+    std::vector<QVector3D> linePointTemp;
+    for(int i=0;i<(expand.size()-1);i++)
+    {
+        Math3DHelper::getLinePoint(expand[i],expand[i+1],linePointTemp);
+    }
+    MeshCommonArg::writePoints(linePointTemp,"E:\\zyl\\modelData\\supportModelData\\outputData\\convexHullBase_expand.obj");
+*/
+
+
+    if(expand.size()==0)
+        return -1;
+    // MeshCommonArg::writePoints(expand,"D:\\testModels\\Log\\expand.obj");
+    // convex = expand;
+    if(enableHoles){
+        std::vector<vector<QVector3D>> projectHoleV;
+        result = generateBaseHoles(expand, bottomPoints, projectHoleV,baseHoles);
+    }
+    //下底面三角面片
+    result = makeBaseTriangles(expand, baseHoles, tempGeo);
+
+    int idxOffset = 0;
+    int bottomoffset = tempGeo.vertcount;
+    baseTriangles.vertcount += tempGeo.vertcount;
+    baseTriangles.vertices.insert(baseTriangles.vertices.end(), tempGeo.vertices.begin(), tempGeo.vertices.end());
+    for (int i = 0; i < tempGeo.facecount; ++i) {
+        array<int,3> face = array<int,3>{tempGeo.faces[i][2]+idxOffset,tempGeo.faces[i][1]+idxOffset,tempGeo.faces[i][0]+idxOffset};
+        baseTriangles.facecount++;
+        baseTriangles.faces.push_back(face);
+    }
+
+    result = generateUpBottomBoundary(convex, upConvex);
+    /*
+    upConvex = expand;
+    for (auto&ver:upConvex) {
+        ver[2] += height;
+    }
+    */
+    // MeshCommonArg::writePoints(upConvex,"D:\\testModels\\Log\\upConvex.obj");
+    idxOffset = baseTriangles.vertcount;
+    baseTriangles.vertcount += tempGeo.vertcount;
+
+    for (auto&ver:upConvex) { //上底面边缘点
+        baseTriangles.vertices.push_back(array<float,3>{ver.x(), ver.y(), ver.z()});
+    }
+    for (int i = 0; i < baseHoles.size(); ++i) { //上底面中的孔洞边缘顶点， 上底面中总共就是 for (auto&ver:upConvex) 和 baseHoles的顶点，结合起来刚好也就是下底面的 tempGeo 中的顶点
+        for (int j = 0; j < baseHoles[i].size(); ++j) {
+            baseTriangles.vertices.push_back(array<float,3>{baseHoles[i][j].x(), baseHoles[i][j].y(), height});
+        }
+    }
+    //上底面三角面片
+    for (int i = 0; i < tempGeo.facecount; ++i) {
+        array<int,3> face = array<int,3>{tempGeo.faces[i][0]+idxOffset,tempGeo.faces[i][1]+idxOffset,tempGeo.faces[i][2]+idxOffset};
+        baseTriangles.facecount++;
+        baseTriangles.faces.push_back(face);
+    }
+
+    // 上下侧面边缘
+    for(int i = 0; i < expand.size(); i++) {
+        int index = (i+1) % (expand.size());
+        baseTriangles.faces.push_back(array<int,3>{i, index + bottomoffset,i + bottomoffset});//下上上
+        baseTriangles.facecount++;
+        baseTriangles.faces.push_back(array<int,3>{i, index, index + bottomoffset}); // 下下上
+        baseTriangles.facecount++;
+    }
+
+    // 上下孔洞的侧面边缘
     int baseHoleOffset = expand.size();
     int upHoleOffset = bottomoffset + upConvex.size();
     for (int j = 0; j < baseHoles.size(); ++j) {
@@ -1286,6 +1515,8 @@ int SupportBase::generateUpBottomBoundary(Polygon& polygon, Polygon& upBoundary)
     float rad = slotAngle / 180.0 *PI;
 
     float offset = abs(rad)< 1e-6?0:(height*(1/tan(rad)));
+    if(offset < 0.1)
+        return -1;
     // int result = expandPolygon(polygon, offset+0.1, upBoundary);
     int result = offset_contours(polygon, offset + m_baseConfig.offset + 0.1, upBoundary);
     for (int i = 0; i < upBoundary.size(); ++i) {
@@ -1413,6 +1644,8 @@ int SupportBase::offset_contours(Polygon &polygon, double offsetDis, Polygon& ou
     TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
     clipperOffset.AddPath(input_path, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon);
     clipperOffset.Execute(paths, offsetDis * kScale);
+    TreeSupportLib_ClipperLib::SimplifyPolygons(paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+
     for(auto path:paths)
     {
         for (auto p : path) {

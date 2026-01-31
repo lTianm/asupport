@@ -58,6 +58,7 @@ void printRunPath(const char *msg)
 }
 #ifdef _WIN32
 void CompactProcessMemory(DWORD pid) {
+    return; //关闭这个功能，因为有很多风险，且赤兔软件的调查结果应该没有使用这类技术。
     HANDLE hProcess = OpenProcess(PROCESS_SET_QUOTA | PROCESS_QUERY_INFORMATION, FALSE, pid);
     if (!hProcess) {
         //std::cerr << "OpenProcess failed: " << GetLastError() << std::endl;

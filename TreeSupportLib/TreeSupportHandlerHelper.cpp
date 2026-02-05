@@ -2,7 +2,8 @@
 #include "TreeSupportHandlerHelper.h"
 #include "TreeSupportConfigHelper.h"
 #include "Utils/CustomUtils.h"
-
+//#include <Qt3DCore/QQuaternion>
+#include "qquaternion.h"
 ///////////////生成支撑
 
 void writePoint(QVector3D p)

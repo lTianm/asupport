@@ -8,7 +8,7 @@
 #include <array>
 #include <QList>
 #include <memory>
-
+#include<map>
 
 #if defined(TreeSupport_LIBRARY)
 #  define TreeSupport_EXPORT Q_DECL_EXPORT

@@ -75,7 +75,7 @@ long __stdcall callBACk(_EXCEPTION_POINTERS* excp)
     qDebug()<<"ong __stdcall callBACk(_EXCEPTION_POINTERS* ex";
     //QMessageBox::c(0,"Error","error",MB_OK);
     qDebug()<<"Error address "<<excp->ExceptionRecord->ExceptionAddress;
-   qDebug()<< "eax %x ebx %x ecx %x edx %x/n"<<excp->ContextRecord->Rax<<excp->ContextRecord->Rbx<<excp->ContextRecord->Rcx<<excp->ContextRecord->Rdx;
+   //qDebug()<< "eax %x ebx %x ecx %x edx %x/n"<<excp->ContextRecord->Rax<<excp->ContextRecord->Rbx<<excp->ContextRecord->Rcx<<excp->ContextRecord->Rdx;
 
 
     return EXCEPTION_EXECUTE_HANDLER;

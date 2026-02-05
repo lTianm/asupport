@@ -1,7 +1,9 @@
 #ifndef BASICLOGGING_H
 #define BASICLOGGING_H
 
-#include <QtMsgHandler>
+//#include <QtMsgHandler>
+//include <QtGlobal>
+#include <QDebug>
 #include <QFile>
 #include <QTime>
 #include <QTextStream>

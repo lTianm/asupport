@@ -1,5 +1,6 @@
 #include "concaveHull.h"
 #include <set>
+#include <map>
 #define PI acos(-1)
 static float crossproduct(const QVector3D& v1, const QVector3D& v2) {
     return v1.x() * v2.y() - v1.y() * v2.x();

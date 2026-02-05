@@ -5,7 +5,7 @@
 #include <OpenMesh/Core/Mesh/Traits.hh>
 #include <OpenMesh/Core/IO/MeshIO.hh>   //增加属性 的头文件
 #include <OpenMesh/Core/Mesh/TriMesh_ArrayKernelT.hh>
-
+//#include <OpenMesh/Core/Mesh/TriMesh_VectorKernelT.hh>
 /*
 struct PolyTraits : public OpenMesh::DefaultTraits {
     typedef OpenMesh::Vec3f Point;
@@ -44,5 +44,6 @@ struct Traits : public OpenMesh::DefaultTraits
     */
 };
 typedef OpenMesh::TriMesh_ArrayKernel_GeneratorT<Traits>::Mesh  MyMesh;  //修改为 double
+//typedef OpenMesh::TriMesh_VectorKernelT<Traits>::Mesh  MyMesh;  //修改为 double
 
 #endif

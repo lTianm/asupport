@@ -1,6 +1,6 @@
 QT += gui core
 
-#TEMPLATE = lib
+TEMPLATE = lib
 DEFINES += _USE_MATH_DEFINES
 DEFINES += TreeSupport_LIBRARY
 #DEFINES += USE_EMBREE4
@@ -266,7 +266,7 @@ INCLUDEPATH +=lib/lib_macs/include
 
 win32{
 #并发开关
-#QMAKE_CXXFLAGS+=/openmp
+QMAKE_CXXFLAGS+=/openmp
 
 INCLUDEPATH +=lib/lib_windows/include
 #embree3 头文件

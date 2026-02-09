@@ -1361,7 +1361,7 @@ bool TreeSupportOneTreeHelper::createDownLink(MyMesh& mesh,bool isDecreaseAntiCo
         int angle = 45; //探测射线与竖直方向的夹角，从45度逐渐缩小探测圆周的半径
         while(angle > 0)
         {
-            float aroundR = std::tan(Math3DHelper::angleToRadian(angle));
+            float aroundR = std::tan(Math3DHelper::angleToRadian(angle)); //(trunckDownP,dirSearchDowmP) 长度为1， 以竖直线参照的角度
             roundLineVec.clear();
             //Math3DHelper::getRoundLine(trunckDownP,0,dirSearchDowmP,aroundR,verticalDir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
             Math3DHelper::getRoundLine(trunckDownP,0,dirSearchDowmP,aroundR,verticalDir,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,roundLineVec);

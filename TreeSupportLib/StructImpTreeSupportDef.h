@@ -228,6 +228,7 @@ struct SceneOldIdToNew{
         std::vector<NodeMy*> jointPointVec;  //主干的关节点，垂直方向从 下到上 顺序存放, 主干最上方的关节点是 stickNode
         std::vector<NodeMy*> bottomPointVec; //底部接触点，可以是落地点，也可以是落在模型表面的点，甚至落地点可以支持多个
         TreeAttribute treeAttr; //短小需要退化的支撑,等等各种树的属性
+        TreeAttribute treeChildAttr; //退化支撑处于何种状态，第一次探测是Normal态，第二次探测按照小柱子比例放大些的形态探测，若失败则按照小柱子线段方式探测。
         bool isGroundTree; //是否是落地支撑
         bool isValid; //是否还有用，没用了的内存管理中会被删除
         int treeId;

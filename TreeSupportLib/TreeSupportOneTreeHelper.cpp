@@ -713,19 +713,20 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
     float stickDownWidth = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth;
     float trunckTopWidth = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth;
      float trunckBotWidth = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth;
+     float smallPillarEnlargeScale = TreeSupportConfigHelper::treeSupportConfig._smallPillarEnlargeScale;
     if(isSearchSmallPillar)
     {
         supportUpLinkLength = curConfig.configNew._smallPillarWidth;
-        supportUpLinkUpCircleR = curConfig.configNew._smallPillarWidth/2;
-        supportDownLinkDownWidth = curConfig.configNew._smallPillarWidth/2;
-        supportUpLinkDownCircleR = curConfig.configNew._smallPillarWidth/2;
-        supportDownLinkUpCircleR = curConfig.configNew._smallPillarWidth/2;
-        trunckUpCircleR = curConfig.configNew._smallPillarWidth/2;
-        trunckDowmCircleR = curConfig.configNew._smallPillarWidth/2;
-        stickUpWidth = curConfig.configNew._smallPillarWidth;
-        stickDownWidth = curConfig.configNew._smallPillarWidth;
-        trunckTopWidth = curConfig.configNew._smallPillarWidth;
-        trunckBotWidth = curConfig.configNew._smallPillarWidth;
+        supportUpLinkUpCircleR = curConfig.configNew._smallPillarWidth/2 *smallPillarEnlargeScale;
+        supportDownLinkDownWidth = curConfig.configNew._smallPillarWidth/2 *smallPillarEnlargeScale;
+        supportUpLinkDownCircleR = curConfig.configNew._smallPillarWidth/2 *smallPillarEnlargeScale;
+        supportDownLinkUpCircleR = curConfig.configNew._smallPillarWidth/2 *smallPillarEnlargeScale;
+        trunckUpCircleR = curConfig.configNew._smallPillarWidth/2 *smallPillarEnlargeScale;
+        trunckDowmCircleR = curConfig.configNew._smallPillarWidth/2 *smallPillarEnlargeScale;
+        stickUpWidth = curConfig.configNew._smallPillarWidth *smallPillarEnlargeScale;
+        stickDownWidth = curConfig.configNew._smallPillarWidth *smallPillarEnlargeScale;
+        trunckTopWidth = curConfig.configNew._smallPillarWidth *smallPillarEnlargeScale;
+        trunckBotWidth = curConfig.configNew._smallPillarWidth *smallPillarEnlargeScale;
     }
     AnycubicSupport::TreeSupportConfig::ConnectTipType tipType = curConfig.configOld.supportParaBar.structure.connect.top.tipType;
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
@@ -1471,23 +1472,25 @@ bool TreeSupportOneTreeHelper::createDownLinkUpdate(MyMesh& mesh,bool isSearchSm
     //int port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
     int port = TreeSupportConfigHelper::treeSupportConfig._createVerticalTrunckPort;
 
-    float downLinkLen = curConfig.configOld.supportParaBar.structure.connect.bottom.length;
-
+    float downLinkLen = curConfig.configOld.supportParaBar.structure.connect.bottom.length; //界面上是允许的最长的downlink长度
+    float minDownlinkLen = 2.f;
     float downLinkToFnMaxAngle = 90 - curConfig.configNew.downLinkToFaceMinAngle ;
 
     float supportDownLinkDownR = curConfig.configNew.supportDownLinkDownWidth/2;
     float supportDownLinkUpCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2;
     float createDownLinkToFaceMinAngle = TreeSupportConfigHelper::treeSupportConfig._createDownLinkToFaceMinAngle;
+    float smallPillarEnlargeScale = TreeSupportConfigHelper::treeSupportConfig._smallPillarEnlargeScale;
 
     float scaleTemp = 1.0f;
     if(isSearchSmallPillar)
     {
-        downLinkLen = curConfig.configNew._smallPillarWidth; //允许的最小的downlink 长度
-        biggerTrunckWidth = curConfig.configNew._smallPillarWidth;
-        trunckUpCircleR = curConfig.configNew._smallPillarWidth/2;
-        trunckDowmCircleR = curConfig.configNew._smallPillarWidth/2;
-        supportDownLinkDownR = curConfig.configNew._smallPillarWidth/2;
-        supportDownLinkUpCircleR =  curConfig.configNew._smallPillarWidth/2;
+        downLinkLen = curConfig.configOld.supportParaBar.structure.connect.bottom.length;
+        minDownlinkLen = curConfig.configNew._smallPillarWidth;//允许的最小的downlink 长度
+        biggerTrunckWidth = curConfig.configNew._smallPillarWidth *smallPillarEnlargeScale;
+        trunckUpCircleR = curConfig.configNew._smallPillarWidth/2 *smallPillarEnlargeScale;
+        trunckDowmCircleR = curConfig.configNew._smallPillarWidth/2 *smallPillarEnlargeScale;
+        supportDownLinkDownR = curConfig.configNew._smallPillarWidth/2 *smallPillarEnlargeScale;
+        supportDownLinkUpCircleR =  curConfig.configNew._smallPillarWidth/2 *smallPillarEnlargeScale;
     }
     if(false && (trunckDowmCircleR*scale > trunckLen/2) ) //此处的缩小并不能和绘制时的宽度对应上，需要考虑解决这种问题，绘制是有结果后再反向自适应计算出一个宽度，但此刻只能计算出一个大概的宽度，这个宽度要比绘制时的要求更加严格，也就是稍微粗些，这样碰撞检测才能正常
     {
@@ -1540,8 +1543,8 @@ bool TreeSupportOneTreeHelper::createDownLinkUpdate(MyMesh& mesh,bool isSearchSm
                             continue;
                         }
                         float dis = Math3DHelper::distance(seg.first,intersect_pt);
-                        //if(dis < downLinkLen) // downLinkLen 这个长度怎么设置，允许的最大长度的downlink 吗？？
-                        if(dis > downLinkLen && dis < 3*downLinkLen) //downlink 的最小长度，和最大长度之间的长度被允许
+                        //if(dis < downLinkLen) // downLinkLen 这个长度怎么设置，允许的最大长度的downlink 吗？？  过去downlink 界面值是允许的最大长度。修改后成为允许的最小长度。为了兼容过去版本，最好增加downlink允许的最小和最大长度值。这个需要后续考虑清楚，做到兼容？？？
+                        if(dis >= minDownlinkLen && dis < downLinkLen) //downlink 的最小长度，和最大长度之间的长度被允许
                         {
                             port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                             bool isDownLinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(false,intersect_pt+ 1e-3*segDirOpposite, supportDownLinkDownR*scale*localScal,seg.first,supportDownLinkUpCircleR*scale*localScal,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
@@ -2386,15 +2389,18 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSea
     float treeShrinkScale = curConfig.configNew._treeShrinkScale;
 
     float supportDownLinkDownCircleR = curConfig.configNew.supportDownLinkDownWidth/2;
+    float smallPillarEnlargeScale = TreeSupportConfigHelper::treeSupportConfig._smallPillarEnlargeScale;
+    float minDownlinkLen = 2.f;
     if(isSearchSmallPillar)
     {
         uplinkLenPara = curConfig.configNew._smallPillarWidth;
-        biggerTrunckWidth = curConfig.configNew._smallPillarWidth;
-        trunckUpCircleR = curConfig.configNew._smallPillarWidth/2;
-        trunckDowmCircleR = curConfig.configNew._smallPillarWidth/2;
-        downLinkLen =  curConfig.configNew._smallPillarWidth;
-        supportUpLinkUpWidth = curConfig.configNew._smallPillarWidth/2;
-        supportDownLinkDownCircleR = curConfig.configNew._smallPillarWidth/2;
+        biggerTrunckWidth = curConfig.configNew._smallPillarWidth *smallPillarEnlargeScale;
+        trunckUpCircleR = curConfig.configNew._smallPillarWidth/2 *smallPillarEnlargeScale;
+        trunckDowmCircleR = curConfig.configNew._smallPillarWidth/2 *smallPillarEnlargeScale;
+        minDownlinkLen =  curConfig.configNew._smallPillarWidth; //允许的最小downlink长度，该函数中没有用到这个变量
+        downLinkLen = curConfig.configOld.supportParaBar.structure.connect.bottom.length;//允许的最大downlink长度
+        supportUpLinkUpWidth = curConfig.configNew._smallPillarWidth/2 *smallPillarEnlargeScale;
+        supportDownLinkDownCircleR = curConfig.configNew._smallPillarWidth/2 *smallPillarEnlargeScale;
     }
     Traits::Point verticalDir(0,0,-1);
 
@@ -2637,10 +2643,9 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSea
         float trunckBottomJointZ45 = highestBottom[2] + highestRadius*std::tan(Math3DHelper::angleToRadian(45)); //highestBottom斜向上45度发出射线相交 trunck线
         Traits::Point trunckBottomJointP45(trunckUpPoint[0],trunckUpPoint[1],trunckBottomJointZ45);
         float downLinkSeach45 = Math3DHelper::distance(highestBottom,trunckBottomJointP45);
-        float minDownLinkLen = 3.f;
-        if(downLinkSeach45 < minDownLinkLen) //需要downlink 的 up点沿着 trunck 向上移动，移动到符合最小的 minDownLinkLen 长度
+        if(downLinkSeach45 < minDownlinkLen) //需要downlink 的 up点沿着 trunck 向上移动，移动到符合最小的 minDownLinkLen 长度
         {
-            auto bottomJointUseDefaultLinkZ = highestBottom[2] + std::sqrt(std::pow(minDownLinkLen, 2.0f) - pow(highestRadius, 2.0f));
+            auto bottomJointUseDefaultLinkZ = highestBottom[2] + std::sqrt(std::pow(minDownlinkLen, 2.0f) - pow(highestRadius, 2.0f));
             if(bottomJointUseDefaultLinkZ > (trunckUpPoint[2]-0.5))
             {
                 float z ;

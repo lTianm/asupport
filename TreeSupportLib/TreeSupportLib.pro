@@ -1,6 +1,6 @@
 QT += gui core
 
-TEMPLATE = lib
+#TEMPLATE = lib
 DEFINES += _USE_MATH_DEFINES
 DEFINES += TreeSupport_LIBRARY
 #DEFINES += USE_EMBREE4
@@ -46,6 +46,7 @@ DEFINES += DUMP_CONFIG_CHECK
 DEFINES += NEW_LIB_VER
 CONFIG -= app_bundle
 CONFIG += c++17
+
 CONFIG += force_debug_info
 CONFIG += separate_debug_info
 
@@ -231,6 +232,11 @@ INCLUDEPATH +=  nlohmann
 
 macx {
 
+# 强制架构为x86_64
+    QMAKE_APPLE_DEVICE_ARCHS = x86_64
+    # 可选：指定最小MacOS版本
+    QMAKE_MACOSX_DEPLOYMENT_TARGET =  10.15
+
 #mac debug info
 #QMAKE_CXXFLAGS_RELEASE += /Zi
 #QMAKE_CXXFLAGS_RELEASE += /Od
@@ -241,11 +247,11 @@ macx {
 INCLUDEPATH +=EmbreeLib/includeEmbree3
 INCLUDEPATH +=openMpLib/include
 
-QMAKE_CXXFLAGS +=  -Xpreprocessor # must item
-QMAKE_CXXFLAGS +=  -fopenmp
+#QMAKE_CXXFLAGS +=  -Xpreprocessor # must item #注释这两行，解决编译不通过问题，但omp并发需要解决
+#QMAKE_CXXFLAGS +=  -fopenmp
 
 QMAKE_CXXFLAGS +=  -lstdc++
-INCLUDEPATH +=/Users/anycubic/Desktop/ZYL/openMpFile/OpenMp_x86_64Ver/libomp/13.0.0/include
+#INCLUDEPATH +=/Users/anycubic/Desktop/ZYL/openMpFile/OpenMp_x86_64Ver/libomp/13.0.0/include
 INCLUDEPATH +=lib/lib_macs/include
     CONFIG(release,release|debug){
     LIBS += -L$$PWD/lib/lib_macs/lib/ -lOpenMeshCore -lOpenMeshTools

@@ -372,7 +372,7 @@ int main(int argc, char* argv[])
 
 
         //SetUnhandledExceptionFilter(callBACk);
-        std::string templateSourcePath = "/Users/rnd/Desktop/zyl/TreeSupport/file/zommbox.stl";
+        std::string templateSourcePath = "/Users/anycubic/Desktop/zyl/modelFile/buddy.stl";
 
 
         std::vector<QVector3D> contourQ;

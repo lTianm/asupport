@@ -824,7 +824,10 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                         OriginalTreeDataMy treeData;
                         getOneLineUplinkDownLink(supportTip,upLinkUpP,bottomPoint, isGround,isVertical,treeData);
                         if(isSearchSmallPillar)
+                        {
                             treeData.treeAttr = RETROGRADE;
+                            tree->treeChildAttr = RETROGRADE_LARGE_PILLAR;
+                        }
                         allocationTreeMemory( treeData,tree,isNeedSave);
                         return CREATETREE_SUC;
                     }
@@ -1050,7 +1053,10 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                                 OriginalTreeDataMy treeData;
                                 getOneLineUplinkDownLink(supportTip,upLinkUpP,bottomPoint, isGround,isVertical,treeData);
                                 if(isSearchSmallPillar)
+                                {
                                     treeData.treeAttr = RETROGRADE;
+                                    tree->treeChildAttr = RETROGRADE_LARGE_PILLAR;
+                                }
                                 allocationTreeMemory( treeData,tree,isNeedSave);
                                 return CREATETREE_SUC;
                             }
@@ -1282,7 +1288,10 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                         OriginalTreeDataMy treeData;
                         getOneLineUplinkDownLink(supportTip,upLinkUpP,bottomPoint, isGround,isVertical,treeData);
                         if(isSearchSmallPillar)
+                        {
                             treeData.treeAttr = RETROGRADE;
+                            tree->treeChildAttr = RETROGRADE_LARGE_PILLAR;
+                        }
                         allocationTreeMemory( treeData,tree,isNeedSave);
                         return CREATETREE_SUC;
                     }

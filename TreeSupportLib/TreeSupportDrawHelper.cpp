@@ -543,9 +543,10 @@ bool TreeSupportDrawHelper::calDrawtreeParaUpdate(TreeMy* tree,int configId,bool
 
     float smallPillarHeight = curConfig.configNew._smallPillarHeight;
     float smallPillarWidth = curConfig.configNew._smallPillarWidth;
+    float smallPillarEnlargeScale = TreeSupportConfigHelper::treeSupportConfig._smallPillarEnlargeScale;
     float upEmbDistanceScaleInDepth = curConfig.configNew._upEmbDistanceScaleInDepth;
     float minUpEmbDistanceInDepth = curConfig.configNew._minUpEmbDistanceInDepth;
-
+    //被归并的支撑不能是 中间态支撑，否则uplink的长度和正常的支撑的uplink长度不一致，会引起难看及难操控
     if(tree->isMergeFrom && !tree->isMergeTo && !tree->isReinForceSingleTree) //,!tree->isReinForceSingleTree不是单根加强支撑， 合并的支撑只需要用到上述参数，不需要考虑自适应退化的问题。
     {//这会带来原先一个落模型的细小支撑在合并到周围树上去后变粗。而中央支撑又是自适应细小的支撑。此处这么做的原因是去共享中央树的trunck，合并树只需要绘制trunck以上的部分，trunck及以下的部分共享中央支撑的
         //此处需要增加插入深度的自适应？？？
@@ -574,179 +575,365 @@ bool TreeSupportDrawHelper::calDrawtreeParaUpdate(TreeMy* tree,int configId,bool
     float retrogradeScale = 1.f;
     //退化型支撑的自适应参数修改
     if(tree->treeAttr == RETROGRADE  )//暂时只考虑柱状支撑，多层树状先不考虑,且默认 tree->jointPointVec中只有一个关节点, 底座位置是垂直方向放置trunck,衔接处不用添加圆球
-    { //退化支撑的配置自适应修改
-        stickMinLen = std::numeric_limits<float>::max();
-        stickLenTemp = 0.f;
-        for(const auto& linkNodeTemp:tree->stickNode->childNodeList) //最短的树枝 长度
+    {
+        if(tree->treeChildAttr == INIT_TREE_ATRR)
         {
-            stickLenTemp = Math3DHelper::distance(linkNodeTemp->point,tree->stickNode->point);
-            if(stickLenTemp < stickMinLen)
+            //退化支撑的配置自适应修改
+            stickMinLen = std::numeric_limits<float>::max();
+            stickLenTemp = 0.f;
+            for(const auto& linkNodeTemp:tree->stickNode->childNodeList) //最短的树枝 长度
             {
-                stickMinLen = stickLenTemp;
-            }
-        }
-
-        if(!tree->isGroundTree)
-        {
-            for(const auto& botNodeTemp:tree->bottomPointVec) //最短的底座长度
-            {
-                botLenTemp = Math3DHelper::distance(botNodeTemp->point,tree->jointPointVec[0]->point);
-                if(botLenTemp < botMinLen)
+                stickLenTemp = Math3DHelper::distance(linkNodeTemp->point,tree->stickNode->point);
+                if(stickLenTemp < stickMinLen)
                 {
-                    botMinLen = botLenTemp;
+                    stickMinLen = stickLenTemp;
                 }
             }
-        }
 
-        trunckLen = Math3DHelper::distance(tree->stickNode->point,tree->jointPointVec[0]->point);
-        minLen = std::min( std::min(stickMinLen,trunckLen), std::min(para.trunckDowmCircleR*2,para.trunckUpCircleR*2) );
-        if(!tree->isGroundTree)
-        {
-            minLen = std::min(minLen,botMinLen); //下接触的长度
-        }
-        //para.trunckDowmCircleR = minLen/3; //这样衔接位置可以绘制 minLen/2 半径的球体衔接
-        //退化成小柱子   tree->isSmallPillar 之前计算已经发生退化的则维持退化，否则会进入 else层的逻辑
-        float treeHeight = std::abs(tree->supportTip.point[2] - tree->bottomPointVec[0]->point[2] );
-        //float treeHeight = 1.f; //此处小柱子宽度， tree 的高度不要写死。  treeHeight<2.f && minLen < 0.4
-        // 落平台的支撑且小于smallPillarHeight高度的， 或者 最低性质支撑且小于smallPillarHeight高度的 则需要退化成小柱子
-        if(tree->isSmallPillar || ( treeHeight<smallPillarHeight && !tree->isGroundTree ) || ( treeHeight<smallPillarHeight  &&  (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) )
-        // if(tree->isSmallPillar || ( treeHeight<smallPillarHeight  &&  (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) )
-        {
-
-            minLen = smallPillarWidth;
-            tree->isSmallPillar = true;
-            retrogradeScale = minLen*0.5/para.trunckDowmCircleR;
-            para.trunckDowmCircleR = minLen*0.5; //1.0会导致补充碰撞检测中会有支撑被过滤，
-            //para.treeDowmBaseCircleR = para.trunckDowmCircleR; //再如何退化，落地支撑不能影响到底座的上下宽度
-            //para.bottomBaseUpR = para.treeDowmBaseCircleR;
-            //para.trunckUpCircleR = para.trunckDowmCircleR;
-            para.trunckUpCircleR = para.trunckDowmCircleR;
-            //para.supportStickDownCircleR = 1.0*para.trunckUpCircleR;
-            para.supportStickDownCircleR = para.trunckDowmCircleR;
-            //para.supportStickUpCircleR = 0.7*para.trunckUpCircleR; //0.7
-            para.supportStickUpCircleR =  para.trunckDowmCircleR;
-            //para.supportUpLinkDownCircleR = para.supportStickUpCircleR;
-            para.supportUpLinkDownCircleR = para.trunckDowmCircleR;
-
-            para.upEmbedDistanceInPart = smallPillarWidth*0.5f; //小柱子的插入深度是小柱子宽度的一半
-            para.downEmbedDistanceInPart = smallPillarWidth*0.5f; //下接触的插入深度没有做自适应处理
-            //退化型的树没有树枝stick，直接 trunck 链接到支撑点 leaf
-            float upLinkLengthReal = Math3DHelper::distance(tree->stickNode->point,tree->stickNode->childNodeList[0]->point);//计算自适应link 的长度。
-            //float upEmbedDistanceInPartReal = (upLinkLengthReal/para.upLinkLength)*para.upEmbedDistanceInPart; //等比例缩小
-            if(tipSearchHelpler != nullptr  && tipSearchHelpler->m_tipThicknessMap.size()>0)
+            if(!tree->isGroundTree)
             {
-                float upEmbedDistanceInPartReal = para.upEmbedDistanceInPart; //等比例缩小,不要轻易改变插入深度
-                //            para.upLinkLength = upLinkLengthReal;
-                float thicknessCal = getThicknessValue(tree->supportTip) * upEmbDistanceScaleInDepth; // upEmbDistanceScaleInDepth 插入深度占厚度的比例
-                para.upEmbedDistanceInPart = std::min( upEmbedDistanceInPartReal,thicknessCal );
-                para.upEmbedDistanceInPart = std::max(minUpEmbDistanceInDepth,para.upEmbedDistanceInPart); // minUpEmbDistanceInDepth 最小的插入深度，与 计算得到的插入深度 中选取最大的值，再小不能低于 minUpEmbDistanceInDepth
-                tree->upEmbedDistanceInPart = para.upEmbedDistanceInPart;
-            }
-            else
-            {
-                para.upEmbedDistanceInPart = tree->upEmbedDistanceInPart;
+                for(const auto& botNodeTemp:tree->bottomPointVec) //最短的底座长度
+                {
+                    botLenTemp = Math3DHelper::distance(botNodeTemp->point,tree->jointPointVec[0]->point);
+                    if(botLenTemp < botMinLen)
+                    {
+                        botMinLen = botLenTemp;
+                    }
+                }
             }
 
-            //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
-            para.supportUpLinkUpCircleR = para.trunckDowmCircleR;
-            para.upEmbedWidthInPart = para.supportUpLinkUpCircleR; //*2 是因为supportUpLinkUpCircleR 是半径，upEmbedWidthInPart定义是直径， 0.2*para.supportUpLinkUpCircleR;  小柱子的插入深度的宽度直接固定为 小柱子的宽度
-            para.downEmbedWidthInPart = para.upEmbedWidthInPart;
-
-            //para.supportDownLinkUpCircleR = para.supportUpLinkDownCircleR;  //暂时沿用上方link的宽度，后期需要自适应计算
-            para.supportDownLinkUpCircleR = para.trunckDowmCircleR;
-            //para.supportDownLinkDownCircleR = para.supportUpLinkUpCircleR;
-            para.supportDownLinkDownCircleR = para.trunckDowmCircleR;
-
-            float upEmbedBallDiameterScale =  (para.supportUpLinkUpCircleR/para.supportUpLinkUpCircleRFromSet)* para.upEmbedBallDiameter;
-
-            float downEmbedBallDiameterScale = (para.supportDownLinkDownCircleR/para.supportDownLinkDownCircleRFromSet)* para.downEmbedBallDiameter;
-
-            //para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR*2.f,upEmbedBallDiameterScale );
-            //para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR*2.f,downEmbedBallDiameterScale) ;
-
-            para.upEmbedBallDiameter =  smallPillarWidth; //小柱子的上下接触球体的半径固定为 小柱子的宽度
-            para.downEmbedBallDiameter = smallPillarWidth;
-
-            //para.isUpLinkBallContact = true; //小柱子样式需要要求直接固定为球形接触
-            //para.isDownLinkBallContact = true;
-        }
-        else //退化但不会退出成小柱子
-        {
-            float trunckR = std::min(para.trunckDowmCircleR,para.trunckUpCircleR);
-            retrogradeScale = minLen*0.5/para.trunckDowmCircleR;
-            if(retrogradeScale < 0.5) //允许退化，但退化需要有个度，不会退化得太细小
+            trunckLen = Math3DHelper::distance(tree->stickNode->point,tree->jointPointVec[0]->point);
+            minLen = std::min( std::min(stickMinLen,trunckLen), std::min(para.trunckDowmCircleR*2,para.trunckUpCircleR*2) );
+            if(!tree->isGroundTree)
             {
-                retrogradeScale = 0.5;
-                para.trunckDowmCircleR *= 0.5;
+                minLen = std::min(minLen,botMinLen); //下接触的长度
             }
-            else
+            //para.trunckDowmCircleR = minLen/3; //这样衔接位置可以绘制 minLen/2 半径的球体衔接
+            //退化成小柱子   tree->isSmallPillar 之前计算已经发生退化的则维持退化，否则会进入 else层的逻辑
+            float treeHeight = std::abs(tree->supportTip.point[2] - tree->bottomPointVec[0]->point[2] );
+            //float treeHeight = 1.f; //此处小柱子宽度， tree 的高度不要写死。  treeHeight<2.f && minLen < 0.4
+            // 落平台的支撑且小于smallPillarHeight高度的， 或者 最低性质支撑且小于smallPillarHeight高度的 则需要退化成小柱子
+            if(tree->isSmallPillar || ( treeHeight<smallPillarHeight && !tree->isGroundTree ) || ( treeHeight<smallPillarHeight  &&  (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) )
+            // if(tree->isSmallPillar || ( treeHeight<smallPillarHeight  &&  (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) )
             {
-                para.trunckDowmCircleR = minLen*0.5; //1.0会导致补充碰撞检测中会有支撑被过滤， 按照retrogradeScale比例退化，退化后的 trunckDowmCircleR 就是  minLen*0.5
 
-            }
-            //retrogradeScale =  1.f;
+                minLen = smallPillarWidth;
+                tree->isSmallPillar = true;
+                retrogradeScale = minLen*0.5/para.trunckDowmCircleR;
+                para.trunckDowmCircleR = minLen*0.5; //1.0会导致补充碰撞检测中会有支撑被过滤，
+                //para.treeDowmBaseCircleR = para.trunckDowmCircleR; //再如何退化，落地支撑不能影响到底座的上下宽度
+                //para.bottomBaseUpR = para.treeDowmBaseCircleR;
+                //para.trunckUpCircleR = para.trunckDowmCircleR;
+                para.trunckUpCircleR = para.trunckDowmCircleR;
+                //para.supportStickDownCircleR = 1.0*para.trunckUpCircleR;
+                para.supportStickDownCircleR = para.trunckDowmCircleR;
+                //para.supportStickUpCircleR = 0.7*para.trunckUpCircleR; //0.7
+                para.supportStickUpCircleR =  para.trunckDowmCircleR;
+                //para.supportUpLinkDownCircleR = para.supportStickUpCircleR;
+                para.supportUpLinkDownCircleR = para.trunckDowmCircleR;
 
-
-
-            //para.treeDowmBaseCircleR = para.trunckDowmCircleR; //再如何退化，落地支撑不能影响到底座的上下宽度
-            //para.bottomBaseUpR = para.treeDowmBaseCircleR;
-            //para.trunckUpCircleR = para.trunckDowmCircleR;
-            para.trunckUpCircleR *= retrogradeScale;
-            //para.supportStickDownCircleR = 1.0*para.trunckUpCircleR;
-            para.supportStickDownCircleR *= retrogradeScale;
-            //para.supportStickUpCircleR = 0.7*para.trunckUpCircleR; //0.7
-            para.supportStickUpCircleR *=  retrogradeScale;
-            //para.supportUpLinkDownCircleR = para.supportStickUpCircleR;
-            para.supportUpLinkDownCircleR *= retrogradeScale;
-            //退化型的树没有树枝stick，直接 trunck 链接到支撑点 leaf
-            float upLinkLengthReal = Math3DHelper::distance(tree->stickNode->point,tree->stickNode->childNodeList[0]->point);//计算自适应link 的长度。
-            if(tree->isHasStick)
-            {
-                upLinkLengthReal = Math3DHelper::distance(tree->stickNode->childNodeList[0]->point,tree->stickNode->childNodeList[0]->childNodeList[0]->point);//计算自适应link 的长度。
-            }
-            para.upLinkLength = upLinkLengthReal;
-
-            if(tipSearchHelpler != nullptr  && tipSearchHelpler->m_tipThicknessMap.size()>0)
-            {
+                para.upEmbedDistanceInPart = smallPillarWidth*0.5f; //小柱子的插入深度是小柱子宽度的一半
+                para.downEmbedDistanceInPart = smallPillarWidth*0.5f; //下接触的插入深度没有做自适应处理
+                //退化型的树没有树枝stick，直接 trunck 链接到支撑点 leaf
+                float upLinkLengthReal = Math3DHelper::distance(tree->stickNode->point,tree->stickNode->childNodeList[0]->point);//计算自适应link 的长度。
                 //float upEmbedDistanceInPartReal = (upLinkLengthReal/para.upLinkLength)*para.upEmbedDistanceInPart; //等比例缩小
-                float upEmbedDistanceInPartReal = para.upEmbedDistanceInPart; //等比例缩小, 插入深度不要轻易改变，除非遇到薄片
-                float thicknessCal = getThicknessValue(tree->supportTip) * upEmbDistanceScaleInDepth;
-                para.upEmbedDistanceInPart = std::min( upEmbedDistanceInPartReal,thicknessCal );
-                para.upEmbedDistanceInPart = std::max(minUpEmbDistanceInDepth,para.upEmbedDistanceInPart);
-                tree->upEmbedDistanceInPart = para.upEmbedDistanceInPart;
+                if(tipSearchHelpler != nullptr  && tipSearchHelpler->m_tipThicknessMap.size()>0)
+                {
+                    float upEmbedDistanceInPartReal = para.upEmbedDistanceInPart; //等比例缩小,不要轻易改变插入深度
+                    //            para.upLinkLength = upLinkLengthReal;
+                    float thicknessCal = getThicknessValue(tree->supportTip) * upEmbDistanceScaleInDepth; // upEmbDistanceScaleInDepth 插入深度占厚度的比例
+                    para.upEmbedDistanceInPart = std::min( upEmbedDistanceInPartReal,thicknessCal );
+                    para.upEmbedDistanceInPart = std::max(minUpEmbDistanceInDepth,para.upEmbedDistanceInPart); // minUpEmbDistanceInDepth 最小的插入深度，与 计算得到的插入深度 中选取最大的值，再小不能低于 minUpEmbDistanceInDepth
+                    tree->upEmbedDistanceInPart = para.upEmbedDistanceInPart;
+                }
+                else
+                {
+                    para.upEmbedDistanceInPart = tree->upEmbedDistanceInPart;
+                }
+
+                //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
+                para.supportUpLinkUpCircleR = para.trunckDowmCircleR;
+                para.upEmbedWidthInPart = para.supportUpLinkUpCircleR; //*2 是因为supportUpLinkUpCircleR 是半径，upEmbedWidthInPart定义是直径， 0.2*para.supportUpLinkUpCircleR;  小柱子的插入深度的宽度直接固定为 小柱子的宽度
+                para.downEmbedWidthInPart = para.upEmbedWidthInPart;
+
+                //para.supportDownLinkUpCircleR = para.supportUpLinkDownCircleR;  //暂时沿用上方link的宽度，后期需要自适应计算
+                para.supportDownLinkUpCircleR = para.trunckDowmCircleR;
+                //para.supportDownLinkDownCircleR = para.supportUpLinkUpCircleR;
+                para.supportDownLinkDownCircleR = para.trunckDowmCircleR;
+
+                float upEmbedBallDiameterScale =  (para.supportUpLinkUpCircleR/para.supportUpLinkUpCircleRFromSet)* para.upEmbedBallDiameter;
+
+                float downEmbedBallDiameterScale = (para.supportDownLinkDownCircleR/para.supportDownLinkDownCircleRFromSet)* para.downEmbedBallDiameter;
+
+                //para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR*2.f,upEmbedBallDiameterScale );
+                //para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR*2.f,downEmbedBallDiameterScale) ;
+
+                para.upEmbedBallDiameter =  smallPillarWidth; //小柱子的上下接触球体的半径固定为 小柱子的宽度
+                para.downEmbedBallDiameter = smallPillarWidth;
+
+                //para.isUpLinkBallContact = true; //小柱子样式需要要求直接固定为球形接触
+                //para.isDownLinkBallContact = true;
+            }
+            else //退化但不会退出成小柱子
+            {
+                float trunckR = std::min(para.trunckDowmCircleR,para.trunckUpCircleR);
+                retrogradeScale = minLen*0.5/para.trunckDowmCircleR;
+                if(retrogradeScale < 0.5) //允许退化，但退化需要有个度，不会退化得太细小
+                {
+                    retrogradeScale = 0.5;
+                    para.trunckDowmCircleR *= 0.5;
+                }
+                else
+                {
+                    para.trunckDowmCircleR = minLen*0.5; //1.0会导致补充碰撞检测中会有支撑被过滤， 按照retrogradeScale比例退化，退化后的 trunckDowmCircleR 就是  minLen*0.5
+
+                }
+                //retrogradeScale =  1.f;
+
+
+
+                //para.treeDowmBaseCircleR = para.trunckDowmCircleR; //再如何退化，落地支撑不能影响到底座的上下宽度
+                //para.bottomBaseUpR = para.treeDowmBaseCircleR;
+                //para.trunckUpCircleR = para.trunckDowmCircleR;
+                para.trunckUpCircleR *= retrogradeScale;
+                //para.supportStickDownCircleR = 1.0*para.trunckUpCircleR;
+                para.supportStickDownCircleR *= retrogradeScale;
+                //para.supportStickUpCircleR = 0.7*para.trunckUpCircleR; //0.7
+                para.supportStickUpCircleR *=  retrogradeScale;
+                //para.supportUpLinkDownCircleR = para.supportStickUpCircleR;
+                para.supportUpLinkDownCircleR *= retrogradeScale;
+                //退化型的树没有树枝stick，直接 trunck 链接到支撑点 leaf
+                float upLinkLengthReal = Math3DHelper::distance(tree->stickNode->point,tree->stickNode->childNodeList[0]->point);//计算自适应link 的长度。
+                if(tree->isHasStick)
+                {
+                    upLinkLengthReal = Math3DHelper::distance(tree->stickNode->childNodeList[0]->point,tree->stickNode->childNodeList[0]->childNodeList[0]->point);//计算自适应link 的长度。
+                }
+                para.upLinkLength = upLinkLengthReal;
+
+                if(tipSearchHelpler != nullptr  && tipSearchHelpler->m_tipThicknessMap.size()>0)
+                {
+                    //float upEmbedDistanceInPartReal = (upLinkLengthReal/para.upLinkLength)*para.upEmbedDistanceInPart; //等比例缩小
+                    float upEmbedDistanceInPartReal = para.upEmbedDistanceInPart; //等比例缩小, 插入深度不要轻易改变，除非遇到薄片
+                    float thicknessCal = getThicknessValue(tree->supportTip) * upEmbDistanceScaleInDepth;
+                    para.upEmbedDistanceInPart = std::min( upEmbedDistanceInPartReal,thicknessCal );
+                    para.upEmbedDistanceInPart = std::max(minUpEmbDistanceInDepth,para.upEmbedDistanceInPart);
+                    tree->upEmbedDistanceInPart = para.upEmbedDistanceInPart;
+                }
+                else
+                {
+                    para.upEmbedDistanceInPart = tree->upEmbedDistanceInPart;
+                }
+
+                //para.upEmbedDistanceInPart = upEmbedDistanceInPartReal;
+
+                //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
+                para.supportUpLinkUpCircleR *= retrogradeScale;
+                if(para.supportUpLinkUpCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+                {
+                    para.supportUpLinkUpCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+                }
+                para.upEmbedWidthInPart = 0.6*para.supportUpLinkUpCircleR;
+                para.downEmbedWidthInPart = para.upEmbedWidthInPart;
+
+                //para.supportDownLinkUpCircleR = para.supportUpLinkDownCircleR;  //暂时沿用上方link的宽度，后期需要自适应计算
+                para.supportDownLinkUpCircleR *= retrogradeScale;
+                //para.supportDownLinkDownCircleR = para.supportUpLinkUpCircleR;
+                para.supportDownLinkDownCircleR *= retrogradeScale;
+                if(para.supportDownLinkDownCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+                {
+                    para.supportDownLinkDownCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+                }
+
+                float upEmbedBallDiameterScale =  (para.supportUpLinkUpCircleR/para.supportUpLinkUpCircleRFromSet)* para.upEmbedBallDiameter;
+
+                float downEmbedBallDiameterScale = (para.supportDownLinkDownCircleR/para.supportDownLinkDownCircleRFromSet)* para.downEmbedBallDiameter;
+
+                para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR*2.f,upEmbedBallDiameterScale );
+                para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR*2.f,downEmbedBallDiameterScale) ;
+
+            }
+        }
+
+        else if(tree->treeChildAttr == RETROGRADE_LARGE_PILLAR) //可能退化成小柱子，不会退化成小柱子那么就是放大一些的小柱子
+        {
+            float treeHeight = std::abs(tree->supportTip.point[2] - tree->bottomPointVec[0]->point[2] );
+            if(tree->isSmallPillar || ( treeHeight<smallPillarHeight && !tree->isGroundTree ) || ( treeHeight<smallPillarHeight  &&  (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) )
+            // if(tree->isSmallPillar || ( treeHeight<smallPillarHeight  &&  (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) )
+            {
+
+                minLen = smallPillarWidth;
+                tree->isSmallPillar = true;
+                retrogradeScale = minLen*0.5/para.trunckDowmCircleR;
+                para.trunckDowmCircleR = minLen*0.5; //1.0会导致补充碰撞检测中会有支撑被过滤，
+                //para.treeDowmBaseCircleR = para.trunckDowmCircleR; //再如何退化，落地支撑不能影响到底座的上下宽度
+                //para.bottomBaseUpR = para.treeDowmBaseCircleR;
+                //para.trunckUpCircleR = para.trunckDowmCircleR;
+                para.trunckUpCircleR = para.trunckDowmCircleR;
+                //para.supportStickDownCircleR = 1.0*para.trunckUpCircleR;
+                para.supportStickDownCircleR = para.trunckDowmCircleR;
+                //para.supportStickUpCircleR = 0.7*para.trunckUpCircleR; //0.7
+                para.supportStickUpCircleR =  para.trunckDowmCircleR;
+                //para.supportUpLinkDownCircleR = para.supportStickUpCircleR;
+                para.supportUpLinkDownCircleR = para.trunckDowmCircleR;
+
+                para.upEmbedDistanceInPart = smallPillarWidth*0.5f; //小柱子的插入深度是小柱子宽度的一半
+                para.downEmbedDistanceInPart = smallPillarWidth*0.5f; //下接触的插入深度没有做自适应处理
+                //退化型的树没有树枝stick，直接 trunck 链接到支撑点 leaf
+                float upLinkLengthReal = Math3DHelper::distance(tree->stickNode->point,tree->stickNode->childNodeList[0]->point);//计算自适应link 的长度。
+                //float upEmbedDistanceInPartReal = (upLinkLengthReal/para.upLinkLength)*para.upEmbedDistanceInPart; //等比例缩小
+                if(tipSearchHelpler != nullptr  && tipSearchHelpler->m_tipThicknessMap.size()>0)
+                {
+                    float upEmbedDistanceInPartReal = para.upEmbedDistanceInPart; //等比例缩小,不要轻易改变插入深度
+                    //            para.upLinkLength = upLinkLengthReal;
+                    float thicknessCal = getThicknessValue(tree->supportTip) * upEmbDistanceScaleInDepth; // upEmbDistanceScaleInDepth 插入深度占厚度的比例
+                    para.upEmbedDistanceInPart = std::min( upEmbedDistanceInPartReal,thicknessCal );
+                    para.upEmbedDistanceInPart = std::max(minUpEmbDistanceInDepth,para.upEmbedDistanceInPart); // minUpEmbDistanceInDepth 最小的插入深度，与 计算得到的插入深度 中选取最大的值，再小不能低于 minUpEmbDistanceInDepth
+                    tree->upEmbedDistanceInPart = para.upEmbedDistanceInPart;
+                }
+                else
+                {
+                    para.upEmbedDistanceInPart = tree->upEmbedDistanceInPart;
+                }
+
+                //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
+                para.supportUpLinkUpCircleR = para.trunckDowmCircleR;
+                para.upEmbedWidthInPart = para.supportUpLinkUpCircleR; //*2 是因为supportUpLinkUpCircleR 是半径，upEmbedWidthInPart定义是直径， 0.2*para.supportUpLinkUpCircleR;  小柱子的插入深度的宽度直接固定为 小柱子的宽度
+                para.downEmbedWidthInPart = para.upEmbedWidthInPart;
+
+                //para.supportDownLinkUpCircleR = para.supportUpLinkDownCircleR;  //暂时沿用上方link的宽度，后期需要自适应计算
+                para.supportDownLinkUpCircleR = para.trunckDowmCircleR;
+                //para.supportDownLinkDownCircleR = para.supportUpLinkUpCircleR;
+                para.supportDownLinkDownCircleR = para.trunckDowmCircleR;
+
+                float upEmbedBallDiameterScale =  (para.supportUpLinkUpCircleR/para.supportUpLinkUpCircleRFromSet)* para.upEmbedBallDiameter;
+
+                float downEmbedBallDiameterScale = (para.supportDownLinkDownCircleR/para.supportDownLinkDownCircleRFromSet)* para.downEmbedBallDiameter;
+
+                //para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR*2.f,upEmbedBallDiameterScale );
+                //para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR*2.f,downEmbedBallDiameterScale) ;
+
+                para.upEmbedBallDiameter =  smallPillarWidth; //小柱子的上下接触球体的半径固定为 小柱子的宽度
+                para.downEmbedBallDiameter = smallPillarWidth;
+
+                //para.isUpLinkBallContact = true; //小柱子样式需要要求直接固定为球形接触
+                //para.isDownLinkBallContact = true;
             }
             else
             {
-                para.upEmbedDistanceInPart = tree->upEmbedDistanceInPart;
+                float trunckR = smallPillarWidth*smallPillarEnlargeScale;
+                para.trunckDowmCircleR = trunckR;
+
+                //para.treeDowmBaseCircleR = para.trunckDowmCircleR; //再如何退化，落地支撑不能影响到底座的上下宽度
+                //para.bottomBaseUpR = para.treeDowmBaseCircleR;
+                //para.trunckUpCircleR = para.trunckDowmCircleR;
+                para.trunckUpCircleR = trunckR;
+                para.supportStickDownCircleR = trunckR;
+                para.supportStickUpCircleR =  trunckR;
+                para.supportUpLinkDownCircleR = trunckR;
+                //退化型的树没有树枝stick，直接 trunck 链接到支撑点 leaf
+                float upLinkLengthReal = Math3DHelper::distance(tree->stickNode->point,tree->stickNode->childNodeList[0]->point);//计算自适应link 的长度。
+                if(tree->isHasStick)
+                {
+                    upLinkLengthReal = Math3DHelper::distance(tree->stickNode->childNodeList[0]->point,tree->stickNode->childNodeList[0]->childNodeList[0]->point);//计算自适应link 的长度。
+                }
+                para.upLinkLength = upLinkLengthReal;
+
+                if(tipSearchHelpler != nullptr  && tipSearchHelpler->m_tipThicknessMap.size()>0)
+                {
+                    //float upEmbedDistanceInPartReal = (upLinkLengthReal/para.upLinkLength)*para.upEmbedDistanceInPart; //等比例缩小
+                    float upEmbedDistanceInPartReal = para.upEmbedDistanceInPart; //等比例缩小, 插入深度不要轻易改变，除非遇到薄片
+                    float thicknessCal = getThicknessValue(tree->supportTip) * upEmbDistanceScaleInDepth;
+                    para.upEmbedDistanceInPart = std::min( upEmbedDistanceInPartReal,thicknessCal );
+                    para.upEmbedDistanceInPart = std::max(minUpEmbDistanceInDepth,para.upEmbedDistanceInPart);
+                    tree->upEmbedDistanceInPart = para.upEmbedDistanceInPart;
+                }
+                else
+                {
+                    para.upEmbedDistanceInPart = tree->upEmbedDistanceInPart;
+                }
+
+                //para.upEmbedDistanceInPart = upEmbedDistanceInPartReal;
+
+                //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
+                para.supportUpLinkUpCircleR = trunckR;
+                para.upEmbedWidthInPart = 0.6*trunckR;
+                para.downEmbedWidthInPart = para.upEmbedWidthInPart;
+
+                //para.supportDownLinkUpCircleR = para.supportUpLinkDownCircleR;  //暂时沿用上方link的宽度，后期需要自适应计算
+                para.supportDownLinkUpCircleR = trunckR;
+                //para.supportDownLinkDownCircleR = para.supportUpLinkUpCircleR;
+                para.supportDownLinkDownCircleR = trunckR;
+
+                float upEmbedBallDiameterScale =  (para.supportUpLinkUpCircleR/para.supportUpLinkUpCircleRFromSet)* para.upEmbedBallDiameter;
+                float downEmbedBallDiameterScale = (para.supportDownLinkDownCircleR/para.supportDownLinkDownCircleRFromSet)* para.downEmbedBallDiameter;
+                para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR*2.f,upEmbedBallDiameterScale );
+                para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR*2.f,downEmbedBallDiameterScale) ;
             }
 
-            //para.upEmbedDistanceInPart = upEmbedDistanceInPartReal;
-
-            //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
-            para.supportUpLinkUpCircleR *= retrogradeScale;
-            if(para.supportUpLinkUpCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+        }
+        else if(tree->treeChildAttr == RETROGRADE_LINE) //一定是小柱子
+        {
+            float treeHeight = std::abs(tree->supportTip.point[2] - tree->bottomPointVec[0]->point[2] );
+            //if(tree->isSmallPillar || ( treeHeight<smallPillarHeight && !tree->isGroundTree ) || ( treeHeight<smallPillarHeight  &&  (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) )
             {
-                para.supportUpLinkUpCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+
+                minLen = smallPillarWidth;
+                tree->isSmallPillar = true;
+                retrogradeScale = minLen*0.5/para.trunckDowmCircleR;
+                para.trunckDowmCircleR = minLen*0.5; //1.0会导致补充碰撞检测中会有支撑被过滤，
+                //para.treeDowmBaseCircleR = para.trunckDowmCircleR; //再如何退化，落地支撑不能影响到底座的上下宽度
+                //para.bottomBaseUpR = para.treeDowmBaseCircleR;
+                //para.trunckUpCircleR = para.trunckDowmCircleR;
+                para.trunckUpCircleR = para.trunckDowmCircleR;
+                //para.supportStickDownCircleR = 1.0*para.trunckUpCircleR;
+                para.supportStickDownCircleR = para.trunckDowmCircleR;
+                //para.supportStickUpCircleR = 0.7*para.trunckUpCircleR; //0.7
+                para.supportStickUpCircleR =  para.trunckDowmCircleR;
+                //para.supportUpLinkDownCircleR = para.supportStickUpCircleR;
+                para.supportUpLinkDownCircleR = para.trunckDowmCircleR;
+
+                para.upEmbedDistanceInPart = smallPillarWidth*0.5f; //小柱子的插入深度是小柱子宽度的一半
+                para.downEmbedDistanceInPart = smallPillarWidth*0.5f; //下接触的插入深度没有做自适应处理
+                //退化型的树没有树枝stick，直接 trunck 链接到支撑点 leaf
+                float upLinkLengthReal = Math3DHelper::distance(tree->stickNode->point,tree->stickNode->childNodeList[0]->point);//计算自适应link 的长度。
+                //float upEmbedDistanceInPartReal = (upLinkLengthReal/para.upLinkLength)*para.upEmbedDistanceInPart; //等比例缩小
+                if(tipSearchHelpler != nullptr  && tipSearchHelpler->m_tipThicknessMap.size()>0)
+                {
+                    float upEmbedDistanceInPartReal = para.upEmbedDistanceInPart; //等比例缩小,不要轻易改变插入深度
+                    //            para.upLinkLength = upLinkLengthReal;
+                    float thicknessCal = getThicknessValue(tree->supportTip) * upEmbDistanceScaleInDepth; // upEmbDistanceScaleInDepth 插入深度占厚度的比例
+                    para.upEmbedDistanceInPart = std::min( upEmbedDistanceInPartReal,thicknessCal );
+                    para.upEmbedDistanceInPart = std::max(minUpEmbDistanceInDepth,para.upEmbedDistanceInPart); // minUpEmbDistanceInDepth 最小的插入深度，与 计算得到的插入深度 中选取最大的值，再小不能低于 minUpEmbDistanceInDepth
+                    tree->upEmbedDistanceInPart = para.upEmbedDistanceInPart;
+                }
+                else
+                {
+                    para.upEmbedDistanceInPart = tree->upEmbedDistanceInPart;
+                }
+
+                //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
+                para.supportUpLinkUpCircleR = para.trunckDowmCircleR;
+                para.upEmbedWidthInPart = para.supportUpLinkUpCircleR; //*2 是因为supportUpLinkUpCircleR 是半径，upEmbedWidthInPart定义是直径， 0.2*para.supportUpLinkUpCircleR;  小柱子的插入深度的宽度直接固定为 小柱子的宽度
+                para.downEmbedWidthInPart = para.upEmbedWidthInPart;
+
+                //para.supportDownLinkUpCircleR = para.supportUpLinkDownCircleR;  //暂时沿用上方link的宽度，后期需要自适应计算
+                para.supportDownLinkUpCircleR = para.trunckDowmCircleR;
+                //para.supportDownLinkDownCircleR = para.supportUpLinkUpCircleR;
+                para.supportDownLinkDownCircleR = para.trunckDowmCircleR;
+
+                float upEmbedBallDiameterScale =  (para.supportUpLinkUpCircleR/para.supportUpLinkUpCircleRFromSet)* para.upEmbedBallDiameter;
+
+                float downEmbedBallDiameterScale = (para.supportDownLinkDownCircleR/para.supportDownLinkDownCircleRFromSet)* para.downEmbedBallDiameter;
+
+                //para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR*2.f,upEmbedBallDiameterScale );
+                //para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR*2.f,downEmbedBallDiameterScale) ;
+
+                para.upEmbedBallDiameter =  smallPillarWidth; //小柱子的上下接触球体的半径固定为 小柱子的宽度
+                para.downEmbedBallDiameter = smallPillarWidth;
+
+                //para.isUpLinkBallContact = true; //小柱子样式需要要求直接固定为球形接触
+                //para.isDownLinkBallContact = true;
             }
-            para.upEmbedWidthInPart = 0.6*para.supportUpLinkUpCircleR;
-            para.downEmbedWidthInPart = para.upEmbedWidthInPart;
-
-            //para.supportDownLinkUpCircleR = para.supportUpLinkDownCircleR;  //暂时沿用上方link的宽度，后期需要自适应计算
-            para.supportDownLinkUpCircleR *= retrogradeScale;
-            //para.supportDownLinkDownCircleR = para.supportUpLinkUpCircleR;
-            para.supportDownLinkDownCircleR *= retrogradeScale;
-            if(para.supportDownLinkDownCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
-            {
-                para.supportDownLinkDownCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
-            }
-
-            float upEmbedBallDiameterScale =  (para.supportUpLinkUpCircleR/para.supportUpLinkUpCircleRFromSet)* para.upEmbedBallDiameter;
-
-            float downEmbedBallDiameterScale = (para.supportDownLinkDownCircleR/para.supportDownLinkDownCircleRFromSet)* para.downEmbedBallDiameter;
-
-            para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR*2.f,upEmbedBallDiameterScale );
-            para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR*2.f,downEmbedBallDiameterScale) ;
-
         }
     }
     else

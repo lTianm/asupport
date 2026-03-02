@@ -5605,7 +5605,8 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
                  if(res)
                  {
                      //tree->isSmallPillar = true;
-                     tree->treeChildAttr = RETROGRADE_LARGE_PILLAR;
+                     if(tree->treeChildAttr != RETROGRADE_LINE)
+                        tree->treeChildAttr = RETROGRADE_LARGE_PILLAR;
                  }
              }
             }
@@ -5630,7 +5631,8 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
                              if(res)
                              {
                                  //tree->isSmallPillar = true;
-                                 tree->treeChildAttr = RETROGRADE_LARGE_PILLAR;
+                                 if(tree->treeChildAttr != RETROGRADE_LINE)
+                                    tree->treeChildAttr = RETROGRADE_LARGE_PILLAR;
                              }
                          }
                      }

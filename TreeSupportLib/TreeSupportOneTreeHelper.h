@@ -38,6 +38,8 @@ private:
     bool connectReinforceTree(MyMesh& mesh,TreeMy* treeIn,TreeMy* reinforceTree,std::vector<std::tuple<int,Traits::Point,int,Traits::Point>>& crossBarDataVec);
     void testIdNode();
     bool searchOneLineUplinkDownLink(MyMesh& mesh,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,Traits::Point trunckUpPoint,Traits::Point& bottomPointOut,bool& isGroud, bool& isVertical);
+    bool searchOneLineUplinkDownLink2(MyMesh& mesh,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,Traits::Point trunckUpPoint,Traits::Point& bottomPointOut,bool& isGroud, bool& isVertical);
+
     bool getOneLineUplinkDownLink(const SupportTip& supportTip,Traits::Point upLinkUpP,Traits::Point bottomPoint, bool isGround, bool isVertical,OriginalTreeDataMy& treeData);
 
 

@@ -813,11 +813,11 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
             //第二次探测时，按照小柱子形态探测，这时需要连接成一截的形态
             if(CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK)
             {
-                if(isSearchSmallPillar)
+                if(isSearchSmallPillar)//二次探测时失败后转为一截小柱子探测
                 {
                     scale = 1.f;
                     upLinkScale = 1.f;
-                    bool resTemp =searchOneLineUplinkDownLink(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP,bottomPoint,isGround,isVertical);
+                    bool resTemp =searchOneLineUplinkDownLink2(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP,bottomPoint,isGround,isVertical);
                     if(resTemp)
                     {
                         //分配内存，创建tree
@@ -901,7 +901,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                     {
                         scale = 1.f;
                         upLinkScale = 1.f;
-                        bool resTemp =searchOneLineUplinkDownLink(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP,bottomPoint,isGround,isVertical);
+                        bool resTemp =searchOneLineUplinkDownLink2(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP,bottomPoint,isGround,isVertical);
                         if(resTemp)
                         {
                             //分配内存，创建tree
@@ -1046,7 +1046,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                         {
                             scale = 1.f;
                             upLinkScale = 1.f;
-                            bool resTemp =searchOneLineUplinkDownLink(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP,bottomPoint,isGround,isVertical);
+                            bool resTemp =searchOneLineUplinkDownLink2(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP,bottomPoint,isGround,isVertical);
                             if(resTemp)
                             {
                                 //分配内存，创建tree
@@ -1281,7 +1281,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
             {
                 if(isSearchSmallPillar)
                 {
-                    bool resTemp =searchOneLineUplinkDownLink(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP,bottomPoint,isGround,isVertical);
+                    bool resTemp =searchOneLineUplinkDownLink2(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP,bottomPoint,isGround,isVertical);
                     if(resTemp)
                     {
                         //分配内存，创建tree
@@ -2746,6 +2746,115 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSea
 
     return CREATEVT_OTHER_FAILERROR;
 
+}
+
+bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink2(MyMesh& mesh,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,Traits::Point upLinkUpP,Traits::Point& bottomPointOut,bool& isGroud, bool& isVertical)
+{
+
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
+    float trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2;
+    float trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2;
+    float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
+    if(isDecreaseAntiCollision)
+        antiCollision = 0.1;
+
+
+    Traits::Point verticalDir(0,0,-1);
+
+
+    if(isDecreaseAntiCollision)
+        antiCollision = 0.1;
+    //int port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
+    int port = TreeSupportConfigHelper::treeSupportConfig._createVerticalTrunckPort;
+    float smallPillarHeight = curConfig.configNew._smallPillarHeight;
+    float smallPillarWidth = curConfig.configNew._smallPillarWidth;
+    float downLinkLen = curConfig.configOld.supportParaBar.structure.connect.bottom.length; //界面上是允许的最长的downlink长度
+    float minDownlinkLen = 2.f;
+    float downLinkToFnMaxAngle = 90 - curConfig.configNew.downLinkToFaceMinAngle ;
+
+    float supportDownLinkDownR = smallPillarWidth/2;
+    float supportDownLinkUpCircleR  = smallPillarWidth/2;
+    float createDownLinkToFaceMinAngle = TreeSupportConfigHelper::treeSupportConfig._createDownLinkToFaceMinAngle;
+    float smallPillarEnlargeScale = TreeSupportConfigHelper::treeSupportConfig._smallPillarEnlargeScale;
+
+    float scaleTemp = 1.0f;
+
+    Traits::Point dirSearchDowmP = {upLinkUpP[0],upLinkUpP[1],upLinkUpP[2]-1};
+    std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
+    bool isHitTemp;
+    Traits::Point intersect_pt;
+    size_t intersect_id;
+    size_t highestBotIntersectId;
+    bool isFront = false; // 一定初始化为 false
+    std::vector<std::pair<Traits::Point,int>> tipVec;
+    float localScal = 1.f;
+    for(int k=0;k<4;k++) //自适应调整
+    {
+        tipVec.clear();
+        int angle = 45; //探测射线与竖直方向的夹角，从45度逐渐缩小探测圆周的半径
+        while(angle > 0)
+        {
+            float aroundR = std::tan(Math3DHelper::angleToRadian(angle));
+            roundLineVec.clear();
+            //Math3DHelper::getRoundLine(trunckDownP,0,dirSearchDowmP,aroundR,verticalDir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
+            //angle 45度开始收缩， roundLineVec 是 dirSearchDowmP 水平方向周围的点，与 upLinkUpP连接构成探测方向
+            Math3DHelper::getRoundLine(upLinkUpP,0,dirSearchDowmP,aroundR,verticalDir,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,roundLineVec);
+            for (auto& seg : roundLineVec) {
+                //isHitTemp = checkSegmentCollision(seg,isFromUpLinkUp,TreeSupportConfigMy::VERTICAL,r, isSomeSegInModelTemp);
+                Traits::Point segDir = seg.second - seg.first;
+                segDir.normalize();
+                isFront = false;
+                isHitTemp = collisionCheckHelpler->checkRayCollision(seg.first,segDir, intersect_pt,intersect_id,isFront);
+
+                if(isHitTemp)
+                {
+                    if(!isFront) //射中模型面片背面
+                    {
+                        continue;
+                    }
+                    else
+                    {
+                        OpenMesh::FaceHandle intersectFace = mesh.face_handle(intersect_id);
+                        Traits::Point fn = mesh.calc_face_normal(intersectFace);
+                        Traits::Point segDirOpposite = -segDir;
+                        if(Math3DHelper::dotProduct(fn,segDirOpposite) < std::cos(Math3DHelper::angleToRadian(createDownLinkToFaceMinAngle))) //？？这个变量可调，法向与射线夹角超出 70度
+                        {
+                            continue;
+                        }
+                        float dis = Math3DHelper::distance(seg.first,intersect_pt);
+                        //if(dis < downLinkLen) // downLinkLen 这个长度怎么设置，允许的最大长度的downlink 吗？？  过去downlink 界面值是允许的最大长度。修改后成为允许的最小长度。为了兼容过去版本，最好增加downlink允许的最小和最大长度值。这个需要后续考虑清楚，做到兼容？？？
+                        if( dis < smallPillarHeight*1.5f) //downlink 的最小长度，和最大长度之间的长度被允许
+                        {
+                            port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+                            bool isDownLinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(false,intersect_pt+ 1e-3*segDirOpposite, supportDownLinkDownR*localScal,seg.first,supportDownLinkUpCircleR*localScal,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
+                            if(!isDownLinkCollision)
+                            {
+                                bottomPointOut = intersect_pt;
+                                return true;
+                            }
+                            else
+                            {
+                                continue;
+                            }
+
+                        }
+                        else
+                        {
+                            tipVec.emplace_back(intersect_pt,intersect_id);
+                            continue; //暂时不去做downlink 过长的逻辑
+                        }
+                    }
+                }
+            }
+            angle--;
+        }
+
+        localScal /= 2.f;
+
+    }
+
+    return false;
 }
 
 //探测一条线形式的小柱子支撑

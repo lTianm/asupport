@@ -249,6 +249,7 @@ private:
     bool mergeTree(std::vector<TreeMy*>& treeVec);
     bool mergeTreeFast_youhua(std::vector<TreeMy*>& treeVec);
     bool mergeTreeFast(std::vector<TreeMy*>& treeVec);
+    bool mergeTreeFastUpdate(std::vector<TreeMy*>& treeVec);
 
     bool connectTree(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap);
     bool connectTree2(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap);

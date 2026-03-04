@@ -22288,7 +22288,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
                             int faceId = faceTemp.idx();
                             lowestFaceAreaFilterLowestVertSupportTipVec.emplace_back(pTemp,fnTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
                         }
-                        else
+                        else//最低点没有落在最低面区域的边缘内部那么以该最低点探测接近水平的周围是否存在稳定点，存在稳定点则当前该最低点就可以过滤掉，稳定点的判断方法是该点是否在最低面区域边缘线内部。
                         {
                             std::set<Traits::Point> pointInXYBallVec;
                             float xyBallR = 1.f; //这需要改成可设置的值 ？？？？
@@ -23179,7 +23179,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNew(MyMesh& mesh
             shrinkPreBoundaryFilterPointIndexV.push_back(t);
             for(auto& j:indexDistances)
             {
-                if(j.first<size0 || (j.first>=size2 && j.first<size3)  || (j.first>=size5 && j.first<size6) ||  (j.first>=size6 && j.first<sizeLongNarrowShrink)) //不去影响这三类偏置线上的点，当前偏置线shrinkPreBoundarySupportTipVec 可以过滤；邻近点
+                if(j.first<size0 || (j.first>=size1 && j.first<size2) || (j.first>=size2 && j.first<size3)  || (j.first>=size5 && j.first<size6) ||  (j.first>=size6 && j.first<sizeLongNarrowShrink)) //不去影响这三类偏置线上的点，当前偏置线shrinkPreBoundarySupportTipVec 可以过滤；邻近点
                     continue; //|| (j.first>=size2 && j.first<size3) 不影响内部偏置线 boundarySupportTipVec
                 selectFlagV[j.first] = true;
                 if(j.first>=size3 && j.first <size5)

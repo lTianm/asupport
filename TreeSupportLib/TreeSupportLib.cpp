@@ -6166,7 +6166,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
                  upLinkScale = 1.f;
                  isDecreaseAntiCollision = false;
                  res = oneTreeHelper.createOneTreeUpdate(mesh,true,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-                 if(res)
+                 if(res == CREATETREE_SUC)
                  {
                      //tree->isSmallPillar = true;
                      if(tree->treeChildAttr != RETROGRADE_LINE)
@@ -6192,7 +6192,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
                              upLinkScale = 1.f;
                              isDecreaseAntiCollision = true;
                              res = oneTreeHelper.createOneTreeUpdate(mesh,true,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-                             if(res)
+                             if(res == CREATETREE_SUC)
                              {
                                  //tree->isSmallPillar = true;
                                  if(tree->treeChildAttr != RETROGRADE_LINE)

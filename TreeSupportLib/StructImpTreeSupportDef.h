@@ -268,6 +268,7 @@ struct SceneOldIdToNew{
             heighestCrossBarH = -std::numeric_limits<float>::max();
             upEmbedDistanceInPart = 0.5;
             isHalfTree = false;
+            treeChildAttr = INIT_TREE_ATRR;
             //tipThickNess = 0.2;
         }
     };

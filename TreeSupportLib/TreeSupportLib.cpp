@@ -6107,8 +6107,8 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
         if(std::binary_search(avoidFaceIdV.begin(),avoidFaceIdV.end(),supportTip.faceId))
             continue; //支撑点落在需要避开的支撑区域
 
-        if(supportTip.tipId == 188714 ) //treeId== 195967  tipId== 189316   //treeId== 195745  tipId== 188714 支撑变形
-        {
+        if(supportTip.tipId == 6502 ) //treeId== 195967  tipId== 189316   //treeId== 195745  tipId== 188714 支撑变形
+        {//438091  tipId== 432410 穿模  treeId== 6757  tipId== 6502
             int test=0;
             test++;
         }
@@ -6437,6 +6437,23 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
 
     end_timer("ctreat tree time ===");
     start_timer();
+    {
+        std::vector<TreeMy*> treeVecTemp;
+        for(auto& tree:treeVec)
+        {
+
+            if(tree->treeChildAttr == RETROGRADE_LARGE_PILLAR ) //用于观察
+            {
+                treeVecTemp.push_back(tree);
+            }
+            else
+            {
+                deleteSingleTree(tree);
+            }
+        }
+        treeVec = treeVecTemp;
+    }
+
 
     if(isOnlyNeedGroundTree) //只生成落平台的支撑,这个字段没有传入值进来？？？
     {

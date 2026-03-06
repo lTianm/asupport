@@ -826,9 +826,12 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                         if(isSearchSmallPillar)
                         {
                             treeData.treeAttr = RETROGRADE;
-                            tree->treeChildAttr = RETROGRADE_LARGE_PILLAR;
                         }
                         allocationTreeMemory( treeData,tree,isNeedSave);
+                        if(isSearchSmallPillar)
+                        {
+                            tree->treeChildAttr = RETROGRADE_LARGE_PILLAR;
+                        }
                         return CREATETREE_SUC;
                     }
                 }
@@ -1055,9 +1058,12 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                                 if(isSearchSmallPillar)
                                 {
                                     treeData.treeAttr = RETROGRADE;
-                                    tree->treeChildAttr = RETROGRADE_LARGE_PILLAR;
                                 }
                                 allocationTreeMemory( treeData,tree,isNeedSave);
+                                if(isSearchSmallPillar)
+                                {
+                                    tree->treeChildAttr = RETROGRADE_LARGE_PILLAR;
+                                }
                                 return CREATETREE_SUC;
                             }
                         }
@@ -1290,9 +1296,12 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                         if(isSearchSmallPillar)
                         {
                             treeData.treeAttr = RETROGRADE;
-                            tree->treeChildAttr = RETROGRADE_LARGE_PILLAR;
                         }
                         allocationTreeMemory( treeData,tree,isNeedSave);
+                        if(isSearchSmallPillar)
+                        {
+                            tree->treeChildAttr = RETROGRADE_LARGE_PILLAR;
+                        }
                         return CREATETREE_SUC;
                     }
                 }
@@ -1519,7 +1528,7 @@ bool TreeSupportOneTreeHelper::createDownLinkUpdate(MyMesh& mesh,bool isSearchSm
     bool isFront = false; // 一定初始化为 false
     std::vector<std::pair<Traits::Point,int>> tipVec;
     float localScal = 1.f;
-    for(int k=0;k<4;k++) //自适应调整
+    //for(int k=0;k<4;k++) //自适应调整  取消自适应缩小downlink 因为会引起最终的scale比例不可控，比如缩小为0.125的数值
     {
         tipVec.clear();
         int angle = 45; //探测射线与竖直方向的夹角，从45度逐渐缩小探测圆周的半径
@@ -1560,12 +1569,14 @@ bool TreeSupportOneTreeHelper::createDownLinkUpdate(MyMesh& mesh,bool isSearchSm
                             if(!isDownLinkCollision)
                             {
                                 bottomP = intersect_pt;
+                                /*
                                 if(k>0)
                                 {
                                     isAdaptivePara = true;
                                     scale = scale*localScal;
 
                                 }
+                                */
                                 return true;
                             }
                             else
@@ -2643,7 +2654,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSea
             isGroud = true;
         else
             isGroud = false;
-        return CREATEVT_SUC;
+        return CREATEVT_SUC; //18913 tipid 运行到此处
     }
 
     else //生成downlink

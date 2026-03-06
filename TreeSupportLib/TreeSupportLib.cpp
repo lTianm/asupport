@@ -2258,7 +2258,7 @@ bool TreeSupportLib::mergeTreeFastUpdate(std::vector<TreeMy*>& treeVecIn)
     std::vector<TreeMy*> treeVec;
     for(auto& tree:treeVecIn)
     {
-        if(tree->treeChildAttr != INIT_TREE_ATRR)
+        if(tree->treeChildAttr == INIT_TREE_ATRR)
             treeVec.push_back(tree);
     }
     if(treeVec.size()==0)
@@ -6107,7 +6107,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
         if(std::binary_search(avoidFaceIdV.begin(),avoidFaceIdV.end(),supportTip.faceId))
             continue; //支撑点落在需要避开的支撑区域
 
-        if(supportTip.tipId == 189784 )
+        if(supportTip.tipId == 188714 ) //treeId== 195967  tipId== 189316   //treeId== 195745  tipId== 188714 支撑变形
         {
             int test=0;
             test++;
@@ -6241,7 +6241,13 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
                         {
                             #pragma omp critical(noConcurrentArea)
                             {
+                                if(tree->supportId == 189316 ) //treeId== 195967  tipId== 189316
+                                {
+                                    int test=0;
+                                    test++;
+                                }
                                 treeVec.push_back(tree);
+
                             }
                         }
                         else
@@ -6271,6 +6277,11 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
                             {
                                 #pragma omp critical(noConcurrentArea)
                                 {
+                                    if(tree->supportId == 189316 ) //treeId== 195967  tipId== 189316
+                                    {
+                                        int test=0;
+                                        test++;
+                                    }
                                 treeVec.push_back(tree);
                                 }
                             }
@@ -6323,6 +6334,11 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
                                     {
                                         #pragma omp critical(noConcurrentArea)
                                         {
+                                            if(tree->supportId == 189316 ) //treeId== 195967  tipId== 189316
+                                            {
+                                                int test=0;
+                                                test++;
+                                            }
                                         treeVec.push_back(tree);
                                         }
                                     }
@@ -6344,6 +6360,11 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
                                         {
                                             #pragma omp critical(noConcurrentArea)
                                             {
+                                                if(tree->supportId == 189316 ) //treeId== 195967  tipId== 189316
+                                                {
+                                                    int test=0;
+                                                    test++;
+                                                }
                                             treeVec.push_back(tree);
                                             }
                                         }
@@ -6478,6 +6499,11 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
     //std::vector<TreeMy*> treeConnectVec;
     for(auto& tree:treeVec)
     {
+        if(tree->supportId == 189316 ) //treeId== 195967  tipId== 189316
+        {
+            int test=0;
+            test++;
+        }
         if( (!tree->isMergeFrom && tree->isMergeTo) || (!tree->isMergeFrom && !tree->isMergeTo))//归并的支撑或者未做归并的独立支撑
         {
             m_treeConnectVec.push_back(tree);

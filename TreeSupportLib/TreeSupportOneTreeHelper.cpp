@@ -830,7 +830,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                         allocationTreeMemory( treeData,tree,isNeedSave);
                         if(isSearchSmallPillar)
                         {
-                            tree->treeChildAttr = RETROGRADE_LARGE_PILLAR;
+                            tree->treeChildAttr = RETROGRADE_LINE;
                         }
                         return CREATETREE_SUC;
                     }
@@ -1062,7 +1062,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                                 allocationTreeMemory( treeData,tree,isNeedSave);
                                 if(isSearchSmallPillar)
                                 {
-                                    tree->treeChildAttr = RETROGRADE_LARGE_PILLAR;
+                                    tree->treeChildAttr = RETROGRADE_LINE;
                                 }
                                 return CREATETREE_SUC;
                             }
@@ -1300,7 +1300,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                         allocationTreeMemory( treeData,tree,isNeedSave);
                         if(isSearchSmallPillar)
                         {
-                            tree->treeChildAttr = RETROGRADE_LARGE_PILLAR;
+                            tree->treeChildAttr = RETROGRADE_LINE;
                         }
                         return CREATETREE_SUC;
                     }

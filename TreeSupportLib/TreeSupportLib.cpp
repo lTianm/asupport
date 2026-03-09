@@ -3700,7 +3700,11 @@ bool  TreeSupportLib::executeAutoSupportWithRecord(AnycubicSupport::EntityList& 
     MyMesh& mesh = modelPtr->modelMeshPtr->m_meshMap[MAIN_MESH];
     try {
 #ifdef NEED_MODELOUT
-        bool res = executeAutoSupportFun(mesh, MAIN_MESH,supportTriOut,supportImfOut);
+    #ifdef UPDATE_TREE_CREATE_METHOD
+            bool res = executeAutoSupportFunUpdate(mesh, MAIN_MESH, supportTriOut, supportImfOut); //false
+    #else
+            bool res = executeAutoSupportFun(mesh, MAIN_MESH, supportTriOut, supportImfOut); //false
+    #endif
 #else
     #ifdef UPDATE_TREE_CREATE_METHOD
         bool res = executeAutoSupportFunUpdate(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
@@ -6169,6 +6173,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
                  if(res == CREATETREE_SUC)
                  {
                      //tree->isSmallPillar = true;
+                     tree->treeAttr = RETROGRADE;
                      if(tree->treeChildAttr != RETROGRADE_LINE)
                         tree->treeChildAttr = RETROGRADE_LARGE_PILLAR;
                  }
@@ -6195,6 +6200,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
                              if(res == CREATETREE_SUC)
                              {
                                  //tree->isSmallPillar = true;
+                                 tree->treeAttr = RETROGRADE;
                                  if(tree->treeChildAttr != RETROGRADE_LINE)
                                     tree->treeChildAttr = RETROGRADE_LARGE_PILLAR;
                              }
@@ -6224,7 +6230,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
                 if(trunckLen < 1e-2) //一截的小柱子
                     checkRes = false;
                 else
-                    checkRes = oneTreeHelper.checkVerticalTrunckCollision(mesh,isDecreaseAntiCollision,tree, para,filterType,newBottomPt) ;
+                    checkRes = oneTreeHelper.checkVerticalTrunckCollision(mesh,isDecreaseAntiCollision,tree, para,filterType,newBottomPt) ; //二次检测也需要重写？？？
                 checkRes = false; //放开可以取消二次检测，得到所有支撑
                 //if(isTest)
                   //  checkRes = false;
@@ -6437,12 +6443,13 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
 
     end_timer("ctreat tree time ===");
     start_timer();
+    if(true)
     {
         std::vector<TreeMy*> treeVecTemp;
         for(auto& tree:treeVec)
         {
 
-            if(tree->treeChildAttr == RETROGRADE_LARGE_PILLAR ) //用于观察
+            if(tree->treeChildAttr == RETROGRADE_LINE ) //用于观察
             {
                 treeVecTemp.push_back(tree);
             }
@@ -6583,6 +6590,10 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
         TreeEntity supportTreeTri;
         TreeEntityImf supportTreeImf;
 
+        if (tree->supportId == 6502)
+        {
+            tree = tree;
+        }
         bool isAdaptivePara = false;
         float scale = 1.f;
         float upLinkScale = 1.f;

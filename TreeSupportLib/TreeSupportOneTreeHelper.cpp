@@ -1292,7 +1292,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                     {
                         //分配内存，创建tree
                         OriginalTreeDataMy treeData;
-                        getOneLineUplinkDownLink(supportTip,upLinkUpP,bottomPoint, isGround,isVertical,treeData);
+                        getOneLineUplinkDownLink(supportTip,upLinkUpP,bottomPoint, isGround,isVertical,treeData); //isGround,isVertical 这两个变量没用到，需要考虑下
                         if(isSearchSmallPillar)
                         {
                             treeData.treeAttr = RETROGRADE;
@@ -3014,14 +3014,15 @@ bool TreeSupportOneTreeHelper::getOneLineUplinkDownLink(const SupportTip& suppor
     float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
 
     treeData.tipNormal = supportTip.normnal;
-
+    isGround = false;
     if(isGround)
     {
+        Traits::Point middleP = (upLinkUpP + bottomPoint) / 2;
         treeData.treeAttr = RETROGRADE;
         treeData.isGroundTree = true;
         treeData.isHasStick = false;
         treeData.bottomP = bottomPoint;
-        treeData.trunckDowmP ={bottomPoint[0],bottomPoint[1],upLinkUpP[2]/3};
+        treeData.trunckDowmP = middleP;
         treeData.trunckUpP = treeData.trunckDowmP;
         treeData.upLinkDownP = treeData.trunckUpP;
         treeData.upLinkUpP = upLinkUpP;

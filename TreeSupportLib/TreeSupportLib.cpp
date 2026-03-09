@@ -6149,7 +6149,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
 
 
         TreeMy* tree;
-        //if(i==1) continue;
+        //if (supportTip.tipId == 189180)
         {
             TreeEntity supportTreeTri;
             TreeEntityImf supportTreeImf;
@@ -6210,7 +6210,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
             }
             if(res == CREATETREE_SUC)
             {
-                if(tree->treeId==33386 )
+                if(tree->treeId==215787 )
                     tree->treeId = tree->treeId;
                 tree->isValid = true;
                 tree->supportTip = supportTip; //成功了的支撑点存放入 tree中
@@ -6247,11 +6247,13 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
                         {
                             #pragma omp critical(noConcurrentArea)
                             {
-                                if(tree->supportId == 189316 ) //treeId== 195967  tipId== 189316
+                                if(tree->supportId == 195663 ) //treeId== 195967  tipId== 189316
                                 {
                                     int test=0;
                                     test++;
                                 }
+                               // if (tree->supportId == 195663)
+                                   // if (tree->treeChildAttr == RETROGRADE_LINE)
                                 treeVec.push_back(tree);
 
                             }
@@ -6283,11 +6285,13 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
                             {
                                 #pragma omp critical(noConcurrentArea)
                                 {
-                                    if(tree->supportId == 189316 ) //treeId== 195967  tipId== 189316
+                                    if(tree->supportId == 195663 ) //treeId== 195967  tipId== 189316
                                     {
                                         int test=0;
                                         test++;
                                     }
+                                    //f (tree->supportId == 195663)
+                                       // if (tree->treeChildAttr == RETROGRADE_LINE)
                                 treeVec.push_back(tree);
                                 }
                             }
@@ -6340,11 +6344,13 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
                                     {
                                         #pragma omp critical(noConcurrentArea)
                                         {
-                                            if(tree->supportId == 189316 ) //treeId== 195967  tipId== 189316
+                                            if(tree->supportId == 195663 ) //treeId== 195967  tipId== 189316
                                             {
                                                 int test=0;
                                                 test++;
                                             }
+                                           // if (tree->supportId == 195663)
+                                              //  if (tree->treeChildAttr == RETROGRADE_LINE)
                                         treeVec.push_back(tree);
                                         }
                                     }
@@ -6366,12 +6372,14 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
                                         {
                                             #pragma omp critical(noConcurrentArea)
                                             {
-                                                if(tree->supportId == 189316 ) //treeId== 195967  tipId== 189316
+                                                if(tree->supportId == 195663 ) //treeId== 195967  tipId== 189316
                                                 {
                                                     int test=0;
                                                     test++;
                                                 }
-                                            treeVec.push_back(tree);
+                                                //if (tree->supportId == 195663)
+                                                   // if (tree->treeChildAttr == RETROGRADE_LINE)
+                                                treeVec.push_back(tree);
                                             }
                                         }
                                         else
@@ -6446,18 +6454,19 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
     if(true)
     {
         std::vector<TreeMy*> treeVecTemp;
-        for(auto& tree:treeVec)
+        for(auto& treeTemp:treeVec)
         {
 
-            if(tree->treeChildAttr == RETROGRADE_LINE ) //用于观察
+            if(treeTemp->treeChildAttr == RETROGRADE_LINE ) //用于观察
             {
-                treeVecTemp.push_back(tree);
+                treeVecTemp.push_back(treeTemp);
             }
             else
             {
-                deleteSingleTree(tree);
+                deleteSingleTree(treeTemp);
             }
         }
+        treeVec.clear();
         treeVec = treeVecTemp;
     }
 
@@ -6465,20 +6474,21 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
     if(isOnlyNeedGroundTree) //只生成落平台的支撑,这个字段没有传入值进来？？？
     {
         std::vector<TreeMy*> treeVecTemp;
-        for(auto& tree:treeVec)
+        for(auto& treeTemp :treeVec)
         {
 
-            if(tree->isGroundTree)
+            if(treeTemp->isGroundTree)
             {
-                treeVecTemp.push_back(tree);
+                treeVecTemp.push_back(treeTemp);
             }
             else
             {
-                deleteSingleTree(tree); // 落模型的支撑需要删除，以免影响到后续的手动支撑
+                deleteSingleTree(treeTemp); // 落模型的支撑需要删除，以免影响到后续的手动支撑
             }
         }
         //#pragma omp critical(noConcurrentArea)
         {
+        treeVec.clear();
         treeVec = treeVecTemp;
         }
     }

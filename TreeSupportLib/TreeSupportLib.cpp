@@ -6111,7 +6111,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
         if(std::binary_search(avoidFaceIdV.begin(),avoidFaceIdV.end(),supportTip.faceId))
             continue; //支撑点落在需要避开的支撑区域
 
-        if(supportTip.tipId == 6502 ) //treeId== 195967  tipId== 189316   //treeId== 195745  tipId== 188714 支撑变形
+        if(supportTip.tipId == 24478 || supportTip.tipId == 24403 || supportTip.tipId == 24378) //treeId== 195967  tipId== 189316   //treeId== 195745  tipId== 188714 支撑变形
         {//438091  tipId== 432410 穿模  treeId== 6757  tipId== 6502
             int test=0;
             test++;
@@ -6457,7 +6457,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
         for(auto& treeTemp:treeVec)
         {
 
-            if(treeTemp->treeChildAttr == RETROGRADE_LINE ) //用于观察
+            if(treeTemp->treeChildAttr == RETROGRADE_LARGE_PILLAR  ) //用于观察  RETROGRADE_LINE
             {
                 treeVecTemp.push_back(treeTemp);
             }

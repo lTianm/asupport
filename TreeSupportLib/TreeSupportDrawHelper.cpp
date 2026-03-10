@@ -2274,29 +2274,33 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
         }
         if(!tree->isGroundTree)
         {
-            //绘制trunckDown 位置处的关节球
-            Traits::Point trunckDownPoint =  tree->jointPointVec[0]->point;//下接触的点
-            // drawSphere(trunckDownPoint,trunckDowmCircleR*sphereScale,sphereEnt.triGeo);
-
-            Traits::Point fn1 = trunckDownPoint - tree->bottomPointVec[0]->point;
-            fn1 = fn1.normalize();
-            Traits::Point fn2 = trunckDownPoint - tree->stickNode->point;
-            fn2 = fn2.normalize();
-            float radius1 = trunckDowmCircleR;
-            float radius2 = trunckDowmCircleR;
-            Traits::Point center = trunckDownPoint;
-            drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo,isNeedDrawTri);
-
-            sphereEnt.attribute = TrunckDownSphere;
-            sphereEnt.nodeId = tree->jointPointVec[0]->nodeId;
-            supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
+            if(tree->treeChildAttr != RETROGRADE_LINE) //一截小柱子不用绘制trunckdown 关节球
             {
-                sphereEntImf.sphereCenterP = {(float)center[0],(float)center[1],(float)center[2]};
-                sphereEntImf.attribute = TrunckDownSphere;
-                sphereEntImf.nodeId = tree->jointPointVec[0]->nodeId;
-                sphereEntImf.sphereCircleR = radius1;
-                supportTreeImfOut.spheres.push_back(std::move(sphereEntImf));
+                //绘制trunckDown 位置处的关节球
+                Traits::Point trunckDownPoint =  tree->jointPointVec[0]->point;//下接触的点
+                // drawSphere(trunckDownPoint,trunckDowmCircleR*sphereScale,sphereEnt.triGeo);
+
+                Traits::Point fn1 = trunckDownPoint - tree->bottomPointVec[0]->point;
+                fn1 = fn1.normalize();
+                Traits::Point fn2 = trunckDownPoint - tree->stickNode->point;
+                fn2 = fn2.normalize();
+                float radius1 = trunckDowmCircleR;
+                float radius2 = trunckDowmCircleR;
+                Traits::Point center = trunckDownPoint;
+                drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo,isNeedDrawTri);
+
+                sphereEnt.attribute = TrunckDownSphere;
+                sphereEnt.nodeId = tree->jointPointVec[0]->nodeId;
+                supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
+                {
+                    sphereEntImf.sphereCenterP = {(float)center[0],(float)center[1],(float)center[2]};
+                    sphereEntImf.attribute = TrunckDownSphere;
+                    sphereEntImf.nodeId = tree->jointPointVec[0]->nodeId;
+                    sphereEntImf.sphereCircleR = radius1;
+                    supportTreeImfOut.spheres.push_back(std::move(sphereEntImf));
+                }
             }
+
         }
 
 
@@ -2336,26 +2340,30 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
 
         if(!(tree->isMergeFrom&&!tree->isMergeTo)) //除了归并树中 from 树不用绘制这个sphere，其他情况都需要绘制这个sphere,但需要保证一个归并树只会在 trunckUP位置绘制一个sphere
         { //哪怕中央支撑树是halfTree,也照样绘制trunckUp 位置处的 sphere，halftree 不会绘制trunckUP以上的部分
-            Traits::Point fn1 = trunckUpPoint - tree->jointPointVec[0]->point;
-            fn1 = fn1.normalize();
-            Traits::Point fn2 = trunckUpPoint - tree->stickNode->childNodeList[0]->point;
-            fn2 = fn2.normalize();
-            float radius1 = trunckUpCircleR;
-            float radius2 = trunckUpCircleR;
-            Traits::Point center = trunckUpPoint;
-            drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo,isNeedDrawTri);// trunckUp 位置处的关节球，中央支撑树绘制一个即可
+             if(tree->treeChildAttr != RETROGRADE_LINE) //一截小柱子不用绘制trunckup 关节球
+             {
+                 Traits::Point fn1 = trunckUpPoint - tree->jointPointVec[0]->point;
+                 fn1 = fn1.normalize();
+                 Traits::Point fn2 = trunckUpPoint - tree->stickNode->childNodeList[0]->point;
+                 fn2 = fn2.normalize();
+                 float radius1 = trunckUpCircleR;
+                 float radius2 = trunckUpCircleR;
+                 Traits::Point center = trunckUpPoint;
+                 drawPartSphere(fn1,fn2, radius1,radius2, center,port,sphereEnt.triGeo,isNeedDrawTri);// trunckUp 位置处的关节球，中央支撑树绘制一个即可
 
-            sphereEnt.attribute = TrunckUpSphere;
-            //sphereEnt.nodeId = tree->jointPointVec[0]->nodeId;
-            sphereEnt.nodeId = tree->stickNode->nodeId;
-            supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
-            {
-                sphereEntImf.sphereCenterP = {(float)center[0],(float)center[1],(float)center[2]};
-                sphereEntImf.attribute = TrunckUpSphere;
-                sphereEntImf.nodeId = tree->stickNode->nodeId;
-                sphereEntImf.sphereCircleR = radius1;
-                supportTreeImfOut.spheres.push_back(std::move(sphereEntImf));
-            }
+                 sphereEnt.attribute = TrunckUpSphere;
+                 //sphereEnt.nodeId = tree->jointPointVec[0]->nodeId;
+                 sphereEnt.nodeId = tree->stickNode->nodeId;
+                 supportTreeTriOut.spheres.push_back(std::move(sphereEnt));
+                 {
+                     sphereEntImf.sphereCenterP = {(float)center[0],(float)center[1],(float)center[2]};
+                     sphereEntImf.attribute = TrunckUpSphere;
+                     sphereEntImf.nodeId = tree->stickNode->nodeId;
+                     sphereEntImf.sphereCircleR = radius1;
+                     supportTreeImfOut.spheres.push_back(std::move(sphereEntImf));
+                 }
+             }
+
         }
 
 

@@ -45,6 +45,9 @@ namespace AnycubicSupport{
 NLOHMANN_JSON_SERIALIZE_ENUM( AnycubicSupport::TreeAttribute, {
                                                               {NORMALTREE, 0},
                                                               {RETROGRADE, 1},
+                                                              {INIT_TREE_ATRR, 2},
+                                                              {RETROGRADE_LARGE_PILLAR, 3},
+                                                              {RETROGRADE_LINE, 4},
                                                               });
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(AnycubicSupport::TNode,

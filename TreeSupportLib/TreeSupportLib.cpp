@@ -6942,8 +6942,11 @@ bool TreeSupportLib::addTreeByHandle(bool isPreview,QVector3D point, int faceInd
         qDebug()<<"zyl addTreeByHandle modelmesh adress=="<<ptr<<" modelAdress"<<ptr2;
     }
     AnycubicSupport::OneTreeCreateHandleEntity oneTreeCreateHandleEntityOut;
+#ifdef UPDATE_TREE_CREATE_METHOD
+    return handlerSupportHelper.addTreeByHandleUpdate( isPreview,  point,  faceIndex, meshType,  oneTreeCreateHandleEntityOut,supportTreeTriImfOut);
+#else
     return handlerSupportHelper.addTreeByHandle( isPreview,  point,  faceIndex, meshType,  oneTreeCreateHandleEntityOut,supportTreeTriImfOut);
-
+#endif
 }
 bool TreeSupportLib::addCrossBarByHandle(bool isPreview,int startTreeId,int endTreeId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList)
 {

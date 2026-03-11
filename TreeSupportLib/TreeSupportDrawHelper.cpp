@@ -820,7 +820,7 @@ bool TreeSupportDrawHelper::calDrawtreeParaUpdate(TreeMy* tree,int configId,bool
             }
             else
             {
-                float trunckR = smallPillarWidth*smallPillarEnlargeScale;
+                float trunckR = smallPillarWidth/2*smallPillarEnlargeScale;
                 para.trunckDowmCircleR = trunckR;
 
                 //para.treeDowmBaseCircleR = para.trunckDowmCircleR; //再如何退化，落地支撑不能影响到底座的上下宽度
@@ -2274,7 +2274,7 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
         }
         if(!tree->isGroundTree)
         {
-            if(tree->treeChildAttr != RETROGRADE_LINE) //一截小柱子不用绘制trunckdown 关节球
+            if(tree->treeChildAttr != RETROGRADE_LINE || false) //一截小柱子不用绘制trunckdown 关节球
             {
                 //绘制trunckDown 位置处的关节球
                 Traits::Point trunckDownPoint =  tree->jointPointVec[0]->point;//下接触的点
@@ -2340,7 +2340,7 @@ bool TreeSupportDrawHelper::drawTreeUpdate(TreeMy* tree,DrawTreePara& para,TreeE
 
         if(!(tree->isMergeFrom&&!tree->isMergeTo)) //除了归并树中 from 树不用绘制这个sphere，其他情况都需要绘制这个sphere,但需要保证一个归并树只会在 trunckUP位置绘制一个sphere
         { //哪怕中央支撑树是halfTree,也照样绘制trunckUp 位置处的 sphere，halftree 不会绘制trunckUP以上的部分
-             if(tree->treeChildAttr != RETROGRADE_LINE) //一截小柱子不用绘制trunckup 关节球
+             if(tree->treeChildAttr != RETROGRADE_LINE || false) //一截小柱子不用绘制trunckup 关节球
              {
                  Traits::Point fn1 = trunckUpPoint - tree->jointPointVec[0]->point;
                  fn1 = fn1.normalize();

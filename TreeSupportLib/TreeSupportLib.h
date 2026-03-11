@@ -261,6 +261,8 @@ private:
     bool getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,EntityListImf& supportTriOutImf,AnycubicSupport::TreeGroup& treeDataOut,bool isNeedDrawTri=true);
     bool exchangeEntityImf2TopoForPreview(EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut);
     bool exchangeEntityImf2Topo(bool isTest, EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut);
+    bool exchangeEntityImf2TopoUpdate(bool isTest, EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut);
+
     bool  setSupportScene(bool isNeedIdMap,AnycubicSupport::TreeGroup& treeDataOut,SceneOldIdToNew& sceneOldIdToNew);
     bool  setSupportScene(bool isNeedIdMap,std::string treeDataJsonIn,SceneOldIdToNew& sceneOldIdToNew);
     bool generateBase(MyMesh& mesh,GeomTriangles& baseTriGeo);

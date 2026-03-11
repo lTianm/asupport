@@ -64,6 +64,12 @@ enum TextureIndex{
 
 
 };
+enum SearchTreeType
+{
+    SEARCH_NORMAL_TREE = 1,
+    SEATCH_HALFUPLINK_TREE = 2,
+    SEARCH_SMALL_PILLAR_TREE = 3
+};
 
 struct SceneOldIdToNew{
     std::map<int,int> oldToNewConfigIDMap_;

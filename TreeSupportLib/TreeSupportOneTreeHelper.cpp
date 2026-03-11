@@ -689,8 +689,27 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
     }
     return CREATETREE_SUC;
 }
-
-int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmallPillar,bool isDecreaseAntiCollision,const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave)
+int TreeSupportOneTreeHelper::createOneTree_OneLine(MyMesh& mesh,int searchTreeTye,bool isDecreaseAntiCollision,const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave)
+{
+    Traits::Point upLinkUpP = supportTip.point;
+    Traits::Point bottomPoint;
+    bool isVertical;
+    bool isGround;
+    scale = 1.f;
+    upLinkScale = 1.f;
+    bool resTemp =searchOneLineUplinkDownLink2(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP,bottomPoint,isGround,isVertical);
+    if(resTemp)
+    {
+        //分配内存，创建tree
+        OriginalTreeDataMy treeData;
+        getOneLineUplinkDownLink(supportTip,upLinkUpP,bottomPoint, isGround,isVertical,treeData);
+        treeData.treeAttr = RETROGRADE;
+        allocationTreeMemory( treeData,tree,isNeedSave);
+        tree->treeChildAttr = RETROGRADE_LINE;
+        return CREATETREE_SUC;
+    }
+}
+int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,int searchTreeTye,bool isDecreaseAntiCollision,const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float maxLinkAngleToHorizontal = TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToVerticalDowm;
@@ -714,7 +733,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
     float trunckTopWidth = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth;
      float trunckBotWidth = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth;
      float smallPillarEnlargeScale = TreeSupportConfigHelper::treeSupportConfig._smallPillarEnlargeScale;
-    if(isSearchSmallPillar)
+    if(searchTreeTye==SEARCH_SMALL_PILLAR_TREE)
     {
         supportUpLinkLength = curConfig.configNew._smallPillarWidth;
         supportUpLinkUpCircleR = curConfig.configNew._smallPillarWidth/2 *smallPillarEnlargeScale;
@@ -727,6 +746,20 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
         stickDownWidth = curConfig.configNew._smallPillarWidth *smallPillarEnlargeScale;
         trunckTopWidth = curConfig.configNew._smallPillarWidth *smallPillarEnlargeScale;
         trunckBotWidth = curConfig.configNew._smallPillarWidth *smallPillarEnlargeScale;
+    }
+    else if(searchTreeTye==SEATCH_HALFUPLINK_TREE)
+    {
+        supportUpLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length * 0.5f;
+        supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth/2 * 0.5;
+        supportDownLinkDownWidth = curConfig.configNew.supportDownLinkDownWidth/2 * 0.5;
+        supportUpLinkDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2 * 0.5;
+        supportDownLinkUpCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2 * 0.5;
+        trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2 * 0.5;
+        trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2 * 0.5;
+        stickUpWidth = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth * 0.5;
+        stickDownWidth = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth * 0.5;
+        trunckTopWidth = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth * 0.5;
+        trunckBotWidth = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth * 0.5;
     }
     AnycubicSupport::TreeSupportConfig::ConnectTipType tipType = curConfig.configOld.supportParaBar.structure.connect.top.tipType;
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
@@ -807,13 +840,13 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
         Traits::Point bottomPoint;
         bool isVertical;
         bool isGround;
-        int res = createVerticalTrunckUpdate(mesh,isSearchSmallPillar,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+        int res = createVerticalTrunckUpdate(mesh,searchTreeTye,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
         if(res != CREATEVT_SUC)
         {
             //第二次探测时，按照小柱子形态探测，这时需要连接成一截的形态
             if(CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK)
             {
-                if(isSearchSmallPillar)//二次探测时失败后转为一截小柱子探测
+                if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)//二次探测时失败后转为一截小柱子探测
                 {
                     scale = 1.f;
                     upLinkScale = 1.f;
@@ -823,12 +856,12 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                         //分配内存，创建tree
                         OriginalTreeDataMy treeData;
                         getOneLineUplinkDownLink(supportTip,upLinkUpP,bottomPoint, isGround,isVertical,treeData);
-                        if(isSearchSmallPillar)
+                        if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
                         {
                             treeData.treeAttr = RETROGRADE;
                         }
                         allocationTreeMemory( treeData,tree,isNeedSave);
-                        if(isSearchSmallPillar)
+                        if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
                         {
                             tree->treeChildAttr = RETROGRADE_LINE;
                         }
@@ -860,7 +893,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
         }
         OriginalTreeDataMy treeData;
         getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint, isGround,isVertical,treeData);
-        if(isSearchSmallPillar)
+        if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
             treeData.treeAttr = RETROGRADE;
         allocationTreeMemory( treeData,tree,isNeedSave);
         return CREATETREE_SUC;
@@ -895,12 +928,12 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
             Traits::Point bottomPoint;
             bool isVertical;
             bool isGround;
-            int res = createVerticalTrunckUpdate(mesh,isSearchSmallPillar,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+            int res = createVerticalTrunckUpdate(mesh,searchTreeTye,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
             if(res != CREATEVT_SUC)
             {
                 if(CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK)
                 {
-                    if(isSearchSmallPillar)
+                    if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
                     {
                         scale = 1.f;
                         upLinkScale = 1.f;
@@ -910,7 +943,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                             //分配内存，创建tree
                             OriginalTreeDataMy treeData;
                             getOneLineUplinkDownLink(supportTip,upLinkUpP,bottomPoint, isGround,isVertical,treeData);
-                            if(isSearchSmallPillar)
+                            if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
                                 treeData.treeAttr = RETROGRADE;
                             allocationTreeMemory( treeData,tree,isNeedSave);
                             return CREATETREE_SUC;
@@ -936,7 +969,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
             }
             OriginalTreeDataMy treeData;
             getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint, isGround,isVertical,treeData);
-            if(isSearchSmallPillar)
+            if(searchTreeTye)
                 treeData.treeAttr = RETROGRADE;
             allocationTreeMemory( treeData,tree,isNeedSave);
             return CREATETREE_SUC;
@@ -960,7 +993,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
             Traits::Point bottomPoint;
             bool isVertical;
             bool isGround;
-            int res = createVerticalTrunckUpdate(mesh,isSearchSmallPillar,isDecreaseAntiCollision,supportTip.attr,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+            int res = createVerticalTrunckUpdate(mesh,searchTreeTye,isDecreaseAntiCollision,supportTip.attr,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
             if(res != CREATEVT_SUC) return res;
             OriginalTreeDataMy treeDataOut;
             getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint, isGround,isVertical,treeDataOut);
@@ -1040,12 +1073,12 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                 Traits::Point bottomPoint;
                 bool isVertical;
                 bool isGround;
-                int res = createVerticalTrunckUpdate(mesh,isSearchSmallPillar,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+                int res = createVerticalTrunckUpdate(mesh,searchTreeTye,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
                 if(res != CREATEVT_SUC)
                 {
                     if(CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK)
                     {
-                        if(isSearchSmallPillar)
+                        if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
                         {
                             scale = 1.f;
                             upLinkScale = 1.f;
@@ -1055,12 +1088,12 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                                 //分配内存，创建tree
                                 OriginalTreeDataMy treeData;
                                 getOneLineUplinkDownLink(supportTip,upLinkUpP,bottomPoint, isGround,isVertical,treeData);
-                                if(isSearchSmallPillar)
+                                if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
                                 {
                                     treeData.treeAttr = RETROGRADE;
                                 }
                                 allocationTreeMemory( treeData,tree,isNeedSave);
-                                if(isSearchSmallPillar)
+                                if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
                                 {
                                     tree->treeChildAttr = RETROGRADE_LINE;
                                 }
@@ -1090,7 +1123,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
 
                 OriginalTreeDataMy treeData;
                 getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint,isGround, isVertical,treeData);
-                if(isSearchSmallPillar)
+                if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
                     treeData.treeAttr = RETROGRADE;
                 allocationTreeMemory( treeData,tree,isNeedSave);
                 return CREATETREE_SUC;
@@ -1118,7 +1151,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
         treeData.upLinkUpP = upLinkUpP;
         treeData.isHasStick = false;
         treeData.tipNormal = supportTip.normnal;
-        if(isSearchSmallPillar)
+        if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
             treeData.treeAttr = RETROGRADE;
         allocationTreeMemory( treeData,tree,isNeedSave);
         return CREATETREE_SUC;
@@ -1269,7 +1302,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
         treeData.isHasStick = true;
         treeData.tipNormal = supportTip.normnal;
         allocationTreeMemory( treeData,tree,isNeedSave);
-        if(isSearchSmallPillar)
+        if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
             treeData.treeAttr = RETROGRADE;
         return CREATETREE_SUC;
     }
@@ -1280,12 +1313,12 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
         Traits::Point bottomPoint;
         bool isVertical;
         bool isGround;
-        int res = createVerticalTrunckUpdate(mesh,isSearchSmallPillar,isDecreaseAntiCollision,supportTip.attr,false,upLinkDowmP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+        int res = createVerticalTrunckUpdate(mesh,searchTreeTye,isDecreaseAntiCollision,supportTip.attr,false,upLinkDowmP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
         if(res != CREATEVT_SUC)
         {
             if(CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK)
             {
-                if(isSearchSmallPillar)
+                if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
                 {
                     bool resTemp =searchOneLineUplinkDownLink2(mesh,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP,bottomPoint,isGround,isVertical);
                     if(resTemp)
@@ -1293,12 +1326,12 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
                         //分配内存，创建tree
                         OriginalTreeDataMy treeData;
                         getOneLineUplinkDownLink(supportTip,upLinkUpP,bottomPoint, isGround,isVertical,treeData); //isGround,isVertical 这两个变量没用到，需要考虑下
-                        if(isSearchSmallPillar)
+                        if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
                         {
                             treeData.treeAttr = RETROGRADE;
                         }
                         allocationTreeMemory( treeData,tree,isNeedSave);
-                        if(isSearchSmallPillar)
+                        if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
                         {
                             tree->treeChildAttr = RETROGRADE_LINE;
                         }
@@ -1328,7 +1361,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,bool isSearchSmal
         }
         OriginalTreeDataMy treeData;
         getOriginalTreeDataAfterLinkCal(supportTip,upLinkUpP,upLinkDowmP,bottomPoint,trunckDownPoint, isGround,isVertical,treeData);
-        if(isSearchSmallPillar)
+        if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
             treeData.treeAttr = RETROGRADE;
         allocationTreeMemory( treeData,tree,isNeedSave);
         return CREATETREE_SUC;
@@ -1476,9 +1509,9 @@ bool TreeSupportOneTreeHelper::createDownLink(MyMesh& mesh,bool isDecreaseAntiCo
 
 }
 
-bool TreeSupportOneTreeHelper::createDownLinkUpdate(MyMesh& mesh,bool isSearchSmallPillar, bool isDecreaseAntiCollision,Traits::Point trunckDownP,float trunckLen,bool& isAdaptivePara,float& scale,Traits::Point& bottomP)
+bool TreeSupportOneTreeHelper::createDownLinkUpdate(MyMesh& mesh,int searchTreeTye, bool isDecreaseAntiCollision,Traits::Point trunckDownP,float trunckLen,bool& isAdaptivePara,float& scale,Traits::Point& bottomP)
 {
-   // if(isSearchSmallPillar)
+   // if(searchTreeTye)
      //   return false; //小柱子不支持探测 downlink,需要使用一截支撑的形态作为小柱子的形态，探测一截支撑
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
@@ -1500,7 +1533,7 @@ bool TreeSupportOneTreeHelper::createDownLinkUpdate(MyMesh& mesh,bool isSearchSm
     float smallPillarEnlargeScale = TreeSupportConfigHelper::treeSupportConfig._smallPillarEnlargeScale;
 
     float scaleTemp = 1.0f;
-    if(isSearchSmallPillar)
+    if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
     {
         downLinkLen = curConfig.configOld.supportParaBar.structure.connect.bottom.length;
         minDownlinkLen = curConfig.configNew._smallPillarWidth;//允许的最小的downlink 长度
@@ -2388,7 +2421,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
 
 }
 
-int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSearchSmallPillar,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,Traits::Point trunckUpPoint,Traits::Point& trunckDownPointOut,Traits::Point& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale)
+int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,int searchTreeTye,bool isDecreaseAntiCollision,SupportTipAttr supportTipAttr,bool isFromUpLinkUp,Traits::Point trunckUpPoint,Traits::Point& trunckDownPointOut,Traits::Point& bottomPointOut,bool& isGroud, bool& isVertical,bool& isAdaptivePara,float& scale,float& upLinkScale)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth);
@@ -2411,7 +2444,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSea
     float supportDownLinkDownCircleR = curConfig.configNew.supportDownLinkDownWidth/2;
     float smallPillarEnlargeScale = TreeSupportConfigHelper::treeSupportConfig._smallPillarEnlargeScale;
     float minDownlinkLen = 2.f;
-    if(isSearchSmallPillar)
+    if(searchTreeTye==SEARCH_SMALL_PILLAR_TREE)
     {
         uplinkLenPara = curConfig.configNew._smallPillarWidth;
         biggerTrunckWidth = curConfig.configNew._smallPillarWidth *smallPillarEnlargeScale;
@@ -2421,6 +2454,17 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSea
         downLinkLen = curConfig.configOld.supportParaBar.structure.connect.bottom.length;//允许的最大downlink长度
         supportUpLinkUpWidth = curConfig.configNew._smallPillarWidth/2 *smallPillarEnlargeScale;
         supportDownLinkDownCircleR = curConfig.configNew._smallPillarWidth/2 *smallPillarEnlargeScale;
+    }
+    else if(searchTreeTye==SEATCH_HALFUPLINK_TREE)
+    {
+        uplinkLenPara = curConfig.configOld.supportParaBar.structure.connect.top.length *0.5f;
+        biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth) *0.5f;
+        trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2 *0.5f;
+        trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2 *0.5f;
+        minDownlinkLen =  2.f; //允许的最小downlink长度，该函数中没有用到这个变量
+        downLinkLen = curConfig.configOld.supportParaBar.structure.connect.bottom.length;//允许的最大downlink长度
+        supportUpLinkUpWidth = curConfig.configNew.supportUpLinkUpWidth *0.5f;
+        supportDownLinkDownCircleR = curConfig.configNew.supportDownLinkDownWidth/2 *0.5f;
     }
     Traits::Point verticalDir(0,0,-1);
 
@@ -2676,7 +2720,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSea
                 trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
                 Traits::Point bottomP;
                 float trunckLen = trunckUpPoint[2] - trunckDownPointOut[2];
-                bool res = createDownLinkUpdate(mesh,isSearchSmallPillar,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
+                bool res = createDownLinkUpdate(mesh,searchTreeTye,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
                 if(res)
                 {
                     bottomPointOut = bottomP;
@@ -2719,7 +2763,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,bool isSea
                 trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
                 Traits::Point bottomP;
                 float trunckLen = trunckUpPoint[2] - trunckDownPointOut[2];
-                bool res = createDownLinkUpdate(mesh,isSearchSmallPillar,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
+                bool res = createDownLinkUpdate(mesh,searchTreeTye,isDecreaseAntiCollision,trunckDownPointOut,trunckLen,isAdaptivePara,scale,bottomP); //探测一个 downlink
                 if(res)
                 {
                     bottomPointOut = bottomP;

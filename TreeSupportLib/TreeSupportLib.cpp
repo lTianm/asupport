@@ -49,7 +49,7 @@ int TreeSupportLib::createSupportID()
 void TreeSupportLib::setTreeSupportConfig(TreeSupportConfigMy config)
 {
     TreeSupportConfigHelper::treeSupportConfig = config;
-    //TreeSupportConfigHelper::treeSupportConfig._smallPillarEnlargeScale = 1.0f;
+    TreeSupportConfigHelper::treeSupportConfig._smallPillarEnlargeScale = 2.0f;
     //TreeSupportConfigHelper::treeSupportConfig.innerPToBoundayDisScale = 0.5f;
     //TreeSupportConfigHelper::treeSupportConfig.reforcePToRoundPDisScale = 0.5f;
 }

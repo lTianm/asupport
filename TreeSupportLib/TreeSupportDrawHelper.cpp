@@ -754,7 +754,7 @@ bool TreeSupportDrawHelper::calDrawtreeParaUpdate(TreeMy* tree,int configId,bool
             }
         }
 
-        else if(tree->treeChildAttr == RETROGRADE_LARGE_PILLAR) //可能退化成小柱子，不会退化成小柱子那么就是放大一些的小柱子
+        else if(tree->treeChildAttr == RETROGRADE_HALF_UPLINK) //可能退化成小柱子，不会退化成小柱子那么就是放大一些的小柱子
         {
             float treeHeight = std::abs(tree->supportTip.point[2] - tree->bottomPointVec[0]->point[2] );
             if(tree->isSmallPillar || ( treeHeight<smallPillarHeight && !tree->isGroundTree ) || ( treeHeight<smallPillarHeight  &&  (tree->supportTip.attr== LOWEST_VERT_POINT||tree->supportTip.attr== LOWEST_FACE_POINT||tree->supportTip.attr== LOWEST_LINE_POINT )) )
@@ -821,15 +821,12 @@ bool TreeSupportDrawHelper::calDrawtreeParaUpdate(TreeMy* tree,int configId,bool
             else
             {
                 float trunckR = smallPillarWidth/2*smallPillarEnlargeScale;
-                para.trunckDowmCircleR = trunckR;
+                para.trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2 * 0.5 *scale;
 
-                //para.treeDowmBaseCircleR = para.trunckDowmCircleR; //再如何退化，落地支撑不能影响到底座的上下宽度
-                //para.bottomBaseUpR = para.treeDowmBaseCircleR;
-                //para.trunckUpCircleR = para.trunckDowmCircleR;
-                para.trunckUpCircleR = trunckR;
-                para.supportStickDownCircleR = trunckR;
-                para.supportStickUpCircleR =  trunckR;
-                para.supportUpLinkDownCircleR = trunckR;
+                para.trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2 * 0.5 *scale;
+                para.supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth /2 * 0.5 *scale;
+                para.supportStickUpCircleR =  curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth /2 * 0.5 *scale;
+                para.supportUpLinkDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2 * 0.5 *scale;
                 //退化型的树没有树枝stick，直接 trunck 链接到支撑点 leaf
                 float upLinkLengthReal = Math3DHelper::distance(tree->stickNode->point,tree->stickNode->childNodeList[0]->point);//计算自适应link 的长度。
                 if(tree->isHasStick)
@@ -855,16 +852,15 @@ bool TreeSupportDrawHelper::calDrawtreeParaUpdate(TreeMy* tree,int configId,bool
                 //para.upEmbedDistanceInPart = upEmbedDistanceInPartReal;
 
                 //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
-                para.supportUpLinkUpCircleR = trunckR;
-                para.upEmbedWidthInPart = 0.6*trunckR;
+                para.supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth/2 * 0.5 *scale;
+                para.upEmbedWidthInPart = 0.6*para.supportUpLinkUpCircleR;
                 para.downEmbedWidthInPart = para.upEmbedWidthInPart;
 
-                //para.supportDownLinkUpCircleR = para.supportUpLinkDownCircleR;  //暂时沿用上方link的宽度，后期需要自适应计算
-                para.supportDownLinkUpCircleR = trunckR;
-                //para.supportDownLinkDownCircleR = para.supportUpLinkUpCircleR;
-                para.supportDownLinkDownCircleR = trunckR;
+                para.supportDownLinkUpCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2 * 0.5 *scale;
+                para.supportDownLinkDownCircleR = curConfig.configNew.supportDownLinkDownWidth /2 * 0.5 *scale;
 
                 float upEmbedBallDiameterScale =  (para.supportUpLinkUpCircleR/para.supportUpLinkUpCircleRFromSet)* para.upEmbedBallDiameter;
+                para.supportDownLinkDownCircleRFromSet = curConfig.configNew.supportDownLinkDownWidth /2 * 0.5 ;
                 float downEmbedBallDiameterScale = (para.supportDownLinkDownCircleR/para.supportDownLinkDownCircleRFromSet)* para.downEmbedBallDiameter;
                 para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR*2.f,upEmbedBallDiameterScale );
                 para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR*2.f,downEmbedBallDiameterScale) ;

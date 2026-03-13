@@ -417,7 +417,7 @@ enum TreeAttribute //兼容需要新增
     NORMALTREE = 0,  //正常的支撑树
     RETROGRADE = 1, //退化型的
     INIT_TREE_ATRR = 2,
-    RETROGRADE_LARGE_PILLAR = 3,
+    RETROGRADE_HALF_UPLINK = 3,
     RETROGRADE_LINE = 4
 };
 

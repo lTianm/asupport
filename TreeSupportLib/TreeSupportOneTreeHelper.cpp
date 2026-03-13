@@ -708,6 +708,7 @@ int TreeSupportOneTreeHelper::createOneTree_OneLine(MyMesh& mesh,int searchTreeT
         tree->treeChildAttr = RETROGRADE_LINE;
         return CREATETREE_SUC;
     }
+    return CREATEVT_OTHER_FAILERROR;
 }
 int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,int searchTreeTye,bool isDecreaseAntiCollision,const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave)
 {

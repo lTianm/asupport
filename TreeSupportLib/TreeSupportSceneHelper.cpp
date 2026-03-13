@@ -46,7 +46,7 @@ NLOHMANN_JSON_SERIALIZE_ENUM( AnycubicSupport::TreeAttribute, {
                                                               {NORMALTREE, 0},
                                                               {RETROGRADE, 1},
                                                               {INIT_TREE_ATRR, 2},
-                                                              {RETROGRADE_LARGE_PILLAR, 3},
+                                                              {RETROGRADE_HALF_UPLINK, 3},
                                                               {RETROGRADE_LINE, 4},
                                                               });
 

@@ -6166,21 +6166,38 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
             {
                 //std::lock_guard<std::mutex> locker(m_supportLibMutex);
 
-            res = oneTreeHelper.createOneTreeUpdate(mesh,false,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+            res = oneTreeHelper.createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
              if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK)
              {
                  isAdaptivePara = false;
                  scale = 1.f;
                  upLinkScale = 1.f;
                  isDecreaseAntiCollision = false;
-                 res = oneTreeHelper.createOneTreeUpdate(mesh,true,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                 res = oneTreeHelper.createOneTreeUpdate(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
                  if(res == CREATETREE_SUC)
                  {
                      //tree->isSmallPillar = true;
                      tree->treeAttr = RETROGRADE;
                      if(tree->treeChildAttr != RETROGRADE_LINE)
-                        tree->treeChildAttr = RETROGRADE_LARGE_PILLAR;
+                        tree->treeChildAttr = RETROGRADE_HALF_UPLINK;
                  }
+                 else
+                 {
+
+                     isAdaptivePara = false;
+                     scale = 1.f;
+                     upLinkScale = 1.f;
+                     isDecreaseAntiCollision = false;
+                     res = oneTreeHelper.createOneTree_OneLine(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                     if(res == CREATETREE_SUC)
+                     {
+                         tree->treeAttr = RETROGRADE;
+                         if(tree->treeChildAttr != RETROGRADE_LINE)
+                            tree->treeChildAttr = RETROGRADE_LINE;
+                     }
+
+                 }
+
              }
             }
             // int res = oneTreeHelper.createOneTree_old(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
@@ -6193,20 +6210,36 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
                      upLinkScale = 1.f;
                      isDecreaseAntiCollision = true;
                     {
-                         res = oneTreeHelper.createOneTreeUpdate(mesh,false,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                         res = oneTreeHelper.createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
                          if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK)
                          {
                              isAdaptivePara = false;
                              scale = 1.f;
                              upLinkScale = 1.f;
                              isDecreaseAntiCollision = true;
-                             res = oneTreeHelper.createOneTreeUpdate(mesh,true,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                             res = oneTreeHelper.createOneTreeUpdate(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
                              if(res == CREATETREE_SUC)
                              {
                                  //tree->isSmallPillar = true;
                                  tree->treeAttr = RETROGRADE;
                                  if(tree->treeChildAttr != RETROGRADE_LINE)
-                                    tree->treeChildAttr = RETROGRADE_LARGE_PILLAR;
+                                    tree->treeChildAttr = RETROGRADE_HALF_UPLINK;
+                             }
+                             else
+                             {
+
+                                 isAdaptivePara = false;
+                                 scale = 1.f;
+                                 upLinkScale = 1.f;
+                                 isDecreaseAntiCollision = false;
+                                 res = oneTreeHelper.createOneTree_OneLine(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                                 if(res == CREATETREE_SUC)
+                                 {
+                                     tree->treeAttr = RETROGRADE;
+                                     if(tree->treeChildAttr != RETROGRADE_LINE)
+                                        tree->treeChildAttr = RETROGRADE_LINE;
+                                 }
+
                              }
                          }
                      }
@@ -6455,13 +6488,13 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
 
     end_timer("ctreat tree time ===");
     start_timer();
-    if(false)
+    if(true)
     {
         std::vector<TreeMy*> treeVecTemp;
         for(auto& treeTemp:treeVec)
         {
 
-            if(treeTemp->treeChildAttr == RETROGRADE_LARGE_PILLAR  ) //用于观察  RETROGRADE_LINE
+            if(treeTemp->treeChildAttr == RETROGRADE_LINE  ) //用于观察  RETROGRADE_LINE
             {
                 treeVecTemp.push_back(treeTemp);
             }

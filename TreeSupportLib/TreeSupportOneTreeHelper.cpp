@@ -894,6 +894,9 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,int searchTreeTye
         }
         OriginalTreeDataMy treeData;
         getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint, isGround,isVertical,treeData);
+        float downlinkLen = Math3DHelper::distance(treeData.trunckDowmP,treeData.bottomP);
+        if(downlinkLen < 1.5f) //禁止生成downlink太短的正常支撑， 过去会存在uplinnk 正常倾斜生成，trunck与downlink太短，或者干脆竖直支撑整个从uplinkUp位置生成但最终整个支撑太短的现象，这类现象统一用iplink*0.5 或者一截支撑去探测。
+            return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK;
         if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
             treeData.treeAttr = RETROGRADE;
         allocationTreeMemory( treeData,tree,isNeedSave);
@@ -1124,6 +1127,9 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,int searchTreeTye
 
                 OriginalTreeDataMy treeData;
                 getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint,isGround, isVertical,treeData);
+                float downlinkLen = Math3DHelper::distance(treeData.trunckDowmP,treeData.bottomP);
+                if(downlinkLen < 1.5f) //禁止生成downlink太短的正常支撑
+                    return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK;
                 if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
                     treeData.treeAttr = RETROGRADE;
                 allocationTreeMemory( treeData,tree,isNeedSave);
@@ -1362,6 +1368,9 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,int searchTreeTye
         }
         OriginalTreeDataMy treeData;
         getOriginalTreeDataAfterLinkCal(supportTip,upLinkUpP,upLinkDowmP,bottomPoint,trunckDownPoint, isGround,isVertical,treeData);
+        float downlinkLen = Math3DHelper::distance(treeData.trunckDowmP,treeData.bottomP);
+        if(downlinkLen < 1.5f) //禁止生成downlink太短的正常支撑，
+            return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK;
         if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
             treeData.treeAttr = RETROGRADE;
         allocationTreeMemory( treeData,tree,isNeedSave);
@@ -2880,11 +2889,11 @@ bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink2(MyMesh& mesh,bool is
                         }
                         float dis = Math3DHelper::distance(seg.first,intersect_pt);
                         //if(dis < downLinkLen) // downLinkLen 这个长度怎么设置，允许的最大长度的downlink 吗？？  过去downlink 界面值是允许的最大长度。修改后成为允许的最小长度。为了兼容过去版本，最好增加downlink允许的最小和最大长度值。这个需要后续考虑清楚，做到兼容？？？
-                        if( dis < smallPillarHeight*1.5f) //downlink 的最小长度，和最大长度之间的长度被允许
+                        if( dis < smallPillarHeight) //downlink 的最小长度，和最大长度之间的长度被允许
                         {
                             port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                             bool isDownLinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(false,intersect_pt+ 1e-3*segDirOpposite, supportDownLinkDownR*localScal,seg.first,supportDownLinkUpCircleR*localScal,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
-                            if(!isDownLinkCollision)
+                            if(true || !isDownLinkCollision)
                             {
                                 bottomPointOut = intersect_pt;
                                 return true;

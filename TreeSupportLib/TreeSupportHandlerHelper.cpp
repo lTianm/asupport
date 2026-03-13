@@ -647,11 +647,41 @@ bool TreeSupportHandlerHelper::addTreeByHandleUpdate(bool isPreview, QVector3D p
     float scale;
     float upLinkScale;
     //是预览模式则创建tree时不用缓存到map,非预览模式则需要保存
-    int res = oneTreeHelperPtr->createOneTreeUpdate(mesh,false,false,tip,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
-    if(res != CREATETREE_SUC)
+    bool isDecreaseAntiCollision = false;
+    int res = oneTreeHelperPtr->createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,tip,tree,isAdaptivePara,scale,upLinkScale);
+    if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK ||res==CREATEVT_UPLINK_COLL_ISINSEGMENT)
     {
-        res = oneTreeHelperPtr->createOneTreeUpdate(mesh,true,false,tip,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
+        isAdaptivePara = false;
+        scale = 1.f;
+        upLinkScale = 1.f;
+        isDecreaseAntiCollision = false;
+        //res = oneTreeHelper.createOneTreeUpdate(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+        if( false && res == CREATETREE_SUC)
+        {
+            //tree->isSmallPillar = true;
+            tree->treeAttr = RETROGRADE;
+            if(tree->treeChildAttr != RETROGRADE_LINE)
+                tree->treeChildAttr = RETROGRADE_HALF_UPLINK;
+        }
+        else
+        {
+
+            isAdaptivePara = false;
+            scale = 1.f;
+            upLinkScale = 1.f;
+            isDecreaseAntiCollision = false;
+            res = oneTreeHelperPtr->createOneTree_OneLine(mesh,SEARCH_SMALL_PILLAR_TREE,isDecreaseAntiCollision,tip,tree,isAdaptivePara,scale,upLinkScale);
+            if(res == CREATETREE_SUC)
+            {
+                tree->treeAttr = RETROGRADE;
+                if(tree->treeChildAttr != RETROGRADE_LINE)
+                    tree->treeChildAttr = RETROGRADE_LINE;
+            }
+
+        }
+
     }
+
     bool creatTreeSuc = false;
     if(res == CREATETREE_SUC)
     {

@@ -6056,14 +6056,14 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
             //std::lock_guard<std::mutex> locker(m_supportLibMutex);
 
         res = oneTreeHelper.createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-         if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK ||res==CREATEVT_UPLINK_COLL_ISINSEGMENT)
+         if(res==CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK|| res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK ||res==CREATEVT_UPLINK_COLL_ISINSEGMENT)
          {
              isAdaptivePara = false;
              scale = 1.f;
              upLinkScale = 1.f;
              isDecreaseAntiCollision = false;
              res = oneTreeHelper.createOneTreeUpdate(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-             if( true && res == CREATETREE_SUC)
+             if( true && res == CREATETREE_SUC) //关闭0.5*uplink
              {
                  //tree->isSmallPillar = true;
                  tree->treeAttr = RETROGRADE;
@@ -6100,7 +6100,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                  isDecreaseAntiCollision = true;
                 {
                      res = oneTreeHelper.createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-                     if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK ||res==CREATEVT_UPLINK_COLL_ISINSEGMENT)
+                     if(res==CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK|| res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK ||res==CREATEVT_UPLINK_COLL_ISINSEGMENT)
                      {
                          isAdaptivePara = false;
                          scale = 1.f;
@@ -6700,7 +6700,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
             continue; //支撑点落在需要避开的支撑区域
 
        // if(supportTip.tipId == 24478 || supportTip.tipId == 24403 || supportTip.tipId == 24378) //treeId== 195967  tipId== 189316   //treeId== 195745  tipId== 188714 支撑变形
-        if (supportTip.tipId == 24369 )
+        if (supportTip.tipId == 307530 )
         {//438091  tipId== 432410 穿模  treeId== 6757  tipId== 6502
             int test=0;
             test++;
@@ -6737,9 +6737,9 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
         TreeMy* treeOldStategy = NULL;
         TreeMy* treeUpdateStategy = NULL;
         bool oldStategy = createTreeStrategy(mesh,type,supportTip,treeEntityListFilter,treeEntityImfListFilter,treeVec,treeOldStategy,isNeedDraw);
-        bool updateStategy = createTreeStrategyUpdate(mesh,type,supportTip,treeEntityListFilter,treeEntityImfListFilter,treeVec,treeUpdateStategy,isNeedDraw);
         if(oldStategy)
         {
+            bool updateStategy = createTreeStrategyUpdate(mesh,type,supportTip,treeEntityListFilter,treeEntityImfListFilter,treeVec,treeUpdateStategy,isNeedDraw);
             if(!updateStategy) //老的策略成功生成，新的策略生成失败，这是不允许的，需要对比找出原因
             {
                 treeVecCompareRes.push_back(treeOldStategy);
@@ -7208,7 +7208,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
                 //std::lock_guard<std::mutex> locker(m_supportLibMutex);
 
             res = oneTreeHelper.createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-             if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK ||res==CREATEVT_UPLINK_COLL_ISINSEGMENT)
+             if(res==CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK|| res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK||res==CREATEVT_UPLINK_COLL_ISINSEGMENT)
              {
                  isAdaptivePara = false;
                  scale = 1.f;
@@ -7252,7 +7252,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
                      isDecreaseAntiCollision = true;
                     {
                          res = oneTreeHelper.createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-                         if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK ||res==CREATEVT_UPLINK_COLL_ISINSEGMENT)
+                         if(res==CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK|| res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK ||res==CREATEVT_UPLINK_COLL_ISINSEGMENT)
                          {
                              isAdaptivePara = false;
                              scale = 1.f;

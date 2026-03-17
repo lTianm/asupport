@@ -868,7 +868,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,int searchTreeTye
         if(res != CREATEVT_SUC)
         {
             //第二次探测时，按照小柱子形态探测，这时需要连接成一截的形态
-            if(CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK)
+            if(res == CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT ||res == CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || res == CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK)
             {
                 if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)//二次探测时失败后转为一截小柱子探测
                 {
@@ -919,7 +919,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,int searchTreeTye
         getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint, isGround,isVertical,treeData);
         float downlinkLen = Math3DHelper::distance(treeData.trunckDowmP,treeData.bottomP);
         if(downlinkLen < 1.5f) //禁止生成downlink太短的正常支撑， 过去会存在uplinnk 正常倾斜生成，trunck与downlink太短，或者干脆竖直支撑整个从uplinkUp位置生成但最终整个支撑太短的现象，这类现象统一用iplink*0.5 或者一截支撑去探测。
-            return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK;
+            return CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT;
         if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
             treeData.treeAttr = RETROGRADE;
         allocationTreeMemory( treeData,tree,isNeedSave);
@@ -1103,7 +1103,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,int searchTreeTye
                 int res = createVerticalTrunckUpdate(mesh,searchTreeTye,isDecreaseAntiCollision,supportTip.attr,true,upLinkUpP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
                 if(res != CREATEVT_SUC)
                 {
-                    if(CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK)
+                    if(res==CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT ||res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK)
                     {
                         if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
                         {
@@ -1152,7 +1152,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,int searchTreeTye
                 getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint,isGround, isVertical,treeData);
                 float downlinkLen = Math3DHelper::distance(treeData.trunckDowmP,treeData.bottomP);
                 if(downlinkLen < 1.5f) //禁止生成downlink太短的正常支撑
-                    return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK;
+                    return  CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT;
                 if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
                     treeData.treeAttr = RETROGRADE;
                 allocationTreeMemory( treeData,tree,isNeedSave);
@@ -1346,7 +1346,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,int searchTreeTye
         int res = createVerticalTrunckUpdate(mesh,searchTreeTye,isDecreaseAntiCollision,supportTip.attr,false,upLinkDowmP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
         if(res != CREATEVT_SUC)
         {
-            if(CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK)
+            if(res==CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT ||res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK)
             {
                 if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
                 {
@@ -1393,7 +1393,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,int searchTreeTye
         getOriginalTreeDataAfterLinkCal(supportTip,upLinkUpP,upLinkDowmP,bottomPoint,trunckDownPoint, isGround,isVertical,treeData);
         float downlinkLen = Math3DHelper::distance(treeData.trunckDowmP,treeData.bottomP);
         if(downlinkLen < 1.5f) //禁止生成downlink太短的正常支撑，
-            return CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK;
+            return CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT;
         if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
             treeData.treeAttr = RETROGRADE;
         allocationTreeMemory( treeData,tree,isNeedSave);
@@ -1627,8 +1627,8 @@ bool TreeSupportOneTreeHelper::createDownLinkUpdate(MyMesh& mesh,int searchTreeT
                             continue;
                         }
                         float dis = Math3DHelper::distance(seg.first,intersect_pt);
-                        //if(dis < downLinkLen) // downLinkLen 这个长度怎么设置，允许的最大长度的downlink 吗？？  过去downlink 界面值是允许的最大长度。修改后成为允许的最小长度。为了兼容过去版本，最好增加downlink允许的最小和最大长度值。这个需要后续考虑清楚，做到兼容？？？
-                        if(dis >= minDownlinkLen && dis < downLinkLen) //downlink 的最小长度，和最大长度之间的长度被允许
+                        if(dis < downLinkLen) // downLinkLen 这个长度怎么设置，允许的最大长度的downlink 吗？？  过去downlink 界面值是允许的最大长度。修改后成为允许的最小长度。为了兼容过去版本，最好增加downlink允许的最小和最大长度值。这个需要后续考虑清楚，做到兼容？？？
+                       // if(dis >= minDownlinkLen && dis < downLinkLen) //downlink 的最小长度，和最大长度之间的长度被允许
                         {
                             port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                             bool isDownLinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(false,intersect_pt+ 1e-3*segDirOpposite, supportDownLinkDownR*scale*localScal,seg.first,supportDownLinkUpCircleR*scale*localScal,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
@@ -2883,8 +2883,8 @@ bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink2(MyMesh& mesh,bool is
     float localScal = 1.f;
     for(int k=0;k<2;k++) //自适应调整
     {
-        if(k==0)
-            continue;
+        //if(k==0)
+          //  continue;
         Traits::Point dirSearchDowmP = dirSearchDowmP0;
         Traits::Point dirTemp = tipFn;
         if(k==0)

@@ -6710,7 +6710,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
         //Traits::Point testP2(-2.92584,3.80802,10.2989);//boy1模型鞋子位置的最低点bug坐标
 
         //Traits::Point testP1(-23.8062,-7.29975,30.2937);
-        Traits::Point testP1(-2.93307,   32.473,   63.603);
+        Traits::Point testP1(33.7749252,   -5.99795246,   123.370667); //用坐标进入断点，可以一次打开应用程序，多次重复测试，而用id 进入断点则测试完一次就需要关闭重启应用。
         Traits::Point testP2(2.85521,  -2.13063,  9.61694); //刺背龙右边牙齿  v 25.112644 2.062984 125.368507
         Traits::Point testP3(2.90581,  1.21281,  9.61715); // head.stl 模型局部最低点的加强点丢失的测试
         Traits::Point testP7(2.679740 ,  0.999256,   12.66791);
@@ -6736,13 +6736,13 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
         }
         TreeMy* treeOldStategy = NULL;
         TreeMy* treeUpdateStategy = NULL;
-        bool oldStategy = createTreeStrategy(mesh,type,supportTip,treeEntityListFilter,treeEntityImfListFilter,treeVec,treeOldStategy,isNeedDraw);
-        if(oldStategy)
+        //bool oldStategy = createTreeStrategy(mesh,type,supportTip,treeEntityListFilter,treeEntityImfListFilter,treeVec,treeOldStategy,isNeedDraw);
+        //if(oldStategy)
         {
             bool updateStategy = createTreeStrategyUpdate(mesh,type,supportTip,treeEntityListFilter,treeEntityImfListFilter,treeVec,treeUpdateStategy,isNeedDraw);
             if(!updateStategy) //老的策略成功生成，新的策略生成失败，这是不允许的，需要对比找出原因
             {
-                treeVecCompareRes.push_back(treeOldStategy);
+               // treeVecCompareRes.push_back(treeOldStategy);
             }
         }
     }

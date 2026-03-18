@@ -1161,7 +1161,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
         float scale = 1.f;
         float upLinkScale = 1.f;
         int res = oneTreeHelperPtr->createVerticalTrunck(mesh,false,INIT_SUPPORT_TIP_ARR,false,newTrunckUpNodeP, trunckDownPoint, bottomPoint, isGroud,isVertical, isAdaptivePara,scale,upLinkScale);
-        if(res!=CREATEVT_SUC)
+        if(res!=CREATEVT_VERTICAL_TRUNK_SUC)
         {
             return false;
         }

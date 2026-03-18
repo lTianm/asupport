@@ -345,7 +345,7 @@ struct SceneOldIdToNew{
         CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK = 6,
         CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT = 7,
         CREATEVT_OTHER_FAILERROR = 4,
-        CREATEVT_SUC = 5
+        CREATEVT_VERTICAL_TRUNK_SUC = 5
     };
     enum BaseConfigIdType
     {

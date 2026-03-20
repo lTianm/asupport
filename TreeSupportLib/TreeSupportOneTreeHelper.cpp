@@ -2946,8 +2946,9 @@ bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink2(MyMesh& mesh,bool is
                                     if( dis < smallPillarHeight*2) //downlink 的最小长度，和最大长度之间的长度被允许
                                     {
                                         port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
-                                        bool isDownLinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(false,intersect_pt+ 1e-3*segDirOpposite, supportDownLinkDownR*localScal,seg.first,supportDownLinkUpCircleR*localScal,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
-                                        if(false || !isDownLinkCollision)
+                                        Traits::Point endP = (seg.first + seg.second) / 2;
+                                        bool isDownLinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(false,intersect_pt+ 1e-3*segDirOpposite, supportDownLinkDownR*localScal,endP,supportDownLinkUpCircleR*localScal,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
+                                        if(true || !isDownLinkCollision)// true  关闭小柱子穿模检测
                                         {
                                             bottomPointOut = intersect_pt;
                                             return true;
@@ -2987,8 +2988,9 @@ bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink2(MyMesh& mesh,bool is
                         if( dis < smallPillarHeight*2) //downlink 的最小长度，和最大长度之间的长度被允许
                         {
                             port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
-                            bool isDownLinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(false,intersect_pt+ 1e-3*segDirOpposite, supportDownLinkDownR*localScal,seg.first,supportDownLinkUpCircleR*localScal,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
-                            if(true || !isDownLinkCollision)
+                            Traits::Point endP = (seg.first + seg.second) / 2;
+                            bool isDownLinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(false,intersect_pt+ 1e-3*segDirOpposite, supportDownLinkDownR*localScal, endP,supportDownLinkUpCircleR*localScal,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
+                            if(true || !isDownLinkCollision) // true  关闭小柱子穿模检测
                             {
                                 bottomPointOut = intersect_pt;
                                 return true;

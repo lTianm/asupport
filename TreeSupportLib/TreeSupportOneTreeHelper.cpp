@@ -2985,7 +2985,7 @@ bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink2(MyMesh& mesh,bool is
                         }
                         float dis = Math3DHelper::distance(seg.first,intersect_pt);
                         //if(dis < downLinkLen) // downLinkLen 这个长度怎么设置，允许的最大长度的downlink 吗？？  过去downlink 界面值是允许的最大长度。修改后成为允许的最小长度。为了兼容过去版本，最好增加downlink允许的最小和最大长度值。这个需要后续考虑清楚，做到兼容？？？
-                        if( dis < smallPillarHeight*2) //downlink 的最小长度，和最大长度之间的长度被允许
+                        if( dis < smallPillarHeight*2) //downlink 的最小长度，和最大长度之间的长度被允许  高达.stl  这个模型丢失了这个支撑
                         {
                             port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                             Traits::Point endP = (seg.first + seg.second) / 2;

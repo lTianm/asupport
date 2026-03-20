@@ -5346,7 +5346,7 @@ void test()
 bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
 {
 
-#ifdef NEED_MODELOUT
+#ifdef MESH_LOG
     QList<GeomTriangle> origin_supportModel;
     MeshCommonArg::meshToTri(mesh,origin_supportModel);
 #endif
@@ -5972,7 +5972,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     curBaseGeo = baseTriGeoImf;
     redoUndoHelper.pushOneStepToHistory(oneStepRecord);
 */
-#ifdef NEED_MODELOUT
+#ifdef MESH_LOG
         drawHelper.writeSupportBase(baseTriGeo,"D:\\testModels\\Log\\baseTrianglesEntity.obj");
         drawHelper.writeSupportBaseToModel(baseTriGeo,origin_supportModel);
         util::saveToObj(origin_supportModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\origin_supportModel.obj");
@@ -6056,7 +6056,20 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
             //std::lock_guard<std::mutex> locker(m_supportLibMutex);
 
         res = oneTreeHelper.createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-         if(res==CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK|| res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK ||res==CREATEVT_UPLINK_COLL_ISINSEGMENT)
+        if(res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑  LiuMangXing.stl NiuMoWang.stl 发现需要这个策略才能不丢支撑
+        {
+            if(supportTip.attr == LOWEST_VERT_POINT || supportTip.attr == LOWEST_FACE_POINT || supportTip.attr == LOWEST_LINE_POINT)
+            {
+                 isAdaptivePara = false;
+                 scale = 1.f;
+                 upLinkScale = 1.f;
+                 isDecreaseAntiCollision = true;
+                {
+                 res = oneTreeHelper.createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                 }
+            }
+        }
+        if(res==CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK|| res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK ||res==CREATEVT_UPLINK_COLL_ISINSEGMENT)
          {
              isAdaptivePara = false;
              scale = 1.f;
@@ -6615,7 +6628,7 @@ bool TreeSupportLib::createTreeStrategy(MyMesh& mesh,GeomTrianglesType type,Supp
 }
 bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
 {
-#ifdef NEED_MODELOUT
+#ifdef MESH_LOG
     QList<GeomTriangle> origin_supportModel;
     MeshCommonArg::meshToTri(mesh,origin_supportModel);
     QList<GeomTriangle> strategyResModel;
@@ -6712,10 +6725,10 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
         //Traits::Point testP1(-23.8062,-7.29975,30.2937);
         Traits::Point testP1(33.7749252,   -5.99795246,   123.370667); //用坐标进入断点，可以一次打开应用程序，多次重复测试，而用id 进入断点则测试完一次就需要关闭重启应用。
         Traits::Point testP2(36.8963432, 1.66889298, 96.5414886); //刺背龙右边牙齿  v 25.112644 2.062984 125.368507
-        Traits::Point testP3(2.90581,  1.21281,  9.61715); // head.stl 模型局部最低点的加强点丢失的测试
+        Traits::Point testP3(13.7486296, -1.42082262,  65.0245590); // head.stl 模型局部最低点的加强点丢失的测试
         Traits::Point testP7(2.679740 ,  0.999256,   12.66791);
 
-        Traits::Point testP4(25.012962, 1.612942, 125.474144); //刺背龙  左边
+        Traits::Point testP4(-4.73409081, -15.7150869, 87.4766235); //刺背龙  左边
         Traits::Point testP5(25.112644, 2.062984, 125.368507); //刺背龙  右边
         Traits::Point testP6(20.505314, 2.734534, 120.422424); //刺背龙  侧边牙齿
         bool isTest = false;
@@ -6729,17 +6742,23 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
             testP2 = testP2;
             isTest = true;
         }
-        if(Math3DHelper::distance(centerVertP,testP7) < 0.01)
+        if(Math3DHelper::distance(centerVertP,testP3) < 0.01)
+        {
+            testP2 = testP2;
+            isTest = true;
+        }
+        if (Math3DHelper::distance(centerVertP, testP4) < 0.01)  //高达.stl  这个模型丢失了这个支撑
         {
             testP2 = testP2;
             isTest = true;
         }
         TreeMy* treeOldStategy = NULL;
         TreeMy* treeUpdateStategy = NULL;
+        SupportTip supportTipPre = supportTip;
         bool oldStategy = createTreeStrategy(mesh,type,supportTip,treeEntityListFilter,treeEntityImfListFilter,treeVec,treeOldStategy,isNeedDraw);
         if(oldStategy)
-        {
-            bool updateStategy = createTreeStrategyUpdate(mesh,type,supportTip,treeEntityListFilter,treeEntityImfListFilter,treeVec,treeUpdateStategy,isNeedDraw);
+        {   //createTreeStrategy 会自适应调整 supportTip 的normal ，从而影响 createTreeStrategyUpdate 的生成。
+            bool updateStategy = createTreeStrategyUpdate(mesh,type, supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,treeUpdateStategy,isNeedDraw);
             if(!updateStategy) //老的策略成功生成，新的策略生成失败，这是不允许的，需要对比找出原因
             {
                 treeVecCompareRes.push_back(treeOldStategy);
@@ -6883,7 +6902,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
 
     processManeger.isNeedInterupWithSave();
 
-#ifdef NEED_MODELOUT
+#ifdef MESH_LOG
     drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
     drawHelper.writeTreeEntityListToModel(treeEntityList,origin_supportModel);
     //MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
@@ -6892,7 +6911,6 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
 #endif
     end_timer("write supportMesh.obj  ===");
 
-drawHelper.writeTreeEntityList(treeEntityListCompareRes,"E:\\zyl\\modelData\\supportModelData\\outputData\\strategyResModel.obj");
 
     if(processManeger.finishMergeTree()) processManeger.setStopFlag(true);
 
@@ -7016,7 +7034,7 @@ drawHelper.writeTreeEntityList(treeEntityListCompareRes,"E:\\zyl\\modelData\\sup
     curBaseGeo = baseTriGeoImf;
     redoUndoHelper.pushOneStepToHistory(oneStepRecord);
 */
-#ifdef NEED_MODELOUT
+#ifdef MESH_LOG
         drawHelper.writeSupportBase(baseTriGeo,"D:\\testModels\\Log\\baseTrianglesEntity.obj");
         drawHelper.writeSupportBaseToModel(baseTriGeo,origin_supportModel);
         util::saveToObj(origin_supportModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\origin_supportModel.obj");
@@ -7086,7 +7104,7 @@ drawHelper.writeTreeEntityList(treeEntityListCompareRes,"E:\\zyl\\modelData\\sup
 bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
 {
 
-#ifdef NEED_MODELOUT
+#ifdef MESH_LOG
     QList<GeomTriangle> origin_supportModel;
     MeshCommonArg::meshToTri(mesh,origin_supportModel);
 #endif
@@ -7839,7 +7857,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
     curBaseGeo = baseTriGeoImf;
     redoUndoHelper.pushOneStepToHistory(oneStepRecord);
 */
-#ifdef NEED_MODELOUT
+#ifdef MESH_LOG
         drawHelper.writeSupportBase(baseTriGeo,"D:\\testModels\\Log\\baseTrianglesEntity.obj");
         drawHelper.writeSupportBaseToModel(baseTriGeo,origin_supportModel);
         util::saveToObj(origin_supportModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\origin_supportModel.obj");

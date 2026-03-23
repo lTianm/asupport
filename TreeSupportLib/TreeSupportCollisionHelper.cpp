@@ -229,6 +229,7 @@ bool TreeSupportCollisionHelper::checkSegmentCollisionWithError(std::pair<Traits
     }
     return false;
 }
+//这个函数因为缺乏误差控制，导致可能实际上在误差范围内实际没有射中正面，
 bool TreeSupportCollisionHelper::checkSegmentCollisionFront(std::pair<Traits::Point,Traits::Point> seg,Traits::Point& intersect_pt,size_t& intersect_id)
 {
     QVector3D original;
@@ -246,7 +247,7 @@ bool TreeSupportCollisionHelper::checkSegmentCollisionFront(std::pair<Traits::Po
     target[1] = seg.second[1];
     target[2] = seg.second[2];
     dir = target - original;
-    isHit = m_meshBvh.intersectFront(original, dir, intersect_id, intersect_ptQ);
+    isHit = m_meshBvh.intersectFront(original, dir, intersect_id, intersect_ptQ); //这个函数因为缺乏误差控制，导致可能实际上在误差范围内实际没有射中正面，
     intersect_pt = {intersect_ptQ[0],intersect_ptQ[1],intersect_ptQ[2]};
 
     if(isHit)

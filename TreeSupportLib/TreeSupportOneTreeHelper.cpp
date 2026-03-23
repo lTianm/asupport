@@ -2178,7 +2178,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunck(MyMesh& mesh,bool isDecreaseA
             for (auto& seg : roundLineVec) { //此处需要改进，要注意trunckUpPoint特殊情况下实际上可以是 uplink点
                 //isHitTemp = checkSegmentCollision(seg,isFromUpLinkUp,TreeSupportConfigMy::VERTICAL,r, isSomeSegInModelTemp);
                 //isHitTemp = collisionCheckHelpler->checkSegmentCollision(seg, intersect_pt,intersect_id,isSomeSegInModelTemp);
-                isHitTemp = collisionCheckHelpler->checkSegmentCollisionFront(seg, intersect_pt,intersect_id);
+                isHitTemp = collisionCheckHelpler->checkSegmentCollisionFront(seg, intersect_pt,intersect_id); //这个函数因为缺乏误差控制，导致可能实际上在误差范围内实际没有射中正面，
 
                 if (isHitTemp && intersect_pt[2] > highestBottom[2]
                     && intersect_pt[2] > highestBottomPre[2] + 0.1f) { // 0.1f 需要和原先笔直下落的落点产生一些高度差，那才有更换最高点的价值 ？？？0.1需要研究下这个参数值
@@ -2878,6 +2878,7 @@ bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink2(MyMesh& mesh,bool is
     bool isFront = false; // 一定初始化为 false
     std::vector<std::pair<Traits::Point,int>> tipVec;
     float localScal = 1.f;
+    int maxAngle = 45; //75 丢失 高达.stl 丢失一根支撑，85时没有丢失;
     for(int k=0;k<2;k++) //自适应调整
     {
         //if(k==0)
@@ -2899,14 +2900,15 @@ bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink2(MyMesh& mesh,bool is
          //while(angle >=0)
 
         int angle = 0;
-        while(angle <=45)
+        while(angle <=maxAngle)
 
         {
             float aroundR = std::tan(Math3DHelper::angleToRadian(angle));
             roundLineVec.clear();
             //Math3DHelper::getRoundLine(trunckDownP,0,dirSearchDowmP,aroundR,verticalDir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
             //angle 45度开始收缩， roundLineVec 是 dirSearchDowmP 水平方向周围的点，与 upLinkUpP连接构成探测方向
-            Math3DHelper::getRoundLine(upLinkUpP,0,dirSearchDowmP,aroundR,dirTemp,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,roundLineVec);
+           // Math3DHelper::getRoundLine(upLinkUpP,0,dirSearchDowmP,aroundR,dirTemp,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,roundLineVec);
+            Math3DHelper::getRoundLine(upLinkUpP, 0, dirSearchDowmP, aroundR, dirTemp, 60, roundLineVec);
             for (auto& seg : roundLineVec) {
                 //isHitTemp = checkSegmentCollision(seg,isFromUpLinkUp,TreeSupportConfigMy::VERTICAL,r, isSomeSegInModelTemp);
                 Traits::Point segDir = seg.second - seg.first;

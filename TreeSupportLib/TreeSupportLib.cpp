@@ -6651,6 +6651,8 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
 
     TreeEntityList treeEntityListCompareRes;
     TreeEntityListImf treeEntityListImfCompareRes;
+    TreeEntityList treeEntityListCompareResTemp;
+    TreeEntityListImf treeEntityListImfCompareResTemp;
 
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
     CrossBarEntityListImf& crossBarEntityListImf = supportImfOut.crossBarEntityList;
@@ -6689,6 +6691,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
 
     std::vector<TreeMy*> treeVec;
     std::vector<TreeMy*> treeVecCompareRes;
+    std::vector<TreeMy*> treeVecCompareResTemp;
 
     std::cout<<"supportTipV.size 22 == "<< supportTipV.size() <<std::endl;
     start_timer();
@@ -6762,6 +6765,13 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
             if(!updateStategy) //老的策略成功生成，新的策略生成失败，这是不允许的，需要对比找出原因
             {
                 treeVecCompareRes.push_back(treeOldStategy);
+            }
+            else
+            {
+                if (Math3DHelper::distance(centerVertP, testP4) < 0.01)  //高达.stl  这个模型丢失了这个支撑,调整后成功生成
+                {
+                    treeVecCompareResTemp.push_back(treeUpdateStategy); //调整 createTreeStrategyUpdate 后得到的成功的支撑输出
+                }
             }
         }
     }
@@ -6899,6 +6909,29 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
         treeEntityListImfCompareRes.push_back(std::move(supportTreeImf));
 
     }
+    for(auto& tree:treeVecCompareResTemp)
+    {
+
+        TreeEntity supportTreeTri;
+        TreeEntityImf supportTreeImf;
+
+        if (tree->supportId == 24366)
+        {
+            tree = tree;
+        }
+        bool isAdaptivePara = false;
+        float scale = 1.f;
+        float upLinkScale = 1.f;
+        DrawTreePara para;
+        //if(tree->isReinForceSingleTree)
+            drawHelper.calDrawtreeParaUpdate(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,false,para);
+
+        drawHelper.drawTreeUpdate(tree,para,supportTreeTri,supportTreeImf,isNeedDraw);
+        //drawHelper.drawTreeLine(tree, treeLinePoint);
+        treeEntityListCompareResTemp.push_back(std::move(supportTreeTri));
+        treeEntityListImfCompareResTemp.push_back(std::move(supportTreeImf));
+
+    }
 
     processManeger.isNeedInterupWithSave();
 
@@ -6907,7 +6940,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
     drawHelper.writeTreeEntityListToModel(treeEntityList,origin_supportModel);
     //MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
     drawHelper.writeTreeEntityList(treeEntityListCompareRes,"E:\\zyl\\modelData\\supportModelData\\outputData\\strategyResModel.obj");
-    //drawHelper.writeTreeEntityListToModel(treeEntityListCompareRes,strategyResModel);
+    drawHelper.writeTreeEntityList(treeEntityListCompareResTemp,"E:\\zyl\\modelData\\supportModelData\\outputData\\strategyResModelTemp.obj");
 #endif
     end_timer("write supportMesh.obj  ===");
 

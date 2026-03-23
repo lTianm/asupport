@@ -394,7 +394,7 @@ bool EmbreeInterface::intersect(const QVector3D &ray_origin, const QVector3D &ra
 
     return false;
 }
-
+//此处存在风险，先射中模型面片背面，再穿出射中正面，但是ray_origin 距离第一个射中的点距离有足够长，此处需要考虑增加误差控制。
 bool EmbreeInterface::intersectFront(const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt)
 {
     bool isHitFront = false;

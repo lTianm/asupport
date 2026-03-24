@@ -343,9 +343,9 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
 
             //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
             para.supportUpLinkUpCircleR *= retrogradeScale;
-            if(para.supportUpLinkUpCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+            if(para.supportUpLinkUpCircleR < curConfig.configNew.minSupportUpLinkUpWidth/2)
             {
-                para.supportUpLinkUpCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+                para.supportUpLinkUpCircleR = curConfig.configNew.minSupportUpLinkUpWidth/2;
             }
             para.upEmbedWidthInPart = 0.6*para.supportUpLinkUpCircleR;
             para.downEmbedWidthInPart = para.upEmbedWidthInPart;
@@ -354,9 +354,9 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
             para.supportDownLinkUpCircleR *= retrogradeScale;
             //para.supportDownLinkDownCircleR = para.supportUpLinkUpCircleR;
             para.supportDownLinkDownCircleR *= retrogradeScale;
-            if(para.supportDownLinkDownCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+            if(para.supportDownLinkDownCircleR < curConfig.configNew.minSupportUpLinkUpWidth/2)
             {
-                para.supportDownLinkDownCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+                para.supportDownLinkDownCircleR = curConfig.configNew.minSupportUpLinkUpWidth/2;
             }
 
             float upEmbedBallDiameterScale =  (para.supportUpLinkUpCircleR/para.supportUpLinkUpCircleRFromSet)* para.upEmbedBallDiameter;
@@ -728,9 +728,9 @@ bool TreeSupportDrawHelper::calDrawtreeParaUpdate(TreeMy* tree,int configId,bool
 
                 //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
                 para.supportUpLinkUpCircleR *= retrogradeScale;
-                if(para.supportUpLinkUpCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+                if(para.supportUpLinkUpCircleR < curConfig.configNew.minSupportUpLinkUpWidth/2)
                 {
-                    para.supportUpLinkUpCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+                    para.supportUpLinkUpCircleR = curConfig.configNew.minSupportUpLinkUpWidth/2;
                 }
                 para.upEmbedWidthInPart = 0.6*para.supportUpLinkUpCircleR;
                 para.downEmbedWidthInPart = para.upEmbedWidthInPart;
@@ -739,9 +739,9 @@ bool TreeSupportDrawHelper::calDrawtreeParaUpdate(TreeMy* tree,int configId,bool
                 para.supportDownLinkUpCircleR *= retrogradeScale;
                 //para.supportDownLinkDownCircleR = para.supportUpLinkUpCircleR;
                 para.supportDownLinkDownCircleR *= retrogradeScale;
-                if(para.supportDownLinkDownCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+                if(para.supportDownLinkDownCircleR < curConfig.configNew.minSupportUpLinkUpWidth/2)
                 {
-                    para.supportDownLinkDownCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+                    para.supportDownLinkDownCircleR = curConfig.configNew.minSupportUpLinkUpWidth/2;
                 }
 
                 float upEmbedBallDiameterScale =  (para.supportUpLinkUpCircleR/para.supportUpLinkUpCircleRFromSet)* para.upEmbedBallDiameter;

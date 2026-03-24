@@ -202,7 +202,7 @@ bool  TreeSupportModel::filtePartAreaSamplingTip(std::map<int,std::vector<QVecto
     std::set<int> remainAreaPIndexSet;
     for(int t=0;t<pointCloud.pts.size();t++) //这种写法对于边缘外的采样点计算效率慢，所以速度上并没有充分提升，需要在边缘优先插入点，优先进行kdtree过滤，就会优先被保留下来。
     {
-        if(t>=seedPNum)
+        if(t>=seedPNum) //取客户端输入的种子点搜索半径范围内的插值点，这类插值点认为是支撑区域插值点，记录到 remainAreaPIndexSet
             break;
         Vector centerP;
         centerP[0] =pointCloud.pts[t].x;
@@ -224,7 +224,7 @@ bool  TreeSupportModel::filtePartAreaSamplingTip(std::map<int,std::vector<QVecto
             }
         }
     }
-    for(auto& pIndexTemp:remainAreaPIndexSet)
+    for(auto& pIndexTemp:remainAreaPIndexSet)//将落在支撑区域的插值点构建 顶点与面片的索引关系
     {
         int pIndex = pIndexTemp - seedPNum;
         SupportTip& tipTemp = faceSamplingPointV[pIndex];
@@ -238,6 +238,158 @@ bool  TreeSupportModel::filtePartAreaSamplingTip(std::map<int,std::vector<QVecto
             tempV.emplace_back(tipTemp.point[0],tipTemp.point[1],tipTemp.point[2]);
             faceToValidSamplingTipsMapOut[tipTemp.faceId] = std::move(tempV);
         }
+    }
+
+    return true;
+}
+bool  TreeSupportModel::caculatePaintLineNewTip(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partPaintLineTipV,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::map<int,int>& supoortTipIdToNewFaceIndexMap,std::vector<SupportTip>& supportTipVFilter)
+{
+    //先自动支撑立即取消，再手动支撑添加一根，再追加支撑立即取消，再追加支撑，在追加支撑取消时会计算了部分 m_supportFaceVV，m_supportEdgeVV，m_supportVertV，导致再次追加支撑时不会再计算这类数据，但保留的之前的这个数据并不完整
+    if(m_supportFaceVV.size()==0 && m_supportAndLowestFaceVV.size()==0 &&m_supportEdgeVV.size()==0 && m_supportVertV.size()==0) //导入模型，直接手动支撑，再退出手动支撑直接自动支撑的追加生成模式下的逻辑
+    {
+        isDoSearchFeatureAgainWhenAddTree = true;
+        tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler,modelMeshPtr);
+        //因为局部绘制的支撑最后还是要绑定到 全局的空间关系中去，，局部绘制的支撑只是利用局部空间关系计算支撑点，这些支撑点需要加入到全局空间中去，这样后续的追加支撑才能空间上避开之前局部绘制的支撑。
+        tipSearchHelpler.searchSupportAreaMerge(mesh,type ,m_supportFaceVV,m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
+    }
+    std::map<int,std::vector<QVector3D>> faceToSeedTipsMapIn;
+    std::vector<int> areaFaceIndexV; //绘制的轨迹线经过的面片集合
+    std::vector<OpenMesh::FaceHandle> areaFaceV;
+    for(auto& ele:partPaintLineTipV) //客户端传入的种子点与所在面片的映射关系
+    {
+        int faceIndex = ele.first;
+        int faceId = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][faceIndex];
+        if(faceToSeedTipsMapIn.find(faceId) != faceToSeedTipsMapIn.end())
+        {
+            faceToSeedTipsMapIn[faceId].push_back(ele.second);
+        }
+        else
+        {
+            // areaFaceIndexV.push_back(faceId);
+            std::vector<QVector3D> tipVTemp;
+            tipVTemp.push_back(ele.second);
+            faceToSeedTipsMapIn[faceId] = std::move(tipVTemp);
+        }
+    }
+    std::vector<SupportTip> faceSamplingPointV;
+    std::map<int,std::vector<QVector3D>> faceToValidSamplingTipsMapOut; // 得到各个绘制线上均匀插值的点
+
+
+
+#ifdef NEED_MODELOUT
+    std::vector<OpenMesh::FaceHandle> faceVec;
+    for(auto& faceIdTemp: areaFaceIndexV)
+    {
+        faceVec.push_back(OpenMesh::FaceHandle(faceIdTemp));
+    }
+    QString path =  "E:\\zyl\\modelData\\supportModelData\\outputData\\areaFaceIndexV.obj";
+    MeshCommonArg::writeOutFaceSet(mesh,faceVec,path.toStdString());
+#endif
+
+    //对面片分类，及计算空间关系，再采样最低点，最低线，支撑区域点，再做归并。
+    /*
+    std::set<OpenMesh::FaceHandle> supportAndLowestFaceS;
+    std::set<OpenMesh::FaceHandle> supportFaceS;
+    std::set<OpenMesh::FaceHandle> lowestFaceS;
+    std::set<OpenMesh::FaceHandle> bigDegreeDownFaceS;
+    std::set<OpenMesh::FaceHandle> upFaceS;
+*/
+    std::vector<OpenMesh::FaceHandle> supportAndLowestFaceS;
+    std::vector<OpenMesh::FaceHandle> supportFaceS;
+    std::vector<OpenMesh::FaceHandle> lowestFaceS;
+    std::vector<OpenMesh::FaceHandle> bigDegreeDownFaceS;
+    std::vector<OpenMesh::FaceHandle> upFaceS;
+    //此处是否考虑排序？？？
+    /*
+    std::sort(supportAndLowestFaceS.begin(),supportAndLowestFaceS.end(),[&](OpenMesh::FaceHandle& ele1,OpenMesh::FaceHandle& ele2){
+        return ele1.idx() < ele2.idx();
+    });
+    std::sort(lowestFaceS.begin(),lowestFaceS.end(),[&](OpenMesh::FaceHandle& ele1,OpenMesh::FaceHandle& ele2){
+        return ele1.idx() < ele2.idx();
+    });
+    std::sort(supportFaceS.begin(),supportFaceS.end(),[&](OpenMesh::FaceHandle& ele1,OpenMesh::FaceHandle& ele2){
+        return ele1.idx() < ele2.idx();
+    });
+    std::sort(bigDegreeDownFaceS.begin(),bigDegreeDownFaceS.end(),[&](OpenMesh::FaceHandle& ele1,OpenMesh::FaceHandle& ele2){
+        return ele1.idx() < ele2.idx();
+    });
+    std::sort(upFaceS.begin(),upFaceS.end(),[&](OpenMesh::FaceHandle& ele1,OpenMesh::FaceHandle& ele2){
+        return ele1.idx() < ele2.idx();
+    });
+*/
+
+    std::map<int,int> faceTextureMap;
+    try{
+        getPartAreaFeature(mesh,type,isAllAreaFaceNeedSupport,areaFaceIndexV,supportAndLowestFaceS,supportFaceS,lowestFaceS,bigDegreeDownFaceS,upFaceS,faceTextureMap);
+    }
+    catch (...) {
+        for(auto& ele:faceTextureMap)
+        {
+            OpenMesh::FaceHandle face = mesh.face_handle(ele.first);
+            mesh.set_texture_index(face,ele.second);
+        }
+        processManeger.setStopFlag(true);
+        processManeger.isNeedInterupWithSave(); //捕捉完当前的中断后，将中断继续向后续传播
+    }
+
+
+    std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVVT;
+    std::set<std::vector<OpenMesh::FaceHandle>> supportAndLowestFaceVVT;
+    std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> supportEdgeVVT;
+    std::vector<OpenMesh::VertexHandle> supportVertVT;
+    std::vector<std::vector<OpenMesh::FaceHandle>> supportLowestFaceVVT;
+    std::vector<LowestFaceAreaDescribe> supportLowestFaceDesVT;
+    std::set<OpenMesh::FaceHandle> belowMinAreaSupportFaceSetT;
+    std::set<OpenMesh::FaceHandle> belowMinAreaSupportAndLowestFaceSetT;
+    std::set<OpenMesh::FaceHandle> belowMinAreaLowestFaceSetT;
+    std::map<int,std::vector<OpenMesh::VertexHandle>> lowestFaceAreaFilterLowestVertMapT;
+    tipSearchHelpler.searchPartAreaMerge(mesh,type,supportAndLowestFaceS,supportFaceS,lowestFaceS,bigDegreeDownFaceS,upFaceS,supportFaceVVT,supportAndLowestFaceVVT,supportEdgeVVT,supportVertVT,supportLowestFaceVVT,supportLowestFaceDesVT,belowMinAreaSupportFaceSetT,belowMinAreaSupportAndLowestFaceSetT,belowMinAreaLowestFaceSetT,lowestFaceAreaFilterLowestVertMapT);
+
+    std::vector<SupportTip> supportTipV; //把支撑点抽取到类中做成员变量，其他使用地方用id索引，这样设计会更合理，目前是 m_supportTipDescV 做成员变量
+    std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV; //新的锚点间距重新计算得到的描述信息
+    VertLineFaceRelation spaceRelation;
+    //自动支撑过程中 samplingTipsNew 会生成  m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap ，新优化的代码逻辑中 在  searchSupportArea 的新增加的函数中做了
+    //为了维持和 自动支撑一样的流程，继续使用不大好的老的写法
+    //tipSearchHelpler.samplingTipsNew(mesh,true, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap,m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,supportTipDescV,spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap); //spaceRelation 与m_spaceRelatio 有着相同的数据
+
+    std::vector<std::vector<OpenMesh::FaceHandle>> supportDunPaiFaceVVT;
+    std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMapT;
+    std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> lowestLinesToRangeFaceMapT;
+
+    tipSearchHelpler.samplingPaintLineTipsNewMerge(mesh,faceToValidSamplingTipsMapOut,false,supportFaceVVT, supportAndLowestFaceVVT,supportEdgeVVT,supportVertVT,supportLowestFaceVVT,supportLowestFaceDesVT,lowestFaceAreaFilterLowestVertMapT, supportDunPaiFaceVVT,belowMinAreaSupportFaceSetT,belowMinAreaSupportAndLowestFaceSetT,belowMinAreaLowestFaceSetT,supportTipV,supportTipDescV,spaceRelation,lowestVertToRangeFaceMapT,lowestLinesToRangeFaceMapT);
+
+    //因为可能重新计算 模型特征信息，m_supportFaceVV，m_supportEdgeVV等等，所以对原先的锚点描述信息m_supportTipDescV需要重新计算
+    updateSupportTipAndDescImf(idToSupportTipMapIn);//更新原先已有的锚点 关于空间上的信息更新
+
+    std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescVTemp;
+    /*
+    //暂时把手动绘制得到的支撑 与 原先的支撑不做 排斥处理，以后有这个需求时再加入这个功能，放开这段代码
+    for(auto& ele:m_supportTipDescV) //追加支撑时再取消，可能已经有值写入了 m_supportTipDescV？？
+    {
+        if(tipIdSetIn.find(ele.second.tipId) != tipIdSetIn.end()) //得到当下现存的支撑锚点信息
+        {
+            supportTipDescVTemp.push_back(ele);
+        }
+    }
+    */
+    //新增加的支撑点需要汇总到 全局变量 m_idToSupportTipMap  m_supportTipDescV 中
+    std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescVFilterPart; //此处采用的是局部空间关系， 且传入的先前的支撑点集合supportTipDescVTemp 为 空集。
+    //这里面有个i风险：局部区域的支撑点类型是悬垂，但对应到接下来的 updatePartSupportTipDescToWholeDesc修改为全局空间关系时，可能变成超出悬垂角度的大角度区域支撑，界面上显示的锚点会因此数据异常
+    tipSearchHelpler.addNewTips(mesh, spaceRelation,supportTipDescVTemp,supportTipDescV,supportTipVFilter,supportTipDescVFilterPart);
+
+    //将局部区域得到的支撑点的信息 修正 为全局的空间关系绑定。
+    std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescVFilterWhole;
+    updatePartSupportTipDescToWholeDesc(supportTipVFilter,supportTipDescVFilterWhole);
+
+    std::copy(supportTipDescVFilterWhole.begin(),supportTipDescVFilterWhole.end(), std::back_inserter(m_supportTipDescV) );
+    for(auto& supportTipTemp:supportTipVFilter) //调整数据结构测是尝试性代码 ,后面可以去除 supportTipV，m_supportTipDescV数据结构
+    {
+        m_idToSupportTipMap[supportTipTemp.tipId] = supportTipTemp;
+    }
+    for(auto& ele:faceTextureMap)
+    {
+        OpenMesh::FaceHandle face = mesh.face_handle(ele.first);
+        mesh.set_texture_index(face,ele.second);
     }
 
     return true;
@@ -257,7 +409,7 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
     std::map<int,std::vector<QVector3D>> faceToSeedTipsMapIn;
     std::vector<int> areaFaceIndexV;
     std::vector<OpenMesh::FaceHandle> areaFaceV;
-    for(auto& ele:partAreaTipV)
+    for(auto& ele:partAreaTipV) //客户端传入的种子点与所在面片的映射关系
     {
         int faceIndex = ele.first;
         int faceId = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][faceIndex];
@@ -289,7 +441,7 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
     Vector kdCenterP;
     for(auto& ele:faceToSeedTipsMapIn) //种子生长得到连通的面片集合
     {
-        seedFaceSet.insert(OpenMesh::FaceHandle(ele.first));
+        seedFaceSet.insert(OpenMesh::FaceHandle(ele.first)); //得到种子所在的面片
         visiteFaceSet.insert(OpenMesh::FaceHandle(ele.first));
         for(auto& p:ele.second)
         {
@@ -301,14 +453,14 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
         }
     }
     kdtree.buildIndex(pointCloud);
-    while(seedFaceSet.size()>0)
+    while(seedFaceSet.size()>0) //种子点所在面片向四周生长
     {
         auto itr = seedFaceSet.begin();
         OpenMesh::FaceHandle seedFace = *itr;
         seedFaceSet.erase(itr);
         for(const auto& faceTemp:mesh.ff_range(seedFace))
         {
-            if(visiteFaceSet.find(faceTemp) == visiteFaceSet.end())
+            if(visiteFaceSet.find(faceTemp) == visiteFaceSet.end()) //种子面片周围的面片只要有一个顶点落在其他客户端输入的种子点周围则需要纳入作为新的种子面片
             {
                 bool isInKdArea = false;
                 for(const auto& vertTemp: mesh.fv_range(faceTemp))
@@ -332,17 +484,17 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
             }
         }
     }
-    for(auto& faceTemp: visiteFaceSet)
+    for(auto& faceTemp: visiteFaceSet) //得到输入的种子面片生长完得到的区域
     {
         areaFaceIndexV.push_back(faceTemp.idx());
         areaFaceV.push_back(faceTemp);
     }
-//// 对areaFaceIndexV 进行插值，得到的点用 客户端输入的种子点进行过滤，剩下落在种子点区域内部的点集合当做新的插值点。
+//// 对areaFaceIndexV 进行插值，得到的点用 客户端输入的种子点进行过滤，剩下落在种子点区域内部的点集合当做新的插值点。areaFaceIndexV中的插值点因为存在很多点会远离输入的种子点，把这类点过滤，剩余的点就认为只绘制区域的插值点
     std::vector<SupportTip> faceSamplingPointV;
     std::map<int,std::vector<QVector3D>> faceToValidSamplingTipsMapOut;
 
-    tipSearchHelpler.samplingFaceTips(mesh, areaFaceV, faceSamplingPointV);
-    filtePartAreaSamplingTip( faceToSeedTipsMapIn,error, faceSamplingPointV,faceToValidSamplingTipsMapOut);
+    tipSearchHelpler.samplingFaceTips(mesh, areaFaceV, faceSamplingPointV); //对生长得到的绘制区域采样
+    filtePartAreaSamplingTip( faceToSeedTipsMapIn,error, faceSamplingPointV,faceToValidSamplingTipsMapOut); //过滤与其他点靠太近的点
 
 #ifdef NEED_MODELOUT
     std::vector<OpenMesh::FaceHandle> faceVec;
@@ -387,7 +539,7 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
 */
 
     std::map<int,int> faceTextureMap;
-    try{
+    try{ //对绘制区域 areaFaceIndexV 计算悬垂区域，最低面区域，bigDegreeDownFaceS 区域
     getPartAreaFeature(mesh,type,isAllAreaFaceNeedSupport,areaFaceIndexV,supportAndLowestFaceS,supportFaceS,lowestFaceS,bigDegreeDownFaceS,upFaceS,faceTextureMap);
     }
     catch (...) {
@@ -410,7 +562,7 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
     std::set<OpenMesh::FaceHandle> belowMinAreaSupportFaceSetT;
     std::set<OpenMesh::FaceHandle> belowMinAreaSupportAndLowestFaceSetT;
     std::set<OpenMesh::FaceHandle> belowMinAreaLowestFaceSetT;
-    std::map<int,std::vector<OpenMesh::VertexHandle>> lowestFaceAreaFilterLowestVertMapT;
+    std::map<int,std::vector<OpenMesh::VertexHandle>> lowestFaceAreaFilterLowestVertMapT; //计算绘制区域中的 面片特征数据，比如最低点，最低线，等等特征
     tipSearchHelpler.searchPartAreaMerge(mesh,type,supportAndLowestFaceS,supportFaceS,lowestFaceS,bigDegreeDownFaceS,upFaceS,supportFaceVVT,supportAndLowestFaceVVT,supportEdgeVVT,supportVertVT,supportLowestFaceVVT,supportLowestFaceDesVT,belowMinAreaSupportFaceSetT,belowMinAreaSupportAndLowestFaceSetT,belowMinAreaLowestFaceSetT,lowestFaceAreaFilterLowestVertMapT);
 
     std::vector<SupportTip> supportTipV; //把支撑点抽取到类中做成员变量，其他使用地方用id索引，这样设计会更合理，目前是 m_supportTipDescV 做成员变量
@@ -423,7 +575,7 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
     std::vector<std::vector<OpenMesh::FaceHandle>> supportDunPaiFaceVVT;
     std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMapT;
     std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> lowestLinesToRangeFaceMapT;
-
+    //绘制区域的顶点综合采样，此处会找出绘制区域中的最低点，最低线点
     tipSearchHelpler.samplingPartAreaTipsNewMerge(mesh,faceToValidSamplingTipsMapOut,error,false,supportFaceVVT, supportAndLowestFaceVVT,supportEdgeVVT,supportVertVT,supportLowestFaceVVT,supportLowestFaceDesVT,lowestFaceAreaFilterLowestVertMapT, supportDunPaiFaceVVT,belowMinAreaSupportFaceSetT,belowMinAreaSupportAndLowestFaceSetT,belowMinAreaLowestFaceSetT,supportTipV,supportTipDescV,spaceRelation,lowestVertToRangeFaceMapT,lowestLinesToRangeFaceMapT);
 
     //因为可能重新计算 模型特征信息，m_supportFaceVV，m_supportEdgeVV等等，所以对原先的锚点描述信息m_supportTipDescV需要重新计算

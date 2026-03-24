@@ -5647,12 +5647,431 @@ bool TreeSupportSearchTip::calTipThickness(MyMesh& mesh,std::vector<SupportTip>&
     return true;
 }
 
+
+bool TreeSupportSearchTip::samplingPaintLineTipsNewMerge(MyMesh& mesh,std::map<int,std::vector<QVector3D>>& faceToTipsMapIn,bool isNewTipsAddSampling, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapIn,std::vector<std::vector<OpenMesh::FaceHandle>>& supportDunPaiFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<SupportTip>& supportTipV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV,VertLineFaceRelation& spaceRelation,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMapOut,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapOut)
+{
+    /*
+    error *= 2; //用两倍的客户端体素化的边长去做误差。
+    KdTree kdtree;
+    KdTree::PointCloud pointCloud;
+    for(auto& ele:faceToTipsMapIn) //faceToTipsMapIn 绘制区域的点
+    {
+        for(auto& p:ele.second)
+        {
+            KdTree::Point kdp;
+            kdp.x = p[0];
+            kdp.y = p[1];
+            kdp.z = p[2];
+            pointCloud.pts.push_back(std::move(kdp));
+        }
+    }
+    kdtree.buildIndex(pointCloud);
+    std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+    Vector kdCenterP;
+    */
+    std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> supportFaceTipV;
+    std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> lowestFaceTipV;
+
+
+    //直接修改为使用界面传入的支撑采样锚点，但这样缺点是没有自支撑简化功能，当然也可以引入这个功能，前期可以简单些处理
+    //samplingSupportFaceAreasTipsFastNewMerge(mesh, supportAndLowestFaceVV,supportFaceVV,supportLowestFaceVV,belowMinAreaSupportAndLowestFaceSetIn,belowMinAreaLowestFaceSetIn,lowestFaceAreaFilterLowestVertMapIn,supportFaceTipV,lowestFaceTipV);
+    bindTipToArea(mesh, faceToTipsMapIn,supportAndLowestFaceVV,supportFaceVV,supportLowestFaceVV,supportFaceTipV,lowestFaceTipV);
+    std::vector<std::pair<OpenMesh::VertexHandle,std::vector<SupportTip>> > vertAroundTipVec;
+    //std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMap;
+    int lowestVertCnt = 0;
+    /* //不需要考虑最低点，严格按照轨迹线上进行支撑添加
+    #pragma omp parallel for
+    for(int t=0;t<lowestVertV.size();t++)
+    {
+        OpenMesh::VertexHandle& vertTemp = lowestVertV[t];
+        std::vector<SupportTip> vertAroundTipTemp;
+        std::vector<SupportTip> vertAroundTip;
+        std::set<OpenMesh::FaceHandle> faceInBallVec;
+        samplingLowestVertTips(mesh, vertTemp,faceInBallVec,vertAroundTipTemp);
+        for(auto& tipTemp: vertAroundTipTemp) //判断最低点的加强点是否落在绘制区域中
+        {
+            float rSq = error*error; //这个值不该写死
+            indexDistances.clear();
+            Traits::Point p = tipTemp.point;
+            kdCenterP[0] = p[0];
+            kdCenterP[1] = p[1];
+            kdCenterP[2] = p[2];
+            kdtree.radiusSearch(kdCenterP,rSq,indexDistances);
+            if(indexDistances.size() ==0) //最低点的加强点没有落在绘制区域
+                continue;
+            vertAroundTip.push_back(tipTemp);
+        }
+        #pragma omp critical(noConcurrentArea)
+        {
+            lowestVertToRangeFaceMapOut[vertTemp] = std::move(faceInBallVec);
+            vertAroundTipVec.emplace_back(vertTemp,std::move(vertAroundTip));
+        }
+
+        //test
+#ifdef NEED_LOG
+        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\LowestVertAroundFaceSet";
+        path+=QString::number(lowestVertCnt) + ".stl";
+        MeshCommonArg::writeOutFaceSet(mesh,lowestVertToRangeFaceMapOut[vertTemp],path.toStdString());
+#endif
+        lowestVertCnt++;
+
+    }
+    */
+
+    isStopTipSearch();
+    end_timer("samplingLowestVertTips time");
+    //test
+#ifdef NEED_LOG
+    std::vector<QVector3D> pointVec;
+    std::vector<QVector3D> lowestPointVec;
+    for(auto& supportTipVec:vertAroundTipVec)
+    {
+        for(auto& supportTip:supportTipVec.second)
+            pointVec.emplace_back(supportTip.point[0],supportTip.point[1],supportTip.point[2]);
+    }
+    for(auto& vertTemp:lowestVertV)
+    {
+        Traits::Point point = mesh.point(vertTemp);
+        lowestPointVec.emplace_back(point[0],point[1],point[2]);
+    }
+    MeshCommonArg::writePoints( lowestPointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVert.obj");
+    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestVertTipPoint.obj");
+#endif
+    ///////test end
+
+
+    int lowestLineCnt = 0;
+    std::vector<std::pair<int,std::vector<SupportTip>>> lowestLinesAroundTipVec;
+    //std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> lowestLinesToRangeFaceMap;
+
+    std::vector<std::pair<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> >> lineRangeFaceV;
+    std::vector<std::pair<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> >> lineNoFilterRangeFaceV;
+    getLowestLineRangeFace(mesh,lowestEdgeVV, lineRangeFaceV,lineNoFilterRangeFaceV);
+    /* //也暂时不考虑最低线上的支撑点添加
+#pragma omp parallel for
+    for(int i=0;i<lowestEdgeVV.size();i++)
+    {
+        auto& lineSetTemp = lowestEdgeVV[i];
+        std::vector<SupportTip> lowestLinesAroundTipTemp;
+        std::vector<SupportTip> lowestLinesAroundTip;
+        //std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> lineRangeFaceV;
+        samplingLowestLineTips(mesh,i,lineNoFilterRangeFaceV,lineRangeFaceV,lineSetTemp,lowestLinesAroundTipTemp);
+        //bool isNeedSampling = isNeedSamplingLowestLineTips(mesh,lineSetTemp); //为了应对 出货模型-牛魔王.stl 模型盔甲位置内侧的很多最低线太密集，同时又做了最低线加强，导致支撑点很密集的问题，这类最低线可以判断出来不做最低线的加强
+        for(auto& tipTemp: lowestLinesAroundTipTemp)
+        {
+            float rSq = error*error; //这个值不该写死
+            indexDistances.clear();
+            Traits::Point p = tipTemp.point;
+            kdCenterP[0] = p[0];
+            kdCenterP[1] = p[1];
+            kdCenterP[2] = p[2];
+            kdtree.radiusSearch(kdCenterP,rSq,indexDistances);
+            if(indexDistances.size() ==0) //最低点的加强点没有落在绘制区域
+                continue;
+            lowestLinesAroundTip.push_back(tipTemp);
+        }
+        #pragma omp critical(noConcurrentArea)
+        {
+            //lowestLinesToRangeFaceMapOut[i] = lineRangeFaceV[i].second;
+            lowestLinesToRangeFaceMapOut[i] = lineNoFilterRangeFaceV[i].second; //使用未过滤的最低线边缘，这样可以更好的获取空间关系
+            //if(isNeedSampling) //出货模型-牛魔王.stl  盔甲位置很难判断最低线是否要加强
+                lowestLinesAroundTipVec.emplace_back(i,std::move(lowestLinesAroundTip));
+        }
+
+        //test
+#ifdef NEED_LOG
+        std::set<OpenMesh::FaceHandle> lineRangeFaceSet;
+        for(auto& ele:lowestLinesToRangeFaceMapOut[i])
+        {
+            for(auto& faceTemp:ele.second)
+            {
+                lineRangeFaceSet.insert(faceTemp);
+            }
+        }
+        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\LowestLineAroundFaceSet";
+        path+=QString::number(lowestLineCnt) + ".stl";
+        //MeshCommonArg::writeOutFaceSet(mesh,lineRangeFaceSet,path.toStdString());
+        lowestLineCnt++;
+#endif
+    }
+    */
+    isStopTipSearch();
+    end_timer("samplingLowestLineTips time");
+
+    //test
+#ifdef NEED_LOG
+    std::vector<QVector3D> lowestLineTipVec;
+    for(auto& lowestLinesAroundTip:lowestLinesAroundTipVec)
+    {
+        for(auto& supportTip:lowestLinesAroundTip.second)
+            lowestLineTipVec.emplace_back(supportTip.point[0],supportTip.point[1],supportTip.point[2]);
+    }
+//    MeshCommonArg::writePoints( lowestLineTipVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestLineTipVec.obj");
+#endif
+    ///////test end
+
+    // 局部最低面的支撑点属性，第一属性是悬垂区域支撑点，第二子属性才是 最地面区域，这样才能沿用原先老的逻辑，并在原先基础上稍作调整即可，并同时可以保留原有的老的那套逻辑作为对比，  目前还不需要，暂时不引入这个最低面区域子属性
+    //std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<SupportTip>>> lowestFaceTipVTemp;
+    /*
+    int lowestFaceAreaIndex = 0;
+    auto supportLowestFaceVVItr = supportLowestFaceVV.begin();
+    while(supportLowestFaceVVItr != supportLowestFaceVV.end())
+    {
+        std::vector<SupportTip> lowestOneFaceAreaTip;
+        samplingLowestFaceTipsNew(mesh,belowMinAreaLowestFaceSetIn,*supportLowestFaceVVItr,supportLowestFaceDesV[supportLowestFaceVVItr-supportLowestFaceVV.begin()],lowestFaceAreaFilterLowestVertMapIn[lowestFaceAreaIndex], lowestOneFaceAreaTip);
+        if(lowestOneFaceAreaTip.size() >0){
+            lowestFaceTipVTemp.emplace_back(supportLowestFaceVVItr,std::move(lowestOneFaceAreaTip));
+        }
+        lowestFaceAreaIndex++;
+        supportLowestFaceVVItr++;
+    }
+    */
+
+
+    isStopTipSearch();
+
+    std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<SupportTip>>> dunpaiAreaTipVec;
+    /* //也不考虑盾牌这类模型
+    auto supportDunPaiFaceVVItr = supportDunPaiFaceVV.begin();
+    while(supportDunPaiFaceVVItr != supportDunPaiFaceVV.end())
+    {
+        std::vector<SupportTip> dunpaiOneFaceAreaTip;
+        samplingDunpaiFaceTipsNew(mesh,*supportDunPaiFaceVVItr,dunpaiOneFaceAreaTip);
+        if(dunpaiOneFaceAreaTip.size() >0){ //是否会导致秩序错乱？？因为==0 的情况跳过去了
+            dunpaiAreaTipVec.emplace_back(supportDunPaiFaceVVItr,std::move(dunpaiOneFaceAreaTip));
+        }
+        supportDunPaiFaceVVItr++;
+    }
+    */
+
+    isStopTipSearch();
+    end_timer("samplingLowestFaceTips time");
+
+    //VertLineFaceRelation spaceRelation;
+    //calSpaceRelation(mesh,supportFaceVV,lowestEdgeVV, lowestLinesToRangeFaceMapOut, lowestVertV, lowestVertToRangeFaceMapOut, supportLowestFaceVV,supportDunPaiFaceVV,spaceRelation);
+    calSpaceRelation(mesh,supportFaceVV,lowestEdgeVV, lowestLinesToRangeFaceMapOut, lowestVertV, lowestVertToRangeFaceMapOut, supportLowestFaceVV,supportDunPaiFaceVV,spaceRelation);
+    end_timer("calSpaceRelation time");
+
+
+    //手动绘制中不需要最低点加强，最低线加强，且最低点最低线点如果没有在绘制区域也不需要添加支撑，所以需要combineAllAreaTip 之前做一些处理数据清理
+    //std::vector<SupportTip> supportTipV;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
+    float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
+    float lowestFaceAnchorDistance = curConfig.configNew.lowestFaceAnchorDistance;
+
+    std::vector<SupportTip> lowestEdgeSupportTipVCloud;
+    std::vector<SupportTipWithRelation> lowestEdgeVSupportTipWithRelationVCloud;
+    std::vector<SupportTip> lowestVertSupportTipVCloud;
+    std::vector<SupportTipWithRelation> lowestVertVSupportTipWithRelationVCloud;
+    /* //没有最低点
+    for(auto& vertTemp:lowestVertV) //最低点 ,在此之前并没有构造过最低点的 SupportTip
+    {
+        float rSq = error*error; //这个值不该写死
+        indexDistances.clear();
+        Traits::Point p = mesh.point(vertTemp);
+        kdCenterP[0] = p[0];
+        kdCenterP[1] = p[1];
+        kdCenterP[2] = p[2];
+        kdtree.radiusSearch(kdCenterP,rSq,indexDistances);
+        if(indexDistances.size() ==0) //最低点没有落在绘制区域
+            continue;
+
+
+        SupportTip supportTipTemp;
+        supportTipTemp.point = mesh.point(vertTemp);
+        supportTipTemp.normnal = MeshCommonArg::calVertNormal(mesh,vertTemp);
+        supportTipTemp.faceId = mesh.vf_begin(vertTemp)->idx();
+        supportTipTemp.faceIndex = m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][supportTipTemp.faceId];
+        supportTipTemp.tipId = TreeSupportConfigHelper::getTipID();
+        supportTipTemp.attr = LOWEST_VERT_POINT;
+
+        SupportTipWithRelation tipRelaTemp;
+        tipRelaTemp.point = mesh.point(vertTemp);
+        tipRelaTemp.atrr = LOWEST_VERT_POINT;
+        tipRelaTemp.lowestVertH = vertTemp;
+        lowestVertSupportTipVCloud.push_back(std::move(supportTipTemp));
+        lowestVertVSupportTipWithRelationVCloud.push_back(std::move(tipRelaTemp));
+    } */
+    /* //没有最低线
+    for(int i=0;i<lowestEdgeVV.size();i++) //最低线上的点  ,在此之前并没有构造过最低线的 SupportTip
+    {
+        auto& lineSetTemp = lowestEdgeVV[i];
+        for(auto& lineTemp:lineSetTemp)
+        {
+            for(int k=0;k<lineTemp.size();k++) //局部最低线要么避开线的端点，这个端点如果是局部最低点则会在最低点搜索中出现，避开最低线的端点则一定程度上避开了复杂的顶点周边面片地形。
+            {
+                auto& hfTemp = lineTemp[k];
+                OpenMesh::FaceHandle faceTemp = mesh.face_handle(hfTemp); //最低线是否存在边界边的可能性，假定最低线一定不会是边界边 ？？？？
+                OpenMesh::VertexHandle vertToTemp = mesh.to_vertex_handle(hfTemp);
+                OpenMesh::VertexHandle vertFromTemp = mesh.from_vertex_handle(hfTemp);
+                Traits::Point pFrom = mesh.point(vertFromTemp);
+                Traits::Point pTo = mesh.point(vertToTemp);
+                Traits::Point hfDir = pTo-pFrom;
+                hfDir.normalize();
+                OpenMesh::FaceHandle face1 = mesh.face_handle(hfTemp);
+                OpenMesh::FaceHandle face2 = mesh.face_handle(mesh.opposite_halfedge_handle( hfTemp));
+                Traits::Point pDir = (mesh.calc_face_normal(face1)+mesh.calc_face_normal(face2))/2;
+                float len = mesh.calc_edge_length(hfTemp);
+                if(len < lowestAnchorDistance)
+                {
+                    Traits::Point pCenter = (pTo+pFrom)/2;
+
+                    float rSq = error*error; //这个值不该写死
+                    indexDistances.clear();
+                    kdCenterP[0] = pCenter[0];
+                    kdCenterP[1] = pCenter[1];
+                    kdCenterP[2] = pCenter[2];
+                    kdtree.radiusSearch(kdCenterP,rSq,indexDistances);
+                    if(indexDistances.size() ==0) //最低点没有落在绘制区域
+                        continue;
+
+                    SupportTip supportTipTemp;
+                    supportTipTemp.point = pCenter;
+                    //supportTipTemp.normnal = mesh.calc_vertex_normal(vertTemp);
+                    supportTipTemp.normnal = pDir; //方向有待修正？？？
+                    supportTipTemp.faceId = faceTemp.idx();
+                    supportTipTemp.faceIndex = m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][supportTipTemp.faceId];
+                    supportTipTemp.attr = LOWEST_LINE_POINT;
+                    supportTipTemp.tipId = TreeSupportConfigHelper::getTipID();
+
+
+                    SupportTipWithRelation tipRelaTemp;
+                    tipRelaTemp.point = pCenter;
+                    tipRelaTemp.atrr = LOWEST_LINE_POINT;
+                    tipRelaTemp.lowestLineGroupIndex = i;
+
+
+                    lowestEdgeSupportTipVCloud.push_back(std::move(supportTipTemp));
+                    lowestEdgeVSupportTipWithRelationVCloud.push_back(std::move(tipRelaTemp));
+                }
+                else //最低线上会不断采样点，采样的点需要落在绘制区域
+                {
+                    Traits::Point startP = pFrom + hfDir*0.5*lowestAnchorDistance;
+                    Traits::Point endP = pTo - hfDir*0.5*lowestAnchorDistance;
+                    float insertLen = Math3DHelper::distance(startP,endP);
+                    int insertPCnt = std::floor(insertLen/(0.3*lowestAnchorDistance))+1;
+                    std::vector<Traits::Point> pv;
+                    for(int t=0;t<=insertPCnt;t++) //插入
+                    {
+                        Traits::Point pTemp = startP + (endP-startP)*float(t)/float(insertPCnt);
+                        pv.push_back(pTemp);
+                    }
+                    for(auto& p:pv)
+                    {
+                        float rSq = error*error; //这个值不该写死
+                        indexDistances.clear();
+                        kdCenterP[0] = p[0];
+                        kdCenterP[1] = p[1];
+                        kdCenterP[2] = p[2];
+                        kdtree.radiusSearch(kdCenterP,rSq,indexDistances);
+                        if(indexDistances.size() ==0) //最低点没有落在绘制区域
+                            continue;
+
+                        SupportTip supportTipTemp;
+                        supportTipTemp.point = p;
+                        //supportTipTemp.normnal = mesh.calc_vertex_normal(vertTemp);
+                        supportTipTemp.normnal = pDir; //方向有待修正？？？
+                        supportTipTemp.faceId = faceTemp.idx();
+                        supportTipTemp.faceIndex = m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][supportTipTemp.faceId];
+                        supportTipTemp.tipId = TreeSupportConfigHelper::getTipID();
+                        supportTipTemp.attr = LOWEST_LINE_POINT;
+
+
+                        SupportTipWithRelation tipRelaTemp;
+                        tipRelaTemp.point = p;
+                        tipRelaTemp.atrr = LOWEST_LINE_POINT;
+                        tipRelaTemp.lowestLineGroupIndex = i;
+
+                        lowestEdgeSupportTipVCloud.push_back(std::move(supportTipTemp));
+                        lowestEdgeVSupportTipWithRelationVCloud.push_back(std::move(tipRelaTemp));
+                    }
+                }
+
+            }
+        }
+    } */
+    //vertAroundTipVec.clear();  //手动绘制不能关闭 加强功能
+    //lowestLinesAroundTipVec.clear();
+    combineAllAreaTipForPartArea(
+            mesh,
+             supportFaceTipV,
+            lowestFaceTipV,
+            lowestEdgeSupportTipVCloud,lowestEdgeVSupportTipWithRelationVCloud,
+             lowestVertSupportTipVCloud,lowestVertVSupportTipWithRelationVCloud,
+             vertAroundTipVec,
+             lowestLinesAroundTipVec,
+            dunpaiAreaTipVec,
+            spaceRelation,
+             lowestAnchorDistance,
+             lowestFaceAnchorDistance,
+             anchorDistance,
+             isNewTipsAddSampling,
+             supportTipV,
+             supportTipDescV
+            );
+
+
+    for(auto& supportTip:supportTipV)
+    {
+
+        //if(supportTip.attr ==LOWEST_VERT_POINT || supportTip.attr ==LOWEST_LINE_POINT  ) //不光最低性质的点，所有类型的点都需要保证与水平线一定的夹角
+        {
+            if(isnan(supportTip.normnal[2]) ||isnan(supportTip.normnal[1])|| isnan(supportTip.normnal[0]))
+            {
+                supportTip.normnal = {0,0,-1};
+            }
+            Traits::Point vertical(0,0,-1);
+            QVector3D verticalQ(0,0,-1);
+            float dotValue = Math3DHelper::dotProduct(supportTip.normnal,vertical);
+            //TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToVerticalDowm = 75;
+            float maxLinkAngleToVerticalDowm = TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToVerticalDowm;
+            if(dotValue < std::cos(Math3DHelper::angleToRadian(maxLinkAngleToVerticalDowm))) //85
+            {
+                 //高达模型 出现了 supportTip.normnal==（0,0,1） dotValue==-1  Traits::Point crossDir =  Math3DHelper::crossProduct(supportTip.normnal,vertical);  值为 nan  的异常
+                Traits::Point crossDir =  Math3DHelper::crossProduct(supportTip.normnal,vertical);
+                crossDir.normalize();
+                QVector3D dir(crossDir[0],crossDir[1],crossDir[2]);
+                //float angle = (80.f/180.f)*3.1415926;
+                float angle = maxLinkAngleToVerticalDowm-1; // 80.0;
+                //QQuaternion qua = QQuaternion::fromAxisAndAngle(dir,angle);
+                QQuaternion qua = QQuaternion::fromAxisAndAngle(dir,-angle); //-angle 绕着dir 逆时针旋转
+                QVector3D normalNew =  qua*verticalQ;
+                if(isnan(normalNew[2]) ||isnan(normalNew[1])|| isnan(normalNew[0]))
+                {
+                    supportTip.normnal = supportTip.normnal;
+                }
+                supportTip.normnal = {normalNew[0],normalNew[1],normalNew[2]};
+                supportTip.normnal.normalize();
+                angle = angle;
+            }
+        }
+    }
+    isStopTipSearch();
+    end_timer("get supportTipV time");
+
+
+    //test
+#ifdef NEED_LOG
+    std::vector<QVector3D> supportTipVTipVec;
+    for(auto& supportTip:supportTipV)
+    {
+        supportTipVTipVec.emplace_back(supportTip.point[0],supportTip.point[1],supportTip.point[2]);
+    }
+    MeshCommonArg::writePoints( supportTipVTipVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportTipVec.obj");
+#endif
+    ///////test end
+
+    return true;
+
+}
+
 bool TreeSupportSearchTip::samplingPartAreaTipsNewMerge(MyMesh& mesh,std::map<int,std::vector<QVector3D>>& faceToTipsMapIn,float error,bool isNewTipsAddSampling, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapIn,std::vector<std::vector<OpenMesh::FaceHandle>>& supportDunPaiFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<SupportTip>& supportTipV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV,VertLineFaceRelation& spaceRelation,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMapOut,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapOut)
 {
     error *= 2; //用两倍的客户端体素化的边长去做误差。
     KdTree kdtree;
     KdTree::PointCloud pointCloud;
-    for(auto& ele:faceToTipsMapIn)
+    for(auto& ele:faceToTipsMapIn) //faceToTipsMapIn 绘制区域的点
     {
         for(auto& p:ele.second)
         {
@@ -5723,7 +6142,7 @@ bool TreeSupportSearchTip::samplingPartAreaTipsNewMerge(MyMesh& mesh,std::map<in
         std::vector<SupportTip> vertAroundTip;
         std::set<OpenMesh::FaceHandle> faceInBallVec;
         samplingLowestVertTips(mesh, vertTemp,faceInBallVec,vertAroundTipTemp);
-        for(auto& tipTemp: vertAroundTipTemp)
+        for(auto& tipTemp: vertAroundTipTemp) //判断最低点的加强点是否落在绘制区域中
         {
             float rSq = error*error; //这个值不该写死
             indexDistances.clear();
@@ -9278,7 +9697,7 @@ void TreeSupportSearchTip::selectTipFromAllAreaTipWithPrintJudge(MyMesh& mesh,st
     */
 }
 
-
+//新的点加入到原先的点中，进行综合，做到与原先顶点互斥
 bool TreeSupportSearchTip::addNewTips(MyMesh& mesh,VertLineFaceRelation& spaceRelation,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& preSupportTipDescV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& newSupportTipDescV,std::vector<SupportTip>& supportTipVOut,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescVOut)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();

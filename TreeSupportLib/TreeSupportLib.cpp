@@ -3986,9 +3986,20 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
     //TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 0.1f;//2.0f;// 0.5f;
 
     // 从输入的path 计算得到每个面片上的点
+    std::vector<std::vector<std::tuple<int,bool,QVector3D>>> pathInterpolateTipV;
     std::vector<std::pair<int,QVector3D>> someLineTipV;
     std::set<int> paintLinetipFaceIdSetIn;
     {
+        for(auto& path:pathTipV)
+        {
+            for(int i = 0;i<path.size();i++)
+            {
+                auto& ele = path[i];
+                int faceIndex = std::get<0>(ele);
+                int faceId = modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][faceIndex];
+                std::get<0>(ele) = faceId;
+            }
+        }
         for(auto& path:pathTipV) //修正path中的点所在面片的faceindex,使得沿着path的前进方向计算轨迹点落在两个面片公共边上时的情景
         {
             for(int i = 0;i<path.size();i++)
@@ -3999,6 +4010,10 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                     if(i<(path.size()-1)) //得到下一个点。
                     {
                         auto& nextEle = path[i+1];
+                        QVector3D curPq = std::get<2>(ele);
+                        QVector3D nextPq = std::get<2>(nextEle);
+                        Traits::Point curP(curPq[0],curPq[1],curPq[2]);
+                        Traits::Point nextP(nextPq[0],nextPq[1],nextPq[2]);
                         if(!std::get<1>(nextEle)) //下一个点落在面片内部
                         {
                             std::get<0>(ele) = std::get<0>(nextEle);
@@ -4025,26 +4040,102 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                                         break;
                                     }
                                 }
+                                //得到点所在的边
+                                OpenMesh::HalfedgeHandle hfOnCur;
+                                for(const auto& hfTemp:mesh.fh_range(faceCur))
+                                {
+                                    Traits::Point startP = mesh.point(mesh.from_vertex_handle(hfTemp));
+                                    Traits::Point endP = mesh.point(mesh.to_vertex_handle(hfTemp));
+                                    bool isOnLine = Math3DHelper::pointOnLine(startP,endP,curP);
+                                    if(isOnLine)
+                                    {
+                                        hfOnCur = hfTemp;
+                                        break;
+                                    }
+                                }
+                                OpenMesh::HalfedgeHandle hfOnNext;
+                                for(const auto& hfTemp:mesh.fh_range(faceNext))
+                                {
+                                    Traits::Point startP = mesh.point(mesh.from_vertex_handle(hfTemp));
+                                    Traits::Point endP = mesh.point(mesh.to_vertex_handle(hfTemp));
+                                    bool isOnLine = Math3DHelper::pointOnLine(startP,endP,nextP);
+                                    if(isOnLine)
+                                    {
+                                        hfOnNext = hfTemp;
+                                        break;
+                                    }
+                                }
                                 if(isRange)//其中有两种情况
                                 {
+                                    OpenMesh::HalfedgeHandle hfOnNextOpposite = mesh.opposite_halfedge_handle(hfOnNext);
+                                    OpenMesh::FaceHandle faceNextOpposite = mesh.face_handle(hfOnNextOpposite);
+                                    if(!faceNextOpposite.is_valid())
+                                    {
+                                         std::get<0>(ele) = std::get<1>(ele); //cur，next 都在path倒退方向取面片id
+                                    }
+                                    else
+                                    {
+                                        if(faceNextOpposite==faceCur)
+                                        {
+                                            //正常的面片关联，不用修改  //cur，next 都在path前进方向取面片id
+                                        }
+                                        else
+                                        {
+                                            std::get<0>(ele) = std::get<1>(ele);//cur，next 都在path倒退方向取面片id
+                                        }
+                                    }
                                 }
                                 else
                                 {
-                                    //得到点所在的边
+                                    OpenMesh::HalfedgeHandle hfOnCurOpposite = mesh.opposite_halfedge_handle(hfOnCur);
+                                    OpenMesh::FaceHandle faceCurOpposite = mesh.face_handle(hfOnCurOpposite);
+                                      if(!faceCurOpposite.is_valid())
+                                      {
+                                          //这种情况其实是传入的一条轨迹线经过了破洞，按理破洞位置需要客户端将一条path 断裂成两条传入进来
+                                          //??????????此处需要特殊处理，或者与客户端约定规则，轨迹线不能经历破碎位置
+                                      }
+                                      else
+                                      {
+                                          std::get<0>(ele) = faceCurOpposite.idx();
+                                      }
+
                                 }
                             }
                         }
                     }
-                    else //下一个点是最后那个点
+                    else //下一个点是最后那个点,将最后那个点的faceid 设置成倒数第二个点相同的faceid 即可
                     {
+                        auto& elePre = path[i-1];
+                        std::get<0>(ele) = std::get<0>(elePre);
                     }
                 }
             }
 
         }
-        for(auto& onePath:pathTipV) //做插值处理
+        for(auto& path:pathTipV) //做插值处理
         {
-
+            std::vector<std::tuple<int,bool,QVector3D>> pathNew;
+            for(int i = 0;i<(path.size()-1);i++)
+            {
+                auto& eleCur = path[i];
+                auto& eleNext = path[i+1];
+                QVector3D curP = std::get<2>(eleCur);
+                QVector3D nextP = std::get<2>(eleNext);
+                std::vector<QVector3D> linePointVec;
+                Math3DHelper::getLinePointNoWithStartEndP(curP, nextP,intervalDis,linePointVec);
+                pathNew.push_back(eleCur);
+                someLineTipV.emplace_back(std::get<0>(eleCur),std::get<2>(eleCur));
+                for(auto& interpolateP:linePointVec)
+                {
+                    pathNew.emplace_back(std::get<0>(eleCur),false,interpolateP);
+                    someLineTipV.emplace_back(std::get<0>(eleCur),interpolateP);
+                }
+                if(i==(path.size()-1))
+                {
+                    pathNew.push_back(eleNext);
+                    someLineTipV.emplace_back(std::get<0>(eleNext),std::get<2>(eleNext));
+                }
+            }
         }
     }
 

@@ -51,6 +51,12 @@ public:
     static bool pointOnLine(const OpenMesh::Vec3d &p1,
                             const OpenMesh::Vec3d &p2,
                             const OpenMesh::Vec3d &p);
+    static bool pointOnLine(const OpenMesh::Vec3f &p1,
+                            const OpenMesh::Vec3f &p2,
+                            const OpenMesh::Vec3f &p);
+    static bool pointOnLine(const QVector3D &p1,
+                            const QVector3D &p2,
+                            const QVector3D &p);
 
     static void getVertex(const MyMesh &mesh, const OpenMesh::FaceHandle &face,
                    std::vector<OpenMesh::VertexHandle> &vhandles);
@@ -177,6 +183,7 @@ public:
     static void getLinePoint(OpenMesh::Vec3f pFrom,OpenMesh::Vec3f pTo,std::vector<OpenMesh::Vec3f>& linePointVec);
     static void getLinePoint(QVector3D pFrom,QVector3D pTo,std::vector<QVector3D>& linePointVec);
     static void getLinePointWithNOStart(QVector3D pFrom,QVector3D pTo,float step,std::vector<QVector3D>& linePointVec);
+    static void getLinePointNoWithStartEndP(QVector3D pFrom,QVector3D pTo,float step,std::vector<QVector3D>& linePointVec);
 
     static bool getRangePointVec(std::vector<QVector3D> range,OpenMesh::Vec3d dir,float step,std::vector<OpenMesh::Vec3d>& rangePointVec);
     static bool getRangePointVec(std::vector<QVector3D> range,OpenMesh::Vec3f dir,float step,std::vector<OpenMesh::Vec3f>& rangePointVec);

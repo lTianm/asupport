@@ -3985,6 +3985,68 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
 
     //TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 0.1f;//2.0f;// 0.5f;
 
+    // 从输入的path 计算得到每个面片上的点
+    std::vector<std::pair<int,QVector3D>> someLineTipV;
+    std::set<int> paintLinetipFaceIdSetIn;
+    {
+        for(auto& path:pathTipV) //修正path中的点所在面片的faceindex,使得沿着path的前进方向计算轨迹点落在两个面片公共边上时的情景
+        {
+            for(int i = 0;i<path.size();i++)
+            {
+                auto& ele = path[i];
+                if(std::get<1>(ele)) //落在边上的点，这种点需要调整所在的面片，方便插值时提供插值点所在的面片信息
+                {
+                    if(i<(path.size()-1)) //得到下一个点。
+                    {
+                        auto& nextEle = path[i+1];
+                        if(!std::get<1>(nextEle)) //下一个点落在面片内部
+                        {
+                            std::get<0>(ele) = std::get<0>(nextEle);
+                        }
+                        else
+                        {
+                            if(std::get<0>(ele) == std::get<0>(nextEle)) //
+                            {
+                                 std::get<0>(ele) = std::get<0>(nextEle);
+                            }
+                            else //两个相邻点，且关联的面片不同，先判断有没有公共边
+                            {
+                                int faceCurId = std::get<0>(ele);
+                                int faceNextId = std::get<0>(nextEle);
+                                OpenMesh::FaceHandle faceCur = mesh.face_handle(faceCurId);
+                                OpenMesh::FaceHandle faceNext = mesh.face_handle(faceNextId);
+                                bool isRange = false;
+                                for(const auto& hfTemp:mesh.fh_range(faceCur))
+                                {
+                                    OpenMesh::FaceHandle faceRange = mesh.face_handle( mesh.opposite_halfedge_handle(hfTemp));
+                                    if(faceRange == faceNext)
+                                    {
+                                        isRange = true;
+                                        break;
+                                    }
+                                }
+                                if(isRange)//其中有两种情况
+                                {
+                                }
+                                else
+                                {
+                                    //得到点所在的边
+                                }
+                            }
+                        }
+                    }
+                    else //下一个点是最后那个点
+                    {
+                    }
+                }
+            }
+
+        }
+        for(auto& onePath:pathTipV) //做插值处理
+        {
+
+        }
+    }
 
 
     TreeEntityList& treeEntityList = entityList.treeEntityList;
@@ -4001,10 +4063,11 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
     std::map<int,int> supoortTipIdToNewFaceIndexMap;
     generateSupportTipFromTree(idToSupportTipMapTemp);
 
+
 #ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
-    //modelPtr->caculatePaintLineNewTip(mesh,type,isAllAreaFaceNeedSupport,partAreaTipV,error,allFaceIndexSetIn,tipIdSet,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
+    modelPtr->caculatePaintLineNewTip(mesh,type,isAllAreaFaceNeedSupport,someLineTipV,paintLinetipFaceIdSetIn,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
 #else
-    modelPtr->caculatePaintLineNewTip(mesh,type,isAllAreaFaceNeedSupport,partAreaTipV,error,,allFaceIndexSetIn,tipIdSet,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
+    modelPtr->caculatePaintLineNewTip(mesh,type,isAllAreaFaceNeedSupport,someLineTipV,paintLinetipFaceIdSetIn,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
 #endif
     //updateTreeSupportTipFaceIndex(supoortTipIdToNewFaceIndexMap);
     updateTreeSupportTipFaceId();//更新之前的 tree中的 supportTip.faceid

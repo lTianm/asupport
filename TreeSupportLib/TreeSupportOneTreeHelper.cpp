@@ -510,6 +510,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
     //Math3DHelper::getRoundPointVec(centerPForStickSearch,Traits::Point(0,0,-1), std::tan(Math3DHelper::angleToRadian(stickMaxAngleToVertical)) , TreeSupportConfigHelper::treeSupportConfig._stickSearchPort ,pointAroundVerticalVec);
     Math3DHelper::getRoundPointVec(centerPForStickSearch,Traits::Point(0,0,-1), std::tan(Math3DHelper::angleToRadian(stickMaxAngleToVertical)) , TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum ,pointAroundVerticalVec);
     float stickMaxLength =  curConfig.configNew._stickMaxHorizontalLength /(std::sin(Math3DHelper::angleToRadian(stickMaxAngleToVertical))); //允许的树枝的最大长度
+    //stickMaxLength = 0.f; //界面设置 _stickMaxHorizontalLength 为0 时，可以让stick 消失，直接uplink连接trunck
     int maxStep = std::ceil(stickMaxLength/TreeSupportConfigHelper::treeSupportConfig._stickGrowStepLength);
     Traits::Point searchTrunckStartP;
     Traits::Point searchTrunckEndP;

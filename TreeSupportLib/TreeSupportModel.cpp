@@ -265,7 +265,7 @@ bool  TreeSupportModel::caculatePaintLineNewTip(MyMesh& mesh,GeomTrianglesType t
         }
         else
         {
-            // areaFaceIndexV.push_back(faceId);
+            areaFaceIndexV.push_back(faceId);
             std::vector<QVector3D> tipVTemp;
             tipVTemp.push_back(ele.second);
             faceToSeedTipsMapIn[faceId] = std::move(tipVTemp);
@@ -273,7 +273,19 @@ bool  TreeSupportModel::caculatePaintLineNewTip(MyMesh& mesh,GeomTrianglesType t
     }
     std::vector<SupportTip> faceSamplingPointV;
     std::map<int,std::vector<QVector3D>> faceToValidSamplingTipsMapOut; // 得到各个绘制线上均匀插值的点
-
+    for (auto& pTemp : partPaintLineTipV)
+    {
+        if (faceToValidSamplingTipsMapOut.find(pTemp.first) != faceToValidSamplingTipsMapOut.end())
+        {
+            faceToValidSamplingTipsMapOut[pTemp.first].push_back(pTemp.second);
+        }
+        else
+        {
+            std::vector<QVector3D> vTemp;
+            vTemp.push_back(pTemp.second);
+            faceToValidSamplingTipsMapOut[pTemp.first] = vTemp;
+        }
+    }
 
 
 #ifdef NEED_MODELOUT

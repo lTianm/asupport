@@ -3717,7 +3717,42 @@ bool  TreeSupportLib::executeAutoSupportWithRecord(AnycubicSupport::EntityList& 
 
 
     #else
-        bool res = executeAutoSupportFun(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
+        bool res = false;
+        res = executeAutoSupportFun(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false //暂时关闭测试划线支撑
+/*
+ * //自测划线支撑功能
+        float area = -1;
+        OpenMesh::FaceHandle faceSelectTest;
+        for(auto& faceTemp:mesh.faces())
+        {
+           Traits::Point fnTemp = mesh.calc_face_normal(faceTemp);
+           if(fnTemp[2] < 0)
+           {
+                float areaTemp = mesh.calc_face_area(faceTemp);
+               if(areaTemp >area)
+               {
+                   area = areaTemp;
+                   faceSelectTest = faceTemp;
+               }
+           }
+        }
+        std::vector<Traits::Point> vertPv;
+        for(const auto& vTemp:mesh.fv_range(faceSelectTest))
+        {
+            Traits::Point p =  mesh.point(vTemp);
+            vertPv.push_back(p);
+        }
+        Traits::Point startP = (vertPv[0]+vertPv[1])/2;
+        Traits::Point endP = (vertPv[0]+vertPv[2])/2;
+        QVector3D startPq(startP[0],startP[1],startP[2]);
+        QVector3D endPq(endP[0],endP[1],endP[2]);
+        std::vector<std::tuple<int,bool,QVector3D>> path;
+        path.emplace_back(faceSelectTest.idx(),true,startPq);
+        path.emplace_back(faceSelectTest.idx(),true,endPq);
+        std::vector<std::vector<std::tuple<int,bool,QVector3D>>> pathTipV;
+        pathTipV.push_back(path);
+        res = executePaintLineAddSupport( mesh,MAIN_MESH,true,0.5,pathTipV,supportTriOut,supportImfOut,true);
+*/
     #endif
 #endif
         if(res) //执行成功才生成记录
@@ -4136,6 +4171,7 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                     someLineTipV.emplace_back(std::get<0>(eleNext),std::get<2>(eleNext));
                 }
             }
+            pathInterpolateTipV.push_back(pathNew);
         }
     }
 

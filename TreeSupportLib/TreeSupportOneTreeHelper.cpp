@@ -734,6 +734,171 @@ int TreeSupportOneTreeHelper::createOneTree_OneLine(MyMesh& mesh,int searchTreeT
     }
     return CREATEVT_OTHER_FAILERROR;
 }
+bool TreeSupportOneTreeHelper::createSingleTreeStrategy(MyMesh& mesh,GeomTrianglesType type,SupportTip& supportTip,TreeMy*& tree)
+{
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+
+    //TreeMy* tree;
+    //if(i==1) continue;
+    {
+        TreeEntity supportTreeTri;
+        TreeEntityImf supportTreeImf;
+        bool isAdaptivePara = false;
+        float scale = 1.f;
+        float upLinkScale = 1.f;
+        bool isDecreaseAntiCollision = false;// 这种create 一旦成功，涉及到向全局map 中添加数据，这种是否涉及抢占资源
+        int res;
+        //#pragma omp critical(noConcurrentArea) //注释会崩溃
+        {
+            //std::lock_guard<std::mutex> locker(m_supportLibMutex);
+        res = createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+        }
+        // int res = oneTreeHelper.createOneTree_old(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+        if(res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑
+        {
+            if(supportTip.attr == LOWEST_VERT_POINT || supportTip.attr == LOWEST_FACE_POINT || supportTip.attr == LOWEST_LINE_POINT)
+            {
+                 isAdaptivePara = false;
+                 scale = 1.f;
+                 upLinkScale = 1.f;
+                 isDecreaseAntiCollision = true;
+                {
+                 res = createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                 }
+            }
+        }
+        if(res == CREATETREE_SUC)
+        {
+            return true;
+        }
+    }
+        return false;
+}
+bool TreeSupportOneTreeHelper::createSingleTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType type,SupportTip& supportTip,TreeMy*& tree)
+{
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+
+    //TreeMy* tree;
+    //if (supportTip.tipId == 189180)
+    {
+        TreeEntity supportTreeTri;
+        TreeEntityImf supportTreeImf;
+        bool isAdaptivePara = false;
+        float scale = 1.f;
+        float upLinkScale = 1.f;
+        bool isDecreaseAntiCollision = false;// 这种create 一旦成功，涉及到向全局map 中添加数据，这种是否涉及抢占资源
+        int res;
+        //#pragma omp critical(noConcurrentArea) //注释会崩溃
+        {
+            //std::lock_guard<std::mutex> locker(m_supportLibMutex);
+
+        res = createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+        if(res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑  LiuMangXing.stl NiuMoWang.stl 发现需要这个策略才能不丢支撑
+        {
+            if(supportTip.attr == LOWEST_VERT_POINT || supportTip.attr == LOWEST_FACE_POINT || supportTip.attr == LOWEST_LINE_POINT)
+            {
+                 isAdaptivePara = false;
+                 scale = 1.f;
+                 upLinkScale = 1.f;
+                 isDecreaseAntiCollision = true;
+                {
+                 res = createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                 }
+            }
+        }
+        if(res==CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK|| res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK ||res==CREATEVT_UPLINK_COLL_ISINSEGMENT)
+         {
+             isAdaptivePara = false;
+             scale = 1.f;
+             upLinkScale = 1.f;
+             isDecreaseAntiCollision = false;
+             res = createOneTreeUpdate(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+             if( true && res == CREATETREE_SUC) //关闭0.5*uplink
+             {
+                 //tree->isSmallPillar = true;
+                 tree->treeAttr = RETROGRADE;
+                 if(tree->treeChildAttr != RETROGRADE_LINE)
+                    tree->treeChildAttr = RETROGRADE_HALF_UPLINK;
+             }
+             else
+             {
+
+                 isAdaptivePara = false;
+                 scale = 1.f;
+                 upLinkScale = 1.f;
+                 isDecreaseAntiCollision = false;
+                 res = createOneTree_OneLine(mesh,SEARCH_SMALL_PILLAR_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                 if(res == CREATETREE_SUC)
+                 {
+                     tree->treeAttr = RETROGRADE;
+                     if(tree->treeChildAttr != RETROGRADE_LINE)
+                        tree->treeChildAttr = RETROGRADE_LINE;
+                 }
+             }
+
+         }
+        }
+        // int res = oneTreeHelper.createOneTree_old(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+        if( res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑
+        {
+            if(supportTip.attr == LOWEST_VERT_POINT || supportTip.attr == LOWEST_FACE_POINT || supportTip.attr == LOWEST_LINE_POINT)
+            {
+                 isAdaptivePara = false;
+                 scale = 1.f;
+                 upLinkScale = 1.f;
+                 isDecreaseAntiCollision = true;
+                {
+                     res = createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                     if(res==CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK|| res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK ||res==CREATEVT_UPLINK_COLL_ISINSEGMENT)
+                     {
+                         isAdaptivePara = false;
+                         scale = 1.f;
+                         upLinkScale = 1.f;
+                         isDecreaseAntiCollision = true;
+                         res = createOneTreeUpdate(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                         if(res == CREATETREE_SUC)
+                         {
+                             //tree->isSmallPillar = true;
+                             tree->treeAttr = RETROGRADE;
+                             if(tree->treeChildAttr != RETROGRADE_LINE)
+                                tree->treeChildAttr = RETROGRADE_HALF_UPLINK;
+                         }
+                         else
+                         {
+
+                             isAdaptivePara = false;
+                             scale = 1.f;
+                             upLinkScale = 1.f;
+                             isDecreaseAntiCollision = false;
+                             res = createOneTree_OneLine(mesh,SEARCH_SMALL_PILLAR_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                             if(res == CREATETREE_SUC)
+                             {
+                                 tree->treeAttr = RETROGRADE;
+                                 if(tree->treeChildAttr != RETROGRADE_LINE)
+                                    tree->treeChildAttr = RETROGRADE_LINE;
+                             }
+                             else//实在不行用最后的 老的支撑方案去做补救
+                             {
+                                 res = createSingleTreeStrategy(mesh,type,supportTip,tree);
+                             }
+
+                         }
+                     }
+                 }
+            }
+            else
+            {
+                res = createSingleTreeStrategy(mesh,type,supportTip,tree);
+            }
+        }
+        if(res == CREATETREE_SUC)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,int searchTreeTye,bool isDecreaseAntiCollision,const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();

@@ -173,6 +173,7 @@ TreeMy* TreeSupportRedoUndoHelper::exchangeToTreeMyData(TreeRecord* treeRecord)
     treeMy->treeId = treeRecord->treeId;
     (*m_idToTreeMapPtr)[treeMy->treeId] = treeMy;
     treeMy->treeAttr =treeRecord->treeAttr;
+    treeMy->treeChildAttr =treeRecord->treeChildAttr;
     treeMy->isGroundTree =treeRecord->isGroundTree;
     treeMy->isValid =treeRecord->isValid;
     treeMy->configId =treeRecord->configId;
@@ -238,6 +239,7 @@ TreeRecord* TreeSupportRedoUndoHelper::exchangeToTreeRecordData(TreeMy* treeMy)
     treeRecord->treeIdRecord = TreeSupportConfigHelper::getRecordID();
     m_idToRecordTreeMap[treeRecord->treeIdRecord] = treeRecord;
     treeRecord->treeAttr =treeMy->treeAttr;
+    treeRecord->treeChildAttr =treeMy->treeChildAttr;
     treeRecord->isGroundTree =treeMy->isGroundTree;
     treeRecord->isValid =treeMy->isValid;
     treeRecord->treeId =treeMy->treeId;
@@ -1178,6 +1180,7 @@ TreeRecord* TreeSupportRedoUndoHelper::copyTreeRecord(TreeRecord* treeRecord)
     treeRecordOut->treeIdRecord = TreeSupportConfigHelper::getRecordID();
     m_idToRecordTreeMap[treeRecordOut->treeIdRecord] = treeRecordOut;
     treeRecordOut->treeAttr =treeRecord->treeAttr;
+    treeRecordOut->treeChildAttr =treeRecord->treeChildAttr;
     treeRecordOut->isGroundTree =treeRecord->isGroundTree;
     treeRecordOut->isValid =treeRecord->isValid;
     treeRecordOut->treeId =treeRecord->treeId;
@@ -2481,6 +2484,7 @@ bool TreeSupportRedoUndoHelper::getUndoRedoScene(UndoRedoScene& undoRedoScene)
         treeRecordScene.configId = recordTree->configId;
         treeRecordScene.treeId = recordTree->treeId;
         treeRecordScene.treeAttr = recordTree->treeAttr;
+        treeRecordScene.treeChildAttr = recordTree->treeChildAttr;
         treeRecordScene.isGroundTree = recordTree->isGroundTree;
         treeRecordScene.isValid = recordTree->isValid;
         treeRecordScene.isAdaptivePara = recordTree->isAdaptivePara;
@@ -2585,6 +2589,7 @@ bool TreeSupportRedoUndoHelper::setUndoRedoScene(UndoRedoScene& undoRedoScene)
         treeRecord->configId = recordTreeScene.configId;
         treeRecord->treeId = recordTreeScene.treeId;
         treeRecord->treeAttr = recordTreeScene.treeAttr;
+        treeRecord->treeChildAttr = recordTreeScene.treeChildAttr;
         treeRecord->isGroundTree = recordTreeScene.isGroundTree;
         treeRecord->isValid = recordTreeScene.isValid;
         treeRecord->isAdaptivePara = recordTreeScene.isAdaptivePara;

@@ -77,6 +77,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(Tree,
                                                 nodeMap,
                                                 connects,
                                                 treeAttribute,
+                                                treeChildAttr,
                                                 configId,
                                                 isGroundTree,
                                                 isValid,
@@ -342,6 +343,7 @@ std::string TreeSupportSceneHelper::generateJson(AnycubicSupport::TreeGroup& tre
 
 
 }
+//TreeGroup  能否用结构体初始化的方法去赋值初始值.兼容 treeChildAttr 的新增变量
 bool TreeSupportSceneHelper::parseJson(std::string jsonStr, AnycubicSupport::TreeGroup& treeDataOut)
 {
 /*
@@ -742,6 +744,8 @@ bool TreeSupportSceneHelper::setSupportScene(AnycubicSupport::TreeGroup& treeDat
         treeMy->configId = treeIn.second.configId;
 
         treeMy->treeAttr = treeIn.second.treeAttribute;
+        treeMy->treeChildAttr = treeIn.second.treeChildAttr;
+
 
         treeMy->isGroundTree = treeIn.second.isGroundTree;
         treeMy->isValid = treeIn.second.isValid;
@@ -968,6 +972,7 @@ bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,AnycubicSupport::T
         treeMy->configId = oldToNewConfigIDMap[treeIn.second.configId];
 
         treeMy->treeAttr = treeIn.second.treeAttribute;
+        treeMy->treeChildAttr = treeIn.second.treeChildAttr;
 
         treeMy->isGroundTree = treeIn.second.isGroundTree;
         treeMy->isValid = treeIn.second.isValid;
@@ -1166,6 +1171,8 @@ bool  TreeSupportSceneHelper::getTreeGroupsOld(AnycubicSupport::TreeGroup& treeD
         treeTemp.id = treeMyEle.first;
         treeTemp.configId = treeMyEle.second->configId;
         treeTemp.treeAttribute = treeMyEle.second->treeAttr;
+        treeTemp.treeChildAttr = treeMyEle.second->treeChildAttr;
+
         treeTemp.isGroundTree = treeMyEle.second->isGroundTree;
         treeTemp.isValid = treeMyEle.second->isValid;
         treeTemp.isAdaptivePara = treeMyEle.second->isAdaptivePara;
@@ -1379,7 +1386,7 @@ bool  TreeSupportSceneHelper::setTreeGroups(const AnycubicSupport::TreeGroup& tr
         treeMy->treeId = treeIdMy;
         treeMy->configId = oldToNewConfigIDMap[treeIn.second.configId];
         treeMy->treeAttr = treeIn.second.treeAttribute;
-
+        treeMy->treeChildAttr = treeIn.second.treeChildAttr;
         treeMy->isGroundTree = treeIn.second.isGroundTree;
         treeMy->isValid = treeIn.second.isValid;
         treeMy->isAdaptivePara = treeIn.second.isAdaptivePara;

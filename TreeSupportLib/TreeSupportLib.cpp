@@ -3712,8 +3712,8 @@ bool  TreeSupportLib::executeAutoSupportWithRecord(AnycubicSupport::EntityList& 
     #endif
 #else
     #ifdef UPDATE_TREE_CREATE_METHOD
-        //bool res = executeAutoSupportFunUpdate(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
-        bool res = executeAutoSupportFunStrategyCompare(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
+        bool res = executeAutoSupportFunUpdate(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
+        //bool res = executeAutoSupportFunStrategyCompare(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
 
 
     #else
@@ -6631,13 +6631,12 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                      if(tree->treeChildAttr != RETROGRADE_LINE)
                         tree->treeChildAttr = RETROGRADE_LINE;
                  }
-
              }
 
          }
         }
         // int res = oneTreeHelper.createOneTree_old(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-        if(false && res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑
+        if( res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑
         {
             if(supportTip.attr == LOWEST_VERT_POINT || supportTip.attr == LOWEST_FACE_POINT || supportTip.attr == LOWEST_LINE_POINT)
             {
@@ -6675,10 +6674,18 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                                  if(tree->treeChildAttr != RETROGRADE_LINE)
                                     tree->treeChildAttr = RETROGRADE_LINE;
                              }
+                             else//实在不行用最后的 老的支撑方案去做补救
+                             {
+                                 res = createTreeStrategy(mesh,type,supportTip,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
+                             }
 
                          }
                      }
                  }
+            }
+            else
+            {
+                res = createTreeStrategy(mesh,type,supportTip,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
             }
         }
         if(res == CREATETREE_SUC)

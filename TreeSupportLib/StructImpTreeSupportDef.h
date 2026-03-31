@@ -539,14 +539,37 @@ struct SceneOldIdToNew{
         {
             return m_pairV.end();
         }
-        std::vector<std::pair<int,int>>::iterator find(int key)
+        std::vector<std::pair<int, int>>::iterator find(int key)
         {
+            /*
             std::pair<int,int> keyValue{key,0};
             bool res = std::binary_search(m_pairV.begin(), m_pairV.end(), keyValue,[&](const std::pair<int,int>& ele1,const std::pair<int,int>& ele2){
                 return ele1.first < ele2.first;
             });
-            if(res)
-                return m_pairV.begin();
+            if (res)
+            {
+                //return m_pairV.begin();
+                auto itr = std::lower_bound(m_pairV.begin(), m_pairV.end(), keyValue, [&](const std::pair<int, int>& ele1, const std::pair<int, int>& ele2) {
+                    return ele1.first < ele2.first;
+                    });
+                return itr;
+
+            }
+            return m_pairV.end();
+            */
+            std::pair<int, int> keyValue{ key,0 };
+            auto itr = std::lower_bound(m_pairV.begin(), m_pairV.end(), keyValue, [&](const std::pair<int, int>& ele1, const std::pair<int, int>& ele2) {
+                return ele1.first < ele2.first;
+                });
+            if (itr != m_pairV.end())
+            {
+                if (itr->first == key)
+                    return itr;
+                else
+                {
+                    return m_pairV.end();
+                }
+            }
             return m_pairV.end();
         }
     private:

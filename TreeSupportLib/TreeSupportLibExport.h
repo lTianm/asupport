@@ -453,7 +453,10 @@ struct Tree
 
     bool isHalfTree; //在手动编辑中可能删除主干上的分支，此时中央树并没有删除，只是显示tree的下半部分，这个在绘制时也需要注意，只能绘制下半部分，stick，link 不能绘制。
     //float tipThickNess; //新增支撑锚点的插入深度，这个数值因为会影响到整个tree的绘制，不应该放置在 supportTip结构体 中，不能简单从表面上的从属关系将其放入 supportTip
-
+    Tree()
+    {
+        treeChildAttr = INIT_TREE_ATRR;
+    }
 };
 
 struct TreeFeature

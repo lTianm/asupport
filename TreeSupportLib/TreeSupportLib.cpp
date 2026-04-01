@@ -8623,7 +8623,10 @@ bool TreeSupportLib::addTreeByHandle(bool isPreview,QVector3D point, int faceInd
     }
     AnycubicSupport::OneTreeCreateHandleEntity oneTreeCreateHandleEntityOut;
 #ifdef UPDATE_TREE_CREATE_METHOD
+    //return handlerSupportHelper.addTreeByHandle( isPreview,  point,  faceIndex, meshType,  oneTreeCreateHandleEntityOut,supportTreeTriImfOut);
+
     return handlerSupportHelper.addTreeByHandleUpdate( isPreview,  point,  faceIndex, meshType,  oneTreeCreateHandleEntityOut,supportTreeTriImfOut);
+
 #else
     return handlerSupportHelper.addTreeByHandle( isPreview,  point,  faceIndex, meshType,  oneTreeCreateHandleEntityOut,supportTreeTriImfOut);
 #endif
@@ -8680,23 +8683,43 @@ bool TreeSupportLib::deleteCrossBarByHandle(std::vector<int> crossBarId)
 bool TreeSupportLib::moveSupportTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
      OneTreeMoveHandleEntityImf entityOutImf;
-    return handlerSupportHelper.moveSupportTipNodeByHandle( moveFlag,treeId,  newPos,  entityOut,entityOutImf);
+#ifdef UPDATE_TREE_CREATE_METHOD
+     return handlerSupportHelper.moveSupportTipNodeByHandleUpdate( moveFlag,treeId,  newPos,  entityOut,entityOutImf);
+#else
+     return handlerSupportHelper.moveSupportTipNodeByHandle( moveFlag,treeId,  newPos,  entityOut,entityOutImf);
+#endif
+
 }
 bool TreeSupportLib::moveSupportTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntityImf& entityOutImf)
 {
     OneTreeMoveHandleEntity entityOut;
+    #ifdef UPDATE_TREE_CREATE_METHOD
+    return handlerSupportHelper.moveSupportTipNodeByHandleUpdate( moveFlag,treeId,  newPos,  entityOut,entityOutImf);
+    #else
     return handlerSupportHelper.moveSupportTipNodeByHandle( moveFlag,treeId,  newPos,  entityOut,entityOutImf);
+    #endif
+
 
 }
 bool TreeSupportLib::moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
 {
     OneTreeMoveHandleEntityImf entityOutImf;
+        #ifdef UPDATE_TREE_CREATE_METHOD
+    return handlerSupportHelper.moveDownLinkTipNodeByHandleUpdate(moveFlag, treeId,  newPos,  entityOut,entityOutImf);
+      #else
     return handlerSupportHelper.moveDownLinkTipNodeByHandle(moveFlag, treeId,  newPos,  entityOut,entityOutImf);
+        #endif
+
 }
 bool TreeSupportLib::moveDownLinkTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntityImf& entityOutImf)
 {
     OneTreeMoveHandleEntity entityOut;
+        #ifdef UPDATE_TREE_CREATE_METHOD
+    return handlerSupportHelper.moveDownLinkTipNodeByHandleUpdate(moveFlag, treeId,  newPos,  entityOut,entityOutImf);
+      #else
     return handlerSupportHelper.moveDownLinkTipNodeByHandle(moveFlag, treeId,  newPos,  entityOut,entityOutImf);
+        #endif
+
 }
 //只能上下方向移动,可以移动 trunck的up，dowm关节，stick与link的连接关节
 bool TreeSupportLib::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int treeId,int sphereNodeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut)
@@ -10371,7 +10394,13 @@ bool TreeSupportLib::exchangeOneTreeCreateHandleEntityImf2Topo(bool isPreview,On
     }
     else
     {
+#ifdef UPDATE_TREE_CREATE_METHOD
+        exchangeEntityImf2TopoUpdate(false,supportTriListIn, topoDataOut);
+        //exchangeEntityImf2Topo(false,supportTriListIn, topoDataOut);
+
+#else
         exchangeEntityImf2Topo(false,supportTriListIn, topoDataOut);
+#endif
         if(true)
         {
             for(auto& ele:topoDataOut.mCrossS)
@@ -10502,7 +10531,12 @@ bool TreeSupportLib::exchangeOneTreeMoveHandleEntityImf2Topo(OneTreeMoveHandleEn
     EntityListImf supportTriListIn;
     supportTriListIn.treeEntityList = supportTri.treeEntityList;
     supportTriListIn.crossBarEntityList = supportTri.crossBarEntityList;
+#ifdef UPDATE_TREE_CREATE_METHOD
+    exchangeEntityImf2TopoUpdate(false, supportTriListIn, topoDataOut);
+#else
     exchangeEntityImf2Topo(false,supportTriListIn, topoDataOut);
+#endif // DEBUG
+
 
     if(true)
     {

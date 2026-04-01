@@ -648,7 +648,10 @@ bool TreeSupportHandlerHelper::addTreeByHandleUpdate(bool isPreview, QVector3D p
     float upLinkScale;
     //是预览模式则创建tree时不用缓存到map,非预览模式则需要保存
     SupportTip supportTipPre = tip;
-    bool res =oneTreeHelperPtr->createSingleTreeStrategyUpdate(mesh,meshType,tip,tree);
+    //int res =oneTreeHelperPtr->createSingleTreeStrategyUpdate(mesh,meshType,tip,tree,isPreview);
+    int res =oneTreeHelperPtr->createSingleTreeStrategy(mesh,meshType,tip,tree,isPreview);
+    //int res = oneTreeHelperPtr->createOneTree(mesh,false,tip,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
+
 
     bool creatTreeSuc = false;
     if(res == CREATETREE_SUC)
@@ -666,7 +669,9 @@ bool TreeSupportHandlerHelper::addTreeByHandleUpdate(bool isPreview, QVector3D p
             m_tipSearchHelplerPtr->calTipThickness(mesh,supportTipV);  //-1 留给预览添加支撑使用，预览模式也需要这个计算深度，否则预览和 实际确定生成支撑的前后形态不一样。
         }
         DrawTreePara para;
-        drawHelperPtr->calDrawtreeParaUpdate(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
+        //drawHelperPtr->calDrawtreeParaUpdate(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
+        drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
+
         int filterType = -1;
         Traits::Point newBottomPt;
         if(!oneTreeHelperPtr->checkVerticalTrunckCollision(mesh,false,tree, para,filterType,newBottomPt))
@@ -715,8 +720,12 @@ bool TreeSupportHandlerHelper::addTreeByHandleUpdate(bool isPreview, QVector3D p
     TreeMy* mergeToTreeSearch;
     bool isMergeSuc = oneTreeMergeByHandle(tree,oneStepRecord,mergeToTreeSearch,isPreview);
     DrawTreePara para;
+    //drawHelperPtr->calDrawtreeParaUpdate(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
+    //drawHelperPtr->drawTreeUpdate(tree,para,supportTreeTriOut,supportTreeTriImfOut);
+
     drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
     drawHelperPtr->drawTree(tree,para,supportTreeTriOut,supportTreeTriImfOut);
+
     //TreeEntityList treeEntityList;
     //treeEntityList.push_back(supportTreeTriOut);
 
@@ -1588,7 +1597,7 @@ bool TreeSupportHandlerHelper::moveSupportTipNodeByHandleUpdate(MoveFlag moveFla
     if(tree->treeAttr==RETROGRADE && tree->treeChildAttr==RETROGRADE_LINE)
     {
 
-        Traits::Point midP = tree->bottomPointVec[0]->point + tree->supportTip.point;
+        Traits::Point midP = (tree->bottomPointVec[0]->point + tree->supportTip.point)/2;
         tree->stickNode->point = midP;
         tree->jointPointVec[0]->point = midP;
     }
@@ -1599,7 +1608,7 @@ bool TreeSupportHandlerHelper::moveSupportTipNodeByHandleUpdate(MoveFlag moveFla
     drawHelperPtr->calDrawtreeParaUpdate(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,true,para);
     TreeEntity supportTreeTri;
     TreeEntityImf supportTreeTriImf;
-    drawHelperPtr->drawTree(tree,para,supportTreeTri,supportTreeTriImf);
+    drawHelperPtr->drawTreeUpdate(tree,para,supportTreeTri,supportTreeTriImf);
     supportTreeTriOut.push_back(std::move(supportTreeTri));
     supportTreeTriOutImf.push_back(std::move(supportTreeTriImf));
     //oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
@@ -1699,7 +1708,7 @@ bool TreeSupportHandlerHelper::moveDownLinkTipNodeByHandleUpdate(MoveFlag moveFl
     tree->bottomPointVec[0]->point = {newPos[0],newPos[1],newPos[2]};
     if(tree->treeAttr==RETROGRADE && tree->treeChildAttr==RETROGRADE_LINE)
     {
-        Traits::Point midP = tree->bottomPointVec[0]->point + tree->supportTip.point;
+        Traits::Point midP = (tree->bottomPointVec[0]->point + tree->supportTip.point)/2;
         tree->stickNode->point = midP;
         tree->jointPointVec[0]->point = midP;
     }
@@ -1707,10 +1716,10 @@ bool TreeSupportHandlerHelper::moveDownLinkTipNodeByHandleUpdate(MoveFlag moveFl
 
     //faceid 求交获取
     DrawTreePara para;//TreeSupportConfigHelper::getCurConfigId()
-    drawHelperPtr->calDrawtreePara(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,true,para);
+    drawHelperPtr->calDrawtreeParaUpdate(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,true,para);
     TreeEntity supportTreeTri;
     TreeEntityImf supportTreeTriImf;
-    drawHelperPtr->drawTree(tree,para,supportTreeTri,supportTreeTriImf);
+    drawHelperPtr->drawTreeUpdate(tree,para,supportTreeTri,supportTreeTriImf);
     supportTreeTriOut.push_back(std::move(supportTreeTri));
     supportTreeTriOutImf.push_back(std::move(supportTreeTriImf));
     //oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecord));

@@ -647,32 +647,11 @@ bool TreeSupportHandlerHelper::addTreeByHandleUpdate(bool isPreview, QVector3D p
     float scale;
     float upLinkScale;
     bool isDecreaseAntiCollision = false;// 这种create 一旦成功，涉及到向全局map 中添加数据，这种是否涉及抢占资源
-
     //是预览模式则创建tree时不用缓存到map,非预览模式则需要保存
-    SupportTip supportTipPre(tip);
     int res;
     res =oneTreeHelperPtr->createSingleTreeStrategyUpdate(mesh,meshType,tip,tree,isAdaptivePara,scale,upLinkScale,isPreview);
     //int res =oneTreeHelperPtr->createSingleTreeStrategy(mesh,meshType,tip,tree,isAdaptivePara,scale,upLinkScale,isPreview);
     //res = oneTreeHelperPtr->createOneTree(mesh,false,tip,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
-    //bool isAdaptivePara = false;
-    //float scale = 1.f;
-    //float upLinkScale = 1.f;
-
-    if(false)
-    {
-       
-        //int res;
-        SupportTip supportTipPre2(tip);
-        //SupportTip supp;
-        //supp = tip;
-        res = oneTreeHelperPtr->createOneTree(mesh,isDecreaseAntiCollision,tip,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
-        if(res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑
-        {
-
-        }
-    }
-
-
     bool creatTreeSuc = false;
     if(res == CREATETREE_SUC)
     {

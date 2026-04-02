@@ -646,11 +646,31 @@ bool TreeSupportHandlerHelper::addTreeByHandleUpdate(bool isPreview, QVector3D p
     bool isAdaptivePara;
     float scale;
     float upLinkScale;
+    bool isDecreaseAntiCollision = false;// 这种create 一旦成功，涉及到向全局map 中添加数据，这种是否涉及抢占资源
+
     //是预览模式则创建tree时不用缓存到map,非预览模式则需要保存
-    SupportTip supportTipPre = tip;
-    //int res =oneTreeHelperPtr->createSingleTreeStrategyUpdate(mesh,meshType,tip,tree,isPreview);
-    int res =oneTreeHelperPtr->createSingleTreeStrategy(mesh,meshType,tip,tree,isPreview);
-    //int res = oneTreeHelperPtr->createOneTree(mesh,false,tip,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
+    SupportTip supportTipPre(tip);
+    int res;
+    res =oneTreeHelperPtr->createSingleTreeStrategyUpdate(mesh,meshType,tip,tree,isAdaptivePara,scale,upLinkScale,isPreview);
+    //int res =oneTreeHelperPtr->createSingleTreeStrategy(mesh,meshType,tip,tree,isAdaptivePara,scale,upLinkScale,isPreview);
+    //res = oneTreeHelperPtr->createOneTree(mesh,false,tip,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
+    //bool isAdaptivePara = false;
+    //float scale = 1.f;
+    //float upLinkScale = 1.f;
+
+    if(false)
+    {
+       
+        //int res;
+        SupportTip supportTipPre2(tip);
+        //SupportTip supp;
+        //supp = tip;
+        res = oneTreeHelperPtr->createOneTree(mesh,isDecreaseAntiCollision,tip,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
+        if(res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑
+        {
+
+        }
+    }
 
 
     bool creatTreeSuc = false;
@@ -669,8 +689,8 @@ bool TreeSupportHandlerHelper::addTreeByHandleUpdate(bool isPreview, QVector3D p
             m_tipSearchHelplerPtr->calTipThickness(mesh,supportTipV);  //-1 留给预览添加支撑使用，预览模式也需要这个计算深度，否则预览和 实际确定生成支撑的前后形态不一样。
         }
         DrawTreePara para;
-        //drawHelperPtr->calDrawtreeParaUpdate(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
-        drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
+        drawHelperPtr->calDrawtreeParaUpdate(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
+       // drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
 
         int filterType = -1;
         Traits::Point newBottomPt;
@@ -720,11 +740,11 @@ bool TreeSupportHandlerHelper::addTreeByHandleUpdate(bool isPreview, QVector3D p
     TreeMy* mergeToTreeSearch;
     bool isMergeSuc = oneTreeMergeByHandle(tree,oneStepRecord,mergeToTreeSearch,isPreview);
     DrawTreePara para;
-    //drawHelperPtr->calDrawtreeParaUpdate(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
-    //drawHelperPtr->drawTreeUpdate(tree,para,supportTreeTriOut,supportTreeTriImfOut);
+    drawHelperPtr->calDrawtreeParaUpdate(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
+    drawHelperPtr->drawTreeUpdate(tree,para,supportTreeTriOut,supportTreeTriImfOut);
 
-    drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
-    drawHelperPtr->drawTree(tree,para,supportTreeTriOut,supportTreeTriImfOut);
+    //drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
+    //drawHelperPtr->drawTree(tree,para,supportTreeTriOut,supportTreeTriImfOut);
 
     //TreeEntityList treeEntityList;
     //treeEntityList.push_back(supportTreeTriOut);

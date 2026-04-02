@@ -734,7 +734,9 @@ int TreeSupportOneTreeHelper::createOneTree_OneLine(MyMesh& mesh,int searchTreeT
     }
     return CREATEVT_OTHER_FAILERROR;
 }
-int TreeSupportOneTreeHelper::createSingleTreeStrategy(MyMesh& mesh,GeomTrianglesType type,SupportTip& supportTip,TreeMy*& tree,bool isPreview)
+int TreeSupportOneTreeHelper::createSingleTreeStrategy(MyMesh& mesh,GeomTrianglesType type,SupportTip& supportTipIn,TreeMy*& tree,    bool& isAdaptivePara,
+float& scale,
+float& upLinkScale,bool isPreview)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
 
@@ -744,13 +746,13 @@ int TreeSupportOneTreeHelper::createSingleTreeStrategy(MyMesh& mesh,GeomTriangle
     TreeEntity supportTreeTri;
     TreeEntityImf supportTreeImf;
 
-    bool isAdaptivePara = false;
-    float scale = 1.f;
-    float upLinkScale = 1.f;
+    //bool isAdaptivePara = false;
+    //float scale = 1.f;
+    //float upLinkScale = 1.f;
     bool isDecreaseAntiCollision = false;// 这种create 一旦成功，涉及到向全局map 中添加数据，这种是否涉及抢占资源
     int res;
-    SupportTip supportTipPre = supportTip;
-    res = createOneTree(mesh,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
+    SupportTip supportTip(supportTipIn);
+    res = createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
     if(res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑
     {
         if(supportTip.attr == LOWEST_VERT_POINT || supportTip.attr == LOWEST_FACE_POINT || supportTip.attr == LOWEST_LINE_POINT)
@@ -760,7 +762,7 @@ int TreeSupportOneTreeHelper::createSingleTreeStrategy(MyMesh& mesh,GeomTriangle
              upLinkScale = 1.f;
              isDecreaseAntiCollision = true;
             {
-             res = createOneTree(mesh,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
+             res = createOneTree(mesh,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
              }
         }
     }
@@ -771,18 +773,20 @@ int TreeSupportOneTreeHelper::createSingleTreeStrategy(MyMesh& mesh,GeomTriangle
 
     return res;
 }
-int TreeSupportOneTreeHelper::createSingleTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType type,SupportTip& supportTip,TreeMy*& tree,bool isPreview)
+int TreeSupportOneTreeHelper::createSingleTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType type,SupportTip& supportTipIn,TreeMy*& tree,    bool& isAdaptivePara,float& scale,
+float& upLinkScale,bool isPreview)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
 
     //TreeMy* tree;
     //if (supportTip.tipId == 189180)
 
+    SupportTip supportTip = supportTipIn;
     TreeEntity supportTreeTri;
     TreeEntityImf supportTreeImf;
-    bool isAdaptivePara = false;
-    float scale = 1.f;
-    float upLinkScale = 1.f;
+    //bool isAdaptivePara = false;
+    //float scale = 1.f;
+    //float upLinkScale = 1.f;
     bool isDecreaseAntiCollision = false;// 这种create 一旦成功，涉及到向全局map 中添加数据，这种是否涉及抢占资源
     int res;
     //#pragma omp critical(noConcurrentArea) //注释会崩溃
@@ -876,7 +880,7 @@ int TreeSupportOneTreeHelper::createSingleTreeStrategyUpdate(MyMesh& mesh,GeomTr
                          }
                          else//实在不行用最后的 老的支撑方案去做补救
                          {
-                             res = createSingleTreeStrategy(mesh,type,supportTip,tree,isPreview);
+                             res = createSingleTreeStrategy(mesh,type,supportTip,tree,isAdaptivePara,scale,upLinkScale,isPreview);
                          }
 
                      }
@@ -885,7 +889,7 @@ int TreeSupportOneTreeHelper::createSingleTreeStrategyUpdate(MyMesh& mesh,GeomTr
         }
         else
         {
-            res = createSingleTreeStrategy(mesh,type,supportTip,tree,isPreview);
+            res = createSingleTreeStrategy(mesh,type,supportTip,tree,isAdaptivePara,scale,upLinkScale,isPreview);
         }
     }
     if(res == CREATETREE_SUC)

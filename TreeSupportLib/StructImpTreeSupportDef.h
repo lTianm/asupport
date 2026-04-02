@@ -78,7 +78,7 @@ struct SceneOldIdToNew{
     std::map<int,int> oldToNewTreeIDMap_;
     std::map<int,int> oldToNewSupportTipIDMap_;
 };
-    class SupportTip
+    struct SupportTip
     {
     public:
         Traits::Point point;
@@ -88,7 +88,32 @@ struct SceneOldIdToNew{
         SupportTipAttr attrChild; //子属性
         int tipId;
         int faceIndex; //在多次撤销操作中，重新setmodel，支撑锚点需要绑定到新的model空间关系上，但因为 mesh构建采用并发方式，faceid不规律，与构建时的faceid不一致，所以需要利用faceindex去绑定新的空间关系
+/*
+        SupportTip(const SupportTip& ele)
+        {
+            point = ele.point;
+            normnal = ele.normnal;
+            faceId = ele.faceId;
+            attr = ele.attr;
+            attrChild = ele.attrChild;
+             tipId = ele.tipId;
+             faceIndex = ele.faceIndex;
+        }
 
+
+        SupportTip& operator=(const SupportTip& ele)
+        {
+            if(&ele == this)
+                return *this;
+            normnal = ele.normnal;
+            faceId = ele.faceId;
+            attr = ele.attr;
+            attrChild = ele.attrChild;
+            tipId = ele.tipId;
+            faceIndex = ele.faceIndex;
+            return *this;
+        }
+*/
         SupportTip(Traits::Point pointT,Traits::Point normnalT,int faceIdT,SupportTipAttr attrT)
         {
             point = pointT;

@@ -109,11 +109,9 @@ public:
      bool executePartAreaAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,std::set<int>& allFaceIndexSetIn,AnycubicSupport::EntityListImf& supportTriOutImf);
      bool executePartAreaAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,std::set<int>& allFaceIndexSetIn,AnycubicSupport::EntityListImf& supportTriOutImf);
 
-     bool executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,bool,QVector3D>>>& pathTipV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
-
-      //bool executePaintLineAddSupport(bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,bool,QVector3D>>>& pathTipV,EntityListImf& supportImfOut)=0;
-      //bool executePaintLineAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,bool,QVector3D>>>& pathTipV,EntityListImf& supportImfOut)=0;
-     // bool executePaintLineAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,bool,QVector3D>>>& pathTipV,EntityListImf& supportImfOut)=0;
+    bool executePaintLineAddSupport(bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,bool,QVector3D>>>& pathTipV,EntityListImf& supportImfOut);
+    bool executePaintLineAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,bool,QVector3D>>>& pathTipV,EntityListImf& supportImfOut);
+    bool executePaintLineAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,bool,QVector3D>>>& pathTipV,EntityListImf& supportImfOut);
 
 
 
@@ -287,6 +285,10 @@ private:
     bool createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType type,SupportTip& supportTip,TreeEntityList& treeEntityListFilter,TreeEntityListImf& treeEntityImfListFilter,std::vector<TreeMy*>& treeVec,TreeMy*& tree,bool isNeedDraw);
     bool createTreeStrategy(MyMesh& mesh,GeomTrianglesType type,SupportTip& supportTip,TreeEntityList& treeEntityListFilter,TreeEntityListImf& treeEntityImfListFilter,std::vector<TreeMy*>& treeVec,TreeMy*& tree,bool isNeedDraw);
     bool executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw);
+
+    bool executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,bool,QVector3D>>>& pathTipV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
+
+
 
 
     void deleteSingleTree(TreeMy* tree);

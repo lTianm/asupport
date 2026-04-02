@@ -3872,6 +3872,59 @@ bool TreeSupportLib::executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std
 
 }
 
+bool TreeSupportLib::executePaintLineAddSupport(bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,bool,QVector3D>>>& pathTipV,EntityListImf& supportImfOut)
+{
+
+    // TreeSupportLib* a = new TreeSupportLib;
+    //a = nullptr;
+     //a->getCanUndoNum();
+    initHelper(); //防止意外，有没有可能性导入场景直接从这进入，然后引起崩溃
+    GeomTriangles preBaseGeoTemp = m_curBaseGeo;
+
+    if(modelPtr->modelMeshPtr->m_meshMap.find(MAIN_MESH) == modelPtr->modelMeshPtr->m_meshMap.end())
+        return false;
+    MyMesh& mesh = modelPtr->modelMeshPtr->m_meshMap[MAIN_MESH];
+    EntityList entityList;
+    OneStepRecord oneStepRecord;
+    AnycubicSupport::TreeGroup treeDataPre;
+    supportSceneHelper.getSupportScene(treeDataPre);
+    SupportTipScene supportTipScenePre;
+    modelPtr->getSupportTipScene(supportTipScenePre);
+    modelPtr->isDoSearchFeatureAgainWhenAddTree = false;
+
+    //isAllAreaFaceNeedSupport = true;
+    try {
+
+#ifdef NEED_MODELOUT
+        bool res =  executePaintLineAddSupport(mesh,MAIN_MESH,isAllAreaFaceNeedSupport,intervalDis,pathTipV,entityList,supportImfOut);
+#else
+        bool res =  executePaintLineAddSupport(mesh,MAIN_MESH,isAllAreaFaceNeedSupport,intervalDis,pathTipV,entityList,supportImfOut,false);
+
+#endif
+        if(res) //执行成功才生成记录
+        {
+
+        #ifdef NEW_LIB_VER
+            OneStepRecord oneStepRecord;
+            generateAddSupportRecord(supportImfOut,oneStepRecord);
+            redoUndoHelper.pushBackOneStep(oneStepRecord);
+            //redoUndoHelper.pushOneStepToHistory(oneStepRecord);
+        #endif
+        }
+        return res;
+    } catch (...) {
+        clearTreeSupportOnlyWithNoRecord();
+        if(modelPtr->isDoSearchFeatureAgainWhenAddTree) //只有追加支撑时确实重新计算过特征信息，那么半路取消追加支撑时才进行数据清空回退
+        { //不要轻易清空model信息，因为过去的锚点描述信息依赖的 最低面，悬垂面等迭代器信息是依赖  model 的特征的。清空后过去的锚点信息中的描述信息将失效，所以只有不存在过去的锚点信息时才能做这种清空操作。
+            modelPtr->clearModeByCancelAddTree();
+        }
+        modelPtr->setSupportTipScene(supportTipScenePre);
+        supportSceneHelper.setSupportScene(treeDataPre);  //数据还原回去，注意支撑点被全部清空后再还原，数据还原要充分回到原先一模一样的状态
+        return false;
+    }
+
+}
+
 bool TreeSupportLib::executeAutoAddSupportTestPartAdd(EntityListImf& supportImf)
 {
     bool isAllAreaFaceNeedSupport = false;
@@ -4006,6 +4059,15 @@ bool TreeSupportLib::getCurrentTipSet(std::set<int>& tipIdSet)
     }
     return true;
 }
+bool TreeSupportLib::executePaintLineAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,bool,QVector3D>>>& pathTipV,EntityListImf& supportImfOut)
+{
+    return false;
+}
+bool TreeSupportLib::executePaintLineAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,bool,QVector3D>>>& pathTipV,EntityListImf& supportImfOut)
+{
+    return false;
+}
+
 
 bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,bool,QVector3D>>>& pathTipV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
 {
@@ -6588,18 +6650,23 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
         //#pragma omp critical(noConcurrentArea) //注释会崩溃
         {
             //std::lock_guard<std::mutex> locker(m_supportLibMutex);
-
-        res = oneTreeHelper.createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+        SupportTip supportTipPre = supportTip;
+        res = oneTreeHelper.createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale);
         if(res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑  LiuMangXing.stl NiuMoWang.stl 发现需要这个策略才能不丢支撑
         {
-            if(supportTip.attr == LOWEST_VERT_POINT || supportTip.attr == LOWEST_FACE_POINT || supportTip.attr == LOWEST_LINE_POINT)
+            if(supportTipPre.attr == LOWEST_VERT_POINT || supportTipPre.attr == LOWEST_FACE_POINT || supportTipPre.attr == LOWEST_LINE_POINT)
             {
                  isAdaptivePara = false;
                  scale = 1.f;
                  upLinkScale = 1.f;
                  isDecreaseAntiCollision = true;
                 {
-                 res = oneTreeHelper.createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                    SupportTip supportTipPre = supportTip;
+                     res = oneTreeHelper.createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale);
+                     if( res == CREATETREE_SUC)
+                     {
+                          supportTip = supportTipPre;
+                     }
                  }
             }
         }
@@ -6609,13 +6676,15 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
              scale = 1.f;
              upLinkScale = 1.f;
              isDecreaseAntiCollision = false;
-             res = oneTreeHelper.createOneTreeUpdate(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+             SupportTip supportTipPre = supportTip;
+             res = oneTreeHelper.createOneTreeUpdate(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale);
              if( true && res == CREATETREE_SUC) //关闭0.5*uplink
              {
                  //tree->isSmallPillar = true;
                  tree->treeAttr = RETROGRADE;
                  if(tree->treeChildAttr != RETROGRADE_LINE)
                     tree->treeChildAttr = RETROGRADE_HALF_UPLINK;
+                  supportTip = supportTipPre;
              }
              else
              {
@@ -6624,12 +6693,14 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                  scale = 1.f;
                  upLinkScale = 1.f;
                  isDecreaseAntiCollision = false;
-                 res = oneTreeHelper.createOneTree_OneLine(mesh,SEARCH_SMALL_PILLAR_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                 SupportTip supportTipPre = supportTip;
+                 res = oneTreeHelper.createOneTree_OneLine(mesh,SEARCH_SMALL_PILLAR_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale);
                  if(res == CREATETREE_SUC)
                  {
                      tree->treeAttr = RETROGRADE;
                      if(tree->treeChildAttr != RETROGRADE_LINE)
                         tree->treeChildAttr = RETROGRADE_LINE;
+                      supportTip = supportTipPre;
                  }
              }
 
@@ -6645,20 +6716,24 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                  upLinkScale = 1.f;
                  isDecreaseAntiCollision = true;
                 {
-                     res = oneTreeHelper.createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                     SupportTip supportTipPre = supportTip;
+                     res = oneTreeHelper.createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale);
                      if(res==CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK|| res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK ||res==CREATEVT_UPLINK_COLL_ISINSEGMENT)
                      {
                          isAdaptivePara = false;
                          scale = 1.f;
                          upLinkScale = 1.f;
                          isDecreaseAntiCollision = true;
-                         res = oneTreeHelper.createOneTreeUpdate(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                         SupportTip supportTipPre = supportTip;
+                         res = oneTreeHelper.createOneTreeUpdate(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale);
                          if(res == CREATETREE_SUC)
                          {
                              //tree->isSmallPillar = true;
                              tree->treeAttr = RETROGRADE;
                              if(tree->treeChildAttr != RETROGRADE_LINE)
                                 tree->treeChildAttr = RETROGRADE_HALF_UPLINK;
+                             supportTip = supportTipPre;
+
                          }
                          else
                          {
@@ -6667,16 +6742,23 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                              scale = 1.f;
                              upLinkScale = 1.f;
                              isDecreaseAntiCollision = false;
-                             res = oneTreeHelper.createOneTree_OneLine(mesh,SEARCH_SMALL_PILLAR_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale);
+                             SupportTip supportTipPre = supportTip;
+                             res = oneTreeHelper.createOneTree_OneLine(mesh,SEARCH_SMALL_PILLAR_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale);
                              if(res == CREATETREE_SUC)
                              {
                                  tree->treeAttr = RETROGRADE;
                                  if(tree->treeChildAttr != RETROGRADE_LINE)
                                     tree->treeChildAttr = RETROGRADE_LINE;
+                                 supportTip = supportTipPre;
                              }
                              else//实在不行用最后的 老的支撑方案去做补救
                              {
-                                 res = createTreeStrategy(mesh,type,supportTip,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
+                                 SupportTip supportTipPre = supportTip;
+                                 res = createTreeStrategy(mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
+                                 if(res == CREATETREE_SUC)
+                                 {
+                                     supportTip = supportTipPre;
+                                 }
                              }
 
                          }
@@ -6685,7 +6767,12 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
             }
             else
             {
-                res = createTreeStrategy(mesh,type,supportTip,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
+                SupportTip supportTipPre = supportTip;
+                res = createTreeStrategy(mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
+                if(res == CREATETREE_SUC)
+                {
+                    supportTip = supportTipPre;
+                }
             }
         }
         if(res == CREATETREE_SUC)
@@ -7299,19 +7386,20 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
         TreeMy* treeOldStategy = NULL;
         TreeMy* treeUpdateStategy = NULL;
         SupportTip supportTipPre = supportTip;
-        //bool oldStategy = createTreeStrategy(mesh,type,supportTip,treeEntityListFilter,treeEntityImfListFilter,treeVec,treeOldStategy,isNeedDraw);
-        //if(oldStategy)
+        bool oldStategy = createTreeStrategy(mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,treeOldStategy,isNeedDraw);
+        if(oldStategy)
         {   //createTreeStrategy 会自适应调整 supportTip 的normal ，从而影响 createTreeStrategyUpdate 的生成。
+            SupportTip supportTipPre = supportTip;
             bool updateStategy = createTreeStrategyUpdate(mesh,type, supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,treeUpdateStategy,isNeedDraw);
             if(!updateStategy) //老的策略成功生成，新的策略生成失败，这是不允许的，需要对比找出原因
             {
-              //  treeVecCompareRes.push_back(treeOldStategy);
+                treeVecCompareRes.push_back(treeOldStategy);
             }
             else
             {
-                if (Math3DHelper::distance(centerVertP, testP4) < 0.01)  //高达.stl  这个模型丢失了这个支撑,调整后成功生成
+                //if (Math3DHelper::distance(centerVertP, testP4) < 0.01)  //高达.stl  这个模型丢失了这个支撑,调整后成功生成
                 {
-                    treeVecCompareResTemp.push_back(treeUpdateStategy); //调整 createTreeStrategyUpdate 后得到的成功的支撑输出
+                   // treeVecCompareResTemp.push_back(treeUpdateStategy); //调整 createTreeStrategyUpdate 后得到的成功的支撑输出
                 }
             }
         }

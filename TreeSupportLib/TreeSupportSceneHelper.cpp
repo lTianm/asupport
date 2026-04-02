@@ -587,8 +587,10 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
         float upLinkScale = 1.f;
 
         //if(tree->isReinForceSingleTree)
-        drawHelperPtr->calDrawtreePara(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,false,para);
-        drawHelperPtr->drawTree(tree,para,supportTreeTri,supportTreeTriImf,isNeedDrawTri);
+        //drawHelperPtr->calDrawtreePara(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,false,para);
+        //drawHelperPtr->drawTree(tree,para,supportTreeTri,supportTreeTriImf,isNeedDrawTri);
+        drawHelperPtr->calDrawtreeParaUpdate(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,false,para);
+        drawHelperPtr->drawTreeUpdate(tree,para,supportTreeTri,supportTreeTriImf,isNeedDrawTri);
         treeEntityList.push_back(std::move(supportTreeTri));
         treeEntityListImf.push_back(std::move(supportTreeTriImf));
 

@@ -4264,10 +4264,12 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
 
         }
 
-        for(auto& path:pathTipV) //做插值处理
+        for(int t=0;t<pathTipV.size();t++) //做插值处理
         {
+            auto& path = pathTipV[t];
             std::vector<std::tuple<int,bool,QVector3D>> pathNew;
             std::vector<std::tuple<int,bool,QVector3D>> pathNewTemp;
+            std::vector<std::vector<std::tuple<int,bool,QVector3D>>> pathInterpolateTipVTempT;
             for(int i = 0;i<(path.size()-1);i++)
             {
                 auto& eleCur = path[i];
@@ -4298,12 +4300,26 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
             }
             pathInterpolateTipV.push_back(pathNew);
             pathInterpolateTipVTemp.push_back(pathNewTemp);
+            pathInterpolateTipVTempT.push_back(pathNewTemp);
+            std::vector<QVector3D> pointVecTempT;
+            for(auto& path:pathInterpolateTipVTempT)
+            {
+                for(auto& ele:path)
+                {
+                    QVector3D p = std::get<2>(ele);
+                    pointVecTempT.push_back(p);
+                }
+            }
+#ifdef MESH_LOG
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLineNoInterpolateOnePeth_"+QString::number(t)+".obj";
+            MeshCommonArg::writePoints( pointVecTempT,pathTemp.toStdString());
+#endif
+
         }
     }
 
     //test
     std::vector<QVector3D> pointVec;
-    std::vector<QVector3D> pointVecTemp;
     std::set<OpenMesh::FaceHandle> faceHandleVec;
     for(auto& path:pathInterpolateTipV)
     {
@@ -4314,6 +4330,7 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
             faceHandleVec.insert(OpenMesh::FaceHandle( std::get<0>(ele) ) );
         }
     }
+    std::vector<QVector3D> pointVecTemp;
     for(auto& path:pathInterpolateTipVTemp)
     {
         for(auto& ele:path)
@@ -4322,10 +4339,11 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
             pointVecTemp.push_back(p);
         }
     }
-    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLine.obj");
+#ifdef MESH_LOG
     MeshCommonArg::writePoints( pointVecTemp,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLineNoInterpolate.obj");
+    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLine.obj");
     MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLineFaceHandle.obj");
-
+#endif
     return false;
 
     TreeEntityList& treeEntityList = entityList.treeEntityList;
@@ -7444,7 +7462,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
         //Traits::Point testP2(-2.92584,3.80802,10.2989);//boy1模型鞋子位置的最低点bug坐标
 
         //Traits::Point testP1(-23.8062,-7.29975,30.2937);
-        Traits::Point testP1(36.8963432,  1.66889298,  96.5414886); //用坐标进入断点，可以一次打开应用程序，多次重复测试，而用id 进入断点则测试完一次就需要关闭重启应用。
+        Traits::Point testP1(20.6260986,  -9.08904171,  36.3049812); //用坐标进入断点，可以一次打开应用程序，多次重复测试，而用id 进入断点则测试完一次就需要关闭重启应用。
         Traits::Point testP2(36.8963432, 1.66889298, 96.5414886); //刺背龙右边牙齿  v 25.112644 2.062984 125.368507
         Traits::Point testP3(13.7486296, -1.42082262,  65.0245590); // head.stl 模型局部最低点的加强点丢失的测试
         Traits::Point testP7(2.679740 ,  0.999256,   12.66791);

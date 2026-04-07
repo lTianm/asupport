@@ -242,7 +242,7 @@ private:
     //////////////////////////////////////////
     void setAvoidArea(const std::vector<int>& faceIndexV);
     void testIdNode(bool needTest = false);
-
+    bool executeAutoSupportFunUseStratery(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
     bool executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
     bool executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
 

@@ -1513,7 +1513,7 @@ bool TreeSupportSearchTip::findSupportAndLowestFacesArea(MyMesh& mesh,std::vecto
         {
             sumArea += mesh.calc_face_area(faceTemp);
         }
-        if(sumArea > curConfig.configNew._supportFacesMinArea) //curConfig.configNew._supportFacesMinArea
+        if(true || sumArea > curConfig.configNew._supportFacesMinArea) //curConfig.configNew._supportFacesMinArea
             supportAndLowestFaceVV.insert(area);
         else
         {

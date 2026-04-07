@@ -4084,9 +4084,11 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
 
     // 从输入的path 计算得到每个面片上的点
     std::vector<std::vector<std::tuple<int,bool,QVector3D>>> pathInterpolateTipV;
+    std::vector<std::vector<std::tuple<int,bool,QVector3D>>> pathInterpolateTipVTemp;
     std::vector<std::pair<int,QVector3D>> someLineTipV;
     std::set<int> paintLinetipFaceIdSetIn;
     {
+
         for(auto& path:pathTipV)
         {
             for(int i = 0;i<path.size();i++)
@@ -4097,6 +4099,45 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                 std::get<0>(ele) = faceId;
             }
         }
+
+        //test
+        for(auto& path:pathTipV) //修正path中的点所在面片的faceindex,使得沿着path的前进方向计算轨迹点落在两个面片公共边上时的情景
+        {
+            for(int i = 0;i<path.size();i++)
+            {
+                auto& ele = path[i];
+                int faceCurId = std::get<0>(ele);
+                OpenMesh::FaceHandle faceCur = mesh.face_handle(faceCurId);
+                QVector3D curPq = std::get<2>(ele);
+                Traits::Point curP(curPq[0],curPq[1],curPq[2]);
+
+
+                OpenMesh::HalfedgeHandle hfOn;
+                std::vector<std::tuple<Traits::Point, Traits::Point,float>> fvVec2;
+                for(const auto& hfTemp:mesh.fh_range(faceCur))
+                {
+                    Traits::Point startP = mesh.point(mesh.from_vertex_handle(hfTemp));
+                    Traits::Point endP = mesh.point(mesh.to_vertex_handle(hfTemp));
+                    bool isOnLine = Math3DHelper::pointOnLine(startP,endP,curP);
+                    float areaTemp = Math3DHelper::calTriangleArea(startP,endP,curP);
+                    fvVec2.emplace_back(startP, endP,areaTemp);
+                    if(isOnLine)
+                    {
+                        hfOn = hfTemp;
+                        break;
+                    }
+                }
+                if (!hfOn.is_valid())
+                {
+                    hfOn = hfOn;
+                }
+            }
+        }
+
+
+
+
+
         for(auto& path:pathTipV) //修正path中的点所在面片的faceindex,使得沿着path的前进方向计算轨迹点落在两个面片公共边上时的情景
         {
             for(int i = 0;i<path.size();i++)
@@ -4139,10 +4180,13 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                                 }
                                 //得到点所在的边
                                 OpenMesh::HalfedgeHandle hfOnCur;
+                                int cnt = 0;
+                                std::vector<std::pair<Traits::Point, Traits::Point>> fvVec;
                                 for(const auto& hfTemp:mesh.fh_range(faceCur))
                                 {
                                     Traits::Point startP = mesh.point(mesh.from_vertex_handle(hfTemp));
                                     Traits::Point endP = mesh.point(mesh.to_vertex_handle(hfTemp));
+                                    fvVec.emplace_back(startP,endP);
                                     bool isOnLine = Math3DHelper::pointOnLine(startP,endP,curP);
                                     if(isOnLine)
                                     {
@@ -4150,17 +4194,27 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                                         break;
                                     }
                                 }
+                                if (!hfOnCur.is_valid())
+                                {
+                                    hfOnCur = hfOnCur;
+                                }
                                 OpenMesh::HalfedgeHandle hfOnNext;
+                                std::vector<std::pair<Traits::Point, Traits::Point>> fvVec2;
                                 for(const auto& hfTemp:mesh.fh_range(faceNext))
                                 {
                                     Traits::Point startP = mesh.point(mesh.from_vertex_handle(hfTemp));
                                     Traits::Point endP = mesh.point(mesh.to_vertex_handle(hfTemp));
+                                    fvVec2.emplace_back(startP, endP);
                                     bool isOnLine = Math3DHelper::pointOnLine(startP,endP,nextP);
                                     if(isOnLine)
                                     {
                                         hfOnNext = hfTemp;
                                         break;
                                     }
+                                }
+                                if (!hfOnNext.is_valid())
+                                {
+                                    hfOnNext = hfOnNext;
                                 }
                                 if(isRange)//其中有两种情况
                                 {
@@ -4209,9 +4263,11 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
             }
 
         }
+
         for(auto& path:pathTipV) //做插值处理
         {
             std::vector<std::tuple<int,bool,QVector3D>> pathNew;
+            std::vector<std::tuple<int,bool,QVector3D>> pathNewTemp;
             for(int i = 0;i<(path.size()-1);i++)
             {
                 auto& eleCur = path[i];
@@ -4219,24 +4275,58 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                 QVector3D curP = std::get<2>(eleCur);
                 QVector3D nextP = std::get<2>(eleNext);
                 std::vector<QVector3D> linePointVec;
+                float disTemp = Math3DHelper::distance(curP,nextP);
+                if(disTemp >2.f)
+                {
+                    disTemp = disTemp;
+                }
                 Math3DHelper::getLinePointNoWithStartEndP(curP, nextP,intervalDis,linePointVec);
                 pathNew.push_back(eleCur);
+                pathNewTemp.push_back(eleCur);
                 someLineTipV.emplace_back(std::get<0>(eleCur),std::get<2>(eleCur));
                 for(auto& interpolateP:linePointVec)
                 {
                     pathNew.emplace_back(std::get<0>(eleCur),false,interpolateP);
                     someLineTipV.emplace_back(std::get<0>(eleCur),interpolateP);
                 }
-                if(i==(path.size()-1))
+                if(i==(path.size()-1-1))
                 {
                     pathNew.push_back(eleNext);
+                    pathNewTemp.push_back(eleNext);
                     someLineTipV.emplace_back(std::get<0>(eleNext),std::get<2>(eleNext));
                 }
             }
             pathInterpolateTipV.push_back(pathNew);
+            pathInterpolateTipVTemp.push_back(pathNewTemp);
         }
     }
 
+    //test
+    std::vector<QVector3D> pointVec;
+    std::vector<QVector3D> pointVecTemp;
+    std::set<OpenMesh::FaceHandle> faceHandleVec;
+    for(auto& path:pathInterpolateTipV)
+    {
+        for(auto& ele:path)
+        {
+            QVector3D p = std::get<2>(ele);
+            pointVec.push_back(p);
+            faceHandleVec.insert(OpenMesh::FaceHandle( std::get<0>(ele) ) );
+        }
+    }
+    for(auto& path:pathInterpolateTipVTemp)
+    {
+        for(auto& ele:path)
+        {
+            QVector3D p = std::get<2>(ele);
+            pointVecTemp.push_back(p);
+        }
+    }
+    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLine.obj");
+    MeshCommonArg::writePoints( pointVecTemp,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLineNoInterpolate.obj");
+    MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLineFaceHandle.obj");
+
+    return false;
 
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
@@ -6754,7 +6844,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                              else//实在不行用最后的 老的支撑方案去做补救
                              {
                                  SupportTip supportTipPre = supportTip;
-                                 res = createTreeStrategy(mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
+                                 //res = createTreeStrategy(mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
                                  if(res == CREATETREE_SUC)
                                  {
                                      supportTip = supportTipPre;
@@ -6768,7 +6858,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
             else
             {
                 SupportTip supportTipPre = supportTip;
-                res = createTreeStrategy(mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
+                //res = createTreeStrategy(mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
                 if(res == CREATETREE_SUC)
                 {
                     supportTip = supportTipPre;

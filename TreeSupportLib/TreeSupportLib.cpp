@@ -3713,9 +3713,9 @@ bool  TreeSupportLib::executeAutoSupportWithRecord(AnycubicSupport::EntityList& 
 #else
     #ifdef UPDATE_TREE_CREATE_METHOD
         //bool res = executeAutoSupportFunUpdate(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
-        bool res = executeAutoSupportFun(mesh, MAIN_MESH, supportTriOut, supportImfOut); //false
+        //bool res = executeAutoSupportFun(mesh, MAIN_MESH, supportTriOut, supportImfOut); //false
 
-        //bool res = executeAutoSupportFunStrategyCompare(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
+        bool res = executeAutoSupportFunStrategyCompare(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
         //bool res = executeAutoSupportFunUseStratery(mesh, MAIN_MESH, supportTriOut, supportImfOut); //false
 
 
@@ -7283,6 +7283,19 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                         tree->treeChildAttr = RETROGRADE_LINE;
                       supportTip = supportTipPre;
                  }
+                 else
+                 {  //新增的补救方案，用老的方案再去生成一次
+                     isAdaptivePara = false;
+                     scale = 1.f;
+                     upLinkScale = 1.f;
+                     isDecreaseAntiCollision = false;
+                     SupportTip supportTipPre = supportTip;
+                     res = createTreeStrategy(mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
+                     if(res == CREATETREE_SUC)
+                     {
+                         supportTip = supportTipPre;
+                     }
+                 }
              }
 
          }
@@ -7334,8 +7347,12 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                              }
                              else//实在不行用最后的 老的支撑方案去做补救
                              {
+                                 isAdaptivePara = false;
+                                 scale = 1.f;
+                                 upLinkScale = 1.f;
+                                 isDecreaseAntiCollision = false;
                                  SupportTip supportTipPre = supportTip;
-                                 //res = createTreeStrategy(mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
+                                 res = createTreeStrategy(mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
                                  if(res == CREATETREE_SUC)
                                  {
                                      supportTip = supportTipPre;
@@ -7347,7 +7364,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                  }
             }
             else
-            {
+            { //此处不能用老策略，只有那种老策略能生成短小支撑，新策略对于类似竖直墙壁无法生成支撑的情景才用老策略去补救一次。 这样才不至于过分影响性能，此处若用老策略去尝试则会有很多生成支撑本就该失败的点会运行两次，支撑生成耗时会翻倍
                 SupportTip supportTipPre = supportTip;
                 //res = createTreeStrategy(mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
                 if(res == CREATETREE_SUC)

@@ -257,8 +257,9 @@ bool  TreeSupportModel::caculatePaintLineNewTip(MyMesh& mesh,GeomTrianglesType t
     std::vector<OpenMesh::FaceHandle> areaFaceV;
     for(auto& ele:partPaintLineTipV) //客户端传入的种子点与所在面片的映射关系
     {
-        int faceIndex = ele.first;
-        int faceId = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][faceIndex];
+        //int faceIndex = ele.first;
+        //int faceId = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][faceIndex];
+        int faceId = ele.first;
         if(faceToSeedTipsMapIn.find(faceId) != faceToSeedTipsMapIn.end())
         {
             faceToSeedTipsMapIn[faceId].push_back(ele.second);

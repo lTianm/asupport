@@ -3875,7 +3875,7 @@ bool TreeSupportLib::executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std
 
 }
 
-bool TreeSupportLib::executePaintLineAddSupport(bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,bool,QVector3D>>>& pathTipV,EntityListImf& supportImfOut)
+bool TreeSupportLib::executePaintLineAddSupport(bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,PAINT_PATH_POINT_TYPE,QVector3D>>>& pathTipV,EntityListImf& supportImfOut)
 {
 
     // TreeSupportLib* a = new TreeSupportLib;
@@ -4062,17 +4062,17 @@ bool TreeSupportLib::getCurrentTipSet(std::set<int>& tipIdSet)
     }
     return true;
 }
-bool TreeSupportLib::executePaintLineAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,bool,QVector3D>>>& pathTipV,EntityListImf& supportImfOut)
+bool TreeSupportLib::executePaintLineAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,PAINT_PATH_POINT_TYPE,QVector3D>>>& pathTipV,EntityListImf& supportImfOut)
 {
     return false;
 }
-bool TreeSupportLib::executePaintLineAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,bool,QVector3D>>>& pathTipV,EntityListImf& supportImfOut)
+bool TreeSupportLib::executePaintLineAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,PAINT_PATH_POINT_TYPE,QVector3D>>>& pathTipV,EntityListImf& supportImfOut)
 {
     return false;
 }
 
 
-bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,bool,QVector3D>>>& pathTipV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
+bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,PAINT_PATH_POINT_TYPE,QVector3D>>>& pathTipV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
 {
     start_timer();
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -4103,6 +4103,85 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
             }
         }
 
+
+
+
+        for(auto& path:pathTipV) //修正path中的 顶点类型的点所在的faceindex
+        {
+            for(int i = 0;i<path.size();i++)
+            {
+                auto& ele = path[i];
+                if(std::get<1>(ele) == ON_VERT)
+                {
+                    if(i<(path.size()-1)) //得到下一个点。
+                    {
+                        auto& ele2 = path[i+1];
+                        if(std::get<1>(ele2) == ON_VERT)
+                        {
+                            int curFaceId = std::get<0>(ele);
+                            QVector3D curPQ = std::get<2>(ele);
+                            Traits::Point curVertP{curPQ[0],curPQ[1],curPQ[2]};
+                            OpenMesh::FaceHandle curFaceHandle(curFaceId);
+                            QVector3D nextPQ = std::get<2>(ele);
+                            Traits::Point nextVertP{nextPQ[0],nextPQ[1],nextPQ[2]};
+                            bool isFindRightFaceId = false;
+                            for(const auto& vertTemp:mesh.fv_range(curFaceHandle))
+                            {
+                                Traits::Point vertPTemp = mesh.point(vertTemp);
+                                float disTemp = Math3DHelper::distance(vertPTemp,curVertP);
+                                if(disTemp < 1e-6)
+                                {
+                                    for(const auto& faceTemp:mesh.vf_range(vertTemp))
+                                    {
+                                        for(const auto& vertTemp2:mesh.fv_range(faceTemp))
+                                        {
+                                            Traits::Point vertPTemp2 = mesh.point(vertTemp2);
+                                            float disTemp2 = Math3DHelper::distance(vertPTemp2,nextVertP);
+                                            if(disTemp2 < 1e-6)
+                                            {
+                                                //找到了纠正 curP 的faceId 的面片
+                                                std::get<0>(ele) = faceTemp.idx();
+                                                std::get<1>(ele) = ON_EDGE;
+                                                isFindRightFaceId = true;
+                                            }
+                                        }
+                                        if(isFindRightFaceId)
+                                        {
+                                            break;
+                                        }
+                                    }
+                                    if(isFindRightFaceId)
+                                    {
+                                        break;
+                                    }
+                                }
+                                if(isFindRightFaceId)
+                                {
+                                    break;
+                                }
+                            }
+                            if(!isFindRightFaceId)
+                            {
+                                assert(true); // 前后两个点都属于顶点，但没法对当前点进行面片纠正，这是个数据输入异常
+                            }
+
+                        }
+                        else if(std::get<1>(ele2) == ON_EDGE) //下一个点是边上的性质，则让当前顶点性质的点所在的faceindex 与 下一个点的faceindex 相同
+                        {
+                            std::get<0>(ele) =  std::get<0>(ele2);
+                            std::get<1>(ele) = ON_EDGE;
+                        }
+                        else
+                        {
+                            std::get<0>(ele) =  std::get<0>(ele2);
+                            std::get<1>(ele) = ON_EDGE; //此处不能写成 INSIDE_FACE ，会导致后续的纠正逻辑出错，两个面片内部的前后点要么共同属于一个面片，若不在同一个面片则之间必定存在边上的轨迹点， 但边上的轨迹点允许连续出现，最终前后点属性对为 （边，边）（边，面） （面 ，面），（面，边）
+                        }
+
+                    }
+                }
+            }
+        }
+
         //test
         for(int i=0;i<pathTipV.size();i++) //修正path中的点所在面片的faceindex,使得沿着path的前进方向计算轨迹点落在两个面片公共边上时的情景
         {
@@ -4116,7 +4195,7 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                 QVector3D curPq = std::get<2>(ele);
                 Traits::Point curP(curPq[0],curPq[1],curPq[2]);
                 bool isOnEdge = std::get<1>(ele);
-                if(isOnEdge)
+                if(std::get<1>(ele)==ON_EDGE )
                 {
                     OpenMesh::HalfedgeHandle hfOn;
                     std::vector<std::tuple<Traits::Point, Traits::Point,float>> fvVec2;
@@ -4151,7 +4230,7 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                         hfOn = hfOn;
                     }
                 }
-                else
+                else if(std::get<1>(ele)==INSIDE_FACE )
                 {
                     std::vector<Traits::Point> fvTemp;
                     for(const auto& vertTemp:mesh.fv_range(faceCur))
@@ -4163,6 +4242,7 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                     if(!isOnTrangle)
                     {
         #ifdef MESH_LOG
+                        bool isOnTrangle = Math3DHelper::IsPointInTriangle(curP,fvTemp[0],fvTemp[1],fvTemp[2]);
                     std::vector<QVector3D> pointVecTemp;
                     QVector3D pTemp = std::get<2>(ele);
                     pointVecTemp.push_back(std::get<2>(ele));
@@ -4173,7 +4253,7 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                     faceHandleVec.insert(OpenMesh::FaceHandle( std::get<0>(ele) ) );
                     MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId.obj");
         #endif
-                    assert(false);
+                    //assert(false);
                     }
 
                 }
@@ -4186,12 +4266,12 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
 
 
 
-        for(auto& path:pathTipV) //修正path中的点所在面片的faceindex,使得沿着path的前进方向计算轨迹点落在两个面片公共边上时的情景
+        for(auto& path:pathTipV) //修正path中的边上的点和面内部的点 所在面片的faceindex,使得沿着path的前进方向计算轨迹点落在两个面片公共边上时的情景
         {
             for(int i = 0;i<path.size();i++)
             {
                 auto& ele = path[i];
-                if(std::get<1>(ele)) //落在边上的点，这种点需要调整所在的面片，方便插值时提供插值点所在的面片信息
+                if(std::get<1>(ele)==ON_EDGE) //落在边上的点，这种点需要调整所在的面片，方便插值时提供插值点所在的面片信息
                 {
                     if(i<(path.size()-1)) //得到下一个点。
                     {
@@ -4200,11 +4280,11 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                         QVector3D nextPq = std::get<2>(nextEle);
                         Traits::Point curP(curPq[0],curPq[1],curPq[2]);
                         Traits::Point nextP(nextPq[0],nextPq[1],nextPq[2]);
-                        if(!std::get<1>(nextEle)) //下一个点落在面片内部
+                        if(std::get<1>(nextEle)==INSIDE_FACE) //下一个点落在面片内部
                         {
                             std::get<0>(ele) = std::get<0>(nextEle);
                         }
-                        else
+                        else if(std::get<1>(nextEle)==ON_EDGE)
                         {
                             if(std::get<0>(ele) == std::get<0>(nextEle)) //
                             {

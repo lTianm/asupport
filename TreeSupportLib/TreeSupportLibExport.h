@@ -955,6 +955,14 @@ typedef struct PartTreeDele
     std::vector<int> sphereIdVec;
 };
 
+enum PAINT_PATH_POINT_TYPE
+{
+    INSIDE_FACE = 1,
+    ON_EDGE = 2,
+    ON_VERT = 3
+};
+
+
 ////////////////////////////////////////////////////////////////////////////////////////////
 
 ///=================================================================================================================================
@@ -1112,10 +1120,10 @@ public:
     virtual bool executePartAreaAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,std::set<int>& allFaceIndexSetIn,AnycubicSupport::EntityListImf& supportTriOutImf)=0;
     virtual bool executePartAreaAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,std::set<int>& allFaceIndexSetIn,AnycubicSupport::EntityListImf& supportTriOutImf)=0;
 
-    //划线支撑 std::vector<std::tuple<int,bool,QVector3D>> 一条线  std::tuple<int,bool,QVector3D> path 上的轨迹点， <点所在的面片，是否在面片边上，点的坐标>
-    virtual bool executePaintLineAddSupport(bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,bool,QVector3D>>>& pathTipV,EntityListImf& supportImfOut)=0;
-    virtual bool executePaintLineAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,bool,QVector3D>>>& pathTipV,EntityListImf& supportImfOut)=0;
-    virtual bool executePaintLineAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,bool,QVector3D>>>& pathTipV,EntityListImf& supportImfOut)=0;
+    //划线支撑 std::vector<std::tuple<int,bool,QVector3D>> 一条线  std::tuple<int,int,QVector3D> path 上的轨迹点， <点所在的面片，{在面片内部 1，边上 2，顶点上3}，点的坐标>
+    virtual bool executePaintLineAddSupport(bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,PAINT_PATH_POINT_TYPE,QVector3D>>>& pathTipV,EntityListImf& supportImfOut)=0;
+    virtual bool executePaintLineAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,PAINT_PATH_POINT_TYPE,QVector3D>>>& pathTipV,EntityListImf& supportImfOut)=0;
+    virtual bool executePaintLineAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,PAINT_PATH_POINT_TYPE,QVector3D>>>& pathTipV,EntityListImf& supportImfOut)=0;
 
 };
 

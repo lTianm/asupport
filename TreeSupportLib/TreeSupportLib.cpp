@@ -7463,10 +7463,11 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                      upLinkScale = 1.f;
                      isDecreaseAntiCollision = false;
                      SupportTip supportTipPre = supportTip;
-                     res = createTreeStrategy(mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
-                     if(res == CREATETREE_SUC)
+                     bool isSuccess = createTreeStrategy(mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
+                     if(isSuccess)
                      {
                          supportTip = supportTipPre;
+                         res = CREATETREE_SUC;
                      }
                  }
              }
@@ -7525,10 +7526,11 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                                  upLinkScale = 1.f;
                                  isDecreaseAntiCollision = false;
                                  SupportTip supportTipPre = supportTip;
-                                 res = createTreeStrategy(mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
-                                 if(res == CREATETREE_SUC)
+                                 bool isSuccess  = createTreeStrategy(mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
+                                 if(isSuccess)
                                  {
                                      supportTip = supportTipPre;
+                                     res = CREATETREE_SUC;
                                  }
                              }
 
@@ -7539,10 +7541,12 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
             else
             { //此处不能用老策略，只有那种老策略能生成短小支撑，新策略对于类似竖直墙壁无法生成支撑的情景才用老策略去补救一次。 这样才不至于过分影响性能，此处若用老策略去尝试则会有很多生成支撑本就该失败的点会运行两次，支撑生成耗时会翻倍
                 SupportTip supportTipPre = supportTip;
-                //res = createTreeStrategy(mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
-                if(res == CREATETREE_SUC)
+                bool isSuccess = false;
+                isSuccess  = createTreeStrategy(mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
+                if(isSuccess)
                 {
                     supportTip = supportTipPre;
+                    res = CREATETREE_SUC;
                 }
             }
         }
@@ -7569,7 +7573,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                 checkRes = false;
             else
                 checkRes = oneTreeHelper.checkVerticalTrunckCollision(mesh,isDecreaseAntiCollision,tree, para,filterType,newBottomPt) ; //二次检测也需要重写？？？
-            checkRes = false; //放开可以取消二次检测，得到所有支撑
+            //checkRes = false; //放开可以取消二次检测，得到所有支撑
             //if(isTest)
               //  checkRes = false;
             if( !checkRes)//没有穿模，包括落模型支撑在误差范围内的穿模也时允许的，被认为是没有穿模
@@ -8125,8 +8129,8 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
         //Traits::Point testP2(-2.92584,3.80802,10.2989);//boy1模型鞋子位置的最低点bug坐标
 
         //Traits::Point testP1(-23.8062,-7.29975,30.2937);
-        Traits::Point testP1(20.6260986,  -9.08904171,  36.3049812); //用坐标进入断点，可以一次打开应用程序，多次重复测试，而用id 进入断点则测试完一次就需要关闭重启应用。
-        Traits::Point testP2(36.8963432, 1.66889298, 96.5414886); //刺背龙右边牙齿  v 25.112644 2.062984 125.368507
+        Traits::Point testP1(1.36036611,  -7.40637875,  82.5890198); //用坐标进入断点，可以一次打开应用程序，多次重复测试，而用id 进入断点则测试完一次就需要关闭重启应用。
+        Traits::Point testP2(7.46429300, -0.352851003, 140.468079); //刺背龙右边牙齿  v 25.112644 2.062984 125.368507
         Traits::Point testP3(13.7486296, -1.42082262,  65.0245590); // head.stl 模型局部最低点的加强点丢失的测试
         Traits::Point testP7(2.679740 ,  0.999256,   12.66791);
 

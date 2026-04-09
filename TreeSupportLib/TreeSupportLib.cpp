@@ -4116,14 +4116,14 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                     if(i<(path.size()-1)) //得到下一个点。
                     {
                         auto& ele2 = path[i+1];
-                        if(std::get<1>(ele2) == ON_VERT)
+                        QVector3D curPQ = std::get<2>(ele);
+                        Traits::Point curVertP{curPQ[0],curPQ[1],curPQ[2]};
+                        QVector3D nextPQ = std::get<2>(ele);
+                        Traits::Point nextVertP{nextPQ[0],nextPQ[1],nextPQ[2]};
+                        if(std::get<1>(ele2) == ON_VERT)//前后两个点都是 顶点性质
                         {
                             int curFaceId = std::get<0>(ele);
-                            QVector3D curPQ = std::get<2>(ele);
-                            Traits::Point curVertP{curPQ[0],curPQ[1],curPQ[2]};
                             OpenMesh::FaceHandle curFaceHandle(curFaceId);
-                            QVector3D nextPQ = std::get<2>(ele);
-                            Traits::Point nextVertP{nextPQ[0],nextPQ[1],nextPQ[2]};
                             bool isFindRightFaceId = false;
                             for(const auto& vertTemp:mesh.fv_range(curFaceHandle))
                             {
@@ -4168,10 +4168,58 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                         }
                         else if(std::get<1>(ele2) == ON_EDGE) //下一个点是边上的性质，则让当前顶点性质的点所在的faceindex 与 下一个点的faceindex 相同
                         {
-                            std::get<0>(ele) =  std::get<0>(ele2);
+                            int faceIdNext = std::get<0>(ele2);
+                            OpenMesh::FaceHandle facehandleNex(faceIdNext);
+                            for(const auto& hfTemp:mesh.fh_range(facehandleNex))
+                            {
+                                Traits::Point startP = mesh.point(mesh.from_vertex_handle(hfTemp));
+                                Traits::Point endP = mesh.point(mesh.to_vertex_handle(hfTemp));
+                                bool isOnLine = Math3DHelper::pointOnLine(startP,endP,nextVertP);
+                                if(isOnLine)
+                                {
+                                    bool isFindCurPoint = false;
+                                    for(const auto& vertTemp3:mesh.fv_range(facehandleNex)) //判断面片 facehandleNex 是否包含当前点
+                                    {
+                                        Traits::Point vertPTemp3 = mesh.point(vertTemp3);
+                                        float disTemp3 = Math3DHelper::distance(vertPTemp3,curVertP);
+                                        if(disTemp3 < 1e-6)
+                                        {
+                                             isFindCurPoint= true;
+                                             break;
+                                        }
+                                    }
+                                    if(isFindCurPoint)
+                                    {
+                                    }
+                                    else
+                                    {
+                                        OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(hfTemp);
+                                        OpenMesh::FaceHandle oppositeFacehandleNext = mesh.face_handle(oppositeHf);
+                                        bool isFindCurPoint = false;
+                                        for(const auto& vertTemp3:mesh.fv_range(oppositeFacehandleNext)) //判断面片 oppositeFacehandleNext 是否包含当前点
+                                        {
+                                            Traits::Point vertPTemp3 = mesh.point(vertTemp3);
+                                            float disTemp3 = Math3DHelper::distance(vertPTemp3,curVertP);
+                                            if(disTemp3 < 1e-6)
+                                            {
+                                                 isFindCurPoint= true;
+                                                 break;
+                                            }
+                                        }
+                                        if(isFindCurPoint)
+                                        {
+                                            std::get<0>(ele) = oppositeFacehandleNext.idx();
+                                        }
+                                        else
+                                        {
+                                            assert(true);
+                                        }
+                                    }
+                                }
+                            }
                             std::get<1>(ele) = ON_EDGE;
                         }
-                        else
+                        else //下一个顶点是面片内部的点
                         {
                             std::get<0>(ele) =  std::get<0>(ele2);
                             std::get<1>(ele) = ON_EDGE; //此处不能写成 INSIDE_FACE ，会导致后续的纠正逻辑出错，两个面片内部的前后点要么共同属于一个面片，若不在同一个面片则之间必定存在边上的轨迹点， 但边上的轨迹点允许连续出现，最终前后点属性对为 （边，边）（边，面） （面 ，面），（面，边）
@@ -4203,7 +4251,7 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                     {
                         Traits::Point startP = mesh.point(mesh.from_vertex_handle(hfTemp));
                         Traits::Point endP = mesh.point(mesh.to_vertex_handle(hfTemp));
-                        bool isOnLine = Math3DHelper::pointOnLine(startP,endP,curP);
+                        bool isOnLine = Math3DHelper::pointOnLine(startP,endP,curP); //面片顶点落在边上时会就成 ON_EDGE 执行到此处，此处要能处理得了这种情景
                         float areaTemp = Math3DHelper::calTriangleArea(startP,endP,curP);
                         fvVec2.emplace_back(startP, endP,areaTemp);
                         if(isOnLine)
@@ -4284,11 +4332,11 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                         {
                             std::get<0>(ele) = std::get<0>(nextEle);
                         }
-                        else if(std::get<1>(nextEle)==ON_EDGE)
+                        else if(std::get<1>(nextEle)==ON_EDGE) //
                         {
-                            if(std::get<0>(ele) == std::get<0>(nextEle)) //
+                            if(std::get<0>(ele) == std::get<0>(nextEle)) //两个边上的点落在同一个面片上
                             {
-                                 std::get<0>(ele) = std::get<0>(nextEle);
+                                 //什么也不用做
                             }
                             else //两个相邻点，且关联的面片不同，先判断有没有公共边
                             {

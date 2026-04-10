@@ -543,8 +543,8 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
     size_t vertex_num = meshTri.vertsCount; // 假设2000万面片对应约1000万顶点
     size_t face_num = meshTri.faceCount;
     mesh.reserve(vertex_num, 6*face_num,face_num); // 预分配顶点+面片内存
-    std::vector<OpenMesh::VertexHandle> vhVec;
-    vhVec.resize(meshTri.vertsCount);
+    std::vector<OpenMesh::VertexHandle> vhGlobalVec; //按序存放顶点 vertHandle
+    vhGlobalVec.resize(meshTri.vertsCount);
     MyMesh meshVert;
     //同样的模型数据传入，并发下，多次对同一个模型面片的index 会对应到 不同的faceid，导致顶点绑定到空间关系上的逻辑因为是根据 faceid去做计算，所以会导致失效
 #pragma omp parallel for num_threads(2) schedule(dynamic,10000)
@@ -561,7 +561,7 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
 #pragma omp critical(noConcurrentArea)
         {
             OpenMesh::VertexHandle v = mesh.add_vertex(p);//mesh.add_vertex 不是线程安全
-            vhVec[vertIndexTemp] = std::move(v);
+            vhGlobalVec[vertIndexTemp] = std::move(v);
         }
 
     }
@@ -583,16 +583,16 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
         if(isStopFun != NULL && isStopFun())
             continue;
         int vertIndex = -1;
-        std::vector<OpenMesh::VertexHandle> vhs;
-        std::vector<int> vhsIndexV;
+        std::vector<OpenMesh::VertexHandle> oneFaceVertHandleV;
+        std::vector<int> oneFaceVertIndexV;
         std::vector<Traits::Point> faceVertPV;
 
         for (int i = 0; i < 3; ++i)
         {
             vertIndex = meshTri.facesPtr[faceCnt*3+i];
-            vhs.push_back(vhVec[vertIndex]);
-            vhsIndexV.push_back(vertIndex);
-            faceVertPV.push_back(mesh.point(vhVec[vertIndex]));
+            oneFaceVertHandleV.push_back(vhGlobalVec[vertIndex]);
+            oneFaceVertIndexV.push_back(vertIndex);
+            faceVertPV.push_back(mesh.point(vhGlobalVec[vertIndex]));
 
         }
         Traits::Point edg0 = faceVertPV[0]-faceVertPV[1];
@@ -601,16 +601,16 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
         float area = crossdir.length();
         if(area < 1e-6) //1e-6
             continue; //三点共线的面片，这种面片可能会引起add_face 崩溃
-        if(vhs[0].idx()==vhs[1].idx()||vhs[2].idx()==vhs[1].idx()||vhs[0].idx()==vhs[2].idx()) //顶点相同的面片过滤，这个按理不该在支撑库中出现
+        if(oneFaceVertHandleV[0].idx()==oneFaceVertHandleV[1].idx()||oneFaceVertHandleV[2].idx()==oneFaceVertHandleV[1].idx()||oneFaceVertHandleV[0].idx()==oneFaceVertHandleV[2].idx()) //顶点相同的面片过滤，这个按理不该在支撑库中出现
         {
             continue;
         }
         #pragma omp critical(noConcurrentArea)
         {
-            OpenMesh::FaceHandle face =  mesh.add_face(vhs);
+            OpenMesh::FaceHandle face =  mesh.add_face(oneFaceVertHandleV);
             if(!face.is_valid())
             {
-                vhsFailVV.push_back(vhsIndexV);
+                vhsFailVV.push_back(oneFaceVertIndexV);
                 faceIndexFailV.push_back(faceCnt);
             }
             else
@@ -643,9 +643,9 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
         if(remainFaceNum < 1) //剩余面片全部加入了mesh
             break;
         MyMesh meshTemp = meshVert;
-        std::vector<OpenMesh::VertexHandle> vhTempVec;
-        vhTempVec.resize(meshTri.vertsCount);
-        vhTempVec = vhVec;
+        std::vector<OpenMesh::VertexHandle> vhGlobalTempVec;
+        vhGlobalTempVec.resize(meshTri.vertsCount);
+        vhGlobalTempVec = vhGlobalVec;
         std::map<int,int> triIndexToSourFaceIDMapTemp;
         std::map<int,int> sourFaceIDToTriIndexMapTemp;
         std::map<int,int> faceIDSourTofaceIdDesMapTemp;
@@ -677,12 +677,12 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
             }
             if(!flagV[i])
             {
-                std::vector<int>& vertFailIndexV = vhsFailVV[i];
+                std::vector<int>& failFaceVertIndexV = vhsFailVV[i];
                 std::vector<OpenMesh::VertexHandle> failFaceVertHandleV;
                 for (int indexTemp = 0; indexTemp < 3; ++indexTemp)
                 {
-                    OpenMesh::VertexHandle tempVert=  vhTempVec[ vertFailIndexV[indexTemp] ];
-                    failFaceVertHandleV.push_back(vhTempVec[ vertFailIndexV[indexTemp] ]);//vertFailIndexV[indexTemp] 之前添加面片时失败的顶点序号，以此索引到当前新mesh中的顶点
+                    OpenMesh::VertexHandle tempVert=  vhGlobalTempVec[ failFaceVertIndexV[indexTemp] ];
+                    failFaceVertHandleV.push_back(vhGlobalTempVec[ failFaceVertIndexV[indexTemp] ]);//vertFailIndexV[indexTemp] 之前添加面片时失败的顶点序号，以此索引到当前新mesh中的顶点
                 }
                 OpenMesh::FaceHandle faceTemp =  meshTemp.add_face(failFaceVertHandleV);
                 if(faceTemp.is_valid()) //无效面片后续继续加入其他 mesh 中
@@ -758,6 +758,21 @@ bool MeshCommonArg::triToMesh(const AnycubicSupport::GeomTrianglesPtr& meshTri,Q
 
     triIndexToFaceIDMap.sort();
     faceIDToTriIndexMap.sort();
+    /* //bitshop5 模型中 triIndexToFaceIDMap排序后并不是顺着序号从Key:0--》size-1 ,因为有些传入的 faceindex 被过滤没构造到mesh中，后续的所有输入faceindex的客户端操作都需要校验faceindex 是否在mesh中存在
+    for(int i=0;i<triIndexToFaceIDMap.size();i++)
+    {
+        auto itr = triIndexToFaceIDMap.find(i);
+        if(itr !=  triIndexToFaceIDMap.end())
+        {
+            int key = itr->first;
+            int value = itr->second;
+        }
+        else
+        {
+            i=i;
+        }
+    }
+    */
     end_timer("MeshCommonArg::triToMesh time== ");
     return true;
 }

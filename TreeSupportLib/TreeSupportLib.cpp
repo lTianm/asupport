@@ -4106,6 +4106,41 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
         }
 
 
+        //test
+        for(auto& path:pathTipV) //修正path中的 顶点类型的点所在的faceindex
+        {
+            for(int i = 0;i<path.size();i++)
+            {
+                auto& ele = path[i];
+                if(std::get<1>(ele) == ON_VERT)
+                {
+                    QVector3D curPQ = std::get<2>(ele);
+                    Traits::Point curVertP{curPQ[0],curPQ[1],curPQ[2]};
+                    int curFaceId = std::get<0>(ele);
+                    OpenMesh::FaceHandle curFaceHandle(curFaceId);
+                    for(const auto& vertTemp:mesh.fv_range(curFaceHandle))
+                    {
+                        Traits::Point vertPTemp = mesh.point(vertTemp);
+                        float disTemp = Math3DHelper::distance(vertPTemp,curVertP);
+                        if(disTemp > 1e-12)
+                        {
+#ifdef MESH_LOG
+            std::vector<QVector3D> pointVecTemp;
+            QVector3D pTemp = std::get<2>(ele);
+            pointVecTemp.push_back(std::get<2>(ele));
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointNotOnVertPoint"+QString::number(pTemp[0])+"_"+QString::number(pTemp[1])+"_"+QString::number(pTemp[2])+".obj";
+            MeshCommonArg::writePoints( pointVecTemp,pathTemp.toStdString());
+            std::set<OpenMesh::FaceHandle> faceHandleVec;
+            int faceId = std::get<0>(ele);
+            faceHandleVec.insert(OpenMesh::FaceHandle( std::get<0>(ele) ) );
+            MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointNotOnVertFaceId.obj");
+#endif
+                            assert(true);
+                        }
+                    }
+                }
+            }
+        }
 
 
         for(auto& path:pathTipV) //修正path中的 顶点类型的点所在的faceindex
@@ -4164,6 +4199,17 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                             }
                             if(!isFindRightFaceId)
                             {
+#ifdef MESH_LOG
+            std::vector<QVector3D> pointVecTemp;
+            QVector3D pTemp = std::get<2>(ele);
+            pointVecTemp.push_back(std::get<2>(ele));
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointVertVertNoOnSameLinePoint"+QString::number(pTemp[0])+"_"+QString::number(pTemp[1])+"_"+QString::number(pTemp[2])+".obj";
+            MeshCommonArg::writePoints( pointVecTemp,pathTemp.toStdString());
+            std::set<OpenMesh::FaceHandle> faceHandleVec;
+            int faceId = std::get<0>(ele);
+            faceHandleVec.insert(OpenMesh::FaceHandle( std::get<0>(ele) ) );
+            MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointVertVertNoOnSameLineFaceId.obj");
+#endif
                                 assert(true); // 前后两个点都属于顶点，但没法对当前点进行面片纠正，这是个数据输入异常
                             }
 
@@ -4214,6 +4260,17 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                                         }
                                         else
                                         {
+#ifdef MESH_LOG
+            std::vector<QVector3D> pointVecTemp;
+            QVector3D pTemp = std::get<2>(ele);
+            pointVecTemp.push_back(std::get<2>(ele));
+            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointVertEdgNoOnSameFacePoint"+QString::number(pTemp[0])+"_"+QString::number(pTemp[1])+"_"+QString::number(pTemp[2])+".obj";
+            MeshCommonArg::writePoints( pointVecTemp,pathTemp.toStdString());
+            std::set<OpenMesh::FaceHandle> faceHandleVec;
+            int faceId = std::get<0>(ele);
+            faceHandleVec.insert(OpenMesh::FaceHandle( std::get<0>(ele) ) );
+            MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointVertEdgNoOnSameFaceFaceId.obj");
+#endif
                                             assert(true);
                                         }
                                     }
@@ -4274,7 +4331,6 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                         std::set<OpenMesh::FaceHandle> faceHandleVec;
                         int faceId = std::get<0>(ele);
                         faceHandleVec.insert(OpenMesh::FaceHandle( std::get<0>(ele) ) );
-
                         MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId.obj");
             #endif
                         assert(false);

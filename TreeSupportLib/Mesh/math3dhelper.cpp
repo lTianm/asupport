@@ -302,6 +302,16 @@ bool Math3DHelper::pointOnLine(const OpenMesh::Vec3f &p1,
 
     return std::abs(d1 + d2 - d) < 0.00001f;
 }
+bool Math3DHelper::pointOnLineWithBigError(const OpenMesh::Vec3f& p1,
+    const OpenMesh::Vec3f& p2,
+    const OpenMesh::Vec3f& p)
+{
+    float d = distance(p1, p2);
+    float d1 = distance(p1, p);
+    float d2 = distance(p2, p);
+
+    return std::abs(d1 + d2 - d) < 0.001f;
+}
 bool Math3DHelper::pointOnLine(const QVector3D &p1,
                                const QVector3D &p2,
                                const QVector3D &p)

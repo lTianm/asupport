@@ -356,7 +356,7 @@ bool  TreeSupportModel::caculatePaintLineNewTip(MyMesh& mesh,GeomTrianglesType t
     std::set<OpenMesh::FaceHandle> belowMinAreaSupportAndLowestFaceSetT;
     std::set<OpenMesh::FaceHandle> belowMinAreaLowestFaceSetT;
     std::map<int,std::vector<OpenMesh::VertexHandle>> lowestFaceAreaFilterLowestVertMapT;
-    tipSearchHelpler.searchPartAreaMerge(mesh,type,supportAndLowestFaceS,supportFaceS,lowestFaceS,bigDegreeDownFaceS,upFaceS,supportFaceVVT,supportAndLowestFaceVVT,supportEdgeVVT,supportVertVT,supportLowestFaceVVT,supportLowestFaceDesVT,belowMinAreaSupportFaceSetT,belowMinAreaSupportAndLowestFaceSetT,belowMinAreaLowestFaceSetT,lowestFaceAreaFilterLowestVertMapT);
+    tipSearchHelpler.searchPartAreaMerge(mesh,type,supportAndLowestFaceS,supportFaceS,lowestFaceS,bigDegreeDownFaceS,upFaceS,supportFaceVVT,supportAndLowestFaceVVT,supportEdgeVVT,supportVertVT,supportLowestFaceVVT,supportLowestFaceDesVT,belowMinAreaSupportFaceSetT,belowMinAreaSupportAndLowestFaceSetT,belowMinAreaLowestFaceSetT,lowestFaceAreaFilterLowestVertMapT,false);
 
     std::vector<SupportTip> supportTipV; //把支撑点抽取到类中做成员变量，其他使用地方用id索引，这样设计会更合理，目前是 m_supportTipDescV 做成员变量
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV; //新的锚点间距重新计算得到的描述信息

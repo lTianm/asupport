@@ -57,6 +57,9 @@ public:
     static bool pointOnLine(const QVector3D &p1,
                             const QVector3D &p2,
                             const QVector3D &p);
+    static bool pointOnLineWithBigError(const OpenMesh::Vec3f& p1,
+        const OpenMesh::Vec3f& p2,
+        const OpenMesh::Vec3f& p);
 
     static void getVertex(const MyMesh &mesh, const OpenMesh::FaceHandle &face,
                    std::vector<OpenMesh::VertexHandle> &vhandles);

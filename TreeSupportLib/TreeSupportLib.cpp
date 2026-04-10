@@ -4072,9 +4072,11 @@ bool TreeSupportLib::executePaintLineAddSupportWithNoParaSetModel(bool isAllArea
 }
 
 
-bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,PAINT_PATH_POINT_TYPE,QVector3D>>>& pathTipV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
+bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,PAINT_PATH_POINT_TYPE,QVector3D>>>& pathTipVIn,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
 {
+
     start_timer();
+    std::vector<std::vector<std::tuple<int, PAINT_PATH_POINT_TYPE, QVector3D>>> pathTipV = pathTipVIn;
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     bool isReinforceSingleTreeEnable = curConfig.configNew._isReinforceSingleTreeEnable;
     bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
@@ -4251,7 +4253,8 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                     {
                         Traits::Point startP = mesh.point(mesh.from_vertex_handle(hfTemp));
                         Traits::Point endP = mesh.point(mesh.to_vertex_handle(hfTemp));
-                        bool isOnLine = Math3DHelper::pointOnLine(startP,endP,curP); //面片顶点落在边上时会就成 ON_EDGE 执行到此处，此处要能处理得了这种情景
+                        //bool isOnLine = Math3DHelper::pointOnLineWithBigError(startP,endP,curP); //面片顶点落在边上时会就成 ON_EDGE 执行到此处，此处要能处理得了这种情景
+                        bool isOnLine = Math3DHelper::pointOnLine(startP, endP, curP); //面片顶点落在边上时会就成 ON_EDGE 执行到此处，此处要能处理得了这种情景
                         float areaTemp = Math3DHelper::calTriangleArea(startP,endP,curP);
                         fvVec2.emplace_back(startP, endP,areaTemp);
                         if(isOnLine)
@@ -4363,7 +4366,8 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                                     Traits::Point startP = mesh.point(mesh.from_vertex_handle(hfTemp));
                                     Traits::Point endP = mesh.point(mesh.to_vertex_handle(hfTemp));
                                     fvVec.emplace_back(startP,endP);
-                                    bool isOnLine = Math3DHelper::pointOnLine(startP,endP,curP);
+                                    //bool isOnLine = Math3DHelper::pointOnLineWithBigError(startP,endP,curP);
+                                    bool isOnLine = Math3DHelper::pointOnLine(startP, endP, curP);
                                     if(isOnLine)
                                     {
                                         hfOnCur = hfTemp;
@@ -4381,7 +4385,8 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                                     Traits::Point startP = mesh.point(mesh.from_vertex_handle(hfTemp));
                                     Traits::Point endP = mesh.point(mesh.to_vertex_handle(hfTemp));
                                     fvVec2.emplace_back(startP, endP);
-                                    bool isOnLine = Math3DHelper::pointOnLine(startP,endP,nextP);
+                                    //bool isOnLine = Math3DHelper::pointOnLineWithBigError(startP,endP,nextP);
+                                    bool isOnLine = Math3DHelper::pointOnLine(startP, endP, nextP);
                                     if(isOnLine)
                                     {
                                         hfOnNext = hfTemp;

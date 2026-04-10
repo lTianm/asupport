@@ -1023,12 +1023,12 @@ bool TreeSupportSearchTip::searchSupportArea( MyMesh& mesh,GeomTrianglesType typ
     return true;
 }
 
-bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh,GeomTrianglesType type, std::vector<OpenMesh::FaceHandle>& supportAndLowestFaceS,std::vector<OpenMesh::FaceHandle>& supportFaceS,std::vector<OpenMesh::FaceHandle>& lowestFaceS,std::vector<OpenMesh::FaceHandle>& bigDegreeDownFaceS,std::vector<OpenMesh::FaceHandle>& upFaceS,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVVOut,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVVOut,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVVOut,std::vector<OpenMesh::VertexHandle>& supportVertVOut,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVVOut,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesVOut,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetOut,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetOut,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetOut,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapOut)
+bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh,GeomTrianglesType type, std::vector<OpenMesh::FaceHandle>& supportAndLowestFaceS,std::vector<OpenMesh::FaceHandle>& supportFaceS,std::vector<OpenMesh::FaceHandle>& lowestFaceS,std::vector<OpenMesh::FaceHandle>& bigDegreeDownFaceS,std::vector<OpenMesh::FaceHandle>& upFaceS,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVVOut,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVVOut,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVVOut,std::vector<OpenMesh::VertexHandle>& supportVertVOut,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVVOut,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesVOut,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetOut,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetOut,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetOut,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapOut,bool isNeedFilterMinArea)
 {
 
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     start_timer();
-    findSupportAndLowestFacesArea(mesh,supportAndLowestFaceS,supportAndLowestFaceVVOut,belowMinAreaSupportAndLowestFaceSetOut);
+    findSupportAndLowestFacesArea(mesh,supportAndLowestFaceS,supportAndLowestFaceVVOut,belowMinAreaSupportAndLowestFaceSetOut,isNeedFilterMinArea);
     std::set<OpenMesh::FaceHandle> belowMinAreaSupportAndLowestFaceSetOutTemp;
     findSupportFacesArea(mesh,supportFaceS,belowMinAreaSupportAndLowestFaceSetOut,supportFaceVVOut,belowMinAreaSupportAndLowestFaceSetOutTemp); //得到各个需要支撑的面片区域
 
@@ -1499,7 +1499,7 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
     return true;
 }
 
-bool TreeSupportSearchTip::findSupportAndLowestFacesArea(MyMesh& mesh,std::vector<OpenMesh::FaceHandle>& supportAndLowestFaceSet,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetOut)
+bool TreeSupportSearchTip::findSupportAndLowestFacesArea(MyMesh& mesh,std::vector<OpenMesh::FaceHandle>& supportAndLowestFaceSet,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetOut,bool isNeedFilterMinArea)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVVTemp;  //内部设置局部变量，释放set时会影响效率
@@ -1513,16 +1513,25 @@ bool TreeSupportSearchTip::findSupportAndLowestFacesArea(MyMesh& mesh,std::vecto
         {
             sumArea += mesh.calc_face_area(faceTemp);
         }
-       // if(true||sumArea > curConfig.configNew._supportFacesMinArea) //curConfig.configNew._supportFacesMinArea  调查画线支撑时临时的修改，不要影响到支撑线上的效果
-        if(sumArea > curConfig.configNew._supportFacesMinArea) //curConfig.configNew._supportFacesMinArea
-            supportAndLowestFaceVV.insert(area);
-        else
+        //isNeedFilterMinArea 为 true 则不过滤低于最小面积区域，这个在划线支撑中需要用，划线可以画到的区域面积很小
+        if(isNeedFilterMinArea)
         {
-            for(auto& faceTemp:area)
+            if(sumArea > curConfig.configNew._supportFacesMinArea) //curConfig.configNew._supportFacesMinArea  调查画线支撑时临时的修改，不要影响到支撑线上的效果
+            //if(sumArea > curConfig.configNew._supportFacesMinArea) //curConfig.configNew._supportFacesMinArea
+                supportAndLowestFaceVV.insert(area);
+            else
             {
-                belowMinAreaSupportAndLowestFaceSetOut.insert(faceTemp);
+                for(auto& faceTemp:area)
+                {
+                    belowMinAreaSupportAndLowestFaceSetOut.insert(faceTemp);
+                }
             }
         }
+        else
+        {
+            supportAndLowestFaceVV.insert(area);
+        }
+
     }
     return true;
 }

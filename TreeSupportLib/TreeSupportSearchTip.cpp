@@ -5657,7 +5657,7 @@ bool TreeSupportSearchTip::calTipThickness(MyMesh& mesh,std::vector<SupportTip>&
     return true;
 }
 
-
+// supportEdgeVVT supportVertVT  supportDunPaiFaceVV 输入的是空的。
 bool TreeSupportSearchTip::samplingPaintLineTipsNewMerge(MyMesh& mesh,std::map<int,std::vector<QVector3D>>& faceToTipsMapIn,bool isNewTipsAddSampling, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapIn,std::vector<std::vector<OpenMesh::FaceHandle>>& supportDunPaiFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<SupportTip>& supportTipV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV,VertLineFaceRelation& spaceRelation,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMapOut,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapOut)
 {
     /*
@@ -5691,7 +5691,7 @@ bool TreeSupportSearchTip::samplingPaintLineTipsNewMerge(MyMesh& mesh,std::map<i
     int lowestVertCnt = 0;
     /* //不需要考虑最低点，严格按照轨迹线上进行支撑添加
     #pragma omp parallel for
-    for(int t=0;t<lowestVertV.size();t++)
+    for(int t=0;t<lowestVertV.size();t++)  //输入的划线中的最低点是空的，
     {
         OpenMesh::VertexHandle& vertTemp = lowestVertV[t];
         std::vector<SupportTip> vertAroundTipTemp;
@@ -5756,7 +5756,7 @@ bool TreeSupportSearchTip::samplingPaintLineTipsNewMerge(MyMesh& mesh,std::map<i
 
     std::vector<std::pair<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> >> lineRangeFaceV;
     std::vector<std::pair<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>> >> lineNoFilterRangeFaceV;
-    getLowestLineRangeFace(mesh,lowestEdgeVV, lineRangeFaceV,lineNoFilterRangeFaceV);
+    getLowestLineRangeFace(mesh,lowestEdgeVV, lineRangeFaceV,lineNoFilterRangeFaceV); //输入的划线中的最低线是空的，
     /* //也暂时不考虑最低线上的支撑点添加
 #pragma omp parallel for
     for(int i=0;i<lowestEdgeVV.size();i++)
@@ -9762,7 +9762,7 @@ bool TreeSupportSearchTip::addNewTips(MyMesh& mesh,VertLineFaceRelation& spaceRe
             SupportTipComparatorWithRelation::updateDistance(anchorDistance);
 
         }
-        else
+        else //划线支撑可能画到 极小面积区域，包括手动支撑，手动绘制也可能在极小面积区域添加支撑，这种情况下也需要控制好支撑的互斥距离？？？
         {
         }
         const auto& res = tempSet.insert(tip.first);
@@ -11823,7 +11823,7 @@ bool TreeSupportSearchTip::isSelfSupportOpenContour(MyMesh& mesh,const std::vect
 
     return false; //向下蔓延的高度不足，则认为是缺少向下蔓延的空间，则这种支撑线假定为不稳定的,但是韶钢模型的顶部旗帜位置，因为旗帜高度不足，厚度不足，会引起很多本该生效的支撑线被过滤
 }
-//将插值点 挑选出支撑点，并绑定到空间区域中。
+//将插值点 挑选出支撑点，并绑定到局部空间区域中。需要处理划线支撑的锚点间距如何均匀的问题
 bool TreeSupportSearchTip::bindTipToArea(MyMesh& mesh, std::map<int,std::vector<QVector3D>>& faceToTipsMapIn,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipVOut,std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& lowestFaceTipVOut)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -11895,7 +11895,7 @@ bool TreeSupportSearchTip::bindTipToArea(MyMesh& mesh, std::map<int,std::vector<
                 supportArea.push_back(faceTemp);
             }
         }
-        for(auto& faceTemp:supportArea)
+        for(auto& faceTemp:supportArea) //划线经过的悬垂区域的点
         {
             int faceId  = faceTemp.idx();
             Traits::Point normalTemp = mesh.calc_face_normal(faceTemp);
@@ -11905,7 +11905,7 @@ bool TreeSupportSearchTip::bindTipToArea(MyMesh& mesh, std::map<int,std::vector<
                 supportFaceSamplingPointV.emplace_back(pVec3d,normalTemp,INIT_SUPPORT_TIP_ARR,faceId,m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][faceId]);
             }
         }
-        for(auto& faceTemp:LowestFaceArea)
+        for(auto& faceTemp:LowestFaceArea) //划线经过的最低面区域的点
         {
             int faceId  = faceTemp.idx();
             Traits::Point normalTemp = mesh.calc_face_normal(faceTemp);

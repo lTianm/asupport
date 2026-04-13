@@ -1667,6 +1667,8 @@ public:
     std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle> > m_lowestFaceSMap;
     std::map<GeomTrianglesType,std::set<OpenMesh::FaceHandle>> m_bigDegreeDownFaceSMap;
 */
+
+    // m_supportAndLowestFaceSMap 存放的是所有的 支撑区域的的面片，包含了极小面积支撑区域
     std::map<GeomTrianglesType,std::vector<OpenMesh::FaceHandle> > m_supportAndLowestFaceSMap; //为解决 支撑简化-偏移.stl 的临时添加字段
     std::map<GeomTrianglesType,std::vector<OpenMesh::FaceHandle> > m_supportFaceSMap;
     std::map<GeomTrianglesType,std::vector<OpenMesh::FaceHandle> > m_lowestFaceSMap;

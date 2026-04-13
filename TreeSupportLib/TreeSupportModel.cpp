@@ -273,7 +273,7 @@ bool  TreeSupportModel::caculatePaintLineNewTip(MyMesh& mesh,GeomTrianglesType t
         }
     }
     std::vector<SupportTip> faceSamplingPointV;
-    std::map<int,std::vector<QVector3D>> faceToValidSamplingTipsMapOut; // 得到各个绘制线上均匀插值的点
+    std::map<int,std::vector<QVector3D>> faceToValidSamplingTipsMapOut; // 得到绘制线上的面片内包含的插值点
     for (auto& pTemp : partPaintLineTipV)
     {
         if (faceToValidSamplingTipsMapOut.find(pTemp.first) != faceToValidSamplingTipsMapOut.end())
@@ -369,6 +369,8 @@ bool  TreeSupportModel::caculatePaintLineNewTip(MyMesh& mesh,GeomTrianglesType t
     std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMapT;
     std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> lowestLinesToRangeFaceMapT;
 
+    supportEdgeVVT.clear();
+    supportVertVT.clear(); //画线支撑经过最低线位置时，与最低线的交点是线条上的最低点，按理需要做特殊处理，此处暂时将 supportEdgeVVT， supportVertVT 清空处理，这样就会严格沿着画线上得到支撑
     tipSearchHelpler.samplingPaintLineTipsNewMerge(mesh,faceToValidSamplingTipsMapOut,false,supportFaceVVT, supportAndLowestFaceVVT,supportEdgeVVT,supportVertVT,supportLowestFaceVVT,supportLowestFaceDesVT,lowestFaceAreaFilterLowestVertMapT, supportDunPaiFaceVVT,belowMinAreaSupportFaceSetT,belowMinAreaSupportAndLowestFaceSetT,belowMinAreaLowestFaceSetT,supportTipV,supportTipDescV,spaceRelation,lowestVertToRangeFaceMapT,lowestLinesToRangeFaceMapT);
 
     //因为可能重新计算 模型特征信息，m_supportFaceVV，m_supportEdgeVV等等，所以对原先的锚点描述信息m_supportTipDescV需要重新计算
@@ -376,7 +378,7 @@ bool  TreeSupportModel::caculatePaintLineNewTip(MyMesh& mesh,GeomTrianglesType t
 
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescVTemp;
     /*
-    //暂时把手动绘制得到的支撑 与 原先的支撑不做 排斥处理，以后有这个需求时再加入这个功能，放开这段代码
+    //暂时把手动绘制得到的支撑或者画线支撑 与 原先的支撑不做 排斥处理，以后有这个需求时再加入这个功能，放开这段代码
     for(auto& ele:m_supportTipDescV) //追加支撑时再取消，可能已经有值写入了 m_supportTipDescV？？
     {
         if(tipIdSetIn.find(ele.second.tipId) != tipIdSetIn.end()) //得到当下现存的支撑锚点信息
@@ -388,11 +390,12 @@ bool  TreeSupportModel::caculatePaintLineNewTip(MyMesh& mesh,GeomTrianglesType t
     //新增加的支撑点需要汇总到 全局变量 m_idToSupportTipMap  m_supportTipDescV 中
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescVFilterPart; //此处采用的是局部空间关系， 且传入的先前的支撑点集合supportTipDescVTemp 为 空集。
     //这里面有个i风险：局部区域的支撑点类型是悬垂，但对应到接下来的 updatePartSupportTipDescToWholeDesc修改为全局空间关系时，可能变成超出悬垂角度的大角度区域支撑，界面上显示的锚点会因此数据异常
+    //需要特殊处理支撑点的互斥距离？？？？画线支撑的间距小，不同于其他的锚点间距，  画线支撑与原有的支撑不做互斥处理，在局部空间关系 spaceRelation 下做当前新增支撑点之间的互斥
     tipSearchHelpler.addNewTips(mesh, spaceRelation,supportTipDescVTemp,supportTipDescV,supportTipVFilter,supportTipDescVFilterPart);
 
     //将局部区域得到的支撑点的信息 修正 为全局的空间关系绑定。
-    std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescVFilterWhole;
-    updatePartSupportTipDescToWholeDesc(supportTipVFilter,supportTipDescVFilterWhole);
+    std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescVFilterWhole;//没有绑定到全局空间关系中的点不会参与支撑互斥机制
+    updatePartSupportTipDescToWholeDescForPaintLineSupport(supportTipVFilter,supportTipDescVFilterWhole); //supportTipVFilter 是关于局部空间关系的， supportTipDescVFilterWhole 是关于全局空间关系，如果划线支撑的局部空间关系的点落在极小支撑区域上，那么无法绑定到全局的空间关系，这时supportTipDescVFilterWhole 会丢失这样的点，需要updatePartSupportTipDescToWholeDesc 内部处理保证不会丢失这样的支撑点。
 
     std::copy(supportTipDescVFilterWhole.begin(),supportTipDescVFilterWhole.end(), std::back_inserter(m_supportTipDescV) );
     for(auto& supportTipTemp:supportTipVFilter) //调整数据结构测是尝试性代码 ,后面可以去除 supportTipV，m_supportTipDescV数据结构
@@ -627,6 +630,7 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
 
     return true;
 }
+//将支撑点的局部空间关系更新成全局空间关系
 bool TreeSupportModel::updatePartSupportTipDescToWholeDesc(std::vector<SupportTip>& supportTipVFilter,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescVFilterOut)
 {
     MyMesh& mesh = modelMeshPtr->m_meshMap[MAIN_MESH];
@@ -898,6 +902,280 @@ bool TreeSupportModel::updatePartSupportTipDescToWholeDesc(std::vector<SupportTi
     return true;
 }
 
+
+bool TreeSupportModel::updatePartSupportTipDescToWholeDescForPaintLineSupport(std::vector<SupportTip>& supportTipVFilter,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescVFilterOut)
+{
+    MyMesh& mesh = modelMeshPtr->m_meshMap[MAIN_MESH];
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig(); //有待考虑，用的是什么时候的config,撤销时这种锚点信息还原按理要用当时的config才能准确的还原锚点描述信息？？？
+    float reinforceBallR = curConfig.configOld.supportParaBar.reinforceHeight;
+    int indexCnt = 0;
+    for(auto& tipTemp:supportTipVFilter) //并不能保证每个tip 都能成功绑定到 空间关系上，哪怕这是个正常的黏连在模型表面的支撑，所以需要注意这个逻辑，后期可以不断完善这种空间绑定
+    {
+        indexCnt++;
+        SupportTipWithRelation relationTemp;
+
+        if(tipTemp.attr == SUPPORT_FACE_POINT)
+        {
+            bool isFind = false;
+            for(auto itr=m_supportFaceVV.begin();itr!=m_supportFaceVV.end();itr++)
+            {
+                int tempFaceID = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][tipTemp.faceIndex];
+                if(std::find(itr->begin(),itr->end(),OpenMesh::FaceHandle(tempFaceID) ) != itr->end())
+                {
+                    relationTemp.supportAreaItr = itr;
+                    relationTemp.atrr = tipTemp.attr;
+                    relationTemp.atrrChild = tipTemp.attrChild;
+                    relationTemp.point = tipTemp.point;
+                    supportTipDescVFilterOut.emplace_back(relationTemp,tipTemp);
+                    isFind = true;
+                    break;
+                }
+                else//没能绑定到支撑区域的支撑点则记录映射信息，后续该支撑点不纳入排斥作用。
+                {
+
+                }
+            }
+            if(!isFind) //局部区域中 是悬垂支撑点，但对应到全局空间关系中，属于超出悬垂角的大角度区域支撑，合理的方法是新增大角度支撑类型，但目前并没有给出该类型的数据结构支持，后续需要考量这个优化？？？？？？
+            {
+                //没找到的情况需要处理，不在悬垂面上。需要考虑落在倾斜角很大的朝下的面片上，或者统一归为一类支撑点
+                indexCnt = indexCnt;
+                tipTemp.attr = INIT_SUPPORT_TIP_ARR;
+                tipTemp.attrChild = INIT_SUPPORT_TIP_ARR;
+                supportTipDescVFilterOut.emplace_back(relationTemp,tipTemp); //relationTemp 是初始化的空值，大角度类型的支撑 暂时用INIT_SUPPORT_TIP_ARR 代替
+
+            }
+        }
+        else if(tipTemp.attr == LOWEST_VERT_POINT)
+        {
+            OpenMesh::VertexHandle vertFind;
+            bool isFind = false;
+            for(auto itr=m_supportVertV.begin();itr!=m_supportVertV.end();itr++)
+            {
+                OpenMesh::VertexHandle vertTemp = *itr;
+                Traits::Point p = mesh.point(vertTemp);
+                float dis = Math3DHelper::distance(p,tipTemp.point);
+                if(dis < 1e-5)
+                {
+                    vertFind = vertTemp;
+                    isFind = true;
+                    break;
+
+                }
+            }
+            if(isFind)
+            {
+                relationTemp.lowestVertH = vertFind;
+                relationTemp.atrr = tipTemp.attr;
+                relationTemp.atrrChild = tipTemp.attrChild;
+                relationTemp.point = tipTemp.point;
+                supportTipDescVFilterOut.emplace_back(relationTemp,tipTemp);
+            }
+            else
+            {
+                indexCnt = indexCnt;
+            }
+        }
+        else if(tipTemp.attr ==  LOWEST_FACE_POINT) //归并后不会再走这套逻辑，但是可以保留用于后续对比效果
+        {
+            bool isFind = false;
+            for(auto itr=m_supportLowestFaceVV.begin();itr!=m_supportLowestFaceVV.end();itr++)
+            {
+                int tempFaceID = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][tipTemp.faceIndex];
+                if(std::find(itr->begin(),itr->end(),OpenMesh::FaceHandle(tempFaceID)) != itr->end())
+                {
+                    relationTemp.lowestFaceAreaItr = itr;
+                    relationTemp.atrr = tipTemp.attr;
+                    relationTemp.atrrChild = tipTemp.attrChild;
+                    relationTemp.point = tipTemp.point;
+                    supportTipDescVFilterOut.emplace_back(relationTemp,tipTemp);
+                    isFind = true;
+                    break;
+                }
+                else
+                {
+
+                }
+            }
+            if(!isFind)
+            {
+                indexCnt = indexCnt;
+                tipTemp.attr = INIT_SUPPORT_TIP_ARR; //这段代码是新增的，是否会影响到原有的支撑效果？？
+                tipTemp.attrChild = INIT_SUPPORT_TIP_ARR;
+                supportTipDescVFilterOut.emplace_back(relationTemp,tipTemp); //参照上方代码 SUPPORT_FACE_POINT 的处理，无法从局部空间绑定到全局空间时的情况怎么处理？？目前看这类更新空间关系失败的点会被剔除
+            }
+        }
+        else if(tipTemp.attr == LOWEST_VERT_AROUND_POINT)
+        {
+            OpenMesh::VertexHandle vertFind;
+            bool isFind = false;
+            for(auto itr=m_lowestVertToRangeFaceMap.begin();itr!=m_lowestVertToRangeFaceMap.end();itr++)
+            {
+                OpenMesh::VertexHandle vertTemp = itr->first;
+                Traits::Point p = mesh.point(vertTemp);
+                float dis = Math3DHelper::distance(p,tipTemp.point);
+                if(dis < reinforceBallR)
+                {
+                    std::set<OpenMesh::FaceHandle>& faceArea = itr->second;
+                    int tempFaceID = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][tipTemp.faceIndex];
+                    if(faceArea.find(OpenMesh::FaceHandle(tempFaceID)) != faceArea.end())
+                    {
+                        vertFind = itr->first;
+                        isFind = true;
+                        break;
+                    }
+                }
+
+            }
+            if(isFind)
+            {
+                relationTemp.lowestVertH = vertFind;
+                relationTemp.atrr = tipTemp.attr;
+                relationTemp.atrrChild = tipTemp.attrChild;
+                relationTemp.point = tipTemp.point;
+                supportTipDescVFilterOut.emplace_back(relationTemp,tipTemp);
+            }
+            else
+            {
+                indexCnt = indexCnt;
+            }
+        }
+        else if(tipTemp.attr == LOWEST_LINE_POINT) //最低线性质的点，通过faceid 找到所在的边，再通过这个边去索引m_supportEdgeVV
+        {
+            int tempFaceID = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][tipTemp.faceIndex];
+            OpenMesh::FaceHandle face = mesh.face_handle(tempFaceID);
+            OpenMesh::HalfedgeHandle hfFind;
+            bool isFindEdg = false;
+            for(const auto& hfe:mesh.fh_range(face))
+            {
+                OpenMesh::VertexHandle vertFrom = mesh.from_vertex_handle(hfe);
+                OpenMesh::VertexHandle vertTo = mesh.to_vertex_handle(hfe);
+                Traits::Point fromP = mesh.point(vertFrom);
+                Traits::Point toP = mesh.point(vertTo);
+                Traits::Point dir1 = fromP - tipTemp.point;
+                Traits::Point dir2 = toP - tipTemp.point;
+                dir1.normalize();
+                dir2.normalize();
+                float dotValue = Math3DHelper::dotProduct(dir1,dir2);
+                if(std::abs(dotValue-(-1)) < 1e-5) //支撑点落在最低边上
+                {
+                    hfFind = hfe;
+                    isFindEdg = true;
+                    break;
+                }
+            }
+            if(isFindEdg)
+            {
+                OpenMesh::VertexHandle vertFind;
+                bool isFind = false;
+                int lowestLineGroupIndexFind = -1;
+                int lowestLineGroupIndex = -1;
+                for( auto itr=m_supportEdgeVV.begin();itr!=m_supportEdgeVV.end();itr++)
+                {
+                    lowestLineGroupIndex++;
+                    bool isBreak2 = false;
+                    const std::set<std::vector<OpenMesh::HalfedgeHandle>>& hfVS = *itr;
+                    for( auto& hfVEle: hfVS)
+                    {
+                        bool isBreak1 = false;
+                        for(auto& hf:hfVEle) //通过上述找到的最低边去计算对应的索引
+                        {
+                            if(hf==hfFind)
+                            {
+                                lowestLineGroupIndexFind = lowestLineGroupIndex;
+                                isBreak1 = true;
+                                isFind = true;
+                            }
+                        }
+                        if(isBreak1)
+                        {
+                            isBreak2 = true;
+                            break;
+                        }
+                    }
+                    if(isBreak2)
+                    {
+                        break;
+                    }
+                }
+                if(isFind)
+                {
+                    relationTemp.lowestLineGroupIndex = lowestLineGroupIndexFind;
+                    relationTemp.atrr = tipTemp.attr;
+                    relationTemp.atrrChild = tipTemp.attrChild;
+                    relationTemp.point = tipTemp.point;
+                    supportTipDescVFilterOut.emplace_back(relationTemp,tipTemp);
+                }
+                else
+                {
+                    indexCnt = indexCnt;
+                }
+            }
+
+        }
+        else if(tipTemp.attr == LOWEST_LINE_AROUND_POINT) //最低线周围点，通过tip的faceid 去搜索 m_lowestLinesToRangeFaceMap
+        {
+            bool isFind = false;
+            int lowestLineGroupIndex = -1;
+            for( auto& ele:m_lowestLinesToRangeFaceMap)
+            {
+                std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>& faceVV = ele.second;
+                bool isBreak1 = false;
+                for(auto& faceVVEle:faceVV)
+                {
+                    const std::set<OpenMesh::FaceHandle>& faceS = faceVVEle.second;
+                    int tempFaceID = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][tipTemp.faceIndex];
+                    if(faceS.find(OpenMesh::FaceHandle(tempFaceID)) != faceS.end() )
+                    {
+                        OpenMesh::HalfedgeHandle hf = faceVVEle.first;
+                        OpenMesh::VertexHandle vFrom = mesh.from_vertex_handle(hf);
+                        OpenMesh::VertexHandle vTo = mesh.to_vertex_handle(hf);
+
+                        Traits::Point fromP = mesh.point(vFrom);
+                        Traits::Point toP = mesh.point(vTo);
+                        Traits::Point hfDir = toP - fromP;
+                        hfDir.normalize();
+                        Traits::Point pCross;
+                        Traits::Point fnTemp;
+                        Math3DHelper::getVerticalPoint(fromP,toP, tipTemp.point, pCross);
+                        if(Math3DHelper::distance(tipTemp.point,pCross) < reinforceBallR)
+                        {
+                            if(Math3DHelper::dotProduct(pCross-fromP,pCross-toP) <0) //落在圆柱内
+                            {
+                                lowestLineGroupIndex = ele.first;
+                                isBreak1 = true;
+                                isFind = true;
+                                break;
+                            }
+                        }
+
+                    }
+                }
+                if(isBreak1)
+                {
+                    break;
+                }
+            }
+            if(isFind)
+            {
+                relationTemp.lowestLineGroupIndex = lowestLineGroupIndex;
+                relationTemp.atrr = tipTemp.attr;
+                relationTemp.atrrChild = tipTemp.attrChild;
+                relationTemp.point = tipTemp.point;
+                supportTipDescVFilterOut.emplace_back(relationTemp,tipTemp);
+            }
+            else
+            {
+                indexCnt = indexCnt;
+            }
+
+        }
+        else // INIT_SUPPORT_TIP_ARR 手动编辑生成支撑的支撑点暂时没有绑定到全局空间关系中，所以不会参与互斥，后面需要改进。
+        {
+            indexCnt = indexCnt;
+        }
+    }
+    return true;
+}
 
 //归并悬垂区域和最低区域后的写法
 bool  TreeSupportModel::caculateAddNewTipMerge(MyMesh& mesh,GeomTrianglesType type,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::map<int,int>& supoortTipIdToNewFaceIndexMap,std::vector<SupportTip>& supportTipVFilter)
@@ -1591,6 +1869,7 @@ bool TreeSupportModel::calSupportTipAtrrMerge(MyMesh& mesh,int faceId,SupportTip
 
     return true;
 }
+//计算手动支撑添加的支撑锚点的属性，有的手动支撑加在 极小面积支撑区域，加在法向向下但超出了悬垂区域角度的大倾斜角度区域，这类支撑点的属性继续保持原样 INIT_SUPPORT_TIP_ARR，不参与锚点互斥
 bool TreeSupportModel::calSupportTipAtrr(MyMesh& mesh,int faceId,SupportTip& tipInOut)
 {
     //假定的是鼠标点击无论如何也不可能刚好点击到最低点或最低线上，只会落在它们的周围
@@ -2586,6 +2865,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
 
 //除了最低点 没有使用到 faceid，另外加强支撑的锚点也用不到faceid ,但为了统一，最低点支撑点信息中也附带上 faceId,相应的 需要faceindex
 // 把锚点信息idToSupportTipMap 绑定到当前模型特征信息上  ，比如导入的场景文件中的锚点信息绑定到构造的新mesh的特征上
+//导入的场景文件中，支撑匹配的是抽壳前的模型，导入后先对模型抽壳，再进入支撑模块内部，这时需要根据支撑锚点属性重新找到并绑定抽壳后的模型的特征数据上。
 bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& supoortTipIdToNewFaceIndexMap)
 {
      MyMesh& mesh = modelMeshPtr->m_meshMap[type];
@@ -2925,7 +3205,7 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
         }
 
         if(!isBindToSpaceRelationSuc) //导入场景文件时，如果支撑点绑定到空间关系失败，则修改锚点中的属性值
-        {
+        { // 划线支撑时，得到的支撑绑定到模型的空间关系中时，如果划线在极小面积区域，则也会执行到此处，把它当做一根绑定空间关系失败的支撑对待，不会参与支撑互斥。
             indexCnt = indexCnt;
 
             // 导入带支撑的场景文件，执行到此处时还没有计算 最低点，最低线周围的面片，导致无法绑定上去，这个问题有待解决？？？

@@ -4072,7 +4072,7 @@ bool TreeSupportLib::executePaintLineAddSupportWithNoParaSetModel(bool isAllArea
 }
 
 
-bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,PAINT_PATH_POINT_TYPE,QVector3D>>>& pathTipVIn,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
+bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float paintLineIntervalDis,std::vector<std::vector<std::tuple<int,PAINT_PATH_POINT_TYPE,QVector3D>>>& pathTipVIn,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
 {
 
     start_timer();
@@ -4519,7 +4519,8 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                 {
                     disTemp = disTemp;
                 }
-                Math3DHelper::getLinePointNoWithStartEndP(curP, nextP,intervalDis,linePointVec);
+                //Math3DHelper::getLinePointNoWithStartEndP(curP, nextP,paintLineIntervalDis,linePointVec);
+                Math3DHelper::getLinePointNoWithStartEndP(curP, nextP,0.1,linePointVec);
                 pathNew.push_back(eleCur);
                 pathNewTemp.push_back(eleCur);
                 someLineTipV.emplace_back(std::get<0>(eleCur),std::get<2>(eleCur));
@@ -4599,9 +4600,9 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
 
 
 #ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
-    modelPtr->caculatePaintLineNewTip(mesh,type,isAllAreaFaceNeedSupport,someLineTipV,paintLinetipFaceIdSetIn,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
+    modelPtr->caculatePaintLineNewTip(mesh,type,isAllAreaFaceNeedSupport,paintLineIntervalDis,someLineTipV,paintLinetipFaceIdSetIn,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
 #else
-    modelPtr->caculatePaintLineNewTip(mesh,type,isAllAreaFaceNeedSupport,someLineTipV,paintLinetipFaceIdSetIn,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
+    modelPtr->caculatePaintLineNewTip(mesh,type,isAllAreaFaceNeedSupport,paintLineIntervalDis,someLineTipV,paintLinetipFaceIdSetIn,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
 #endif
     //updateTreeSupportTipFaceIndex(supoortTipIdToNewFaceIndexMap);
     updateTreeSupportTipFaceId();//更新之前的 tree中的 supportTip.faceid

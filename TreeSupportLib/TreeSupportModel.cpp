@@ -425,23 +425,26 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
     std::map<int,std::vector<QVector3D>> faceToSeedTipsMapIn;
     std::vector<int> areaFaceIndexV;
     std::vector<OpenMesh::FaceHandle> areaFaceV;
-    for(auto& ele:partAreaTipV) //客户端传入的种子点与所在面片的映射关系
+    for(auto& ele:partAreaTipV)//客户端传入的种子点与所在面片的映射关系
     {
         int faceIndex = ele.first;
-        int faceId = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][faceIndex];
-        if(faceToSeedTipsMapIn.find(faceId) != faceToSeedTipsMapIn.end())
+        if(modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH].find(faceIndex) != modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH].end() )
         {
-            faceToSeedTipsMapIn[faceId].push_back(ele.second);
+            int faceId = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][faceIndex];
+            if(faceToSeedTipsMapIn.find(faceId) != faceToSeedTipsMapIn.end())
+            {
+                faceToSeedTipsMapIn[faceId].push_back(ele.second);
+            }
+            else
+            {
+                // areaFaceIndexV.push_back(faceId);
+                std::vector<QVector3D> tipVTemp;
+                tipVTemp.push_back(ele.second);
+                faceToSeedTipsMapIn[faceId] = std::move(tipVTemp);
+            }
         }
-        else
-        {
-           // areaFaceIndexV.push_back(faceId);
-            std::vector<QVector3D> tipVTemp;
-            tipVTemp.push_back(ele.second);
-            faceToSeedTipsMapIn[faceId] = std::move(tipVTemp);
-        }
-    }
 
+    }
     for(auto& faceIndexTemp: allFaceIndexSetIn)
     {
         //int faceIdTemp = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][faceIndexTemp];

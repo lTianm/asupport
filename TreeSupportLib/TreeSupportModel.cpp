@@ -260,18 +260,22 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
     for(auto& ele:partAreaTipV)
     {
         int faceIndex = ele.first;
-        int faceId = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][faceIndex];
-        if(faceToSeedTipsMapIn.find(faceId) != faceToSeedTipsMapIn.end())
+        if(modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH].find(faceIndex) != modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH].end() )
         {
-            faceToSeedTipsMapIn[faceId].push_back(ele.second);
+            int faceId = modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH][faceIndex];
+            if(faceToSeedTipsMapIn.find(faceId) != faceToSeedTipsMapIn.end())
+            {
+                faceToSeedTipsMapIn[faceId].push_back(ele.second);
+            }
+            else
+            {
+                // areaFaceIndexV.push_back(faceId);
+                std::vector<QVector3D> tipVTemp;
+                tipVTemp.push_back(ele.second);
+                faceToSeedTipsMapIn[faceId] = std::move(tipVTemp);
+            }
         }
-        else
-        {
-           // areaFaceIndexV.push_back(faceId);
-            std::vector<QVector3D> tipVTemp;
-            tipVTemp.push_back(ele.second);
-            faceToSeedTipsMapIn[faceId] = std::move(tipVTemp);
-        }
+
     }
 
     for(auto& faceIndexTemp: allFaceIndexSetIn)

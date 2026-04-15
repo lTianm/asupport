@@ -4087,6 +4087,42 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
 
     //TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 0.1f;//2.0f;// 0.5f;
 
+    //剔除客户端传入的落在faceindex 上的点，但这个点的faceindex在支撑库中又因为是不合法的面片而没有加入到mesh中，不剔除这类点会因为崩溃
+    std::vector<std::vector<std::tuple<int, PAINT_PATH_POINT_TYPE, QVector3D>>> pathTipVNew;
+    for(auto& path:pathTipV)
+    {
+        std::vector<std::tuple<int, PAINT_PATH_POINT_TYPE, QVector3D>> newPath;
+        for(int i = 0;i<path.size();i++)
+        {
+            auto& ele = path[i];
+            int faceIndex = std::get<0>(ele);
+            MapVec& mapVecObj = modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS[MAIN_MESH];
+            if(mapVecObj.find(faceIndex) == mapVecObj.end())
+            {
+                //需要裂开
+                if(newPath.size()>1)
+                {
+                    pathTipVNew.push_back(newPath);
+                    newPath.clear();
+                }
+            }
+            else
+            {
+                newPath.push_back(ele);
+            }
+        }
+        if(newPath.size()>1) //最后那条裂开的path
+        {
+            pathTipVNew.push_back(newPath);
+            newPath.clear();
+        }
+        else
+        {
+             newPath.clear();
+        }
+    }
+    pathTipV = pathTipVNew;
+
     // 从输入的path 计算得到每个面片上的点
     std::vector<std::vector<std::tuple<int,bool,QVector3D>>> pathInterpolateTipV;
     std::vector<std::vector<std::tuple<int,bool,QVector3D>>> pathInterpolateTipVTemp;
@@ -4136,6 +4172,7 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
             MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointNotOnVertFaceId.obj");
 #endif
                             assert(true);
+                            return false;
                         }
                     }
                 }
@@ -4166,9 +4203,9 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                             {
                                 Traits::Point vertPTemp = mesh.point(vertTemp);
                                 float disTemp = Math3DHelper::distance(vertPTemp,curVertP);
-                                if(disTemp < 1e-6)
+                                if(disTemp < 1e-6) //当前面片curFaceHandle 包含到了 当前这个 轨迹点
                                 {
-                                    for(const auto& faceTemp:mesh.vf_range(vertTemp))
+                                    for(const auto& faceTemp:mesh.vf_range(vertTemp)) //找到当前点周围面片中包含下一个轨迹点的面片，找到了则  isFindRightFaceId = true;同时修正当前点所在的面片faceindex
                                     {
                                         for(const auto& vertTemp2:mesh.fv_range(faceTemp))
                                         {
@@ -4197,7 +4234,7 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                                     break;
                                 }
                             }
-                            if(!isFindRightFaceId)
+                            if(!isFindRightFaceId)//当前面片curFaceHandle 没有包含到 当前这个 轨迹点，则说明这个输入的面片与实际点所在位置不匹配，是异常
                             {
 #ifdef MESH_LOG
             std::vector<QVector3D> pointVecTemp;
@@ -4211,6 +4248,7 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
             MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointVertVertNoOnSameLineFaceId.obj");
 #endif
                                 assert(true); // 前后两个点都属于顶点，但没法对当前点进行面片纠正，这是个数据输入异常
+                                return false;
                             }
 
                         }
@@ -4218,15 +4256,17 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                         {
                             int faceIdNext = std::get<0>(ele2);
                             OpenMesh::FaceHandle facehandleNex(faceIdNext);
+                            bool isNextPOnHf = false;
                             for(const auto& hfTemp:mesh.fh_range(facehandleNex))
                             {
                                 Traits::Point startP = mesh.point(mesh.from_vertex_handle(hfTemp));
                                 Traits::Point endP = mesh.point(mesh.to_vertex_handle(hfTemp));
                                 bool isOnLine = Math3DHelper::pointOnLine(startP,endP,nextVertP);
-                                if(isOnLine)
+                                if(isOnLine) //下一个点确实在 面片facehandleNex 的边上
                                 {
+                                    isNextPOnHf = true;
                                     bool isFindCurPoint = false;
-                                    for(const auto& vertTemp3:mesh.fv_range(facehandleNex)) //判断面片 facehandleNex 是否包含当前点
+                                    for(const auto& vertTemp3:mesh.fv_range(facehandleNex)) //判断下一个点所在面片 facehandleNex 是否包含当前点
                                     {
                                         Traits::Point vertPTemp3 = mesh.point(vertTemp3);
                                         float disTemp3 = Math3DHelper::distance(vertPTemp3,curVertP);
@@ -4236,25 +4276,28 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                                              break;
                                         }
                                     }
-                                    if(isFindCurPoint)
+                                    if(isFindCurPoint) //下一个点所在面片 facehandleNex 包含当前点
                                     {
                                     }
-                                    else
+                                    else //下一个点所在面片 facehandleNex 没有包含当前点，则判断 facehandleNex 的反向面片是否包含 当前点
                                     {
+                                        bool isFindCurPoint = false;
                                         OpenMesh::HalfedgeHandle oppositeHf = mesh.opposite_halfedge_handle(hfTemp);
                                         OpenMesh::FaceHandle oppositeFacehandleNext = mesh.face_handle(oppositeHf);
-                                        bool isFindCurPoint = false;
-                                        for(const auto& vertTemp3:mesh.fv_range(oppositeFacehandleNext)) //判断面片 oppositeFacehandleNext 是否包含当前点
+                                        if(oppositeFacehandleNext.is_valid())
                                         {
-                                            Traits::Point vertPTemp3 = mesh.point(vertTemp3);
-                                            float disTemp3 = Math3DHelper::distance(vertPTemp3,curVertP);
-                                            if(disTemp3 < 1e-6)
+                                            for(const auto& vertTemp3:mesh.fv_range(oppositeFacehandleNext)) //判断面片 oppositeFacehandleNext 是否包含当前点
                                             {
-                                                 isFindCurPoint= true;
-                                                 break;
+                                                Traits::Point vertPTemp3 = mesh.point(vertTemp3);
+                                                float disTemp3 = Math3DHelper::distance(vertPTemp3,curVertP);
+                                                if(disTemp3 < 1e-6)
+                                                {
+                                                     isFindCurPoint= true;
+                                                     break;
+                                                }
                                             }
                                         }
-                                        if(isFindCurPoint)
+                                        if(isFindCurPoint) //facehandleNex 的反向面片包含当前点
                                         {
                                             std::get<0>(ele) = oppositeFacehandleNext.idx();
                                         }
@@ -4272,9 +4315,15 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
             MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointVertEdgNoOnSameFaceFaceId.obj");
 #endif
                                             assert(true);
+                                            return false;
                                         }
                                     }
                                 }
+                            }
+                            if(!isNextPOnHf)
+                            {
+                                assert(true);
+                                return false;
                             }
                             std::get<1>(ele) = ON_EDGE;
                         }
@@ -4334,7 +4383,7 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                         MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId.obj");
             #endif
                         assert(false);
-                        hfOn = hfOn;
+                        return false;
                     }
                 }
                 else if(std::get<1>(ele)==INSIDE_FACE )
@@ -4346,7 +4395,7 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                         fvTemp.push_back(p);
                     }
                     bool isOnTrangle = Math3DHelper::IsPointInTriangle(curP,fvTemp[0],fvTemp[1],fvTemp[2]);
-                    if(!isOnTrangle)
+                    if(!isOnTrangle) //当前点如果没有落在下一个点所在的面片内部，则异常
                     {
         #ifdef MESH_LOG
                         bool isOnTrangle = Math3DHelper::IsPointInTriangle(curP,fvTemp[0],fvTemp[1],fvTemp[2]);
@@ -4360,7 +4409,8 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                     faceHandleVec.insert(OpenMesh::FaceHandle( std::get<0>(ele) ) );
                     MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId.obj");
         #endif
-                    //assert(false);
+                    assert(false);
+                    return false;
                     }
 
                 }
@@ -4390,6 +4440,7 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                         if(std::get<1>(nextEle)==INSIDE_FACE) //下一个点落在面片内部
                         {
                             std::get<0>(ele) = std::get<0>(nextEle);
+
                         }
                         else if(std::get<1>(nextEle)==ON_EDGE) //
                         {
@@ -4413,7 +4464,7 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                                         break;
                                     }
                                 }
-                                //得到点所在的边
+                                //得到当前点所在的边
                                 OpenMesh::HalfedgeHandle hfOnCur;
                                 int cnt = 0;
                                 std::vector<std::pair<Traits::Point, Traits::Point>> fvVec;
@@ -4432,11 +4483,12 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                                 }
                                 if (!hfOnCur.is_valid())
                                 {
-                                    hfOnCur = hfOnCur;
+                                    assert(false);
+                                    return false;
                                 }
                                 OpenMesh::HalfedgeHandle hfOnNext;
                                 std::vector<std::pair<Traits::Point, Traits::Point>> fvVec2;
-                                for(const auto& hfTemp:mesh.fh_range(faceNext))
+                                for(const auto& hfTemp:mesh.fh_range(faceNext)) //得到下一个点所在的边
                                 {
                                     Traits::Point startP = mesh.point(mesh.from_vertex_handle(hfTemp));
                                     Traits::Point endP = mesh.point(mesh.to_vertex_handle(hfTemp));
@@ -4451,7 +4503,8 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                                 }
                                 if (!hfOnNext.is_valid())
                                 {
-                                    hfOnNext = hfOnNext;
+                                    assert(false);
+                                    return false;
                                 }
                                 if(isRange)//其中有两种情况
                                 {

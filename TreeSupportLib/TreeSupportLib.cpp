@@ -4419,9 +4419,175 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
             }
         }
 
+        //校验
+        std::vector<std::vector<bool>> isNormalFlagVV;
+        for(auto& path:pathTipV) //修正path中的边上的点和面内部的点 所在面片的faceindex,使得沿着path的前进方向计算轨迹点落在两个面片公共边上时的情景
+        {
+            std::vector<bool> isNormalFlagVTemp;
+            isNormalFlagVTemp.resize(path.size(),true);
+            for(int i = 0;i<path.size();i++)
+            {
+                auto& ele = path[i];
+                int faceCurId = std::get<0>(ele);
+                OpenMesh::FaceHandle faceCur(faceCurId);
+                if(std::get<1>(ele)==ON_EDGE) //落在边上的点，这种点需要调整所在的面片，方便插值时提供插值点所在的面片信息
+                {
+                    if(i<(path.size()-1)) //得到下一个点。
+                    {
+                        auto& nextEle = path[i+1];
+                        QVector3D curPq = std::get<2>(ele);
+                        QVector3D nextPq = std::get<2>(nextEle);
+                        Traits::Point curP(curPq[0],curPq[1],curPq[2]);
+                        Traits::Point nextP(nextPq[0],nextPq[1],nextPq[2]);
+
+                        OpenMesh::HalfedgeHandle hfOnCur;
+                        std::vector<std::tuple<Traits::Point, Traits::Point,float>> fvVec2;
+                        for(const auto& hfTemp:mesh.fh_range(faceCur))
+                        {
+                            Traits::Point startP = mesh.point(mesh.from_vertex_handle(hfTemp));
+                            Traits::Point endP = mesh.point(mesh.to_vertex_handle(hfTemp));
+                            bool isOnLine = Math3DHelper::pointOnLine(startP, endP, curP); //面片顶点落在边上时会就成 ON_EDGE 执行到此处，此处要能处理得了这种情景
+                            if(isOnLine)
+                            {
+                                hfOnCur = hfTemp;
+                                break;
+                            }
+                        }
+                        int faceNextId = std::get<0>(ele);
+                        OpenMesh::FaceHandle faceNext(faceNextId);
+                        OpenMesh::FaceHandle faceCurOpposite = mesh.face_handle(mesh.opposite_halfedge_handle(hfOnCur));
+                        if(std::get<1>(nextEle)==INSIDE_FACE) //下一个点落在面片内部
+                        {
+
+                            if(faceCurOpposite != faceNext && faceCur != faceNext)
+                            {
+                                //异常地方
+                                isNormalFlagVTemp[i] = false;
+                                 assert(false);
+                                continue;
+                            }
+                        }
+                        else if(std::get<1>(nextEle)==ON_EDGE)
+                        {
+                            OpenMesh::HalfedgeHandle hfOnNext;
+                            for(const auto& hfTemp:mesh.fh_range(faceNext))
+                            {
+                                Traits::Point startP = mesh.point(mesh.from_vertex_handle(hfTemp));
+                                Traits::Point endP = mesh.point(mesh.to_vertex_handle(hfTemp));
+                                bool isOnLine = Math3DHelper::pointOnLine(startP, endP, nextP); //面片顶点落在边上时会就成 ON_EDGE 执行到此处，此处要能处理得了这种情景
+                                if(isOnLine)
+                                {
+                                    hfOnNext = hfTemp;
+                                    break;
+                                }
+                            }
+                            OpenMesh::FaceHandle faceCurOpposite = mesh.face_handle(mesh.opposite_halfedge_handle(hfOnCur));
+                            OpenMesh::FaceHandle faceNextOpposite = mesh.face_handle(mesh.opposite_halfedge_handle(hfOnNext));
+                            if((faceCur==faceNextOpposite && faceNextOpposite.is_valid()) || (faceCur==faceNext && faceNext.is_valid())
+                                    || (faceCurOpposite==faceNextOpposite && faceNextOpposite.is_valid()) || (faceCurOpposite==faceNext && faceNext.is_valid()) )
+                            {
+                                //正常
+                            }
+                            else
+                            {
+                                //异常
+                                isNormalFlagVTemp[i] = false;
+                                 assert(false);
+                                continue;
+                            }
+                        }
+                    }
+                }
+                else if(std::get<1>(ele)==INSIDE_FACE)
+                {
 
 
+                    if(i<(path.size()-1)) //得到下一个点。
+                    {
+                        auto& nextEle = path[i+1];
+                        QVector3D curPq = std::get<2>(ele);
+                        QVector3D nextPq = std::get<2>(nextEle);
+                        Traits::Point curP(curPq[0],curPq[1],curPq[2]);
+                        Traits::Point nextP(nextPq[0],nextPq[1],nextPq[2]);
+                        int faceNextId = std::get<0>(ele);
+                        OpenMesh::FaceHandle faceNext(faceNextId);
+                        if(std::get<1>(nextEle)==INSIDE_FACE) //下一个点落在面片内部
+                        {
+                            if(faceNext != faceCur)
+                            {
+                                //异常
+                                isNormalFlagVTemp[i] = false;
+                                 assert(false);
+                                continue;
+                            }
 
+                        }
+                        else if(std::get<1>(nextEle)==ON_EDGE)
+                        {
+                            OpenMesh::HalfedgeHandle hfOnNext;
+                            for(const auto& hfTemp:mesh.fh_range(faceNext))
+                            {
+                                Traits::Point startP = mesh.point(mesh.from_vertex_handle(hfTemp));
+                                Traits::Point endP = mesh.point(mesh.to_vertex_handle(hfTemp));
+                                bool isOnLine = Math3DHelper::pointOnLine(startP, endP, nextP); //面片顶点落在边上时会就成 ON_EDGE 执行到此处，此处要能处理得了这种情景
+                                if(isOnLine)
+                                {
+                                    hfOnNext = hfTemp;
+                                    break;
+                                }
+                            }
+                            OpenMesh::FaceHandle faceNextOpposite = mesh.face_handle(mesh.opposite_halfedge_handle(hfOnNext));
+                            if( (faceCur==faceNext&&faceNext.is_valid() ) || (faceCur==faceNextOpposite&&faceNextOpposite.is_valid() ))
+                            {
+                                //正常
+                            }
+                            else
+                            {
+                                //异常
+                                isNormalFlagVTemp[i] = false;
+                                assert(false);
+                                continue;
+                            }
+                        }
+                    }
+                }
+            }
+            isNormalFlagVV.push_back(isNormalFlagVTemp);
+        }
+        //分裂成多条线,不采用直接返回false，而是裂开成多条线的原因是： 客户端输入的轨迹线中的faceindex在支撑库中有，但实际上轨迹线调整后的faceindex按照前进方向的规则调整时会可能经过 模型的破碎区域，如此支撑库内部难以判断是输入的点前后之间漏掉了边上的过度点，还是前后点之间出现破碎区域，所以保险的做法就是裂开成多条线。
+        std::vector<std::vector<std::tuple<int, PAINT_PATH_POINT_TYPE, QVector3D>>> pathTipVNew2;
+        for(int t=0;t<pathTipV.size();t++) //修正path中的边上的点和面内部的点 所在面片的faceindex,使得沿着path的前进方向计算轨迹点落在两个面片公共边上时的情景
+        {
+            auto& path = pathTipV[t];
+            std::vector<std::tuple<int, PAINT_PATH_POINT_TYPE, QVector3D>> pathNew;
+            for(int i = 0;i<path.size();i++)
+            {
+                if(isNormalFlagVV[t][i])
+                {
+                    pathNew.push_back(path[i]);
+                }
+                else
+                {
+                    pathNew.push_back(path[i]);
+                    if(pathNew.size() > 1)
+                    {
+                        pathTipVNew2.push_back(pathNew);
+                        pathNew.clear();
+                    }
+                    else
+                    {
+                        pathNew.clear();
+                    }
+                }
+            }
+            if(pathNew.size() > 1)
+            {
+                pathTipVNew2.push_back(pathNew);
+                pathNew.clear();
+            }
+            pathNew.clear();
+        }
+        pathTipV = pathTipVNew2;
 
         for(auto& path:pathTipV) //修正path中的边上的点和面内部的点 所在面片的faceindex,使得沿着path的前进方向计算轨迹点落在两个面片公共边上时的情景
         {

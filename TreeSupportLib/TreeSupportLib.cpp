@@ -4688,6 +4688,16 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
             int faceId = std::get<0>(ele);
             faceHandleVec.insert(OpenMesh::FaceHandle( std::get<0>(ele) ) );
             MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_7_.obj");
+
+            std::vector<QVector3D> pointVecTempNext;
+            QVector3D pTempNext = std::get<2>(nextEle);
+            pointVecTempNext.push_back(std::get<2>(nextEle));
+            QString pathTempNext = "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_7_NextP_" + QString::number(pTempNext[0]) + "_" + QString::number(pTempNext[1]) + "_" + QString::number(pTempNext[2]) + ".obj";
+            MeshCommonArg::writePoints(pointVecTempNext, pathTempNext.toStdString());
+            std::set<OpenMesh::FaceHandle> faceHandleVecNext;
+            int faceIdNext = std::get<0>(nextEle);
+            faceHandleVecNext.insert(OpenMesh::FaceHandle(std::get<0>(nextEle)));
+            MeshCommonArg::writeOutFaceSet(mesh, faceHandleVecNext, "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_7_NextP_.obj");
 #endif
                                 if(isUnnormalAssert && isSplitPathAssert)
                                 {

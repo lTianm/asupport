@@ -10,7 +10,7 @@ void writePoint(QVector3D p)
 
     std::vector<QVector3D> pointVec;
     pointVec.push_back(p);
-    QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\Point.obj";
+    QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\Point.obj";
     MeshCommonArg::writePoints( pointVec,path.toStdString());
 
 }
@@ -483,7 +483,7 @@ bool TreeSupportHandlerHelper::addCrossBarByHandle(bool isPreview,int startTreeI
         redoUndoHelperPtr->pushBackOneStep(oneStepRecord);
     }
     drawHelperPtr->drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList,crossBarEntityListImf);
-    //drawHelperPtr->writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
+    //drawHelperPtr->writeCrossBarEntityList(crossBarEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
     if(isPreview)
     {
         //释放内存
@@ -679,7 +679,7 @@ bool TreeSupportHandlerHelper::addTreeByHandleUpdate(bool isPreview, QVector3D p
             drawHelperPtr->drawTree(tree,para,supportTreeTriOut);
             TreeEntityList treeEntityList;
             treeEntityList.push_back(supportTreeTriOut);
-            drawHelperPtr->writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\addTreeByHandle.obj");
+            drawHelperPtr->writeTreeEntityList(treeEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\addTreeByHandle.obj");
             */
             creatTreeSuc = true;
         }
@@ -694,7 +694,7 @@ bool TreeSupportHandlerHelper::addTreeByHandleUpdate(bool isPreview, QVector3D p
                 drawHelperPtr->drawTree(tree,para,supportTreeTriOut);
                 TreeEntityList treeEntityList;
                 treeEntityList.push_back(supportTreeTriOut);
-                drawHelperPtr->writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\addTreeByHandle.obj");
+                drawHelperPtr->writeTreeEntityList(treeEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\addTreeByHandle.obj");
                 */
                 creatTreeSuc = true;
             }
@@ -768,7 +768,7 @@ bool TreeSupportHandlerHelper::addTreeByHandleUpdate(bool isPreview, QVector3D p
 
         }
         drawHelperPtr->drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList,crossBarEntityListImf);
-        //drawHelperPtr->writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
+        //drawHelperPtr->writeCrossBarEntityList(crossBarEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
         if(!isPreview)
         {
             if(crossBarDataVec.size()>0) //生成的 cross 只会在两颗树之间
@@ -929,7 +929,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
             drawHelperPtr->drawTree(tree,para,supportTreeTriOut);
             TreeEntityList treeEntityList;
             treeEntityList.push_back(supportTreeTriOut);
-            drawHelperPtr->writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\addTreeByHandle.obj");
+            drawHelperPtr->writeTreeEntityList(treeEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\addTreeByHandle.obj");
             */
             creatTreeSuc = true;
         }
@@ -944,7 +944,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
                 drawHelperPtr->drawTree(tree,para,supportTreeTriOut);
                 TreeEntityList treeEntityList;
                 treeEntityList.push_back(supportTreeTriOut);
-                drawHelperPtr->writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\addTreeByHandle.obj");
+                drawHelperPtr->writeTreeEntityList(treeEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\addTreeByHandle.obj");
                 */
                 creatTreeSuc = true;
             }
@@ -1014,7 +1014,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
 
         }
         drawHelperPtr->drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList,crossBarEntityListImf);
-        //drawHelperPtr->writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
+        //drawHelperPtr->writeCrossBarEntityList(crossBarEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
         if(!isPreview)
         {
             if(crossBarDataVec.size()>0) //生成的 cross 只会在两颗树之间

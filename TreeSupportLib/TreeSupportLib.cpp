@@ -238,7 +238,7 @@ bool  TreeSupportLib::calcuModelFeatrueWithException(bool isNeedClearModelFeatru
 }
 bool TreeSupportLib::writeModel(int index)
 {
-    QString path =  "E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh"+QString::number(index)+".obj";
+    QString path =  "D:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh"+QString::number(index)+".obj";
     MeshCommonArg::write(modelPtr->modelMeshPtr->m_meshMap[MAIN_MESH],path.toStdString());
     return true;
 }
@@ -264,7 +264,7 @@ bool TreeSupportLib::writeSupport(int index)
         //drawHelper.drawTreeLine(tree, treeLinePoint);
         treeEntityList.push_back(std::move(supportTreeTri));
     }
-    QString path =  "E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh"+QString::number(index)+".obj";
+    QString path =  "D:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh"+QString::number(index)+".obj";
 
     drawHelper.writeTreeEntityList(treeEntityList,path.toStdString());
     return true;
@@ -4224,12 +4224,12 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                 std::vector<QVector3D> pointVecTemp;
                 QVector3D pTemp = std::get<2>(ele);
                 pointVecTemp.push_back(std::get<2>(ele));
-                QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointNotOnVertPoint_0_"+QString::number(pTemp[0])+"_"+QString::number(pTemp[1])+"_"+QString::number(pTemp[2])+".obj";
+                QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointNotOnVertPoint_0_"+QString::number(pTemp[0])+"_"+QString::number(pTemp[1])+"_"+QString::number(pTemp[2])+".obj";
                 MeshCommonArg::writePoints( pointVecTemp,pathTemp.toStdString());
                 std::set<OpenMesh::FaceHandle> faceHandleVec;
                 int faceId = std::get<0>(ele);
                 faceHandleVec.insert(OpenMesh::FaceHandle( std::get<0>(ele) ) );
-                 MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointNotOnVertFaceId_0_.obj");
+                 MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointNotOnVertFaceId_0_.obj");
     #endif
                                 assert(false);
                                 return false;
@@ -4270,12 +4270,12 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                         std::vector<QVector3D> pointVecTemp;
                         QVector3D pTemp = std::get<2>(ele);
                         pointVecTemp.push_back(std::get<2>(ele));
-                        QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointNotOnVertPoint_1_" + QString::number(pTemp[0]) + "_" + QString::number(pTemp[1]) + "_" + QString::number(pTemp[2]) + ".obj";
+                        QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointNotOnVertPoint_1_" + QString::number(pTemp[0]) + "_" + QString::number(pTemp[1]) + "_" + QString::number(pTemp[2]) + ".obj";
                         MeshCommonArg::writePoints(pointVecTemp, pathTemp.toStdString());
                         std::set<OpenMesh::FaceHandle> faceHandleVec;
                         int faceId = std::get<0>(ele);
                         faceHandleVec.insert(OpenMesh::FaceHandle(std::get<0>(ele)));
-                        MeshCommonArg::writeOutFaceSet(mesh, faceHandleVec, "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointNotOnVertFaceId_1_.obj");
+                        MeshCommonArg::writeOutFaceSet(mesh, faceHandleVec, "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointNotOnVertFaceId_1_.obj");
 #endif
                         if (isUnnormalAssert)
                         {
@@ -4348,12 +4348,12 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
             std::vector<QVector3D> pointVecTemp;
             QVector3D pTemp = std::get<2>(ele);
             pointVecTemp.push_back(std::get<2>(ele));
-            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointVertVertNoOnSameLinePoint_2_"+QString::number(pTemp[0])+"_"+QString::number(pTemp[1])+"_"+QString::number(pTemp[2])+".obj";
+            QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointVertVertNoOnSameLinePoint_2_"+QString::number(pTemp[0])+"_"+QString::number(pTemp[1])+"_"+QString::number(pTemp[2])+".obj";
             MeshCommonArg::writePoints( pointVecTemp,pathTemp.toStdString());
             std::set<OpenMesh::FaceHandle> faceHandleVec;
             int faceId = std::get<0>(ele);
             faceHandleVec.insert(OpenMesh::FaceHandle( std::get<0>(ele) ) );
-            MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointVertVertNoOnSameLineFaceId_2_.obj");
+            MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointVertVertNoOnSameLineFaceId_2_.obj");
 #endif
                                 if(isUnnormalAssert)
                                 {
@@ -4419,12 +4419,12 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
             std::vector<QVector3D> pointVecTemp;
             QVector3D pTemp = std::get<2>(ele);
             pointVecTemp.push_back(std::get<2>(ele));
-            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointVertEdgNoOnSameFacePoint_3_"+QString::number(pTemp[0])+"_"+QString::number(pTemp[1])+"_"+QString::number(pTemp[2])+".obj";
+            QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointVertEdgNoOnSameFacePoint_3_"+QString::number(pTemp[0])+"_"+QString::number(pTemp[1])+"_"+QString::number(pTemp[2])+".obj";
             MeshCommonArg::writePoints( pointVecTemp,pathTemp.toStdString());
             std::set<OpenMesh::FaceHandle> faceHandleVec;
             int faceId = std::get<0>(ele);
             faceHandleVec.insert(OpenMesh::FaceHandle( std::get<0>(ele) ) );
-            MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointVertEdgNoOnSameFaceFaceId_3_.obj");
+            MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointVertEdgNoOnSameFaceFaceId_3_.obj");
 #endif
                                             if(isUnnormalAssert)
                                             {
@@ -4493,12 +4493,12 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                         std::vector<QVector3D> pointVecTemp;
                         QVector3D pTemp = std::get<2>(ele);
                         pointVecTemp.push_back(std::get<2>(ele));
-                        QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_4_"+QString::number(pTemp[0])+"_"+QString::number(pTemp[1])+"_"+QString::number(pTemp[2])+".obj";
+                        QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_4_"+QString::number(pTemp[0])+"_"+QString::number(pTemp[1])+"_"+QString::number(pTemp[2])+".obj";
                         MeshCommonArg::writePoints( pointVecTemp,pathTemp.toStdString());
                         std::set<OpenMesh::FaceHandle> faceHandleVec;
                         int faceId = std::get<0>(ele);
                         faceHandleVec.insert(OpenMesh::FaceHandle( std::get<0>(ele) ) );
-                        MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_4_.obj");
+                        MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_4_.obj");
             #endif
                         if(isUnnormalAssert)
                         {
@@ -4523,12 +4523,12 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                     std::vector<QVector3D> pointVecTemp;
                     QVector3D pTemp = std::get<2>(ele);
                     pointVecTemp.push_back(std::get<2>(ele));
-                    QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_5_"+QString::number(pTemp[0])+"_"+QString::number(pTemp[1])+"_"+QString::number(pTemp[2])+".obj";
+                    QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_5_"+QString::number(pTemp[0])+"_"+QString::number(pTemp[1])+"_"+QString::number(pTemp[2])+".obj";
                     MeshCommonArg::writePoints( pointVecTemp,pathTemp.toStdString());
                     std::set<OpenMesh::FaceHandle> faceHandleVec;
                     int faceId = std::get<0>(ele);
                     faceHandleVec.insert(OpenMesh::FaceHandle( std::get<0>(ele) ) );
-                    MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_5_.obj");
+                    MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_5_.obj");
         #endif
                     if(isUnnormalAssert)
                     {
@@ -4583,12 +4583,12 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                             std::vector<QVector3D> pointVecTemp;
                             QVector3D pTemp = std::get<2>(ele);
                             pointVecTemp.push_back(std::get<2>(ele));
-                            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_4_1_" + QString::number(pTemp[0]) + "_" + QString::number(pTemp[1]) + "_" + QString::number(pTemp[2]) + ".obj";
+                            QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_4_1_" + QString::number(pTemp[0]) + "_" + QString::number(pTemp[1]) + "_" + QString::number(pTemp[2]) + ".obj";
                             MeshCommonArg::writePoints(pointVecTemp, pathTemp.toStdString());
                             std::set<OpenMesh::FaceHandle> faceHandleVec;
                             int faceId = std::get<0>(ele);
                             faceHandleVec.insert(OpenMesh::FaceHandle(std::get<0>(ele)));
-                            MeshCommonArg::writeOutFaceSet(mesh, faceHandleVec, "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_4_1_.obj");
+                            MeshCommonArg::writeOutFaceSet(mesh, faceHandleVec, "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_4_1_.obj");
 #endif
                             if(isUnnormalAssert)
                             {
@@ -4610,22 +4610,22 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
             std::vector<QVector3D> pointVecTemp;
             QVector3D pTemp = std::get<2>(ele);
             pointVecTemp.push_back(std::get<2>(ele));
-            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_6_"+QString::number(pTemp[0])+"_"+QString::number(pTemp[1])+"_"+QString::number(pTemp[2])+".obj";
+            QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_6_"+QString::number(pTemp[0])+"_"+QString::number(pTemp[1])+"_"+QString::number(pTemp[2])+".obj";
             MeshCommonArg::writePoints( pointVecTemp,pathTemp.toStdString());
             std::set<OpenMesh::FaceHandle> faceHandleVec;
             int faceId = std::get<0>(ele);
             faceHandleVec.insert(OpenMesh::FaceHandle( std::get<0>(ele) ) );
-            MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_6_.obj");
+            MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_6_.obj");
 
             std::vector<QVector3D> pointVecTempNext;
             QVector3D pTempNext = std::get<2>(nextEle);
             pointVecTempNext.push_back(std::get<2>(nextEle));
-            QString pathTempNext = "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_6_NextP_" + QString::number(pTempNext[0]) + "_" + QString::number(pTempNext[1]) + "_" + QString::number(pTempNext[2]) + ".obj";
+            QString pathTempNext = "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_6_NextP_" + QString::number(pTempNext[0]) + "_" + QString::number(pTempNext[1]) + "_" + QString::number(pTempNext[2]) + ".obj";
             MeshCommonArg::writePoints(pointVecTempNext, pathTempNext.toStdString());
             std::set<OpenMesh::FaceHandle> faceHandleVecNext;
             int faceIdNext = std::get<0>(nextEle);
             faceHandleVecNext.insert(OpenMesh::FaceHandle(std::get<0>(nextEle)));
-            MeshCommonArg::writeOutFaceSet(mesh, faceHandleVecNext, "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_6_NextP_.obj");
+            MeshCommonArg::writeOutFaceSet(mesh, faceHandleVecNext, "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_6_NextP_.obj");
 #endif
                                 if(isUnnormalAssert && isSplitPathAssert)
                                 {
@@ -4654,12 +4654,12 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                                 std::vector<QVector3D> pointVecTemp;
                                 QVector3D pTemp = std::get<2>(nextEle);
                                 pointVecTemp.push_back(std::get<2>(nextEle));
-                                QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_6_1_" + QString::number(pTemp[0]) + "_" + QString::number(pTemp[1]) + "_" + QString::number(pTemp[2]) + ".obj";
+                                QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_6_1_" + QString::number(pTemp[0]) + "_" + QString::number(pTemp[1]) + "_" + QString::number(pTemp[2]) + ".obj";
                                 MeshCommonArg::writePoints(pointVecTemp, pathTemp.toStdString());
                                 std::set<OpenMesh::FaceHandle> faceHandleVec;
                                 int faceId = std::get<0>(nextEle);
                                 faceHandleVec.insert(OpenMesh::FaceHandle(std::get<0>(nextEle)));
-                                MeshCommonArg::writeOutFaceSet(mesh, faceHandleVec, "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_6_1_.obj");
+                                MeshCommonArg::writeOutFaceSet(mesh, faceHandleVec, "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_6_1_.obj");
 #endif
                                 if(isUnnormalAssert)
                                 {
@@ -4682,12 +4682,12 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
             std::vector<QVector3D> pointVecTemp;
             QVector3D pTemp = std::get<2>(ele);
             pointVecTemp.push_back(std::get<2>(ele));
-            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_7_"+QString::number(pTemp[0])+"_"+QString::number(pTemp[1])+"_"+QString::number(pTemp[2])+".obj";
+            QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_7_"+QString::number(pTemp[0])+"_"+QString::number(pTemp[1])+"_"+QString::number(pTemp[2])+".obj";
             MeshCommonArg::writePoints( pointVecTemp,pathTemp.toStdString());
             std::set<OpenMesh::FaceHandle> faceHandleVec;
             int faceId = std::get<0>(ele);
             faceHandleVec.insert(OpenMesh::FaceHandle( std::get<0>(ele) ) );
-            MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_7_.obj");
+            MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_7_.obj");
 #endif
                                 if(isUnnormalAssert && isSplitPathAssert)
                                 {
@@ -4721,12 +4721,12 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
             std::vector<QVector3D> pointVecTemp;
             QVector3D pTemp = std::get<2>(ele);
             pointVecTemp.push_back(std::get<2>(ele));
-            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_8_"+QString::number(pTemp[0])+"_"+QString::number(pTemp[1])+"_"+QString::number(pTemp[2])+".obj";
+            QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_8_"+QString::number(pTemp[0])+"_"+QString::number(pTemp[1])+"_"+QString::number(pTemp[2])+".obj";
             MeshCommonArg::writePoints( pointVecTemp,pathTemp.toStdString());
             std::set<OpenMesh::FaceHandle> faceHandleVec;
             int faceId = std::get<0>(ele);
             faceHandleVec.insert(OpenMesh::FaceHandle( std::get<0>(ele) ) );
-            MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_8_.obj");
+            MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_8_.obj");
 #endif
                                 if(isUnnormalAssert && isSplitPathAssert)
                                 {
@@ -4756,12 +4756,12 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                                 std::vector<QVector3D> pointVecTemp;
                                 QVector3D pTemp = std::get<2>(nextEle);
                                 pointVecTemp.push_back(std::get<2>(nextEle));
-                                QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_8_1_" + QString::number(pTemp[0]) + "_" + QString::number(pTemp[1]) + "_" + QString::number(pTemp[2]) + ".obj";
+                                QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_8_1_" + QString::number(pTemp[0]) + "_" + QString::number(pTemp[1]) + "_" + QString::number(pTemp[2]) + ".obj";
                                 MeshCommonArg::writePoints(pointVecTemp, pathTemp.toStdString());
                                 std::set<OpenMesh::FaceHandle> faceHandleVec;
                                 int faceId = std::get<0>(nextEle);
                                 faceHandleVec.insert(OpenMesh::FaceHandle(std::get<0>(nextEle)));
-                                MeshCommonArg::writeOutFaceSet(mesh, faceHandleVec, "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_8_1_.obj");
+                                MeshCommonArg::writeOutFaceSet(mesh, faceHandleVec, "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_8_1_.obj");
 #endif
                             }
                             OpenMesh::FaceHandle faceNextOpposite = mesh.face_handle(mesh.opposite_halfedge_handle(hfOnNext));
@@ -4777,12 +4777,12 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
             std::vector<QVector3D> pointVecTemp;
             QVector3D pTemp = std::get<2>(ele);
             pointVecTemp.push_back(std::get<2>(ele));
-            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_9_"+QString::number(pTemp[0])+"_"+QString::number(pTemp[1])+"_"+QString::number(pTemp[2])+".obj";
+            QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_9_"+QString::number(pTemp[0])+"_"+QString::number(pTemp[1])+"_"+QString::number(pTemp[2])+".obj";
             MeshCommonArg::writePoints( pointVecTemp,pathTemp.toStdString());
             std::set<OpenMesh::FaceHandle> faceHandleVec;
             int faceId = std::get<0>(ele);
             faceHandleVec.insert(OpenMesh::FaceHandle( std::get<0>(ele) ) );
-            MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_9_.obj");
+            MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_9_.obj");
 #endif
                                 if(isUnnormalAssert && isSplitPathAssert)
                                 {
@@ -4915,12 +4915,12 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
             std::vector<QVector3D> pointVecTemp;
             QVector3D pTemp = std::get<2>(nextEle);
             pointVecTemp.push_back(std::get<2>(nextEle));
-            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_10_"+QString::number(pTemp[0])+"_"+QString::number(pTemp[1])+"_"+QString::number(pTemp[2])+".obj";
+            QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_10_"+QString::number(pTemp[0])+"_"+QString::number(pTemp[1])+"_"+QString::number(pTemp[2])+".obj";
             MeshCommonArg::writePoints( pointVecTemp,pathTemp.toStdString());
             std::set<OpenMesh::FaceHandle> faceHandleVec;
             int faceId = std::get<0>(nextEle);
             faceHandleVec.insert(OpenMesh::FaceHandle( std::get<0>(nextEle) ) );
-            MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_10_.obj");
+            MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_10_.obj");
 #endif
                                     if(isUnnormalAssert)
                                     {
@@ -5024,7 +5024,7 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                 }
             }
 #ifdef MESH_LOG
-            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\drawLineNoInterpolateOnePeth_"+QString::number(t)+".obj";
+            QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLineNoInterpolateOnePeth_"+QString::number(t)+".obj";
             MeshCommonArg::writePoints( pointVecTempT,pathTemp.toStdString());
 #endif
 
@@ -5053,9 +5053,9 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
         }
     }
 #ifdef MESH_LOG
-    MeshCommonArg::writePoints( pointVecTemp,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLineNoInterpolate.obj");
-    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLine.obj");
-    MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\drawLineFaceHandle.obj");
+    MeshCommonArg::writePoints( pointVecTemp,"D:\\zyl\\modelData\\supportModelData\\outputData\\drawLineNoInterpolate.obj");
+    MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\drawLine.obj");
+    MeshCommonArg::writeOutFaceSet(mesh,faceHandleVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\drawLineFaceHandle.obj");
 #endif
 
     /////让输入的轨迹点均匀化
@@ -5364,7 +5364,7 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
 
     }
 #ifdef NEED_MODELOUT
-    drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_partArea.obj");
+    drawHelper.writeTreeEntityList(treeEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_partArea.obj");
 #endif
 
     //connect， reinforce 里面有退出中断机制，后续的底阀生成因为不到一秒就不加入这种机制
@@ -5375,7 +5375,7 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
     }
     end_timer("executeAutoAddSupport connect tree ===");
 #ifdef NEED_MODELOUT
-    drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList_partArea.obj");
+    drawHelper.writeCrossBarEntityList(crossBarEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList_partArea.obj");
 #endif
 
     m_treeConnectVec.clear();
@@ -5440,7 +5440,7 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
    {
        pointVec.push_back(ele.second);
    }
-   MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\partAreaTipVIn.obj");
+   MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\partAreaTipVIn.obj");
 #endif
 
     start_timer();
@@ -5715,7 +5715,7 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
 
     }
 #ifdef NEED_MODELOUT
-    drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_partArea.obj");
+    drawHelper.writeTreeEntityList(treeEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_partArea.obj");
 #endif
 
     //connect， reinforce 里面有退出中断机制，后续的底阀生成因为不到一秒就不加入这种机制
@@ -5726,7 +5726,7 @@ bool TreeSupportLib::executePartAreaAddSupport(MyMesh& mesh,GeomTrianglesType ty
     }
     end_timer("executeAutoAddSupport connect tree ===");
 #ifdef NEED_MODELOUT
-    drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList_partArea.obj");
+    drawHelper.writeCrossBarEntityList(crossBarEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList_partArea.obj");
 #endif
 
     m_treeConnectVec.clear();
@@ -6059,7 +6059,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
 
     }
 #ifdef NEED_MODELOUT
-    drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_add.obj");
+    drawHelper.writeTreeEntityList(treeEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_add.obj");
 #endif
 
     //connect， reinforce 里面有退出中断机制，后续的底阀生成因为不到一秒就不加入这种机制
@@ -6070,7 +6070,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     }
     end_timer("executeAutoAddSupport connect tree ===");
 
-    //drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList_add.obj");
+    //drawHelper.writeCrossBarEntityList(crossBarEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList_add.obj");
 
 
     m_treeConnectVec.clear();
@@ -6129,7 +6129,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     redoUndoHelper.pushOneStepToHistory(oneStepRecord);
 #endif
 */
-    //drawHelper.writeSupportBase(baseTriGeo,"E:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity_add.obj");
+    //drawHelper.writeSupportBase(baseTriGeo,"D:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity_add.obj");
 
 
     /*
@@ -6165,7 +6165,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
         }
     }
 #ifdef NEED_MODELOUT
-    drawHelper.writeTreeEntityList(treeEntityListTest,"E:\\zyl\\modelData\\supportModelData\\outputData\\someTreeEntityListTest.obj");
+    drawHelper.writeTreeEntityList(treeEntityListTest,"D:\\zyl\\modelData\\supportModelData\\outputData\\someTreeEntityListTest.obj");
 #endif
 */
     return true;
@@ -6849,7 +6849,7 @@ bool TreeSupportLib::executeAutoSupportFunUseStratery(MyMesh& mesh,GeomTriangles
     {
         pointVec.emplace_back(supportTip.point[0],supportTip.point[1],supportTip.point[2]);
     }
-    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportFaceTipPoint.obj");
+    MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportFaceTipPoint.obj");
 #endif
 
 
@@ -7020,7 +7020,7 @@ bool TreeSupportLib::executeAutoSupportFunUseStratery(MyMesh& mesh,GeomTriangles
         drawHelper.drawTreeLine(tree, treeLinePoint);
         treeEntityListTest.push_back(std::move(supportTreeTri));
     }
-    drawHelper.writeTreeEntityList(treeEntityListTest,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeEntityListTest.obj");
+    drawHelper.writeTreeEntityList(treeEntityListTest,"D:\\zyl\\modelData\\supportModelData\\outputData\\treeEntityListTest.obj");
 */
 
 
@@ -7077,9 +7077,9 @@ bool TreeSupportLib::executeAutoSupportFunUseStratery(MyMesh& mesh,GeomTriangles
     processManeger.isNeedInterupWithSave();
 
 #ifdef NEED_MODELOUT
-    drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
+    drawHelper.writeTreeEntityList(treeEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
     drawHelper.writeTreeEntityListToModel(treeEntityList,origin_supportModel);
-    //MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
+    //MeshCommonArg::writePoints( treeLinePoint,"D:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
 #endif
     end_timer("write supportMesh.obj  ===");
 
@@ -7090,7 +7090,7 @@ bool TreeSupportLib::executeAutoSupportFunUseStratery(MyMesh& mesh,GeomTriangles
     //CrossBarEntityList crossBarEntityList;
     drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList,crossBarEntityListImf,isNeedDraw);
 #ifdef NEED_MODELOUT
-    drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
+    drawHelper.writeCrossBarEntityList(crossBarEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
     drawHelper.writeCrossBarEntityListToModel(crossBarEntityList,origin_supportModel);
 #endif
     end_timer("end drawConnectBranch");
@@ -7127,7 +7127,7 @@ bool TreeSupportLib::executeAutoSupportFunUseStratery(MyMesh& mesh,GeomTriangles
     std::map<int,TreeMy*> idToTreeMap;
     TreeEntityList treeEntityListTemp;
     drawHelper.drawAllTree(m_idToTreeMap,treeEntityListTemp);
-    drawHelper.writeTreeEntityList(treeEntityListTemp,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshDeleOnetree.obj");
+    drawHelper.writeTreeEntityList(treeEntityListTemp,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshDeleOnetree.obj");
 */
 
 
@@ -7210,7 +7210,7 @@ bool TreeSupportLib::executeAutoSupportFunUseStratery(MyMesh& mesh,GeomTriangles
 #ifdef MESH_LOG
         drawHelper.writeSupportBase(baseTriGeo,"D:\\testModels\\Log\\baseTrianglesEntity.obj");
         drawHelper.writeSupportBaseToModel(baseTriGeo,origin_supportModel);
-        util::saveToObj(origin_supportModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\origin_supportModel.obj");
+        util::saveToObj(origin_supportModel,"D:\\zyl\\modelData\\supportModelData\\outputData\\origin_supportModel.obj");
 #endif
 
 
@@ -7222,17 +7222,17 @@ bool TreeSupportLib::executeAutoSupportFunUseStratery(MyMesh& mesh,GeomTriangles
     {
         TreeEntityList treeEntityListFilterTemp;
         treeEntityListFilterTemp.push_back(ele);
-        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter_";
+        QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter_";
         path += QString::number(ele.treeId)+".obj";
         drawHelper.writeTreeEntityList(treeEntityListFilterTemp,path.toStdString());
     }
-    //drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
-    drawHelper.writeTreeEntityList(treeEntityListFilter,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter.obj");
+    //drawHelper.writeTreeEntityList(treeEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
+    drawHelper.writeTreeEntityList(treeEntityListFilter,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter.obj");
 
-    MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
-    MeshCommonArg::writePoints( oneTreeHelper.m_CreateTreeFail_errorCode3_PointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail33_errorCode3_PointVec.obj");
+    MeshCommonArg::writePoints( treeLinePoint,"D:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
+    MeshCommonArg::writePoints( oneTreeHelper.m_CreateTreeFail_errorCode3_PointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail33_errorCode3_PointVec.obj");
 
-    MeshCommonArg::writePoints( oneTreeHelper.m_CreateTreeFail_errorCode1_PointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail11_errorCode1_PointVec.obj");
+    MeshCommonArg::writePoints( oneTreeHelper.m_CreateTreeFail_errorCode1_PointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail11_errorCode1_PointVec.obj");
 */
 
 
@@ -7255,7 +7255,7 @@ bool TreeSupportLib::executeAutoSupportFunUseStratery(MyMesh& mesh,GeomTriangles
         originModelTest.push_back(geoTriTest);
     }
     MeshCommonArg::triToMesh(originModelTest,meshConeTestmesh);
-    MeshCommonArg::write(meshConeTestmesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\meshConeTestMesh.stl");
+    MeshCommonArg::write(meshConeTestmesh,"D:\\zyl\\modelData\\supportModelData\\outputData\\meshConeTestMesh.stl");
 */
 
 
@@ -7319,7 +7319,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     {
         pointVec.emplace_back(supportTip.point[0],supportTip.point[1],supportTip.point[2]);
     }
-    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportFaceTipPoint.obj");
+    MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportFaceTipPoint.obj");
 #endif
 
 
@@ -7715,7 +7715,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         drawHelper.drawTreeLine(tree, treeLinePoint);
         treeEntityListTest.push_back(std::move(supportTreeTri));
     }
-    drawHelper.writeTreeEntityList(treeEntityListTest,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeEntityListTest.obj");
+    drawHelper.writeTreeEntityList(treeEntityListTest,"D:\\zyl\\modelData\\supportModelData\\outputData\\treeEntityListTest.obj");
 */
 
 
@@ -7772,9 +7772,9 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     processManeger.isNeedInterupWithSave();
 
 #ifdef NEED_MODELOUT
-    drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
+    drawHelper.writeTreeEntityList(treeEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
     drawHelper.writeTreeEntityListToModel(treeEntityList,origin_supportModel);
-    //MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
+    //MeshCommonArg::writePoints( treeLinePoint,"D:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
 #endif
     end_timer("write supportMesh.obj  ===");
 
@@ -7785,7 +7785,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     //CrossBarEntityList crossBarEntityList;
     drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList,crossBarEntityListImf,isNeedDraw);
 #ifdef NEED_MODELOUT
-    drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
+    drawHelper.writeCrossBarEntityList(crossBarEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
     drawHelper.writeCrossBarEntityListToModel(crossBarEntityList,origin_supportModel);
 #endif
     end_timer("end drawConnectBranch");
@@ -7822,7 +7822,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     std::map<int,TreeMy*> idToTreeMap;
     TreeEntityList treeEntityListTemp;
     drawHelper.drawAllTree(m_idToTreeMap,treeEntityListTemp);
-    drawHelper.writeTreeEntityList(treeEntityListTemp,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshDeleOnetree.obj");
+    drawHelper.writeTreeEntityList(treeEntityListTemp,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshDeleOnetree.obj");
 */
 
 
@@ -7905,7 +7905,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
 #ifdef MESH_LOG
         drawHelper.writeSupportBase(baseTriGeo,"D:\\testModels\\Log\\baseTrianglesEntity.obj");
         drawHelper.writeSupportBaseToModel(baseTriGeo,origin_supportModel);
-        util::saveToObj(origin_supportModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\origin_supportModel.obj");
+        util::saveToObj(origin_supportModel,"D:\\zyl\\modelData\\supportModelData\\outputData\\origin_supportModel.obj");
 #endif
 
 
@@ -7917,17 +7917,17 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     {
         TreeEntityList treeEntityListFilterTemp;
         treeEntityListFilterTemp.push_back(ele);
-        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter_";
+        QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter_";
         path += QString::number(ele.treeId)+".obj";
         drawHelper.writeTreeEntityList(treeEntityListFilterTemp,path.toStdString());
     }
-    //drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
-    drawHelper.writeTreeEntityList(treeEntityListFilter,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter.obj");
+    //drawHelper.writeTreeEntityList(treeEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
+    drawHelper.writeTreeEntityList(treeEntityListFilter,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter.obj");
 
-    MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
-    MeshCommonArg::writePoints( oneTreeHelper.m_CreateTreeFail_errorCode3_PointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail33_errorCode3_PointVec.obj");
+    MeshCommonArg::writePoints( treeLinePoint,"D:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
+    MeshCommonArg::writePoints( oneTreeHelper.m_CreateTreeFail_errorCode3_PointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail33_errorCode3_PointVec.obj");
 
-    MeshCommonArg::writePoints( oneTreeHelper.m_CreateTreeFail_errorCode1_PointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail11_errorCode1_PointVec.obj");
+    MeshCommonArg::writePoints( oneTreeHelper.m_CreateTreeFail_errorCode1_PointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail11_errorCode1_PointVec.obj");
 */
 
 
@@ -7950,7 +7950,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         originModelTest.push_back(geoTriTest);
     }
     MeshCommonArg::triToMesh(originModelTest,meshConeTestmesh);
-    MeshCommonArg::write(meshConeTestmesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\meshConeTestMesh.stl");
+    MeshCommonArg::write(meshConeTestmesh,"D:\\zyl\\modelData\\supportModelData\\outputData\\meshConeTestMesh.stl");
 */
 
 
@@ -8661,7 +8661,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
     {
         pointVec.emplace_back(supportTip.point[0],supportTip.point[1],supportTip.point[2]);
     }
-    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportFaceTipPoint.obj");
+    MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportFaceTipPoint.obj");
 #endif
 
 
@@ -8814,7 +8814,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
         drawHelper.drawTreeLine(tree, treeLinePoint);
         treeEntityListTest.push_back(std::move(supportTreeTri));
     }
-    drawHelper.writeTreeEntityList(treeEntityListTest,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeEntityListTest.obj");
+    drawHelper.writeTreeEntityList(treeEntityListTest,"D:\\zyl\\modelData\\supportModelData\\outputData\\treeEntityListTest.obj");
 */
 
 
@@ -8922,11 +8922,11 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
     processManeger.isNeedInterupWithSave();
 
 #ifdef MESH_LOG
-    drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
+    drawHelper.writeTreeEntityList(treeEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
     drawHelper.writeTreeEntityListToModel(treeEntityList,origin_supportModel);
-    //MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
-    drawHelper.writeTreeEntityList(treeEntityListCompareRes,"E:\\zyl\\modelData\\supportModelData\\outputData\\strategyResModel.obj");
-    drawHelper.writeTreeEntityList(treeEntityListCompareResTemp,"E:\\zyl\\modelData\\supportModelData\\outputData\\strategyResModelTemp.obj");
+    //MeshCommonArg::writePoints( treeLinePoint,"D:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
+    drawHelper.writeTreeEntityList(treeEntityListCompareRes,"D:\\zyl\\modelData\\supportModelData\\outputData\\strategyResModel.obj");
+    drawHelper.writeTreeEntityList(treeEntityListCompareResTemp,"D:\\zyl\\modelData\\supportModelData\\outputData\\strategyResModelTemp.obj");
 #endif
     end_timer("write supportMesh.obj  ===");
 
@@ -8936,7 +8936,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
     //CrossBarEntityList crossBarEntityList;
     drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList,crossBarEntityListImf,isNeedDraw);
 #ifdef NEED_MODELOUT
-    drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
+    drawHelper.writeCrossBarEntityList(crossBarEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
     drawHelper.writeCrossBarEntityListToModel(crossBarEntityList,origin_supportModel);
 #endif
     end_timer("end drawConnectBranch");
@@ -8973,7 +8973,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
     std::map<int,TreeMy*> idToTreeMap;
     TreeEntityList treeEntityListTemp;
     drawHelper.drawAllTree(m_idToTreeMap,treeEntityListTemp);
-    drawHelper.writeTreeEntityList(treeEntityListTemp,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshDeleOnetree.obj");
+    drawHelper.writeTreeEntityList(treeEntityListTemp,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshDeleOnetree.obj");
 */
 
 
@@ -9056,7 +9056,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
 #ifdef MESH_LOG
         drawHelper.writeSupportBase(baseTriGeo,"D:\\testModels\\Log\\baseTrianglesEntity.obj");
         drawHelper.writeSupportBaseToModel(baseTriGeo,origin_supportModel);
-        util::saveToObj(origin_supportModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\origin_supportModel.obj");
+        util::saveToObj(origin_supportModel,"D:\\zyl\\modelData\\supportModelData\\outputData\\origin_supportModel.obj");
 #endif
 
 
@@ -9068,17 +9068,17 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
     {
         TreeEntityList treeEntityListFilterTemp;
         treeEntityListFilterTemp.push_back(ele);
-        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter_";
+        QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter_";
         path += QString::number(ele.treeId)+".obj";
         drawHelper.writeTreeEntityList(treeEntityListFilterTemp,path.toStdString());
     }
-    //drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
-    drawHelper.writeTreeEntityList(treeEntityListFilter,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter.obj");
+    //drawHelper.writeTreeEntityList(treeEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
+    drawHelper.writeTreeEntityList(treeEntityListFilter,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter.obj");
 
-    MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
-    MeshCommonArg::writePoints( oneTreeHelper.m_CreateTreeFail_errorCode3_PointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail33_errorCode3_PointVec.obj");
+    MeshCommonArg::writePoints( treeLinePoint,"D:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
+    MeshCommonArg::writePoints( oneTreeHelper.m_CreateTreeFail_errorCode3_PointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail33_errorCode3_PointVec.obj");
 
-    MeshCommonArg::writePoints( oneTreeHelper.m_CreateTreeFail_errorCode1_PointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail11_errorCode1_PointVec.obj");
+    MeshCommonArg::writePoints( oneTreeHelper.m_CreateTreeFail_errorCode1_PointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail11_errorCode1_PointVec.obj");
 */
 
 
@@ -9101,7 +9101,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
         originModelTest.push_back(geoTriTest);
     }
     MeshCommonArg::triToMesh(originModelTest,meshConeTestmesh);
-    MeshCommonArg::write(meshConeTestmesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\meshConeTestMesh.stl");
+    MeshCommonArg::write(meshConeTestmesh,"D:\\zyl\\modelData\\supportModelData\\outputData\\meshConeTestMesh.stl");
 */
 
 
@@ -9166,7 +9166,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
     {
         pointVec.emplace_back(supportTip.point[0],supportTip.point[1],supportTip.point[2]);
     }
-    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportFaceTipPoint.obj");
+    MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportFaceTipPoint.obj");
 #endif
 
 
@@ -9685,7 +9685,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
         drawHelper.drawTreeLine(tree, treeLinePoint);
         treeEntityListTest.push_back(std::move(supportTreeTri));
     }
-    drawHelper.writeTreeEntityList(treeEntityListTest,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeEntityListTest.obj");
+    drawHelper.writeTreeEntityList(treeEntityListTest,"D:\\zyl\\modelData\\supportModelData\\outputData\\treeEntityListTest.obj");
 */
 
 
@@ -9746,9 +9746,9 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
     processManeger.isNeedInterupWithSave();
 
 #ifdef NEED_MODELOUT
-    drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
+    drawHelper.writeTreeEntityList(treeEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
     drawHelper.writeTreeEntityListToModel(treeEntityList,origin_supportModel);
-    //MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
+    //MeshCommonArg::writePoints( treeLinePoint,"D:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
 #endif
     end_timer("write supportMesh.obj  ===");
 
@@ -9759,7 +9759,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
     //CrossBarEntityList crossBarEntityList;
     drawHelper.drawConnectBranch(m_idToCrossBarMap, crossBarEntityList,crossBarEntityListImf,isNeedDraw);
 #ifdef NEED_MODELOUT
-    drawHelper.writeCrossBarEntityList(crossBarEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
+    drawHelper.writeCrossBarEntityList(crossBarEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList.obj");
     drawHelper.writeCrossBarEntityListToModel(crossBarEntityList,origin_supportModel);
 #endif
     end_timer("end drawConnectBranch");
@@ -9796,7 +9796,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
     std::map<int,TreeMy*> idToTreeMap;
     TreeEntityList treeEntityListTemp;
     drawHelper.drawAllTree(m_idToTreeMap,treeEntityListTemp);
-    drawHelper.writeTreeEntityList(treeEntityListTemp,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshDeleOnetree.obj");
+    drawHelper.writeTreeEntityList(treeEntityListTemp,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshDeleOnetree.obj");
 */
 
 
@@ -9879,7 +9879,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
 #ifdef MESH_LOG
         drawHelper.writeSupportBase(baseTriGeo,"D:\\testModels\\Log\\baseTrianglesEntity.obj");
         drawHelper.writeSupportBaseToModel(baseTriGeo,origin_supportModel);
-        util::saveToObj(origin_supportModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\origin_supportModel.obj");
+        util::saveToObj(origin_supportModel,"D:\\zyl\\modelData\\supportModelData\\outputData\\origin_supportModel.obj");
 #endif
 
 
@@ -9891,17 +9891,17 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
     {
         TreeEntityList treeEntityListFilterTemp;
         treeEntityListFilterTemp.push_back(ele);
-        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter_";
+        QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter_";
         path += QString::number(ele.treeId)+".obj";
         drawHelper.writeTreeEntityList(treeEntityListFilterTemp,path.toStdString());
     }
-    //drawHelper.writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
-    drawHelper.writeTreeEntityList(treeEntityListFilter,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter.obj");
+    //drawHelper.writeTreeEntityList(treeEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
+    drawHelper.writeTreeEntityList(treeEntityListFilter,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportMeshFilter.obj");
 
-    MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
-    MeshCommonArg::writePoints( oneTreeHelper.m_CreateTreeFail_errorCode3_PointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail33_errorCode3_PointVec.obj");
+    MeshCommonArg::writePoints( treeLinePoint,"D:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
+    MeshCommonArg::writePoints( oneTreeHelper.m_CreateTreeFail_errorCode3_PointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail33_errorCode3_PointVec.obj");
 
-    MeshCommonArg::writePoints( oneTreeHelper.m_CreateTreeFail_errorCode1_PointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail11_errorCode1_PointVec.obj");
+    MeshCommonArg::writePoints( oneTreeHelper.m_CreateTreeFail_errorCode1_PointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\CreateTreeFail11_errorCode1_PointVec.obj");
 */
 
 
@@ -9924,7 +9924,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
         originModelTest.push_back(geoTriTest);
     }
     MeshCommonArg::triToMesh(originModelTest,meshConeTestmesh);
-    MeshCommonArg::write(meshConeTestmesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\meshConeTestMesh.stl");
+    MeshCommonArg::write(meshConeTestmesh,"D:\\zyl\\modelData\\supportModelData\\outputData\\meshConeTestMesh.stl");
 */
 
 
@@ -9965,7 +9965,7 @@ bool TreeSupportLib::drawSupport(int index)
         }
 
     }
-    QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_";
+    QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_";
     path += QString::number(index)+".obj";
 
     drawHelper.writeTreeEntityList(treeEntityList,path.toStdString());
@@ -10349,9 +10349,9 @@ bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& s
                                                   &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_baseConfigId,&m_invertMatrix,&m_modeConfigId);
     bool res =  supportSceneHelper.getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf,treeDataOut,isNeedDrawTri);
 #ifdef NEED_LOG
-    QString path1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\getSupportScene_treeEntityList_"+ QString::number(loopcnt)+".obj";
-    QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\getSupportScene_crossBarEntityList_"+ QString::number(loopcnt)+".obj";
-    QString path3 = "E:\\zyl\\modelData\\supportModelData\\outputData\\getSupportScene_baseTriGeo_"+ QString::number(loopcnt)+".obj";
+    QString path1 = "D:\\zyl\\modelData\\supportModelData\\outputData\\getSupportScene_treeEntityList_"+ QString::number(loopcnt)+".obj";
+    QString path2 = "D:\\zyl\\modelData\\supportModelData\\outputData\\getSupportScene_crossBarEntityList_"+ QString::number(loopcnt)+".obj";
+    QString path3 = "D:\\zyl\\modelData\\supportModelData\\outputData\\getSupportScene_baseTriGeo_"+ QString::number(loopcnt)+".obj";
 
     drawHelper.writeTreeEntityList(supportTriOut.treeEntityList,path1.toStdString());
     drawHelper.writeCrossBarEntityList(supportTriOut.crossBarEntityList,path2.toStdString());
@@ -12715,8 +12715,8 @@ bool TreeSupportLib::setComponentsStyle(std::vector<std::tuple< std::vector<int>
     }
     supportImfOut.baseTriGeo = supportImfTemp.baseTriGeo;
     /* //方便测试看输出是否正常
-    drawHelper.writeTreeEntityList(treeEntityListTemp,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeEntityListTemp111.obj");
-    drawHelper.writeSupportBase(supportImfOut.baseTriGeo,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeEntityListTemp111baseTriGeo.obj");
+    drawHelper.writeTreeEntityList(treeEntityListTemp,"D:\\zyl\\modelData\\supportModelData\\outputData\\treeEntityListTemp111.obj");
+    drawHelper.writeSupportBase(supportImfOut.baseTriGeo,"D:\\zyl\\modelData\\supportModelData\\outputData\\treeEntityListTemp111baseTriGeo.obj");
     */
 
     oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
@@ -12724,13 +12724,13 @@ bool TreeSupportLib::setComponentsStyle(std::vector<std::tuple< std::vector<int>
 
 
     #ifdef NEED_LOG
-        QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\modifyTreeStyle_"+QString::number(cnt)+".obj";
+        QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\modifyTreeStyle_"+QString::number(cnt)+".obj";
         drawHelper.writeTreeEntityList(treeEntityListTemp,pathTemp.toStdString());
         //drawHelper.writeTreeEntityListToModel(treeEntityList,origin_supportModel);
-        //MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
+        //MeshCommonArg::writePoints( treeLinePoint,"D:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
 
         QList<GeomTriangle> origin_supportModel;
-        QString pathTemp2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\modifyBaseStyle_"+QString::number(cnt)+".obj";
+        QString pathTemp2 = "D:\\zyl\\modelData\\supportModelData\\outputData\\modifyBaseStyle_"+QString::number(cnt)+".obj";
         drawHelper.writeSupportBaseToModel(supportImfOut.baseTriGeo,origin_supportModel);
         util::saveToObj(origin_supportModel,pathTemp2.toStdString().c_str());
     #endif

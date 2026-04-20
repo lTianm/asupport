@@ -59,7 +59,7 @@ bool TreeSupportCollisionHelper::checkConeCollisionWithError(bool isSerachUpLink
            pointVec.emplace_back(p[0],p[1],p[2]);
        }
     }
-    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\checkConeCollisionCross.obj");
+    MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\checkConeCollisionCross.obj");
     pointVec.clear();
     for(int j=0;j<roundLineVec.size()/3;j++)
     {
@@ -70,7 +70,7 @@ bool TreeSupportCollisionHelper::checkConeCollisionWithError(bool isSerachUpLink
            pointVec.emplace_back(p[0],p[1],p[2]);
        }
     }
-    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\checkConeCollisionStrait.obj");
+    MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\checkConeCollisionStrait.obj");
 */
 
     bool isConeCollision = checkSegmentGroupCollision(isSerachUpLinkTopPart, centerp1,  r1+increaseR, centerp2, r2+increaseR,coneDir,port,roundLineVec,firstInsectError,isSomeSegInModel,heightError);
@@ -759,13 +759,13 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollisionMerge(bool isSerachUp
                                         int jj=0;
                                         jj++;
                                     }
-                                    QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+".obj";
+                                    QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+".obj";
                                     MeshCommonArg::writeSegmentPoints(segmentVec,path.toStdString());
                                     Traits::Point pFrom = seg.first;
                                     Traits::Point pTo = seg.second;
                                     std::vector<QVector3D> linePointVec;
                                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
-                                    QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+"_JudgeLine"+".obj";
+                                    QString path2 = "D:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+"_JudgeLine"+".obj";
 
                                     MeshCommonArg::writePoints(linePointVec,path2.toStdString());
                                     //打印 segment
@@ -989,13 +989,13 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
                                             jj++;
                                         }
                                         /*
-                                        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+".obj";
+                                        QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+".obj";
                                         MeshCommonArg::writeSegmentPoints(segmentVec,path.toStdString());
                                         Traits::Point pFrom = seg.first;
                                         Traits::Point pTo = seg.second;
                                         std::vector<QVector3D> linePointVec;
                                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
-                                        QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+"_JudgeLine"+".obj";
+                                        QString path2 = "D:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+"_JudgeLine"+".obj";
                                         MeshCommonArg::writePoints(linePointVec,path2.toStdString());
                                         */
                                         //打印 segment
@@ -1207,13 +1207,13 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
                                         int jj=0;
                                         jj++;
                                     }
-                                    QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+".obj";
+                                    QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+".obj";
                                     MeshCommonArg::writeSegmentPoints(segmentVec,path.toStdString());
                                     Traits::Point pFrom = seg.first;
                                     Traits::Point pTo = seg.second;
                                     std::vector<QVector3D> linePointVec;
                                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
-                                    QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+"_JudgeLine"+".obj";
+                                    QString path2 = "D:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+"_JudgeLine"+".obj";
 
                                     MeshCommonArg::writePoints(linePointVec,path2.toStdString());
                                     //打印 segment

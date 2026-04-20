@@ -83,7 +83,7 @@ void TreeSupportModelMesh::getAvoidFaceIdVec(std::vector<int>& faceIndexVecIn,st
     {
         faceVec.push_back(OpenMesh::FaceHandle(faceId));
     }
-    QString path =  "E:\\zyl\\modelData\\supportModelData\\outputData\\avoidFaceArea_"+QString::number(avoidFaceAreaCnt)+".obj";
+    QString path =  "D:\\zyl\\modelData\\supportModelData\\outputData\\avoidFaceArea_"+QString::number(avoidFaceAreaCnt)+".obj";
     MeshCommonArg::writeOutFaceSet(m_meshMap[MAIN_MESH],faceVec,path.toStdString());
 #endif
 }

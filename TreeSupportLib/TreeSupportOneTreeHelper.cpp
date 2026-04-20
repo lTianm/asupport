@@ -417,7 +417,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
                     Traits::Point p = upLinkUpP+ 0.2*linkDirTemp;
                     pointVec.emplace_back(p[0],p[1],p[2]);
                 }
-                MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\checkConeCollision_upLinkUpPDir.obj");
+                MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\checkConeCollision_upLinkUpPDir.obj");
                 */
 
                     // bool isSearchUpLinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(true,upLinkUpP+ 1e-3*linkDirTemp, supportUpLinkUpCircleR,upLinkDownTemp,supportUpLinkDownCircleR,true,connectType,antiCollision,checkCollPort,searchLinkVerticalError);
@@ -588,7 +588,7 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
 
                                     Math3DHelper::getLinePoint(searchTrunckStartPTemp,searchTrunckEndPTemp,linePoint);
 
-                                    QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\trunckSearchFail";
+                                    QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\trunckSearchFail";
                                     path += QString::number(1)+".obj";
                                     MeshCommonArg::writePoints( linePoint,path.toStdString());
                             }
@@ -627,13 +627,13 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
         {
             Math3DHelper::getLinePoint(upLinkDowmP,stickPoint,linePoint);
         }
-        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\stickLengthSearchFail";
+        QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\stickLengthSearchFail";
         path += QString::number(stickSearchFailCnt)+".obj";
         MeshCommonArg::writePoints( linePoint,path.toStdString());
     }
 */
     //test
-    //QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\stickDirSearchFail";
+    //QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\stickDirSearchFail";
     //path += QString::number(1)+".obj";
     //MeshCommonArg::writePoints( linePoint,path.toStdString());
 
@@ -1234,7 +1234,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,int searchTreeTye
                     Traits::Point p = upLinkUpP+ 0.2*linkDirTemp;
                     pointVec.emplace_back(p[0],p[1],p[2]);
                 }
-                MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\checkConeCollision_upLinkUpPDir.obj");
+                MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\checkConeCollision_upLinkUpPDir.obj");
                 */
 
                     // bool isSearchUpLinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(true,upLinkUpP+ 1e-3*linkDirTemp, supportUpLinkUpCircleR,upLinkDownTemp,supportUpLinkDownCircleR,true,connectType,antiCollision,checkCollPort,searchLinkVerticalError);
@@ -1436,7 +1436,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,int searchTreeTye
 
                                     Math3DHelper::getLinePoint(searchTrunckStartPTemp,searchTrunckEndPTemp,linePoint);
 
-                                    QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\trunckSearchFail";
+                                    QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\trunckSearchFail";
                                     path += QString::number(1)+".obj";
                                     MeshCommonArg::writePoints( linePoint,path.toStdString());
                             }
@@ -1475,13 +1475,13 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,int searchTreeTye
         {
             Math3DHelper::getLinePoint(upLinkDowmP,stickPoint,linePoint);
         }
-        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\stickLengthSearchFail";
+        QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\stickLengthSearchFail";
         path += QString::number(stickSearchFailCnt)+".obj";
         MeshCommonArg::writePoints( linePoint,path.toStdString());
     }
 */
     //test
-    //QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\stickDirSearchFail";
+    //QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\stickDirSearchFail";
     //path += QString::number(1)+".obj";
     //MeshCommonArg::writePoints( linePoint,path.toStdString());
 
@@ -4288,8 +4288,8 @@ bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool is
             Traits::Point p = trunckDowmCenter + (tree->stickNode->point - trunckDowmCenter)*float(i)/9;
             centerLineVec.emplace_back(p[0],p[1],p[2]);
         }
-        //MeshCommonArg::writePoints( centerLineVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\checkVerticalTrunckCollision_centerLine.obj");
-        //MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\checkVerticalTrunckCollision_checkCone.obj");
+        //MeshCommonArg::writePoints( centerLineVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\checkVerticalTrunckCollision_centerLine.obj");
+        //MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\checkVerticalTrunckCollision_checkCone.obj");
         */
 
         if(tree->isGroundTree) //落地支撑不做误差范围内的碰撞检测，检测到trunck碰撞立即退出，落地支撑的这类穿模也不用对支撑调整位置，直接过滤掉

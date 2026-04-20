@@ -336,7 +336,7 @@ std::string TreeSupportSceneHelper::generateJson(AnycubicSupport::TreeGroup& tre
     // int sizejson = jsonStr.length();
     // std::cout << " generate json size ==" <<sizejson;
 #ifdef NEED_LOG
-    //std::ofstream file("E:\\zyl\\modelData\\supportModelData\\outputData\\generateJson.json");
+    //std::ofstream file("D:\\zyl\\modelData\\supportModelData\\outputData\\generateJson.json");
     //file << taskJson << std::endl;
 #endif
     return jsonStr;
@@ -348,7 +348,7 @@ bool TreeSupportSceneHelper::parseJson(std::string jsonStr, AnycubicSupport::Tre
 {
 /*
     std::cout<<"jsonStr=="<<jsonStr<<std::endl;
-    std::ofstream file("E:\\zyl\\modelData\\supportModelData\\outputData\\generateJsonIn.json");
+    std::ofstream file("D:\\zyl\\modelData\\supportModelData\\outputData\\generateJsonIn.json");
     file << jsonStr << std::endl;
     file.close();
 */
@@ -366,7 +366,7 @@ bool TreeSupportSceneHelper::parseJson(std::string jsonStr, AnycubicSupport::Tre
         ele.value();
         //566 : [61876,{"attr":1,"attrChild":1,"faceIndex":1022,"normnal":[0.2288401871919632,0.6351250410079956,-0.7377318739891052],"point":[14.81404972076416,0.08868999779224396,5.009149551391602],"tipId":61876}]
         std::cout << ele.key() << " : " << ele.value() << "\n"; //ele.key() 566 是json库自己带入的key值。
-        std::ofstream file("E:\\zyl\\modelData\\supportModelData\\outputData\\generateJsonKeyValueIn.json");
+        std::ofstream file("D:\\zyl\\modelData\\supportModelData\\outputData\\generateJsonKeyValueIn.json");
         file << ele.value() << std::endl;
         file.close();
         */
@@ -883,15 +883,15 @@ bool TreeSupportSceneHelper::setSupportScene(AnycubicSupport::TreeGroup& treeDat
 
                 originConeModel.push_back(geoTri);
             }
-            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\";
+            QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\";
             pathTemp += QString::number(cntCone);
             pathTemp += "_SceneRecover.stl";
             //util::saveToBinaryStl(originConeModel,pathTemp.toStdString().c_str());
         }
 
     }
-    util::saveToBinaryStl(originModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_setSupportScene.stl");
-    MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint_setSupportScene.obj");
+    util::saveToBinaryStl(originModel,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_setSupportScene.stl");
+    MeshCommonArg::writePoints( treeLinePoint,"D:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint_setSupportScene.obj");
 #endif
     return true;
 }
@@ -1118,15 +1118,15 @@ bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,AnycubicSupport::T
 
                 originConeModel.push_back(geoTri);
             }
-            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\";
+            QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\";
             pathTemp += QString::number(cntCone);
             pathTemp += "_SceneRecover.stl";
             //util::saveToBinaryStl(originConeModel,pathTemp.toStdString().c_str());
         }
 
     }
-    util::saveToBinaryStl(originModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_setSupportScene.stl");
-    MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint_setSupportScene.obj");
+    util::saveToBinaryStl(originModel,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_setSupportScene.stl");
+    MeshCommonArg::writePoints( treeLinePoint,"D:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint_setSupportScene.obj");
 #endif
      return true;
 }
@@ -1501,15 +1501,15 @@ bool  TreeSupportSceneHelper::setTreeGroups(const AnycubicSupport::TreeGroup& tr
 
                 originConeModel.push_back(geoTri);
             }
-            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\";
+            QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\";
             pathTemp += QString::number(cntCone);
             pathTemp += "_SceneRecover.stl";
             //util::saveToBinaryStl(originConeModel,pathTemp.toStdString().c_str());
         }
 
     }
-    util::saveToBinaryStl(originModel,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_SceneRecover.stl");
-    MeshCommonArg::writePoints( treeLinePoint,"E:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint_SceneRecover.obj");
+    util::saveToBinaryStl(originModel,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh_SceneRecover.stl");
+    MeshCommonArg::writePoints( treeLinePoint,"D:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint_SceneRecover.obj");
     return true;
 }
 

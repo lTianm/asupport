@@ -189,7 +189,7 @@ bool GridVoxel::buildVoxels2()
         }
 
     }
-    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
+    MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
 
     return true;
 }
@@ -652,7 +652,7 @@ bool GridVoxel::buildVoxels()
         }
 
     }
-    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
+    MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
 
     std::vector<QVector3D> pointVoxelsXzVec;
     for(int i=0;i<voxelsXz.size();i++)
@@ -666,7 +666,7 @@ bool GridVoxel::buildVoxels()
         }
 
     }
-    MeshCommonArg::writePoints( pointVoxelsXzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec.obj");
+    MeshCommonArg::writePoints( pointVoxelsXzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec.obj");
     pointVoxelsXzVec.clear();
     for(int i=0;i<voxelsXz.size();i++)
     {
@@ -679,7 +679,7 @@ bool GridVoxel::buildVoxels()
         }
 
     }
-    MeshCommonArg::writePoints( pointVoxelsXzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec_1.obj");
+    MeshCommonArg::writePoints( pointVoxelsXzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec_1.obj");
     pointVoxelsXzVec.clear();
     for(int i=0;i<voxelsXz.size();i++)
     {
@@ -692,7 +692,7 @@ bool GridVoxel::buildVoxels()
         }
 
     }
-    MeshCommonArg::writePoints( pointVoxelsXzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec_2.obj");
+    MeshCommonArg::writePoints( pointVoxelsXzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec_2.obj");
     pointVoxelsXzVec.clear();
     for(int i=0;i<voxelsXz.size();i++)
     {
@@ -705,7 +705,7 @@ bool GridVoxel::buildVoxels()
         }
 
     }
-    MeshCommonArg::writePoints( pointVoxelsXzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec_3.obj");
+    MeshCommonArg::writePoints( pointVoxelsXzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec_3.obj");
     pointVoxelsXzVec.clear();
     for(int i=0;i<voxelsXz.size();i++)
     {
@@ -718,7 +718,7 @@ bool GridVoxel::buildVoxels()
         }
 
     }
-    MeshCommonArg::writePoints( pointVoxelsXzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec_4.obj");
+    MeshCommonArg::writePoints( pointVoxelsXzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec_4.obj");
     pointVoxelsXzVec.clear();
     for(int i=0;i<voxelsXz.size();i++)
     {
@@ -731,7 +731,7 @@ bool GridVoxel::buildVoxels()
         }
 
     }
-    MeshCommonArg::writePoints( pointVoxelsXzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec_5.obj");
+    MeshCommonArg::writePoints( pointVoxelsXzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec_5.obj");
 
 
 
@@ -750,7 +750,7 @@ bool GridVoxel::buildVoxels()
         }
 
     }
-    MeshCommonArg::writePoints( pointVoxelsXyVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec.obj");
+    MeshCommonArg::writePoints( pointVoxelsXyVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec.obj");
     pointVoxelsXyVec.clear();
     for(int i=0;i<voxelsXy.size();i++)
     {
@@ -762,7 +762,7 @@ bool GridVoxel::buildVoxels()
             pointVoxelsXyVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
         }
     }
-    MeshCommonArg::writePoints( pointVoxelsXyVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec_1.obj");
+    MeshCommonArg::writePoints( pointVoxelsXyVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec_1.obj");
     pointVoxelsXyVec.clear();
     for(int i=0;i<voxelsXy.size();i++)
     {
@@ -774,7 +774,7 @@ bool GridVoxel::buildVoxels()
             pointVoxelsXyVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
         }
     }
-    MeshCommonArg::writePoints( pointVoxelsXyVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec_2.obj");
+    MeshCommonArg::writePoints( pointVoxelsXyVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec_2.obj");
     pointVoxelsXyVec.clear();
     for(int i=0;i<voxelsXy.size();i++)
     {
@@ -786,7 +786,7 @@ bool GridVoxel::buildVoxels()
             pointVoxelsXyVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
         }
     }
-    MeshCommonArg::writePoints( pointVoxelsXyVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec_3.obj");
+    MeshCommonArg::writePoints( pointVoxelsXyVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec_3.obj");
     pointVoxelsXyVec.clear();
     for(int i=0;i<voxelsXy.size();i++)
     {
@@ -798,7 +798,7 @@ bool GridVoxel::buildVoxels()
             pointVoxelsXyVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
         }
     }
-    MeshCommonArg::writePoints( pointVoxelsXyVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec_4.obj");
+    MeshCommonArg::writePoints( pointVoxelsXyVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec_4.obj");
     for(int i=0;i<voxelsXy.size();i++)
     {
         if(voxelsXy[i] == (unsigned char)5)
@@ -809,7 +809,7 @@ bool GridVoxel::buildVoxels()
             pointVoxelsXyVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
         }
     }
-    MeshCommonArg::writePoints( pointVoxelsXyVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec_5.obj");
+    MeshCommonArg::writePoints( pointVoxelsXyVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec_5.obj");
 
 
 
@@ -827,7 +827,7 @@ bool GridVoxel::buildVoxels()
         }
 
     }
-    MeshCommonArg::writePoints( pointVoxelsYzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_1.obj");
+    MeshCommonArg::writePoints( pointVoxelsYzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_1.obj");
     pointVoxelsYzVec.clear();
     for(int i=0;i<voxelsYz.size();i++)
     {
@@ -840,7 +840,7 @@ bool GridVoxel::buildVoxels()
         }
 
     }
-    MeshCommonArg::writePoints( pointVoxelsYzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_2.obj");
+    MeshCommonArg::writePoints( pointVoxelsYzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_2.obj");
 
     pointVoxelsYzVec.clear();
     for(int i=0;i<voxelsYz.size();i++)
@@ -854,7 +854,7 @@ bool GridVoxel::buildVoxels()
         }
 
     }
-    MeshCommonArg::writePoints( pointVoxelsYzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_3.obj");
+    MeshCommonArg::writePoints( pointVoxelsYzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_3.obj");
     pointVoxelsYzVec.clear();
     for(int i=0;i<voxelsYz.size();i++)
     {
@@ -867,7 +867,7 @@ bool GridVoxel::buildVoxels()
         }
 
     }
-    MeshCommonArg::writePoints( pointVoxelsYzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_4.obj");
+    MeshCommonArg::writePoints( pointVoxelsYzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_4.obj");
     pointVoxelsYzVec.clear();
     for(int i=0;i<voxelsYz.size();i++)
     {
@@ -880,7 +880,7 @@ bool GridVoxel::buildVoxels()
         }
 
     }
-    MeshCommonArg::writePoints( pointVoxelsYzVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_5.obj");
+    MeshCommonArg::writePoints( pointVoxelsYzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_5.obj");
 
     return true;
 }
@@ -1308,7 +1308,7 @@ bool GridVoxel::xYGrow(int index,std::vector<int>& voxelVecOut,int vertCntIndex)
         }
 
     }
-    QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\xyGrow_"+QString::number(vertCntIndex)+"_"+QString::number(xYGrowCnt) +".obj";
+    QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\xyGrow_"+QString::number(vertCntIndex)+"_"+QString::number(xYGrowCnt) +".obj";
     MeshCommonArg::writePoints( pointVec,path.toStdString());
 
     return true;
@@ -1450,7 +1450,7 @@ void  GridVoxel::testGridVoxel(int startVoxelIndex)
     {
         qPVec.push_back(voxelIndex2Pos(index));
     }
-    QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_upIndexV"+QString::number(startVoxelIndex) +".obj" ;
+    QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_upIndexV"+QString::number(startVoxelIndex) +".obj" ;
     MeshCommonArg::writePoints( qPVec,path.toStdString());
 
     std::vector<QVector3D> qPVec1;
@@ -1458,7 +1458,7 @@ void  GridVoxel::testGridVoxel(int startVoxelIndex)
     {
         qPVec1.push_back(voxelIndex2Pos(index));
     }
-    QString path1 = "E:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_leftIndexV"+QString::number(startVoxelIndex) +".obj" ;
+    QString path1 = "D:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_leftIndexV"+QString::number(startVoxelIndex) +".obj" ;
     MeshCommonArg::writePoints( qPVec1,path1.toStdString());
 
     std::vector<QVector3D> qPVec2;
@@ -1466,7 +1466,7 @@ void  GridVoxel::testGridVoxel(int startVoxelIndex)
     {
         qPVec2.push_back(voxelIndex2Pos(index));
     }
-    QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_rightIndexV"+QString::number(startVoxelIndex) +".obj" ;
+    QString path2 = "D:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_rightIndexV"+QString::number(startVoxelIndex) +".obj" ;
     MeshCommonArg::writePoints( qPVec2,path2.toStdString());
 
     std::vector<QVector3D> qPVec3;
@@ -1474,7 +1474,7 @@ void  GridVoxel::testGridVoxel(int startVoxelIndex)
     {
         qPVec3.push_back(voxelIndex2Pos(index));
     }
-    QString path3 = "E:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_downIndexV"+QString::number(startVoxelIndex) +".obj" ;
+    QString path3 = "D:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_downIndexV"+QString::number(startVoxelIndex) +".obj" ;
     MeshCommonArg::writePoints( qPVec3,path3.toStdString());
 
     std::vector<QVector3D> qPVec4;
@@ -1482,7 +1482,7 @@ void  GridVoxel::testGridVoxel(int startVoxelIndex)
     {
         qPVec4.push_back(voxelIndex2Pos(index));
     }
-    QString path4 = "E:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_frontIndexV"+QString::number(startVoxelIndex) +".obj" ;
+    QString path4 = "D:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_frontIndexV"+QString::number(startVoxelIndex) +".obj" ;
     MeshCommonArg::writePoints( qPVec4,path4.toStdString());
 
     std::vector<QVector3D> qPVec5;
@@ -1490,7 +1490,7 @@ void  GridVoxel::testGridVoxel(int startVoxelIndex)
     {
         qPVec5.push_back(voxelIndex2Pos(index));
     }
-    QString path5 = "E:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_behindIndexV"+QString::number(startVoxelIndex) +".obj" ;
+    QString path5 = "D:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_behindIndexV"+QString::number(startVoxelIndex) +".obj" ;
     MeshCommonArg::writePoints( qPVec5,path5.toStdString());
 
     std::vector<QVector3D> qPVec6;
@@ -1498,7 +1498,7 @@ void  GridVoxel::testGridVoxel(int startVoxelIndex)
     {
         qPVec6.push_back(voxelIndex2Pos(index));
     }
-    QString path6 = "E:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_up1IndexGrowVec"+QString::number(startVoxelIndex) +".obj" ;
+    QString path6 = "D:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_up1IndexGrowVec"+QString::number(startVoxelIndex) +".obj" ;
     MeshCommonArg::writePoints( qPVec6,path6.toStdString());
 
     std::vector<QVector3D> qPVec7;
@@ -1506,7 +1506,7 @@ void  GridVoxel::testGridVoxel(int startVoxelIndex)
     {
         qPVec7.push_back(voxelIndex2Pos(index));
     }
-    QString path7 = "E:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_up2IndexGrowVec"+QString::number(startVoxelIndex) +".obj" ;
+    QString path7 = "D:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_up2IndexGrowVec"+QString::number(startVoxelIndex) +".obj" ;
     MeshCommonArg::writePoints( qPVec7,path7.toStdString());
 
     std::vector<QVector3D> qPVec8;
@@ -1514,7 +1514,7 @@ void  GridVoxel::testGridVoxel(int startVoxelIndex)
     {
         qPVec8.push_back(voxelIndex2Pos(index));
     }
-    QString path8 = "E:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_up3IndexGrowVec"+QString::number(startVoxelIndex) +".obj" ;
+    QString path8 = "D:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_up3IndexGrowVec"+QString::number(startVoxelIndex) +".obj" ;
     MeshCommonArg::writePoints( qPVec8,path8.toStdString());
 
     std::vector<QVector3D> qPVec9;
@@ -1522,7 +1522,7 @@ void  GridVoxel::testGridVoxel(int startVoxelIndex)
     {
         qPVec9.push_back(voxelIndex2Pos(index));
     }
-    QString path9 = "E:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_up4IndexGrowVec"+QString::number(startVoxelIndex) +".obj" ;
+    QString path9 = "D:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_up4IndexGrowVec"+QString::number(startVoxelIndex) +".obj" ;
     MeshCommonArg::writePoints( qPVec9,path9.toStdString());
 
 
@@ -1530,7 +1530,7 @@ void  GridVoxel::testGridVoxel(int startVoxelIndex)
     {
         qPVec10.push_back(voxelIndex2Pos(startVoxelIndex));
     }
-    QString path10 = "E:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_startVoxelIndex"+QString::number(startVoxelIndex) +".obj" ;
+    QString path10 = "D:\\zyl\\modelData\\supportModelData\\outputData\\qP"+QString::number(startVoxelIndex)+"_startVoxelIndex"+QString::number(startVoxelIndex) +".obj" ;
     MeshCommonArg::writePoints( qPVec10,path10.toStdString());
 
 

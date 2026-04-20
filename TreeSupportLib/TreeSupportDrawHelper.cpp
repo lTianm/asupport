@@ -3189,7 +3189,7 @@ bool TreeSupportDrawHelper::testDrawPartSphere()
 
     treeEntityListTest.push_back(std::move(supportTreeTri));
 
-    writeTreeEntityList(treeEntityListTest,"E:\\zyl\\modelData\\supportModelData\\outputData\\testDrawPartSphere.obj");
+    writeTreeEntityList(treeEntityListTest,"D:\\zyl\\modelData\\supportModelData\\outputData\\testDrawPartSphere.obj");
 
 
     return true;
@@ -3377,7 +3377,7 @@ bool TreeSupportDrawHelper::writeTreeEntityList(TreeEntityList& treeEntityList,s
 
                 originConeModel.push_back(geoTri);
             }
-            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\";
+            QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\";
             pathTemp += QString::number(cntCone);
             pathTemp += "_cone.stl";
             if(drawConeCntTest==0)
@@ -3408,7 +3408,7 @@ bool TreeSupportDrawHelper::writeTreeEntityList(TreeEntityList& treeEntityList,s
 
                 originConeModel.push_back(geoTri);
             }
-            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\";
+            QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\";
             pathTemp += QString::number(cntCone);
             pathTemp += "_sphere.stl";
             if(drawConeCntTest==0)
@@ -3453,7 +3453,7 @@ bool TreeSupportDrawHelper::writeTreeEntityListToModel(TreeEntityList& treeEntit
 
                 originConeModel.push_back(geoTri);
             }
-            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\";
+            QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\";
             pathTemp += QString::number(cntCone);
             pathTemp += "_cone.stl";
             if(drawConeCntTest==0)
@@ -3484,7 +3484,7 @@ bool TreeSupportDrawHelper::writeTreeEntityListToModel(TreeEntityList& treeEntit
 
                 originConeModel.push_back(geoTri);
             }
-            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\";
+            QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\";
             pathTemp += QString::number(cntCone);
             pathTemp += "_sphere.stl";
             if(drawConeCntTest==0)
@@ -3625,7 +3625,7 @@ bool TreeSupportDrawHelper::drawAllTree(std::map<int,TreeMy*>& idToTreeMap,TreeE
         drawTree(tree,para,supportTreeTri);
         treeEntityList.push_back(std::move(supportTreeTri));
     }
-   // writeTreeEntityList(treeEntityList,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
+   // writeTreeEntityList(treeEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportMesh.obj");
 
     return true;
 }

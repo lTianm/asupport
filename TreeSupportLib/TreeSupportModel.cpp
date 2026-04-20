@@ -295,7 +295,7 @@ bool  TreeSupportModel::caculatePaintLineNewTip(MyMesh& mesh,GeomTrianglesType t
     {
         faceVec.push_back(OpenMesh::FaceHandle(faceIdTemp));
     }
-    QString path =  "E:\\zyl\\modelData\\supportModelData\\outputData\\areaFaceIndexV.obj";
+    QString path =  "D:\\zyl\\modelData\\supportModelData\\outputData\\areaFaceIndexV.obj";
     MeshCommonArg::writeOutFaceSet(mesh,faceVec,path.toStdString());
 #endif
 
@@ -521,7 +521,7 @@ bool  TreeSupportModel::caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType ty
     {
         faceVec.push_back(OpenMesh::FaceHandle(faceIdTemp));
     }
-    QString path =  "E:\\zyl\\modelData\\supportModelData\\outputData\\areaFaceIndexV.obj";
+    QString path =  "D:\\zyl\\modelData\\supportModelData\\outputData\\areaFaceIndexV.obj";
     MeshCommonArg::writeOutFaceSet(mesh,faceVec,path.toStdString());
 #endif
 
@@ -1248,7 +1248,7 @@ bool  TreeSupportModel::caculateTipNewMerge(MyMesh& mesh,GeomTrianglesType type,
         std::vector<QVector3D> pointVec;
         Traits::Point p = mesh.point(vertTemp);
         pointVec.emplace_back(p[0],p[1],p[2]);
-        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestPoint_"+QString::number(i) +".obj";
+        QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestPoint_"+QString::number(i) +".obj";
         MeshCommonArg::writePoints( pointVec,path.toStdString());
     }
     for(int i=0;i<m_supportVertV.size();i++)
@@ -1259,7 +1259,7 @@ bool  TreeSupportModel::caculateTipNewMerge(MyMesh& mesh,GeomTrianglesType type,
         int lowestVoxelIndex = m_gridVoxel.pos2VoxelIndex(QVector3D(p[0],p[1],p[2]));
         QVector3D lowestVoxelPos = m_gridVoxel.voxelIndex2Pos(lowestVoxelIndex);
         pointVec.emplace_back(lowestVoxelPos[0],lowestVoxelPos[1],lowestVoxelPos[2]);
-        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestPointVoxelPos_"+QString::number(i) +".obj";
+        QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestPointVoxelPos_"+QString::number(i) +".obj";
         MeshCommonArg::writePoints( pointVec,path.toStdString());
     }
 #endif
@@ -1279,7 +1279,7 @@ bool  TreeSupportModel::caculateTipNewMerge(MyMesh& mesh,GeomTrianglesType type,
                 dunPaiVec.push_back(lowestVert);
                 if(true)
                 {
-                    QString path =  "E:\\zyl\\modelData\\supportModelData\\outputData\\dunpaiArea_"+QString::number(lowestVertCntIndex)+ ".obj";
+                    QString path =  "D:\\zyl\\modelData\\supportModelData\\outputData\\dunpaiArea_"+QString::number(lowestVertCntIndex)+ ".obj";
                     MeshCommonArg::writeOutFaceSet(mesh,areaFaceV, path.toStdString());
                 }
                 std::vector<OpenMesh::FaceHandle> areaFaceVFilter;
@@ -1347,7 +1347,7 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
         std::vector<QVector3D> pointVec;
         Traits::Point p = mesh.point(vertTemp);
         pointVec.emplace_back(p[0],p[1],p[2]);
-        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestPoint_"+QString::number(i) +".obj";
+        QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestPoint_"+QString::number(i) +".obj";
         MeshCommonArg::writePoints( pointVec,path.toStdString());
     }
     for(int i=0;i<m_supportVertV.size();i++)
@@ -1358,7 +1358,7 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
         int lowestVoxelIndex = m_gridVoxel.pos2VoxelIndex(QVector3D(p[0],p[1],p[2]));
         QVector3D lowestVoxelPos = m_gridVoxel.voxelIndex2Pos(lowestVoxelIndex);
         pointVec.emplace_back(lowestVoxelPos[0],lowestVoxelPos[1],lowestVoxelPos[2]);
-        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestPointVoxelPos_"+QString::number(i) +".obj";
+        QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestPointVoxelPos_"+QString::number(i) +".obj";
         MeshCommonArg::writePoints( pointVec,path.toStdString());
     }
 #endif
@@ -1378,7 +1378,7 @@ bool  TreeSupportModel::caculateTipNew(MyMesh& mesh,GeomTrianglesType type,std::
                 dunPaiVec.push_back(lowestVert);
                 if(true)
                 {
-                    QString path =  "E:\\zyl\\modelData\\supportModelData\\outputData\\dunpaiArea_"+QString::number(lowestVertCntIndex)+ ".obj";
+                    QString path =  "D:\\zyl\\modelData\\supportModelData\\outputData\\dunpaiArea_"+QString::number(lowestVertCntIndex)+ ".obj";
                     MeshCommonArg::writeOutFaceSet(mesh,areaFaceV, path.toStdString());
                 }
                 std::vector<OpenMesh::FaceHandle> areaFaceVFilter;
@@ -1586,7 +1586,7 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
     tipSearchHelpler.initTreeSupportSearchTip(&processManeger,&modelMeshPtr->collisionCheckHelpler,modelMeshPtr);
     MeshCommonArg::requestStatus(modelMeshPtr->m_meshMap[meshType]);
 #ifdef MESH_LOG
-    MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh123.obj");
+    MeshCommonArg::write(mesh,"D:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh123.obj");
 #endif
 
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getChildConfig(m_modelConfigId);
@@ -1711,10 +1711,10 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
     end_timer("setModel time=======");
 
     #ifdef NEED_MODELOUT
-    MeshCommonArg::writeOutFaceSet(mesh,bigDegreeDownFaceS,"E:\\zyl\\modelData\\supportModelData\\outputData\\bigDegreeDownFaceSet.stl");
-    MeshCommonArg::writeOutFaceSet(mesh,upFaceS,"E:\\zyl\\modelData\\supportModelData\\outputData\\upFaceS.stl");
-    MeshCommonArg::writeOutFaceSet(mesh,supportFaceS,"E:\\zyl\\modelData\\supportModelData\\outputData\\supportFaceS.stl");
-    MeshCommonArg::writeOutFaceSet(mesh,lowestFaceS,"E:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceS.stl");
+    MeshCommonArg::writeOutFaceSet(mesh,bigDegreeDownFaceS,"D:\\zyl\\modelData\\supportModelData\\outputData\\bigDegreeDownFaceSet.stl");
+    MeshCommonArg::writeOutFaceSet(mesh,upFaceS,"D:\\zyl\\modelData\\supportModelData\\outputData\\upFaceS.stl");
+    MeshCommonArg::writeOutFaceSet(mesh,supportFaceS,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportFaceS.stl");
+    MeshCommonArg::writeOutFaceSet(mesh,lowestFaceS,"D:\\zyl\\modelData\\supportModelData\\outputData\\lowestFaceS.stl");
 
 
 
@@ -1738,10 +1738,10 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
     tipSearchHelpler.m_supportFaceSMap[meshType] = std::move(supportFaceS);
     tipSearchHelpler.m_bigDegreeDownFaceSMap[meshType] = std::move(bigDegreeDownFaceS);
     #ifdef MESH_LOG
-    MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh.obj");
+    MeshCommonArg::write(mesh,"D:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh.obj");
     #endif
     #ifdef NEED_DUNPAI_TEST
-    MeshCommonArg::write(mesh,"E:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh.obj");
+    MeshCommonArg::write(mesh,"D:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh.obj");
     #endif
 
 
@@ -1993,7 +1993,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndexOld(GeomTrianglesType type,std::m
         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointPathVec) );
 
     }
-    QString pathTemp2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\updateSuppotTipFaceIndex_";
+    QString pathTemp2 = "D:\\zyl\\modelData\\supportModelData\\outputData\\updateSuppotTipFaceIndex_";
     pathTemp2 += ".obj";
     MeshCommonArg::writePoints( pointPathVec,pathTemp2.toStdString());
 #endif
@@ -2061,11 +2061,11 @@ bool TreeSupportModel::updateSuppotTipFaceIndexOld(GeomTrianglesType type,std::m
         }
     }
 #ifdef NEED_MODELOUT
-    QString pathTemp3 = "E:\\zyl\\modelData\\supportModelData\\outputData\\failPointNoIntersectVec_";
+    QString pathTemp3 = "D:\\zyl\\modelData\\supportModelData\\outputData\\failPointNoIntersectVec_";
     pathTemp3 += ".obj";
     MeshCommonArg::writePoints( failPointNoIntersectVec,pathTemp3.toStdString());
 
-    QString pathTemp4 = "E:\\zyl\\modelData\\supportModelData\\outputData\\failPointOutDesVec_";
+    QString pathTemp4 = "D:\\zyl\\modelData\\supportModelData\\outputData\\failPointOutDesVec_";
     pathTemp4 += ".obj";
     MeshCommonArg::writePoints( failPointOutDesVec,pathTemp4.toStdString());
 #endif
@@ -2103,7 +2103,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointPathVec) );
 
     }
-    QString pathTemp2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\updateSuppotTipFaceIndex_";
+    QString pathTemp2 = "D:\\zyl\\modelData\\supportModelData\\outputData\\updateSuppotTipFaceIndex_";
     pathTemp2 += ".obj";
     MeshCommonArg::writePoints( pointPathVec,pathTemp2.toStdString());
 #endif
@@ -2730,11 +2730,11 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
     //end_timer("zyl updateSuppotTipFaceIndex time==");
 
 #ifdef NEED_MODELOUT
-    QString pathTemp3 = "E:\\zyl\\modelData\\supportModelData\\outputData\\failPointNoIntersectVec_";
+    QString pathTemp3 = "D:\\zyl\\modelData\\supportModelData\\outputData\\failPointNoIntersectVec_";
     pathTemp3 += ".obj";
     MeshCommonArg::writePoints( failPointNoIntersectVec,pathTemp3.toStdString());
 
-    QString pathTemp4 = "E:\\zyl\\modelData\\supportModelData\\outputData\\failPointOutDesVec_";
+    QString pathTemp4 = "D:\\zyl\\modelData\\supportModelData\\outputData\\failPointOutDesVec_";
     pathTemp4 += ".obj";
     MeshCommonArg::writePoints( failPointOutDesVec,pathTemp4.toStdString());
 #endif
@@ -2753,7 +2753,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
         }
 
     }
-    MeshCommonArg::writeOutFaceSet(mesh,faceTempV,"E:\\zyl\\modelData\\supportModelData\\outputData\\updateSupportTipFaceId.obj");
+    MeshCommonArg::writeOutFaceSet(mesh,faceTempV,"D:\\zyl\\modelData\\supportModelData\\outputData\\updateSupportTipFaceId.obj");
     std::vector<OpenMesh::FaceHandle> oldfaceTempV;
     for(auto& faceIdTemp: oldFaceIdV)
     {
@@ -2768,7 +2768,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
         }
 
     }
-    MeshCommonArg::writeOutFaceSet(mesh,oldfaceTempV,"E:\\zyl\\modelData\\supportModelData\\outputData\\oldSupportTipFaceId.obj");
+    MeshCommonArg::writeOutFaceSet(mesh,oldfaceTempV,"D:\\zyl\\modelData\\supportModelData\\outputData\\oldSupportTipFaceId.obj");
 
     std::vector<OpenMesh::FaceHandle> noHasFaceIdVTempV;
     for(auto& faceIdTemp: noHasFaceIdV) // 15个元素，但只有 4个面片，一个面片多个支撑点
@@ -2779,7 +2779,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
             noHasFaceIdVTempV.push_back(faceTemp);
             std::vector<OpenMesh::FaceHandle> OneNoHasFaceIdVTempV;
             OneNoHasFaceIdVTempV.push_back(faceTemp);
-            QString pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\OneNoHasFaceIdVTempV_";
+            QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\OneNoHasFaceIdVTempV_";
             pathTemp+= QString::number(faceIdTemp) +".obj";
             MeshCommonArg::writeOutFaceSet(mesh,OneNoHasFaceIdVTempV,pathTemp.toStdString());
 
@@ -2790,7 +2790,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
         }
 
     }
-    MeshCommonArg::writeOutFaceSet(mesh,noHasFaceIdVTempV,"E:\\zyl\\modelData\\supportModelData\\outputData\\noHasFaceIdV.obj");
+    MeshCommonArg::writeOutFaceSet(mesh,noHasFaceIdVTempV,"D:\\zyl\\modelData\\supportModelData\\outputData\\noHasFaceIdV.obj");
 
 
 
@@ -2808,7 +2808,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
         }
 
     }
-    MeshCommonArg::writeOutFaceSet(mesh,noHasFaceNewFindFaceIdVTempV,"E:\\zyl\\modelData\\supportModelData\\outputData\\noHasFaceNewFindFaceIdVTempV.obj");
+    MeshCommonArg::writeOutFaceSet(mesh,noHasFaceNewFindFaceIdVTempV,"D:\\zyl\\modelData\\supportModelData\\outputData\\noHasFaceNewFindFaceIdVTempV.obj");
 
     std::vector<OpenMesh::FaceHandle> noHasFaceNewFindIntersectBehindFaceIdVTempV;
     for(auto& faceIdTemp: noHasFaceNewFindIntersectBehindFaceIdV) // 15个元素，但只有 4个面片，一个面片多个支撑点
@@ -2824,7 +2824,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
         }
 
     }
-    MeshCommonArg::writeOutFaceSet(mesh,noHasFaceNewFindIntersectBehindFaceIdVTempV,"E:\\zyl\\modelData\\supportModelData\\outputData\\noHasFaceNewFindIntersectBehindFaceIdVTempV.obj");
+    MeshCommonArg::writeOutFaceSet(mesh,noHasFaceNewFindIntersectBehindFaceIdVTempV,"D:\\zyl\\modelData\\supportModelData\\outputData\\noHasFaceNewFindIntersectBehindFaceIdVTempV.obj");
 
     std::vector<OpenMesh::FaceHandle> noHasFaceNewFindOppositeIntersectFaceIdVTempV;
     for(auto& faceIdTemp: noHasFaceNewFindOppositeIntersectFaceIdV)
@@ -2840,7 +2840,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
         }
 
     }
-    MeshCommonArg::writeOutFaceSet(mesh,noHasFaceNewFindOppositeIntersectFaceIdVTempV,"E:\\zyl\\modelData\\supportModelData\\outputData\\noHasFaceNewFindOppositeIntersectFaceIdV.obj");
+    MeshCommonArg::writeOutFaceSet(mesh,noHasFaceNewFindOppositeIntersectFaceIdVTempV,"D:\\zyl\\modelData\\supportModelData\\outputData\\noHasFaceNewFindOppositeIntersectFaceIdV.obj");
      #endif
 
 #ifdef NEED_MODELOUT
@@ -2858,7 +2858,7 @@ bool TreeSupportModel::updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<
         std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(noHasFaceId_pointPathVec) );
 
     }
-    QString noHasFaceId_pointPathVec_pathTemp = "E:\\zyl\\modelData\\supportModelData\\outputData\\noHasFaceId_pointPathVec";
+    QString noHasFaceId_pointPathVec_pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\noHasFaceId_pointPathVec";
     noHasFaceId_pointPathVec_pathTemp += ".obj";
     MeshCommonArg::writePoints( noHasFaceId_pointPathVec,noHasFaceId_pointPathVec_pathTemp.toStdString());
 #endif
@@ -3226,9 +3226,9 @@ bool TreeSupportModel::updateSupportTipDesc(GeomTrianglesType type,std::map<int,
     }
 
     #ifdef NEED_MODELOUT
-    MeshCommonArg::writeOutFaceSet(mesh,failBindLowestLineAroundFaceV,"E:\\zyl\\modelData\\supportModelData\\outputData\\failBindLowestLineAroundFaceV.obj");
-    MeshCommonArg::writeOutFaceSet(mesh,failBindLowestVertAroundFaceV,"E:\\zyl\\modelData\\supportModelData\\outputData\\failBindLowestVertAroundFaceV.obj");
-    MeshCommonArg::writeOutFaceSet(mesh,failBindLowestVertFaceV,"E:\\zyl\\modelData\\supportModelData\\outputData\\failBindLowestVertFaceV.obj");
+    MeshCommonArg::writeOutFaceSet(mesh,failBindLowestLineAroundFaceV,"D:\\zyl\\modelData\\supportModelData\\outputData\\failBindLowestLineAroundFaceV.obj");
+    MeshCommonArg::writeOutFaceSet(mesh,failBindLowestVertAroundFaceV,"D:\\zyl\\modelData\\supportModelData\\outputData\\failBindLowestVertAroundFaceV.obj");
+    MeshCommonArg::writeOutFaceSet(mesh,failBindLowestVertFaceV,"D:\\zyl\\modelData\\supportModelData\\outputData\\failBindLowestVertFaceV.obj");
      #endif
     return true;
 }
@@ -3514,9 +3514,9 @@ bool TreeSupportModel::updateSupportTipDescMerge(GeomTrianglesType type,std::map
     }
 
 #ifdef NEED_MODELOUT
-    MeshCommonArg::writeOutFaceSet(mesh,failBindLowestLineAroundFaceV,"E:\\zyl\\modelData\\supportModelData\\outputData\\failBindLowestLineAroundFaceV.obj");
-    MeshCommonArg::writeOutFaceSet(mesh,failBindLowestVertAroundFaceV,"E:\\zyl\\modelData\\supportModelData\\outputData\\failBindLowestVertAroundFaceV.obj");
-    MeshCommonArg::writeOutFaceSet(mesh,failBindLowestVertFaceV,"E:\\zyl\\modelData\\supportModelData\\outputData\\failBindLowestVertFaceV.obj");
+    MeshCommonArg::writeOutFaceSet(mesh,failBindLowestLineAroundFaceV,"D:\\zyl\\modelData\\supportModelData\\outputData\\failBindLowestLineAroundFaceV.obj");
+    MeshCommonArg::writeOutFaceSet(mesh,failBindLowestVertAroundFaceV,"D:\\zyl\\modelData\\supportModelData\\outputData\\failBindLowestVertAroundFaceV.obj");
+    MeshCommonArg::writeOutFaceSet(mesh,failBindLowestVertFaceV,"D:\\zyl\\modelData\\supportModelData\\outputData\\failBindLowestVertFaceV.obj");
 #endif
     return true;
 }
@@ -3566,9 +3566,9 @@ bool TreeSupportModel::calAreaBelowHorizontalLine(MyMesh& mesh,OpenMesh::VertexH
     std::copy(areaFaceBoundaryV.begin(),areaFaceBoundaryV.end(),std::back_inserter( areaFaceVOut));
     if(false)
     {
-        QString path =  "E:\\zyl\\modelData\\supportModelData\\outputData\\AreaBelowHorizontal_Inner"+QString::number(lowestVertIndex)+"_"+QString::number(i)+ ".obj";
+        QString path =  "D:\\zyl\\modelData\\supportModelData\\outputData\\AreaBelowHorizontal_Inner"+QString::number(lowestVertIndex)+"_"+QString::number(i)+ ".obj";
         MeshCommonArg::writeOutFaceSet(mesh,areaFaceInnerV, path.toStdString());
-        QString path2 =  "E:\\zyl\\modelData\\supportModelData\\outputData\\AreaBelowHorizontal_boundary"+QString::number(lowestVertIndex)+"_"+QString::number(i)+ ".obj";
+        QString path2 =  "D:\\zyl\\modelData\\supportModelData\\outputData\\AreaBelowHorizontal_boundary"+QString::number(lowestVertIndex)+"_"+QString::number(i)+ ".obj";
         MeshCommonArg::writeOutFaceSet(mesh,areaFaceBoundaryV, path2.toStdString());
     }
     std::vector<Traits::Point> downZPlanePVec;

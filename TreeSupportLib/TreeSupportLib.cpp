@@ -3718,7 +3718,43 @@ bool  TreeSupportLib::executeAutoSupportWithRecord(AnycubicSupport::EntityList& 
         bool res = executeAutoSupportFunStrategyCompare(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
         //bool res = executeAutoSupportFunUseStratery(mesh, MAIN_MESH, supportTriOut, supportImfOut); //false
 
+/*
+          //自测划线支撑功能
+        Traits::Point boundMinPTemp(1e8,1e8,1e8);
+        Traits::Point boundMaxPTemp(-1e8,-1e8,-1e8);
+        for(int index=0; index< mesh.n_vertices();index++)
+        {
+            #pragma omp critical(noConcurrentArea)
+            {
+                OpenMesh::VertexHandle vert = mesh.vertex_handle(index);
+                Traits::Point p = mesh.point(vert);
+                if(p[0] < boundMinPTemp[0])
+                    boundMinPTemp[0] = p[0];
+                if(p[1] < boundMinPTemp[1])
+                    boundMinPTemp[1] = p[1];
+                if(p[2] < boundMinPTemp[2])
+                    boundMinPTemp[2] = p[2];
+                if(p[0] > boundMaxPTemp[0])
+                    boundMaxPTemp[0] = p[0];
+                if(p[1] > boundMaxPTemp[1])
+                    boundMaxPTemp[1] = p[1];
+                if(p[2] > boundMaxPTemp[2])
+                    boundMaxPTemp[2] = p[2];
+            }
 
+        }
+        boundMinP = boundMinPTemp;
+        boundMaxP = boundMaxPTemp;
+        QVector3D rayDir(0,1,0);
+        std::vector<std::vector<QVector3D>> drawPathV;
+        std::vector<QVector3D> drawPath;
+        //drawPath.push_back(QVector3D(boundMinP[0],boundMinP[1],boundMinP[2]));
+        //drawPath.push_back(QVector3D(boundMaxP[0],boundMaxP[1],boundMaxP[2]));
+        drawPath.push_back(QVector3D(-50,-50,25));
+        drawPath.push_back(QVector3D(50,-50,25));
+        drawPathV.push_back(drawPath);
+        bool res = executePaintLineAddSupport(true,0.5f,rayDir,drawPathV,supportImfOut);
+        */
     #else
         bool res = false;
         res = executeAutoSupportFun(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false //暂时关闭测试划线支撑
@@ -4131,8 +4167,132 @@ bool TreeSupportLib::executePaintLineAddSupportWithNoParaSetModel(bool isAllArea
 {
     return false;
 }
+//逻辑中存在一个风险，射线平面上的前后点距离<0.01f, 投射到模型上恰好也射中破碎区域，但实际上射中的这两个区域比较远，但代码逻辑中会把这种情形终结，不再细分射线平面上的这两个前后点，从而遗漏射到模型上的插值点。但这种极端情况也不至于产生什么严重的后果，降低些用户体验而已。
+bool TreeSupportLib::getDrawPathMidP(QVector3D rayDirIn,QVector3D curP,QVector3D nextP,std::vector<std::pair<int,QVector3D>>& midPV)
+{
+    QVector3D pathDir = nextP - curP;
+    pathDir.normalize();
+    Traits::Point rayDir{rayDirIn[0],rayDirIn[1],rayDirIn[2]};
+    Traits::Point originalCurP{curP[0],curP[1],curP[2]} ;
+    rayDir.normalize();
+    bool isFront = false;
+    Traits::Point intersect_pt;
+    size_t intersect_id;
+    bool isHit = modelPtr->modelMeshPtr->collisionCheckHelpler.checkRayCollision(originalCurP,rayDir,intersect_pt,intersect_id,isFront); //此处需要异常处理，没有构建出这些对象时需要return false
+    Traits::Point originalNextP{nextP[0],nextP[1],nextP[2]} ;
+    rayDir.normalize();
+    bool isFrontNext = false;
+    Traits::Point intersect_ptNext;
+    size_t intersect_idNext;
+    bool isHitNext = modelPtr->modelMeshPtr->collisionCheckHelpler.checkRayCollision(originalNextP,rayDir,intersect_ptNext,intersect_idNext,isFrontNext);
 
-bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float paintLineIntervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& pathTipV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
+    if( (isHit&&isFront) && (isHitNext&&isFrontNext))
+    {
+        float disTemp = Math3DHelper::distance(intersect_pt,intersect_ptNext);
+        if(disTemp < 0.1f)
+        {
+            midPV.emplace_back(intersect_id,QVector3D(intersect_pt[0],intersect_pt[1],intersect_pt[2]));
+            midPV.emplace_back(intersect_idNext,QVector3D(intersect_ptNext[0],intersect_ptNext[1],intersect_ptNext[2]));
+        }
+        else
+        {
+            int cnt = disTemp/0.1f +1; //一定要+1.否则 cnt取值为1 的话就会出现死循环，不断的重复 （curP,nextP）作为 pathChild进入一下轮递归
+            float disOriginalTemp = Math3DHelper::distance(curP,nextP);
+            float stepTemp = disOriginalTemp/cnt;
+            std::vector<QVector3D> pathChild;
+            for(int j=0;j<cnt;j++)
+            {
+                QVector3D tempP = curP + j*stepTemp*pathDir;
+                pathChild.push_back(tempP);
+            }
+            pathChild.push_back(nextP);
+            midPV.emplace_back(intersect_id,QVector3D(intersect_pt[0],intersect_pt[1],intersect_pt[2]));
+            for(int j=0;j<(pathChild.size()-1);j++)
+            {
+                getDrawPathMidP(rayDirIn,pathChild[j],pathChild[j+1],midPV);
+            }
+            midPV.emplace_back(intersect_idNext,QVector3D(intersect_ptNext[0],intersect_ptNext[1],intersect_ptNext[2]));
+        }
+    }
+    else if(isHit&&isFront)
+    {
+        float disOriginalTemp = Math3DHelper::distance(curP,nextP);
+        if(disOriginalTemp < 0.01f)
+        {
+            midPV.emplace_back(intersect_id,QVector3D(intersect_pt[0],intersect_pt[1],intersect_pt[2]));
+        }
+        else
+        {
+            int cnt = disOriginalTemp/0.01f+1;
+            float stepTemp = disOriginalTemp/cnt;
+            std::vector<QVector3D> pathChild;
+            for(int j=0;j<cnt;j++)
+            {
+                QVector3D tempP = curP + j*stepTemp*pathDir;
+                pathChild.push_back(tempP);
+            }
+            pathChild.push_back(nextP);
+            midPV.emplace_back(intersect_id,QVector3D(intersect_pt[0],intersect_pt[1],intersect_pt[2]));
+            for(int j=0;j<(pathChild.size()-1);j++)
+            {
+                getDrawPathMidP(rayDirIn,pathChild[j],pathChild[j+1],midPV);
+            }
+        }
+    }
+    else if(isHitNext&&isFrontNext)
+    {
+        float disOriginalTemp = Math3DHelper::distance(curP,nextP);
+        if(disOriginalTemp < 0.01f)
+        {
+            midPV.emplace_back(intersect_id,QVector3D(intersect_ptNext[0],intersect_ptNext[1],intersect_ptNext[2]));
+        }
+        else
+        {
+            int cnt = disOriginalTemp/0.01f+1;
+            float stepTemp = disOriginalTemp/cnt;
+            std::vector<QVector3D> pathChild;
+            for(int j=0;j<cnt;j++)
+            {
+                QVector3D tempP = curP + j*stepTemp*pathDir;
+                pathChild.push_back(tempP);
+            }
+            pathChild.push_back(nextP);
+            for(int j=0;j<(pathChild.size()-1);j++)
+            {
+                getDrawPathMidP(rayDirIn,pathChild[j],pathChild[j+1],midPV);
+            }
+            midPV.emplace_back(intersect_id,QVector3D(intersect_ptNext[0],intersect_ptNext[1],intersect_ptNext[2]));
+        }
+    }
+    else
+    {
+        float disOriginalTemp = Math3DHelper::distance(curP,nextP);
+        if(disOriginalTemp < 0.01f)
+        {
+            //始末点不用存入midpath
+        }
+        else
+        {
+            int cnt = disOriginalTemp/0.01f+1;
+            float stepTemp = disOriginalTemp/cnt;
+            std::vector<QVector3D> pathChild;
+            for(int j=0;j<cnt;j++)
+            {
+                QVector3D tempP = curP + j*stepTemp*pathDir;
+                pathChild.push_back(tempP);
+            }
+            pathChild.push_back(nextP);
+            for(int j=0;j<(pathChild.size()-1);j++)
+            {
+                getDrawPathMidP(rayDirIn,pathChild[j],pathChild[j+1],midPV);
+            }
+        }
+    }
+
+
+    return true;
+}
+bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float paintLineIntervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& drawPathV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
 {
 
     paintLineIntervalDis = 2.f;
@@ -4147,7 +4307,29 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
 
     //TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 0.1f;//2.0f;// 0.5f;
 
-    /*
+    std::vector<std::vector<std::pair<int,QVector3D>>> pathOnModelV;
+    std::vector<std::pair<int,QVector3D>> someLineTipV;
+    for(int t=0;t<drawPathV.size();t++)
+    {
+        auto& path = drawPathV[t];
+        std::vector<std::pair<int,QVector3D>> pathInterval;
+        for(int i=0;i<(path.size()-1);i++)
+        {
+            QVector3D curP = path[i];
+            QVector3D nextP = path[i+1];
+            std::vector<std::pair<int,QVector3D>> midPV;
+            getDrawPathMidP(rayDir,curP,nextP,midPV);
+            //pathInterval.push_back(curP);
+            std::copy(midPV.begin(),midPV.end(),std::back_inserter(pathInterval));
+            std::copy(midPV.begin(),midPV.end(),std::back_inserter(someLineTipV));
+            //pathInterval.push_back(curP);
+        }
+        if(pathInterval.size()>2)
+            pathOnModelV.push_back(pathInterval);
+    }
+
+
+
     /////让输入的轨迹点均匀化
     std::set<OpenMesh::FaceHandle> seedFaceSet;
     std::set<OpenMesh::FaceHandle> visiteFaceSet;
@@ -4188,10 +4370,11 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
             }
         }
     }
-    someLineTipV = someLineTipVNew;
-*/
+    //someLineTipV = someLineTipVNew;
+
 
     //return false;
+    std::set<int> paintLinetipFaceIdSetIn;
 
     TreeEntityList& treeEntityList = entityList.treeEntityList;
     CrossBarEntityList& crossBarEntityList = entityList.crossBarEntityList;
@@ -4209,9 +4392,9 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
 
     paintLineIntervalDis = 0.1f;
 #ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
-   // modelPtr->caculatePaintLineNewTip(mesh,type,isAllAreaFaceNeedSupport,paintLineIntervalDis,someLineTipV,paintLinetipFaceIdSetIn,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
+    modelPtr->caculatePaintLineNewTip(mesh,type,isAllAreaFaceNeedSupport,paintLineIntervalDis,someLineTipVNew,paintLinetipFaceIdSetIn,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
 #else
-   // modelPtr->caculatePaintLineNewTip(mesh,type,isAllAreaFaceNeedSupport,paintLineIntervalDis,someLineTipV,paintLinetipFaceIdSetIn,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
+    modelPtr->caculatePaintLineNewTip(mesh,type,isAllAreaFaceNeedSupport,paintLineIntervalDis,someLineTipVNew,paintLinetipFaceIdSetIn,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
 #endif
     //updateTreeSupportTipFaceIndex(supoortTipIdToNewFaceIndexMap);
     updateTreeSupportTipFaceId();//更新之前的 tree中的 supportTip.faceid

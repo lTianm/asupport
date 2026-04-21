@@ -388,9 +388,9 @@ TreeSupportLib::TreeSupportLib()
     m_baseConfigIdPre = -1;
      m_invertMatrix =  {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
     m_supportId = createSupportID();
-//#ifdef NEED_LOG
+#ifdef NEED_LOG
     BasicLogging::instance();
-//#endif
+#endif
 
     once_run(
         TreeSupportConfigHelper::clearConfig();//改成使用场景文件中的配置，而不是客户端当前的配置，所以配置也需要序列化
@@ -4439,6 +4439,17 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
                             {
                                 if (isUnnormalAssert)
                                 {
+#ifdef MESH_LOG
+                                    std::vector<QVector3D> pointVecTempNext;
+                                    QVector3D pTempNext = std::get<2>(ele2);
+                                    pointVecTempNext.push_back(std::get<2>(ele2));
+                                    QString pathTempNext = "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFacePoint_3_1_NextP_" + QString::number(pTempNext[0]) + "_" + QString::number(pTempNext[1]) + "_" + QString::number(pTempNext[2]) + ".obj";
+                                    MeshCommonArg::writePoints(pointVecTempNext, pathTempNext.toStdString());
+                                    std::set<OpenMesh::FaceHandle> faceHandleVecNext;
+                                    int faceIdNext = std::get<0>(ele2);
+                                    faceHandleVecNext.insert(OpenMesh::FaceHandle(std::get<0>(ele2)));
+                                    MeshCommonArg::writeOutFaceSet(mesh, faceHandleVecNext, "D:\\zyl\\modelData\\supportModelData\\outputData\\drawLinePointOutSideFaceId_3_1_NextP_.obj");
+#endif
                                     assert(false);
                                     return false;
                                 }
@@ -8059,6 +8070,8 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                      {
                          supportTip = supportTipPre;
                          res = CREATETREE_SUC;
+                         return true; //必须return，因为 createTreeStrategy 函数中已经将tree加入了 treeVec，不能再向下二次加入treeVec，否则后续会出奇怪的错误。
+
                      }
                  }
              }
@@ -8122,6 +8135,8 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                                  {
                                      supportTip = supportTipPre;
                                      res = CREATETREE_SUC;
+                                     return true; //必须return，因为 createTreeStrategy 函数中已经将tree加入了 treeVec，不能再向下二次加入treeVec，否则后续会出奇怪的错误。
+
                                  }
                              }
 
@@ -8138,6 +8153,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                 {
                     supportTip = supportTipPre;
                     res = CREATETREE_SUC;
+                    return true; //必须return，因为 createTreeStrategy 函数中已经将tree加入了 treeVec，不能再向下二次加入treeVec，否则后续会出奇怪的错误。
                 }
             }
         }

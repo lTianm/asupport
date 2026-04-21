@@ -1115,15 +1115,16 @@ public:
     //int 需要修改的原始的configid, std::vector<int>& treeIdV,std::vector<int>& crossBarIdV(使用了这个configid 的 tree, crossbar),TreeSupportConfigG& configIn 。   std::pair<bool,TreeSupportConfigG>& baseNewConfig: （是否需要修改底阀，修改的底阀变更样式）
     virtual bool setComponentsStyle(std::map<int, std::tuple<std::vector<int>, std::vector<int>, TreeSupportConfigG>>&  selectedConfigIdsMap, std::pair<bool,TreeSupportConfigG>& baseNewConfig ,EntityListImf& supportImfOut) = 0;
 
+    /*
     //局部区域绘制  这个allFaceIndexSetIn参数要求是能包含红色区域覆盖到的所有面片
     virtual bool executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV, float error,std::set<int>& allFaceIndexSetIn,EntityListImf& supportImf)=0;
     virtual bool executePartAreaAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,std::set<int>& allFaceIndexSetIn,AnycubicSupport::EntityListImf& supportTriOutImf)=0;
     virtual bool executePartAreaAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,std::set<int>& allFaceIndexSetIn,AnycubicSupport::EntityListImf& supportTriOutImf)=0;
-
-    //划线支撑 std::vector<std::tuple<int,bool,QVector3D>> 一条线  std::tuple<int,int,QVector3D> path 上的轨迹点， <点所在的面片，{在面片内部 1，边上 2，顶点上3}，点的坐标>
-    virtual bool executePaintLineAddSupport(bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,PAINT_PATH_POINT_TYPE,QVector3D>>>& pathTipV,EntityListImf& supportImfOut)=0;
-    virtual bool executePaintLineAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,PAINT_PATH_POINT_TYPE,QVector3D>>>& pathTipV,EntityListImf& supportImfOut)=0;
-    virtual bool executePaintLineAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,PAINT_PATH_POINT_TYPE,QVector3D>>>& pathTipV,EntityListImf& supportImfOut)=0;
+    */
+    //划线支撑 std::vector<std::vector<QVector3D>>& drawPathV  ,std::vector<QVector3D> 一条线，这个线落在支撑库的坐标系下，从这个线上的点出发射到模型表面上，支撑库内部负责计算投射的点，用这些投射的点计算支撑。
+    virtual bool executePaintLineAddSupport(bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& drawPathV,EntityListImf& supportImfOut)=0;
+    virtual bool executePaintLineAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& drawPathV,EntityListImf& supportImfOut)=0;
+    virtual bool executePaintLineAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& drawPathV,EntityListImf& supportImfOut)=0;
 
 };
 

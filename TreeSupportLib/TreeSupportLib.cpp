@@ -4170,11 +4170,11 @@ bool TreeSupportLib::executePaintLineAddSupportWithNoParaSetModel(bool isAllArea
 //逻辑中存在一个风险，射线平面上的前后点距离<0.01f, 投射到模型上恰好也射中破碎区域，但实际上射中的这两个区域比较远，但代码逻辑中会把这种情形终结，不再细分射线平面上的这两个前后点，从而遗漏射到模型上的插值点。但这种极端情况也不至于产生什么严重的后果，降低些用户体验而已。
 bool TreeSupportLib::getDrawPathMidP(MyMesh& mesh,int depthN,QVector3D rayDirIn,QVector3D curP,QVector3D nextP,std::vector<std::pair<int,QVector3D>>& midPV)
 {
-    if(depthN > 8)
+    if(depthN > 8) //下述代码pathChild.push_back(tempP); 中会出现精度丢失问题，导致递归死循环，解决这个递归太多层的问题。
         return true;
     float disCurToNext = Math3DHelper::distance(curP, nextP);
-    if (disCurToNext < 1e-6)
-        return true;
+    //if (disCurToNext < 1e-6)
+      //  return true;
     QVector3D pathDir = nextP - curP;
     pathDir.normalize();
     Traits::Point rayDir{rayDirIn[0],rayDirIn[1],rayDirIn[2]};
@@ -4205,8 +4205,13 @@ bool TreeSupportLib::getDrawPathMidP(MyMesh& mesh,int depthN,QVector3D rayDirIn,
             float disOriginalTemp = Math3DHelper::distance(curP,nextP);
             float stepTemp = disOriginalTemp/cnt;
             std::vector<QVector3D> pathChild;
+            if (depthN > 100)
+                depthN = depthN;
             for(int j=0;j<cnt;j++)
             {
+                //调试发现有这种情况： stepTemp 值非常小，QVector3D q 是一个很小的增量，加到 tempP 中后，浮点数被舍弃，curp和tempP相同，当 q稍微大些时，tempP会比 curp 稍微大些，pathChild存放（a,a,a,b,b,b）,
+                //a = curP,b = nextP,于是遍历到（a,b）时，递归出现死循环，要么解决精度问题，要么拦截这种死循环递归，舍弃精度。
+                QVector3D q = j * stepTemp * pathDir;
                 QVector3D tempP = curP + j*stepTemp*pathDir;
                 pathChild.push_back(tempP);
             }
@@ -4332,6 +4337,15 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
         if(pathInterval.size()>2)
             pathOnModelV.push_back(pathInterval);
     }
+
+    std::vector<QVector3D> pointVecTemp;
+    for(auto& ele:someLineTipV)
+    {
+        pointVecTemp.push_back(ele.second);
+    }
+#ifdef MESH_LOG
+    MeshCommonArg::writePoints( pointVecTemp,"D:\\zyl\\modelData\\supportModelData\\outputData\\drawLineNoInterpolate.obj");
+#endif
 
 
 
@@ -4732,7 +4746,7 @@ bool TreeSupportLib::executePaintLineAddSupportOld(MyMesh& mesh,GeomTrianglesTyp
             auto& ele = path[i];
             int faceIndex = std::get<0>(ele);
             QVector3D p = std::get<2>(ele);
-            qDebug()<<"pathIndex=="<<t<<" pointIndex "<<i<<": "<< "faceIndex=="<<faceIndex<<" type: "<<std::get<1>(ele) <<" xyz: "<<p[0]<<" "<<p[1] <<" "<<p[2];
+           // qDebug()<<"pathIndex=="<<t<<" pointIndex "<<i<<": "<< "faceIndex=="<<faceIndex<<" type: "<<std::get<1>(ele) <<" xyz: "<<p[0]<<" "<<p[1] <<" "<<p[2];
         }
     }
 

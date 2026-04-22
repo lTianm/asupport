@@ -64,6 +64,12 @@ enum TextureIndex{
 
 
 };
+enum SearchTreeType
+{
+    SEARCH_NORMAL_TREE = 1,
+    SEATCH_HALFUPLINK_TREE = 2,
+    SEARCH_SMALL_PILLAR_TREE = 3
+};
 
 struct SceneOldIdToNew{
     std::map<int,int> oldToNewConfigIDMap_;
@@ -72,7 +78,7 @@ struct SceneOldIdToNew{
     std::map<int,int> oldToNewTreeIDMap_;
     std::map<int,int> oldToNewSupportTipIDMap_;
 };
-    class SupportTip
+    struct SupportTip
     {
     public:
         Traits::Point point;
@@ -82,7 +88,32 @@ struct SceneOldIdToNew{
         SupportTipAttr attrChild; //子属性
         int tipId;
         int faceIndex; //在多次撤销操作中，重新setmodel，支撑锚点需要绑定到新的model空间关系上，但因为 mesh构建采用并发方式，faceid不规律，与构建时的faceid不一致，所以需要利用faceindex去绑定新的空间关系
+/*
+        SupportTip(const SupportTip& ele)
+        {
+            point = ele.point;
+            normnal = ele.normnal;
+            faceId = ele.faceId;
+            attr = ele.attr;
+            attrChild = ele.attrChild;
+             tipId = ele.tipId;
+             faceIndex = ele.faceIndex;
+        }
 
+
+        SupportTip& operator=(const SupportTip& ele)
+        {
+            if(&ele == this)
+                return *this;
+            normnal = ele.normnal;
+            faceId = ele.faceId;
+            attr = ele.attr;
+            attrChild = ele.attrChild;
+            tipId = ele.tipId;
+            faceIndex = ele.faceIndex;
+            return *this;
+        }
+*/
         SupportTip(Traits::Point pointT,Traits::Point normnalT,int faceIdT,SupportTipAttr attrT)
         {
             point = pointT;
@@ -228,6 +259,7 @@ struct SceneOldIdToNew{
         std::vector<NodeMy*> jointPointVec;  //主干的关节点，垂直方向从 下到上 顺序存放, 主干最上方的关节点是 stickNode
         std::vector<NodeMy*> bottomPointVec; //底部接触点，可以是落地点，也可以是落在模型表面的点，甚至落地点可以支持多个
         TreeAttribute treeAttr; //短小需要退化的支撑,等等各种树的属性
+        TreeAttribute treeChildAttr; //退化支撑处于何种状态，第一次探测是Normal态，第二次探测按照小柱子比例放大些的形态探测，若失败则按照小柱子线段方式探测。
         bool isGroundTree; //是否是落地支撑
         bool isValid; //是否还有用，没用了的内存管理中会被删除
         int treeId;
@@ -267,6 +299,7 @@ struct SceneOldIdToNew{
             heighestCrossBarH = -std::numeric_limits<float>::max();
             upEmbedDistanceInPart = 0.5;
             isHalfTree = false;
+            treeChildAttr = INIT_TREE_ATRR;
             //tipThickNess = 0.2;
         }
     };
@@ -335,9 +368,9 @@ struct SceneOldIdToNew{
         CREATEVT_TRUNCK_COLL_ISINSEGMENT = 2,
         CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK = 3,
         CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK = 6,
-
+        CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT = 7,
         CREATEVT_OTHER_FAILERROR = 4,
-        CREATEVT_SUC = 5
+        CREATEVT_VERTICAL_TRUNK_SUC = 5
     };
     enum BaseConfigIdType
     {
@@ -390,6 +423,7 @@ struct SceneOldIdToNew{
         std::vector<NodeRecord*> jointPointVec;  //主干的关节点，垂直方向从 下到上 顺序存放, 主干最上方的关节点是 stickNode
         std::vector<NodeRecord*> bottomPointVec; //底部接触点，可以是落地点，也可以是落在模型表面的点，甚至落地点可以支持多个
         TreeAttribute treeAttr; //短小需要退化的支撑,等等各种树的属性
+        TreeAttribute treeChildAttr;
         bool isGroundTree; //是否是落地支撑
         bool isValid; //是否还有用，没用了的内存管理中会被删除
         int treeId;
@@ -541,12 +575,35 @@ struct SceneOldIdToNew{
         }
         std::vector<std::pair<int,int>>::iterator find(int key)
         {
+            /*
             std::pair<int,int> keyValue{key,0};
             bool res = std::binary_search(m_pairV.begin(), m_pairV.end(), keyValue,[&](const std::pair<int,int>& ele1,const std::pair<int,int>& ele2){
                 return ele1.first < ele2.first;
             });
-            if(res)
-                return m_pairV.begin();
+            if (res)
+            {
+                //return m_pairV.begin();
+                auto itr = std::lower_bound(m_pairV.begin(), m_pairV.end(), keyValue, [&](const std::pair<int, int>& ele1, const std::pair<int, int>& ele2) {
+                    return ele1.first < ele2.first;
+                    });
+                return itr;
+                
+            }
+            return m_pairV.end();
+            */
+            std::pair<int, int> keyValue{ key,0 };
+            auto itr = std::lower_bound(m_pairV.begin(), m_pairV.end(), keyValue, [&](const std::pair<int, int>& ele1, const std::pair<int, int>& ele2) {
+                return ele1.first < ele2.first;
+                });
+            if (itr != m_pairV.end())
+            {
+                if (itr->first == key)
+                    return itr;
+                else
+                {
+                    return m_pairV.end();
+                }
+            }
             return m_pairV.end();
         }
     private:

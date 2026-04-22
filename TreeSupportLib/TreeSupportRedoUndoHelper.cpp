@@ -173,6 +173,7 @@ TreeMy* TreeSupportRedoUndoHelper::exchangeToTreeMyData(TreeRecord* treeRecord)
     treeMy->treeId = treeRecord->treeId;
     (*m_idToTreeMapPtr)[treeMy->treeId] = treeMy;
     treeMy->treeAttr =treeRecord->treeAttr;
+    treeMy->treeChildAttr =treeRecord->treeChildAttr;
     treeMy->isGroundTree =treeRecord->isGroundTree;
     treeMy->isValid =treeRecord->isValid;
     treeMy->configId =treeRecord->configId;
@@ -238,6 +239,7 @@ TreeRecord* TreeSupportRedoUndoHelper::exchangeToTreeRecordData(TreeMy* treeMy)
     treeRecord->treeIdRecord = TreeSupportConfigHelper::getRecordID();
     m_idToRecordTreeMap[treeRecord->treeIdRecord] = treeRecord;
     treeRecord->treeAttr =treeMy->treeAttr;
+    treeRecord->treeChildAttr =treeMy->treeChildAttr;
     treeRecord->isGroundTree =treeMy->isGroundTree;
     treeRecord->isValid =treeMy->isValid;
     treeRecord->treeId =treeMy->treeId;
@@ -1178,6 +1180,7 @@ TreeRecord* TreeSupportRedoUndoHelper::copyTreeRecord(TreeRecord* treeRecord)
     treeRecordOut->treeIdRecord = TreeSupportConfigHelper::getRecordID();
     m_idToRecordTreeMap[treeRecordOut->treeIdRecord] = treeRecordOut;
     treeRecordOut->treeAttr =treeRecord->treeAttr;
+    treeRecordOut->treeChildAttr =treeRecord->treeChildAttr;
     treeRecordOut->isGroundTree =treeRecord->isGroundTree;
     treeRecordOut->isValid =treeRecord->isValid;
     treeRecordOut->treeId =treeRecord->treeId;
@@ -1403,8 +1406,10 @@ bool TreeSupportRedoUndoHelper::redoOneStepRecord(OneStepRecord& oneStepRecord,E
                         TreeEntity supportTreeTri;
                         TreeEntityImf supportTreeTriImf;
                         DrawTreePara para;
-                        drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
-                        drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
+                        //drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
+                        //drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
+                        drawHelper->calDrawtreeParaUpdate(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
+                        drawHelper->drawTreeUpdate(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
                         treeEntityList.push_back(std::move(supportTreeTri));
                         treeEntityListImf.push_back(std::move(supportTreeTriImf));
                         treeMyVec.push_back(treeMy);
@@ -1416,8 +1421,10 @@ bool TreeSupportRedoUndoHelper::redoOneStepRecord(OneStepRecord& oneStepRecord,E
                         TreeEntity supportTreeTri;
                         TreeEntityImf supportTreeTriImf;
                         DrawTreePara para;
-                        drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
-                        drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
+                        //drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
+                        //drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
+                        drawHelper->calDrawtreeParaUpdate(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
+                        drawHelper->drawTreeUpdate(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
                         treeEntityList.push_back(std::move(supportTreeTri));
                         treeEntityListImf.push_back(std::move(supportTreeTriImf));
                         treeMyVec.push_back(treeMy);
@@ -1449,8 +1456,10 @@ bool TreeSupportRedoUndoHelper::redoOneStepRecord(OneStepRecord& oneStepRecord,E
                         TreeEntity supportTreeTri;
                         TreeEntityImf supportTreeTriImf;
                         DrawTreePara para;
-                        drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
-                        drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
+                        //drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
+                        //drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
+                        drawHelper->calDrawtreeParaUpdate(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
+                        drawHelper->drawTreeUpdate(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
                         treeEntityList.push_back(std::move(supportTreeTri));
                         treeEntityListImf.push_back(std::move(supportTreeTriImf));
                         treeMyVec.push_back(treeMy);
@@ -2051,8 +2060,10 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
             TreeEntity supportTreeTri;
             TreeEntityImf supportTreeTriImf;
             DrawTreePara para;
-            drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
-            drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
+            //drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
+            //drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
+            drawHelper->calDrawtreeParaUpdate(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
+            drawHelper->drawTreeUpdate(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
             treeEntityList.push_back(std::move(supportTreeTri));
             treeEntityListImf.push_back(std::move(supportTreeTriImf));
 
@@ -2080,8 +2091,10 @@ bool TreeSupportRedoUndoHelper::rollBackOneStepRecord(OneStepRecord& oneStepReco
                     TreeEntity supportTreeTri;
                     TreeEntityImf supportTreeTriImf;
                     DrawTreePara para;
-                    drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
-                    drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
+                    //drawHelper->calDrawtreePara(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
+                    //drawHelper->drawTree(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
+                    drawHelper->calDrawtreeParaUpdate(treeMy,treeMy->configId,treeMy->isAdaptivePara,treeMy->wholeScale,true,para);
+                    drawHelper->drawTreeUpdate(treeMy,para,supportTreeTri,supportTreeTriImf,isNeedDraw);
                     treeEntityList.push_back(std::move(supportTreeTri));
                     treeEntityListImf.push_back(std::move(supportTreeTriImf));
 
@@ -2481,6 +2494,7 @@ bool TreeSupportRedoUndoHelper::getUndoRedoScene(UndoRedoScene& undoRedoScene)
         treeRecordScene.configId = recordTree->configId;
         treeRecordScene.treeId = recordTree->treeId;
         treeRecordScene.treeAttr = recordTree->treeAttr;
+        treeRecordScene.treeChildAttr = recordTree->treeChildAttr;
         treeRecordScene.isGroundTree = recordTree->isGroundTree;
         treeRecordScene.isValid = recordTree->isValid;
         treeRecordScene.isAdaptivePara = recordTree->isAdaptivePara;
@@ -2585,6 +2599,7 @@ bool TreeSupportRedoUndoHelper::setUndoRedoScene(UndoRedoScene& undoRedoScene)
         treeRecord->configId = recordTreeScene.configId;
         treeRecord->treeId = recordTreeScene.treeId;
         treeRecord->treeAttr = recordTreeScene.treeAttr;
+        treeRecord->treeChildAttr = recordTreeScene.treeChildAttr;
         treeRecord->isGroundTree = recordTreeScene.isGroundTree;
         treeRecord->isValid = recordTreeScene.isValid;
         treeRecord->isAdaptivePara = recordTreeScene.isAdaptivePara;

@@ -86,6 +86,7 @@ typedef struct _TreeSupportConfigMy
      float  reforcePToRoundPDisScale = 0.95f;  // 加强点距离周围点的距离 相对 悬垂区域锚点间距的 比例值
      float  supportAreaRepelDisScale = 0.5f; //以前0.6f足够是因为水平区域锚点间距设置得更小，后面统一了锚点间距出现“车底电控箱.STL 丢失了必要的支撑”的问题， 0.6f; //悬垂区域，最低面区域的排斥间距比例，这个值是根据锚点做综合挑选过滤时的原理中的精度得到的。
      float  canNotReinforceFaceAngleThreshold = 90; // 最低点，最低线周围的加强面片超出 canNotReinforceFaceAngleThreshold则不做加强
+     float _smallPillarEnlargeScale = 0.5f; //1.5f
      enum ConnectTipTypeMy
      {
          VERTICAL = 0, //竖直向下
@@ -411,10 +412,13 @@ typedef struct TNode_
     int childNodeId2;
 } ;
 
-enum TreeAttribute
+enum TreeAttribute //兼容需要新增
 {
     NORMALTREE = 0,  //正常的支撑树
-    RETROGRADE = 1 //退化型的
+    RETROGRADE = 1, //退化型的
+    INIT_TREE_ATRR = 2,
+    RETROGRADE_HALF_UPLINK = 3,
+    RETROGRADE_LINE = 4
 };
 
 
@@ -424,6 +428,7 @@ struct Tree
     std::map<int,TNode>         nodeMap;// nodeid 映射 node
      std::vector<TNodeConnect>   connects;
     TreeAttribute               treeAttribute;
+    TreeAttribute               treeChildAttr;
     //这个参数需要考虑作废
    int                         configId;  //默认一个树上的所有绘制来自同一个config版本
 
@@ -448,12 +453,16 @@ struct Tree
 
     bool isHalfTree; //在手动编辑中可能删除主干上的分支，此时中央树并没有删除，只是显示tree的下半部分，这个在绘制时也需要注意，只能绘制下半部分，stick，link 不能绘制。
     //float tipThickNess; //新增支撑锚点的插入深度，这个数值因为会影响到整个tree的绘制，不应该放置在 supportTip结构体 中，不能简单从表面上的从属关系将其放入 supportTip
-
+    Tree()
+    {
+        treeChildAttr = INIT_TREE_ATRR;
+    }
 };
 
 struct TreeFeature
 {
     TreeAttribute treeAttr; //短小需要退化的支撑,等等各种树的属性
+    TreeAttribute treeChildAttr;
     bool isGroundTree; //是否是落地支撑
     bool isValid; //是否还有用，没用了的内存管理中会被删除
     int treeId;
@@ -501,7 +510,7 @@ enum SupportTipAttr //结构体变量的值不要轻易修改，要注意与线�
     SUPPORTFACE_BOUNDARY_VERT = 10,
     LOWESTFACE_BOUNDARY_VERT = 11,
     SUPPORT_AND_LOWESTFACE_BOUNDARY_VERT = 12,
-    HOLLOW_REMAIN_SUPPORT_TIP = 13,
+    HOLLOW_REMAIN_SUPPORT_TIP = 13, //挖洞后，挖洞位置遗留的支撑
     FAIL_BIND_TO_SPACE_RELATION_SUPPORT_TIP = 14,
     LOWEST_FACE_BOUNDARY_REINFORCE_TIP = 15,     //水平区域边缘加强点，水平与悬垂区域交界处的加强点，两类都是 LOWEST_FACE_POINT，子属性是 LOWEST_FACE_BOUNDARY_REINFORCE_TIP
     LOWEST_FACE_LOWESTVERT_CHILD_ATTR = 16  //最低面上的最低点，这类最低点属性是最低面点，子属性是 LOWEST_FACE_LOWESTVERT_CHILD_ATTR
@@ -703,6 +712,7 @@ struct TreeRecordScene
     std::vector<int> jointPointVec;  //主干的关节点，垂直方向从 下到上 顺序存放, 主干最上方的关节点是 stickNode
     std::vector<int> bottomPointVec; //底部接触点，可以是落地点，也可以是落在模型表面的点，甚至落地点可以支持多个
     TreeAttribute treeAttr;//短小需要退化的支撑,等等各种树的属性
+    TreeAttribute treeChildAttr;
     bool isGroundTree; //是否是落地支撑
     bool isValid; //是否还有用，没用了的内存管理中会被删除
     int treeId;
@@ -945,6 +955,14 @@ typedef struct PartTreeDele
     std::vector<int> sphereIdVec;
 };
 
+enum PAINT_PATH_POINT_TYPE
+{
+    INSIDE_FACE = 1,
+    ON_EDGE = 2,
+    ON_VERT = 3
+};
+
+
 ////////////////////////////////////////////////////////////////////////////////////////////
 
 ///=================================================================================================================================
@@ -1097,10 +1115,16 @@ public:
     //int 需要修改的原始的configid, std::vector<int>& treeIdV,std::vector<int>& crossBarIdV(使用了这个configid 的 tree, crossbar),TreeSupportConfigG& configIn 。   std::pair<bool,TreeSupportConfigG>& baseNewConfig: （是否需要修改底阀，修改的底阀变更样式）
     virtual bool setComponentsStyle(std::map<int, std::tuple<std::vector<int>, std::vector<int>, TreeSupportConfigG>>&  selectedConfigIdsMap, std::pair<bool,TreeSupportConfigG>& baseNewConfig ,EntityListImf& supportImfOut) = 0;
 
+
     //局部区域绘制  这个allFaceIndexSetIn参数要求是能包含红色区域覆盖到的所有面片
     virtual bool executePartAreaAddSupport(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV, float error,std::set<int>& allFaceIndexSetIn,EntityListImf& supportImf)=0;
     virtual bool executePartAreaAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,std::set<int>& allFaceIndexSetIn,AnycubicSupport::EntityListImf& supportTriOutImf)=0;
     virtual bool executePartAreaAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,std::set<int>& allFaceIndexSetIn,AnycubicSupport::EntityListImf& supportTriOutImf)=0;
+
+    //划线支撑 std::vector<std::vector<QVector3D>>& drawPathV  ,std::vector<QVector3D> 一条线，这个线落在支撑库的坐标系下，从这个线上的点出发射到模型表面上，支撑库内部负责计算投射的点，用这些投射的点计算支撑。
+    virtual bool executePaintLineAddSupport(bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& drawPathV,EntityListImf& supportImfOut)=0;
+    virtual bool executePaintLineAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& drawPathV,EntityListImf& supportImfOut)=0;
+    virtual bool executePaintLineAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& drawPathV,EntityListImf& supportImfOut)=0;
 
 };
 

@@ -109,6 +109,14 @@ public:
      bool executePartAreaAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,std::set<int>& allFaceIndexSetIn,AnycubicSupport::EntityListImf& supportTriOutImf);
      bool executePartAreaAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,std::set<int>& allFaceIndexSetIn,AnycubicSupport::EntityListImf& supportTriOutImf);
 
+    bool executePaintLineAddSupportOld(bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,PAINT_PATH_POINT_TYPE,QVector3D>>>& pathTipV,EntityListImf& supportImfOut);
+    bool executePaintLineAddSupportWithSetModelOld(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,PAINT_PATH_POINT_TYPE,QVector3D>>>& pathTipV,EntityListImf& supportImfOut);
+    bool executePaintLineAddSupportWithNoParaSetModelOld(bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,PAINT_PATH_POINT_TYPE,QVector3D>>>& pathTipV,EntityListImf& supportImfOut);
+    bool executePaintLineAddSupport(bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& drawPathV,EntityListImf& supportImfOut);
+    bool executePaintLineAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& drawPathV,EntityListImf& supportImfOut);
+    bool executePaintLineAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& drawPathV,EntityListImf& supportImfOut);
+
+
 
      bool  setModel(const AnycubicSupport::SupportModelType &model,bool isRecoverScene = false);
      bool  setModelRecoverScene(const AnycubicSupport::SupportModelType &modelVec);
@@ -237,7 +245,7 @@ private:
     //////////////////////////////////////////
     void setAvoidArea(const std::vector<int>& faceIndexV);
     void testIdNode(bool needTest = false);
-
+    bool executeAutoSupportFunUseStratery(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
     bool executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
     bool executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType type,EntityList& treeEntityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
 
@@ -249,6 +257,7 @@ private:
     bool mergeTree(std::vector<TreeMy*>& treeVec);
     bool mergeTreeFast_youhua(std::vector<TreeMy*>& treeVec);
     bool mergeTreeFast(std::vector<TreeMy*>& treeVec);
+    bool mergeTreeFastUpdate(std::vector<TreeMy*>& treeVec);
 
     bool connectTree(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap);
     bool connectTree2(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap);
@@ -260,6 +269,8 @@ private:
     bool getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,EntityListImf& supportTriOutImf,AnycubicSupport::TreeGroup& treeDataOut,bool isNeedDrawTri=true);
     bool exchangeEntityImf2TopoForPreview(EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut);
     bool exchangeEntityImf2Topo(bool isTest, EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut);
+    bool exchangeEntityImf2TopoUpdate(bool isTest, EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut);
+
     bool  setSupportScene(bool isNeedIdMap,AnycubicSupport::TreeGroup& treeDataOut,SceneOldIdToNew& sceneOldIdToNew);
     bool  setSupportScene(bool isNeedIdMap,std::string treeDataJsonIn,SceneOldIdToNew& sceneOldIdToNew);
     bool generateBase(MyMesh& mesh,GeomTriangles& baseTriGeo);
@@ -273,6 +284,16 @@ private:
     bool getCurrentTipSet(std::set<int>& tipIdSet);
     bool updateTreeSupportTipFaceId();
     bool updateTreeSupportTipFaceIndex(std::map<int,int>& supoortTipIdToNewFaceIndexMap);
+
+    bool createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType type,SupportTip& supportTip,TreeEntityList& treeEntityListFilter,TreeEntityListImf& treeEntityImfListFilter,std::vector<TreeMy*>& treeVec,TreeMy*& tree,bool isNeedDraw);
+    bool createTreeStrategy(MyMesh& mesh,GeomTrianglesType type,SupportTip& supportTip,TreeEntityList& treeEntityListFilter,TreeEntityListImf& treeEntityImfListFilter,std::vector<TreeMy*>& treeVec,TreeMy*& tree,bool isNeedDraw);
+    bool executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw);
+
+    bool executePaintLineAddSupportOld(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,PAINT_PATH_POINT_TYPE,QVector3D>>>& pathTipV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
+    bool executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& pathTipV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
+    bool getDrawPathMidP(MyMesh& mesh,int depthN,QVector3D rayDir,QVector3D curP,QVector3D nextP,std::vector<std::pair<int,QVector3D>>& midPV);
+
+
 
 
     void deleteSingleTree(TreeMy* tree);

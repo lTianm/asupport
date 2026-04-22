@@ -75,7 +75,11 @@ public:
       bool isDunPaiClass(MyMesh& mesh,OpenMesh::VertexHandle lowestVert,int vertCntIndex,std::vector<OpenMesh::FaceHandle>& areaFaceVOut,float& zPlaneHOut);
       bool  getPartAreaFeature(MyMesh& mesh,GeomTrianglesType meshType,bool isAllAreaFaceNeedSupport,std::vector<int>& areaFaceIndexV,std::vector<OpenMesh::FaceHandle>& supportAndLowestFaceS,std::vector<OpenMesh::FaceHandle>& supportFaceS,std::vector<OpenMesh::FaceHandle>& lowestFaceS,std::vector<OpenMesh::FaceHandle>& bigDegreeDownFaceS,std::vector<OpenMesh::FaceHandle>& upFaceS, std::map<int,int>& faceTextureMapOut);
       bool  caculatePartAreaNewTip(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,std::vector<std::pair<int,QVector3D>>& partAreaTipV,float error,std::set<int>& allFaceIndexSetIn,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::map<int,int>& supoortTipIdToNewFaceIndexMap,std::vector<SupportTip>& supportTipVFilter);
+      bool  caculatePaintLineNewTip(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float paintLineIntervalDis,std::vector<std::pair<int,QVector3D>>& partPaintLineTipV,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::map<int,int>& supoortTipIdToNewFaceIndexMap,std::vector<SupportTip>& supportTipVFilter);
+
       bool updatePartSupportTipDescToWholeDesc(std::vector<SupportTip>& supportTipVFilter,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescVFilterOut);
+      bool updatePartSupportTipDescToWholeDescForPaintLineSupport(std::vector<SupportTip>& supportTipVFilter,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescVFilterOut);
+
       bool updateSuppotTipFaceIndexOld(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& supoortTipIdToNewFaceIndexMap);
 
       bool updateSuppotTipFaceIndex(GeomTrianglesType type,std::map<int,SupportTip>& idToSupportTipMap,std::map<int,int>& supoortTipIdToNewFaceIndexMap);
@@ -106,7 +110,8 @@ public:
    //std::map<GeomTrianglesType, std::map<int,int>> m_faceIDToTriIndexMapS;
 
    std::shared_ptr<TreeSupportModelMesh> modelMeshPtr;
-
+    //数据上并没有记录低于最小面积参数的支撑区域，所以手动划线到这个区域时，生成的支撑无法参与锚点互斥，或者是否可以作为其他类型的支撑属性，对这类特殊的支撑统一做锚点互斥。
+    //划线会画到极小面积区域，所以还是会用到这类数据的，所以至少极小面积区域需要记录保存的。m_belowMinAreaSupportFaceSet 存放了这类数据
    std::set<std::vector<OpenMesh::FaceHandle>> m_supportFaceVV;
    std::set<std::vector<OpenMesh::FaceHandle>> m_supportAndLowestFaceVV;
    std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> m_supportEdgeVV;

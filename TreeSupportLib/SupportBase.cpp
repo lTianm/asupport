@@ -1513,9 +1513,10 @@ int SupportBase::generateUpBottomBoundaryForConvexHullBase(Polygon &polygon, dou
 {
     int result = 1;
     // int result = expandPolygon(polygon, offset+0.1, upBoundary);
-    //int result = offset_contours(polygon, offset + m_baseConfig.offset + 0.1, upBoundary); //数量会改变的膨胀，虽然程序能兼容数量改变，不会崩溃，但上下边缘的顶点序号可能因为数量不一致而发生错乱，进而引起连接的面片整体形状看着不规则。
+     result = offset_contours(polygon,offsetDis, output); //数量会改变的膨胀，虽然程序能兼容数量改变，不会崩溃，但上下边缘的顶点序号可能因为数量不一致而发生错乱，进而引起连接的面片整体形状看着不规则。
 
-    result = ConcaveHull::expandPolyNoChangePSize(polygon, offsetDis, output); //数量不变的膨胀
+    //result = ConcaveHull::expandPolyNoChangePSize(polygon, offsetDis, output); //数量不变的膨胀
+
     /*
     std::vector<std::vector<QVector3D>> paths;
     std::vector<std::vector<QVector3D>> expendPaths;

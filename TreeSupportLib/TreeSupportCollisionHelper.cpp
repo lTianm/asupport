@@ -59,7 +59,7 @@ bool TreeSupportCollisionHelper::checkConeCollisionWithError(bool isSerachUpLink
            pointVec.emplace_back(p[0],p[1],p[2]);
        }
     }
-    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\checkConeCollisionCross.obj");
+    MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\checkConeCollisionCross.obj");
     pointVec.clear();
     for(int j=0;j<roundLineVec.size()/3;j++)
     {
@@ -70,7 +70,7 @@ bool TreeSupportCollisionHelper::checkConeCollisionWithError(bool isSerachUpLink
            pointVec.emplace_back(p[0],p[1],p[2]);
        }
     }
-    MeshCommonArg::writePoints( pointVec,"E:\\zyl\\modelData\\supportModelData\\outputData\\checkConeCollisionStrait.obj");
+    MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\checkConeCollisionStrait.obj");
 */
 
     bool isConeCollision = checkSegmentGroupCollision(isSerachUpLinkTopPart, centerp1,  r1+increaseR, centerp2, r2+increaseR,coneDir,port,roundLineVec,firstInsectError,isSomeSegInModel,heightError);
@@ -106,6 +106,223 @@ bool TreeSupportCollisionHelper::checkConeCollisionWithError(bool isSerachUpLink
 {
     bool isSomeSegInModel;
     return checkConeCollisionWithError(isSerachUpLinkTopPart,centerp1,  r1,centerp2, r2, isUplink,connectType,antiCollision, port, isSomeSegInModel);
+}
+//centerp1 顶端 ，centerp2 下方
+bool TreeSupportCollisionHelper::checkUplinkTopPartCollisionWithError(Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,int port,float disIntoModelError)
+{
+    float uplinkLen = Math3DHelper::distance(centerp1,centerp2);
+    float widthOnErrorLine = (disIntoModelError/uplinkLen)*(r2-r1)+r1;
+    Traits::Point uplinkDir = centerp1 - centerp2;
+    uplinkDir.normalize();
+    Traits::Point errorLineCircleCenter = centerp1 - uplinkDir*disIntoModelError;
+    Traits::Point errorLineCircleCenterRange = errorLineCircleCenter + uplinkDir*0.001f;
+    //判断 这条errorline位置是否有穿模现象，没有则说明没有穿模
+    //std::vector<OpenMesh::Vec3f> roundPointVec;
+   // Math3DHelper::getRoundPointVec(errorLineCircleCenter,uplinkDir,widthOnErrorLine/2,port, roundPointVec);
+
+    std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
+    std::vector<std::pair<Traits::Point,Traits::Point>> crossLineVec;
+    port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+    Math3DHelper::getRoundAndCrossLine(errorLineCircleCenter,widthOnErrorLine/2,errorLineCircleCenterRange,widthOnErrorLine/2,uplinkDir, port,roundLineVec,crossLineVec);
+
+    QVector3D original;
+    QVector3D target;
+    QVector3D dir;
+    size_t intersect_id;
+    Traits::Point intersect_pt;
+    bool isHit = false;
+    bool isHitFront = true;
+
+    float coneLength = Math3DHelper::distance(centerp1,centerp2);
+    for(int lineCnt=0;lineCnt <roundLineVec.size();lineCnt++)
+    {
+        auto& seg = roundLineVec[lineCnt];
+
+        bool segRes =checkSegmentCollisionFront(seg,intersect_pt,intersect_id);
+        if(segRes)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+bool TreeSupportCollisionHelper::checkUplinkMidPartCollisionWithError(Traits::Point errorLineCircleCenter, float errorLineCircle,Traits::Point midPartLineCircleCenter,float midLineCircle,int port)
+{
+
+    Traits::Point uplinkDir = errorLineCircleCenter - midPartLineCircleCenter;
+    uplinkDir.normalize();
+    std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
+    std::vector<std::pair<Traits::Point,Traits::Point>> crossLineVec;
+    port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+    Math3DHelper::getRoundAndCrossLine(errorLineCircleCenter,errorLineCircle ,midPartLineCircleCenter,midLineCircle,uplinkDir, port,roundLineVec,crossLineVec);
+
+    QVector3D original;
+    QVector3D target;
+    QVector3D dir;
+    size_t intersect_id;
+    Traits::Point intersect_pt;
+    bool isHit = false;
+    bool isHitFront = true;
+
+    for(int lineCnt=0;lineCnt <roundLineVec.size();lineCnt++)
+    {
+        auto& seg = roundLineVec[lineCnt];
+
+        bool segRes =checkSegmentCollisionFront(seg,intersect_pt,intersect_id);
+        if(segRes)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool TreeSupportCollisionHelper::checkUplinkMidPartCollisionWithError(Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,int port,float disIntoModelError,float midPartLen,float antiCollision)
+{
+    float uplinkLen = Math3DHelper::distance(centerp1,centerp2);
+    float widthOnErrorLine = (disIntoModelError/uplinkLen)*(r2-r1)+r1;
+    float midPartLineWidth = ((disIntoModelError+midPartLen)/uplinkLen)*(r2-r1)+r1;
+    Traits::Point uplinkDir = centerp1 - centerp2;
+    uplinkDir.normalize();
+    Traits::Point errorLineCircleCenter = centerp1 - uplinkDir*disIntoModelError;
+    Traits::Point midPartLineCircleCenter = centerp1 - uplinkDir*(disIntoModelError+midPartLen);
+
+    float increaseR = getAntiCollisionR(centerp1, r1, centerp2, r2, antiCollision*0.4);
+    //increaseR = antiCollision;
+    if(std::isnan(increaseR))
+        return false;
+
+    //判断 这条errorline位置是否有穿模现象，没有则说明没有穿模
+    //std::vector<OpenMesh::Vec3f> roundPointVec;
+    // Math3DHelper::getRoundPointVec(errorLineCircleCenter,uplinkDir,widthOnErrorLine/2,port, roundPointVec);
+
+    std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
+    std::vector<std::pair<Traits::Point,Traits::Point>> crossLineVec;
+    port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+    Math3DHelper::getRoundAndCrossLine(errorLineCircleCenter,widthOnErrorLine/2+increaseR,midPartLineCircleCenter,midPartLineWidth/2+increaseR,uplinkDir, port,roundLineVec,crossLineVec);
+
+    QVector3D original;
+    QVector3D target;
+    QVector3D dir;
+    size_t intersect_id;
+    Traits::Point intersect_pt;
+    bool isHit = false;
+    bool isHitFront = true;
+
+    float coneLength = Math3DHelper::distance(centerp1,centerp2);
+    for(int lineCnt=0;lineCnt <roundLineVec.size();lineCnt++)
+    {
+        auto& seg = roundLineVec[lineCnt];
+
+        bool segRes =checkSegmentCollisionFront(seg,intersect_pt,intersect_id);
+        if(segRes)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+bool TreeSupportCollisionHelper::checkOneLineSupportCollisionWithError(Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,int port,float disIntoModelError,float midPartLen,float antiCollision)
+{
+    disIntoModelError = 0.2f; //这个值目前采用写死的方法，将来加入到头文件中的固定参数中。
+    midPartLen = 0.3f;
+    float oneLineSupportLen = Math3DHelper::distance(centerp1,centerp2);
+    if(oneLineSupportLen >(2*disIntoModelError+2*midPartLen))
+    {
+        Traits::Point uplinkDir = centerp1 - centerp2;
+        uplinkDir.normalize();
+        Traits::Point uplinkDisIntoModelLineCenter = centerp1 - uplinkDir*disIntoModelError;
+        Traits::Point downlinkDisIntoModelLineCenter = centerp2 + uplinkDir*disIntoModelError;
+        //Traits::Point uplinkMidLineCenter = centerp1 - uplinkDir*disIntoModelError;
+        //Traits::Point downlinkDisIntoModelLineCenter = centerp2 + uplinkDir*disIntoModelError;
+
+        float uplinkLen = Math3DHelper::distance(centerp1,centerp2);
+        float widthOnErrorLine = (disIntoModelError/uplinkLen)*(r2-r1)+r1;
+        float midPartLineWidth = ((disIntoModelError+midPartLen)/uplinkLen)*(r2-r1)+r1;
+
+        Traits::Point uplinkErrorLineCircleCenter = centerp1 - uplinkDir*disIntoModelError;
+        Traits::Point uplinkMidPartLineCircleCenter = centerp1 - uplinkDir*(disIntoModelError+midPartLen);
+        Traits::Point downlinkErrorLineCircleCenter = centerp2 + uplinkDir*disIntoModelError;
+        Traits::Point downlinkMidPartLineCircleCenter = centerp2 + uplinkDir*(disIntoModelError+midPartLen);
+
+        float increaseR = getAntiCollisionR(centerp1, r1, centerp2, r2, antiCollision*0.4);
+        if(std::isnan(increaseR))
+            return false;
+        float increaseR2 = getAntiCollisionR(centerp1, r1, centerp2, r2, antiCollision);
+        if(std::isnan(increaseR2))
+            return false;
+
+        bool res1 = checkUplinkTopPartCollisionWithError(centerp1, r1,centerp2,r1,port,disIntoModelError);
+        if(!res1)
+        {
+            bool res2 = checkUplinkTopPartCollisionWithError(centerp2, r2,centerp1,r1,port,disIntoModelError);
+            if(!res2)
+            {
+                bool res3 = checkUplinkMidPartCollisionWithError(uplinkDisIntoModelLineCenter, r1+increaseR,uplinkMidPartLineCircleCenter,r1+increaseR, port);
+                if(!res3)
+                {
+                    bool res4 = checkUplinkMidPartCollisionWithError(downlinkDisIntoModelLineCenter, r1+increaseR,downlinkMidPartLineCircleCenter,r1+increaseR, port);
+                    if(!res4)
+                    {
+                        bool res4 = checkUplinkMidPartCollisionWithError(uplinkMidPartLineCircleCenter, r1+increaseR2,downlinkMidPartLineCircleCenter,r1+increaseR2, port);
+                        if(!res4)
+                            return false;
+                    }
+                }
+            }
+
+        }
+    }
+    else if(oneLineSupportLen >(2*disIntoModelError))
+    {
+        Traits::Point uplinkDir = centerp1 - centerp2;
+        uplinkDir.normalize();
+        Traits::Point uplinkDisIntoModelLineCenter = centerp1 - uplinkDir*disIntoModelError;
+        Traits::Point downlinkDisIntoModelLineCenter = centerp2 + uplinkDir*disIntoModelError;
+        //Traits::Point uplinkMidLineCenter = centerp1 - uplinkDir*disIntoModelError;
+        //Traits::Point downlinkDisIntoModelLineCenter = centerp2 + uplinkDir*disIntoModelError;
+
+        float uplinkLen = Math3DHelper::distance(centerp1,centerp2);
+        float widthOnErrorLine = (disIntoModelError/uplinkLen)*(r2-r1)+r1;
+        float midPartLineWidth = ((disIntoModelError+midPartLen)/uplinkLen)*(r2-r1)+r1;
+
+        Traits::Point errorLineCircleCenter = centerp1 - uplinkDir*disIntoModelError;
+        Traits::Point midPartLineCircleCenter = centerp1 - uplinkDir*(disIntoModelError+midPartLen);
+
+        float increaseR = getAntiCollisionR(centerp1, r1, centerp2, r2, antiCollision*0.4);
+        if(std::isnan(increaseR))
+            return false;
+
+        bool res1 = checkUplinkTopPartCollisionWithError(centerp1, r1,centerp2,r1,port,disIntoModelError);
+        if(!res1)
+        {
+            bool res2 = checkUplinkTopPartCollisionWithError(centerp2, r2,centerp1,r1,port,disIntoModelError);
+            if(!res2)
+            {
+                bool res3 = checkUplinkMidPartCollisionWithError(uplinkDisIntoModelLineCenter, r1+increaseR,downlinkDisIntoModelLineCenter,r1+increaseR, port);
+                if(!res3)
+                    return false;
+            }
+
+        }
+    }
+    else
+    {
+        Traits::Point midPoint = (centerp1+centerp2)/2;
+        float disIntoModelError = Math3DHelper::distance(centerp1,midPoint);
+        bool res1 = checkUplinkTopPartCollisionWithError(centerp1, r1,centerp2,r1,port,disIntoModelError);
+        if(!res1)
+        {
+            bool res2 = checkUplinkTopPartCollisionWithError(centerp2, r2,centerp1,r1,port,disIntoModelError);
+            if(!res2)
+            {
+                return false;
+            }
+
+        }
+
+    }
+    return true;
 }
 
 bool TreeSupportCollisionHelper::checkUplinkCollisionWithError(Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,float heightError,float coneCollErrorScal)
@@ -229,6 +446,7 @@ bool TreeSupportCollisionHelper::checkSegmentCollisionWithError(std::pair<Traits
     }
     return false;
 }
+//这个函数因为缺乏误差控制，导致可能实际上在误差范围内实际没有射中正面，
 bool TreeSupportCollisionHelper::checkSegmentCollisionFront(std::pair<Traits::Point,Traits::Point> seg,Traits::Point& intersect_pt,size_t& intersect_id)
 {
     QVector3D original;
@@ -246,7 +464,7 @@ bool TreeSupportCollisionHelper::checkSegmentCollisionFront(std::pair<Traits::Po
     target[1] = seg.second[1];
     target[2] = seg.second[2];
     dir = target - original;
-    isHit = m_meshBvh.intersectFront(original, dir, intersect_id, intersect_ptQ);
+    isHit = m_meshBvh.intersectFront(original, dir, intersect_id, intersect_ptQ); //这个函数因为缺乏误差控制，导致可能实际上在误差范围内实际没有射中正面，
     intersect_pt = {intersect_ptQ[0],intersect_ptQ[1],intersect_ptQ[2]};
 
     if(isHit)
@@ -541,13 +759,13 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollisionMerge(bool isSerachUp
                                         int jj=0;
                                         jj++;
                                     }
-                                    QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+".obj";
+                                    QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+".obj";
                                     MeshCommonArg::writeSegmentPoints(segmentVec,path.toStdString());
                                     Traits::Point pFrom = seg.first;
                                     Traits::Point pTo = seg.second;
                                     std::vector<QVector3D> linePointVec;
                                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
-                                    QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+"_JudgeLine"+".obj";
+                                    QString path2 = "D:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+"_JudgeLine"+".obj";
 
                                     MeshCommonArg::writePoints(linePointVec,path2.toStdString());
                                     //打印 segment
@@ -771,13 +989,13 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
                                             jj++;
                                         }
                                         /*
-                                        QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+".obj";
+                                        QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+".obj";
                                         MeshCommonArg::writeSegmentPoints(segmentVec,path.toStdString());
                                         Traits::Point pFrom = seg.first;
                                         Traits::Point pTo = seg.second;
                                         std::vector<QVector3D> linePointVec;
                                         Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
-                                        QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+"_JudgeLine"+".obj";
+                                        QString path2 = "D:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+"_JudgeLine"+".obj";
                                         MeshCommonArg::writePoints(linePointVec,path2.toStdString());
                                         */
                                         //打印 segment
@@ -989,13 +1207,13 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
                                         int jj=0;
                                         jj++;
                                     }
-                                    QString path = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+".obj";
+                                    QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+".obj";
                                     MeshCommonArg::writeSegmentPoints(segmentVec,path.toStdString());
                                     Traits::Point pFrom = seg.first;
                                     Traits::Point pTo = seg.second;
                                     std::vector<QVector3D> linePointVec;
                                     Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
-                                    QString path2 = "E:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+"_JudgeLine"+".obj";
+                                    QString path2 = "D:\\zyl\\modelData\\supportModelData\\outputData\\uplinkSearchSegment_"+QString::number(cnt)+"_JudgeLine"+".obj";
 
                                     MeshCommonArg::writePoints(linePointVec,path2.toStdString());
                                     //打印 segment

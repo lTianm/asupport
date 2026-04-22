@@ -293,6 +293,36 @@ bool Math3DHelper::pointOnLine(const OpenMesh::Vec3d &p1,
     return std::abs(d1 + d2 - d) < 0.00001f;
 }
 
+bool Math3DHelper::pointOnLine(const OpenMesh::Vec3f &p1,
+                               const OpenMesh::Vec3f &p2,
+                               const OpenMesh::Vec3f &p)
+{
+    float d = distance(p1, p2);
+    float d1 = distance(p1, p);
+    float d2 = distance(p2, p);
+
+    return std::abs(d1 + d2 - d) < 0.00001f;
+}
+bool Math3DHelper::pointOnLineWithBigError(const OpenMesh::Vec3f& p1,
+    const OpenMesh::Vec3f& p2,
+    const OpenMesh::Vec3f& p)
+{
+    float d = distance(p1, p2);
+    float d1 = distance(p1, p);
+    float d2 = distance(p2, p);
+
+    return std::abs(d1 + d2 - d) < 0.00001f;
+}
+bool Math3DHelper::pointOnLine(const QVector3D &p1,
+                               const QVector3D &p2,
+                               const QVector3D &p)
+{
+    float d = distance(p1, p2);
+    float d1 = distance(p1, p);
+    float d2 = distance(p2, p);
+
+    return std::abs(d1 + d2 - d) < 0.00001f;
+}
 
 void Math3DHelper::getVertex(const MyMesh &mesh, const OpenMesh::FaceHandle &face,
                std::vector<OpenMesh::VertexHandle> &vhandles)
@@ -1198,6 +1228,21 @@ void Math3DHelper::getLinePoint(OpenMesh::Vec3d pFrom,OpenMesh::Vec3d pTo,std::v
     for(int i=1;i<=cnt;i++)
     {
         OpenMesh::Vec3d midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
+        linePointVec.emplace_back(midP[0],midP[1],midP[2]);
+    }
+    //linePointVec.emplace_back(pTo[0],pTo[1],pTo[2]);
+}
+void Math3DHelper::getLinePointNoWithStartEndP(QVector3D pFrom,QVector3D pTo,float step,std::vector<QVector3D>& linePointVec)
+{
+    float len = Math3DHelper::distance(pFrom,pTo);
+    if(len< 1.5f*step)
+        return ;
+    int cnt = std::ceil(len/step);
+    //int cnt = std::ceil(len/0.2f); //用这个0.2f 可以减少一些狭长区域边缘的点，chiguotianwang模型支撑区域采样点函数执行debug非并发从56秒下降为28秒，但release并发模式并没有明显的性能提升，所以暂时不考虑这种优化。
+    //linePointVec.emplace_back(pFrom[0],pFrom[1],pFrom[2]);
+    for(int i=1;i<=cnt;i++)
+    {
+        QVector3D midP = (pTo-pFrom)/float(cnt+1)*i  + pFrom;
         linePointVec.emplace_back(midP[0],midP[1],midP[2]);
     }
     //linePointVec.emplace_back(pTo[0],pTo[1],pTo[2]);

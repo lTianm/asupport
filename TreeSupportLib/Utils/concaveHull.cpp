@@ -469,6 +469,7 @@ int ConcaveHull::expandConcaveHull(vector<pair<int,QVector3D>>& concaveHull, vec
             }
         }else{
             dir = vec1.normalized() + vec2.normalized();
+            dir.normalize();
             float length = offset / abs(cross);
             expandPoint = convex[i] + length * dir;
             checkDirect = inPolygon(convex,expandPoint);
@@ -504,10 +505,11 @@ int ConcaveHull::expandConcaveHull(vector<pair<int,QVector3D>>& concaveHull, vec
     return 1;
 }
 
-int ConcaveHull::expandPolyNoChangePSize(vector<QVector3D>& convex, float offset, vector<QVector3D>& expandConvex)
+int ConcaveHull::expandPolyNoChangePSize(vector<QVector3D>& convex, float offset, vector<QVector3D>& expandConvexOut)
 {
     vector<QVector3D> verNormals;
-    //vector<QVector3D> expandConvex;
+    vector<QVector3D> expandConvex;
+    vector<QVector3D> expand;
     int num = convex.size();
     QVector3D vec1,vec2;
     for (int i = 0; i < num; i++) {
@@ -542,6 +544,7 @@ int ConcaveHull::expandPolyNoChangePSize(vector<QVector3D>& convex, float offset
             }
         }else{
             dir = vec1.normalized() + vec2.normalized();
+            dir.normalize();
             float length = offset / abs(cross);
             expandPoint = convex[i] + length * dir;
             checkDirect = inPolygon(convex,expandPoint);
@@ -556,7 +559,7 @@ int ConcaveHull::expandPolyNoChangePSize(vector<QVector3D>& convex, float offset
         verNormals.push_back(dir);
         expandConvex.push_back(expandPoint);
     }
-/*
+
     vector<QVector3D> edgeNormals;
     for (int i = 0; i < verNormals.size(); ++i) {
         int next = (i+1)%convex.size();
@@ -569,7 +572,9 @@ int ConcaveHull::expandPolyNoChangePSize(vector<QVector3D>& convex, float offset
         QVector3D norm = verNormals[i];
         expand.push_back(point+offset*norm);
     }
-*/
+
+    expandConvexOut = expandConvex;
+    //expandConvexOut = expand;
 
     return 1;
 }

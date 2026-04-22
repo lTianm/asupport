@@ -291,7 +291,7 @@ private:
 
     bool executePaintLineAddSupportOld(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,PAINT_PATH_POINT_TYPE,QVector3D>>>& pathTipV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
     bool executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& pathTipV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
-    bool getDrawPathMidP(QVector3D rayDir,QVector3D curP,QVector3D nextP,std::vector<std::pair<int,QVector3D>>& midPV);
+    bool getDrawPathMidP(MyMesh& mesh,int depthN,QVector3D rayDir,QVector3D curP,QVector3D nextP,std::vector<std::pair<int,QVector3D>>& midPV);
 
 
 

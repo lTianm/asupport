@@ -4168,8 +4168,13 @@ bool TreeSupportLib::executePaintLineAddSupportWithNoParaSetModel(bool isAllArea
     return false;
 }
 //逻辑中存在一个风险，射线平面上的前后点距离<0.01f, 投射到模型上恰好也射中破碎区域，但实际上射中的这两个区域比较远，但代码逻辑中会把这种情形终结，不再细分射线平面上的这两个前后点，从而遗漏射到模型上的插值点。但这种极端情况也不至于产生什么严重的后果，降低些用户体验而已。
-bool TreeSupportLib::getDrawPathMidP(QVector3D rayDirIn,QVector3D curP,QVector3D nextP,std::vector<std::pair<int,QVector3D>>& midPV)
+bool TreeSupportLib::getDrawPathMidP(MyMesh& mesh,int depthN,QVector3D rayDirIn,QVector3D curP,QVector3D nextP,std::vector<std::pair<int,QVector3D>>& midPV)
 {
+    if(depthN > 8)
+        return true;
+    float disCurToNext = Math3DHelper::distance(curP, nextP);
+    if (disCurToNext < 1e-6)
+        return true;
     QVector3D pathDir = nextP - curP;
     pathDir.normalize();
     Traits::Point rayDir{rayDirIn[0],rayDirIn[1],rayDirIn[2]};
@@ -4191,8 +4196,8 @@ bool TreeSupportLib::getDrawPathMidP(QVector3D rayDirIn,QVector3D curP,QVector3D
         float disTemp = Math3DHelper::distance(intersect_pt,intersect_ptNext);
         if(disTemp < 0.1f)
         {
-            midPV.emplace_back(intersect_id,QVector3D(intersect_pt[0],intersect_pt[1],intersect_pt[2]));
-            midPV.emplace_back(intersect_idNext,QVector3D(intersect_ptNext[0],intersect_ptNext[1],intersect_ptNext[2]));
+            midPV.emplace_back((int)intersect_id,QVector3D(intersect_pt[0],intersect_pt[1],intersect_pt[2]));
+            midPV.emplace_back((int)intersect_idNext,QVector3D(intersect_ptNext[0],intersect_ptNext[1],intersect_ptNext[2]));
         }
         else
         {
@@ -4206,12 +4211,12 @@ bool TreeSupportLib::getDrawPathMidP(QVector3D rayDirIn,QVector3D curP,QVector3D
                 pathChild.push_back(tempP);
             }
             pathChild.push_back(nextP);
-            midPV.emplace_back(intersect_id,QVector3D(intersect_pt[0],intersect_pt[1],intersect_pt[2]));
+            midPV.emplace_back((int)intersect_id,QVector3D(intersect_pt[0],intersect_pt[1],intersect_pt[2]));
             for(int j=0;j<(pathChild.size()-1);j++)
             {
-                getDrawPathMidP(rayDirIn,pathChild[j],pathChild[j+1],midPV);
+                getDrawPathMidP(mesh,depthN+1,rayDirIn,pathChild[j],pathChild[j+1],midPV);
             }
-            midPV.emplace_back(intersect_idNext,QVector3D(intersect_ptNext[0],intersect_ptNext[1],intersect_ptNext[2]));
+            midPV.emplace_back((int)intersect_idNext,QVector3D(intersect_ptNext[0],intersect_ptNext[1],intersect_ptNext[2]));
         }
     }
     else if(isHit&&isFront)
@@ -4219,7 +4224,7 @@ bool TreeSupportLib::getDrawPathMidP(QVector3D rayDirIn,QVector3D curP,QVector3D
         float disOriginalTemp = Math3DHelper::distance(curP,nextP);
         if(disOriginalTemp < 0.01f)
         {
-            midPV.emplace_back(intersect_id,QVector3D(intersect_pt[0],intersect_pt[1],intersect_pt[2]));
+            midPV.emplace_back((int)intersect_id,QVector3D(intersect_pt[0],intersect_pt[1],intersect_pt[2]));
         }
         else
         {
@@ -4232,10 +4237,10 @@ bool TreeSupportLib::getDrawPathMidP(QVector3D rayDirIn,QVector3D curP,QVector3D
                 pathChild.push_back(tempP);
             }
             pathChild.push_back(nextP);
-            midPV.emplace_back(intersect_id,QVector3D(intersect_pt[0],intersect_pt[1],intersect_pt[2]));
+            midPV.emplace_back((int)intersect_id,QVector3D(intersect_pt[0],intersect_pt[1],intersect_pt[2]));
             for(int j=0;j<(pathChild.size()-1);j++)
             {
-                getDrawPathMidP(rayDirIn,pathChild[j],pathChild[j+1],midPV);
+                getDrawPathMidP(mesh,depthN+1,rayDirIn,pathChild[j],pathChild[j+1],midPV);
             }
         }
     }
@@ -4244,7 +4249,7 @@ bool TreeSupportLib::getDrawPathMidP(QVector3D rayDirIn,QVector3D curP,QVector3D
         float disOriginalTemp = Math3DHelper::distance(curP,nextP);
         if(disOriginalTemp < 0.01f)
         {
-            midPV.emplace_back(intersect_id,QVector3D(intersect_ptNext[0],intersect_ptNext[1],intersect_ptNext[2]));
+            midPV.emplace_back((int)intersect_idNext,QVector3D(intersect_ptNext[0],intersect_ptNext[1],intersect_ptNext[2]));
         }
         else
         {
@@ -4259,9 +4264,9 @@ bool TreeSupportLib::getDrawPathMidP(QVector3D rayDirIn,QVector3D curP,QVector3D
             pathChild.push_back(nextP);
             for(int j=0;j<(pathChild.size()-1);j++)
             {
-                getDrawPathMidP(rayDirIn,pathChild[j],pathChild[j+1],midPV);
+                getDrawPathMidP(mesh,depthN+1,rayDirIn,pathChild[j],pathChild[j+1],midPV);
             }
-            midPV.emplace_back(intersect_id,QVector3D(intersect_ptNext[0],intersect_ptNext[1],intersect_ptNext[2]));
+            midPV.emplace_back((int)intersect_idNext,QVector3D(intersect_ptNext[0],intersect_ptNext[1],intersect_ptNext[2]));
         }
     }
     else
@@ -4284,7 +4289,7 @@ bool TreeSupportLib::getDrawPathMidP(QVector3D rayDirIn,QVector3D curP,QVector3D
             pathChild.push_back(nextP);
             for(int j=0;j<(pathChild.size()-1);j++)
             {
-                getDrawPathMidP(rayDirIn,pathChild[j],pathChild[j+1],midPV);
+                getDrawPathMidP(mesh,depthN+1,rayDirIn,pathChild[j],pathChild[j+1],midPV);
             }
         }
     }
@@ -4318,7 +4323,7 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
             QVector3D curP = path[i];
             QVector3D nextP = path[i+1];
             std::vector<std::pair<int,QVector3D>> midPV;
-            getDrawPathMidP(rayDir,curP,nextP,midPV);
+            getDrawPathMidP(mesh,0,rayDir,curP,nextP,midPV);
             //pathInterval.push_back(curP);
             std::copy(midPV.begin(),midPV.end(),std::back_inserter(pathInterval));
             std::copy(midPV.begin(),midPV.end(),std::back_inserter(someLineTipV));

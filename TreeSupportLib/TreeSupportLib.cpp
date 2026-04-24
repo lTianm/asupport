@@ -8911,8 +8911,9 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                         bool adjustRes;
                         //#pragma omp critical(noConcurrentArea)
                         {
-                          adjustRes = adjustTrunck(mesh,tree,para); //只对落模型支撑的穿模做位置 ,
+                          adjustRes = adjustTrunckUpdate(mesh,tree,para); //只对落模型支撑的穿模做位置 ,
                         }
+                        //adjustRes = true;
                         if(!adjustRes)
                         {
                             //缩小支撑后再尝试调整位置
@@ -8925,7 +8926,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                                 drawHelper.calDrawtreeParaUpdate(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
                                 //#pragma omp critical(noConcurrentArea)
                                 {
-                                adjustRes = adjustTrunck(mesh,tree,para);
+                                adjustRes = adjustTrunckUpdate(mesh,tree,para);
                                 }
                             }
 
@@ -9386,7 +9387,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
         //Traits::Point testP2(-2.92584,3.80802,10.2989);//boy1模型鞋子位置的最低点bug坐标
 
         //Traits::Point testP1(-23.8062,-7.29975,30.2937);
-        Traits::Point testP1(1.36036611,  -7.40637875,  82.5890198); //用坐标进入断点，可以一次打开应用程序，多次重复测试，而用id 进入断点则测试完一次就需要关闭重启应用。
+        Traits::Point testP1(38.3674240,  7.55178308,  54.4114304); //用坐标进入断点，可以一次打开应用程序，多次重复测试，而用id 进入断点则测试完一次就需要关闭重启应用。
         Traits::Point testP2(7.46429300, -0.352851003, 140.468079); //刺背龙右边牙齿  v 25.112644 2.062984 125.368507
         Traits::Point testP3(13.7486296, -1.42082262,  65.0245590); // head.stl 模型局部最低点的加强点丢失的测试
         Traits::Point testP7(2.679740 ,  0.999256,   12.66791);
@@ -10658,6 +10659,8 @@ bool TreeSupportLib::drawSupport(int index)
 bool TreeSupportLib::adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
 {
 
+    if(tree->treeAttr == RETROGRADE && tree->treeChildAttr == RETROGRADE_LINE) //一截支撑不做微调，直接返回微调失败
+        return false;
     if(tree->isGroundTree) //落地支撑不做调整吗？？？？
         return false;
      Traits::Point stickNodePointOld = tree->stickNode->point;
@@ -10709,6 +10712,78 @@ bool TreeSupportLib::adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
                //bitshop5 模型中的最低线点在自适应时出现uplink穿模但通过这个碰撞检测，需要考虑优化？？？？？
                port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                bool isUpLinkCollision = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeDoubleCollisionWithError(true,upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port);
+               if(!isUpLinkCollision)
+               {
+                   return true; //微调成功，tree数据已经更新
+               }
+            }
+
+        }
+
+    }
+    tree->stickNode->point = stickNodePointOld;
+    tree->jointPointVec[0]->point = jointPointOld; //还原回原样
+    tree->wholeScale = wholeScaleOld;
+    return false;
+}
+
+bool TreeSupportLib::adjustTrunckUpdate(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
+{
+
+    if(tree->treeAttr == RETROGRADE && tree->treeChildAttr == RETROGRADE_LINE) //一截支撑不做微调，直接返回微调失败
+        return false;
+    if(tree->isGroundTree) //落地支撑不做调整吗？？？？
+        return false;
+     Traits::Point stickNodePointOld = tree->stickNode->point;
+     Traits::Point jointPointOld = tree->jointPointVec[0]->point;
+     float wholeScaleOld = tree->wholeScale;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
+    int port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
+
+    Traits::Point trunckUpPoint = tree->stickNode->point;
+    Traits::Point  trunckDowmCenter{trunckUpPoint[0],trunckUpPoint[1],tree->jointPointVec[0]->point[2]};
+    Traits::Point verticalDir(0,0,-1);
+    std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
+    int type = -1;
+    Traits::Point newBottomPt;
+    NodeMy* curNode = tree->stickNode;
+    Traits::Point upLinkUpPos;
+    Traits::Point linkDir;
+
+    while(true) //upLinkUpPos 寻找支撑点位置
+    {
+        if(curNode->attr == LEAF_NODE)
+        {
+            upLinkUpPos = curNode->point;
+            break;
+        }
+        else
+        {
+            curNode = curNode->childNodeList[0];
+        }
+    }
+    for(float r=0.1;r<4.0f;r+=0.1) //r<1.0f  这个调整半径是否多少合适
+    {
+        //Math3DHelper::getRoundLine(trunckUpPoint,r,trunckDowmCenter,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort,roundLineVec);
+        Math3DHelper::getRoundLine(trunckUpPoint,r,trunckDowmCenter,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,roundLineVec);
+        for(auto& seg:roundLineVec)
+        {
+            tree->stickNode->point = seg.first;
+            tree->jointPointVec[0]->point = seg.second;
+            tree->wholeScale = 1.f;
+            drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),false,1.0,true,para);
+            bool resCheck = oneTreeHelper.checkVerticalTrunckCollision(mesh,false,tree, para,type,newBottomPt);
+            if(!resCheck)
+            {
+               linkDir = seg.first - upLinkUpPos;
+               linkDir.normalize();
+               if(Math3DHelper::dotProduct(linkDir,verticalDir) < std::cos(Math3DHelper::angleToRadian(75)))
+                   continue; //微调后的link 太接近水平，微调的link 倾斜角度可以放宽些 75度比如
+               //bitshop5 模型中的最低线点在自适应时出现uplink穿模但通过这个碰撞检测，需要考虑优化？？？？？
+               port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+               //bool isUpLinkCollision = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeDoubleCollisionWithError(true,upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port);
+               bool isUpLinkCollision = modelPtr->modelMeshPtr->collisionCheckHelpler.checkLinkCollisionWithError(upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,port,1.4f,1.5f,antiCollision);
                if(!isUpLinkCollision)
                {
                    return true; //微调成功，tree数据已经更新

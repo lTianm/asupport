@@ -107,11 +107,11 @@ bool TreeSupportCollisionHelper::checkConeCollisionWithError(bool isSerachUpLink
     bool isSomeSegInModel;
     return checkConeCollisionWithError(isSerachUpLinkTopPart,centerp1,  r1,centerp2, r2, isUplink,connectType,antiCollision, port, isSomeSegInModel);
 }
-//centerp1 顶端 ，centerp2 下方
+//centerp1 顶端 ，centerp2 下方,判断 uplink 的顶端部分的底线圆有没有穿模，底线圆距离点断的距离是 disIntoModelError
 bool TreeSupportCollisionHelper::checkUplinkTopPartCollisionWithError(Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,int port,float disIntoModelError)
 {
     float uplinkLen = Math3DHelper::distance(centerp1,centerp2);
-    float widthOnErrorLine = (disIntoModelError/uplinkLen)*(r2-r1)+r1;
+    float halfWidthOnErrorLine = (disIntoModelError/uplinkLen)*(r2-r1)+r1;
     Traits::Point uplinkDir = centerp1 - centerp2;
     uplinkDir.normalize();
     Traits::Point errorLineCircleCenter = centerp1 - uplinkDir*disIntoModelError;
@@ -123,7 +123,7 @@ bool TreeSupportCollisionHelper::checkUplinkTopPartCollisionWithError(Traits::Po
     std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
     std::vector<std::pair<Traits::Point,Traits::Point>> crossLineVec;
     port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
-    Math3DHelper::getRoundAndCrossLine(errorLineCircleCenter,widthOnErrorLine/2,errorLineCircleCenterRange,widthOnErrorLine/2,uplinkDir, port,roundLineVec,crossLineVec);
+    Math3DHelper::getRoundAndCrossLine(errorLineCircleCenter,halfWidthOnErrorLine,errorLineCircleCenterRange,halfWidthOnErrorLine,uplinkDir, port,roundLineVec,crossLineVec);
 
     QVector3D original;
     QVector3D target;
@@ -237,8 +237,8 @@ bool TreeSupportCollisionHelper::checkOneLineSupportCollisionWithError(Traits::P
         //Traits::Point downlinkDisIntoModelLineCenter = centerp2 + uplinkDir*disIntoModelError;
 
         float uplinkLen = Math3DHelper::distance(centerp1,centerp2);
-        float widthOnErrorLine = (disIntoModelError/uplinkLen)*(r2-r1)+r1;
-        float midPartLineWidth = ((disIntoModelError+midPartLen)/uplinkLen)*(r2-r1)+r1;
+        float halfWidthOnErrorLine = (disIntoModelError/uplinkLen)*(r2-r1)+r1;
+        float halfMidPartLineWidth = ((disIntoModelError+midPartLen)/uplinkLen)*(r2-r1)+r1;
 
         Traits::Point uplinkErrorLineCircleCenter = centerp1 - uplinkDir*disIntoModelError;
         Traits::Point uplinkMidPartLineCircleCenter = centerp1 - uplinkDir*(disIntoModelError+midPartLen);
@@ -252,19 +252,19 @@ bool TreeSupportCollisionHelper::checkOneLineSupportCollisionWithError(Traits::P
         if(std::isnan(increaseR2))
             return false;
 
-        bool res1 = checkUplinkTopPartCollisionWithError(centerp1, r1,centerp2,r1,port,disIntoModelError);
+        bool res1 = checkUplinkTopPartCollisionWithError(centerp1, r1,centerp2,r1,port,disIntoModelError); //上接触插入模型的穿模误差检测
         if(!res1)
         {
-            bool res2 = checkUplinkTopPartCollisionWithError(centerp2, r2,centerp1,r1,port,disIntoModelError);
+            bool res2 = checkUplinkTopPartCollisionWithError(centerp2, r2,centerp1,r1,port,disIntoModelError);//下接触插入模型的穿模误差检测
             if(!res2)
             {
-                bool res3 = checkUplinkMidPartCollisionWithError(uplinkDisIntoModelLineCenter, r1+increaseR,uplinkMidPartLineCircleCenter,r1+increaseR, port);
+                bool res3 = checkUplinkMidPartCollisionWithError(uplinkDisIntoModelLineCenter, r1+increaseR,uplinkMidPartLineCircleCenter,r1+increaseR, port); //上半部分中紧挨着 topPart的下方一点的midPart 的穿模检测，避障距离是 antiCollision*0.4
                 if(!res3)
                 {
-                    bool res4 = checkUplinkMidPartCollisionWithError(downlinkDisIntoModelLineCenter, r1+increaseR,downlinkMidPartLineCircleCenter,r1+increaseR, port);
+                    bool res4 = checkUplinkMidPartCollisionWithError(downlinkDisIntoModelLineCenter, r1+increaseR,downlinkMidPartLineCircleCenter,r1+increaseR, port);//下半部分中紧挨着 topPart的上方一点的midPart 的穿模检测，避障距离是 antiCollision*0.4
                     if(!res4)
                     {
-                        bool res4 = checkUplinkMidPartCollisionWithError(uplinkMidPartLineCircleCenter, r1+increaseR2,downlinkMidPartLineCircleCenter,r1+increaseR2, port);
+                        bool res4 = checkUplinkMidPartCollisionWithError(uplinkMidPartLineCircleCenter, r1+increaseR2,downlinkMidPartLineCircleCenter,r1+increaseR2, port); //上下部分中的两个midPart 之间的剩余部分的穿模检测，这个区域的检测按照界面设置的进行
                         if(!res4)
                             return false;
                     }
@@ -283,8 +283,8 @@ bool TreeSupportCollisionHelper::checkOneLineSupportCollisionWithError(Traits::P
         //Traits::Point downlinkDisIntoModelLineCenter = centerp2 + uplinkDir*disIntoModelError;
 
         float uplinkLen = Math3DHelper::distance(centerp1,centerp2);
-        float widthOnErrorLine = (disIntoModelError/uplinkLen)*(r2-r1)+r1;
-        float midPartLineWidth = ((disIntoModelError+midPartLen)/uplinkLen)*(r2-r1)+r1;
+        float halfWidthOnErrorLine = (disIntoModelError/uplinkLen)*(r2-r1)+r1;
+        float halfMidPartLineWidth = ((disIntoModelError+midPartLen)/uplinkLen)*(r2-r1)+r1;
 
         Traits::Point errorLineCircleCenter = centerp1 - uplinkDir*disIntoModelError;
         Traits::Point midPartLineCircleCenter = centerp1 - uplinkDir*(disIntoModelError+midPartLen);
@@ -320,6 +320,83 @@ bool TreeSupportCollisionHelper::checkOneLineSupportCollisionWithError(Traits::P
             }
 
         }
+
+    }
+    return true;
+}
+
+//centerp1 是挨着模型的接触点位置，centerp2是Link从接触点开始的延伸位置，这个函数可以同时校验uplink 和downlink
+bool TreeSupportCollisionHelper::checkLinkCollisionWithError(Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,int port,float disIntoModelError,float midPartLen,float antiCollision)
+{
+    disIntoModelError = 0.2f; //这个值目前采用写死的方法，将来加入到头文件中的固定参数中。
+    midPartLen = 0.3f;
+    float oneLineSupportLen = Math3DHelper::distance(centerp1,centerp2);
+    if(oneLineSupportLen >(disIntoModelError+midPartLen))
+    {
+        Traits::Point uplinkDir = centerp1 - centerp2;
+        uplinkDir.normalize();
+        Traits::Point uplinkDisIntoModelLineCenter = centerp1 - uplinkDir*disIntoModelError;
+        Traits::Point downlinkDisIntoModelLineCenter = centerp2 + uplinkDir*disIntoModelError;
+        //Traits::Point uplinkMidLineCenter = centerp1 - uplinkDir*disIntoModelError;
+        //Traits::Point downlinkDisIntoModelLineCenter = centerp2 + uplinkDir*disIntoModelError;
+
+        float uplinkLen = Math3DHelper::distance(centerp1,centerp2);
+        float halfWidthOnErrorLine = (disIntoModelError/uplinkLen)*(r2-r1)+r1;
+        float halfMidPartLineWidth = ((disIntoModelError+midPartLen)/uplinkLen)*(r2-r1)+r1;
+
+        Traits::Point uplinkErrorLineCircleCenter = centerp1 - uplinkDir*disIntoModelError;
+        Traits::Point uplinkMidPartLineCircleCenter = centerp1 - uplinkDir*(disIntoModelError+midPartLen);
+
+        float increaseR = getAntiCollisionR(centerp1, r1, centerp2, r2, antiCollision*0.4);
+        if(std::isnan(increaseR))
+            return false;
+        float increaseR2 = getAntiCollisionR(centerp1, r1, centerp2, r2, antiCollision);
+        if(std::isnan(increaseR2))
+            return false;
+
+        bool res1 = checkUplinkTopPartCollisionWithError(centerp1, r1,centerp2,r1,port,disIntoModelError); //上接触插入模型的穿模误差检测
+        if(!res1)
+        {
+            {
+                bool res3 = checkUplinkMidPartCollisionWithError(uplinkDisIntoModelLineCenter, r1+increaseR,uplinkMidPartLineCircleCenter,r1+increaseR, port);
+                if(!res3)
+                {
+                    {
+                        bool res4 = checkUplinkMidPartCollisionWithError(uplinkMidPartLineCircleCenter, r1+increaseR2,centerp2,r2+increaseR2, port);
+                        if(!res4)
+                            return false;
+                    }
+                }
+            }
+
+        }
+    }
+    else if(oneLineSupportLen >(disIntoModelError))
+    {
+        Traits::Point uplinkDir = centerp1 - centerp2;
+        uplinkDir.normalize();
+        Traits::Point uplinkDisIntoModelLineCenter = centerp1 - uplinkDir*disIntoModelError;
+        float uplinkLen = Math3DHelper::distance(centerp1,centerp2);
+        Traits::Point errorLineCircleCenter = centerp1 - uplinkDir*disIntoModelError;
+        Traits::Point midPartLineCircleCenter = centerp1 - uplinkDir*(disIntoModelError+midPartLen);
+
+        float increaseR = getAntiCollisionR(centerp1, r1, centerp2, r2, antiCollision*0.4);
+        if(std::isnan(increaseR))
+            return false;
+        bool res1 = checkUplinkTopPartCollisionWithError(centerp1, r1,centerp2,r1,port,disIntoModelError);
+        if(!res1)
+        {
+            {
+                bool res3 = checkUplinkMidPartCollisionWithError(uplinkDisIntoModelLineCenter, r1+increaseR,centerp2,r2+increaseR, port);
+                if(!res3)
+                    return false;
+            }
+
+        }
+    }
+    else
+    {
+        return false;
 
     }
     return true;

@@ -698,30 +698,7 @@ int TreeSupportOneTreeHelper::createOneTree_OneLine(MyMesh& mesh,int searchTreeT
     bool isGround;
     scale = 1.f;
     upLinkScale = 1.f;
-    bool resTempTest = searchOneLineUplinkDownLink2Test(mesh, isDecreaseAntiCollision, supportTip, supportTip.attr, true, upLinkUpP, bottomPoint, isGround, isVertical);
     bool resTemp =searchOneLineUplinkDownLink2(mesh,isDecreaseAntiCollision,supportTip,supportTip.attr,true,upLinkUpP,bottomPoint,isGround,isVertical);
-    if (resTemp)
-    {
-        if (resTempTest)
-        {
-            resTemp = resTemp;
-        }
-        else
-        {
-            resTemp = resTemp;
-        }
-    }
-    else
-    {
-        if (!resTempTest)
-        {
-            resTemp = resTemp;
-        }
-        else
-        {
-            resTemp = resTemp;
-        }
-    }
     if(resTemp)
     {
         //分配内存，创建tree
@@ -3649,7 +3626,7 @@ bool TreeSupportOneTreeHelper::getOriginalTreeDataBeforeLinkCal(const SupportTip
             treeData.treeAttr = RETROGRADE;
             treeData.isGroundTree = false;
             treeData.isHasStick = false;
-            treeData.bottomP = bottomPoint;
+            treeData.bottomP = bottomPoint; //此处有可能导致uplink 太短，从而uplinkDowm 位置的关节球体穿模风险
             treeData.trunckDowmP =trunckDownPoint;
             treeData.trunckUpP = {upLinkUpP[0],upLinkUpP[1],upLinkUpP[2]-(upLinkUpP[2]-trunckDownPoint[2])/2  };  //uplink 和 trunck 长度均分，人为的给定trunck，link的分比，后续做trunck补充碰撞检测时可能因为触碰到模型被舍弃。
             treeData.upLinkDownP = treeData.trunckUpP;
@@ -4170,6 +4147,8 @@ bool TreeSupportOneTreeHelper::allocationTreeMemory(OriginalTreeDataMy& treeData
 
 bool TreeSupportOneTreeHelper::checkVerticalTrunckCollision(MyMesh& mesh,bool isDecreaseAntiCollision,TreeMy*& tree,DrawTreePara& para,int& type,Traits::Point& newBottomPt)
 {
+    if(tree->treeAttr == RETROGRADE && tree->treeChildAttr == RETROGRADE_LINE) //一截支撑不做二次检测，直接认为二次检测没有穿模
+        return false;
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
     float treeHeight = tree->leafNodeVec[0]->point[2] - tree->bottomPointVec[0]->point[2];

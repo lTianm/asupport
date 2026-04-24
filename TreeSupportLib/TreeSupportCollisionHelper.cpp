@@ -328,8 +328,8 @@ bool TreeSupportCollisionHelper::checkOneLineSupportCollisionWithError(Traits::P
 //centerp1 是挨着模型的接触点位置，centerp2是Link从接触点开始的延伸位置，这个函数可以同时校验uplink 和downlink
 bool TreeSupportCollisionHelper::checkLinkCollisionWithError(Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,int port,float disIntoModelError,float midPartLen,float antiCollision)
 {
-    disIntoModelError = 0.2f; //这个值目前采用写死的方法，将来加入到头文件中的固定参数中。
-    midPartLen = 0.3f;
+    //disIntoModelError = 0.2f; //这个值目前采用写死的方法，将来加入到头文件中的固定参数中。
+   // midPartLen = 0.3f;
     float oneLineSupportLen = Math3DHelper::distance(centerp1,centerp2);
     if(oneLineSupportLen >(disIntoModelError+midPartLen))
     {

@@ -10763,7 +10763,8 @@ bool TreeSupportLib::adjustTrunckUpdate(MyMesh& mesh,TreeMy*& tree,DrawTreePara&
             curNode = curNode->childNodeList[0];
         }
     }
-    for(float r=0.1;r<4.0f;r+=0.1) //r<1.0f  这个调整半径是否多少合适
+    bool isFindNoCollisionTrunck = false;
+    for(float r=0.1;r<4.0f;r+=0.1) //r<1.0f  这个调整半径是否多少合适   r<2.0f 老的方法是 2.f 的微调范围
     {
         //Math3DHelper::getRoundLine(trunckUpPoint,r,trunckDowmCenter,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort,roundLineVec);
         Math3DHelper::getRoundLine(trunckUpPoint,r,trunckDowmCenter,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,roundLineVec);
@@ -10776,6 +10777,7 @@ bool TreeSupportLib::adjustTrunckUpdate(MyMesh& mesh,TreeMy*& tree,DrawTreePara&
             bool resCheck = oneTreeHelper.checkVerticalTrunckCollision(mesh,false,tree, para,type,newBottomPt);
             if(!resCheck)
             {
+                isFindNoCollisionTrunck = true;
                linkDir = seg.first - upLinkUpPos;
                linkDir.normalize();
                if(Math3DHelper::dotProduct(linkDir,verticalDir) < std::cos(Math3DHelper::angleToRadian(75)))
@@ -10783,7 +10785,7 @@ bool TreeSupportLib::adjustTrunckUpdate(MyMesh& mesh,TreeMy*& tree,DrawTreePara&
                //bitshop5 模型中的最低线点在自适应时出现uplink穿模但通过这个碰撞检测，需要考虑优化？？？？？
                port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                //bool isUpLinkCollision = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeDoubleCollisionWithError(true,upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port);
-               bool isUpLinkCollision = modelPtr->modelMeshPtr->collisionCheckHelpler.checkLinkCollisionWithError(upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,port,1.4f,1.5f,antiCollision);
+               bool isUpLinkCollision = modelPtr->modelMeshPtr->collisionCheckHelpler.checkLinkCollisionWithError(upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,port,1.5f,0.5f,antiCollision);
                if(!isUpLinkCollision)
                {
                    return true; //微调成功，tree数据已经更新
@@ -10791,6 +10793,103 @@ bool TreeSupportLib::adjustTrunckUpdate(MyMesh& mesh,TreeMy*& tree,DrawTreePara&
             }
 
         }
+    }
+    if(!isFindNoCollisionTrunck) //没有找到合适的挪动trunck 的位置，则需要缩小一半 trunck 再试试，若这么试过后还是不行，则可以再修改downlink,让downlink的Up点下降一些，这样trunck 可以向下降低一些，再做进一步调整，
+    {
+        tree->stickNode->point = stickNodePointOld;
+        tree->jointPointVec[0]->point = jointPointOld; //还原回原样
+        float trunckLen =  Math3DHelper::distance(tree->stickNode->point,tree->jointPointVec[0]->point);
+        float sphereCircle = 1.f;
+        float newTrunckLen = std::max(trunckLen*0.5f, sphereCircle*2.f);//保证能放下两个球体的一半
+        if(newTrunckLen > trunckLen)
+        {
+            //原来更短的都会trunck 穿模，那就没必要再做无用的尝试
+        }
+        else
+        {
+            tree->stickNode->point[2] = (tree->stickNode->point[2] + tree->jointPointVec[0]->point[2])/2;
+            trunckUpPoint = tree->stickNode->point;
+            trunckDowmCenter = {trunckUpPoint[0],trunckUpPoint[1],tree->jointPointVec[0]->point[2]};
+            roundLineVec.clear();
+            for(float r=0.1;r<4.0f;r+=0.1) //r<1.0f  这个调整半径是否多少合适   r<2.0f 老的方法是 2.f 的微调范围
+            {
+                //Math3DHelper::getRoundLine(trunckUpPoint,r,trunckDowmCenter,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort,roundLineVec);
+                Math3DHelper::getRoundLine(trunckUpPoint,r,trunckDowmCenter,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,roundLineVec);
+                for(auto& seg:roundLineVec)
+                {
+                    tree->stickNode->point = seg.first;
+                    tree->jointPointVec[0]->point = seg.second;
+                    tree->wholeScale = 1.f;
+                    drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),false,1.0,true,para);
+                    bool resCheck = oneTreeHelper.checkVerticalTrunckCollision(mesh,false,tree, para,type,newBottomPt);
+                    if(!resCheck)
+                    {
+                        isFindNoCollisionTrunck = true;
+                       linkDir = seg.first - upLinkUpPos;
+                       linkDir.normalize();
+                       if(Math3DHelper::dotProduct(linkDir,verticalDir) < std::cos(Math3DHelper::angleToRadian(75)))
+                           continue; //微调后的link 太接近水平，微调的link 倾斜角度可以放宽些 75度比如
+                       //bitshop5 模型中的最低线点在自适应时出现uplink穿模但通过这个碰撞检测，需要考虑优化？？？？？
+                       port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+                       //bool isUpLinkCollision = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeDoubleCollisionWithError(true,upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port);
+                       bool isUpLinkCollision = modelPtr->modelMeshPtr->collisionCheckHelpler.checkLinkCollisionWithError(upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,port,1.5f,0.5f,antiCollision);
+                       if(!isUpLinkCollision)
+                       {
+                           return true; //微调成功，tree数据已经更新
+                       }
+                    }
+
+                }
+            }
+        }
+
+    }
+    if(!isFindNoCollisionTrunck) //此时需要调整downlink, 但这样把事情搞得太麻烦了，可以后面再补充？？？？
+    {
+        int cnt = 10;
+        while (true)
+        {
+            cnt--;
+            if(cnt<1) break;
+            tree->jointPointVec[0]->point[2] -= 0.2f;
+            tree->stickNode->point[2] -= 0.2f;
+            trunckUpPoint = tree->stickNode->point;
+            trunckDowmCenter = {trunckUpPoint[0],trunckUpPoint[1],tree->jointPointVec[0]->point[2]};
+            roundLineVec.clear();
+            for(float r=0.1;r<4.0f;r+=0.1) //r<1.0f  这个调整半径是否多少合适   r<2.0f 老的方法是 2.f 的微调范围
+            {
+                //Math3DHelper::getRoundLine(trunckUpPoint,r,trunckDowmCenter,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort,roundLineVec);
+                Math3DHelper::getRoundLine(trunckUpPoint,r,trunckDowmCenter,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,roundLineVec);
+                for(auto& seg:roundLineVec)
+                {
+                    tree->stickNode->point = seg.first;
+                    tree->jointPointVec[0]->point = seg.second;
+                    tree->wholeScale = 1.f;
+                    drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),false,1.0,true,para);
+                    bool resCheck = oneTreeHelper.checkVerticalTrunckCollision(mesh,false,tree, para,type,newBottomPt);
+                    if(!resCheck)
+                    {
+                        isFindNoCollisionTrunck = true;
+                       linkDir = seg.first - upLinkUpPos;
+                       linkDir.normalize();
+                       if(Math3DHelper::dotProduct(linkDir,verticalDir) < std::cos(Math3DHelper::angleToRadian(75)))
+                           continue; //微调后的link 太接近水平，微调的link 倾斜角度可以放宽些 75度比如
+                       //bitshop5 模型中的最低线点在自适应时出现uplink穿模但通过这个碰撞检测，需要考虑优化？？？？？
+                       port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+                       //bool isUpLinkCollision = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeDoubleCollisionWithError(true,upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port);
+                       bool isUpLinkCollision = modelPtr->modelMeshPtr->collisionCheckHelpler.checkLinkCollisionWithError(upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,port,1.5f,0.5f,antiCollision);
+                       if(!isUpLinkCollision)
+                       {
+                           return true; //微调成功，tree数据已经更新
+                       }
+                    }
+
+                }
+            }
+        }
+    }
+    if(!isFindNoCollisionTrunck)
+    {
 
     }
     tree->stickNode->point = stickNodePointOld;

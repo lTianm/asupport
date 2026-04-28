@@ -8658,7 +8658,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
             //std::lock_guard<std::mutex> locker(m_supportLibMutex);
         SupportTip supportTipPre = supportTip;
         res = oneTreeHelper.createOneTreeUpdateNew(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale);
-        if(res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑  LiuMangXing.stl NiuMoWang.stl 发现需要这个策略才能不丢支撑
+        if(res != CREATETREE_SUC && false) //去除避障距离，保证最低点一定有支撑  LiuMangXing.stl NiuMoWang.stl 发现需要这个策略才能不丢支撑
         {
             if(supportTipPre.attr == LOWEST_VERT_POINT || supportTipPre.attr == LOWEST_FACE_POINT || supportTipPre.attr == LOWEST_LINE_POINT)
             {
@@ -8684,7 +8684,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
              isDecreaseAntiCollision = false;
              SupportTip supportTipPre = supportTip;
              res = oneTreeHelper.createOneTreeUpdateNew(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale);
-             if( true && res == CREATETREE_SUC) //关闭0.5*uplink
+             if( false && res == CREATETREE_SUC) //关闭0.5*uplink
              {
                  //tree->isSmallPillar = true;
                  tree->treeAttr = RETROGRADE;
@@ -8708,7 +8708,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                         tree->treeChildAttr = RETROGRADE_LINE;
                       supportTip = supportTipPre;
                  }
-                 else
+                 else //if(false)
                  {  //新增的补救方案，用老的方案再去生成一次
                      isAdaptivePara = false;
                      scale = 1.f;
@@ -8727,9 +8727,26 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
              }
 
          }
+        else
+        {
+            isAdaptivePara = false;
+            scale = 1.f;
+            upLinkScale = 1.f;
+            isDecreaseAntiCollision = false;
+            SupportTip supportTipPre = supportTip;
+            bool isSuccess  = createTreeStrategy(mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
+            if(isSuccess)
+            {
+                supportTip = supportTipPre;
+                res = CREATETREE_SUC;
+                return true; //必须return，因为 createTreeStrategy 函数中已经将tree加入了 treeVec，不能再向下二次加入treeVec，否则后续会出奇怪的错误。
+
+            }
         }
+        }
+
         // int res = oneTreeHelper.createOneTree_old(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-        if( res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑
+        if( false && res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑
         {
             if(supportTip.attr == LOWEST_VERT_POINT || supportTip.attr == LOWEST_FACE_POINT || supportTip.attr == LOWEST_LINE_POINT)
             {

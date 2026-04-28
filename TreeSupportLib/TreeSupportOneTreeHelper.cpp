@@ -1069,7 +1069,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
         return CREATETREE_SUC;
     }
     //探测uplink
-    int  searchUplinkRes = searchUplink(mesh,tipType,supportUpLinkUpCircleR ,supportUpLinkDownCircleR,supportTip,supportUpLinkLength,upLinkDowmP);
+    int  searchUplinkRes = searchUplink(mesh,tipType,supportUpLinkUpCircleR ,supportUpLinkDownCircleR,biggerTrunckWidth,supportTip,supportUpLinkLength,upLinkDowmP);
     if(searchUplinkRes ==1 || searchUplinkRes ==2 ) //探测失败，退出后续用一截支撑生成
     {
         return CREATEVT_UPLINK_SEARCH_COLLSION;
@@ -1316,7 +1316,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
 
 }
 
-int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSupportConfig::ConnectTipType tipType,float supportUpLinkUpCircleR ,float supportUpLinkDownCircleR, const SupportTip& supportTip,float supportUpLinkLength,Traits::Point& upLinkDowmPRes)
+int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSupportConfig::ConnectTipType tipType,float supportUpLinkUpCircleR ,float supportUpLinkDownCircleR, float trunckMaxCircleR,const SupportTip& supportTip,float supportUpLinkLength,Traits::Point& upLinkDowmPRes)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
@@ -1344,6 +1344,7 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
     size_t intersect_id;
 
     bool isFindUpLink = false;
+
     {
         Traits::Point dirSearchDowmP = upLinkDowmP;
         Traits::Point dirTemp = verticalDownDir;
@@ -1400,9 +1401,18 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
                     bool uplinkCollision = collisionCheckHelpler->checkLinkCollisionWithError(seg.first, supportUpLinkUpCircleR,seg.second,supportUpLinkDownCircleR,checkCollPort,disIntoModelError,midPartLen,antiCollision);
                     if(!uplinkCollision)
                     {
-                        isFindUpLink = true;
-                        upLinkDowmPRes = seg.second;
-                        break;
+
+                        int port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+                        bool isSomeSegInModel = false;
+                        Traits::Point minTrunckDowmPoint(seg.second[0],seg.second[1],seg.second[2]-2.f);//预留2.f，这个数值是根据关节球体半径可以计算得到，放置两个关节球体
+                        bool isTrunckCollision = collisionCheckHelpler->checkConeCollision(seg.second,trunckMaxCircleR,minTrunckDowmPoint,trunckMaxCircleR,false, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModel);
+                        if(!isTrunckCollision)
+                        {
+                            isFindUpLink = true;
+                            upLinkDowmPRes = seg.second;
+                            break;
+                        }
+
                     }
                 }
             }
@@ -1462,9 +1472,16 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
                     bool uplinkCollision = collisionCheckHelpler->checkLinkCollisionWithError(seg.first, supportUpLinkUpCircleR,seg.second,supportUpLinkDownCircleR,checkCollPort,disIntoModelError,midPartLen,antiCollision);
                     if(!uplinkCollision)
                     {
-                        isFindUpLink = true;
-                        upLinkDowmPRes = seg.second;
-                        break;
+                        int port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+                        bool isSomeSegInModel = false;
+                        Traits::Point minTrunckDowmPoint(seg.second[0],seg.second[1],seg.second[2]-2.f);//预留2.f，这个数值是根据关节球体半径可以计算得到，放置两个关节球体
+                        bool isTrunckCollision = collisionCheckHelpler->checkConeCollision(seg.second,trunckMaxCircleR,minTrunckDowmPoint,trunckMaxCircleR,false, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModel);
+                        if(!isTrunckCollision)
+                        {
+                            isFindUpLink = true;
+                            upLinkDowmPRes = seg.second;
+                            break;
+                        }
                     }
                 }
             }

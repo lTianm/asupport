@@ -1315,7 +1315,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
     return CREATETREE_SUC;
 
 }
-
+//uplink 的探测如果能用射线探测地形，再从探测到的地形中计算得到uplink 的位置，这样是最高效的。目前这个效率不是最好的，甚至有些慢。
 int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSupportConfig::ConnectTipType tipType,float supportUpLinkUpCircleR ,float supportUpLinkDownCircleR, float trunckMaxCircleR,const SupportTip& supportTip,float supportUpLinkLength,Traits::Point& upLinkDowmPRes)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -1335,7 +1335,7 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
         upLinkDowmP = supportTip.point + supportUpLinkLength *verticalDownDir;
         upLinkUpP = supportTip.point ;
     }
-    int maxAngle = 70;
+    int maxAngle = 70; //
     std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
     std::vector<std::pair<Traits::Point,int>> tipVec;
     bool isFront;
@@ -1344,7 +1344,8 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
     size_t intersect_id;
 
     bool isFindUpLink = false;
-
+    std::vector<QVector3D> trunckInserctPV;
+    QVector3D intersectQPPre(-100000,-10000,-10000);
     {
         Traits::Point dirSearchDowmP = upLinkDowmP;
         Traits::Point dirTemp = verticalDownDir;
@@ -1401,16 +1402,57 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
                     bool uplinkCollision = collisionCheckHelpler->checkLinkCollisionWithError(seg.first, supportUpLinkUpCircleR,seg.second,supportUpLinkDownCircleR,checkCollPort,disIntoModelError,midPartLen,antiCollision);
                     if(!uplinkCollision)
                     {
-
+                       // isFindUpLink = true;
+                       // upLinkDowmPRes = seg.second;
+                       // break;
+                        ///////////////////
                         int port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                         bool isSomeSegInModel = false;
                         Traits::Point minTrunckDowmPoint(seg.second[0],seg.second[1],seg.second[2]-2.f);//预留2.f，这个数值是根据关节球体半径可以计算得到，放置两个关节球体
-                        bool isTrunckCollision = collisionCheckHelpler->checkConeCollision(seg.second,trunckMaxCircleR,minTrunckDowmPoint,trunckMaxCircleR,false, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModel);
+                        /*
+                        bool isBestPreInserctPInTrunck = false;
+                        if(intersectQPPre[2] >= minTrunckDowmPoint[2] && intersectQPPre[2] <= seg.second[2])
+                        {
+                            float disTemp = Math3DHelper::distanceInXY(intersectQPPre,QVector3D( seg.first[0], seg.first[1], seg.first[2]));
+                            if(disTemp < trunckMaxCircleR)
+                            {
+                                isBestPreInserctPInTrunck = true;
+                                break;
+                            }
+                        }
+                        if(isBestPreInserctPInTrunck)
+                            continue;
+                            */
+
+                        bool isPreInserctPInTrunck = false;
+                        for(auto& pTemp:trunckInserctPV) //优化trunck碰撞检测用的，同理可以让uplink的碰撞检测也参照改方法，可以减少碰撞检测次数
+                        {
+                            if(pTemp[2] >= minTrunckDowmPoint[2] && pTemp[2] <= seg.second[2])
+                            {
+                                float disTemp = Math3DHelper::distanceInXY(pTemp,QVector3D( seg.first[0], seg.first[1], seg.first[2]));
+                                if(disTemp < trunckMaxCircleR)
+                                {
+                                    isPreInserctPInTrunck = true;
+                                    break;
+                                }
+                            }
+
+                        }
+                        if(isPreInserctPInTrunck)
+                            continue;
+
+                        QVector3D intersectQP;
+                        bool isTrunckCollision = collisionCheckHelpler->checkConeCollision(seg.second,trunckMaxCircleR,minTrunckDowmPoint,trunckMaxCircleR,false, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModel,intersectQP);
                         if(!isTrunckCollision)
                         {
                             isFindUpLink = true;
                             upLinkDowmPRes = seg.second;
                             break;
+                        }
+                        else
+                        {
+                            intersectQPPre = intersectQP;
+                            trunckInserctPV.push_back(intersectQP);
                         }
 
                     }
@@ -1420,7 +1462,8 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
             {
                 break;
             }
-            angle++;
+            //angle++;
+            angle += 10;
         }
     }
     if(!isFindUpLink && tipType == AnycubicSupport::TreeSupportConfig::PERPENDICULAR)
@@ -1472,15 +1515,57 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
                     bool uplinkCollision = collisionCheckHelpler->checkLinkCollisionWithError(seg.first, supportUpLinkUpCircleR,seg.second,supportUpLinkDownCircleR,checkCollPort,disIntoModelError,midPartLen,antiCollision);
                     if(!uplinkCollision)
                     {
+                        //isFindUpLink = true;
+                        //upLinkDowmPRes = seg.second;
+                        //break;
+                        ////////////////
                         int port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                         bool isSomeSegInModel = false;
                         Traits::Point minTrunckDowmPoint(seg.second[0],seg.second[1],seg.second[2]-2.f);//预留2.f，这个数值是根据关节球体半径可以计算得到，放置两个关节球体
-                        bool isTrunckCollision = collisionCheckHelpler->checkConeCollision(seg.second,trunckMaxCircleR,minTrunckDowmPoint,trunckMaxCircleR,false, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModel);
+                        /*
+                        bool isBestPreInserctPInTrunck = false;
+                        if(intersectQPPre[2] >= minTrunckDowmPoint[2] && intersectQPPre[2] <= seg.second[2])
+                        {
+                            float disTemp = Math3DHelper::distanceInXY(intersectQPPre,QVector3D( seg.first[0], seg.first[1], seg.first[2]));
+                            if(disTemp < trunckMaxCircleR)
+                            {
+                                isBestPreInserctPInTrunck = true;
+                                break;
+                            }
+                        }
+                        if(isBestPreInserctPInTrunck)
+                            continue;
+                            */
+
+                        bool isPreInserctPInTrunck = false;
+                        for(auto& pTemp:trunckInserctPV) //优化trunck碰撞检测用的，同理可以让uplink的碰撞检测也参照改方法，可以减少碰撞检测次数
+                        {
+                            if(pTemp[2] >= minTrunckDowmPoint[2] && pTemp[2] <= seg.second[2])
+                            {
+                                float disTemp = Math3DHelper::distanceInXY(pTemp,QVector3D( seg.first[0], seg.first[1], seg.first[2]));
+                                if(disTemp < trunckMaxCircleR)
+                                {
+                                    isPreInserctPInTrunck = true;
+                                    break;
+                                }
+                            }
+
+                        }
+                        if(isPreInserctPInTrunck)
+                            continue;
+
+                        QVector3D intersectQP;
+                        bool isTrunckCollision = collisionCheckHelpler->checkConeCollision(seg.second,trunckMaxCircleR,minTrunckDowmPoint,trunckMaxCircleR,false, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModel,intersectQP);
                         if(!isTrunckCollision)
                         {
                             isFindUpLink = true;
                             upLinkDowmPRes = seg.second;
                             break;
+                        }
+                        else
+                        {
+                            intersectQPPre = intersectQP;
+                            trunckInserctPV.push_back(intersectQP);
                         }
                     }
                 }
@@ -1489,7 +1574,8 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
             {
                 break;
             }
-            angle--;
+            //angle--;
+            angle -= 10; //考虑到uplink 有一定的宽度，可以加大探测的step 幅度，加大幅度还探测不到，则考虑直接用一截支撑
         }
 
     }

@@ -1069,10 +1069,19 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
         return CREATETREE_SUC;
     }
     //探测uplink
-    int  searchUplinkRes = searchUplink(mesh,tipType,supportUpLinkUpCircleR ,supportUpLinkDownCircleR,biggerTrunckWidth,supportTip,supportUpLinkLength,upLinkDowmP);
-    if(searchUplinkRes ==1 || searchUplinkRes ==2 ) //探测失败，退出后续用一截支撑生成
+    std::vector<Traits::Point> noTrunckCheckLowestUplinkDownV;
+    int  searchUplinkRes = searchUplink(mesh,tipType,supportUpLinkUpCircleR ,supportUpLinkDownCircleR,biggerTrunckWidth,supportTip,supportUpLinkLength,upLinkDowmP,noTrunckCheckLowestUplinkDownV);
+    if(searchUplinkRes ==2 ) //探测失败，退出后续用一截支撑生成
     {
         return CREATEVT_UPLINK_SEARCH_COLLSION;
+    }
+    if(searchUplinkRes==0)
+    {
+
+    }
+    else if(searchUplinkRes==1)
+    {
+
     }
     // searchUplinkRes==0, 探测成功
     //得到了可用的上接触link
@@ -1199,7 +1208,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
         {
             isFindTrunck = true;
             float stickLenTemp = Math3DHelper::distance(searchTrunckStartPTemp,upLinkDowmP);
-            if(stickLenTemp < stickLength) //找到树枝长度最小的情况
+            if(stickLenTemp < stickLength) //找到树枝长度最小的情况,继续外层循环遍历
             {
                 stickLength = stickLenTemp;
                 searchTrunckStartP = searchTrunckStartPTemp;
@@ -1316,8 +1325,21 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
 
 }
 //uplink 的探测如果能用射线探测地形，再从探测到的地形中计算得到uplink 的位置，这样是最高效的。目前这个效率不是最好的，甚至有些慢。
-int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSupportConfig::ConnectTipType tipType,float supportUpLinkUpCircleR ,float supportUpLinkDownCircleR, float trunckMaxCircleR,const SupportTip& supportTip,float supportUpLinkLength,Traits::Point& upLinkDowmPRes)
+int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSupportConfig::ConnectTipType tipType,float supportUpLinkUpCircleR ,float supportUpLinkDownCircleR, float trunckMaxCircleR,const SupportTip& supportTip,float supportUpLinkLength,Traits::Point& upLinkDowmPRes,std::vector<Traits::Point>& noTrunckCheckLowestUplinkDownVOut)
 {
+
+    /*
+                    if(!isSearchUpLinkCollision)
+                    {
+
+                        if(upLinkDownTemp[2] < linkSearchMinZ && upLinkDownTemp[2] > trunckUpCircleR*2)
+                        {
+                            linkDownSearchRes = upLinkDownTemp;
+                            linkSearchMinZ = upLinkDownTemp[2];
+                            isFindLink = true;
+                        }
+                    }
+     */
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
     int checkCollPort = TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort;
@@ -1345,8 +1367,10 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
 
     bool isFindUpLink = false;
     std::vector<QVector3D> trunckInserctPV;
+    //std::vector<Traits::Point> noTrunckCheckLowestUplinkDownV;
     QVector3D intersectQPPre(-100000,-10000,-10000);
     {
+        float  linkSearchMinZ = std::numeric_limits<float>::max();
         Traits::Point dirSearchDowmP = upLinkDowmP;
         Traits::Point dirTemp = verticalDownDir;
        if(tipType == AnycubicSupport::TreeSupportConfig::PERPENDICULAR)
@@ -1374,6 +1398,8 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
             //angle 45度开始收缩， roundLineVec 是 dirSearchDowmP 水平方向周围的点，与 upLinkUpP连接构成探测方向
            // Math3DHelper::getRoundLine(upLinkUpP,0,dirSearchDowmP,aroundR,dirTemp,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,roundLineVec);
             Math3DHelper::getRoundLine(upLinkUpP, 0, dirSearchDowmP, aroundR, dirTemp, 60, roundLineVec);
+            Traits::Point findUplinkDownPos;
+            bool isfindUplinkDownPos = false;
             for (auto& seg : roundLineVec) {
                 //isHitTemp = checkSegmentCollision(seg,isFromUpLinkUp,TreeSupportConfigMy::VERTICAL,r, isSomeSegInModelTemp);
                 Traits::Point segDir = seg.second - seg.first;
@@ -1381,6 +1407,9 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
                 float dotValueTemp = Math3DHelper::dotProduct(verticalDownDir,segDir);
                 if(dotValueTemp < std::cos(Math3DHelper::angleToRadian(80)))
                     continue;
+                if(seg.second[2] < trunckMaxCircleR*2)
+                    continue;
+
                 isFront = false;
                 Traits::Point originalP = seg.first + segDir*0.001f;
                 isHitTemp = collisionCheckHelpler->checkRayCollision(originalP,segDir, intersect_pt,intersect_id,isFront);
@@ -1406,6 +1435,12 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
                        // upLinkDowmPRes = seg.second;
                        // break;
                         ///////////////////
+                        if(seg.second[2] < linkSearchMinZ ) //一边寻找带短小竖直trunck不穿模的uplink，一边记录不带这种trunck的合法的uplinkDown位置，这个位置至少可以尝试用来生成落地支撑，不一定非得用于落模型支撑，当然优先使用带trunck探测的uplinkDowm位置
+                        {
+                            findUplinkDownPos = seg.second;
+                            isfindUplinkDownPos = true;
+                            linkSearchMinZ = seg.second[2];
+                        }
                         int port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                         bool isSomeSegInModel = false;
                         Traits::Point minTrunckDowmPoint(seg.second[0],seg.second[1],seg.second[2]-2.f);//预留2.f，这个数值是根据关节球体半径可以计算得到，放置两个关节球体
@@ -1458,6 +1493,10 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
                     }
                 }
             }
+            if(isfindUplinkDownPos)
+            {
+                noTrunckCheckLowestUplinkDownVOut.push_back(findUplinkDownPos);
+            }
             if(isFindUpLink)
             {
                 break;
@@ -1476,11 +1515,13 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
         tipVec.clear();
         //int angle = 45; //探测射线与竖直方向的夹角，从45度逐渐缩小探测圆周的半径
          //while(angle >=0)
+        float  linkSearchMinZ = std::numeric_limits<float>::max();
 
         int angle = 70;
         while(angle >= 0)
-
         {
+            Traits::Point findUplinkDownPos;
+            bool isfindUplinkDownPos = false;
             float aroundR = std::tan(Math3DHelper::angleToRadian(angle));
             roundLineVec.clear();
             //Math3DHelper::getRoundLine(trunckDownP,0,dirSearchDowmP,aroundR,verticalDir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
@@ -1519,6 +1560,13 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
                         //upLinkDowmPRes = seg.second;
                         //break;
                         ////////////////
+
+                        if(seg.second[2] < linkSearchMinZ ) //一边寻找带短小竖直trunck不穿模的uplink，一边记录不带这种trunck的合法的uplinkDown位置，这个位置至少可以尝试用来生成落地支撑，不一定非得用于落模型支撑，当然优先使用带trunck探测的uplinkDowm位置
+                        {
+                            findUplinkDownPos = seg.second;
+                            isfindUplinkDownPos = true;
+                            linkSearchMinZ = seg.second[2];
+                        }
                         int port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                         bool isSomeSegInModel = false;
                         Traits::Point minTrunckDowmPoint(seg.second[0],seg.second[1],seg.second[2]-2.f);//预留2.f，这个数值是根据关节球体半径可以计算得到，放置两个关节球体
@@ -1570,6 +1618,10 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
                     }
                 }
             }
+            if(isfindUplinkDownPos)
+            {
+                noTrunckCheckLowestUplinkDownVOut.push_back(findUplinkDownPos);
+            }
             if(isFindUpLink)
             {
                 break;
@@ -1581,8 +1633,10 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
     }
     if(isFindUpLink)
         return 0;
-    else
+    else if(noTrunckCheckLowestUplinkDownVOut.size() >0)
+    {
         return 1;
+    }
     return 2;
 
 }

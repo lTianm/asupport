@@ -8708,7 +8708,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                         tree->treeChildAttr = RETROGRADE_LINE;
                       supportTip = supportTipPre;
                  }
-                 else //if(false)
+                 else if(false)
                  {  //新增的补救方案，用老的方案再去生成一次
                      isAdaptivePara = false;
                      scale = 1.f;
@@ -8727,8 +8727,9 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
              }
 
          }
-        else
+        else if(true)
         {
+
             isAdaptivePara = false;
             scale = 1.f;
             upLinkScale = 1.f;
@@ -8742,6 +8743,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                 return true; //必须return，因为 createTreeStrategy 函数中已经将tree加入了 treeVec，不能再向下二次加入treeVec，否则后续会出奇怪的错误。
 
             }
+
         }
         }
 
@@ -8847,7 +8849,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                 checkRes = false;
             else
                 checkRes = oneTreeHelper.checkVerticalTrunckCollision(mesh,isDecreaseAntiCollision,tree, para,filterType,newBottomPt) ; //二次检测也需要重写？？？
-            //checkRes = false; //放开可以取消二次检测，得到所有支撑
+            checkRes = false; //放开可以取消二次检测，得到所有支撑
             //if(isTest)
               //  checkRes = false;
             if( !checkRes)//没有穿模，包括落模型支撑在误差范围内的穿模也时允许的，被认为是没有穿模
@@ -9407,9 +9409,9 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
         Traits::Point testP1(38.3674240,  7.55178308,  54.4114304); //用坐标进入断点，可以一次打开应用程序，多次重复测试，而用id 进入断点则测试完一次就需要关闭重启应用。
         Traits::Point testP2(7.46429300, -0.352851003, 140.468079); //刺背龙右边牙齿  v 25.112644 2.062984 125.368507
         Traits::Point testP3(-53.3962975, -32.3703346,  130.874298); // head.stl 模型局部最低点的加强点丢失的测试
-        Traits::Point testP7(2.679740 ,  0.999256,   12.66791);
+        Traits::Point testP7(4.15787458 ,  9.13317776,   14.1027727);
 
-        Traits::Point testP4(-4.73409081, -15.7150869, 87.4766235); //刺背龙  左边
+        Traits::Point testP4(20.2919998, -4.51699924, 83.8160095); //刺背龙  左边
         Traits::Point testP5(25.112644, 2.062984, 125.368507); //刺背龙  右边
         Traits::Point testP6(20.505314, 2.734534, 120.422424); //刺背龙  侧边牙齿
         bool isTest = false;
@@ -9424,6 +9426,11 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
             isTest = true;
         }
         if(Math3DHelper::distance(centerVertP,testP3) < 0.01)
+        {
+            testP2 = testP2;
+            isTest = true;
+        }
+        if (Math3DHelper::distance(centerVertP, testP7) < 0.01)  //高达.stl  这个模型丢失了这个支撑
         {
             testP2 = testP2;
             isTest = true;
@@ -9457,7 +9464,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
     }
 
 
-    if(true) //关闭归并
+    if(false) //关闭归并
     {
         processManeger.isNeedInterupWithSave();
         mergeTreeFastUpdate(treeVec); //暂时关闭进行自测

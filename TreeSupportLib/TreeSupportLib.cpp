@@ -9411,7 +9411,9 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
         Traits::Point testP3(-53.3962975, -32.3703346,  130.874298); // head.stl 模型局部最低点的加强点丢失的测试
         Traits::Point testP7(4.15787458 ,  9.13317776,   14.1027727);
 
-        Traits::Point testP4(20.2919998, -4.51699924, 83.8160095); //刺背龙  左边
+        Traits::Point testP4(-7.51772118,
+                             7.85787344,
+                             87.0233383); //刺背龙  左边
         Traits::Point testP5(25.112644, 2.062984, 125.368507); //刺背龙  右边
         Traits::Point testP6(20.505314, 2.734534, 120.422424); //刺背龙  侧边牙齿
         bool isTest = false;

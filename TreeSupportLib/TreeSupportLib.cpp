@@ -9445,15 +9445,15 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
         TreeMy* treeOldStategy = NULL;
         TreeMy* treeUpdateStategy = NULL;
         SupportTip supportTipPre = supportTip;
-        bool oldStategy = createTreeStrategy(mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,treeOldStategy,isNeedDraw);
+        //bool oldStategy = createTreeStrategy(mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,treeOldStategy,isNeedDraw);
 
-        if( oldStategy)
+        //if( oldStategy)
         {   //createTreeStrategy 会自适应调整 supportTip 的normal ，从而影响 createTreeStrategyUpdate 的生成。
             SupportTip supportTipPre = supportTip;
             bool updateStategy = createTreeStrategyUpdate(mesh,type, supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,treeUpdateStategy,isNeedDraw);
             if(!updateStategy) //老的策略成功生成，新的策略生成失败，这是不允许的，需要对比找出原因
             {
-                treeVecCompareRes.push_back(treeOldStategy);
+               // treeVecCompareRes.push_back(treeOldStategy);
             }
             else
             {
@@ -9466,7 +9466,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
     }
 
 
-    if(false) //关闭归并
+    if(true) //关闭归并
     {
         processManeger.isNeedInterupWithSave();
         mergeTreeFastUpdate(treeVec); //暂时关闭进行自测

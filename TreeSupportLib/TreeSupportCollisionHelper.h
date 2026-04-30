@@ -21,11 +21,11 @@ class TreeSupportCollisionHelper
 {
 public:
     bool checkSegmentGroupCollisionMerge(bool isSerachUpLinkTopPart,Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,Traits::Point coneDir,int port,std::vector<std::pair<Traits::Point,Traits::Point>>& segmentVec,float firstInsectError, bool& isSomeSegInModel,float heightError=0.f);
-    bool checkSegmentGroupCollision(bool isSerachUpLinkTopPart,Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,Traits::Point coneDir,int port,std::vector<std::pair<Traits::Point,Traits::Point>>& segmentVec,float firstInsectError, bool& isSomeSegInModel,float heightError=0.f);
+    bool checkSegmentGroupCollision(bool isSerachUpLinkTopPart,Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,Traits::Point coneDir,int port,std::vector<std::pair<Traits::Point,Traits::Point>>& segmentVec,float firstInsectError, bool& isSomeSegInModel,float heightError=0.f,QVector3D& intersect_pt=funParaInit);
     float getAntiCollisionR(Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,float antiCollision);
-    bool checkConeCollision(Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel);
+    bool checkConeCollision(Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel,QVector3D& intersect_pt=funParaInit);
 
-    bool checkConeCollisionWithError(bool isSerachUpLinkTopPart,Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel,float heightError=0.f,float coneCollErrorScal=TreeSupportConfigHelper::treeSupportConfig._coneCollErrorScal);
+    bool checkConeCollisionWithError(bool isSerachUpLinkTopPart,Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel,float heightError=0.f,float coneCollErrorScal=TreeSupportConfigHelper::treeSupportConfig._coneCollErrorScal,QVector3D& intersect_pt=funParaInit);
 
     bool checkConeCollision(Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port);
 
@@ -36,6 +36,7 @@ public:
     bool checkUplinkMidPartCollisionWithError(Traits::Point errorLineCircleCenter, float errorLineCircle,Traits::Point midPartLineCircleCenter,float midLineCircle,int port);
 
     bool checkOneLineSupportCollisionWithError(Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,int port,float disIntoModelError,float midPartLen,float antiCollision);
+    bool checkLinkCollisionWithError(Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,int port,float disIntoModelError,float midPartLen,float antiCollision);
 
     bool checkConeDoubleCollisionWithError(bool isSerachUpLinkTopPart,Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,float heightError=0.f,float coneCollErrorScal=TreeSupportConfigHelper::treeSupportConfig._coneCollErrorScal);
 
@@ -69,5 +70,6 @@ public:
    // BvhInterface m_meshBvh;
     EmbreeInterface m_meshBvh;
     //BVHCompInterface m_meshBvh;
+    static QVector3D funParaInit;
 };
 #endif

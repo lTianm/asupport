@@ -252,6 +252,8 @@ private:
     bool executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
 
     bool adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para);
+    bool adjustTrunckUpdate(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para);
+
     static int getID();
 //    void clearTreeSupport();  //清除所有动态申请的内存
     bool mergeTree(std::vector<TreeMy*>& treeVec);

@@ -3,6 +3,8 @@
 #include "TreeSupportConfigHelper.h"
 
 
+QVector3D TreeSupportCollisionHelper::funParaInit = QVector3D(0,0,0);
+
 void TreeSupportCollisionHelper::initCollisionCheck( MyMesh& mesh,std::function<bool()> isStopFun)
 {
     m_meshBvh.build(mesh,isStopFun);
@@ -20,7 +22,7 @@ float TreeSupportCollisionHelper::getAntiCollisionR(Traits::Point centerp1, floa
     return increaseR;
 }
 //heightError 是底部误差 ,默认为0，不做底部误差考虑，只有在探测uplink 时才做这种考虑
-bool TreeSupportCollisionHelper::checkConeCollisionWithError(bool isSerachUpLinkTopPart,Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel,float heightError,float coneCollErrorScal)
+bool TreeSupportCollisionHelper::checkConeCollisionWithError(bool isSerachUpLinkTopPart,Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel,float heightError,float coneCollErrorScal,QVector3D& intersect_ptOut)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float criticalAngle = curConfig.configOld.supportParaBar.criticalAngle;
@@ -73,11 +75,11 @@ bool TreeSupportCollisionHelper::checkConeCollisionWithError(bool isSerachUpLink
     MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\checkConeCollisionStrait.obj");
 */
 
-    bool isConeCollision = checkSegmentGroupCollision(isSerachUpLinkTopPart, centerp1,  r1+increaseR, centerp2, r2+increaseR,coneDir,port,roundLineVec,firstInsectError,isSomeSegInModel,heightError);
+    bool isConeCollision = checkSegmentGroupCollision(isSerachUpLinkTopPart, centerp1,  r1+increaseR, centerp2, r2+increaseR,coneDir,port,roundLineVec,firstInsectError,isSomeSegInModel,heightError,intersect_ptOut);
     return isConeCollision;
 }
 
-bool TreeSupportCollisionHelper::checkConeCollision(Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel)
+bool TreeSupportCollisionHelper::checkConeCollision(Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float antiCollision,int port,bool& isSomeSegInModel,QVector3D& intersect_ptOut)
 {
     float firstInsectError  = 0.f;
     float increaseR = getAntiCollisionR(centerp1, r1, centerp2, r2, antiCollision);
@@ -93,7 +95,7 @@ bool TreeSupportCollisionHelper::checkConeCollision(Traits::Point centerp1, floa
     port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
     Math3DHelper::getRoundAndCrossLine(centerp1,r1+increaseR,centerp2,r2+increaseR,coneDir, port,roundLineVec,crossLineVec);
 
-    bool isConeCollision = checkSegmentGroupCollision( isUplink,centerp1,  r1+increaseR, centerp2, r2+increaseR, coneDir,port,roundLineVec,firstInsectError,isSomeSegInModel);
+    bool isConeCollision = checkSegmentGroupCollision( isUplink,centerp1,  r1+increaseR, centerp2, r2+increaseR, coneDir,port,roundLineVec,firstInsectError,isSomeSegInModel,0.f,intersect_ptOut);
     return isConeCollision;
 }
 
@@ -107,11 +109,11 @@ bool TreeSupportCollisionHelper::checkConeCollisionWithError(bool isSerachUpLink
     bool isSomeSegInModel;
     return checkConeCollisionWithError(isSerachUpLinkTopPart,centerp1,  r1,centerp2, r2, isUplink,connectType,antiCollision, port, isSomeSegInModel);
 }
-//centerp1 顶端 ，centerp2 下方
+//centerp1 顶端 ，centerp2 下方,判断 uplink 的顶端部分的底线圆有没有穿模，底线圆距离点断的距离是 disIntoModelError
 bool TreeSupportCollisionHelper::checkUplinkTopPartCollisionWithError(Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,int port,float disIntoModelError)
 {
     float uplinkLen = Math3DHelper::distance(centerp1,centerp2);
-    float widthOnErrorLine = (disIntoModelError/uplinkLen)*(r2-r1)+r1;
+    float halfWidthOnErrorLine = (disIntoModelError/uplinkLen)*(r2-r1)+r1;
     Traits::Point uplinkDir = centerp1 - centerp2;
     uplinkDir.normalize();
     Traits::Point errorLineCircleCenter = centerp1 - uplinkDir*disIntoModelError;
@@ -123,7 +125,7 @@ bool TreeSupportCollisionHelper::checkUplinkTopPartCollisionWithError(Traits::Po
     std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
     std::vector<std::pair<Traits::Point,Traits::Point>> crossLineVec;
     port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
-    Math3DHelper::getRoundAndCrossLine(errorLineCircleCenter,widthOnErrorLine/2,errorLineCircleCenterRange,widthOnErrorLine/2,uplinkDir, port,roundLineVec,crossLineVec);
+    Math3DHelper::getRoundAndCrossLine(errorLineCircleCenter,halfWidthOnErrorLine,errorLineCircleCenterRange,halfWidthOnErrorLine,uplinkDir, port,roundLineVec,crossLineVec);
 
     QVector3D original;
     QVector3D target;
@@ -237,8 +239,8 @@ bool TreeSupportCollisionHelper::checkOneLineSupportCollisionWithError(Traits::P
         //Traits::Point downlinkDisIntoModelLineCenter = centerp2 + uplinkDir*disIntoModelError;
 
         float uplinkLen = Math3DHelper::distance(centerp1,centerp2);
-        float widthOnErrorLine = (disIntoModelError/uplinkLen)*(r2-r1)+r1;
-        float midPartLineWidth = ((disIntoModelError+midPartLen)/uplinkLen)*(r2-r1)+r1;
+        float halfWidthOnErrorLine = (disIntoModelError/uplinkLen)*(r2-r1)+r1;
+        float halfMidPartLineWidth = ((disIntoModelError+midPartLen)/uplinkLen)*(r2-r1)+r1;
 
         Traits::Point uplinkErrorLineCircleCenter = centerp1 - uplinkDir*disIntoModelError;
         Traits::Point uplinkMidPartLineCircleCenter = centerp1 - uplinkDir*(disIntoModelError+midPartLen);
@@ -252,19 +254,19 @@ bool TreeSupportCollisionHelper::checkOneLineSupportCollisionWithError(Traits::P
         if(std::isnan(increaseR2))
             return false;
 
-        bool res1 = checkUplinkTopPartCollisionWithError(centerp1, r1,centerp2,r1,port,disIntoModelError);
+        bool res1 = checkUplinkTopPartCollisionWithError(centerp1, r1,centerp2,r1,port,disIntoModelError); //上接触插入模型的穿模误差检测
         if(!res1)
         {
-            bool res2 = checkUplinkTopPartCollisionWithError(centerp2, r2,centerp1,r1,port,disIntoModelError);
+            bool res2 = checkUplinkTopPartCollisionWithError(centerp2, r2,centerp1,r1,port,disIntoModelError);//下接触插入模型的穿模误差检测
             if(!res2)
             {
-                bool res3 = checkUplinkMidPartCollisionWithError(uplinkDisIntoModelLineCenter, r1+increaseR,uplinkMidPartLineCircleCenter,r1+increaseR, port);
+                bool res3 = checkUplinkMidPartCollisionWithError(uplinkDisIntoModelLineCenter, r1+increaseR,uplinkMidPartLineCircleCenter,r1+increaseR, port); //上半部分中紧挨着 topPart的下方一点的midPart 的穿模检测，避障距离是 antiCollision*0.4
                 if(!res3)
                 {
-                    bool res4 = checkUplinkMidPartCollisionWithError(downlinkDisIntoModelLineCenter, r1+increaseR,downlinkMidPartLineCircleCenter,r1+increaseR, port);
+                    bool res4 = checkUplinkMidPartCollisionWithError(downlinkDisIntoModelLineCenter, r1+increaseR,downlinkMidPartLineCircleCenter,r1+increaseR, port);//下半部分中紧挨着 topPart的上方一点的midPart 的穿模检测，避障距离是 antiCollision*0.4
                     if(!res4)
                     {
-                        bool res4 = checkUplinkMidPartCollisionWithError(uplinkMidPartLineCircleCenter, r1+increaseR2,downlinkMidPartLineCircleCenter,r1+increaseR2, port);
+                        bool res4 = checkUplinkMidPartCollisionWithError(uplinkMidPartLineCircleCenter, r1+increaseR2,downlinkMidPartLineCircleCenter,r1+increaseR2, port); //上下部分中的两个midPart 之间的剩余部分的穿模检测，这个区域的检测按照界面设置的进行
                         if(!res4)
                             return false;
                     }
@@ -283,8 +285,8 @@ bool TreeSupportCollisionHelper::checkOneLineSupportCollisionWithError(Traits::P
         //Traits::Point downlinkDisIntoModelLineCenter = centerp2 + uplinkDir*disIntoModelError;
 
         float uplinkLen = Math3DHelper::distance(centerp1,centerp2);
-        float widthOnErrorLine = (disIntoModelError/uplinkLen)*(r2-r1)+r1;
-        float midPartLineWidth = ((disIntoModelError+midPartLen)/uplinkLen)*(r2-r1)+r1;
+        float halfWidthOnErrorLine = (disIntoModelError/uplinkLen)*(r2-r1)+r1;
+        float halfMidPartLineWidth = ((disIntoModelError+midPartLen)/uplinkLen)*(r2-r1)+r1;
 
         Traits::Point errorLineCircleCenter = centerp1 - uplinkDir*disIntoModelError;
         Traits::Point midPartLineCircleCenter = centerp1 - uplinkDir*(disIntoModelError+midPartLen);
@@ -320,6 +322,83 @@ bool TreeSupportCollisionHelper::checkOneLineSupportCollisionWithError(Traits::P
             }
 
         }
+
+    }
+    return true;
+}
+
+//centerp1 是挨着模型的接触点位置，centerp2是Link从接触点开始的延伸位置，这个函数可以同时校验uplink 和downlink
+bool TreeSupportCollisionHelper::checkLinkCollisionWithError(Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,int port,float disIntoModelError,float midPartLen,float antiCollision)
+{
+    //disIntoModelError = 0.2f; //这个值目前采用写死的方法，将来加入到头文件中的固定参数中。
+   // midPartLen = 0.3f;
+    float oneLineSupportLen = Math3DHelper::distance(centerp1,centerp2);
+    if(oneLineSupportLen >(disIntoModelError+midPartLen))
+    {
+        Traits::Point uplinkDir = centerp1 - centerp2;
+        uplinkDir.normalize();
+        Traits::Point uplinkDisIntoModelLineCenter = centerp1 - uplinkDir*disIntoModelError;
+        Traits::Point downlinkDisIntoModelLineCenter = centerp2 + uplinkDir*disIntoModelError;
+        //Traits::Point uplinkMidLineCenter = centerp1 - uplinkDir*disIntoModelError;
+        //Traits::Point downlinkDisIntoModelLineCenter = centerp2 + uplinkDir*disIntoModelError;
+
+        float uplinkLen = Math3DHelper::distance(centerp1,centerp2);
+        float halfWidthOnErrorLine = (disIntoModelError/uplinkLen)*(r2-r1)+r1;
+        float halfMidPartLineWidth = ((disIntoModelError+midPartLen)/uplinkLen)*(r2-r1)+r1;
+
+        Traits::Point uplinkErrorLineCircleCenter = centerp1 - uplinkDir*disIntoModelError;
+        Traits::Point uplinkMidPartLineCircleCenter = centerp1 - uplinkDir*(disIntoModelError+midPartLen);
+
+        float increaseR = getAntiCollisionR(centerp1, r1, centerp2, r2, antiCollision*0.4);
+        if(std::isnan(increaseR))
+            return false;
+        float increaseR2 = getAntiCollisionR(centerp1, r1, centerp2, r2, antiCollision);
+        if(std::isnan(increaseR2))
+            return false;
+
+        bool res1 = checkUplinkTopPartCollisionWithError(centerp1, r1,centerp2,r1,port,disIntoModelError); //上接触插入模型的穿模误差检测
+        if(!res1)
+        {
+            {
+                bool res3 = checkUplinkMidPartCollisionWithError(uplinkDisIntoModelLineCenter, r1+increaseR,uplinkMidPartLineCircleCenter,r1+increaseR, port);
+                if(!res3)
+                {
+                    {
+                        bool res4 = checkUplinkMidPartCollisionWithError(uplinkMidPartLineCircleCenter, r1+increaseR2,centerp2,r2+increaseR2, port);
+                        if(!res4)
+                            return false;
+                    }
+                }
+            }
+
+        }
+    }
+    else if(oneLineSupportLen >(disIntoModelError))
+    {
+        Traits::Point uplinkDir = centerp1 - centerp2;
+        uplinkDir.normalize();
+        Traits::Point uplinkDisIntoModelLineCenter = centerp1 - uplinkDir*disIntoModelError;
+        float uplinkLen = Math3DHelper::distance(centerp1,centerp2);
+        Traits::Point errorLineCircleCenter = centerp1 - uplinkDir*disIntoModelError;
+        Traits::Point midPartLineCircleCenter = centerp1 - uplinkDir*(disIntoModelError+midPartLen);
+
+        float increaseR = getAntiCollisionR(centerp1, r1, centerp2, r2, antiCollision*0.4);
+        if(std::isnan(increaseR))
+            return false;
+        bool res1 = checkUplinkTopPartCollisionWithError(centerp1, r1,centerp2,r1,port,disIntoModelError);
+        if(!res1)
+        {
+            {
+                bool res3 = checkUplinkMidPartCollisionWithError(uplinkDisIntoModelLineCenter, r1+increaseR,centerp2,r2+increaseR, port);
+                if(!res3)
+                    return false;
+            }
+
+        }
+    }
+    else
+    {
+        return false;
 
     }
     return true;
@@ -844,7 +923,7 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollisionMerge(bool isSerachUp
 
 }
 
-bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkTopPart,Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,Traits::Point coneDir,int port,std::vector<std::pair<Traits::Point,Traits::Point>>& segmentVec,float firstInsectError, bool& isSomeSegInModel,float heightError)
+bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkTopPart,Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,Traits::Point coneDir,int port,std::vector<std::pair<Traits::Point,Traits::Point>>& segmentVec,float firstInsectError, bool& isSomeSegInModel,float heightError,QVector3D& intersect_ptOut)
 {
     static int cnt = 0;
     cnt++;
@@ -1096,16 +1175,21 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
                         if(!isHitFront) //这种情况基本不会发生，连续穿透两个面片的反面情况
                         {
                             isSomeSegInModel = true;
+                            intersect_ptOut = intersect_pt;
                             return true;
                         }
                         if( Math3DHelper::distance(original,intersect_pt) < Math3DHelper::distance(original,target) ) //发生了碰撞, 上述先交背面，再射出交正面，
+                        {
+                            intersect_ptOut = intersect_pt;
                             return true;
+                        }
                     }
 
                 }
                 else
                 {
                     isSomeSegInModel = true;
+                    intersect_ptOut = intersect_pt;
                     return true; //从模型里面发出的射线，相交到比较远的面片反面，也认为是线段与模型相交，因为整个线段有部分落在模型里面
                 }
             }
@@ -1267,7 +1351,10 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
                                         else
                                         {//一直运行到此处没有进入 true，所有的穿模射线应该都如此，sangonomiya-kokomi-genshin-impact 手指位置的穿模调查到此处
                                             if( Math3DHelper::distance(original,intersect_pt3) < (Math3DHelper::distance(original,target)+heightError) )
+                                            {
+                                                intersect_ptOut = intersect_pt3;
                                                 return true;
+                                            }
                                         }
 
                                     }
@@ -1275,6 +1362,7 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
                             }
                             else //射中模型反面，但交点超出允许的误差范围
                             {
+                                intersect_ptOut = intersect_pt;
                                 isSomeSegInModel = true;
                                 return true;
                             }
@@ -1283,7 +1371,10 @@ bool TreeSupportCollisionHelper::checkSegmentGroupCollision(bool isSerachUpLinkT
                 } //  heightError即   float searchLinkVerticalError = 0.5f; //探测uplink 时，link的linkDown位置可能距离下方的模型表面太近，导致后期生成主干trunck时会太短，甚至linkdown 位置刚好就落在下方的模型表面上，所以需要给出linkdown位置距离下方模型表面距离的误差，误差范围内则也认为触碰到模型
                 else if( Math3DHelper::distance(original,intersect_pt) < (Math3DHelper::distance(original,target)+heightError) ) //发生了碰撞  这个误差约束的想法没有问题，问题是uplink 探测失败后，后续的补救措施需要保证支撑能找回。
                     //else if( Math3DHelper::distance(original,intersect_pt) < (Math3DHelper::distance(original,target)) ) //发生了碰撞 , 取消这个误差，韶钢扶手位置丢失了支撑，但取消这个误差对 海贼王模型螺旋位置的影响需要探讨？？？
+                {
+                    intersect_ptOut = intersect_pt;
                     return true;
+                }
             }
 
         }

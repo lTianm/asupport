@@ -4170,11 +4170,11 @@ bool TreeSupportLib::executePaintLineAddSupportWithNoParaSetModel(bool isAllArea
 //逻辑中存在一个风险，射线平面上的前后点距离<0.01f, 投射到模型上恰好也射中破碎区域，但实际上射中的这两个区域比较远，但代码逻辑中会把这种情形终结，不再细分射线平面上的这两个前后点，从而遗漏射到模型上的插值点。但这种极端情况也不至于产生什么严重的后果，降低些用户体验而已。
 bool TreeSupportLib::getDrawPathMidP(MyMesh& mesh,int depthN,QVector3D rayDirIn,QVector3D curP,QVector3D nextP,std::vector<std::pair<int,QVector3D>>& midPV)
 {
-    if(depthN > 8)
+    if(depthN > 8) //下述代码pathChild.push_back(tempP); 中会出现精度丢失问题，导致递归死循环，解决这个递归太多层的问题。
         return true;
     float disCurToNext = Math3DHelper::distance(curP, nextP);
-    if (disCurToNext < 1e-6)
-        return true;
+    //if (disCurToNext < 1e-6)
+      //  return true;
     QVector3D pathDir = nextP - curP;
     pathDir.normalize();
     Traits::Point rayDir{rayDirIn[0],rayDirIn[1],rayDirIn[2]};
@@ -4205,8 +4205,13 @@ bool TreeSupportLib::getDrawPathMidP(MyMesh& mesh,int depthN,QVector3D rayDirIn,
             float disOriginalTemp = Math3DHelper::distance(curP,nextP);
             float stepTemp = disOriginalTemp/cnt;
             std::vector<QVector3D> pathChild;
+            if (depthN > 100)
+                depthN = depthN;
             for(int j=0;j<cnt;j++)
             {
+                //调试发现有这种情况： stepTemp 值非常小，QVector3D q 是一个很小的增量，加到 tempP 中后，浮点数被舍弃，curp和tempP相同，当 q稍微大些时，tempP会比 curp 稍微大些，pathChild存放（a,a,a,b,b,b）,
+                //a = curP,b = nextP,于是遍历到（a,b）时，递归出现死循环，要么解决精度问题，要么拦截这种死循环递归，舍弃精度。
+                QVector3D q = j * stepTemp * pathDir;
                 QVector3D tempP = curP + j*stepTemp*pathDir;
                 pathChild.push_back(tempP);
             }
@@ -4332,6 +4337,15 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
         if(pathInterval.size()>2)
             pathOnModelV.push_back(pathInterval);
     }
+
+    std::vector<QVector3D> pointVecTemp;
+    for(auto& ele:someLineTipV)
+    {
+        pointVecTemp.push_back(ele.second);
+    }
+#ifdef MESH_LOG
+    MeshCommonArg::writePoints( pointVecTemp,"D:\\zyl\\modelData\\supportModelData\\outputData\\drawLineNoInterpolate.obj");
+#endif
 
 
 
@@ -4732,7 +4746,7 @@ bool TreeSupportLib::executePaintLineAddSupportOld(MyMesh& mesh,GeomTrianglesTyp
             auto& ele = path[i];
             int faceIndex = std::get<0>(ele);
             QVector3D p = std::get<2>(ele);
-            qDebug()<<"pathIndex=="<<t<<" pointIndex "<<i<<": "<< "faceIndex=="<<faceIndex<<" type: "<<std::get<1>(ele) <<" xyz: "<<p[0]<<" "<<p[1] <<" "<<p[2];
+           // qDebug()<<"pathIndex=="<<t<<" pointIndex "<<i<<": "<< "faceIndex=="<<faceIndex<<" type: "<<std::get<1>(ele) <<" xyz: "<<p[0]<<" "<<p[1] <<" "<<p[2];
         }
     }
 
@@ -8643,8 +8657,8 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
         {
             //std::lock_guard<std::mutex> locker(m_supportLibMutex);
         SupportTip supportTipPre = supportTip;
-        res = oneTreeHelper.createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale);
-        if(res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑  LiuMangXing.stl NiuMoWang.stl 发现需要这个策略才能不丢支撑
+        res = oneTreeHelper.createOneTreeUpdateNew(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale);
+        if(res != CREATETREE_SUC && false) //去除避障距离，保证最低点一定有支撑  LiuMangXing.stl NiuMoWang.stl 发现需要这个策略才能不丢支撑
         {
             if(supportTipPre.attr == LOWEST_VERT_POINT || supportTipPre.attr == LOWEST_FACE_POINT || supportTipPre.attr == LOWEST_LINE_POINT)
             {
@@ -8654,7 +8668,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                  isDecreaseAntiCollision = true;
                 {
                     SupportTip supportTipPre = supportTip;
-                     res = oneTreeHelper.createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale);
+                     res = oneTreeHelper.createOneTreeUpdateNew(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale);
                      if( res == CREATETREE_SUC)
                      {
                           supportTip = supportTipPre;
@@ -8662,15 +8676,15 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                  }
             }
         }
-        if(res==CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK|| res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK ||res==CREATEVT_UPLINK_COLL_ISINSEGMENT)
+        if(res==CREATEVT_UPLINK_SEARCH_COLLSION || res==CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK|| res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK ||res==CREATEVT_UPLINK_COLL_ISINSEGMENT)
          {
              isAdaptivePara = false;
              scale = 1.f;
              upLinkScale = 1.f;
              isDecreaseAntiCollision = false;
              SupportTip supportTipPre = supportTip;
-             res = oneTreeHelper.createOneTreeUpdate(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale);
-             if( true && res == CREATETREE_SUC) //关闭0.5*uplink
+             res = oneTreeHelper.createOneTreeUpdateNew(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale);
+             if( false && res == CREATETREE_SUC) //关闭0.5*uplink
              {
                  //tree->isSmallPillar = true;
                  tree->treeAttr = RETROGRADE;
@@ -8694,7 +8708,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                         tree->treeChildAttr = RETROGRADE_LINE;
                       supportTip = supportTipPre;
                  }
-                 else
+                 else if(false)
                  {  //新增的补救方案，用老的方案再去生成一次
                      isAdaptivePara = false;
                      scale = 1.f;
@@ -8713,9 +8727,28 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
              }
 
          }
+        else if(true)
+        {
+
+            isAdaptivePara = false;
+            scale = 1.f;
+            upLinkScale = 1.f;
+            isDecreaseAntiCollision = false;
+            SupportTip supportTipPre = supportTip;
+            bool isSuccess  = createTreeStrategy(mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
+            if(isSuccess)
+            {
+                supportTip = supportTipPre;
+                res = CREATETREE_SUC;
+                return true; //必须return，因为 createTreeStrategy 函数中已经将tree加入了 treeVec，不能再向下二次加入treeVec，否则后续会出奇怪的错误。
+
+            }
+
         }
+        }
+
         // int res = oneTreeHelper.createOneTree_old(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-        if( res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑
+        if( false && res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑
         {
             if(supportTip.attr == LOWEST_VERT_POINT || supportTip.attr == LOWEST_FACE_POINT || supportTip.attr == LOWEST_LINE_POINT)
             {
@@ -8725,15 +8758,15 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                  isDecreaseAntiCollision = true;
                 {
                      SupportTip supportTipPre = supportTip;
-                     res = oneTreeHelper.createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale);
-                     if(res==CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK|| res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK ||res==CREATEVT_UPLINK_COLL_ISINSEGMENT)
+                     res = oneTreeHelper.createOneTreeUpdateNew(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale);
+                     if(res==CREATEVT_UPLINK_SEARCH_COLLSION ||res==CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK|| res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK ||res==CREATEVT_UPLINK_COLL_ISINSEGMENT)
                      {
                          isAdaptivePara = false;
                          scale = 1.f;
                          upLinkScale = 1.f;
                          isDecreaseAntiCollision = true;
                          SupportTip supportTipPre = supportTip;
-                         res = oneTreeHelper.createOneTreeUpdate(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale);
+                         res = oneTreeHelper.createOneTreeUpdateNew(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale);
                          if(res == CREATETREE_SUC)
                          {
                              //tree->isSmallPillar = true;
@@ -8816,7 +8849,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                 checkRes = false;
             else
                 checkRes = oneTreeHelper.checkVerticalTrunckCollision(mesh,isDecreaseAntiCollision,tree, para,filterType,newBottomPt) ; //二次检测也需要重写？？？
-            //checkRes = false; //放开可以取消二次检测，得到所有支撑
+            checkRes = false; //放开可以取消二次检测，得到所有支撑
             //if(isTest)
               //  checkRes = false;
             if( !checkRes)//没有穿模，包括落模型支撑在误差范围内的穿模也时允许的，被认为是没有穿模
@@ -8897,8 +8930,9 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                         bool adjustRes;
                         //#pragma omp critical(noConcurrentArea)
                         {
-                          adjustRes = adjustTrunck(mesh,tree,para); //只对落模型支撑的穿模做位置 ,
+                          adjustRes = adjustTrunckUpdate(mesh,tree,para); //只对落模型支撑的穿模做位置 ,
                         }
+                        //adjustRes = true;
                         if(!adjustRes)
                         {
                             //缩小支撑后再尝试调整位置
@@ -8911,7 +8945,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType typ
                                 drawHelper.calDrawtreeParaUpdate(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
                                 //#pragma omp critical(noConcurrentArea)
                                 {
-                                adjustRes = adjustTrunck(mesh,tree,para);
+                                adjustRes = adjustTrunckUpdate(mesh,tree,para);
                                 }
                             }
 
@@ -9372,12 +9406,14 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
         //Traits::Point testP2(-2.92584,3.80802,10.2989);//boy1模型鞋子位置的最低点bug坐标
 
         //Traits::Point testP1(-23.8062,-7.29975,30.2937);
-        Traits::Point testP1(1.36036611,  -7.40637875,  82.5890198); //用坐标进入断点，可以一次打开应用程序，多次重复测试，而用id 进入断点则测试完一次就需要关闭重启应用。
+        Traits::Point testP1(38.3674240,  7.55178308,  54.4114304); //用坐标进入断点，可以一次打开应用程序，多次重复测试，而用id 进入断点则测试完一次就需要关闭重启应用。
         Traits::Point testP2(7.46429300, -0.352851003, 140.468079); //刺背龙右边牙齿  v 25.112644 2.062984 125.368507
-        Traits::Point testP3(13.7486296, -1.42082262,  65.0245590); // head.stl 模型局部最低点的加强点丢失的测试
-        Traits::Point testP7(2.679740 ,  0.999256,   12.66791);
+        Traits::Point testP3(-53.3962975, -32.3703346,  130.874298); // head.stl 模型局部最低点的加强点丢失的测试
+        Traits::Point testP7(4.15787458 ,  9.13317776,   14.1027727);
 
-        Traits::Point testP4(-4.73409081, -15.7150869, 87.4766235); //刺背龙  左边
+        Traits::Point testP4(-7.51772118,
+                             7.85787344,
+                             87.0233383); //刺背龙  左边
         Traits::Point testP5(25.112644, 2.062984, 125.368507); //刺背龙  右边
         Traits::Point testP6(20.505314, 2.734534, 120.422424); //刺背龙  侧边牙齿
         bool isTest = false;
@@ -9396,6 +9432,11 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
             testP2 = testP2;
             isTest = true;
         }
+        if (Math3DHelper::distance(centerVertP, testP7) < 0.01)  //高达.stl  这个模型丢失了这个支撑
+        {
+            testP2 = testP2;
+            isTest = true;
+        }
         if (Math3DHelper::distance(centerVertP, testP4) < 0.01)  //高达.stl  这个模型丢失了这个支撑
         {
             testP2 = testP2;
@@ -9404,15 +9445,15 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
         TreeMy* treeOldStategy = NULL;
         TreeMy* treeUpdateStategy = NULL;
         SupportTip supportTipPre = supportTip;
-        bool oldStategy = createTreeStrategy(mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,treeOldStategy,isNeedDraw);
+        //bool oldStategy = createTreeStrategy(mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,treeOldStategy,isNeedDraw);
 
-        if( oldStategy)
+        //if( oldStategy)
         {   //createTreeStrategy 会自适应调整 supportTip 的normal ，从而影响 createTreeStrategyUpdate 的生成。
             SupportTip supportTipPre = supportTip;
             bool updateStategy = createTreeStrategyUpdate(mesh,type, supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,treeUpdateStategy,isNeedDraw);
             if(!updateStategy) //老的策略成功生成，新的策略生成失败，这是不允许的，需要对比找出原因
             {
-                treeVecCompareRes.push_back(treeOldStategy);
+               // treeVecCompareRes.push_back(treeOldStategy);
             }
             else
             {
@@ -10644,6 +10685,8 @@ bool TreeSupportLib::drawSupport(int index)
 bool TreeSupportLib::adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
 {
 
+    if(tree->treeAttr == RETROGRADE && tree->treeChildAttr == RETROGRADE_LINE) //一截支撑不做微调，直接返回微调失败
+        return false;
     if(tree->isGroundTree) //落地支撑不做调整吗？？？？
         return false;
      Traits::Point stickNodePointOld = tree->stickNode->point;
@@ -10704,6 +10747,179 @@ bool TreeSupportLib::adjustTrunck(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
         }
 
     }
+    tree->stickNode->point = stickNodePointOld;
+    tree->jointPointVec[0]->point = jointPointOld; //还原回原样
+    tree->wholeScale = wholeScaleOld;
+    return false;
+}
+
+bool TreeSupportLib::adjustTrunckUpdate(MyMesh& mesh,TreeMy*& tree,DrawTreePara& para)
+{
+
+    if(tree->treeAttr == RETROGRADE && tree->treeChildAttr == RETROGRADE_LINE) //一截支撑不做微调，直接返回微调失败
+        return false;
+    if(tree->isGroundTree) //落地支撑不做调整吗？？？？
+        return false;
+     Traits::Point stickNodePointOld = tree->stickNode->point;
+     Traits::Point jointPointOld = tree->jointPointVec[0]->point;
+     float wholeScaleOld = tree->wholeScale;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
+    int port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
+
+    Traits::Point trunckUpPoint = tree->stickNode->point;
+    Traits::Point  trunckDowmCenter{trunckUpPoint[0],trunckUpPoint[1],tree->jointPointVec[0]->point[2]};
+    Traits::Point verticalDir(0,0,-1);
+    std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
+    int type = -1;
+    Traits::Point newBottomPt;
+    NodeMy* curNode = tree->stickNode;
+    Traits::Point upLinkUpPos;
+    Traits::Point linkDir;
+
+    while(true) //upLinkUpPos 寻找支撑点位置
+    {
+        if(curNode->attr == LEAF_NODE)
+        {
+            upLinkUpPos = curNode->point;
+            break;
+        }
+        else
+        {
+            curNode = curNode->childNodeList[0];
+        }
+    }
+    bool isFindNoCollisionTrunck = false;
+    for(float r=0.1;r<2.0f;r+=0.1) //r<1.0f  这个调整半径是否多少合适   r<2.0f 老的方法是 2.f 的微调范围
+    {
+        //Math3DHelper::getRoundLine(trunckUpPoint,r,trunckDowmCenter,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort,roundLineVec);
+        Math3DHelper::getRoundLine(trunckUpPoint,r,trunckDowmCenter,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,roundLineVec);
+        for(auto& seg:roundLineVec)
+        {
+            tree->stickNode->point = seg.first;
+            tree->jointPointVec[0]->point = seg.second;
+            tree->wholeScale = 1.f;
+            drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),false,1.0,true,para);
+            bool resCheck = oneTreeHelper.checkVerticalTrunckCollision(mesh,false,tree, para,type,newBottomPt);
+            if(!resCheck)
+            {
+                isFindNoCollisionTrunck = true;
+               linkDir = seg.first - upLinkUpPos;
+               linkDir.normalize();
+               if(Math3DHelper::dotProduct(linkDir,verticalDir) < std::cos(Math3DHelper::angleToRadian(75)))
+                   continue; //微调后的link 太接近水平，微调的link 倾斜角度可以放宽些 75度比如
+               //bitshop5 模型中的最低线点在自适应时出现uplink穿模但通过这个碰撞检测，需要考虑优化？？？？？
+               port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+               //bool isUpLinkCollision = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeDoubleCollisionWithError(true,upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port);
+               bool isUpLinkCollision = modelPtr->modelMeshPtr->collisionCheckHelpler.checkLinkCollisionWithError(upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,port,1.5f,0.5f,antiCollision);
+               if(!isUpLinkCollision)
+               {
+                   return true; //微调成功，tree数据已经更新
+               }
+            }
+
+        }
+    }
+    /*
+    if(!isFindNoCollisionTrunck) //没有找到合适的挪动trunck 的位置，则需要缩小一半 trunck 再试试，若这么试过后还是不行，则可以再修改downlink,让downlink的Up点下降一些，这样trunck 可以向下降低一些，再做进一步调整，
+    {
+        tree->stickNode->point = stickNodePointOld;
+        tree->jointPointVec[0]->point = jointPointOld; //还原回原样
+        float trunckLen =  Math3DHelper::distance(tree->stickNode->point,tree->jointPointVec[0]->point);
+        float sphereCircle = 1.f;
+        float newTrunckLen = std::max(trunckLen*0.5f, sphereCircle*2.f);//保证能放下两个球体的一半
+        if(newTrunckLen > trunckLen)
+        {
+            //原来更短的都会trunck 穿模，那就没必要再做无用的尝试
+        }
+        else
+        {
+            tree->stickNode->point[2] = (tree->stickNode->point[2] + tree->jointPointVec[0]->point[2])/2;
+            trunckUpPoint = tree->stickNode->point;
+            trunckDowmCenter = {trunckUpPoint[0],trunckUpPoint[1],tree->jointPointVec[0]->point[2]};
+            roundLineVec.clear();
+            for(float r=0.1;r<4.0f;r+=0.1) //r<1.0f  这个调整半径是否多少合适   r<2.0f 老的方法是 2.f 的微调范围
+            {
+                //Math3DHelper::getRoundLine(trunckUpPoint,r,trunckDowmCenter,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort,roundLineVec);
+                Math3DHelper::getRoundLine(trunckUpPoint,r,trunckDowmCenter,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,roundLineVec);
+                for(auto& seg:roundLineVec)
+                {
+                    tree->stickNode->point = seg.first;
+                    tree->jointPointVec[0]->point = seg.second;
+                    tree->wholeScale = 1.f;
+                    drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),false,1.0,true,para);
+                    bool resCheck = oneTreeHelper.checkVerticalTrunckCollision(mesh,false,tree, para,type,newBottomPt);
+                    if(!resCheck)
+                    {
+                        isFindNoCollisionTrunck = true;
+                       linkDir = seg.first - upLinkUpPos;
+                       linkDir.normalize();
+                       if(Math3DHelper::dotProduct(linkDir,verticalDir) < std::cos(Math3DHelper::angleToRadian(75)))
+                           continue; //微调后的link 太接近水平，微调的link 倾斜角度可以放宽些 75度比如
+                       //bitshop5 模型中的最低线点在自适应时出现uplink穿模但通过这个碰撞检测，需要考虑优化？？？？？
+                       port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+                       //bool isUpLinkCollision = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeDoubleCollisionWithError(true,upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port);
+                       bool isUpLinkCollision = modelPtr->modelMeshPtr->collisionCheckHelpler.checkLinkCollisionWithError(upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,port,1.5f,0.5f,antiCollision);
+                       if(!isUpLinkCollision)
+                       {
+                           return true; //微调成功，tree数据已经更新
+                       }
+                    }
+
+                }
+            }
+        }
+
+    }
+    if(!isFindNoCollisionTrunck) //此时需要调整downlink, 但这样把事情搞得太麻烦了，可以后面再补充？？？？
+    {
+        int cnt = 10;
+        while (true)
+        {
+            cnt--;
+            if(cnt<1) break;
+            tree->jointPointVec[0]->point[2] -= 0.2f;
+            tree->stickNode->point[2] -= 0.2f;
+            trunckUpPoint = tree->stickNode->point;
+            trunckDowmCenter = {trunckUpPoint[0],trunckUpPoint[1],tree->jointPointVec[0]->point[2]};
+            roundLineVec.clear();
+            for(float r=0.1;r<4.0f;r+=0.1) //r<1.0f  这个调整半径是否多少合适   r<2.0f 老的方法是 2.f 的微调范围
+            {
+                //Math3DHelper::getRoundLine(trunckUpPoint,r,trunckDowmCenter,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort,roundLineVec);
+                Math3DHelper::getRoundLine(trunckUpPoint,r,trunckDowmCenter,r,verticalDir,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,roundLineVec);
+                for(auto& seg:roundLineVec)
+                {
+                    tree->stickNode->point = seg.first;
+                    tree->jointPointVec[0]->point = seg.second;
+                    tree->wholeScale = 1.f;
+                    drawHelper.calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),false,1.0,true,para);
+                    bool resCheck = oneTreeHelper.checkVerticalTrunckCollision(mesh,false,tree, para,type,newBottomPt);
+                    if(!resCheck)
+                    {
+                        isFindNoCollisionTrunck = true;
+                       linkDir = seg.first - upLinkUpPos;
+                       linkDir.normalize();
+                       if(Math3DHelper::dotProduct(linkDir,verticalDir) < std::cos(Math3DHelper::angleToRadian(75)))
+                           continue; //微调后的link 太接近水平，微调的link 倾斜角度可以放宽些 75度比如
+                       //bitshop5 模型中的最低线点在自适应时出现uplink穿模但通过这个碰撞检测，需要考虑优化？？？？？
+                       port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+                       //bool isUpLinkCollision = modelPtr->modelMeshPtr->collisionCheckHelpler.checkConeDoubleCollisionWithError(true,upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port);
+                       bool isUpLinkCollision = modelPtr->modelMeshPtr->collisionCheckHelpler.checkLinkCollisionWithError(upLinkUpPos+ 1e-3*linkDir, para.supportUpLinkUpCircleR ,seg.first,para.supportUpLinkDownCircleR ,port,1.5f,0.5f,antiCollision);
+                       if(!isUpLinkCollision)
+                       {
+                           return true; //微调成功，tree数据已经更新
+                       }
+                    }
+
+                }
+            }
+        }
+    }
+    if(!isFindNoCollisionTrunck)
+    {
+
+    }
+    */
     tree->stickNode->point = stickNodePointOld;
     tree->jointPointVec[0]->point = jointPointOld; //还原回原样
     tree->wholeScale = wholeScaleOld;

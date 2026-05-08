@@ -116,6 +116,8 @@ public:
     bool executePaintLineAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& drawPathV,EntityListImf& supportImfOut);
     bool executePaintLineAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& drawPathV,EntityListImf& supportImfOut);
 
+    bool executeEqualLineAddSupport(bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D hightP,EntityListImf& supportImfOut);
+
 
 
      bool  setModel(const AnycubicSupport::SupportModelType &model,bool isRecoverScene = false);
@@ -294,7 +296,9 @@ private:
     bool executePaintLineAddSupportOld(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,PAINT_PATH_POINT_TYPE,QVector3D>>>& pathTipV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
     bool executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& pathTipV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
     bool getDrawPathMidP(MyMesh& mesh,int depthN,QVector3D rayDir,QVector3D curP,QVector3D nextP,std::vector<std::pair<int,QVector3D>>& midPV);
-    bool caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,QVector3D hightP,std::vector<std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>> >& someEqualLine);
+    bool caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,QVector3D hightP,std::vector<std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>> >& someEqualLineInterpolateOut);
+    bool caculateLineAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float paintLineIntervalDis,std::vector<std::pair<int,QVector3D>> someLineTipVNew,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw);
+    bool executeEqualLineAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float paintLineIntervalDis,QVector3D hightP,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw);
 
 
 

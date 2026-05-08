@@ -4302,6 +4302,227 @@ bool TreeSupportLib::getDrawPathMidP(MyMesh& mesh,int depthN,QVector3D rayDirIn,
 
     return true;
 }
+bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,QVector3D hightP,std::vector<std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>> >& someEqualLineOut)
+{
+    hightP[2] += 1e-6; //加入这种轻微的偏差，可以避开等高线与面片顶点或者面片边的完全重合，简化逻辑，用户输入是鼠标移动方式的输入，不是输入框编辑数值的输入
+    QVector3D minVectangleP;
+    QVector3D maxVectangleP;
+    float modelLengh = maxVectangleP[0] - minVectangleP[0];
+    float modelWidth = maxVectangleP[1] - minVectangleP[1];
+    float modelHight = maxVectangleP[2] - minVectangleP[2];
+    float rayStep = 0.1f;
+    if(hightP[2]<minVectangleP[2] && hightP[2]>minVectangleP[2] )
+    {
+        return false;
+    }
+    std::vector<QVector3D> lengthOriginalRayPV;
+    std::vector<QVector3D> widthOriginalRayPV;
+    int lengthCnt = modelLengh/rayStep;
+    int widthCnt = modelWidth/rayStep;
+    float lenghtStep = modelLengh/lengthCnt;
+    float widthStep = modelLengh/widthCnt;
+    for(int i=0;i<lengthCnt;i++)
+    {
+        QVector3D originalTempP;
+        originalTempP[0] = minVectangleP[0]+i*lenghtStep;
+        originalTempP[1] = minVectangleP[1];
+        originalTempP[2] = hightP[2];
+        lengthOriginalRayPV.push_back(originalTempP);
+    }
+    for(int i=0;i<widthCnt;i++)
+    {
+        QVector3D originalTempP;
+        originalTempP[1] = minVectangleP[1]+i*widthStep;
+        originalTempP[0] = minVectangleP[0];
+        originalTempP[2] = hightP[2];
+        widthOriginalRayPV.push_back(originalTempP);
+    }
+    std::set<int> faceIdSet;
+    for(auto& originalP:lengthOriginalRayPV)
+    {
+        bool isFront = false;
+        Traits::Point intersect_pt;
+        size_t intersect_id;
+        Traits::Point rayDir(0,1,0);
+        Traits::Point originalCurP{originalP[0],originalP[1],originalP[2]} ;
+        bool isHit = modelPtr->modelMeshPtr->collisionCheckHelpler.checkRayCollision(originalCurP,rayDir,intersect_pt,intersect_id,isFront); //此处需要异常处理，没有构建出这些对象时需要return false
+        if(isHit)
+        {
+            faceIdSet.insert(intersect_id);
+        }
+    }
+    for(auto& originalP:widthOriginalRayPV)
+    {
+        bool isFront = false;
+        Traits::Point intersect_pt;
+        size_t intersect_id;
+        Traits::Point rayDir(1,0,0);
+        Traits::Point originalCurP{originalP[0],originalP[1],originalP[2]} ;
+        bool isHit = modelPtr->modelMeshPtr->collisionCheckHelpler.checkRayCollision(originalCurP,rayDir,intersect_pt,intersect_id,isFront); //此处需要异常处理，没有构建出这些对象时需要return false
+        if(isHit)
+        {
+            faceIdSet.insert(intersect_id);
+        }
+    }
+    //开始计算轨迹线，找出多条等高轨迹线。
+    std::map<OpenMesh::FaceHandle,bool> visitMap;
+    for(auto& faceId:faceIdSet)
+    {
+         OpenMesh::FaceHandle faceTemp(faceId);
+         visitMap[faceTemp] = false;
+    }
+    //std::vector<std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>> > someEqualLineOut;
+
+    auto dirSearchEqualLineFun = [&](OpenMesh::FaceHandle faceHandleSeed,std::vector<OpenMesh::HalfedgeHandle> validHfV,std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>>& oneEqualLine)->bool
+    {
+            Traits::Point fromP0 = mesh.point(mesh.from_vertex_handle(validHfV[0]));
+            Traits::Point toP0 = mesh.point(mesh.to_vertex_handle(validHfV[0]));
+            Traits::Point inserctP0 = ((hightP[2]-fromP0[2])/(toP0[2]-fromP0[2]) )*(toP0-fromP0) + fromP0;
+            Traits::Point fromP1 = mesh.point(mesh.from_vertex_handle(validHfV[1]));
+            Traits::Point toP1 = mesh.point(mesh.to_vertex_handle(validHfV[1]));
+            Traits::Point inserctP1 = ((hightP[2]-fromP1[2])/(toP1[2]-fromP1[2]) )*(toP1-fromP1) + fromP1;
+            OpenMesh::HalfedgeHandle nextHf = validHfV[1];
+            oneEqualLine.emplace_back(inserctP0,faceHandleSeed);
+            OpenMesh::HalfedgeHandle oppositeHfTemp = mesh.opposite_halfedge_handle(nextHf);
+            OpenMesh::FaceHandle p1HfFace = mesh.face_handle(oppositeHfTemp);
+            oneEqualLine.emplace_back(inserctP1,p1HfFace);
+            if(p1HfFace.is_valid())
+                visitMap[p1HfFace] = true; //visitMap 中可能没有 p1HfFace 元素，那就当做插入一个新值也没关系
+            bool isBackToOriginalPos = false;
+            while(true)
+            {
+                OpenMesh::HalfedgeHandle oppositeHfTemp = mesh.opposite_halfedge_handle(nextHf);
+                OpenMesh::FaceHandle nextHfFace = mesh.face_handle(oppositeHfTemp);
+                if(!nextHfFace.is_valid())
+                {
+                    break;
+                }
+                OpenMesh::HalfedgeHandle oppositeFaceNextHf;
+                for(const auto& hfTemp:mesh.fh_range(nextHfFace))
+                {
+                    Traits::Point fromP = mesh.point(mesh.from_vertex_handle(hfTemp));
+                    Traits::Point toP = mesh.point(mesh.to_vertex_handle(hfTemp));
+                    if((fromP[2]>hightP[2]&&toP[2]<hightP[2]) || (fromP[2]<hightP[2]&&toP[2]>hightP[2]))
+                    {
+                        if(hfTemp != oppositeHfTemp)
+                        {
+                            oppositeFaceNextHf = hfTemp;
+                            break;
+                        }
+                    }
+                }
+                Traits::Point fromPNext = mesh.point(mesh.from_vertex_handle(nextHf));
+                Traits::Point toPNext = mesh.point(mesh.to_vertex_handle(nextHf));
+                Traits::Point inserctPNext = ((hightP[2]-fromPNext[2])/(toPNext[2]-fromPNext[2]) )*(toPNext-fromPNext) + fromPNext;
+                oneEqualLine.emplace_back(inserctPNext,nextHfFace);
+                if(nextHfFace.is_valid())
+                    visitMap[nextHfFace] = true;//visitMap 中可能没有 p1HfFace 元素，那就当做插入一个新值也没关系
+                float disToOriginalPos =  Math3DHelper::distance(inserctPNext,inserctP0);
+                if(disToOriginalPos < 1e-6)//回到起点
+                {
+                    isBackToOriginalPos = true;
+                    break;
+                }
+                nextHf = oppositeFaceNextHf;
+            }
+    };
+    while(faceIdSet.size()>0)
+    {
+        auto itr = faceIdSet.begin();
+        int faceIdSeed = *itr;
+        OpenMesh::FaceHandle faceHandleSeed(faceIdSeed);
+        faceIdSet.erase(itr);
+        if(visitMap[faceHandleSeed])
+        {
+            continue;
+        }
+        std::vector<OpenMesh::HalfedgeHandle> validHfV;
+        for(const auto& hfTemp:mesh.fh_range(faceHandleSeed))
+        {
+            Traits::Point fromP = mesh.point(mesh.from_vertex_handle(hfTemp));
+            Traits::Point toP = mesh.point(mesh.to_vertex_handle(hfTemp));
+            if((fromP[2]>hightP[2]&&toP[2]<hightP[2]) || (fromP[2]<hightP[2]&&toP[2]>hightP[2]))
+            {
+                validHfV.push_back(hfTemp);
+            }
+        }
+        if(validHfV.size() != 2)
+            continue;
+        std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>> oneEqualLine; //OpenMesh::FaceHandle 边界边时为无效面片
+        /*
+        Traits::Point fromP0 = mesh.point(mesh.from_vertex_handle(validHfV[0]));
+        Traits::Point toP0 = mesh.point(mesh.to_vertex_handle(validHfV[0]));
+        Traits::Point inserctP0 = ((hightP[2]-fromP0[2])/(toP0[2]-fromP0[2]) )*(toP0-fromP0) + fromP0;
+        Traits::Point fromP1 = mesh.point(mesh.from_vertex_handle(validHfV[1]));
+        Traits::Point toP1 = mesh.point(mesh.to_vertex_handle(validHfV[1]));
+        Traits::Point inserctP1 = ((hightP[2]-fromP1[2])/(toP1[2]-fromP1[2]) )*(toP1-fromP1) + fromP1;
+        OpenMesh::HalfedgeHandle nextHf = validHfV[1];
+        oneEqualLine.emplace_back(inserctP0,faceHandleSeed);
+        OpenMesh::HalfedgeHandle oppositeHfTemp = mesh.opposite_halfedge_handle(nextHf);
+        OpenMesh::FaceHandle p1HfFace = mesh.face_handle(oppositeHfTemp);
+        oneEqualLine.emplace_back(inserctP1,p1HfFace);
+        if(p1HfFace.is_valid())
+            visitMap[p1HfFace] = true; //visitMap 中可能没有 p1HfFace 元素，那就当做插入一个新值也没关系
+        bool isBackToOriginalPos = false;
+        while(true)
+        {
+            OpenMesh::HalfedgeHandle oppositeHfTemp = mesh.opposite_halfedge_handle(nextHf);
+            OpenMesh::FaceHandle nextHfFace = mesh.face_handle(oppositeHfTemp);
+            if(!nextHfFace.is_valid())
+            {
+                break;
+            }
+            OpenMesh::HalfedgeHandle oppositeFaceNextHf;
+            for(const auto& hfTemp:mesh.fh_range(nextHfFace))
+            {
+                Traits::Point fromP = mesh.point(mesh.from_vertex_handle(hfTemp));
+                Traits::Point toP = mesh.point(mesh.to_vertex_handle(hfTemp));
+                if((fromP[2]>hightP[2]&&toP[2]<hightP[2]) || (fromP[2]<hightP[2]&&toP[2]>hightP[2]))
+                {
+                    if(hfTemp != oppositeHfTemp)
+                    {
+                        oppositeFaceNextHf = hfTemp;
+                        break;
+                    }
+                }
+            }
+            Traits::Point fromPNext = mesh.point(mesh.from_vertex_handle(nextHf));
+            Traits::Point toPNext = mesh.point(mesh.to_vertex_handle(nextHf));
+            Traits::Point inserctPNext = ((hightP[2]-fromPNext[2])/(toPNext[2]-fromPNext[2]) )*(toPNext-fromPNext) + fromPNext;
+            oneEqualLine.emplace_back(inserctPNext,nextHfFace);
+            if(nextHfFace.is_valid())
+                visitMap[nextHfFace] = true;//visitMap 中可能没有 p1HfFace 元素，那就当做插入一个新值也没关系
+            float disToOriginalPos =  Math3DHelper::distance(inserctPNext,inserctP0);
+            if(disToOriginalPos < 1e-6)//回到起点
+            {
+                isBackToOriginalPos = true;
+                break;
+            }
+            nextHf = oppositeFaceNextHf;
+        }
+        */
+        bool isBackToOriginal = dirSearchEqualLineFun(faceHandleSeed,validHfV,oneEqualLine);
+        std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>> oppositeOneEqualLine;
+        if(!isBackToOriginal) //没有回到起点，那么意味着遇到了边界边停下来了，那么需要从最初起点再反向寻找一次反向的等高线，并将正向和反向的拼接起来。
+        {
+            std::vector<OpenMesh::HalfedgeHandle> validHfVOpposite;
+            validHfVOpposite.push_back(validHfV[1]);
+            validHfVOpposite.push_back(validHfV[0]);
+            dirSearchEqualLineFun(faceHandleSeed,validHfVOpposite,oppositeOneEqualLine);
+        }
+        //拼接两个反向的line
+        //todo
+        someEqualLineOut.push_back(std::move(oneEqualLine));
+
+
+    }
+    //开始做首尾拼接，不能形成那种靠太近，拓扑不关联但又重合
+
+    //插值处理
+
+   // float
+    return true;
+}
 bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float paintLineIntervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& drawPathV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
 {
 

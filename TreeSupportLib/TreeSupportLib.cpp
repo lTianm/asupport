@@ -3715,10 +3715,10 @@ bool  TreeSupportLib::executeAutoSupportWithRecord(AnycubicSupport::EntityList& 
         //bool res = executeAutoSupportFunUpdate(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
         //bool res = executeAutoSupportFun(mesh, MAIN_MESH, supportTriOut, supportImfOut); //false
 
-        bool res = executeAutoSupportFunStrategyCompare(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
+       // bool res = executeAutoSupportFunStrategyCompare(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
         //bool res = executeAutoSupportFunUseStratery(mesh, MAIN_MESH, supportTriOut, supportImfOut); //false
 
-/*
+
           //自测划线支撑功能
         Traits::Point boundMinPTemp(1e8,1e8,1e8);
         Traits::Point boundMaxPTemp(-1e8,-1e8,-1e8);
@@ -3753,8 +3753,10 @@ bool  TreeSupportLib::executeAutoSupportWithRecord(AnycubicSupport::EntityList& 
         drawPath.push_back(QVector3D(-50,-50,25));
         drawPath.push_back(QVector3D(50,-50,25));
         drawPathV.push_back(drawPath);
-        bool res = executePaintLineAddSupport(true,0.5f,rayDir,drawPathV,supportImfOut);
-        */
+        //bool res = executePaintLineAddSupport(true,0.5f,rayDir,drawPathV,supportImfOut);
+        QVector3D hightP (0,0,20);
+        bool res = executeEqualLineAddSupport(true,0.5f, hightP,supportImfOut);
+
     #else
         bool res = false;
         res = executeAutoSupportFun(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false //暂时关闭测试划线支撑
@@ -4036,14 +4038,43 @@ bool TreeSupportLib::executeEqualLineAddSupport(bool isAllAreaFaceNeedSupport,fl
     modelPtr->getSupportTipScene(supportTipScenePre);
     modelPtr->isDoSearchFeatureAgainWhenAddTree = false;
 
+
+    Traits::Point boundMinPTemp(1e8,1e8,1e8);
+    Traits::Point boundMaxPTemp(-1e8,-1e8,-1e8);
+    for(int index=0; index< mesh.n_vertices();index++)
+    {
+        #pragma omp critical(noConcurrentArea)
+        {
+            OpenMesh::VertexHandle vert = mesh.vertex_handle(index);
+            Traits::Point p = mesh.point(vert);
+            if(p[0] < boundMinPTemp[0])
+                boundMinPTemp[0] = p[0];
+            if(p[1] < boundMinPTemp[1])
+                boundMinPTemp[1] = p[1];
+            if(p[2] < boundMinPTemp[2])
+                boundMinPTemp[2] = p[2];
+            if(p[0] > boundMaxPTemp[0])
+                boundMaxPTemp[0] = p[0];
+            if(p[1] > boundMaxPTemp[1])
+                boundMaxPTemp[1] = p[1];
+            if(p[2] > boundMaxPTemp[2])
+                boundMaxPTemp[2] = p[2];
+        }
+
+    }
+    boundMinP = boundMinPTemp;
+    boundMaxP = boundMaxPTemp;
+    QVector3D boundMinPQ(boundMinP[0],boundMinP[1],boundMinP[2]);
+    QVector3D boundMaxPQ(boundMaxP[0],boundMaxP[1],boundMaxP[2]);
+
     //isAllAreaFaceNeedSupport = true;
     try {
 
 #ifdef NEED_MODELOUT
-        bool res =  executeEqualLineAddSupport(mesh, MAIN_MESH,isAllAreaFaceNeedSupport, intervalDis, hightP,entityList,supportImfOut);
+        bool res =  executeEqualLineAddSupport(mesh, MAIN_MESH,isAllAreaFaceNeedSupport, intervalDis, boundMaxPQ, boundMinPQ,hightP,entityList,supportImfOut);
 
 #else
-        bool res =  executeEqualLineAddSupport(mesh, MAIN_MESH,isAllAreaFaceNeedSupport, intervalDis, hightP,entityList,supportImfOut,false);
+        bool res =  executeEqualLineAddSupport(mesh, MAIN_MESH,isAllAreaFaceNeedSupport, intervalDis, boundMaxPQ,boundMinPQ,hightP,entityList,supportImfOut,false);
 
 #endif
         if(res) //执行成功才生成记录
@@ -4354,11 +4385,11 @@ bool TreeSupportLib::getDrawPathMidP(MyMesh& mesh,int depthN,QVector3D rayDirIn,
 
     return true;
 }
-bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,QVector3D hightP,std::vector<std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>> >& someEqualLineInterpolateOut)
+bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,QVector3D maxVectangleP,QVector3D minVectangleP,QVector3D hightP,std::vector<std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>> >& someEqualLineInterpolateOut)
 {
     hightP[2] += 1e-6; //加入这种轻微的偏差，可以避开等高线与面片顶点或者面片边的完全重合，简化逻辑，用户输入是鼠标移动方式的输入，不是输入框编辑数值的输入
-    QVector3D minVectangleP;
-    QVector3D maxVectangleP;
+    //QVector3D minVectangleP;
+    //QVector3D maxVectangleP;
     float modelLengh = maxVectangleP[0] - minVectangleP[0];
     float modelWidth = maxVectangleP[1] - minVectangleP[1];
     float modelHight = maxVectangleP[2] - minVectangleP[2];
@@ -4397,10 +4428,12 @@ bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,
         size_t intersect_id;
         Traits::Point rayDir(0,1,0);
         Traits::Point originalCurP{originalP[0],originalP[1],originalP[2]} ;
-        bool isHit = modelPtr->modelMeshPtr->collisionCheckHelpler.checkRayCollision(originalCurP,rayDir,intersect_pt,intersect_id,isFront); //此处需要异常处理，没有构建出这些对象时需要return false
+        std::vector<int> faceAreaInserct;
+        bool isHit = modelPtr->modelMeshPtr->collisionCheckHelpler.checkRayCollision(originalCurP,rayDir,faceAreaInserct); //此处需要异常处理，没有构建出这些对象时需要return false
         if(isHit)
         {
-            faceIdSet.insert(intersect_id);
+            for(auto& faceIdEle:faceAreaInserct)
+                faceIdSet.insert(faceIdEle);
         }
     }
     for(auto& originalP:widthOriginalRayPV)
@@ -4410,10 +4443,12 @@ bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,
         size_t intersect_id;
         Traits::Point rayDir(1,0,0);
         Traits::Point originalCurP{originalP[0],originalP[1],originalP[2]} ;
-        bool isHit = modelPtr->modelMeshPtr->collisionCheckHelpler.checkRayCollision(originalCurP,rayDir,intersect_pt,intersect_id,isFront); //此处需要异常处理，没有构建出这些对象时需要return false
+        std::vector<int> faceAreaInserct;
+        bool isHit = modelPtr->modelMeshPtr->collisionCheckHelpler.checkRayCollision(originalCurP,rayDir,faceAreaInserct); //此处需要异常处理，没有构建出这些对象时需要return false
         if(isHit)
         {
-            faceIdSet.insert(intersect_id);
+            for(auto& faceIdEle:faceAreaInserct)
+                faceIdSet.insert(faceIdEle);
         }
     }
     //开始计算轨迹线，找出多条等高轨迹线。
@@ -4621,7 +4656,7 @@ bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,
         }
         someEqualLineInterpolateOut.push_back(pathNew);
         //pathInterpolateTipVTemp.push_back(pathNewTemp);
-        pathInterpolateTipVTempT.push_back(pathNewTemp);
+        pathInterpolateTipVTempT.push_back(pathNew);
         std::vector<QVector3D> pointVecTempT;
         for(auto& path:pathInterpolateTipVTempT)
         {
@@ -4980,7 +5015,7 @@ bool TreeSupportLib::caculateLineAddSupport(MyMesh& mesh,GeomTrianglesType type,
 
     return true;
 }
-bool TreeSupportLib::executeEqualLineAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float paintLineIntervalDis,QVector3D hightP,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
+bool TreeSupportLib::executeEqualLineAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float paintLineIntervalDis,QVector3D maxVectangleP,QVector3D minVectangleP,QVector3D hightP,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
 {
 
     paintLineIntervalDis = 2.f;
@@ -4997,7 +5032,7 @@ bool TreeSupportLib::executeEqualLineAddSupport(MyMesh& mesh,GeomTrianglesType t
 
     std::vector<std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>> > someEqualLineInterpolate;
 
-    bool caculRes = caculateEqualHightLine(mesh,type,hightP,someEqualLineInterpolate);
+    bool caculRes = caculateEqualHightLine(mesh,type, maxVectangleP, minVectangleP,hightP,someEqualLineInterpolate);
 
     /////让输入的轨迹点均匀化
     std::vector<std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>>> someLineVNew;

@@ -242,7 +242,7 @@ bool  TreeSupportModel::filtePartAreaSamplingTip(std::map<int,std::vector<QVecto
 
     return true;
 }
-bool  TreeSupportModel::caculatePaintLineNewTip(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float paintLineIntervalDis,std::vector<std::pair<int,QVector3D>>& partPaintLineTipV,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::map<int,int>& supoortTipIdToNewFaceIndexMap,std::vector<SupportTip>& supportTipVFilter)
+bool  TreeSupportModel::caculatePaintLineNewTip(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float paintLineIntervalDis,std::vector<std::pair<int,QVector3D>>& partPaintLineTipV,std::set<int>& tipIdSetIn,std::map<int,SupportTip>& idToSupportTipMapIn,std::map<int,int>& supoortTipIdToNewFaceIndexMap,std::vector<SupportTip>& supportTipVFilter,bool isPreview)
 {
     //先自动支撑立即取消，再手动支撑添加一根，再追加支撑立即取消，再追加支撑，在追加支撑取消时会计算了部分 m_supportFaceVV，m_supportEdgeVV，m_supportVertV，导致再次追加支撑时不会再计算这类数据，但保留的之前的这个数据并不完整
     if(m_supportFaceVV.size()==0 && m_supportAndLowestFaceVV.size()==0 &&m_supportEdgeVV.size()==0 && m_supportVertV.size()==0) //导入模型，直接手动支撑，再退出手动支撑直接自动支撑的追加生成模式下的逻辑
@@ -374,7 +374,10 @@ bool  TreeSupportModel::caculatePaintLineNewTip(MyMesh& mesh,GeomTrianglesType t
     tipSearchHelpler.samplingPaintLineTipsNewMerge(mesh,paintLineIntervalDis,faceToValidSamplingTipsMapOut,false,supportFaceVVT, supportAndLowestFaceVVT,supportEdgeVVT,supportVertVT,supportLowestFaceVVT,supportLowestFaceDesVT,lowestFaceAreaFilterLowestVertMapT, supportDunPaiFaceVVT,belowMinAreaSupportFaceSetT,belowMinAreaSupportAndLowestFaceSetT,belowMinAreaLowestFaceSetT,supportTipV,supportTipDescV,spaceRelation,lowestVertToRangeFaceMapT,lowestLinesToRangeFaceMapT);
 
     //因为可能重新计算 模型特征信息，m_supportFaceVV，m_supportEdgeVV等等，所以对原先的锚点描述信息m_supportTipDescV需要重新计算
-    updateSupportTipAndDescImf(idToSupportTipMapIn);//更新原先已有的锚点 关于空间上的信息更新
+    if(!isPreview)
+    {
+        updateSupportTipAndDescImf(idToSupportTipMapIn);//更新原先已有的锚点 关于空间上的信息更新
+    }
 
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescVTemp;
     /*
@@ -391,17 +394,21 @@ bool  TreeSupportModel::caculatePaintLineNewTip(MyMesh& mesh,GeomTrianglesType t
     std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescVFilterPart; //此处采用的是局部空间关系， 且传入的先前的支撑点集合supportTipDescVTemp 为 空集。
     //这里面有个i风险：局部区域的支撑点类型是悬垂，但对应到接下来的 updatePartSupportTipDescToWholeDesc修改为全局空间关系时，可能变成超出悬垂角度的大角度区域支撑，界面上显示的锚点会因此数据异常
     //需要特殊处理支撑点的互斥距离？？？？画线支撑的间距小，不同于其他的锚点间距，  画线支撑与原有的支撑不做互斥处理，在局部空间关系 spaceRelation 下做当前新增支撑点之间的互斥
-    tipSearchHelpler.addNewTips(mesh, spaceRelation,supportTipDescVTemp,supportTipDescV,supportTipVFilter,supportTipDescVFilterPart);
+    tipSearchHelpler.addNewTips(mesh, spaceRelation,supportTipDescVTemp,supportTipDescV,supportTipVFilter,supportTipDescVFilterPart,isPreview);
 
     //将局部区域得到的支撑点的信息 修正 为全局的空间关系绑定。
-    std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescVFilterWhole;//没有绑定到全局空间关系中的点不会参与支撑互斥机制
-    updatePartSupportTipDescToWholeDescForPaintLineSupport(supportTipVFilter,supportTipDescVFilterWhole); //supportTipVFilter 是关于局部空间关系的， supportTipDescVFilterWhole 是关于全局空间关系，如果划线支撑的局部空间关系的点落在极小支撑区域上，那么无法绑定到全局的空间关系，这时supportTipDescVFilterWhole 会丢失这样的点，需要updatePartSupportTipDescToWholeDesc 内部处理保证不会丢失这样的支撑点。
-
-    std::copy(supportTipDescVFilterWhole.begin(),supportTipDescVFilterWhole.end(), std::back_inserter(m_supportTipDescV) );
-    for(auto& supportTipTemp:supportTipVFilter) //调整数据结构测是尝试性代码 ,后面可以去除 supportTipV，m_supportTipDescV数据结构
+     if(!isPreview)
     {
-        m_idToSupportTipMap[supportTipTemp.tipId] = supportTipTemp;
+        std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescVFilterWhole;//没有绑定到全局空间关系中的点不会参与支撑互斥机制
+        updatePartSupportTipDescToWholeDescForPaintLineSupport(supportTipVFilter,supportTipDescVFilterWhole); //supportTipVFilter 是关于局部空间关系的， supportTipDescVFilterWhole 是关于全局空间关系，如果划线支撑的局部空间关系的点落在极小支撑区域上，那么无法绑定到全局的空间关系，这时supportTipDescVFilterWhole 会丢失这样的点，需要updatePartSupportTipDescToWholeDesc 内部处理保证不会丢失这样的支撑点。
+
+        std::copy(supportTipDescVFilterWhole.begin(),supportTipDescVFilterWhole.end(), std::back_inserter(m_supportTipDescV) );
+        for(auto& supportTipTemp:supportTipVFilter) //调整数据结构测是尝试性代码 ,后面可以去除 supportTipV，m_supportTipDescV数据结构
+        {
+            m_idToSupportTipMap[supportTipTemp.tipId] = supportTipTemp;
+        }
     }
+
     for(auto& ele:faceTextureMap)
     {
         OpenMesh::FaceHandle face = mesh.face_handle(ele.first);

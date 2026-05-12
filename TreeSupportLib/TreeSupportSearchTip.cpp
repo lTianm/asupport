@@ -9711,7 +9711,7 @@ void TreeSupportSearchTip::selectTipFromAllAreaTipWithPrintJudge(MyMesh& mesh,st
 }
 
 //新的点加入到原先的点中，进行综合，做到与原先顶点互斥
-bool TreeSupportSearchTip::addNewTips(MyMesh& mesh,VertLineFaceRelation& spaceRelation,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& preSupportTipDescV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& newSupportTipDescV,std::vector<SupportTip>& supportTipVOut,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescVOut)
+bool TreeSupportSearchTip::addNewTips(MyMesh& mesh,VertLineFaceRelation& spaceRelation,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& preSupportTipDescV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& newSupportTipDescV,std::vector<SupportTip>& supportTipVOut,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescVOut,bool isPreview)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
@@ -9774,41 +9774,45 @@ bool TreeSupportSearchTip::addNewTips(MyMesh& mesh,VertLineFaceRelation& spaceRe
             tip.second.tipId = TreeSupportConfigHelper::getTipID();
             supportTipDescVOut.push_back(tip);
             supportTipVOut.push_back(tip.second);
-            if(tip.first.atrr == LOWEST_VERT_POINT)
+            if(!isPreview)
             {
-                m_lowestVertSupportPointV.emplace_back(QVector3D((float)tip.second.point[0],(float)tip.second.point[1],(float)tip.second.point[2]),tip.second.tipId);
-
-            }
-            else if(tip.first.atrr == LOWEST_VERT_AROUND_POINT)
-            {
-                m_lowestVertAroundSupportPointV.emplace_back(QVector3D((float)tip.second.point[0],(float)tip.second.point[1],(float)tip.second.point[2]),tip.second.tipId);
-
-            }
-            else if(tip.first.atrr == LOWEST_LINE_POINT)
-            {
-                m_lowestLineSupportPointV.emplace_back(QVector3D((float)tip.second.point[0],(float)tip.second.point[1],(float)tip.second.point[2]),tip.second.tipId);
-
-            }
-            else if(tip.first.atrr == LOWEST_LINE_AROUND_POINT)
-            {
-                m_lowestLineAroundSupportPointV.emplace_back(QVector3D((float)tip.second.point[0],(float)tip.second.point[1],(float)tip.second.point[2]),tip.second.tipId);
-
-            }
-            else if(tip.first.atrr == LOWEST_FACE_POINT)
-            {
-                if(tip.first.atrrChild == LOWEST_FACE_POINT_Impendency)
-                    m_lowestFaceImpendencySupportPointV.emplace_back(QVector3D((float)tip.second.point[0],(float)tip.second.point[1],(float)tip.second.point[2]),tip.second.tipId);
-                else if(tip.first.atrrChild == LOWEST_FACE_POINT_NoImpendency)
+                if(tip.first.atrr == LOWEST_VERT_POINT)
                 {
-                    m_lowestFaceNoImpendencySupportPointV.emplace_back(QVector3D((float)tip.second.point[0],(float)tip.second.point[1],(float)tip.second.point[2]),tip.second.tipId);
+                    m_lowestVertSupportPointV.emplace_back(QVector3D((float)tip.second.point[0],(float)tip.second.point[1],(float)tip.second.point[2]),tip.second.tipId);
+
+                }
+                else if(tip.first.atrr == LOWEST_VERT_AROUND_POINT)
+                {
+                    m_lowestVertAroundSupportPointV.emplace_back(QVector3D((float)tip.second.point[0],(float)tip.second.point[1],(float)tip.second.point[2]),tip.second.tipId);
+
+                }
+                else if(tip.first.atrr == LOWEST_LINE_POINT)
+                {
+                    m_lowestLineSupportPointV.emplace_back(QVector3D((float)tip.second.point[0],(float)tip.second.point[1],(float)tip.second.point[2]),tip.second.tipId);
+
+                }
+                else if(tip.first.atrr == LOWEST_LINE_AROUND_POINT)
+                {
+                    m_lowestLineAroundSupportPointV.emplace_back(QVector3D((float)tip.second.point[0],(float)tip.second.point[1],(float)tip.second.point[2]),tip.second.tipId);
+
+                }
+                else if(tip.first.atrr == LOWEST_FACE_POINT)
+                {
+                    if(tip.first.atrrChild == LOWEST_FACE_POINT_Impendency)
+                        m_lowestFaceImpendencySupportPointV.emplace_back(QVector3D((float)tip.second.point[0],(float)tip.second.point[1],(float)tip.second.point[2]),tip.second.tipId);
+                    else if(tip.first.atrrChild == LOWEST_FACE_POINT_NoImpendency)
+                    {
+                        m_lowestFaceNoImpendencySupportPointV.emplace_back(QVector3D((float)tip.second.point[0],(float)tip.second.point[1],(float)tip.second.point[2]),tip.second.tipId);
+
+                    }
+                }
+                else if(tip.first.atrr == SUPPORT_FACE_POINT)
+                {
+                    m_supportAreaSupportPointV.emplace_back(QVector3D((float)tip.second.point[0],(float)tip.second.point[1],(float)tip.second.point[2]),tip.second.tipId);
 
                 }
             }
-            else if(tip.first.atrr == SUPPORT_FACE_POINT)
-            {
-                m_supportAreaSupportPointV.emplace_back(QVector3D((float)tip.second.point[0],(float)tip.second.point[1],(float)tip.second.point[2]),tip.second.tipId);
 
-            }
         }
     }
     isStopTipSearch();

@@ -83,7 +83,7 @@ bool TreeSupportOneTreeHelper::connectReinforceTree(MyMesh& mesh,TreeMy* treeIn,
     return true;
 }
 
-bool TreeSupportOneTreeHelper::reinforceSingleTree(MyMesh& mesh,TreeMy* treeIn,TreeMy*& reinforceTree,std::vector<std::tuple<int,Traits::Point,int,Traits::Point>>& crossBarDataVec)
+bool TreeSupportOneTreeHelper::reinforceSingleTree(MyMesh& mesh,TreeMy* treeIn,TreeMy*& reinforceTree,std::vector<std::tuple<int,Traits::Point,int,Traits::Point>>& crossBarDataVec,bool isPreview)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float reinforceSingleTreeMaxHorizontalDis = curConfig.configNew.reinforceSingleTreeMaxHorizontalDis;
@@ -155,7 +155,7 @@ bool TreeSupportOneTreeHelper::reinforceSingleTree(MyMesh& mesh,TreeMy* treeIn,T
     getOriginalTreeDataAfterLinkCal(supportTip,treeInTrunckUpP,reinforceTreeStickNodeP,groundP,trunckDownPointTemp, true,false,treeData);
 
 
-    allocationTreeMemory( treeData,reinforceTree,true);
+    allocationTreeMemory( treeData,reinforceTree,!isPreview);
     reinforceTree->isReinForceSingleTree = true;
     //此处如果需要增加 tree中的一些数据初始化，可以在此补充，比如 supportTip
     reinforceTree->supportTip.attr = REINFORCE_SINGLE_TREE_SUPPORTTIP;

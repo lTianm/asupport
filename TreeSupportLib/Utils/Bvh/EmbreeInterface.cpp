@@ -228,6 +228,30 @@ bool EmbreeInterface:: intersect(const QVector3D &ray_origin, const QVector3D &r
     return false;
 }
 
+bool EmbreeInterface:: intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, std::vector<int>& faceAreaInserct)
+{
+    QVector3D ray_origin2 = ray_origin;
+    QVector3D ray_direction2 = ray_direction.normalized();
+    QVector3D intersect_pt2;
+    size_t intersect_id2;
+    while(true)
+    {
+        bool res = intersect(ray_origin2,ray_direction2,intersect_id2,intersect_pt2);
+        if(!res)
+        {
+            break;
+        }
+        else
+        {
+            faceAreaInserct.push_back(intersect_id2);
+            ray_origin2 = intersect_pt2 + 1e-4*ray_direction2;
+        }
+    }
+    if(faceAreaInserct.size() >0)
+        return true;
+    return false;
+}
+
 //射线是否射中模型上指定的面片区域
 bool EmbreeInterface:: intersect(MyMesh& mesh, const QVector3D &ray_origin, const QVector3D &ray_direction, size_t &intersect_id, QVector3D &intersect_pt,int faceAreaFlag,bool& isHitFront,int flag)
 {

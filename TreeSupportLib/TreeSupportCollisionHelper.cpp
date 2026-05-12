@@ -1420,6 +1420,25 @@ bool TreeSupportCollisionHelper::checkRayCollision(Traits::Point originalPoint,T
 
 }
 
+bool TreeSupportCollisionHelper::checkRayCollision(Traits::Point originalPoint,Traits::Point dir,std::vector<int>& faceAreaInserct)
+{
+    QVector3D original;
+    QVector3D dirq;
+    //size_t intersect_id;
+    bool isHit = false;
+    QVector3D qIntersect_pt;
+    dir = dir.normalized();
+    original[0] = originalPoint[0];
+    original[1] = originalPoint[1];
+    original[2] = originalPoint[2];
+    dirq[0] = dir[0];
+    dirq[1] = dir[1];
+    dirq[2] = dir[2];
+
+    bool res = m_meshBvh.intersect(original, dirq, faceAreaInserct);
+    return res;
+}
+
 
 bool TreeSupportCollisionHelper::checkRayCollision(Traits::Point originalPoint,Traits::Point dir,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float r,Traits::Point& intersect_pt)
 {

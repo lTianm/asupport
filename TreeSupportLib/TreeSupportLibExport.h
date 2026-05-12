@@ -972,7 +972,7 @@ class TreeSupport_EXPORT TreeSupportLibExport
 public:
     static std::shared_ptr<TreeSupportLibExport> Instance(); //一个支撑对象智能指针结束生命期时，会自动回收该支撑对象内部申请的堆资源
     //virtual void releaseTreeSupportObj()=0;
-    virtual bool exchangeEntityImf2Topo(EntityListImf& supportTri,TreeEntityTopo& topoDataOut)=0;
+    virtual bool exchangeEntityImf2Topo(EntityListImf& supportTri,TreeEntityTopo& topoDataOut,bool isPreview=false)=0;
     virtual bool exchangeOneTreeCreateHandleEntityImf2Topo(bool isPreview,OneTreeCreateHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut)=0;
     virtual bool exchangeOneTreeMoveHandleEntityImf2Topo(OneTreeMoveHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut)=0;
     virtual bool exchangeCrossBarEntityListImf2Topo(bool isPreview, CrossBarEntityListImf& supportTri,TreeEntityTopo& topoDataOut)=0;
@@ -1125,6 +1125,8 @@ public:
     virtual bool executePaintLineAddSupport(bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& drawPathV,EntityListImf& supportImfOut)=0;
     virtual bool executePaintLineAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& drawPathV,EntityListImf& supportImfOut)=0;
     virtual bool executePaintLineAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& drawPathV,EntityListImf& supportImfOut)=0;
+    //等高线支撑
+    virtual bool executeEqualLineAddSupport(bool isPreview, bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D hightP,EntityListImf& supportImfOut)=0;
 
 };
 

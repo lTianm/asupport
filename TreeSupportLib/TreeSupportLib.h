@@ -116,6 +116,8 @@ public:
     bool executePaintLineAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& drawPathV,EntityListImf& supportImfOut);
     bool executePaintLineAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& drawPathV,EntityListImf& supportImfOut);
 
+    bool executeEqualLineAddSupport(bool isPreview, bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D hightP,EntityListImf& supportImfOut);
+
 
 
      bool  setModel(const AnycubicSupport::SupportModelType &model,bool isRecoverScene = false);
@@ -206,12 +208,11 @@ public:
 
 
     //////////////////////////////////////////////////////////////
-     bool exchangeEntityImf2Topo(EntityListImf& supportTri,TreeEntityTopo& topoDataOut);//用于完整的tree的数据转换，比如手动绘制区域的树生成，自动追加支撑的树生成，自动生成树的 数据转换，对于数据不完备的上半颗树用这个接口会崩溃在 assert校验上。
+     bool exchangeEntityImf2Topo(EntityListImf& supportTri,TreeEntityTopo& topoDataOut,bool isPreview=false);//用于完整的tree的数据转换，比如手动绘制区域的树生成，自动追加支撑的树生成，自动生成树的 数据转换，对于数据不完备的上半颗树用这个接口会崩溃在 assert校验上。
      bool exchangeOneTreeCreateHandleEntityImf2Topo(bool isPreview,OneTreeCreateHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut);
      bool exchangeOneTreeMoveHandleEntityImf2Topo(OneTreeMoveHandleEntityImf& supportTri,TreeEntityTopo& topoDataOut);
      bool exchangeCrossBarEntityListImf2Topo(bool isPreview,CrossBarEntityListImf& supportTri,TreeEntityTopo& topoDataOut);
      bool exchangeStyleEditEntityImf2Topo(EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut);
-
      int isStopMergePosSearch( std::vector<DrawTreePara>& drawTreeParaVec,int eleFirst,std::vector<int>& eleSecond,std::vector<std::tuple<int,TreeMy*,Traits::Point>>& mergeImfV, Traits::Point centerTreeStickNodeP,Traits::Point centerTreeTrunkDowmNodeP,int nearestTreeIndex,float mergePosOffsetDis,int maxBranchNum);
 
 
@@ -258,20 +259,21 @@ private:
 //    void clearTreeSupport();  //清除所有动态申请的内存
     bool mergeTree(std::vector<TreeMy*>& treeVec);
     bool mergeTreeFast_youhua(std::vector<TreeMy*>& treeVec);
-    bool mergeTreeFast(std::vector<TreeMy*>& treeVec);
-    bool mergeTreeFastUpdate(std::vector<TreeMy*>& treeVec);
+    bool mergeTreeFast(std::vector<TreeMy*>& treeVec,bool isPreview=false);
+    bool mergeTreeFastUpdate(std::vector<TreeMy*>& treeVec,bool isPreview=false);
 
-    bool connectTree(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap);
+    bool connectTree(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap,bool isPreview=false);
     bool connectTree2(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap);
-    bool reinforceSingleTree(MyMesh& mesh,std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap,std::vector<TreeMy*>& reinforceTreeV);
+    bool reinforceSingleTree(MyMesh& mesh,std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap,std::vector<TreeMy*>& reinforceTreeV,bool isPreview=false);
     bool  setCloneModelWithException();
     void clearTreeSupportOnly(bool isNeedRecord,OneStepRecord& oneStepRecord);
     void clearTreeSupportOnlyWithNoRecord();
 
     bool getSupportScene(std::string& treeDataJsonOut,EntityList& supportTriOut,EntityListImf& supportTriOutImf,AnycubicSupport::TreeGroup& treeDataOut,bool isNeedDrawTri=true);
-    bool exchangeEntityImf2TopoForPreview(EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut);
     bool exchangeEntityImf2Topo(bool isTest, EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut);
     bool exchangeEntityImf2TopoUpdate(bool isTest, EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut);
+    bool exchangeEntityImf2TopoForPreview(EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut); //需要导出给客户端使用
+    bool exchangeEntityImf2TopoUpdateForPreview(bool isTest,EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut);
 
     bool  setSupportScene(bool isNeedIdMap,AnycubicSupport::TreeGroup& treeDataOut,SceneOldIdToNew& sceneOldIdToNew);
     bool  setSupportScene(bool isNeedIdMap,std::string treeDataJsonIn,SceneOldIdToNew& sceneOldIdToNew);
@@ -287,18 +289,21 @@ private:
     bool updateTreeSupportTipFaceId();
     bool updateTreeSupportTipFaceIndex(std::map<int,int>& supoortTipIdToNewFaceIndexMap);
 
-    bool createTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType type,SupportTip& supportTip,TreeEntityList& treeEntityListFilter,TreeEntityListImf& treeEntityImfListFilter,std::vector<TreeMy*>& treeVec,TreeMy*& tree,bool isNeedDraw);
-    bool createTreeStrategy(MyMesh& mesh,GeomTrianglesType type,SupportTip& supportTip,TreeEntityList& treeEntityListFilter,TreeEntityListImf& treeEntityImfListFilter,std::vector<TreeMy*>& treeVec,TreeMy*& tree,bool isNeedDraw);
+    bool createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTrianglesType type,SupportTip& supportTip,TreeEntityList& treeEntityListFilter,TreeEntityListImf& treeEntityImfListFilter,std::vector<TreeMy*>& treeVec,TreeMy*& tree,bool isNeedDraw);
+    bool createTreeStrategy(bool isPreview,MyMesh& mesh,GeomTrianglesType type,SupportTip& supportTip,TreeEntityList& treeEntityListFilter,TreeEntityListImf& treeEntityImfListFilter,std::vector<TreeMy*>& treeVec,TreeMy*& tree,bool isNeedDraw);
     bool executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrianglesType type,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw);
 
     bool executePaintLineAddSupportOld(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float intervalDis,std::vector<std::vector<std::tuple<int,PAINT_PATH_POINT_TYPE,QVector3D>>>& pathTipV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
     bool executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& pathTipV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw=true);
     bool getDrawPathMidP(MyMesh& mesh,int depthN,QVector3D rayDir,QVector3D curP,QVector3D nextP,std::vector<std::pair<int,QVector3D>>& midPV);
+    bool caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,QVector3D maxVectangleP,QVector3D minVectangleP,QVector3D hightP,std::vector<std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>> >& someEqualLineInterpolateOut);
+    bool caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float paintLineIntervalDis,std::vector<std::pair<int,QVector3D>> someLineTipVNew,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw);
+    bool executeEqualLineAddSupport(bool isPreview, MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float paintLineIntervalDis,QVector3D maxVectangleP,QVector3D minVectangleP,QVector3D hightP,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw);
 
 
 
 
-    void deleteSingleTree(TreeMy* tree);
+    void deleteSingleTree(TreeMy* tree,bool isPreview=false);
     bool isConnectCross(std::vector<TreeMy*>& treeVec,int centerTreeIndex,int searchIndex,std::map<int,std::vector<int>>& connectMap,std::vector<bool>& beConnectedFlagVec,KdTree& kdtree,KdTree::PointCloud& pointCloud,float connectTreeSearchR);
     bool  generateSupportTipFromTree(std::map<int,SupportTip>& idToSupportTipMapTemp);
 

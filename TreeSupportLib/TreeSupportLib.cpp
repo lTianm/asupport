@@ -3717,12 +3717,12 @@ bool  TreeSupportLib::executeAutoSupportWithRecord(AnycubicSupport::EntityList& 
 #else
     #ifdef UPDATE_TREE_CREATE_METHOD
         //bool res = executeAutoSupportFunUpdate(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
-        //bool res = executeAutoSupportFun(mesh, MAIN_MESH, supportTriOut, supportImfOut); //false
+        bool res = executeAutoSupportFun(mesh, MAIN_MESH, supportTriOut, supportImfOut); //false
 
-       // bool res = executeAutoSupportFunStrategyCompare(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
+        //bool res = executeAutoSupportFunStrategyCompare(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
         //bool res = executeAutoSupportFunUseStratery(mesh, MAIN_MESH, supportTriOut, supportImfOut); //false
 
-
+/*
           //自测划线支撑功能
         Traits::Point boundMinPTemp(1e8,1e8,1e8);
         Traits::Point boundMaxPTemp(-1e8,-1e8,-1e8);
@@ -3760,7 +3760,7 @@ bool  TreeSupportLib::executeAutoSupportWithRecord(AnycubicSupport::EntityList& 
         //bool res = executePaintLineAddSupport(true,0.5f,rayDir,drawPathV,supportImfOut);
         QVector3D hightP (0,0,20);
         bool res = executeEqualLineAddSupport(false,true,0.5f, hightP,supportImfOut);
-
+*/
     #else
         bool res = false;
         res = executeAutoSupportFun(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false //暂时关闭测试划线支撑

@@ -35,7 +35,7 @@ public:
 
 public:
     static TreeSupportConfigMy treeSupportConfig;
-    static TreeSupportConfigTemp treeSupportTempConfig;
+    static TreeSupportConfigGlobal treeSupportGlobalConfig;
     static AnycubicSupport::SupportConfigGroup m_configGroup;
     static int ms_curConfigId;
     static int ms_configId;

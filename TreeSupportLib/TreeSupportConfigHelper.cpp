@@ -4,7 +4,7 @@
 #include <iostream>
 
 TreeSupportConfigMy TreeSupportConfigHelper::treeSupportConfig;
-TreeSupportConfigTemp TreeSupportConfigHelper::treeSupportTempConfig;
+TreeSupportConfigGlobal TreeSupportConfigHelper::treeSupportGlobalConfig;
 
 int TreeSupportConfigHelper::ms_curConfigId = 0;
 int TreeSupportConfigHelper::ms_configId = -1;

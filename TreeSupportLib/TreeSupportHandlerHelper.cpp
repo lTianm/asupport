@@ -718,7 +718,7 @@ bool TreeSupportHandlerHelper::addTreeByHandleUpdate(bool isPreview, QVector3D p
     //加入归并，将手动生成的树归并到周围树上去，不能归并的再生成 crossbar
     TreeMy* mergeToTreeSearch=nullptr;
     bool isMergeSuc = false;
-    if(TreeSupportConfigHelper::treeSupportTempConfig.isSingleTreeNeedMerge)
+    if(TreeSupportConfigHelper::treeSupportGlobalConfig.isSingleTreeNeedMerge)
         isMergeSuc = oneTreeMergeByHandle(tree,oneStepRecord,mergeToTreeSearch,isPreview);
 
     DrawTreePara para;
@@ -971,7 +971,7 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     //加入归并，将手动生成的树归并到周围树上去，不能归并的再生成 crossbar
     TreeMy* mergeToTreeSearch=nullptr;
     bool isMergeSuc = false;
-    if(TreeSupportConfigHelper::treeSupportTempConfig.isSingleTreeNeedMerge)
+    if(TreeSupportConfigHelper::treeSupportGlobalConfig.isSingleTreeNeedMerge)
         isMergeSuc = oneTreeMergeByHandle(tree,oneStepRecord,mergeToTreeSearch,isPreview);
     DrawTreePara para;
     drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);

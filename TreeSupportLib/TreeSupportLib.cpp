@@ -68,9 +68,10 @@ bool TreeSupportLib::setProcessCallBack(ProgressCallbackWithReturn callbackFun)
 
     return true;
 }
-bool TreeSupportLib::setTempConfig(const TreeSupportConfigTemp &tempConfig)
+bool TreeSupportLib::setGlobalConfig(const TreeSupportConfigGlobal &globalConfig)
 {
-    TreeSupportConfigHelper::treeSupportTempConfig = tempConfig;
+    TreeSupportConfigHelper::treeSupportGlobalConfig = globalConfig;
+    return true;
 }
 bool TreeSupportLib::initConfig(const TreeSupportConfigG &config)
 {
@@ -4719,7 +4720,7 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
     }
     */
 
-    if(TreeSupportConfigHelper::treeSupportTempConfig.isSingleTreeNeedMerge)
+    if(TreeSupportConfigHelper::treeSupportGlobalConfig.isSingleTreeNeedMerge)
     {
         mergeTreeFast(treeVec,isPreview); //归并支撑的预览模式暂时没写，需求上也是先关闭这种归并功能
     }

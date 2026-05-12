@@ -318,6 +318,10 @@ typedef struct _TreeSupportConfigG
     TreeSupportConfig configOld;
     TreeSupportConfigNew configNew;
 }TreeSupportConfigG;
+typedef struct _TreeSupportConfigTemp
+{
+    bool isSingleTreeNeedMerge = true;
+}TreeSupportConfigTemp;
 //----------- 以下为节约内存， 通过 idToConfigMap 索引还原一份 TreeSupportConfig 整体配置;
 typedef struct SubConfigContainer_
 {

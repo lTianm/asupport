@@ -68,7 +68,10 @@ bool TreeSupportLib::setProcessCallBack(ProgressCallbackWithReturn callbackFun)
 
     return true;
 }
-
+bool TreeSupportLib::setTempConfig(const TreeSupportConfigTemp &tempConfig)
+{
+    TreeSupportConfigHelper::treeSupportTempConfig = tempConfig;
+}
 bool TreeSupportLib::initConfig(const TreeSupportConfigG &config)
 {
     if(!TreeSupportConfigHelper::isConfigValueChange(config)) //参数设置没有发生变化，则直接返回true
@@ -4716,7 +4719,7 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
     }
     */
 
-    if(true)
+    if(TreeSupportConfigHelper::treeSupportTempConfig.isSingleTreeNeedMerge)
     {
         mergeTreeFast(treeVec,isPreview); //归并支撑的预览模式暂时没写，需求上也是先关闭这种归并功能
     }

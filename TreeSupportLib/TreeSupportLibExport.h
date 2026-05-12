@@ -318,6 +318,10 @@ typedef struct _TreeSupportConfigG
     TreeSupportConfig configOld;
     TreeSupportConfigNew configNew;
 }TreeSupportConfigG;
+typedef struct _TreeSupportConfigGlobal
+{
+    bool isSingleTreeNeedMerge = true;
+}TreeSupportConfigGlobal;
 //----------- 以下为节约内存， 通过 idToConfigMap 索引还原一份 TreeSupportConfig 整体配置;
 typedef struct SubConfigContainer_
 {
@@ -1058,6 +1062,7 @@ public:
 
     virtual bool  initConfig(const TreeSupportConfigG &config) = 0;
     virtual bool  updateConfig(const TreeSupportConfigG &config) = 0; //发生配置变更时，调用这个接口，该接口不会做前后diff判断，直接当做变更后新的配置
+    virtual bool setGlobalConfig(const TreeSupportConfigGlobal &globalConfig) = 0; //单根吸附开关这类的功能，这类设置不用加入参数列表中
 
     //手动支撑;
     //point要求是在算法库内部的坐标系下，目前设定为点击朝上方的面片不会生成支撑，方向只要朝下的面片都会生成支撑，没做是否点击在悬垂面上的判断

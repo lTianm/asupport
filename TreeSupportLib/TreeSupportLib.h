@@ -66,7 +66,7 @@ public:
     void setTreeSupportConfig(TreeSupportConfigMy config);
     void initTreeSupport( MyMesh& mesh);
     static bool clearSupportScene();
-
+    bool setGlobalConfig(const TreeSupportConfigGlobal &tempConfig);
      bool initConfig(const TreeSupportConfigG &config);
      bool initConfigGroup(const AnycubicSupport::SupportConfigGroup& configGroupIn,std::map<int,int>& oldToNewIDMap);
      TreeSupportConfigMy getTreeSupportConfig();

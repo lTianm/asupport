@@ -1130,7 +1130,7 @@ public:
     virtual bool executePaintLineAddSupport(bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& drawPathV,EntityListImf& supportImfOut)=0;
     virtual bool executePaintLineAddSupportWithSetModel(const AnycubicSupport::SupportModelType &modelVec,bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& drawPathV,EntityListImf& supportImfOut)=0;
     virtual bool executePaintLineAddSupportWithNoParaSetModel(bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& drawPathV,EntityListImf& supportImfOut)=0;
-    //等高线支撑
+    //等高线支撑，isPreview：是否为预览模式， hightP 鼠标在模型表面选中的位置，这个位置坐标系是支撑库内部的坐标系， intervalDis支撑锚点间距，isAllAreaFaceNeedSupport： 是否在开口向下的面片上加支撑，如果为false则只在符合悬垂角度的面片上加支撑，
     virtual bool executeEqualLineAddSupport(bool isPreview, bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D hightP,EntityListImf& supportImfOut)=0;
 
 };

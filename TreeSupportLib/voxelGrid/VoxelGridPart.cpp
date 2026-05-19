@@ -90,7 +90,7 @@ void GridVoxelPart::partGridVoxelInit(MyMesh* meshPtrTemp, TreeSupportCollisionH
     boundMaxP[2] = boundMinP[2] + zSize*gridH;
 }
 
-//局部体素构建
+//局部体素构建，需要从三个方向发出射线才能精确体素，因为一个方向，这个方向是体素中心，而模型表面的某个点在中心上方，这样单纯一个方向的射线会导致该点所在体素为 0 的状态。
 bool GridVoxelPart::buildPartVoxels()
 {
     long long voxelCount = xSize * ySize * zSize;
@@ -460,7 +460,7 @@ bool GridVoxelPart::buildPartVoxels()
 
 
 
-/*  //综合三个方向，目前没有做综合
+  //综合三个方向，目前没有做综合,考虑到步长很小，打印时极小的空隙会直接黏连，所以可以简化体素的状态为 0，或者1， 连个挨着的体素为1 的体素哪怕存在间隙也会因为间隙很小而黏连
     for(auto zi = 0; zi < zSize; zi++){ //综合三个方向做体素化得到的结果
         //if(mCancelFunc()) return false;
         // mProgressFunc(29.0f + 4.0f*zi/voxelSize[2]);
@@ -469,9 +469,10 @@ bool GridVoxelPart::buildPartVoxels()
                 int index = zi* xSize*ySize + yi * xSize + xi;
                 unsigned char &voxelXz = voxelsXz[index];
                 unsigned char &voxelXy = voxelsXy[index];
+                unsigned char &voxelYz = voxelsYz[index];
                 unsigned char &voxel = m_voxels[index];
 
-                if( (voxelXz==(unsigned char)1) || (voxelXy==(unsigned char)1) || (voxel==(unsigned char)1))
+                if( (voxelXz !=(unsigned char)0) || (voxelXy!=(unsigned char)0) || (voxel!=(unsigned char)0))
                 {
                     voxel =  (unsigned char)1;
                 }
@@ -479,9 +480,12 @@ bool GridVoxelPart::buildPartVoxels()
             }
         }
     }
-*/
 
-    m_voxels = voxelsXy;
+
+    //m_voxels = voxelsXy;
+    voxelsXz = m_voxels;
+    voxelsXy = m_voxels;
+    voxelsYz = m_voxels;
 
     return true;
 }
@@ -695,6 +699,110 @@ int GridVoxelPart::zUpVoxelForce(int index)
     }
     return -1;
 }
+
+bool GridVoxelPart::xYGrowNew(int index,std::vector<int>& voxelVecOut,int vertCntIndex)
+{
+    static int xYGrowCnt = 0;
+    xYGrowCnt++;
+    if(xYGrowCnt==8 || xYGrowCnt==9 || xYGrowCnt==10)
+    {
+        xYGrowCnt = xYGrowCnt;
+    }
+    if(false)
+    { //此处可以写出 zi 层面的所有体素情况，但没必要，因为体素化时已经输出了全局的体素化信息，用全局的数据去分析即可
+        //if(index < 0 || index >= m_voxels.size())
+        //return QVector3D(0,0,0);
+        int zi = index/(xSize*ySize); //此处注意索引问题
+        int yi = (index-(xSize*ySize)*zi)/(xSize);
+        int xi = index-(xSize*ySize)*zi - yi*xSize ;
+        for(int x=0;x<xSize;x++)
+        {
+            for(int y=0;y<ySize;y++) //遍历第 zi  层面的所有体素
+            {
+                int indexTemp = zi* xSize*ySize + y * xSize + x;
+                //if()
+                }
+        }
+
+    }
+    //std::vector<int> voxelVec;
+    std::set<int> seedSet;
+    std::set<int> visitSet;
+    voxelVecOut.push_back(index);
+    seedSet.insert(index);
+    visitSet.insert(index);
+    while (seedSet.size()) {
+        auto itrSeed = seedSet.begin();
+        int seedIndex = *itrSeed;
+        seedSet.erase(itrSeed);
+        int leftIndex = xLeftVoxel(seedIndex);
+        int rightIndex = xRightVoxel(seedIndex);
+        int yfrontIndex = yFrontVoxel(seedIndex);
+        int yBehindIndex = yBehindVoxel(seedIndex);
+        /*
+        unsigned char valueLeft;
+        unsigned char valueRight;
+        unsigned char valueFront;
+        unsigned char valueBehind;
+        unsigned char valueSeedIndexYZ;
+        if(leftIndex >=0)
+            valueLeft = voxelsYz[leftIndex];
+        if(rightIndex >=0)
+            valueRight = voxelsYz[rightIndex];
+        if(yfrontIndex >=0)
+            valueFront = voxelsXz[yfrontIndex];
+        if(yBehindIndex >=0)
+            valueBehind = voxelsXz[yBehindIndex];
+        if(seedIndex >=0)
+            valueSeedIndexYZ = voxelsYz[seedIndex];
+        if(seedIndex >=0)
+            valueSeedIndexXZ = voxelsXz[seedIndex];
+        */
+        if(leftIndex >=0 && voxelsYz[leftIndex]>=(unsigned char)1 && visitSet.find(leftIndex)==visitSet.end())
+        {
+            seedSet.insert(leftIndex);
+            visitSet.insert(leftIndex);
+            voxelVecOut.push_back(leftIndex);
+        }
+        if(rightIndex >=0 && voxelsYz[rightIndex]>=(unsigned char)1 && visitSet.find(rightIndex)==visitSet.end())
+        {
+            seedSet.insert(rightIndex);
+            visitSet.insert(rightIndex);
+            voxelVecOut.push_back(rightIndex); //纳入体积引起稍微的压强误差是没有关系的，不要影响种子就行
+        }
+        if(yfrontIndex >=0 && voxelsXz[yfrontIndex]>=(unsigned char)1 && visitSet.find(yfrontIndex)==visitSet.end())
+        {
+            seedSet.insert(yfrontIndex);
+            visitSet.insert(yfrontIndex);
+            voxelVecOut.push_back(yfrontIndex); //纳入体积引起稍微的压强误差是没有关系的，不要影响种子就行
+        }
+        if(yBehindIndex >=0 && voxelsXz[yBehindIndex]>=(unsigned char)1 && visitSet.find(yBehindIndex)==visitSet.end())
+        {
+            seedSet.insert(yBehindIndex);
+            visitSet.insert(yBehindIndex);
+            voxelVecOut.push_back(yBehindIndex);
+        }
+    }
+
+    //test
+    std::vector<QVector3D> pointVec;
+    for(int j=0;j<voxelVecOut.size();j++)
+    {
+        int i = voxelVecOut[j]; //voxelVecOut[i] 是 index体素序号值
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+
+    }
+    QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\xyGrow_"+QString::number(vertCntIndex)+"_"+QString::number(xYGrowCnt) +".obj";
+    MeshCommonArg::writePoints( pointVec,path.toStdString());
+
+    return true;
+}
+
 //目前除了第一层的种子可能会是 3,4,5 体素值，这种情况不会进行水平生长，其他情况不会有种子为 3,4,5
 bool GridVoxelPart::xYGrow(int index,std::vector<int>& voxelVecOut,int vertCntIndex)
 {

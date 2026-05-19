@@ -3,7 +3,6 @@
 
 #include "Mesh/modelmeshmanager.h"
 
-
 ///////////////////////////////
 class GridVoxel
 {
@@ -32,6 +31,7 @@ class GridVoxel
 
     bool buildVoxels();
     bool buildVoxels2();
+
     int pos2VoxelIndex(QVector3D pos);
     QVector3D voxelIndex2Pos(int index);
     int xLeftVoxel(int index);
@@ -56,6 +56,12 @@ class GridVoxel
 
 
     void  testGridVoxel(int startVoxelIndex);
+private:
+    inline bool pointInTriangle(std::vector<Traits::Point>& polyPts, float y, float z);
+    inline bool pointInTriangle(std::vector<Traits::Point>&  polyPts, float pt[2]) ;
+    inline bool pointInTriangleMyYz(std::vector<Traits::Point>& polyPts, float y, float z);
+    inline bool pointInTriangleMyXz(std::vector<Traits::Point>& polyPts, float x, float z) ;
+    inline bool pointInTriangleMyXy(std::vector<Traits::Point>& polyPts, float x, float y);
 public:
     Traits::Point boundMinP;
     Traits::Point boundMaxP;

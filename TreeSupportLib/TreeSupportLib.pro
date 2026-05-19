@@ -129,7 +129,8 @@ SOURCES += \
     Utils/kdTree/matrix.cpp \
     Utils/log/basiclogging.cpp \
     main.cpp \
-    voxelGrid/VoxelGrid.cpp
+    voxelGrid/VoxelGrid.cpp \
+    voxelGrid/VoxelGridPart.cpp
 
 
 HEADERS += \
@@ -221,7 +222,8 @@ HEADERS += \
     Utils/kdTree/nanoflann.hpp \
     Utils/log/basiclogging.h \
     modelmeshmanager.h \
-    voxelGrid/VoxelGrid.h
+    voxelGrid/VoxelGrid.h \
+    voxelGrid/VoxelGridPart.h
 
 INCLUDEPATH += Utils/Bvh
 INCLUDEPATH +=  nlohmann

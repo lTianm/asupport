@@ -103,7 +103,9 @@ bool GridVoxelPart::buildPartVoxels()
 
     if(m_voxels.size() < voxelCount)
         return false;        //内存分配不足
-    Traits::Point dir(0,0,1);
+    Traits::Point dirZ(0,0,1);
+    Traits::Point dirY(0,1,0);
+    Traits::Point dirX(1,0,0);
     float enableLen = boundMaxP[2] - boundMinP[2];
     for(int xIndex=0;xIndex<xSize;xIndex++)
     {
@@ -113,7 +115,7 @@ bool GridVoxelPart::buildPartVoxels()
             rayOriginal[0] += gridH * (xIndex + 0.5);
             rayOriginal[1] += gridH * (yIndex + 0.5);
             std::vector<std::tuple<bool,int,QVector3D>> faceAreaInserct;
-            collisionCheckHelpler->checkRayCollision(rayOriginal,dir,enableLen,faceAreaInserct);
+            collisionCheckHelpler->checkRayCollision(rayOriginal,dirZ,enableLen,faceAreaInserct);
             for(auto& ele:faceAreaInserct)
             {
                 int index =pos2VoxelIndex(std::get<2>(ele));
@@ -168,7 +170,7 @@ bool GridVoxelPart::buildPartVoxels()
                     }
                     else
                     {
-
+                        //维持默认的 voxelXy为0 的状态
                     }
                 }
                 else //openCountXy==1 //之前是进入的状态
@@ -187,7 +189,7 @@ bool GridVoxelPart::buildPartVoxels()
                                 voxelXy = (unsigned char)4; //进 == 出
                                 openCountXy  = 1; //又射进了模型新的地方
                             }
-                            else
+                            else // m_voxelsInfo[index].zOutCnt < m_voxelsInfo[index].zInCnt
                             {
                                 //不会发生的情况
                             }
@@ -219,267 +221,30 @@ bool GridVoxelPart::buildPartVoxels()
     }//for zi
 
 
-
-    /*
-    for(auto zi = 0; zi < zSize; zi++){ //综合三个方向做体素化得到的结果
-        //if(mCancelFunc()) return false;
-        // mProgressFunc(29.0f + 4.0f*zi/voxelSize[2]);
-        for(auto yi = 0; yi < ySize; yi++){
-            for(auto xi = 0; xi < xSize; xi++){
-                int index = zi* xSize*ySize + yi * xSize + xi;
-                unsigned char &voxelXz = voxelsXz[index];
-                unsigned char &voxelXy = voxelsXy[index];
-                unsigned char &voxel = m_voxels[index];
-
-                if( (voxelXz==(unsigned char)1) || (voxelXy==(unsigned char)1) || (voxel==(unsigned char)1))
+    for(int xIndex=0;xIndex<xSize;xIndex++)
+    {
+        for(int zIndex=0;zIndex<ySize;zIndex++)
+        {
+            Traits::Point rayOriginal = boundMinP;
+            rayOriginal[0] += gridH * (xIndex + 0.5);
+            rayOriginal[2] += gridH * (zIndex + 0.5);
+            std::vector<std::tuple<bool,int,QVector3D>> faceAreaInserct;
+            collisionCheckHelpler->checkRayCollision(rayOriginal,dirY,enableLen,faceAreaInserct);
+            for(auto& ele:faceAreaInserct)
+            {
+                int index =pos2VoxelIndex(std::get<2>(ele));
+                bool isFront = std::get<0>(ele);
+                if(isFront)
                 {
-                    voxel =  (unsigned char)1;
+                    m_voxelsInfo[index].yInCnt++;
                 }
-
+                else
+                {
+                    m_voxelsInfo[index].yOutCnt++;
+                }
             }
         }
     }
-*/
-
-    m_voxels = voxelsXy;
-
-    return true;
-}
-//test1 模型在 xz 一侧面片投影存在问题
-bool GridVoxelPart::buildVoxels()
-{
-    //std::vector<unsigned char> voxelsYz; //yz    m_voxels 替代
-    long long voxelCount = xSize * ySize * zSize;
-    m_voxels.reserve(voxelCount);
-    m_voxels.resize(voxelCount,0);
-    m_voxelsInfo.resize(voxelCount);
-    voxelsXz = m_voxels;
-    voxelsXy = m_voxels; //这三个容器中的体素按照相同的坐标对应关系存放
-    voxelsYz = m_voxels;
-
-    if(m_voxels.size() < voxelCount)
-        return false;        //内存分配不足
-
-    //if(fCount <= 0) return false;
-    for(auto f = 0; f < meshPtr->n_faces(); f++){//得到模型的边框大小，每个格子的宽度gridH，从而得到包围模型的矩体被分割的等分数，从 fromZi 到 toZi 是模型所占据的部分
-        //if(mCancelFunc()) return false;
-        //mProgressFunc(29.0f*f/fCount);
-
-
-        OpenMesh::FaceHandle face = meshPtr->face_handle(f);
-        Traits::Point triBoundMinP(1e8,1e8,1e8);
-        Traits::Point triboundMaxP(-1e8,-1e8,-1e8);
-        std::vector<Traits::Point> triVertV;
-        for(const auto& vert:meshPtr->fv_range(face))
-        {
-            Traits::Point p =  meshPtr->point(vert);
-            if(p[0] < triBoundMinP[0])
-                triBoundMinP[0] = p[0];
-            if(p[1] < triBoundMinP[1])
-                triBoundMinP[1] = p[1];
-            if(p[2] < triBoundMinP[2])
-                triBoundMinP[2] = p[2];
-            if(p[0] > triboundMaxP[0])
-                triboundMaxP[0] = p[0];
-            if(p[1] > triboundMaxP[1])
-                triboundMaxP[1] = p[1];
-            if(p[2] > triboundMaxP[2])
-                triboundMaxP[2] = p[2];
-            triVertV.push_back(p);
-        }
-        Traits::Point fn = meshPtr->calc_face_normal(face);
-        float triD = -Math3DHelper::dotProduct(triVertV[0],fn) ;//原点（0,0,0）到面片的距离
-
-        int fromZi = std::floor(( triBoundMinP[2] - boundMinP[2])/gridH ); //此处注意索引问题
-        int toZi = std::floor(( triboundMaxP[2] - boundMinP[2])/gridH );
-        int fromYi = std::floor(( triBoundMinP[1] - boundMinP[1])/gridH ) ;
-        int toYi = std::floor(( triboundMaxP[1] - boundMinP[1])/gridH );
-        int fromXi = std::floor(( triBoundMinP[0] - boundMinP[0])/gridH ) ;
-        int toXi = std::floor(( triboundMaxP[0] - boundMinP[0])/gridH );
-
-
-        if(std::abs(fn[0]) > 1e-3) //之前被注释
-        {
-            for(auto zi = fromZi; zi <= toZi; zi++){
-                float zv = boundMinP[2] + gridH * (zi + 0.5);//体素投影到 zy 平面上的中心点坐标
-                for(auto yi = fromYi; yi <= toYi; yi++){
-                    float yv = boundMinP[1] + gridH * (yi + 0.5);
-                    if(pointInTriangleMyYz(triVertV, yv, zv)){
-                        float crossX = -(fn[1] * yv + fn[2] * zv + triD) / fn[0];        //TODO: bug triangle.normal[0]==0的情况
-                        int xi = std::floor((crossX - boundMinP[0]) / gridH );
-                        const char upValue = (char)-1;
-                        const char downValue = (char)1;
-                        int index = zi* xSize*ySize + yi * xSize + xi;
-                        if(index==12356)
-                            index = index;
-                        if(index==12366)
-                            index = index;
-                        char tempValue = (fn[0] > 0 ? upValue : downValue);//穿入模型是1 ，穿出模型是 -1
-                        if(tempValue < 0 )
-                            m_voxelsInfo[index].xOutCnt++; //穿出
-                        else
-                            m_voxelsInfo[index].xInCnt++;//穿入
-                        //voxelsYz[index] = (char)(voxelsYz[index]) + tempValue;
-                    }//if pointInTriangle
-                }//for yi
-            }//for zi
-        }
-
-        if(std::abs(fn[1]) > 1e-3) //射线 是从 负 向 正的方向投射
-        {
-            for(auto zi = fromZi; zi <= toZi; zi++){
-                float zv = boundMinP[2] + gridH * (zi + 0.5);
-                for(auto xi = fromXi; xi <= toXi; xi++){
-                    float xv = boundMinP[0] + gridH * (xi + 0.5); //穿过体素中心的射线
-                    if(pointInTriangleMyXz(triVertV, xv, zv)){ //面片占据的体素区域，取 XZ一侧，将面片投影到 XZ，判断体素中心点是否落在面片内，落内部则出现射线相交
-                        // （xv,crossY,zv）是射线交face 的交点，这个交点到法向的投影也就是 原点到 face的有向距离
-                        float crossY = -(fn[0] * xv + fn[2] * zv + triD) / fn[1];   //点到面片距离 triD = fn[0] * xv + fn[2] * zv+ crossY*fn[1]    //TODO: bug triangle.normal[0]==0的情况
-                        int yi = std::floor((crossY - boundMinP[1]) / gridH );
-                        const char upValue = (char)-1;
-                        const char downValue = (char)1;
-                        //int index = zi* xSize*ySize + xi * ySize + yi;
-                        int index = zi* xSize*ySize + yi * xSize + xi; //voxelsXz数组中线性存放三维信息 ，一个面有xSize*ySize元素 ，一条线有 xSize个元素
-                        if(index==12356) // 2序号最低点
-                            index = index;
-                        if(index==12366)
-                            index = index;
-                        char tempValue = (fn[1] > 0 ? upValue : downValue);// fn[1] > 0 面片法向朝上，射线从底部发出，所以是穿出模型， 穿入模型是1 downValue ，穿出模型是 upValue -1
-
-                        if(tempValue < 0 )
-                            m_voxelsInfo[index].yOutCnt++; //穿出
-                        else
-                            m_voxelsInfo[index].yInCnt++;//穿入
-
-                        //voxelsXz[index] = (char)(voxelsXz[index]) + tempValue; //穿入穿出 1和-1 会发生抵消
-                        //当前面片占据的像素，传入则为 1， 穿出则为 -1，问题： 在一个体素内，出现模型的薄片，有射线进入与穿出，这种体素该如何设置？？
-                        //或者一个体素内出现两个面片，两个面片是不关联的，射线先出，再进另一个面片
-                        //目前这个写法 在同一个体素内先传入后穿出，或者先穿出 后穿入 都当做 voxelsXz[index] 0 值
-                    }//if pointInTriangle
-                }//for yi
-            }//for zi
-        }
-
-        if(std::abs(fn[2]) > 1e-3)//之前被注释  //破坏了穿入穿出的前后关系，平行射线的面片如何处理？？
-        {
-            for(auto xi = fromXi; xi <= toXi; xi++){
-                float xv = boundMinP[0] + gridH * (xi + 0.5);
-                for(auto yi = fromYi; yi <= toYi; yi++){
-                    float yv = boundMinP[1] + gridH * (yi + 0.5);
-                    if(pointInTriangleMyXy(triVertV, xv, yv)){
-                        float crossZ = -(fn[1] * yv + fn[0] * xv + triD) / fn[2];        //TODO: bug triangle.normal[0]==0的情况
-                        int zi = std::floor((crossZ - boundMinP[2]) / gridH );
-                        const char upValue = (char)-1;
-                        const char downValue = (char)1;
-                        int index = zi* xSize*ySize + yi * xSize + xi;
-                        if(index==12356)
-                            index = index;
-                        if(index==12366)
-                            index = index;
-                        char tempValue = (fn[2] > 0 ? upValue : downValue);//穿入模型是1 ，穿出模型是 -1
-                        if(tempValue < 0 )
-                            m_voxelsInfo[index].zOutCnt++; //穿出
-                        else
-                            m_voxelsInfo[index].zInCnt++;//穿入
-                        //voxelsXy[index] = (char)(voxelsXy[index]) + tempValue;
-                    }//if pointInTriangle
-                }//for yi
-            }//for zi
-        }
-
-
-
-
-    }//for f
-
-
-    for(auto zi = 0; zi < zSize; zi++){
-        //if(mCancelFunc()) return false;
-        // mProgressFunc(29.0f + 4.0f*zi/voxelSize[2]);
-        for(auto yi = 0; yi < ySize; yi++){
-            int openCountYz  = 0;
-
-            for(auto xi = 0; xi < xSize; xi++){
-                int index = zi* xSize*ySize + yi * xSize + xi;
-                unsigned char &voxelYz = voxelsYz[index];
-                if(openCountYz==0)
-                {
-                    if(m_voxelsInfo[index].xInCnt >0) //这种一个体素有进有出的情况一定是  先进后出
-                    {
-                        if(m_voxelsInfo[index].xOutCnt > 0) //交叉点
-                        {
-                            if(m_voxelsInfo[index].xInCnt > m_voxelsInfo[index].xOutCnt)
-                            {
-                                voxelYz = (unsigned char)3; //进 》 出
-                                openCountYz  =1;
-                            }
-                            else if(m_voxelsInfo[index].xInCnt == m_voxelsInfo[index].xOutCnt )//
-                            {
-                                voxelYz = (unsigned char)4; //进 == 出
-                                openCountYz  = 0;
-                            }
-                            else
-                            {
-                                //不会发生的情况
-                            }
-                        }
-                        else
-                        {
-                            voxelYz = (unsigned char)1; //进入
-                            openCountYz  =1;
-                        }
-                    }
-                    else
-                    {
-
-                    }
-                }
-                else //openCountYz==1 //之前是进入的状态
-                {
-                    if(m_voxelsInfo[index].xOutCnt >0) //这种一个体素有进有出的情况一定是  先进后出
-                    {
-                        if(m_voxelsInfo[index].xInCnt > 0) //交叉点
-                        {
-                            if(m_voxelsInfo[index].xOutCnt > m_voxelsInfo[index].xInCnt)
-                            {
-                                voxelYz = (unsigned char)5; //进 < 出
-                                openCountYz  =0;
-                            }
-                            else if(m_voxelsInfo[index].xInCnt == m_voxelsInfo[index].xOutCnt )//
-                            {
-                                voxelYz = (unsigned char)4; //进 == 出
-                                openCountYz  = 1; //又射进了模型新的地方
-                            }
-                            else
-                            {
-                                //不会发生的情况
-                            }
-                        }
-                        else
-                        {
-                            voxelYz = (unsigned char)2; //射出
-                            openCountYz  =0;
-                        }
-                    }
-                    else
-                    {
-                        voxelYz = (unsigned char)1; //延续1
-                        openCountYz  =1;
-                    }
-                }
-
-                /*
-                char svoxel = (char)voxel;
-                openCount += svoxel;
-                if (openCount > 0) //穿入模型
-                    voxel = (unsigned char)1;
-                else //穿入穿出中和抵消，或者起初没有穿入，穿出的那个体素设置为 0
-                    voxel = (unsigned char)0;
-                */
-
-            }//for xi
-        }//for yi
-    }//for zi
-
     for(auto xi = 0; xi < xSize; xi++){
         //if(mCancelFunc()) return false;
         // mProgressFunc(29.0f + 4.0f*zi/voxelSize[2]);
@@ -577,31 +342,57 @@ bool GridVoxelPart::buildVoxels()
         }//for yi
     }//for zi
 
-    for(auto xi = 0; xi < xSize; xi++){
+
+
+
+    for(int yIndex=0;yIndex<xSize;yIndex++)
+    {
+        for(int zIndex=0;zIndex<ySize;zIndex++)
+        {
+            Traits::Point rayOriginal = boundMinP;
+            rayOriginal[1] += gridH * (yIndex + 0.5);
+            rayOriginal[2] += gridH * (zIndex + 0.5);
+            std::vector<std::tuple<bool,int,QVector3D>> faceAreaInserct;
+            collisionCheckHelpler->checkRayCollision(rayOriginal,dirX,enableLen,faceAreaInserct);
+            for(auto& ele:faceAreaInserct)
+            {
+                int index =pos2VoxelIndex(std::get<2>(ele));
+                bool isFront = std::get<0>(ele);
+                if(isFront)
+                {
+                    m_voxelsInfo[index].xInCnt++;
+                }
+                else
+                {
+                    m_voxelsInfo[index].xOutCnt++;
+                }
+            }
+        }
+    }
+    for(auto zi = 0; zi < zSize; zi++){
         //if(mCancelFunc()) return false;
         // mProgressFunc(29.0f + 4.0f*zi/voxelSize[2]);
         for(auto yi = 0; yi < ySize; yi++){
-            int openCountXy  = 0;
-            for(auto zi = 0; zi < zSize; zi++){
+            int openCountYz  = 0;
+
+            for(auto xi = 0; xi < xSize; xi++){
                 int index = zi* xSize*ySize + yi * xSize + xi;
-
-
-                unsigned char &voxelXy = voxelsXy[index];
-                if(openCountXy==0)
+                unsigned char &voxelYz = voxelsYz[index];
+                if(openCountYz==0)
                 {
-                    if(m_voxelsInfo[index].zInCnt >0) //这种一个体素有进有出的情况一定是  先进后出
+                    if(m_voxelsInfo[index].xInCnt >0) //这种一个体素有进有出的情况一定是  先进后出
                     {
-                        if(m_voxelsInfo[index].zOutCnt > 0) //交叉点
+                        if(m_voxelsInfo[index].xOutCnt > 0) //交叉点
                         {
-                            if(m_voxelsInfo[index].zInCnt > m_voxelsInfo[index].zOutCnt)
+                            if(m_voxelsInfo[index].xInCnt > m_voxelsInfo[index].xOutCnt)
                             {
-                                voxelXy = (unsigned char)3; //进 》 出
-                                openCountXy  =1;
+                                voxelYz = (unsigned char)3; //进 》 出
+                                openCountYz  =1;
                             }
-                            else if(m_voxelsInfo[index].zInCnt == m_voxelsInfo[index].zOutCnt )//
+                            else if(m_voxelsInfo[index].xInCnt == m_voxelsInfo[index].xOutCnt )//
                             {
-                                voxelXy = (unsigned char)4; //进 == 出
-                                openCountXy  = 0;
+                                voxelYz = (unsigned char)4; //进 == 出
+                                openCountYz  = 0;
                             }
                             else
                             {
@@ -610,8 +401,8 @@ bool GridVoxelPart::buildVoxels()
                         }
                         else
                         {
-                            voxelXy = (unsigned char)1; //进入
-                            openCountXy  =1;
+                            voxelYz = (unsigned char)1; //进入
+                            openCountYz  =1;
                         }
                     }
                     else
@@ -619,21 +410,21 @@ bool GridVoxelPart::buildVoxels()
 
                     }
                 }
-                else //openCountXy==1 //之前是进入的状态
+                else //openCountYz==1 //之前是进入的状态
                 {
-                    if(m_voxelsInfo[index].zOutCnt >0) //这种一个体素有进有出的情况一定是  先进后出
+                    if(m_voxelsInfo[index].xOutCnt >0) //这种一个体素有进有出的情况一定是  先进后出
                     {
-                        if(m_voxelsInfo[index].zInCnt > 0) //交叉点
+                        if(m_voxelsInfo[index].xInCnt > 0) //交叉点
                         {
-                            if(m_voxelsInfo[index].zOutCnt > m_voxelsInfo[index].zInCnt)
+                            if(m_voxelsInfo[index].xOutCnt > m_voxelsInfo[index].xInCnt)
                             {
-                                voxelXy = (unsigned char)5; //进 < 出
-                                openCountXy  =0;
+                                voxelYz = (unsigned char)5; //进 < 出
+                                openCountYz  =0;
                             }
-                            else if(m_voxelsInfo[index].zInCnt == m_voxelsInfo[index].zOutCnt )//
+                            else if(m_voxelsInfo[index].xInCnt == m_voxelsInfo[index].xOutCnt )//
                             {
-                                voxelXy = (unsigned char)4; //进 == 出
-                                openCountXy  = 1; //又射进了模型新的地方
+                                voxelYz = (unsigned char)4; //进 == 出
+                                openCountYz  = 1; //又射进了模型新的地方
                             }
                             else
                             {
@@ -642,32 +433,34 @@ bool GridVoxelPart::buildVoxels()
                         }
                         else
                         {
-                            voxelXy = (unsigned char)2; //射出
-                            openCountXy  =0;
+                            voxelYz = (unsigned char)2; //射出
+                            openCountYz  =0;
                         }
                     }
                     else
                     {
-                        voxelXy = (unsigned char)1; //延续1
-                        openCountXy  =1;
+                        voxelYz = (unsigned char)1; //延续1
+                        openCountYz  =1;
                     }
                 }
-
 
                 /*
-                char svoxelXy = (char)voxelXy;
-                openCountXy += svoxelXy;
-                if (openCountXy > 0) //穿入模型
-                    voxelXy = (unsigned char)1;
+                char svoxel = (char)voxel;
+                openCount += svoxel;
+                if (openCount > 0) //穿入模型
+                    voxel = (unsigned char)1;
                 else //穿入穿出中和抵消，或者起初没有穿入，穿出的那个体素设置为 0
-                    voxelXy = (unsigned char)0;
+                    voxel = (unsigned char)0;
                 */
+
             }//for xi
         }//for yi
     }//for zi
 
 
 
+
+/*  //综合三个方向，目前没有做综合
     for(auto zi = 0; zi < zSize; zi++){ //综合三个方向做体素化得到的结果
         //if(mCancelFunc()) return false;
         // mProgressFunc(29.0f + 4.0f*zi/voxelSize[2]);
@@ -686,253 +479,9 @@ bool GridVoxelPart::buildVoxels()
             }
         }
     }
+*/
 
-    m_voxels = voxelsXz;
-
-
-
-    //test
-    std::vector<QVector3D> pointVec;
-    for(int i=0;i<m_voxels.size();i++)
-    {
-        if(m_voxels[i] >= (unsigned char)1)
-        {
-            int zi = i/(xSize*ySize) ;
-            int yi = (i-xSize*ySize*zi)/xSize ;
-            int xi = (i-xSize*ySize*zi - yi*xSize);
-            pointVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
-        }
-
-    }
-    MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
-
-    std::vector<QVector3D> pointVoxelsXzVec;
-    for(int i=0;i<voxelsXz.size();i++)
-    {
-        if(voxelsXz[i] >= (unsigned char)1)
-        {
-            int zi = i/(xSize*ySize) ;
-            int yi = (i-xSize*ySize*zi)/xSize ;
-            int xi = (i-xSize*ySize*zi - yi*xSize);
-            pointVoxelsXzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
-        }
-
-    }
-    MeshCommonArg::writePoints( pointVoxelsXzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec.obj");
-    pointVoxelsXzVec.clear();
-    for(int i=0;i<voxelsXz.size();i++)
-    {
-        if(voxelsXz[i] == (unsigned char)1)
-        {
-            int zi = i/(xSize*ySize) ;
-            int yi = (i-xSize*ySize*zi)/xSize ;
-            int xi = (i-xSize*ySize*zi - yi*xSize);
-            pointVoxelsXzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
-        }
-
-    }
-    MeshCommonArg::writePoints( pointVoxelsXzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec_1.obj");
-    pointVoxelsXzVec.clear();
-    for(int i=0;i<voxelsXz.size();i++)
-    {
-        if(voxelsXz[i] == (unsigned char)2)
-        {
-            int zi = i/(xSize*ySize) ;
-            int yi = (i-xSize*ySize*zi)/xSize ;
-            int xi = (i-xSize*ySize*zi - yi*xSize);
-            pointVoxelsXzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
-        }
-
-    }
-    MeshCommonArg::writePoints( pointVoxelsXzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec_2.obj");
-    pointVoxelsXzVec.clear();
-    for(int i=0;i<voxelsXz.size();i++)
-    {
-        if(voxelsXz[i] == (unsigned char)3)
-        {
-            int zi = i/(xSize*ySize) ;
-            int yi = (i-xSize*ySize*zi)/xSize ;
-            int xi = (i-xSize*ySize*zi - yi*xSize);
-            pointVoxelsXzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
-        }
-
-    }
-    MeshCommonArg::writePoints( pointVoxelsXzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec_3.obj");
-    pointVoxelsXzVec.clear();
-    for(int i=0;i<voxelsXz.size();i++)
-    {
-        if(voxelsXz[i] == (unsigned char)4)
-        {
-            int zi = i/(xSize*ySize) ;
-            int yi = (i-xSize*ySize*zi)/xSize ;
-            int xi = (i-xSize*ySize*zi - yi*xSize);
-            pointVoxelsXzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
-        }
-
-    }
-    MeshCommonArg::writePoints( pointVoxelsXzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec_4.obj");
-    pointVoxelsXzVec.clear();
-    for(int i=0;i<voxelsXz.size();i++)
-    {
-        if(voxelsXz[i] == (unsigned char)5)
-        {
-            int zi = i/(xSize*ySize) ;
-            int yi = (i-xSize*ySize*zi)/xSize ;
-            int xi = (i-xSize*ySize*zi - yi*xSize);
-            pointVoxelsXzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
-        }
-
-    }
-    MeshCommonArg::writePoints( pointVoxelsXzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec_5.obj");
-
-
-
-
-
-
-    std::vector<QVector3D> pointVoxelsXyVec;
-    for(int i=0;i<voxelsXy.size();i++)
-    {
-        if(voxelsXy[i] >= (unsigned char)1)
-        {
-            int zi = i/(xSize*ySize) ;
-            int yi = (i-xSize*ySize*zi)/xSize ;
-            int xi = (i-xSize*ySize*zi - yi*xSize);
-            pointVoxelsXyVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
-        }
-
-    }
-    MeshCommonArg::writePoints( pointVoxelsXyVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec.obj");
-    pointVoxelsXyVec.clear();
-    for(int i=0;i<voxelsXy.size();i++)
-    {
-        if(voxelsXy[i] == (unsigned char)1)
-        {
-            int zi = i/(xSize*ySize) ;
-            int yi = (i-xSize*ySize*zi)/xSize ;
-            int xi = (i-xSize*ySize*zi - yi*xSize);
-            pointVoxelsXyVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
-        }
-    }
-    MeshCommonArg::writePoints( pointVoxelsXyVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec_1.obj");
-    pointVoxelsXyVec.clear();
-    for(int i=0;i<voxelsXy.size();i++)
-    {
-        if(voxelsXy[i] == (unsigned char)2)
-        {
-            int zi = i/(xSize*ySize) ;
-            int yi = (i-xSize*ySize*zi)/xSize ;
-            int xi = (i-xSize*ySize*zi - yi*xSize);
-            pointVoxelsXyVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
-        }
-    }
-    MeshCommonArg::writePoints( pointVoxelsXyVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec_2.obj");
-    pointVoxelsXyVec.clear();
-    for(int i=0;i<voxelsXy.size();i++)
-    {
-        if(voxelsXy[i] == (unsigned char)3)
-        {
-            int zi = i/(xSize*ySize) ;
-            int yi = (i-xSize*ySize*zi)/xSize ;
-            int xi = (i-xSize*ySize*zi - yi*xSize);
-            pointVoxelsXyVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
-        }
-    }
-    MeshCommonArg::writePoints( pointVoxelsXyVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec_3.obj");
-    pointVoxelsXyVec.clear();
-    for(int i=0;i<voxelsXy.size();i++)
-    {
-        if(voxelsXy[i] == (unsigned char)4)
-        {
-            int zi = i/(xSize*ySize) ;
-            int yi = (i-xSize*ySize*zi)/xSize ;
-            int xi = (i-xSize*ySize*zi - yi*xSize);
-            pointVoxelsXyVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
-        }
-    }
-    MeshCommonArg::writePoints( pointVoxelsXyVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec_4.obj");
-    for(int i=0;i<voxelsXy.size();i++)
-    {
-        if(voxelsXy[i] == (unsigned char)5)
-        {
-            int zi = i/(xSize*ySize) ;
-            int yi = (i-xSize*ySize*zi)/xSize ;
-            int xi = (i-xSize*ySize*zi - yi*xSize);
-            pointVoxelsXyVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
-        }
-    }
-    MeshCommonArg::writePoints( pointVoxelsXyVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec_5.obj");
-
-
-
-
-
-    std::vector<QVector3D> pointVoxelsYzVec;
-    for(int i=0;i<voxelsYz.size();i++)
-    {
-        if(voxelsYz[i] == (unsigned char)1)
-        {
-            int zi = i/(xSize*ySize) ;
-            int yi = (i-xSize*ySize*zi)/xSize ;
-            int xi = (i-xSize*ySize*zi - yi*xSize);
-            pointVoxelsYzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
-        }
-
-    }
-    MeshCommonArg::writePoints( pointVoxelsYzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_1.obj");
-    pointVoxelsYzVec.clear();
-    for(int i=0;i<voxelsYz.size();i++)
-    {
-        if(voxelsYz[i] == (unsigned char)2)
-        {
-            int zi = i/(xSize*ySize) ;
-            int yi = (i-xSize*ySize*zi)/xSize ;
-            int xi = (i-xSize*ySize*zi - yi*xSize);
-            pointVoxelsYzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
-        }
-
-    }
-    MeshCommonArg::writePoints( pointVoxelsYzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_2.obj");
-
-    pointVoxelsYzVec.clear();
-    for(int i=0;i<voxelsYz.size();i++)
-    {
-        if(voxelsYz[i] == (unsigned char)3)
-        {
-            int zi = i/(xSize*ySize) ;
-            int yi = (i-xSize*ySize*zi)/xSize ;
-            int xi = (i-xSize*ySize*zi - yi*xSize);
-            pointVoxelsYzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
-        }
-
-    }
-    MeshCommonArg::writePoints( pointVoxelsYzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_3.obj");
-    pointVoxelsYzVec.clear();
-    for(int i=0;i<voxelsYz.size();i++)
-    {
-        if(voxelsYz[i] == (unsigned char)4)
-        {
-            int zi = i/(xSize*ySize) ;
-            int yi = (i-xSize*ySize*zi)/xSize ;
-            int xi = (i-xSize*ySize*zi - yi*xSize);
-            pointVoxelsYzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
-        }
-
-    }
-    MeshCommonArg::writePoints( pointVoxelsYzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_4.obj");
-    pointVoxelsYzVec.clear();
-    for(int i=0;i<voxelsYz.size();i++)
-    {
-        if(voxelsYz[i] == (unsigned char)5)
-        {
-            int zi = i/(xSize*ySize) ;
-            int yi = (i-xSize*ySize*zi)/xSize ;
-            int xi = (i-xSize*ySize*zi - yi*xSize);
-            pointVoxelsYzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
-        }
-
-    }
-    MeshCommonArg::writePoints( pointVoxelsYzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_5.obj");
+    m_voxels = voxelsXy;
 
     return true;
 }

@@ -29,9 +29,6 @@ class GridVoxelPart
 
  public:
      void partGridVoxelInit(MyMesh* meshPtrTemp, TreeSupportCollisionHelper* collisionCheckHelplerTemp,  Traits::Point boundMinPTemp,Traits::Point boundMaxPTemp);
-
-    bool buildVoxels();
-
     bool buildPartVoxels();
     int pos2VoxelIndex(QVector3D pos);
     QVector3D voxelIndex2Pos(int index);

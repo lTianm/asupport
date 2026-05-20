@@ -1329,7 +1329,7 @@ int GridVoxelPart::adjustVoxelIndex(int startVoxelIndex,bool isOnLeft,bool isOnB
     return startVoxelIndex ;
 }
 
-//upStep ，  向上增加 upStep 步骤
+//upStep ，  向上增加 upStep 步骤  ， 参照calVolumeNew 函数，这个calVolume逻辑存在问题
 bool GridVoxelPart::calVolume(int startVoxelIndex,bool isOnLeft,bool isOnBehind,int upStep,std::vector<int>& volumeVec,int vertCntIndex)
 {
     //std::vector<int> volumeVec;
@@ -1376,6 +1376,91 @@ bool GridVoxelPart::calVolume(int startVoxelIndex,bool isOnLeft,bool isOnBehind,
             }
         }
         if(!isUpSucess)//遇到不合法的向上增长，体积计算取消。
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+//upStep ，  向上增加 upStep 步骤
+bool GridVoxelPart::calVolumeNew(int startVoxelIndex,std::vector<int>& volumeVec,std::vector<std::vector<int>>& voxelVVOut,int vertCntIndex)
+{
+    //std::vector<int> volumeVec;
+    if(startVoxelIndex < 0)
+        return false;
+
+    int zi = startVoxelIndex/(xSize*ySize); //此处注意索引问题
+    int yi = (startVoxelIndex-(xSize*ySize)*zi)/(xSize);
+    int xi = startVoxelIndex-(xSize*ySize)*zi - yi*xSize ;
+    volumeVec.push_back(startVoxelIndex);
+    std::vector<int> downVoxelVec;
+    std::vector<int> upVoxelVec;
+    //std::vector<std::vector<int>> voxelVVOut;
+    std::vector<int> startVoxelGrowXyVec;
+    xYGrowNew(startVoxelIndex,startVoxelGrowXyVec,vertCntIndex);//水平生长时存在两个相邻体素，但在模型角度看来是没有黏连的，只是靠得近，需要处理好这种逻辑。
+    downVoxelVec.push_back(startVoxelIndex); //startVoxelIndex 可能是 z 方向体素为 0 的体素，如何兼容这种误差？？？
+    voxelVVOut.push_back(startVoxelGrowXyVec); //upVoxelVec 包含了最低点体素所在的那一层体素
+    for(int zIndex=zi;zIndex<zSize;zIndex++)//upstep可以取到最大允许的数值
+    {
+        bool isUpSucess = false;
+        for(auto downOneVoxel:downVoxelVec) //最上方的一层，从中找到一个种子探测得到再上一层upVoxelVec
+        {
+            std::vector<int> upVoxelVecTemp;
+            int upOneVoxelTemp = zUpVoxel(downOneVoxel);//种子向上方增长
+            if(upOneVoxelTemp>=0)//upOneVoxelTemp 可能是边缘点，能否兼容这类情况？？？？
+            {
+                if(std::find(upVoxelVec.begin(),upVoxelVec.end(),upOneVoxelTemp) != upVoxelVec.end())
+                    continue; //downOneVoxel顶上的这个元素在先前已经生长得到过上一层的所有体素，不需要重复再做生长
+                xYGrowNew(upOneVoxelTemp,upVoxelVecTemp,vertCntIndex); //向上增长成功后再水平方向生长
+                bool isLegal = true;
+                if(zIndex==zi)
+                {
+                    isLegal = isLegalZGrow(upVoxelVecTemp,startVoxelGrowXyVec); //最低点所在层，最低点体素旁边会有其他体素，这些体素可能与最低点体素在模型层面无拓扑关联，但体素却挨着，这会带来误差。
+                }
+                else
+                {
+                    isLegal = isLegalZGrow(upVoxelVecTemp,downVoxelVec);
+                }
+                if(isLegal)
+                {
+                    if(zIndex==zIndex)
+                    {
+                        float scaleIncrease = (float)upVoxelVec.size() /startVoxelGrowXyVec.size();
+                        if(scaleIncrease > 5) //面积陡增 设置的倍数，则认为是向上生长突然遇到面积大增的切片层。
+                        {
+                            isUpSucess = false;
+                            break;
+                        }
+                    }
+                     else
+                     {
+                        float scaleIncrease = (float)upVoxelVec.size() /downVoxelVec.size();
+                        if(scaleIncrease > 5) //面积陡增 设置的倍数，则认为是向上生长突然遇到面积大增的切片层。
+                        {
+                            isUpSucess = false;
+                            break;
+                        }
+                     }
+                    std::copy(upVoxelVecTemp.begin(),upVoxelVecTemp.end(),back_inserter(volumeVec));
+                    std::copy(upVoxelVecTemp.begin(),upVoxelVecTemp.end(),back_inserter(upVoxelVec));
+                    isUpSucess = true;
+                    break; //再去向上增长
+                }
+                else
+                {
+                    isUpSucess = false;
+                    break; //探测到非法的向上增长，也就是该区域出现分叉
+                }
+            }
+        }
+        if(isUpSucess)
+        {
+            voxelVVOut.push_back(upVoxelVec);
+            downVoxelVec = upVoxelVec; //向上生长完一层
+            upVoxelVec.clear();
+        }
+        else //遇到不合法的向上增长，体积计算取消。
         {
             return false;
         }

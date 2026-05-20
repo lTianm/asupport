@@ -52,6 +52,7 @@ class GridVoxelPart
     bool isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& downVoxelVec);
     bool calVolume(int startVoxelIndex,bool isOnLeft,bool isOnBehind,int upStep,std::vector<int>& volumeVec,int vertCntIndex);
     int adjustVoxelIndex(int startVoxelIndex,bool isOnLeft,bool isOnBehind);
+    bool calVolumeNew(int startVoxelIndex,std::vector<int>& volumeVec,std::vector<std::vector<int>>& voxelVVOut,int vertCntIndex);
 
 
     void  testGridVoxel(int startVoxelIndex);

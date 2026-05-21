@@ -3757,6 +3757,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     float areaInsideDensity1 = std::max(curConfig.configOld.supportParaBar.anchorDistance,0.6f)/3;
     float areaInsideDensity2 = std::max(curConfig.configOld.supportParaBar.lowestAnchorDistance,0.6f)/3; //要兼顾最低点加强区域，悬垂面，最低面区域的采样间距，做到统一的采样间距，且比各种类型的锚点间距要小。
     TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = std::min(areaInsideDensity1,areaInsideDensity2);
+    bool isOnlyNeedGroundTree = curConfig.configNew._isOnlyNeedGroundTree;
 
     //TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity = 0.1f;//2.0f;// 0.5f;
 
@@ -3961,6 +3962,26 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
     if(processManeger.finishSupportGenerate()) processManeger.setStopFlag(true);
     end_timer("executeAutoAddSupport create tree ===");
 
+    if(isOnlyNeedGroundTree) //只生成落平台的支撑,这个字段没有传入值进来？？？
+    {
+        std::vector<TreeMy*> treeVecTemp;
+        for(auto& tree:treeVec)
+        {
+
+            if(tree->isGroundTree)
+            {
+                treeVecTemp.push_back(tree);
+            }
+            else
+            {
+                deleteSingleTree(tree); // 落模型的支撑需要删除，以免影响到后续的手动支撑
+            }
+        }
+        //#pragma omp critical(noConcurrentArea)
+        {
+        treeVec = treeVecTemp;
+        }
+    }
 
     modelPtr->tipSearchHelpler.calTipThickness(mesh,supportTipVFilter);
     /*
@@ -3972,7 +3993,6 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
         }
     }
     */
-
 
     mergeTreeFast(treeVec);
 

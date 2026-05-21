@@ -179,6 +179,14 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
         { // 这种情况是原先就有的 tree数据直接还原绘制，tree中存放的 upEmbedDistanceInPart 就是之前实际的插入深度
             para.upEmbedDistanceInPart = tree->upEmbedDistanceInPart;
         }
+        if(para.supportUpLinkUpCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+       {
+           para.supportUpLinkUpCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+       }
+       if(para.supportDownLinkDownCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+       {
+           para.supportDownLinkDownCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+       }
 
         return true;
     }
@@ -381,6 +389,17 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
         {
             para.upEmbedDistanceInPart = tree->upEmbedDistanceInPart;
         }
+        if(!tree->isReinForceSingleTree)
+       {
+           if(para.supportUpLinkUpCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+           {
+               para.supportUpLinkUpCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+           }
+           if(para.supportDownLinkDownCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+           {
+               para.supportDownLinkDownCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+           }
+       }
 
     }
     if(isSaveRetrogradeScale) //要防止tree->retrogradeScale = retrogradeScale 与上述scale = tree->wholeScale*tree->retrogradeScale;的不断累乘叠加，因为多次调用当前函数有可能发生，此处的修改可以保证每次 retrogradeScale 都是重新计算得到的，不会累加
@@ -561,7 +580,14 @@ bool TreeSupportDrawHelper::calDrawtreeParaUpdate(TreeMy* tree,int configId,bool
         { // 这种情况是原先就有的 tree数据直接还原绘制，tree中存放的 upEmbedDistanceInPart 就是之前实际的插入深度
             para.upEmbedDistanceInPart = tree->upEmbedDistanceInPart;
         }
-
+        if(para.supportUpLinkUpCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+        {
+            para.supportUpLinkUpCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+        }
+        if(para.supportDownLinkDownCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+        {
+            para.supportDownLinkDownCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+        }
         return true;
     }
 
@@ -945,6 +971,17 @@ bool TreeSupportDrawHelper::calDrawtreeParaUpdate(TreeMy* tree,int configId,bool
         {
             para.upEmbedDistanceInPart = tree->upEmbedDistanceInPart;
         }
+          if(!tree->isReinForceSingleTree)
+          {
+              if(para.supportUpLinkUpCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+              {
+                  para.supportUpLinkUpCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+              }
+              if(para.supportDownLinkDownCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+              {
+                  para.supportDownLinkDownCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+              }
+          }
 
     }
     if(isSaveRetrogradeScale) //要防止tree->retrogradeScale = retrogradeScale 与上述scale = tree->wholeScale*tree->retrogradeScale;的不断累乘叠加，因为多次调用当前函数有可能发生，此处的修改可以保证每次 retrogradeScale 都是重新计算得到的，不会累加

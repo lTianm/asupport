@@ -6,7 +6,7 @@
 #include <QVector3D>
 
 
-inline bool pointInTriangle(std::vector<Traits::Point>& polyPts, float y, float z) {
+inline bool GridVoxel::pointInTriangle(std::vector<Traits::Point>& polyPts, float y, float z) {
     const int polySides = 3;
     int   i, j = polySides - 1;
     bool  oddNodes = false;
@@ -24,7 +24,7 @@ inline bool pointInTriangle(std::vector<Traits::Point>& polyPts, float y, float 
     return oddNodes;
 }
 
-inline bool pointInTriangle(std::vector<Traits::Point>&  polyPts, float pt[2]) {
+inline bool GridVoxel::pointInTriangle(std::vector<Traits::Point>&  polyPts, float pt[2]) {
     const int polySides = 3;
     int   i, j = polySides - 1;
     bool  oddNodes = false;
@@ -41,7 +41,7 @@ inline bool pointInTriangle(std::vector<Traits::Point>&  polyPts, float pt[2]) {
 
     return oddNodes;
 }
-inline bool pointInTriangleMyYz(std::vector<Traits::Point>& polyPts, float y, float z) {
+inline bool GridVoxel::pointInTriangleMyYz(std::vector<Traits::Point>& polyPts, float y, float z) {
     Traits::Point p(0,y,z);
     Traits::Point a = polyPts[0];
     Traits::Point b = polyPts[1];
@@ -51,7 +51,7 @@ inline bool pointInTriangleMyYz(std::vector<Traits::Point>& polyPts, float y, fl
     c[0] = 0;
     return Math3DHelper::IsPointInTriangle(p,a,b,c);
 }
-inline bool pointInTriangleMyXz(std::vector<Traits::Point>& polyPts, float x, float z) {
+inline bool GridVoxel::pointInTriangleMyXz(std::vector<Traits::Point>& polyPts, float x, float z) {
     Traits::Point p(x,0,z);
     Traits::Point a = polyPts[0];
     Traits::Point b = polyPts[1];
@@ -61,7 +61,7 @@ inline bool pointInTriangleMyXz(std::vector<Traits::Point>& polyPts, float x, fl
     c[1] = 0;
     return Math3DHelper::IsPointInTriangle(p,a,b,c);
 }
-inline bool pointInTriangleMyXy(std::vector<Traits::Point>& polyPts, float x, float y) {
+inline bool GridVoxel::pointInTriangleMyXy(std::vector<Traits::Point>& polyPts, float x, float y) {
     Traits::Point p(x,y,0);
     Traits::Point a = polyPts[0];
     Traits::Point b = polyPts[1];
@@ -71,7 +71,6 @@ inline bool pointInTriangleMyXy(std::vector<Traits::Point>& polyPts, float x, fl
     c[2] = 0;
     return Math3DHelper::IsPointInTriangle(p,a,b,c);
 }
-
 //boundMinPTemp ,boundMaxPTemp 模型实际的边框，映射成 带有体素效果的边框 boundMinP  boundMaxP
 void GridVoxel::init(MyMesh* meshPtrTemp,   Traits::Point boundMinPTemp,Traits::Point boundMaxPTemp)
 {

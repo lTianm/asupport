@@ -6,6 +6,7 @@
 #include <QQuaternion>
 #include "Mesh/math3dhelper.h"
 #include "cmath"
+#include "voxelGrid/VoxelGridPart.h"
 //#include <algorithm>
 
 
@@ -6587,20 +6588,94 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     std::vector<std::pair<OpenMesh::VertexHandle,std::vector<SupportTip>> > vertAroundTipVec;
     //std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMap;
     int lowestVertCnt = 0;
+    std::vector<OpenMesh::VertexHandle> lowestVertVFilter;
     #pragma omp parallel for
     for(int t=0;t<lowestVertV.size();t++)
     //for(auto& vertTemp:lowestVertV)
     {
         OpenMesh::VertexHandle& vertTemp = lowestVertV[t];
-        std::vector<SupportTip> vertAroundTip;
-        std::set<OpenMesh::FaceHandle> faceInBallVec;
-        samplingLowestVertTips(mesh, vertTemp,faceInBallVec,vertAroundTip);
-        #pragma omp critical(noConcurrentArea)
-        {
-            if(isLowestVertToRangeFaceMapOutEmpty) // 如果 lowestVertToRangeFaceMapOut 是空的才进行赋值
-                lowestVertToRangeFaceMapOut[vertTemp] = std::move(faceInBallVec);
-            vertAroundTipVec.emplace_back(vertTemp,std::move(vertAroundTip));
+        int type = -1;
+        {//分析最低点性质，决定是过滤，还是保留但不做加强，还是保留同时做加强
+            Traits::Point vertTempP = mesh.point(vertTemp);
+
+            Traits::Point testP1(0.574148178, 0.898290634, 8.99314880);
+            Traits::Point testP2(0.568956375, 0.442668915, 8.72196960);
+            if(Math3DHelper::distance(vertTempP,testP1) < 0.0001)
+            {
+                testP1 = testP1;
+            }
+            if(Math3DHelper::distance(vertTempP,testP2) < 0.0001)
+            {
+                testP2 = testP2;
+            }
+
+
+            GridVoxelPart grid;
+            float hfLength = 1.f;
+            float hfWidth  = 1.f;
+            float height  = 2.f;
+            Traits::Point boundMinPTemp(vertTempP[0]-hfLength,vertTempP[1]-hfWidth,vertTempP[2]-1.f);
+            Traits::Point boundMaxPTemp(vertTempP[0]+hfLength,vertTempP[1]+hfWidth,vertTempP[2]-1.f+height);
+            grid.partGridVoxelInit(&mesh,collisionCheckHelpler,boundMinPTemp,boundMaxPTemp);
+            grid.buildPartVoxels();
+            int startVoxelIndex = grid.pos2VoxelIndex({vertTempP[0],vertTempP[1],vertTempP[2]});
+            std::vector<int> volumeVec;
+            std::vector<std::vector<int>> voxelVV;
+            int vertCntIndex = 0;
+            grid.calVolumeNew(startVoxelIndex,volumeVec,voxelVV,vertCntIndex);
+            float validVolume = volumeVec.size()*grid.gridH*grid.gridH*grid.gridH;
+            float validHeight = voxelVV.size()*grid.gridH;
+            float minVolume = 0.02f; //参数需要进一步优化调参
+            float maxVolume = 0.5f;
+            float minHeight = 0.2f;
+            float maxHeight = 0.7f;
+            if(validVolume <= minVolume && validHeight <= minHeight) //直接过滤
+            {
+                //直接过滤掉
+                type = 0;
+            }
+            else if(validVolume >= maxVolume && validHeight >= maxHeight)
+            {
+                //保留且做加强
+                type = 1;
+            }
+            else  //validVolume >= maxVolume&& validHeight < maxHeight   或者  validVolume <= minVolume && validHeight > minHeight
+            {
+                //保留但不做加强
+                type = 2;
+            }
+
         }
+        //type = 1;
+        if(type==0)
+            continue;
+        else if(type==1)
+        {
+            std::vector<SupportTip> vertAroundTip;
+            std::set<OpenMesh::FaceHandle> faceInBallVec;
+            samplingLowestVertTips(mesh, vertTemp,faceInBallVec,vertAroundTip);
+            #pragma omp critical(noConcurrentArea)
+            {
+                lowestVertVFilter.push_back(vertTemp);
+                if(isLowestVertToRangeFaceMapOutEmpty) // 如果 lowestVertToRangeFaceMapOut 是空的才进行赋值
+                    lowestVertToRangeFaceMapOut[vertTemp] = std::move(faceInBallVec);
+                vertAroundTipVec.emplace_back(vertTemp,std::move(vertAroundTip));
+            }
+        }
+        else
+        {
+            std::vector<SupportTip> vertAroundTip;
+            std::set<OpenMesh::FaceHandle> faceInBallVec; //取空值
+            #pragma omp critical(noConcurrentArea)
+            {
+                 lowestVertVFilter.push_back(vertTemp);
+                if(isLowestVertToRangeFaceMapOutEmpty) // 如果 lowestVertToRangeFaceMapOut 是空的才进行赋值
+                    lowestVertToRangeFaceMapOut[vertTemp] = std::move(faceInBallVec);
+                vertAroundTipVec.emplace_back(vertTemp,std::move(vertAroundTip));
+            }
+        }
+
+
 
         //test
 #ifdef NEED_LOG
@@ -6611,7 +6686,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         lowestVertCnt++;
 
     }
-
+    lowestVertV = lowestVertVFilter; //过滤掉一些不必做加强也不必加支撑的最低点
     isStopTipSearch();
     end_timer("samplingLowestVertTips time");
     //test

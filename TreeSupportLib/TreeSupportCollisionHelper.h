@@ -54,6 +54,7 @@ public:
     bool checkRayCollision(Traits::Point originalPoint,Traits::Point dir,Traits::Point& intersect_pt);
     bool checkRayCollision(Traits::Point originalPoint,Traits::Point dir,Traits::Point& intersect_pt,size_t& intersect_id,bool& isFront);
     bool checkRayCollision(Traits::Point originalPoint,Traits::Point dir,std::vector<int>& faceAreaInserct);
+    bool checkRayCollision(Traits::Point originalPoint,Traits::Point dir,float enableLen,std::vector<std::tuple<bool,int,QVector3D>>& faceAreaInserct);
 
 
     bool checkRayCollision(Traits::Point originalPoint,Traits::Point dir,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float r,Traits::Point& intersect_pt);

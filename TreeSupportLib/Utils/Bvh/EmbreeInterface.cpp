@@ -228,6 +228,33 @@ bool EmbreeInterface:: intersect(const QVector3D &ray_origin, const QVector3D &r
     return false;
 }
 
+bool EmbreeInterface:: intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, float enableLen,std::vector<std::tuple<bool,int,QVector3D>>& faceAreaInserct)
+{
+    QVector3D ray_origin2 = ray_origin;
+    QVector3D ray_direction2 = ray_direction.normalized();
+    QVector3D intersect_pt2;
+    size_t intersect_id2;
+    bool isFront = true;
+    while(true)
+    {
+        bool res = intersect(ray_origin2,ray_direction2,intersect_id2,intersect_pt2,isFront);
+        if(!res)
+        {
+            break;
+        }
+        else
+        {
+            float dis = Math3DHelper::distance(ray_origin,intersect_pt2);
+            if(dis >= enableLen)
+                break;
+            faceAreaInserct.emplace_back(isFront,intersect_id2,intersect_pt2);
+            ray_origin2 = intersect_pt2 + 1e-5*ray_direction2;
+        }
+    }
+    if(faceAreaInserct.size() >0)
+        return true;
+    return false;
+}
 bool EmbreeInterface:: intersect(const QVector3D &ray_origin, const QVector3D &ray_direction, std::vector<int>& faceAreaInserct)
 {
     QVector3D ray_origin2 = ray_origin;

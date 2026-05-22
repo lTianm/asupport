@@ -320,7 +320,7 @@ typedef struct _TreeSupportConfigG
 }TreeSupportConfigG;
 typedef struct _TreeSupportConfigGlobal
 {
-    bool isSingleTreeNeedMerge = true;
+    bool isSingleTreeNeedMerge = true; //true：打开单根吸附开关，false:关闭单根吸附开关
 }TreeSupportConfigGlobal;
 //----------- 以下为节约内存， 通过 idToConfigMap 索引还原一份 TreeSupportConfig 整体配置;
 typedef struct SubConfigContainer_

@@ -75,7 +75,7 @@ void GridVoxelPart::partGridVoxelInit(MyMesh* meshPtrTemp, TreeSupportCollisionH
 {
     collisionCheckHelpler = collisionCheckHelplerTemp;
     meshPtr = meshPtrTemp;
-    gridH = 0.1f;
+    gridH = 0.05f;
     boundMinP[0] = boundMinPTemp[0] - gridH; //如此体素网格不会死死地贴近模型表面，模型表面外围至少会有一个空的格子
     boundMinP[1] = boundMinPTemp[1] - gridH;
     boundMinP[2] = boundMinPTemp[2] - gridH; //方便射线求交时的进入穿出不至于在边缘面片产生错误
@@ -106,7 +106,7 @@ bool GridVoxelPart::buildPartVoxels()
     Traits::Point dirZ(0,0,1);
     Traits::Point dirY(0,1,0);
     Traits::Point dirX(1,0,0);
-    float enableLen = boundMaxP[2] - boundMinP[2];
+    float enableLen = boundMaxP[2] - boundMinP[2] - 0.5f * gridH;
     for(int xIndex=0;xIndex<xSize;xIndex++)
     {
         for(int yIndex=0;yIndex<ySize;yIndex++)
@@ -116,6 +116,15 @@ bool GridVoxelPart::buildPartVoxels()
             rayOriginal[1] += gridH * (yIndex + 0.5);
             std::vector<std::tuple<bool,int,QVector3D>> faceAreaInserct;
             collisionCheckHelpler->checkRayCollision(rayOriginal,dirZ,enableLen,faceAreaInserct);
+            if(faceAreaInserct.size()>0) //第一次射中的是面片背面，那么起点所在的体素直接设置为 进入 标识
+            {
+                bool isFront = std::get<0>( faceAreaInserct[0]);
+                if(!isFront)
+                {
+                    int curIndex = yIndex*xSize + xIndex;
+                    m_voxelsInfo[curIndex].zInCnt++;
+                }
+            }
             for(auto& ele:faceAreaInserct)
             {
                 int index =pos2VoxelIndex(std::get<2>(ele));
@@ -220,7 +229,7 @@ bool GridVoxelPart::buildPartVoxels()
         }//for yi
     }//for zi
 
-
+    enableLen = boundMaxP[1] - boundMinP[1] - 0.5f * gridH;
     for(int xIndex=0;xIndex<xSize;xIndex++)
     {
         for(int zIndex=0;zIndex<ySize;zIndex++)
@@ -230,6 +239,15 @@ bool GridVoxelPart::buildPartVoxels()
             rayOriginal[2] += gridH * (zIndex + 0.5);
             std::vector<std::tuple<bool,int,QVector3D>> faceAreaInserct;
             collisionCheckHelpler->checkRayCollision(rayOriginal,dirY,enableLen,faceAreaInserct);
+            if(faceAreaInserct.size()>0) //第一次射中的是面片背面，那么起点所在的体素直接设置为 进入 标识
+            {
+                bool isFront = std::get<0>( faceAreaInserct[0]);
+                if(!isFront)
+                {
+                    int curIndex = zIndex*ySize*xSize  + xIndex;
+                    m_voxelsInfo[curIndex].yInCnt++;
+                }
+            }
             for(auto& ele:faceAreaInserct)
             {
                 int index =pos2VoxelIndex(std::get<2>(ele));
@@ -344,19 +362,35 @@ bool GridVoxelPart::buildPartVoxels()
 
 
 
-
-    for(int yIndex=0;yIndex<xSize;yIndex++)
+    enableLen = boundMaxP[0] - boundMinP[0] - 0.5f * gridH;
+    for(int yIndex=0;yIndex<ySize;yIndex++)
     {
-        for(int zIndex=0;zIndex<ySize;zIndex++)
+        for(int zIndex=0;zIndex<zSize;zIndex++)
         {
             Traits::Point rayOriginal = boundMinP;
             rayOriginal[1] += gridH * (yIndex + 0.5);
             rayOriginal[2] += gridH * (zIndex + 0.5);
             std::vector<std::tuple<bool,int,QVector3D>> faceAreaInserct;
             collisionCheckHelpler->checkRayCollision(rayOriginal,dirX,enableLen,faceAreaInserct);
+            if(faceAreaInserct.size()>0) //第一次射中的是面片背面，那么起点所在的体素直接设置为 进入 标识
+            {
+                bool isFront = std::get<0>( faceAreaInserct[0]);
+                if(!isFront)
+                {
+                    int curIndex = zIndex*ySize*xSize +yIndex*xSize;
+                    m_voxelsInfo[curIndex].xInCnt++;
+                }
+            }
             for(auto& ele:faceAreaInserct)
             {
+                QVector3D inserctPq = std::get<2>(ele);
+                Traits::Point inserctP(inserctPq[0],inserctPq[1],inserctPq[2]);
+                float dis = Math3DHelper::distance(inserctP,rayOriginal);
                 int index =pos2VoxelIndex(std::get<2>(ele));
+                if(index >= m_voxelsInfo.size())
+                {
+                    index =pos2VoxelIndex(std::get<2>(ele));
+                }
                 bool isFront = std::get<0>(ele);
                 if(isFront)
                 {
@@ -487,6 +521,74 @@ bool GridVoxelPart::buildPartVoxels()
     voxelsXy = m_voxels;
     voxelsYz = m_voxels;
 
+
+
+/*
+    //test
+    std::vector<QVector3D> pointVec;
+    for(int i=0;i<m_voxels.size();i++)
+    {
+        if(m_voxels[i] == (unsigned char)1)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+
+    }
+    MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
+
+    std::vector<QVector3D> pointVoxelsXzVec;
+    for(int i=0;i<voxelsXz.size();i++)
+    {
+        if(voxelsXz[i] == (unsigned char)1)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVoxelsXzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+
+    }
+    MeshCommonArg::writePoints( pointVoxelsXzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec_1.obj");
+
+
+
+
+    std::vector<QVector3D> pointVoxelsXyVec;
+    for(int i=0;i<voxelsXy.size();i++)
+    {
+        if(voxelsXy[i] == (unsigned char)1)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVoxelsXyVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+    }
+    MeshCommonArg::writePoints( pointVoxelsXyVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec_1.obj");
+    pointVoxelsXyVec.clear();
+
+
+
+
+    std::vector<QVector3D> pointVoxelsYzVec;
+    for(int i=0;i<voxelsYz.size();i++)
+    {
+        if(voxelsYz[i] == (unsigned char)1)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVoxelsYzVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+
+    }
+    MeshCommonArg::writePoints( pointVoxelsYzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_1.obj");
+    pointVoxelsYzVec.clear();
+
+*/
     return true;
 }
 
@@ -797,8 +899,8 @@ bool GridVoxelPart::xYGrowNew(int index,std::vector<int>& voxelVecOut,int vertCn
         }
 
     }
-    QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\xyGrow_"+QString::number(vertCntIndex)+"_"+QString::number(xYGrowCnt) +".obj";
-    MeshCommonArg::writePoints( pointVec,path.toStdString());
+    //QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\xyGrow_"+QString::number(vertCntIndex)+"_"+QString::number(xYGrowCnt) +".obj";
+    //MeshCommonArg::writePoints( pointVec,path.toStdString());
 
     return true;
 }

@@ -245,7 +245,7 @@ bool EmbreeInterface:: intersect(const QVector3D &ray_origin, const QVector3D &r
         else
         {
             float dis = Math3DHelper::distance(ray_origin,intersect_pt2);
-            if(dis > enableLen)
+            if(dis >= enableLen)
                 break;
             faceAreaInserct.emplace_back(isFront,intersect_id2,intersect_pt2);
             ray_origin2 = intersect_pt2 + 1e-5*ray_direction2;

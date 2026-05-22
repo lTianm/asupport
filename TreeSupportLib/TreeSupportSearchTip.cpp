@@ -6597,13 +6597,27 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         int type = -1;
         {//分析最低点性质，决定是过滤，还是保留但不做加强，还是保留同时做加强
             Traits::Point vertTempP = mesh.point(vertTemp);
+
+            Traits::Point testP1(0.574148178, 0.898290634, 8.99314880);
+            Traits::Point testP2(0.568956375, 0.442668915, 8.72196960);
+            if(Math3DHelper::distance(vertTempP,testP1) < 0.0001)
+            {
+                testP1 = testP1;
+            }
+            if(Math3DHelper::distance(vertTempP,testP2) < 0.0001)
+            {
+                testP2 = testP2;
+            }
+
+
             GridVoxelPart grid;
-            float hfLength = 3.f;
-            float hfWidth  = 3.f;
-            float height  = 6.f;
+            float hfLength = 1.f;
+            float hfWidth  = 1.f;
+            float height  = 2.f;
             Traits::Point boundMinPTemp(vertTempP[0]-hfLength,vertTempP[1]-hfWidth,vertTempP[2]-1.f);
             Traits::Point boundMaxPTemp(vertTempP[0]+hfLength,vertTempP[1]+hfWidth,vertTempP[2]-1.f+height);
             grid.partGridVoxelInit(&mesh,collisionCheckHelpler,boundMinPTemp,boundMaxPTemp);
+            grid.buildPartVoxels();
             int startVoxelIndex = grid.pos2VoxelIndex({vertTempP[0],vertTempP[1],vertTempP[2]});
             std::vector<int> volumeVec;
             std::vector<std::vector<int>> voxelVV;
@@ -6611,10 +6625,10 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
             grid.calVolumeNew(startVoxelIndex,volumeVec,voxelVV,vertCntIndex);
             float validVolume = volumeVec.size()*grid.gridH*grid.gridH*grid.gridH;
             float validHeight = voxelVV.size()*grid.gridH;
-            float minVolume = 1.f;
-            float maxVolume = 3.f;
+            float minVolume = 0.02f; //参数需要进一步优化调参
+            float maxVolume = 0.5f;
             float minHeight = 0.2f;
-            float maxHeight = 1.f;
+            float maxHeight = 0.7f;
             if(validVolume <= minVolume && validHeight <= minHeight) //直接过滤
             {
                 //直接过滤掉
@@ -6632,6 +6646,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
             }
 
         }
+        //type = 1;
         if(type==0)
             continue;
         else if(type==1)

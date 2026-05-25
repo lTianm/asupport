@@ -1526,10 +1526,12 @@ bool GridVoxelPart::calVolumeNew(int startVoxelIndex,std::vector<int>& volumeVec
                 }
                 if(isLegal)
                 {
-                    if(zIndex==zIndex)
+                    int multipleNum = 3;
+                    int minAreaNum = xSize*ySize*0.3f; //若向上生长得到一个突然增大很多的面积区域，那么也停止继续向上生长，因为这种情况发生意味着最低点周围会有支撑且足够牢固，用不着这个最低点去做加强。
+                    if(zIndex==zi)
                     {
-                        float scaleIncrease = (float)upVoxelVec.size() /startVoxelGrowXyVec.size();
-                        if(scaleIncrease > 5) //面积陡增 设置的倍数，则认为是向上生长突然遇到面积大增的切片层。
+                        float scaleIncrease = (float)(upVoxelVec.size()+ upVoxelVecTemp.size()) /startVoxelGrowXyVec.size();
+                        if(scaleIncrease > multipleNum && (upVoxelVec.size() + upVoxelVecTemp.size()) >minAreaNum) //面积陡增 设置的倍数，则认为是向上生长突然遇到面积大增的切片层。
                         {
                             isUpSucess = false;
                             break;
@@ -1537,17 +1539,16 @@ bool GridVoxelPart::calVolumeNew(int startVoxelIndex,std::vector<int>& volumeVec
                     }
                      else
                      {
-                        float scaleIncrease = (float)upVoxelVec.size() /downVoxelVec.size();
-                        if(scaleIncrease > 5) //面积陡增 设置的倍数，则认为是向上生长突然遇到面积大增的切片层。
+                        float scaleIncrease = (float)(upVoxelVec.size() + upVoxelVecTemp.size()) /downVoxelVec.size();
+                        if(scaleIncrease > multipleNum && (upVoxelVec.size() + upVoxelVecTemp.size()) >minAreaNum) //面积陡增 设置的倍数，则认为是向上生长突然遇到面积大增的切片层。
                         {
                             isUpSucess = false;
                             break;
                         }
                      }
-                    std::copy(upVoxelVecTemp.begin(),upVoxelVecTemp.end(),back_inserter(volumeVec));
                     std::copy(upVoxelVecTemp.begin(),upVoxelVecTemp.end(),back_inserter(upVoxelVec));
                     isUpSucess = true;
-                    break; //再去向上增长
+                    continue; //再去向上增长
                 }
                 else
                 {
@@ -1560,11 +1561,12 @@ bool GridVoxelPart::calVolumeNew(int startVoxelIndex,std::vector<int>& volumeVec
         {
             voxelVVOut.push_back(upVoxelVec);
             downVoxelVec = upVoxelVec; //向上生长完一层
+            std::copy(upVoxelVec.begin(), upVoxelVec.end(), back_inserter(volumeVec));
             upVoxelVec.clear();
         }
         else //遇到不合法的向上增长，体积计算取消。
         {
-            return false;
+            return true; //退出后开始估算这个最低点是否需要过滤，是否需要加强
         }
     }
     return true;

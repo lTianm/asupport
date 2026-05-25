@@ -232,7 +232,7 @@ bool GridVoxelPart::buildPartVoxels()
     enableLen = boundMaxP[1] - boundMinP[1] - 0.5f * gridH;
     for(int xIndex=0;xIndex<xSize;xIndex++)
     {
-        for(int zIndex=0;zIndex<ySize;zIndex++)
+        for(int zIndex=0;zIndex<zSize;zIndex++)
         {
             Traits::Point rayOriginal = boundMinP;
             rayOriginal[0] += gridH * (xIndex + 0.5);

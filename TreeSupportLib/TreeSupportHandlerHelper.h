@@ -78,7 +78,7 @@ public:
 
 
     int deleteOneTree(TreeMy* tree,PreAfterDataRecord& preAfterDataRecord);
-    bool deleteOnePreviewTempTree(TreeMy* tree);
+    bool deleteOnePreviewTempTree(TreeMy*& tree);
     bool getTreeFeature(int treeId,TreeFeature& treeFeature);
 
 private:

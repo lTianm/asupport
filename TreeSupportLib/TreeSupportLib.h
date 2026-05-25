@@ -154,7 +154,7 @@ public:
       bool delTreeByHandle(std::vector<int> coneNodeIdVec,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteCrossbarVecOut);
       bool delTreeByHandle(const std::vector<int>& coneIdVecIn,const std::vector<int>& crossBarIdVecIn,std::vector<int>& deleteTreeVecOut,std::vector<int>& deleteConnectTreeCrossVecOut,std::vector<int>& deleteDisconnectTreeCrossVecOut,std::vector<PartTreeDele>&  deletePartTreeVecOut);
 
-      bool deleteOnePreviewTempTree(TreeMy* tree);
+      bool deleteOnePreviewTempTree(TreeMy*& tree);
       bool getTreeFeature(int treeId,TreeFeature& treeFeature);
       bool getSupportPoint(std::vector<std::pair<QVector3D,int>>& lowestVertSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestLineSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestVertAroundSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestLineAroundSupportPointV,std::vector<std::pair<QVector3D,int>>& lowestFaceImpendencySupportPointV,std::vector<std::pair<QVector3D,int>>& lowestFaceNoImpendencySupportPointV,std::vector<std::pair<QVector3D,int>>& supportAreaSupportPointV);
 
@@ -303,7 +303,7 @@ private:
 
 
 
-    void deleteSingleTree(TreeMy* tree,bool isPreview=false);
+    void deleteSingleTree(TreeMy*& tree,bool isPreview=false);
     bool isConnectCross(std::vector<TreeMy*>& treeVec,int centerTreeIndex,int searchIndex,std::map<int,std::vector<int>>& connectMap,std::vector<bool>& beConnectedFlagVec,KdTree& kdtree,KdTree::PointCloud& pointCloud,float connectTreeSearchR);
     bool  generateSupportTipFromTree(std::map<int,SupportTip>& idToSupportTipMapTemp);
 

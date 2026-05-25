@@ -7647,7 +7647,7 @@ bool TreeSupportLib::isShortFilter(TreeMy* tree)
 
 
  //删除单根支撑
- void TreeSupportLib::deleteSingleTree(TreeMy* tree,bool isPreview)
+ void TreeSupportLib::deleteSingleTree(TreeMy*& tree,bool isPreview)
  {
      if(isPreview)
      {
@@ -7695,6 +7695,7 @@ bool TreeSupportLib::isShortFilter(TreeMy* tree)
          }
          m_idToTreeMap.erase(tree->treeId);
          delete tree;
+         tree = NULL;
      }
  }
 void TreeSupportLib::setAvoidArea(const std::vector<int>& faceIndexV)
@@ -11706,7 +11707,7 @@ bool TreeSupportLib::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int treeId,int
 
 }
 
-bool TreeSupportLib::deleteOnePreviewTempTree(TreeMy* tree)
+bool TreeSupportLib::deleteOnePreviewTempTree(TreeMy*& tree)
 {
     return handlerSupportHelper.deleteOnePreviewTempTree( tree);
 
@@ -12207,9 +12208,9 @@ bool TreeSupportLib::exchangeEntityImf2Topo(EntityListImf& supportTriIn,TreeEnti
     if(isPreview)
     {
 #ifdef UPDATE_TREE_CREATE_METHOD
-    return exchangeEntityImf2TopoUpdate(true,supportTriIn,topoDataOut);
+    return exchangeEntityImf2TopoUpdateForPreview(true,supportTriIn,topoDataOut);
 #else
-    return exchangeEntityImf2TopoForPreview(true,supportTriIn,topoDataOut);
+    return exchangeEntityImf2TopoForPreview(supportTriIn,topoDataOut);
 #endif
     }
     else

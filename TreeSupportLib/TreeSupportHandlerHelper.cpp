@@ -2169,7 +2169,7 @@ int TreeSupportHandlerHelper::deleteOneTree(TreeMy* tree,PreAfterDataRecord& pre
     delete tree;
     return needDelHalfTreeId;
 }
-bool TreeSupportHandlerHelper::deleteOnePreviewTempTree(TreeMy* tree)
+bool TreeSupportHandlerHelper::deleteOnePreviewTempTree(TreeMy*& tree)
 {
     std::vector<NodeMy*> nodeVec;
     std::set<NodeMy*> drawNodeSet;

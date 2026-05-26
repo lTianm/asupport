@@ -25,3 +25,9 @@ bool TreeSupportLibExport::clearSupportScene()
 {
     return TreeSupportLib::clearSupportScene();
 }
+
+bool TreeSupportLibExport::setGlobalConfig(const TreeSupportConfigGlobal &globalConfig)
+{
+     return TreeSupportLib::setGlobalConfig(globalConfig);
+}
+

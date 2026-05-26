@@ -4492,10 +4492,14 @@ bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,
                     break;
                 }
                 OpenMesh::HalfedgeHandle oppositeFaceNextHf;
+                int cnt = 0;
+                std::vector<std::pair<Traits::Point, Traits::Point>> lineVec;
                 for(const auto& hfTemp:mesh.fh_range(nextHfFace))
                 {
+                    cnt++;
                     Traits::Point fromP = mesh.point(mesh.from_vertex_handle(hfTemp));
                     Traits::Point toP = mesh.point(mesh.to_vertex_handle(hfTemp));
+                    lineVec.emplace_back(fromP,toP);
                     if((fromP[2]>hightP[2]&&toP[2]<hightP[2]) || (fromP[2]<hightP[2]&&toP[2]>hightP[2]))
                     {
                         if(hfTemp != oppositeHfTemp)
@@ -4504,6 +4508,14 @@ bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,
                             break;
                         }
                     }
+                    if (cnt == 3)
+                    {
+                        cnt = cnt;
+                    }
+                }
+                if (!oppositeFaceNextHf.is_valid()) //此处自测确实遇到过，但需要再多次自测复现这个问题，找出合适的解决方法？？？？
+                {
+                    break;
                 }
                 Traits::Point fromPNext = mesh.point(mesh.from_vertex_handle(nextHf));
                 Traits::Point toPNext = mesh.point(mesh.to_vertex_handle(nextHf));
@@ -4703,7 +4715,14 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
 
         TreeMy* tree;
         bool updateStategy = createTreeStrategyUpdate(isPreview,mesh,type, supportTip,treeEntityListFilter,treeEntityListFilterImf,treeVec,tree,isNeedDraw);
+        if(updateStategy)
+       {
+           if(isnan( tree->stickNode->point[2]) )
+           {
+               bool updateStategy = createTreeStrategyUpdate(isPreview,mesh,type, supportTip,treeEntityListFilter,treeEntityListFilterImf,treeVec,tree,isNeedDraw);
 
+           }
+       }
       }
     if(processManeger.finishSupportGenerate()) processManeger.setStopFlag(true);
     end_timer("executeAutoAddSupport create tree ===");
@@ -4720,8 +4739,9 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
     }
     */
 
-    if(TreeSupportConfigHelper::treeSupportGlobalConfig.isSingleTreeNeedMerge)
+    if(TreeSupportConfigHelper::treeSupportGlobalConfig.isSingleTreeNeedMerge && !isPreview)
     {
+        //预览引起崩溃
         mergeTreeFast(treeVec,isPreview); //归并支撑的预览模式暂时没写，需求上也是先关闭这种归并功能
     }
 
@@ -4739,12 +4759,13 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
         }
     }
     std::map<int,CrossBarMy*> idToCrossBarMap;
-    if(crossBarEnable) //加强支撑与被加强支撑之间也有crossBarEnable控制 crossbar的连接。
+    if(crossBarEnable && !isPreview) //加强支撑与被加强支撑之间也有crossBarEnable控制 crossbar的连接。
     {
+        //预览引起崩溃
         connectTree(treeNeedConnectVec,idToCrossBarMap,isPreview); //这种connnet 只会对划线生成的支撑进行connect,没有与周围的支撑进行connect,相当于自动支撑中的追加支撑，这样处理可以简单些不至于影响先前的数据，否则预览模式处理起来会很复杂。
     }
     std::vector<TreeMy*> reinforceTreeV;
-    if(isReinforceSingleTreeEnable)
+    if(isReinforceSingleTreeEnable && !isPreview) //预览单独引起崩溃
     {
         bool reinforceSuc = reinforceSingleTree(mesh,treeNeedConnectVec,idToCrossBarMap,reinforceTreeV,isPreview);
         if(reinforceSuc)
@@ -9300,7 +9321,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
         float scale = 1.f;
         float upLinkScale = 1.f;
         bool isDecreaseAntiCollision = false;// 这种create 一旦成功，涉及到向全局map 中添加数据，这种是否涉及抢占资源
-        int res;
+        int res = CREATEVT_OTHER_FAILERROR;
         //#pragma omp critical(noConcurrentArea) //注释会崩溃
         {
             //std::lock_guard<std::mutex> locker(m_supportLibMutex);
@@ -9375,7 +9396,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
              }
 
          }
-        else if(true)
+        else if(res != CREATETREE_SUC)
         {
 
             isAdaptivePara = false;
@@ -9476,6 +9497,11 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
         }
         if(res == CREATETREE_SUC)
         {
+            if (tree == NULL)
+            {
+                createTreeStrategyUpdate(isPreview, mesh, type, supportTip, treeEntityListFilter, treeEntityImfListFilter, treeVec, tree, isNeedDraw);
+
+            }
             if(tree->treeId==215787 )
                 tree->treeId = tree->treeId;
             tree->isValid = true;

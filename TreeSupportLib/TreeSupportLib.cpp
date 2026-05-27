@@ -4731,7 +4731,7 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
     }
     */
 
-    if(TreeSupportConfigHelper::treeSupportGlobalConfig.isSingleTreeNeedMerge && true)
+    if(TreeSupportConfigHelper::treeSupportGlobalConfig.isSingleTreeNeedMerge && !isPreview)
     {
         //预览引起崩溃
         mergeTreeFast(treeVec,isPreview); //归并支撑的预览模式暂时没写，需求上也是先关闭这种归并功能
@@ -4751,13 +4751,13 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
         }
     }
     std::map<int,CrossBarMy*> idToCrossBarMap;
-    if(crossBarEnable && true) //加强支撑与被加强支撑之间也有crossBarEnable控制 crossbar的连接。
+    if(crossBarEnable && !isPreview) //加强支撑与被加强支撑之间也有crossBarEnable控制 crossbar的连接。
     {
         //预览引起崩溃
         connectTree(treeNeedConnectVec,idToCrossBarMap,isPreview); //这种connnet 只会对划线生成的支撑进行connect,没有与周围的支撑进行connect,相当于自动支撑中的追加支撑，这样处理可以简单些不至于影响先前的数据，否则预览模式处理起来会很复杂。
     }
     std::vector<TreeMy*> reinforceTreeV;
-    if(isReinforceSingleTreeEnable && true) //预览单独引起崩溃
+    if(isReinforceSingleTreeEnable && !isPreview) //预览单独引起崩溃
     {
         bool reinforceSuc = reinforceSingleTree(mesh,treeNeedConnectVec,idToCrossBarMap,reinforceTreeV,isPreview);
         if(reinforceSuc)

@@ -56,6 +56,26 @@ void printRunPath(const char *msg)
     return ;
     std::cout <<msg <<std::endl;
 }
+// 判断一个浮点数是不是【无效值】（你遇到的那种）
+bool isBadNumber(float x)
+{
+    // 1. NaN（不是数字）
+    if (std::isnan(x)) return true;
+
+    // 2. 无穷大
+    if (std::isinf(x)) return true;
+
+    // 3. 非规格化数 DEN（你看到的 #DEN）
+    if (std::fpclassify(x) == FP_SUBNORMAL) return true;
+
+    // 4. 绝对值过大（你看到的 e+29 这种野值）
+    if (std::fabs(x) > 1e18) return true;
+
+    // 5. 极端接近 0 的无效值
+    if (std::fabs(x) < 1e-30 && x != 0.0f) return true;
+
+    return false;
+}
 #ifdef _WIN32
 void CompactProcessMemory(DWORD pid) {
     return; //关闭这个功能，因为有很多风险，且赤兔软件的调查结果应该没有使用这类技术。

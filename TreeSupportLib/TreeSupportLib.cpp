@@ -3718,9 +3718,9 @@ bool  TreeSupportLib::executeAutoSupportWithRecord(AnycubicSupport::EntityList& 
 #else
     #ifdef UPDATE_TREE_CREATE_METHOD
         //bool res = executeAutoSupportFunUpdate(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
-        bool res = executeAutoSupportFun(mesh, MAIN_MESH, supportTriOut, supportImfOut); //false
+        //bool res = executeAutoSupportFun(mesh, MAIN_MESH, supportTriOut, supportImfOut); //false
 
-        //bool res = executeAutoSupportFunStrategyCompare(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
+        bool res = executeAutoSupportFunStrategyCompare(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
         //bool res = executeAutoSupportFunUseStratery(mesh, MAIN_MESH, supportTriOut, supportImfOut); //false
 
 /*
@@ -4715,14 +4715,6 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
 
         TreeMy* tree;
         bool updateStategy = createTreeStrategyUpdate(isPreview,mesh,type, supportTip,treeEntityListFilter,treeEntityListFilterImf,treeVec,tree,isNeedDraw);
-        if(updateStategy)
-       {
-           if(isnan( tree->stickNode->point[2]) )
-           {
-               bool updateStategy = createTreeStrategyUpdate(isPreview,mesh,type, supportTip,treeEntityListFilter,treeEntityListFilterImf,treeVec,tree,isNeedDraw);
-
-           }
-       }
       }
     if(processManeger.finishSupportGenerate()) processManeger.setStopFlag(true);
     end_timer("executeAutoAddSupport create tree ===");
@@ -4739,7 +4731,7 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
     }
     */
 
-    if(TreeSupportConfigHelper::treeSupportGlobalConfig.isSingleTreeNeedMerge && !isPreview)
+    if(TreeSupportConfigHelper::treeSupportGlobalConfig.isSingleTreeNeedMerge && true)
     {
         //预览引起崩溃
         mergeTreeFast(treeVec,isPreview); //归并支撑的预览模式暂时没写，需求上也是先关闭这种归并功能
@@ -4759,13 +4751,13 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
         }
     }
     std::map<int,CrossBarMy*> idToCrossBarMap;
-    if(crossBarEnable && !isPreview) //加强支撑与被加强支撑之间也有crossBarEnable控制 crossbar的连接。
+    if(crossBarEnable && true) //加强支撑与被加强支撑之间也有crossBarEnable控制 crossbar的连接。
     {
         //预览引起崩溃
         connectTree(treeNeedConnectVec,idToCrossBarMap,isPreview); //这种connnet 只会对划线生成的支撑进行connect,没有与周围的支撑进行connect,相当于自动支撑中的追加支撑，这样处理可以简单些不至于影响先前的数据，否则预览模式处理起来会很复杂。
     }
     std::vector<TreeMy*> reinforceTreeV;
-    if(isReinforceSingleTreeEnable && !isPreview) //预览单独引起崩溃
+    if(isReinforceSingleTreeEnable && true) //预览单独引起崩溃
     {
         bool reinforceSuc = reinforceSingleTree(mesh,treeNeedConnectVec,idToCrossBarMap,reinforceTreeV,isPreview);
         if(reinforceSuc)
@@ -10080,7 +10072,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
         //Traits::Point testP2(-2.92584,3.80802,10.2989);//boy1模型鞋子位置的最低点bug坐标
 
         //Traits::Point testP1(-23.8062,-7.29975,30.2937);
-        Traits::Point testP1(38.3674240,  7.55178308,  54.4114304); //用坐标进入断点，可以一次打开应用程序，多次重复测试，而用id 进入断点则测试完一次就需要关闭重启应用。
+        Traits::Point testP1(1.87133026,  4.01533222,  38.2684364); //用坐标进入断点，可以一次打开应用程序，多次重复测试，而用id 进入断点则测试完一次就需要关闭重启应用。
         Traits::Point testP2(7.46429300, -0.352851003, 140.468079); //刺背龙右边牙齿  v 25.112644 2.062984 125.368507
         Traits::Point testP3(-53.3962975, -32.3703346,  130.874298); // head.stl 模型局部最低点的加强点丢失的测试
         Traits::Point testP7(4.15787458 ,  9.13317776,   14.1027727);

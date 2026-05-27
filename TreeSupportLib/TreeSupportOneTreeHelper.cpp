@@ -1070,7 +1070,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
     }
     //探测uplink
     std::vector<Traits::Point> noTrunckCheckLowestUplinkDownV;
-    Traits::Point upLinkDowmPSearch;
+    Traits::Point upLinkDowmPSearch; //searchUplink 执行完可能返回的 upLinkDowmPSearch 为无效值，没有初始化的值，可能因此带来异常，使用时要注意这个问题
     int  searchUplinkRes = searchUplink(mesh,tipType,supportUpLinkUpCircleR ,supportUpLinkDownCircleR,biggerTrunckWidth,supportTip,supportUpLinkLength,upLinkDowmPSearch,noTrunckCheckLowestUplinkDownV);
     if(searchUplinkRes ==2 ) //探测失败，退出后续用一截支撑生成
     {
@@ -1090,23 +1090,58 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
     //add code
     //biggerTrunckWidth/2+antiCollision 这种检测半径可能会有模型局部从trunckUp 的上部分插入一点点，这一点点刚好又可以绕开trunck的碰撞检测
     //暂时增加 biggerTrunckWidth/2 同时做无碰撞检测距离的检测，防止模型从 trunck 顶部插入一点点，但这个方法不完备，并不能完全杜绝这种情况
-    if( !collisionCheckHelpler->checkRayGroupCollision(upLinkDowmPSearch,verticalDownDir,biggerTrunckWidth/2) && !collisionCheckHelpler->checkRayGroupCollision(upLinkDowmPSearch,verticalDownDir,biggerTrunckWidth/2+antiCollision) )
+    if ( searchUplinkRes == 0)//探测得到一个最佳的 upLinkDowmPSearch  
     {
-        OriginalTreeDataMy treeData;  //需要考虑把 treedata的构建放入函数中，以便统一管理
-        treeData.isGroundTree =true;
-        treeData.treeAttr = NORMALTREE;
-        treeData.bottomP = {upLinkDowmPSearch[0],upLinkDowmPSearch[1],0};
-        treeData.trunckDowmP = {upLinkDowmPSearch[0],upLinkDowmPSearch[1],treeDownBaseHeight};
-        treeData.trunckUpP = upLinkDowmPSearch;
-        treeData.upLinkDownP = upLinkDowmPSearch;
-        treeData.upLinkUpP = upLinkUpP;
-        treeData.isHasStick = false;
-        treeData.tipNormal = supportTip.normnal;
-        if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
-            treeData.treeAttr = RETROGRADE;
-        allocationTreeMemory( treeData,tree,isNeedSave);
-        return CREATETREE_SUC;
+        if (!collisionCheckHelpler->checkRayGroupCollision(upLinkDowmPSearch, verticalDownDir, biggerTrunckWidth / 2) && !collisionCheckHelpler->checkRayGroupCollision(upLinkDowmPSearch, verticalDownDir, biggerTrunckWidth / 2 + antiCollision))
+        {
+            if (isBadNumber(upLinkDowmPSearch[0]))
+                tipType = tipType;
+            if (isBadNumber(upLinkDowmPSearch[1]))
+                tipType = tipType;
+            if (isBadNumber(upLinkDowmPSearch[2]))
+                tipType = tipType;
+
+            OriginalTreeDataMy treeData;  //需要考虑把 treedata的构建放入函数中，以便统一管理  
+            treeData.isGroundTree = true;
+            treeData.treeAttr = NORMALTREE;
+            treeData.bottomP = { upLinkDowmPSearch[0],upLinkDowmPSearch[1],0 };
+            treeData.trunckDowmP = { upLinkDowmPSearch[0],upLinkDowmPSearch[1],treeDownBaseHeight };
+            treeData.trunckUpP = upLinkDowmPSearch;
+            treeData.upLinkDownP = upLinkDowmPSearch;
+            treeData.upLinkUpP = upLinkUpP;
+            treeData.isHasStick = false;
+            treeData.tipNormal = supportTip.normnal;
+            if (searchTreeTye == SEATCH_HALFUPLINK_TREE || searchTreeTye == SEARCH_SMALL_PILLAR_TREE)
+                treeData.treeAttr = RETROGRADE;
+            allocationTreeMemory(treeData, tree, isNeedSave);
+            return CREATETREE_SUC;
+        }
     }
+    else if (searchUplinkRes == 1) //探测得到多个可能的 upLinkDowmPSearch
+    {
+        for (int m = 0; m < noTrunckCheckLowestUplinkDownV.size(); m++)
+        {
+            upLinkDowmPSearch = noTrunckCheckLowestUplinkDownV[m];
+            if (!collisionCheckHelpler->checkRayGroupCollision(upLinkDowmPSearch, verticalDownDir, biggerTrunckWidth / 2) && !collisionCheckHelpler->checkRayGroupCollision(upLinkDowmPSearch, verticalDownDir, biggerTrunckWidth / 2 + antiCollision))
+            {
+                OriginalTreeDataMy treeData;  //需要考虑把 treedata的构建放入函数中，以便统一管理
+                treeData.isGroundTree = true;
+                treeData.treeAttr = NORMALTREE;
+                treeData.bottomP = { upLinkDowmPSearch[0],upLinkDowmPSearch[1],0 };
+                treeData.trunckDowmP = { upLinkDowmPSearch[0],upLinkDowmPSearch[1],treeDownBaseHeight };
+                treeData.trunckUpP = upLinkDowmPSearch;
+                treeData.upLinkDownP = upLinkDowmPSearch;
+                treeData.upLinkUpP = upLinkUpP;
+                treeData.isHasStick = false;
+                treeData.tipNormal = supportTip.normnal;
+                if (searchTreeTye == SEATCH_HALFUPLINK_TREE || searchTreeTye == SEARCH_SMALL_PILLAR_TREE)
+                    treeData.treeAttr = RETROGRADE;
+                allocationTreeMemory(treeData, tree, isNeedSave);
+                return CREATETREE_SUC;
+            }
+        }
+    }
+   
 
     for(int m=0;m<noTrunckCheckLowestUplinkDownV.size();m++)
     {
@@ -1401,7 +1436,7 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
          //while(angle >=0)
 
         int angle = 0;
-        while(angle <=maxAngle)
+        while(angle <=maxAngle) //以 dirTemp 为中轴，逐步向四周展开，每展开一次角度，就做一次四周的扫描探测
 
         {
 
@@ -1474,11 +1509,11 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
 
                         bool isPreInserctPInTrunck = false;
                         for(auto& pTemp:trunckInserctPV) //优化trunck碰撞检测用的，同理可以让uplink的碰撞检测也参照改方法，可以减少碰撞检测次数
-                        {
+                        { //过去探测uplink时，末端挂接的 2.f高度的trunck与模型的其中一个交点存入在 trunckInserctPV 中，现在用 trunckInserctPV记录的交点判断这交点有没有存在落在 当前uplink探测挂接的短小trunck内部
                             if(pTemp[2] >= minTrunckDowmPoint[2] && pTemp[2] <= seg.second[2])
                             {
                                 float disTemp = Math3DHelper::distanceInXY(pTemp,QVector3D( seg.first[0], seg.first[1], seg.first[2]));
-                                if(disTemp < trunckMaxCircleR)
+                                if(disTemp < trunckMaxCircleR) //高度上落在当前挂接的trunck高度范围内，水平距离也落在trunck的半径范围内
                                 {
                                     isPreInserctPInTrunck = true;
                                     break;
@@ -1486,7 +1521,7 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
                             }
 
                         }
-                        if(isPreInserctPInTrunck)
+                        if(isPreInserctPInTrunck) //当次uplink 探测取消，进入下一次探测
                             continue;
 
                         QVector3D intersectQP;
@@ -1531,7 +1566,7 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
         float  linkSearchMinZ = std::numeric_limits<float>::max();
 
         int angle = 70;
-        while(angle >= 0)
+        while(angle >= 0) // 以 verticalDownDir 为中轴，以最大展开角度70 度，逐步内缩角度，每内缩一次角度就向四周展开探测一轮
         {
             Traits::Point findUplinkDownPos;
             bool isfindUplinkDownPos = false;
@@ -1602,7 +1637,7 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
 
                         bool isPreInserctPInTrunck = false;
                         for(auto& pTemp:trunckInserctPV) //优化trunck碰撞检测用的，同理可以让uplink的碰撞检测也参照改方法，可以减少碰撞检测次数
-                        {
+                        {//过去探测uplink时，末端挂接的 2.f高度的trunck与模型的其中一个交点存入在 trunckInserctPV 中，现在用 trunckInserctPV记录的交点判断这交点有没有存在落在 当前uplink探测挂接的短小trunck内部
                             if(pTemp[2] >= minTrunckDowmPoint[2] && pTemp[2] <= seg.second[2])
                             {
                                 float disTemp = Math3DHelper::distanceInXY(pTemp,QVector3D( seg.first[0], seg.first[1], seg.first[2]));

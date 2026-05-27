@@ -36,6 +36,7 @@ std::vector<double>& pathVec();
 void printPathVec();
 int end_timer(const char *msg = nullptr);
 void printRunPath(const char *msg);
+bool isBadNumber(float x);
 #ifdef _WIN32
 #pragma comment(lib, "psapi.lib")
 void CompactProcessMemory(DWORD pid);

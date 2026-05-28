@@ -9489,11 +9489,6 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
         }
         if(res == CREATETREE_SUC)
         {
-            if (tree == NULL)
-            {
-                createTreeStrategyUpdate(isPreview, mesh, type, supportTip, treeEntityListFilter, treeEntityImfListFilter, treeVec, tree, isNeedDraw);
-
-            }
             if(tree->treeId==215787 )
                 tree->treeId = tree->treeId;
             tree->isValid = true;
@@ -10111,15 +10106,15 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
         TreeMy* treeOldStategy = NULL;
         TreeMy* treeUpdateStategy = NULL;
         SupportTip supportTipPre = supportTip;
-        //bool oldStategy = createTreeStrategy(false,mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,treeOldStategy,isNeedDraw);
+        bool oldStategy = createTreeStrategy(false,mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,treeOldStategy,isNeedDraw);
 
-        //if( oldStategy)
+        if( oldStategy)
         {   //createTreeStrategy 会自适应调整 supportTip 的normal ，从而影响 createTreeStrategyUpdate 的生成。
             SupportTip supportTipPre = supportTip;
             bool updateStategy = createTreeStrategyUpdate(false,mesh,type, supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,treeUpdateStategy,isNeedDraw);
             if(!updateStategy) //老的策略成功生成，新的策略生成失败，这是不允许的，需要对比找出原因
             {
-                //treeVecCompareRes.push_back(treeOldStategy);
+                treeVecCompareRes.push_back(treeOldStategy);
             }
             else
             {

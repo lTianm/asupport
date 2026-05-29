@@ -179,13 +179,13 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
         { // 这种情况是原先就有的 tree数据直接还原绘制，tree中存放的 upEmbedDistanceInPart 就是之前实际的插入深度
             para.upEmbedDistanceInPart = tree->upEmbedDistanceInPart;
         }
-        if(para.supportUpLinkUpCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+        if(para.supportUpLinkUpCircleR < curConfig.configNew.minSupportUpLinkUpWidth/2)
        {
-           para.supportUpLinkUpCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+           para.supportUpLinkUpCircleR = curConfig.configNew.minSupportUpLinkUpWidth/2;
        }
-       if(para.supportDownLinkDownCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+       if(para.supportDownLinkDownCircleR < curConfig.configNew.minSupportUpLinkUpWidth/2)
        {
-           para.supportDownLinkDownCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+           para.supportDownLinkDownCircleR = curConfig.configNew.minSupportUpLinkUpWidth/2;
        }
 
         return true;
@@ -391,13 +391,13 @@ bool TreeSupportDrawHelper::calDrawtreePara(TreeMy* tree,int configId,bool isAda
         }
         if(!tree->isReinForceSingleTree)
        {
-           if(para.supportUpLinkUpCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+           if(para.supportUpLinkUpCircleR < curConfig.configNew.minSupportUpLinkUpWidth/2)
            {
-               para.supportUpLinkUpCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+               para.supportUpLinkUpCircleR = curConfig.configNew.minSupportUpLinkUpWidth/2;
            }
-           if(para.supportDownLinkDownCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+           if(para.supportDownLinkDownCircleR < curConfig.configNew.minSupportUpLinkUpWidth/2)
            {
-               para.supportDownLinkDownCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+               para.supportDownLinkDownCircleR = curConfig.configNew.minSupportUpLinkUpWidth/2;
            }
        }
 
@@ -580,13 +580,13 @@ bool TreeSupportDrawHelper::calDrawtreeParaUpdate(TreeMy* tree,int configId,bool
         { // 这种情况是原先就有的 tree数据直接还原绘制，tree中存放的 upEmbedDistanceInPart 就是之前实际的插入深度
             para.upEmbedDistanceInPart = tree->upEmbedDistanceInPart;
         }
-        if(para.supportUpLinkUpCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+        if(para.supportUpLinkUpCircleR < curConfig.configNew.minSupportUpLinkUpWidth/2)
         {
-            para.supportUpLinkUpCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+            para.supportUpLinkUpCircleR = curConfig.configNew.minSupportUpLinkUpWidth/2;
         }
-        if(para.supportDownLinkDownCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+        if(para.supportDownLinkDownCircleR < curConfig.configNew.minSupportUpLinkUpWidth/2)
         {
-            para.supportDownLinkDownCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+            para.supportDownLinkDownCircleR = curConfig.configNew.minSupportUpLinkUpWidth/2;
         }
         return true;
     }
@@ -973,13 +973,13 @@ bool TreeSupportDrawHelper::calDrawtreeParaUpdate(TreeMy* tree,int configId,bool
         }
           if(!tree->isReinForceSingleTree)
           {
-              if(para.supportUpLinkUpCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+              if(para.supportUpLinkUpCircleR < curConfig.configNew.minSupportUpLinkUpWidth/2)
               {
-                  para.supportUpLinkUpCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+                  para.supportUpLinkUpCircleR = curConfig.configNew.minSupportUpLinkUpWidth/2;
               }
-              if(para.supportDownLinkDownCircleR < curConfig.configNew.minSupportUpLinkUpWidth)
+              if(para.supportDownLinkDownCircleR < curConfig.configNew.minSupportUpLinkUpWidth/2)
               {
-                  para.supportDownLinkDownCircleR = curConfig.configNew.minSupportUpLinkUpWidth;
+                  para.supportDownLinkDownCircleR = curConfig.configNew.minSupportUpLinkUpWidth/2;
               }
           }
 

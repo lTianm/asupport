@@ -7646,8 +7646,9 @@ bool TreeSupportLib::isShortFilter(TreeMy* tree)
     Traits::Point botP = tree->bottomPointVec[0]->point;
     Traits::Point upP = tree->supportTip.point;
     float height = upP[2] - botP[2];
+    float dis = Math3DHelper::distance(upP,botP);
     //落平台，非局部最低性质的点，太短的会被过滤
-    if(filterShortFlag && height < shortSupportLength && !tree->isGroundTree && !( tree->supportTip.attr == LOWEST_VERT_POINT || tree->supportTip.attr == LOWEST_FACE_POINT || tree->supportTip.attr == LOWEST_LINE_POINT ))
+    if(filterShortFlag && height < shortSupportLength && dis<shortSupportLength && !tree->isGroundTree && !( tree->supportTip.attr == LOWEST_VERT_POINT || tree->supportTip.attr == LOWEST_FACE_POINT || tree->supportTip.attr == LOWEST_LINE_POINT ))
     {
         return true;
     }
@@ -9298,7 +9299,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     end_timer("end autoSupport Excute =");
     return true;
 }
-//实在最终得到一截小柱子失败后还可以用老的策略再执行一次，这样至少有个最终跟老的方案一样的补救措施。
+//实在最终得到一截小柱子失败后还可以用老的策略再执行一次，这样至少有个最终跟老的方案一样的补救措施。 createOneTreeUpdateNew 生成，生成失败则特定的返回值转为一截支撑，一截支撑失败则老策略补救，createOneTreeUpdateNew失败返回其他特定值时的情况则老策略补救。
 bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTrianglesType type,SupportTip& supportTip, TreeEntityList& treeEntityListFilter,TreeEntityListImf& treeEntityImfListFilter,std::vector<TreeMy*>& treeVec,TreeMy*& tree,bool isNeedDraw)
 {
 
@@ -9344,8 +9345,8 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
              upLinkScale = 1.f;
              isDecreaseAntiCollision = false;
              SupportTip supportTipPre = supportTip;
-             res = oneTreeHelper.createOneTreeUpdateNew(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
-             if( false && res == CREATETREE_SUC) //关闭0.5*uplink
+             //res = oneTreeHelper.createOneTreeUpdateNew(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
+             if( false && res == CREATETREE_SUC) //关闭0.5*uplink, createOneTreeUpdateNew 生成失败则直接转为一截支撑，如果一截支撑再失败就用老的策略补救
              {
                  //tree->isSmallPillar = true;
                  tree->treeAttr = RETROGRADE;
@@ -9369,8 +9370,8 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
                         tree->treeChildAttr = RETROGRADE_LINE;
                       supportTip = supportTipPre;
                  }
-                 else if(false)
-                 {  //新增的补救方案，用老的方案再去生成一次
+                 else if(true)
+                 {  //新增的补救方案，用老的方案再去生成一次,暂时关闭补救
                      isAdaptivePara = false;
                      scale = 1.f;
                      upLinkScale = 1.f;
@@ -9409,7 +9410,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
         }
 
         // int res = oneTreeHelper.createOneTree_old(mesh,supportTip,tree,isAdaptivePara,scale,upLinkScale);
-        if( false && res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑
+        if( false && res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑，这个避障距离减少去补救的方法不可取
         {
             if(supportTip.attr == LOWEST_VERT_POINT || supportTip.attr == LOWEST_FACE_POINT || supportTip.attr == LOWEST_LINE_POINT)
             {
@@ -9510,7 +9511,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
                 checkRes = false;
             else
                 checkRes = oneTreeHelper.checkVerticalTrunckCollision(mesh,isDecreaseAntiCollision,tree, para,filterType,newBottomPt) ; //二次检测也需要重写？？？
-            checkRes = false; //放开可以取消二次检测，得到所有支撑
+            //checkRes = false; //放开可以取消二次检测，得到所有支撑
             //if(isTest)
               //  checkRes = false;
             if( !checkRes)//没有穿模，包括落模型支撑在误差范围内的穿模也时允许的，被认为是没有穿模
@@ -10067,7 +10068,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
         //Traits::Point testP2(-2.92584,3.80802,10.2989);//boy1模型鞋子位置的最低点bug坐标
 
         //Traits::Point testP1(-23.8062,-7.29975,30.2937);
-        Traits::Point testP1(1.87133026,  4.01533222,  38.2684364); //用坐标进入断点，可以一次打开应用程序，多次重复测试，而用id 进入断点则测试完一次就需要关闭重启应用。
+        Traits::Point testP1(12.3226213,  14.0969324,  135.750488); //用坐标进入断点，可以一次打开应用程序，多次重复测试，而用id 进入断点则测试完一次就需要关闭重启应用。
         Traits::Point testP2(7.46429300, -0.352851003, 140.468079); //刺背龙右边牙齿  v 25.112644 2.062984 125.368507
         Traits::Point testP3(-53.3962975, -32.3703346,  130.874298); // head.stl 模型局部最低点的加强点丢失的测试
         Traits::Point testP7(4.15787458 ,  9.13317776,   14.1027727);
@@ -10127,7 +10128,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
     }
 
 
-    if(true) //关闭归并
+    if(false) //关闭归并
     {
         processManeger.isNeedInterupWithSave();
         mergeTreeFastUpdate(treeVec); //暂时关闭进行自测
@@ -10183,7 +10184,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
 
 
     start_timer();
-    if(true && crossBarEnable)//加强支撑与被加强支撑之间也有crossBarEnable控制 crossbar的连接。
+    if(false && crossBarEnable)//加强支撑与被加强支撑之间也有crossBarEnable控制 crossbar的连接。
     {
         connectTree(m_treeConnectVec,m_idToCrossBarMap); //暂时关闭，自测性能
     }
@@ -10193,7 +10194,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
 
     end_timer("connectTree  time ===");
     std::vector<TreeMy*> reinforceTreeV;
-    if(true && isReinforceSingleTreeEnable)
+    if(false && isReinforceSingleTreeEnable)
     {
 
         reinforceSingleTree(mesh,m_treeConnectVec,m_idToCrossBarMap,reinforceTreeV);

@@ -7650,7 +7650,18 @@ bool TreeSupportLib::isShortFilter(TreeMy* tree)
     //落平台，非局部最低性质的点，太短的会被过滤
     if(filterShortFlag && height < shortSupportLength && dis<shortSupportLength && !tree->isGroundTree && !( tree->supportTip.attr == LOWEST_VERT_POINT || tree->supportTip.attr == LOWEST_FACE_POINT || tree->supportTip.attr == LOWEST_LINE_POINT ))
     {
-        return true;
+        if(tree->treeAttr == RETROGRADE && (tree->treeChildAttr == RETROGRADE_LINE || tree->treeChildAttr == RETROGRADE_HALF_UPLINK ) )
+        { //一截支撑或者，RETROGRADE_HALF_UPLINK 支撑时的短小支撑过滤阈值，这个需要结合实际打印去评估
+            if(height < shortSupportLength*0.5 && dis<shortSupportLength*0.5)
+            {
+                return true;
+            }
+        }
+        else
+        {
+            return true;
+        }
+
     }
     if(height < 0.05 && tree->isGroundTree) //  0.01 没法过滤The_Little_Prince_and_the_Fox_original底座贴底的支撑， 落平台上的很短的支撑，考虑到贴底打印的过滤效果，将其过滤掉。
     {
@@ -9523,7 +9534,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
                     {
                     supportTip.normnal = tipNormal; //supportTip 是全局资源，并发需要加锁
                     }
-                    if(!isShortFilter(tree))
+                    if(!isShortFilter(tree) || false) //|| false 测试一截支撑短小支撑的过滤问题
                     {
                         #pragma omp critical(noConcurrentArea)
                         {
@@ -9562,7 +9573,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
                         {
                         supportTip.normnal = tipNormal;
                         }
-                        if(!isShortFilter(tree))
+                        if(!isShortFilter(tree) || true)
                         {
                             #pragma omp critical(noConcurrentArea)
                             {
@@ -9623,7 +9634,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
                                 {
                                 supportTip.normnal = tipNormal;
                                 }
-                                if(!isShortFilter(tree)) //哪怕是最低性质的支撑，短小支撑一样需要被过滤
+                                if(!isShortFilter(tree) || true) //哪怕是最低性质的支撑，短小支撑一样需要被过滤
                                 {
                                     #pragma omp critical(noConcurrentArea)
                                     {
@@ -9652,7 +9663,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
                                 //#pragma omp critical(noConcurrentArea)
                                 {
                                     //最低性质的点，调整还是无法避免穿模，那么仍旧照常添加
-                                    if(!isShortFilter(tree)) //哪怕是最低性质的支撑，短小支撑一样需要被过滤
+                                    if(!isShortFilter(tree) || true) //哪怕是最低性质的支撑，短小支撑一样需要被过滤
                                     {
                                         #pragma omp critical(noConcurrentArea)
                                         {
@@ -10033,7 +10044,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
 
     std::vector<TreeMy*> treeVec;
     std::vector<TreeMy*> treeVecCompareRes;
-    std::vector<TreeMy*> treeVecCompareResTemp;
+    std::vector<TreeMy*> treeVecCompareResNewStrategy;
 
     std::cout<<"supportTipV.size 22 == "<< supportTipV.size() <<std::endl;
     start_timer();
@@ -10119,9 +10130,14 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
             }
             else
             {
+                if(false && isShortFilter(treeUpdateStategy)) //老的策略生成成功且不是被过滤的短小支撑，新策略生成的却是短小支撑，那么打印这类支撑进行评估。
+                {
+                    treeVecCompareRes.push_back(treeOldStategy);
+                    treeVecCompareResNewStrategy.push_back(treeUpdateStategy);
+                }
                 //if (Math3DHelper::distance(centerVertP, testP4) < 0.01)  //高达.stl  这个模型丢失了这个支撑,调整后成功生成
                 {
-                   // treeVecCompareResTemp.push_back(treeUpdateStategy); //调整 createTreeStrategyUpdate 后得到的成功的支撑输出
+                   // treeVecCompareResNewStrategy.push_back(treeUpdateStategy); //调整 createTreeStrategyUpdate 后得到的成功的支撑输出
                 }
             }
         }
@@ -10260,7 +10276,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
         treeEntityListImfCompareRes.push_back(std::move(supportTreeImf));
 
     }
-    for(auto& tree:treeVecCompareResTemp)
+    for(auto& tree:treeVecCompareResNewStrategy)
     {
 
         TreeEntity supportTreeTri;
@@ -10291,7 +10307,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
     drawHelper.writeTreeEntityListToModel(treeEntityList,origin_supportModel);
     //MeshCommonArg::writePoints( treeLinePoint,"D:\\zyl\\modelData\\supportModelData\\outputData\\treeLinePoint.obj");
     drawHelper.writeTreeEntityList(treeEntityListCompareRes,"D:\\zyl\\modelData\\supportModelData\\outputData\\strategyResModel.obj");
-    drawHelper.writeTreeEntityList(treeEntityListCompareResTemp,"D:\\zyl\\modelData\\supportModelData\\outputData\\strategyResModelTemp.obj");
+    drawHelper.writeTreeEntityList(treeEntityListCompareResTemp,"D:\\zyl\\modelData\\supportModelData\\outputData\\strategyResModelNew.obj");
 #endif
     end_timer("write supportMesh.obj  ===");
 

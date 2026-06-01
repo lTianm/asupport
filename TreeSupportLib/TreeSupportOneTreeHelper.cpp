@@ -3906,45 +3906,18 @@ bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink2(MyMesh& mesh,bool is
                                     Traits::Point segDirOpposite = -segDir;
                                     if(Math3DHelper::dotProduct(fn,segDirOpposite) < std::cos(Math3DHelper::angleToRadian(createDownLinkToFaceMinAngle))) //？？这个变量可调，法向与射线夹角超出 70度
                                     {
-                                      //  continue;
+                                        continue;
                                     }
                                     float dis = Math3DHelper::distance(seg.first,intersect_ptSecond);
                                     //if(dis < downLinkLen) // downLinkLen 这个长度怎么设置，允许的最大长度的downlink 吗？？  过去downlink 界面值是允许的最大长度。修改后成为允许的最小长度。为了兼容过去版本，最好增加downlink允许的最小和最大长度值。这个需要后续考虑清楚，做到兼容？？？
-                                    if( dis < smallPillarHeight*2) //downlink 的最小长度，和最大长度之间的长度被允许
+                                    if( dis < smallPillarHeight) //downlink 的最小长度，和最大长度之间的长度被允许   smallPillarHeight*2
                                     {
                                         port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
-                                        /*
-                                        Traits::Point endP = (seg.first + seg.second) / 2;
-                                        bool isDownLinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(false,intersect_pt+ 1e-3*segDirOpposite, supportDownLinkDownR*localScal,endP,supportDownLinkUpCircleR*localScal,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
-                                        if(true || !isDownLinkCollision)// true  关闭小柱子穿模检测
-                                        {
-                                            bottomPointOut = intersect_pt;
-                                            return true;
-                                        }
-                                        else
-                                        {
-                                            continue;
-                                        }
-                                        */
                                         float smallPillarLen = Math3DHelper::distance(newOriginalP,intersect_ptSecond);
-
                                         Traits::Point uplinkDownP = newOriginalP + smallPillarLen*segDir/3;
                                         Traits::Point trunckDownP = newOriginalP + smallPillarLen*segDir/3*2;
                                         Traits::Point downLinkDownP = intersect_ptSecond - segDir*0.001f;
-                                        /*
-                                        bool isSomeSegInModelUplink = false;
-                                        bool isSomeSegInModelTrunck = false;
-                                        bool isSomeSegInModelDownLink = false;
-                                        float searchLinkVerticalError = TreeSupportConfigHelper::treeSupportConfig.searchLinkVerticalError;
-
-                                        bool smallPillarUplinkCollision = collisionCheckHelpler->checkUplinkCollisionWithError(newOriginalP, supportUpLinkUpCircleR,uplinkDownP,supportUpLinkUpCircleR,true,TreeSupportConfigMy::VERTICAL,antiCollision,port,searchLinkVerticalError,TreeSupportConfigHelper::treeSupportConfig._coneCollErrorScal*0.5f); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
-                                       // bool smallPillarUplinkCollision = collisionCheckHelpler->checkConeCollisionWithError(true,newOriginalP,supportUpLinkUpCircleR,uplinkDownP,supportUpLinkUpCircleR,true, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModelUplink);
-
-                                        bool smallPillarTrunckCollision = collisionCheckHelpler->checkConeCollision(uplinkDownP,supportUpLinkDownR,trunckDownP,supportDownLinkUpCircleR,true, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModelTrunck);
-                                        bool smallPillarDownlinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(false,downLinkDownP, supportDownLinkDownR,trunckDownP,supportDownLinkUpCircleR,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
-                                        */
                                         bool res = collisionCheckHelpler->checkOneLineSupportCollisionWithError(newOriginalP, supportUpLinkUpCircleR,downLinkDownP,supportUpLinkUpCircleR,port,1.f,1.f,antiCollision);
-
                                         if(!res)
                                         {
                                             bool res = collisionCheckHelpler->checkOneLineSupportCollisionWithError(newOriginalP, supportUpLinkUpCircleR, downLinkDownP, supportUpLinkUpCircleR, port, 1.f, 1.f, antiCollision);
@@ -3980,51 +3953,21 @@ bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink2(MyMesh& mesh,bool is
                         Traits::Point segDirOpposite = -segDir;
                         if(Math3DHelper::dotProduct(fn,segDirOpposite) < std::cos(Math3DHelper::angleToRadian(createDownLinkToFaceMinAngle))) //？？这个变量可调，法向与射线夹角超出 70度
                         {
-                          //  continue;
+                            continue;
                         }
                         float dis = Math3DHelper::distance(seg.first,intersect_pt);
                         //if(dis < downLinkLen) // downLinkLen 这个长度怎么设置，允许的最大长度的downlink 吗？？  过去downlink 界面值是允许的最大长度。修改后成为允许的最小长度。为了兼容过去版本，最好增加downlink允许的最小和最大长度值。这个需要后续考虑清楚，做到兼容？？？
-                        if( dis < smallPillarHeight*2) //downlink 的最小长度，和最大长度之间的长度被允许  高达.stl  这个模型丢失了这个支撑
+                        if( dis < smallPillarHeight) //downlink 的最小长度，和最大长度之间的长度被允许  高达.stl  这个模型丢失了这个支撑
                         {
                             port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
-
-                            /*Traits::Point endP = (seg.first + seg.second) / 2;
-                            bool isDownLinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(false,intersect_pt+ 1e-3*segDirOpposite, supportDownLinkDownR*localScal, endP,supportDownLinkUpCircleR*localScal,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
-                            if(true || !isDownLinkCollision) // true  关闭小柱子穿模检测
-                            {
-                                bottomPointOut = intersect_pt;
-                                return true;
-                            }
-                            else
-                            {
-                                continue;
-                            }
-                            */
-
                             float smallPillarLen = Math3DHelper::distance(seg.first,intersect_pt);
                             Traits::Point uplinkDownP = seg.first + smallPillarLen*segDir/3;
                             Traits::Point trunckDownP = seg.first + smallPillarLen*segDir/3*2;
                             Traits::Point downLinkDownP = intersect_pt - segDir*0.001f;
-
-                            /*bool isSomeSegInModelUplink = false;
-                            bool isSomeSegInModelTrunck = false;
-                            bool isSomeSegInModelDownLink = false;
-                            float searchLinkVerticalError = TreeSupportConfigHelper::treeSupportConfig.searchLinkVerticalError;
-
-                            bool smallPillarUplinkCollision = collisionCheckHelpler->checkUplinkCollisionWithError(originalP, supportUpLinkUpCircleR,uplinkDownP,supportUpLinkUpCircleR,true,TreeSupportConfigMy::VERTICAL,antiCollision,port,searchLinkVerticalError,TreeSupportConfigHelper::treeSupportConfig._coneCollErrorScal*0.5f); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
-
-                            //bool smallPillarUplinkCollision = collisionCheckHelpler->checkConeCollisionWithError(true,originalP,supportUpLinkUpCircleR,uplinkDownP,supportUpLinkUpCircleR,true, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModelUplink);
-                            bool smallPillarTrunckCollision = collisionCheckHelpler->checkConeCollision(uplinkDownP,supportUpLinkDownR,trunckDownP,supportDownLinkUpCircleR,true, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModelTrunck);
-                            //bool smallPillarDownlinkCollision = collisionCheckHelpler->checkConeCollisionWithError(true,originalP,supportUpLinkUpCircleR,uplinkDownP,supportUpLinkUpCircleR,true, TreeSupportConfigMy::VERTICAL, antiCollision,port,isSomeSegInModel);
-                            bool smallPillarDownlinkCollision = collisionCheckHelpler->checkConeDoubleCollisionWithError(false,downLinkDownP, supportDownLinkDownR,trunckDownP,supportDownLinkUpCircleR,true,TreeSupportConfigMy::ROLATION_PERPENDICULAR_45,antiCollision,port); //upLinkUpP+ 1e-3*linkDir 防止upLinkUpP周围点落在面片上，那样就成了正面相交到模型上。
-                            */
-
                             bool res = collisionCheckHelpler->checkOneLineSupportCollisionWithError(originalP, supportUpLinkUpCircleR,downLinkDownP,supportUpLinkUpCircleR,port,1.f,1.f,antiCollision);
-
                             if(!res)
                             {
                                 bool res = collisionCheckHelpler->checkOneLineSupportCollisionWithError(originalP, supportUpLinkUpCircleR, downLinkDownP, supportUpLinkUpCircleR, port, 1.f, 1.f, antiCollision);
-
                                 bottomPointOut = intersect_pt;
                                 return true;
                             }

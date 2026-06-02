@@ -3899,13 +3899,17 @@ bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink2(MyMesh& mesh,bool is
                             bool isHitSecondTemp = collisionCheckHelpler->checkRayCollision(newOriginalP,segDir, intersect_ptSecond,intersect_idSecond,isFrontSecond);
                             if(isHitSecondTemp)
                             {
-                                if(isFrontSecond)
+                                if(isFrontSecond) //这样上述的 射中模型背面且if(dis<0.5f) 的情况就认为是误差允许范围内的上接触性穿模
                                 {
                                     OpenMesh::FaceHandle intersectFace = mesh.face_handle(intersect_idSecond);
                                     Traits::Point fn = mesh.calc_face_normal(intersectFace);
                                     Traits::Point segDirOpposite = -segDir;
                                     if(Math3DHelper::dotProduct(fn,segDirOpposite) < std::cos(Math3DHelper::angleToRadian(createDownLinkToFaceMinAngle))) //？？这个变量可调，法向与射线夹角超出 70度
                                     {
+                                        //continue;
+                                    }
+                                    if(Math3DHelper::dotProduct(verticalDown,segDir) < std::cos(Math3DHelper::angleToRadian(75)))
+                                    { //一截柱子的倾斜程度
                                         continue;
                                     }
                                     float dis = Math3DHelper::distance(seg.first,intersect_ptSecond);
@@ -3953,11 +3957,15 @@ bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink2(MyMesh& mesh,bool is
                         Traits::Point segDirOpposite = -segDir;
                         if(Math3DHelper::dotProduct(fn,segDirOpposite) < std::cos(Math3DHelper::angleToRadian(createDownLinkToFaceMinAngle))) //？？这个变量可调，法向与射线夹角超出 70度
                         {
+                            //continue;
+                        }
+                        if(Math3DHelper::dotProduct(verticalDown,segDir) < std::cos(Math3DHelper::angleToRadian(75)))
+                        { //一截柱子的倾斜程度
                             continue;
                         }
                         float dis = Math3DHelper::distance(seg.first,intersect_pt);
                         //if(dis < downLinkLen) // downLinkLen 这个长度怎么设置，允许的最大长度的downlink 吗？？  过去downlink 界面值是允许的最大长度。修改后成为允许的最小长度。为了兼容过去版本，最好增加downlink允许的最小和最大长度值。这个需要后续考虑清楚，做到兼容？？？
-                        if( dis < smallPillarHeight) //downlink 的最小长度，和最大长度之间的长度被允许  高达.stl  这个模型丢失了这个支撑
+                        if( dis < smallPillarHeight) //downlink 的最小长度，和最大长度之间的长度被允许  高达.stl  这个模型丢失了这个支撑   smallPillarHeight*2
                         {
                             port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                             float smallPillarLen = Math3DHelper::distance(seg.first,intersect_pt);

@@ -1122,7 +1122,8 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
         for (int m = 0; m < noTrunckCheckLowestUplinkDownV.size(); m++)
         {
             upLinkDowmPSearch = noTrunckCheckLowestUplinkDownV[m];
-            if (!collisionCheckHelpler->checkRayGroupCollision(upLinkDowmPSearch, verticalDownDir, biggerTrunckWidth / 2) && !collisionCheckHelpler->checkRayGroupCollision(upLinkDowmPSearch, verticalDownDir, biggerTrunckWidth / 2 + antiCollision))
+            //if (!collisionCheckHelpler->checkRayGroupCollision(upLinkDowmPSearch, verticalDownDir, biggerTrunckWidth / 2) && !collisionCheckHelpler->checkRayGroupCollision(upLinkDowmPSearch, verticalDownDir, biggerTrunckWidth / 2 + antiCollision))
+            if (!collisionCheckHelpler->checkRayGroupCollisionWithCrossLine(upLinkDowmPSearch, verticalDownDir, biggerTrunckWidth / 2) && !collisionCheckHelpler->checkRayGroupCollisionWithCrossLine(upLinkDowmPSearch, verticalDownDir, biggerTrunckWidth / 2 + antiCollision))
             {
                 OriginalTreeDataMy treeData;  //需要考虑把 treedata的构建放入函数中，以便统一管理
                 treeData.isGroundTree = true;
@@ -1200,8 +1201,9 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
                         searchTrunckEndPTemp = {searchTrunckStartPTemp[0],searchTrunckStartPTemp[1],treeDownBaseHeight};//此处可能trunck高度比底座的还小，需要做特殊考虑
                         checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                         bool isTrunckCollision = collisionCheckHelpler->checkConeCollision(searchTrunckStartPTemp, trunckUpCircleR,searchTrunckEndPTemp,trunckDowmCircleR,false,connectType, antiCollision,checkCollPort);
-                        if(isTrunckCollision) //继续做延申探测 ，线段的柱体触碰到模型 ，探测的可能trunck 穿模
-                        {
+                        bool isTrunckCollisionWithNoError = collisionCheckHelpler->checkConeCollision(searchTrunckStartPTemp, trunckUpCircleR,searchTrunckEndPTemp,trunckDowmCircleR,false,connectType, 1e-4,checkCollPort);
+                        if(isTrunckCollision || isTrunckCollisionWithNoError) //继续做延申探测 ，线段的柱体触碰到模型 ，探测的可能trunck 穿模
+                        { //isTrunckCollisionWithNoError 三头龙模型isTrunckCollision 不穿模，但后续二次穿模检测时出现穿模，且穿模的类型是无误差情况下的检查穿模，这个穿模检测需要优化，先做初步穿模检测，如果没穿模就进行更细的划分加测，多层细化，让射线逐层递进细化检测。
                             continue;
                         }
                         else

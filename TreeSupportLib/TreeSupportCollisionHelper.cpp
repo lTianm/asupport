@@ -1514,6 +1514,32 @@ bool TreeSupportCollisionHelper::checkRayCollision(Traits::Point originalPoint,T
 
 }
 
+bool TreeSupportCollisionHelper::checkRayGroupCollisionWithCrossLine(Traits::Point originalPoint,Traits::Point dir,float r)
+{
+    if(checkRayCollision(originalPoint,dir))
+    {
+        return true;
+    }
+    Traits::Point endPoint = originalPoint;
+    endPoint[2] = 0.f;
+    Traits::Point verticalDir(0,0,-1);
+    int checkCollPort = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+    std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
+    std::vector<std::pair<Traits::Point,Traits::Point>> crossLineVec;
+    Math3DHelper::getRoundAndCrossLine(originalPoint,r,endPoint,r,verticalDir,checkCollPort,roundLineVec,crossLineVec);
+    float  antiCollision = 1e-4;
+    Traits::Point intersect_pt;
+    bool  isSomeSegInModelTemp;
+    for (auto& seg : roundLineVec) {
+        bool isHitTemp = checkSegmentCollisionWithError(seg,antiCollision, intersect_pt,isSomeSegInModelTemp);
+        if(isHitTemp)
+        {
+            return true;
+        }
+    }
+
+}
+
 bool TreeSupportCollisionHelper::checkRayGroupCollision(Traits::Point originalPoint,Traits::Point dir,float r)
 {
     if(checkRayCollision(originalPoint,dir))

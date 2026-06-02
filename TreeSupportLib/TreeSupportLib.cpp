@@ -3717,10 +3717,10 @@ bool  TreeSupportLib::executeAutoSupportWithRecord(AnycubicSupport::EntityList& 
     #endif
 #else
     #ifdef UPDATE_TREE_CREATE_METHOD
-        bool res = executeAutoSupportFunUpdate(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
+        //bool res = executeAutoSupportFunUpdate(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
         //bool res = executeAutoSupportFun(mesh, MAIN_MESH, supportTriOut, supportImfOut); //false
 
-       // bool res = executeAutoSupportFunStrategyCompare(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
+        bool res = executeAutoSupportFunStrategyCompare(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
         //bool res = executeAutoSupportFunUseStratery(mesh, MAIN_MESH, supportTriOut, supportImfOut); //false
 
 /*
@@ -10080,9 +10080,9 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
 
         //Traits::Point testP1(-23.8062,-7.29975,30.2937);
         Traits::Point testP1(1.91756558, -14.8344450, 56.5152817); //用坐标进入断点，可以一次打开应用程序，多次重复测试，而用id 进入断点则测试完一次就需要关闭重启应用。
-        Traits::Point testP2(-31.9858208,11.0552263, 37.0764542); //刺背龙右边牙齿  v 25.112644 2.062984 125.368507
-        Traits::Point testP3(-53.3962975, -32.3703346,  130.874298); // head.stl 模型局部最低点的加强点丢失的测试
-        Traits::Point testP7(4.15787458 ,  9.13317776,   14.1027727);
+        Traits::Point testP2(-31.7358208,11.3052263, 37.0764542); //刺背龙右边牙齿  v 25.112644 2.062984 125.368507
+        Traits::Point testP3(-31.9858208, 11.0552263,  37.0764542); // head.stl 模型局部最低点的加强点丢失的测试
+        Traits::Point testP7(4.15787458 ,  9.13317776,   37.0764542);
 
         Traits::Point testP4(-7.51772118,
                              7.85787344,

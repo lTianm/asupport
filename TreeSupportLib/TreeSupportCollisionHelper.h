@@ -60,6 +60,7 @@ public:
     bool checkRayCollision(Traits::Point originalPoint,Traits::Point dir,bool isUplink,TreeSupportConfigMy::ConnectTipTypeMy connectType,float r,Traits::Point& intersect_pt);
 
     bool checkRayGroupCollision(Traits::Point originalPoint,Traits::Point dir,float r);
+    bool checkRayGroupCollisionWithCrossLine(Traits::Point originalPoint,Traits::Point dir,float r);
 
     void initCollisionCheck( MyMesh& mesh,std::function<bool()> isStopFun=NULL);
     void clearCollisionCheck();

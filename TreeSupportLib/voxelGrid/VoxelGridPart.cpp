@@ -106,7 +106,7 @@ bool GridVoxelPart::buildPartVoxels()
     Traits::Point dirZ(0,0,1);
     Traits::Point dirY(0,1,0);
     Traits::Point dirX(1,0,0);
-    float enableLen = boundMaxP[2] - boundMinP[2] -0.5f * gridH;  之前引起崩溃的模型是哪个，这样改回去会引起崩溃,没必要减去 -0.5f * gridH ，因为rayOriginal的Z方向并没有抬升 -0.5f * gridH
+    float enableLen = boundMaxP[2] - boundMinP[2] -0.5f * gridH;  //之前引起崩溃的模型是哪个，这样改回去会引起崩溃,没必要减去 -0.5f * gridH ，因为rayOriginal的Z方向并没有抬升 -0.5f * gridH
     for(int xIndex=0;xIndex<xSize;xIndex++)
     {
         for(int yIndex=0;yIndex<ySize;yIndex++)
@@ -523,7 +523,7 @@ bool GridVoxelPart::buildPartVoxels()
 
 
 
-
+/*
     //test
     std::vector<QVector3D> pointVec;
     for(int i=0;i<m_voxels.size();i++)
@@ -553,9 +553,6 @@ bool GridVoxelPart::buildPartVoxels()
     }
     MeshCommonArg::writePoints( pointVoxelsXzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXzVec_1.obj");
 
-
-
-
     std::vector<QVector3D> pointVoxelsXyVec;
     for(int i=0;i<voxelsXy.size();i++)
     {
@@ -569,9 +566,6 @@ bool GridVoxelPart::buildPartVoxels()
     }
     MeshCommonArg::writePoints( pointVoxelsXyVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsXyVec_1.obj");
     pointVoxelsXyVec.clear();
-
-
-
 
     std::vector<QVector3D> pointVoxelsYzVec;
     for(int i=0;i<voxelsYz.size();i++)
@@ -587,7 +581,7 @@ bool GridVoxelPart::buildPartVoxels()
     }
     MeshCommonArg::writePoints( pointVoxelsYzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_1.obj");
     pointVoxelsYzVec.clear();
-
+*/
 
     return true;
 }

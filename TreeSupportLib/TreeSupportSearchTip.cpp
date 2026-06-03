@@ -6589,6 +6589,8 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     //std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMap;
     int lowestVertCnt = 0;
     std::vector<OpenMesh::VertexHandle> lowestVertVFilter;
+    std::vector<QVector3D> lowestTipDeleteVec;
+    std::vector<QVector3D> lowestTipNoReinforceVec;
     #pragma omp parallel for
     for(int t=0;t<lowestVertV.size();t++)
     //for(auto& vertTemp:lowestVertV)
@@ -6639,6 +6641,10 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
             {
                 //直接过滤掉
                 type = 0;
+                #pragma omp critical(noConcurrentArea2)
+                {
+                lowestTipDeleteVec.emplace_back(vertTempP[0],vertTempP[1],vertTempP[2]);
+                }
             }
             else if(validVolume >= maxVolume && validHeight >= maxHeight)
             {
@@ -6649,10 +6655,14 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
             {
                 //保留但不做加强
                 type = 2;
+                #pragma omp critical(noConcurrentArea2)
+                {
+                lowestTipNoReinforceVec.emplace_back(vertTempP[0],vertTempP[1],vertTempP[2]);
+                }
             }
 
         }
-        //type = 1;
+        type = 1;
         if(type==0)
             continue;
         else if(type==1)
@@ -6692,6 +6702,10 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         lowestVertCnt++;
 
     }
+#ifdef MESH_LOG
+    //MeshCommonArg::writePoints( lowestTipDeleteVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\lowestTipDeleteVec.obj");
+    //MeshCommonArg::writePoints( lowestTipNoReinforceVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\lowestTipNoReinforceVec.obj");
+#endif
     lowestVertV = lowestVertVFilter; //过滤掉一些不必做加强也不必加支撑的最低点
     isStopTipSearch();
     end_timer("samplingLowestVertTips time");

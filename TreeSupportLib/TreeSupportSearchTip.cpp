@@ -6598,8 +6598,8 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         {//分析最低点性质，决定是过滤，还是保留但不做加强，还是保留同时做加强
             Traits::Point vertTempP = mesh.point(vertTemp);
 
-            Traits::Point testP1(0.574148178, 0.898290634, 8.99314880);
-            Traits::Point testP2(0.568956375, 0.442668915, 8.72196960);
+            Traits::Point testP1(-40.9006195, 15.2914743, 31.5358849);
+            Traits::Point testP2(-41.1506195, 15.0414743, 31.5358849);
             if(Math3DHelper::distance(vertTempP,testP1) < 0.0001)
             {
                 testP1 = testP1;
@@ -6619,17 +6619,23 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
             grid.partGridVoxelInit(&mesh,collisionCheckHelpler,boundMinPTemp,boundMaxPTemp);
             grid.buildPartVoxels();
             int startVoxelIndex = grid.pos2VoxelIndex({vertTempP[0],vertTempP[1],vertTempP[2]});
+            int curGrid = grid.m_voxels[startVoxelIndex];
+
             std::vector<int> volumeVec;
             std::vector<std::vector<int>> voxelVV;
             int vertCntIndex = 0;
-            grid.calVolumeNew(startVoxelIndex,volumeVec,voxelVV,vertCntIndex);
+            int statusRes = -1;
+            grid.calVolumeNew(startVoxelIndex,volumeVec,voxelVV,vertCntIndex,statusRes);
             float validVolume = volumeVec.size()*grid.gridH*grid.gridH*grid.gridH;
             float validHeight = voxelVV.size()*grid.gridH;
             float minVolume = 0.02f; //参数需要进一步优化调参
             float maxVolume = 0.5f;
             float minHeight = 0.2f;
             float maxHeight = 0.7f;
-            if(validVolume <= minVolume && validHeight <= minHeight) //直接过滤
+            if(statusRes==0)
+                //保留且做加强
+                type = 1;
+            else if(validVolume <= minVolume && validHeight <= minHeight) //直接过滤
             {
                 //直接过滤掉
                 type = 0;

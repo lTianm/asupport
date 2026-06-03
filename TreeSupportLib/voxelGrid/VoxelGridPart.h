@@ -46,13 +46,19 @@ class GridVoxelPart
     int zDownVoxel(int index);
     int zUpVoxel(int index);
     int zUpVoxelForce(int index);
+
+    int yAdd1XAdd1VoxelForce(int index);
+    int yAdd1XDecr1VoxelForce(int index);
+    int yDecr1XAdd1VoxelForce(int index);
+    int yDecr1XDecr1VoxelForce(int index);
+
     bool isXYBoundaryVoxel(int index);
     bool xYGrow(int index,std::vector<int>& voxelVecOut,int vertCntIndex = -1);
     bool xYGrowNew(int index,std::vector<int>& voxelVecOut,int vertCntIndex = -1);
     bool isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& downVoxelVec);
     bool calVolume(int startVoxelIndex,bool isOnLeft,bool isOnBehind,int upStep,std::vector<int>& volumeVec,int vertCntIndex);
     int adjustVoxelIndex(int startVoxelIndex,bool isOnLeft,bool isOnBehind);
-    bool calVolumeNew(int startVoxelIndex,std::vector<int>& volumeVec,std::vector<std::vector<int>>& voxelVVOut,int vertCntIndex);
+    bool calVolumeNew(int startVoxelIndex,std::vector<int>& volumeVec,std::vector<std::vector<int>>& voxelVVOut,int vertCntIndex,int& resStatus);
 
 
     void  testGridVoxel(int startVoxelIndex);

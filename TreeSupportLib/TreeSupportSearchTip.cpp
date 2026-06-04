@@ -18331,6 +18331,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
     float borderOffset = curConfig.configOld.supportParaBar.borderOffset;
     float horizontalLineSelfFilterDis = curConfig.configNew.lowestFaceExpandOffset;
     float lowestBorderReiforceDis = curConfig.configNew.lowestBorderReiforceDis;
+    //lowestBorderReiforceDis = 0.5f;
     if(faceAreaIndex==1) // faceAreaIndex==8 || faceAreaIndex==9 || faceAreaIndex==10
         faceAreaIndex = faceAreaIndex;
     std::vector<SupportTip> shrinkPreBoundarySupportTipVec; //用于外层边缘偏置过滤周边点, 最外层，和偏置offset 距离线的中间那条 0.5*offset 偏置线
@@ -18874,7 +18875,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
            {
                if(disSqTemp <std::pow(lowestBorderReiforceDis,2))
                {
-                   if(isUpdateReiforce)
+                   if(isUpdateReiforce) //isUpdateReiforce 当前这个函数用于 水平边缘加强功能时的区域
                    {
                        selectFlagReinforcerV[indexTemp] = true;
                        cntReinforcerV[indexTemp]++;
@@ -20029,7 +20030,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             faceAreaIndex = faceAreaIndex;
         //1.挑选出 水平区域的边缘线
         std::vector<int> lowestFaceAreaBoundaryIndexV;
-        std::vector<bool> selfSupportLineSelectFlag(size8-sizeLongNarrowShrink,false);
+        std::vector<bool> selfSupportLineSelectFlag(size8-sizeLongNarrowShrink,false);//非悬垂区域的点，这些点是自支撑线，遍历这个自支撑线上的点，点的前进速度由下述的if(j.second <std::pow((horizontalLineSelfFilterDis+borderOffset)*0.7f,2)) 决定
         std::vector<bool> boundaryNoImdepencySelectFlag(size3-size2,false);
 
         for(int k=size2;k<size3;k++)//边缘线  这个边缘线是发生了缩进及扩张过滤后的结果
@@ -20044,7 +20045,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         //float borderOffset = curConfig.configOld.supportParaBar.borderOffset;
         //float horizontalLineSelfFilterDis = curConfig.configNew.lowestFaceExpandOffset;
         std::vector<std::pair<uint32_t, Scalar>> indexDistances;
-        for(int k=sizeLongNarrowShrink;k<size8;k++)
+        for(int k=sizeLongNarrowShrink;k<size8;k++) // lowestFaceAreaNoImdepencyBoundaryPointVec 遍历非悬垂性质的的点
         {
             if(selfSupportLineSelectFlag[k-sizeLongNarrowShrink]) //自支撑线上被挑中打上标识不用处理的点，在该线上不断前进挑选一定间距的点，间距范围内的点会忽略跳过
                 continue;
@@ -20058,14 +20059,14 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             {
                 if(j.first >=sizeLongNarrowShrink && j.first <size8) //lowestFaceAreaNoImdepencyBoundaryPointVec 是非悬垂，也就是自支撑线上的点
                 {
-                    if(j.second <std::pow((horizontalLineSelfFilterDis+borderOffset)*0.7f,2)) //自支撑线上遍历的点前进的半径 1.5*0.7，
+                    if(j.second <std::pow((horizontalLineSelfFilterDis+borderOffset)*0.7f,2)) //自支撑线上遍历的点前进的半径 1.5*0.7，这个决定遍历的前进速度
                     {
                         selfSupportLineSelectFlag[j.first-sizeLongNarrowShrink] = true;
                     }
                 }
                 else if(j.first >= size2 && j.first <size3)//通过自支撑线上挑选点不断前进的过程中，将boundarySupportTipVecCopy 上的一定距离范围内的点进行筛选过滤
                 {
-                    if(j.second <std::pow((horizontalLineSelfFilterDis+borderOffset)*1.5f,2))
+                    if(j.second <std::pow((horizontalLineSelfFilterDis+borderOffset)*1.5f,2)) //被自支撑线支撑距离覆盖到的 boudary边缘点
                     {
                         boundaryNoImdepencySelectFlag[j.first-size2] = true; //被扩张过滤的边缘点
                     }
@@ -20073,7 +20074,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
 
             }
         }
-        std::vector<int> lowestFaceAreaImdepencyBoundaryIndexV;
+        std::vector<int> lowestFaceAreaImdepencyBoundaryIndexV; //没被自支撑线作用覆盖到的最低面区域边缘就是 悬垂的最低面区域边缘
         for(auto& pIndexTemp:lowestFaceAreaBoundaryIndexV) //水平边缘中，属于悬垂性质的 边缘点留下存入 lowestFaceAreaImdepencyBoundaryIndexV
         {
             if(!boundaryNoImdepencySelectFlag[pIndexTemp-size2]) // NoImdepency 非悬垂， ！NoImdepency 悬垂
@@ -20083,8 +20084,10 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         }
         //3.对挑选出来的水平且悬垂的水平边缘线进行采样插值加密处理
 
-        for(auto& indexTemp:lowestFaceAreaImdepencyBoundaryIndexV)
+        //for(auto& indexTemp:lowestFaceAreaImdepencyBoundaryIndexV) //最低面的非悬垂边缘
+        for (int k = 0 ; k < lowestFaceAreaImdepencyBoundaryIndexV.size();k++) //最低面的非悬垂边缘
         {
+            auto& indexTemp = lowestFaceAreaImdepencyBoundaryIndexV[k];
             if(selectFlagReinforcerV[indexTemp]) // 加强距离范围内已经有支撑点了，所以当前这个点不能作为加强支撑点
                 continue;
             reinforceBoundaryPV.push_back(indexTemp); //插值密集加强的支撑点
@@ -20093,6 +20096,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             centerPTemp[1] = pointCloud.pts[indexTemp].y;
             centerPTemp[2] = pointCloud.pts[indexTemp].z;
             indexDistances.clear();
+            //lowestBorderReiforceDis = 0.5f;
             kdtree.radiusSearch(centerPTemp,lowestBorderReiforceDis*lowestBorderReiforceDis,indexDistances); //搜索半径需要保证能覆盖到最外层，次次外层附近的点，这三条线间距最大的是 0.2间距，但次次层线的支撑覆盖范围是 0.5r,超出这个间距的外层点则视为 次狭长区域
             for(auto& j:indexDistances)
             {

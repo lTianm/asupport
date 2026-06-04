@@ -94,7 +94,10 @@ bool TreeSupportLib::initConfig(const TreeSupportConfigG &config)
 bool  TreeSupportLib::updateConfig(const TreeSupportConfigG &config)
 {
 
-    bool res = TreeSupportConfigHelper::updateConfig(config);
+    TreeSupportConfigG configTemp = config;
+     configTemp.configNew.lowestBorderReiforceDis = 0.5f;
+     bool res = TreeSupportConfigHelper::updateConfig(configTemp);
+    //bool res = TreeSupportConfigHelper::updateConfig(config);
     m_pushOperatorUseBaseId = TreeSupportConfigHelper::getCurConfigId();
     return res;
 }

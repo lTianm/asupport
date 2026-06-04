@@ -14106,8 +14106,8 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         getPreAfterBoundaryTip( mesh, faceIdArea,classifyContoursPolygonPreAfterVec, classifyContoursSupportTipPreAfterVec,faceAreaIndex,cntTemp,0);
 #ifdef NEED_LOWEST_FACE_AREA_BOUNDARY_REIFORCE
         //lowestFaceAreaNoImdepencyBoundaryPointVec 支撑区域中水平边缘自支撑线，这个一定要拿到充分的数据才能过滤干净不必要的加强点
-        lowestFaceAreaNoImdepencyBoundaryPointVec.clear();
-        supportAreaAndLowestAreaInnerBoundaryPointVec.clear();
+        //lowestFaceAreaNoImdepencyBoundaryPointVec.clear();
+        //supportAreaAndLowestAreaInnerBoundaryPointVec.clear();
         filterAreaTipsForSupportAndLowestFaceNewWithReiforeLowestArea(mesh,faceAreaIndex,true,lowestFaceIdArea,seperatorlowestFaceAreaV,lowestFaceAreaFilterLowestVertSet,validNoImdepencyOpenContourThickVec,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, lowestFaceAreaNoImdepencyBoundaryPointVec, supportAreaAndLowestAreaInnerBoundaryPointVec,oneAreaTip);//classifyContoursPolygonVec 偏置 0ffset  的轮廓线
         //老的写法，后面再细看合理性。
         //filterAreaTipsForSupportAndLowestFaceNewWithReiforeLowestArea(mesh,faceAreaIndex,true,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,validNoImdepencyOpenContourThickVec,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec,lowestFaceAreaNoImdepencyBoundaryPointVec, supportAreaAndLowestAreaInnerBoundaryPointVec,oneAreaTip);//classifyContoursPolygonVec 偏置 0ffset  的轮廓线

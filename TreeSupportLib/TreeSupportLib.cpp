@@ -80,12 +80,14 @@ bool TreeSupportLib::initConfig(const TreeSupportConfigG &config)
 
     TreeSupportConfigMy configMy;
     setTreeSupportConfig(configMy);
-/* //最低面非悬垂边缘加强锚点的自测修改
+ //最低面非悬垂边缘加强锚点的自测修改
    TreeSupportConfigG configTemp = config;
     configTemp.configNew.lowestBorderReiforceDis = 0.5f;
     TreeSupportConfigHelper::initConfig(configTemp);
-*/
-    TreeSupportConfigHelper::initConfig(config);
+
+   // TreeSupportConfigHelper::initConfig(config);
+
+
     m_pushOperatorUseBaseId = TreeSupportConfigHelper::getCurConfigId();
      return true;
 }

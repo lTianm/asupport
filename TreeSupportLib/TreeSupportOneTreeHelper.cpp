@@ -3926,8 +3926,8 @@ bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink2(MyMesh& mesh,bool is
                                         bool res = collisionCheckHelpler->checkOneLineSupportCollisionWithError(newOriginalP, supportUpLinkUpCircleR,downLinkDownP,supportUpLinkUpCircleR,port,1.f,1.f,antiCollision);
                                         if(!res)
                                         {
-                                            bool res = collisionCheckHelpler->checkOneLineSupportCollisionWithError(newOriginalP, supportUpLinkUpCircleR, downLinkDownP, supportUpLinkUpCircleR, port, 1.f, 1.f, antiCollision);
-
+                                            if(intersect_pt[2] < smallPillarWidth/2*1.1f) //贴底打印时防止一截支撑落在模型太接近平台的位置，那样会出现一截支撑有一点掉落在平台下方，比如 wangzuo.stl模型
+                                                continue;
                                             bottomPointOut = intersect_pt;
                                             return true;
                                         }
@@ -3977,7 +3977,8 @@ bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink2(MyMesh& mesh,bool is
                             bool res = collisionCheckHelpler->checkOneLineSupportCollisionWithError(originalP, supportUpLinkUpCircleR,downLinkDownP,supportUpLinkUpCircleR,port,1.f,1.f,antiCollision);
                             if(!res)
                             {
-                                bool res = collisionCheckHelpler->checkOneLineSupportCollisionWithError(originalP, supportUpLinkUpCircleR, downLinkDownP, supportUpLinkUpCircleR, port, 1.f, 1.f, antiCollision);
+                                if(intersect_pt[2] < smallPillarWidth/2*1.1f) //贴底打印时防止一截支撑落在模型太接近平台的位置，那样会出现一截支撑有一点掉落在平台下方，比如 wangzuo.stl模型
+                                    continue;
                                 bottomPointOut = intersect_pt;
                                 return true;
                             }

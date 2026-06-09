@@ -916,7 +916,7 @@ bool TreeSupportModel::updatePartSupportTipDescToWholeDesc(std::vector<SupportTi
     return true;
 }
 
-
+//对于划线支撑，等高线支撑，若没有全局空间关系，那么这类支撑点类似于手动支撑添加的支撑点，在追加支撑时会被重新绑定到空间关系上并对新追加的支撑产生互斥，而如果已经有空间关系，那么就会等高线支撑画线支撑就会此刻绑定到空间关系中。
 bool TreeSupportModel::updatePartSupportTipDescToWholeDescForPaintLineSupport(std::vector<SupportTip>& supportTipVFilter,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescVFilterOut)
 {
     MyMesh& mesh = modelMeshPtr->m_meshMap[MAIN_MESH];

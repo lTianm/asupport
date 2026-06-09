@@ -51,6 +51,21 @@ void printPathVec()
     return count;
 }
 
+int end_timer_release(const char *msg)
+{
+    auto end_time_point = std::chrono::steady_clock::now();
+    std::cout << "[" << g_end_timer_time++ << "]: "<< std::endl;
+    //  std::chrono::milliseconds   microseconds
+    int count = std::chrono::duration_cast<std::chrono::milliseconds>(end_time_point - g_start_time_point).count();
+    std::cout << count << " ms "<< std::endl;
+    if (msg)
+    {
+        std::cout  << "(" << msg << ") "<< std::endl ;
+    }
+    g_start_time_point = end_time_point;
+    return count;
+}
+
 void printRunPath(const char *msg)
 {
     return ;

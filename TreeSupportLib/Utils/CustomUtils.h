@@ -35,6 +35,7 @@ void start_timer();
 std::vector<double>& pathVec();
 void printPathVec();
 int end_timer(const char *msg = nullptr);
+int end_timer_release(const char *msg= nullptr);
 void printRunPath(const char *msg);
 bool isBadNumber(float x);
 #ifdef _WIN32

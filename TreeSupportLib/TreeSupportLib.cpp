@@ -4399,13 +4399,15 @@ bool TreeSupportLib::getDrawPathMidP(MyMesh& mesh,int depthN,QVector3D rayDirIn,
 }
 bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,QVector3D maxVectangleP,QVector3D minVectangleP,QVector3D hightP,std::vector<std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>> >& someEqualLineInterpolateOut)
 {
+    std::cout<<"intto  caculateEqualHightLine" <<std::endl;
+
     hightP[2] += 1e-6; //加入这种轻微的偏差，可以避开等高线与面片顶点或者面片边的完全重合，简化逻辑，用户输入是鼠标移动方式的输入，不是输入框编辑数值的输入
     //QVector3D minVectangleP;
     //QVector3D maxVectangleP;
     float modelLengh = maxVectangleP[0] - minVectangleP[0];
     float modelWidth = maxVectangleP[1] - minVectangleP[1];
     float modelHight = maxVectangleP[2] - minVectangleP[2];
-    float rayStep = 0.1f;
+    float rayStep =  0.1f;
     if(hightP[2]<minVectangleP[2] && hightP[2]>minVectangleP[2] )
     {
         return false;
@@ -4464,12 +4466,23 @@ bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,
         }
     }
     //开始计算轨迹线，找出多条等高轨迹线。
+
     std::map<OpenMesh::FaceHandle,bool> visitMap;
     for(auto& faceId:faceIdSet)
     {
          OpenMesh::FaceHandle faceTemp(faceId);
          visitMap[faceTemp] = false;
     }
+
+    /*
+    std::vector<std::pair<OpenMesh::FaceHandle,int>> oldFaceFlagV;
+    for(auto& faceId:faceIdSet)
+    {
+         OpenMesh::FaceHandle faceTemp(faceId);
+         int oldFaceFlag = mesh.texture_index(faceTemp);
+         oldFaceFlagV.emplace_back(faceTemp,oldFaceFlag);
+    }
+    */
     std::vector<std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>> > someEqualLine;
 
     auto dirSearchEqualLineFun = [&](OpenMesh::FaceHandle faceHandleSeed,std::vector<OpenMesh::HalfedgeHandle> validHfV,std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>>& oneEqualLine)->bool
@@ -4486,7 +4499,17 @@ bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,
             OpenMesh::FaceHandle p1HfFace = mesh.face_handle(oppositeHfTemp);
             oneEqualLine.emplace_back(inserctP1,p1HfFace);
             if(p1HfFace.is_valid())
+            {
                 visitMap[p1HfFace] = true; //visitMap 中可能没有 p1HfFace 元素，那就当做插入一个新值也没关系
+                /*
+                int oldFaceFlag = mesh.texture_index(p1HfFace);
+                if(oldFaceFlag != VISIT_FLAG)
+                {
+                    oldFaceFlagV.emplace_back(p1HfFace,oldFaceFlag);
+                    mesh.set_texture_index(p1HfFace,VISIT_FLAG);
+                }
+                */
+            }
             bool isBackToOriginalPos = false;
             while(true)
             {
@@ -4513,10 +4536,6 @@ bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,
                             break;
                         }
                     }
-                    if (cnt == 3)
-                    {
-                        cnt = cnt;
-                    }
                 }
                 if (!oppositeFaceNextHf.is_valid()) //此处代码观察数值自测确实遇到过，需要找出合适的解决方法？？？？
                 {
@@ -4526,10 +4545,22 @@ bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,
                 Traits::Point toPNext = mesh.point(mesh.to_vertex_handle(nextHf));
                 Traits::Point inserctPNext = ((hightP[2]-fromPNext[2])/(toPNext[2]-fromPNext[2]) )*(toPNext-fromPNext) + fromPNext;
                 oneEqualLine.emplace_back(inserctPNext,nextHfFace);
+                //if(oneEqualLine.size() > 200) //测试性能用的
+                 //   break;
                 if(nextHfFace.is_valid())
+                {
                     visitMap[nextHfFace] = true;//visitMap 中可能没有 p1HfFace 元素，那就当做插入一个新值也没关系
+                    /*
+                    int oldFaceFlag = mesh.texture_index(nextHfFace);
+                    if(oldFaceFlag != VISIT_FLAG)
+                    {
+                        oldFaceFlagV.emplace_back(nextHfFace,oldFaceFlag);
+                        mesh.set_texture_index(nextHfFace,VISIT_FLAG);
+                    }
+                    */
+                }
                 float disToOriginalPos =  Math3DHelper::distance(inserctPNext,inserctP0);
-                if(disToOriginalPos < 1e-6)//回到起点
+                if(disToOriginalPos < 1e-5)//回到起点
                 {
                     isBackToOriginalPos = true;
                     break;
@@ -4545,6 +4576,7 @@ bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,
         OpenMesh::FaceHandle faceHandleSeed(faceIdSeed);
         faceIdSet.erase(itr);
         if(visitMap[faceHandleSeed])
+        //if(mesh.texture_index(faceHandleSeed) == VISIT_FLAG)
         {
             continue;
         }
@@ -4583,15 +4615,17 @@ bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,
         //拼接两个反向的line
         std::copy(oneEqualLine0To1Dir.begin(),oneEqualLine0To1Dir.end(),std::back_inserter(opposite0To1OneEqualLine));
         someEqualLine.push_back(std::move(opposite0To1OneEqualLine));
-
+        //break; 性能测试用的代码
 
     }
     //开始做首尾拼接，不能形成那种靠太近，拓扑不关联但又重合,这种极端情况暂时不考虑
 
     //插值处理
+    //someEqualLineInterpolateOut = someEqualLine;
     //std::vector<std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>> > someEqualLineInterpolateOut;
     for(int t=0;t<someEqualLine.size();t++) //做插值处理
     {
+        //continue; //性能测试用的代码
         auto& path = someEqualLine[t];
         std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>> pathNew;
         std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>> pathNewTemp;
@@ -4628,6 +4662,7 @@ bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,
         }
         someEqualLineInterpolateOut.push_back(pathNew);
         //pathInterpolateTipVTemp.push_back(pathNewTemp);
+  #ifdef MESH_LOG
         pathInterpolateTipVTempT.push_back(pathNew);
         std::vector<QVector3D> pointVecTempT;
         for(auto& path:pathInterpolateTipVTempT)
@@ -4638,12 +4673,20 @@ bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,
                 pointVecTempT.push_back(p);
             }
         }
-#ifdef MESH_LOG
+
         QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\equalLineNoInterpolateOnePeth_"+QString::number(t)+".obj";
         MeshCommonArg::writePoints( pointVecTempT,pathTemp.toStdString());
 #endif
 
     }
+    /*
+    for(auto& ele: oldFaceFlagV)
+    {
+        mesh.set_texture_index(ele.first,ele.second);
+    }
+    */
+
+    std::cout<<"out  caculateEqualHightLine" <<std::endl;
 
    // float
     return true;
@@ -4880,6 +4923,7 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
 bool TreeSupportLib::executeEqualLineAddSupport(bool isPreview, MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float paintLineIntervalDis,QVector3D maxVectangleP,QVector3D minVectangleP,QVector3D hightP,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
 {
 
+    std::cout<<"into  executeEqualLineAddSupport" <<std::endl;
     paintLineIntervalDis = 2.f;
     start_timer();
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -4895,7 +4939,7 @@ bool TreeSupportLib::executeEqualLineAddSupport(bool isPreview, MyMesh& mesh,Geo
     std::vector<std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>> > someEqualLineInterpolate;
 
     bool caculRes = caculateEqualHightLine(mesh,type, maxVectangleP, minVectangleP,hightP,someEqualLineInterpolate);
-
+    end_timer_release("executeEqualLineAddSupport caculateEqualHightLine Time==");
     /////让输入的轨迹点均匀化
     std::vector<std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>>> someLineVNew;
     for(auto& oneLine:someEqualLineInterpolate)
@@ -4948,8 +4992,12 @@ bool TreeSupportLib::executeEqualLineAddSupport(bool isPreview, MyMesh& mesh,Geo
             someLineTipV.emplace_back(ele.second.idx(),tempP);
         }
     }
+    end_timer_release("executeEqualLineAddSupport  Time2==");
 
     bool res = caculateLineAddSupport(isPreview,mesh,type,isAllAreaFaceNeedSupport,paintLineIntervalDis,someLineTipV,entityList,supportImfOut,isNeedDraw);
+    end_timer_release("executeEqualLineAddSupport caculateLineAddSupport  Time3==");
+    std::cout<<"out  executeEqualLineAddSupport" <<std::endl;
+
     return true;
 }
 bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float paintLineIntervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& drawPathV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
@@ -12340,6 +12388,8 @@ bool TreeSupportLib::exchangeEntityImf2Topo(bool isTest,EntityListImf& supportTr
 // 代码逻辑目前与 exchangeEntityImf2TopoForPreview 完全一致，后续需要考虑，结合联调效果再改。
 bool TreeSupportLib::exchangeEntityImf2TopoUpdateForPreview(bool isTest,EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut)
 {
+    start_timer();
+
     auto isSphereExistFun = [&](TreeEntityImf& entity,int sphereId)->bool{
         bool isExistSphere = false;
        for (auto& treeSphereEle : entity.spheres) //tree中存在对应的sphere,因为一截小柱子没有trunck 上的sphere
@@ -12499,6 +12549,7 @@ bool TreeSupportLib::exchangeEntityImf2TopoUpdateForPreview(bool isTest,EntityLi
             }
         }
     }
+    end_timer_release("exchangeEntityImf2TopoUpdateForPreview time==");
     return true;
 }
 bool TreeSupportLib::exchangeEntityImf2TopoUpdate(bool isTest,EntityListImf& supportTriIn,TreeEntityTopo& topoDataOut)

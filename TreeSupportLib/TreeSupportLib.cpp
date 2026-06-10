@@ -4466,15 +4466,16 @@ bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,
         }
     }
     //开始计算轨迹线，找出多条等高轨迹线。
-
+/*
     std::map<OpenMesh::FaceHandle,bool> visitMap;
     for(auto& faceId:faceIdSet)
     {
          OpenMesh::FaceHandle faceTemp(faceId);
          visitMap[faceTemp] = false;
     }
+    */
 
-    /*
+    ///*
     std::vector<std::pair<OpenMesh::FaceHandle,int>> oldFaceFlagV;
     for(auto& faceId:faceIdSet)
     {
@@ -4482,7 +4483,7 @@ bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,
          int oldFaceFlag = mesh.texture_index(faceTemp);
          oldFaceFlagV.emplace_back(faceTemp,oldFaceFlag);
     }
-    */
+    //*/
     std::vector<std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>> > someEqualLine;
 
     auto dirSearchEqualLineFun = [&](OpenMesh::FaceHandle faceHandleSeed,std::vector<OpenMesh::HalfedgeHandle> validHfV,std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>>& oneEqualLine)->bool
@@ -4500,15 +4501,15 @@ bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,
             oneEqualLine.emplace_back(inserctP1,p1HfFace);
             if(p1HfFace.is_valid())
             {
-                visitMap[p1HfFace] = true; //visitMap 中可能没有 p1HfFace 元素，那就当做插入一个新值也没关系
-                /*
+                //visitMap[p1HfFace] = true; //visitMap 中可能没有 p1HfFace 元素，那就当做插入一个新值也没关系
+               // /*
                 int oldFaceFlag = mesh.texture_index(p1HfFace);
                 if(oldFaceFlag != VISIT_FLAG)
                 {
                     oldFaceFlagV.emplace_back(p1HfFace,oldFaceFlag);
                     mesh.set_texture_index(p1HfFace,VISIT_FLAG);
                 }
-                */
+                //*/
             }
             bool isBackToOriginalPos = false;
             while(true)
@@ -4549,15 +4550,15 @@ bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,
                  //   break;
                 if(nextHfFace.is_valid())
                 {
-                    visitMap[nextHfFace] = true;//visitMap 中可能没有 p1HfFace 元素，那就当做插入一个新值也没关系
-                    /*
+                    //visitMap[nextHfFace] = true;//visitMap 中可能没有 p1HfFace 元素，那就当做插入一个新值也没关系
+                    ///*
                     int oldFaceFlag = mesh.texture_index(nextHfFace);
                     if(oldFaceFlag != VISIT_FLAG)
                     {
                         oldFaceFlagV.emplace_back(nextHfFace,oldFaceFlag);
                         mesh.set_texture_index(nextHfFace,VISIT_FLAG);
                     }
-                    */
+                    //*/
                 }
                 float disToOriginalPos =  Math3DHelper::distance(inserctPNext,inserctP0);
                 if(disToOriginalPos < 1e-5)//回到起点
@@ -4575,8 +4576,8 @@ bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,
         int faceIdSeed = *itr;
         OpenMesh::FaceHandle faceHandleSeed(faceIdSeed);
         faceIdSet.erase(itr);
-        if(visitMap[faceHandleSeed])
-        //if(mesh.texture_index(faceHandleSeed) == VISIT_FLAG)
+        //if(visitMap[faceHandleSeed])
+        if(mesh.texture_index(faceHandleSeed) == VISIT_FLAG)
         {
             continue;
         }
@@ -4679,12 +4680,12 @@ bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,
 #endif
 
     }
-    /*
+    ///*
     for(auto& ele: oldFaceFlagV)
     {
         mesh.set_texture_index(ele.first,ele.second);
     }
-    */
+    //*/
 
     std::cout<<"out  caculateEqualHightLine" <<std::endl;
 

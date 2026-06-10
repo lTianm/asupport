@@ -1458,16 +1458,7 @@ public:
     bool findSupportAndLowestFacesArea(MyMesh& mesh,std::vector<OpenMesh::FaceHandle>& supportAndLowestFaceSet,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetOut,bool isNeedFilterMinArea=true);
 
     bool findLowestVert(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut);
-    bool findLowestVert_oldSuc(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut);
-    bool findLowestVertFast_normal(MyMesh& mesh, std::vector<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::vector<OpenMesh::FaceHandle>& supportFaceSet,std::vector<OpenMesh::FaceHandle>& lowestFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut);
     bool findLowestVertFast(MyMesh& mesh, std::vector<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::vector<OpenMesh::FaceHandle>& supportFaceSet,std::vector<OpenMesh::FaceHandle>& lowestFaceSet,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<OpenMesh::VertexHandle>& supportVertVOut);
-
-    bool findLowestVertFast_pre(MyMesh& mesh, std::vector<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::vector<OpenMesh::FaceHandle>& supportFaceSet,std::vector<OpenMesh::FaceHandle>& lowestFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut);
-
-
-    bool findLowestVertFastOld1(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::set<OpenMesh::FaceHandle>& lowestFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut);
-    bool findLowestVertFastOld2(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::set<OpenMesh::FaceHandle>& lowestFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut);
-
 
     bool findSupportLine(MyMesh& mesh,std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV);
     bool findSupportLineFast(MyMesh& mesh,std::vector<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::vector<OpenMesh::FaceHandle>& supportFaceSet,std::vector<OpenMesh::FaceHandle>& lowestFaceSet,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVV);

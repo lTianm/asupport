@@ -832,7 +832,10 @@ int GridVoxelPart::yAdd1XAdd1VoxelForce(int index)
         int indexRes = zi* xSize*ySize + yi * xSize + xi;
         if(indexRes >= m_voxels.size())
             return -1;
-        return indexRes;
+        if(m_voxels[indexRes]>0)
+        {
+            return indexRes;
+        }
     }
     return -1;
 }
@@ -851,7 +854,10 @@ int GridVoxelPart::yAdd1XDecr1VoxelForce(int index)
         int indexRes = zi* xSize*ySize + yi * xSize + xi;
         if(indexRes >= m_voxels.size())
             return -1;
-        return indexRes;
+        if(m_voxels[indexRes]>0)
+        {
+            return indexRes;
+        }
     }
     return -1;
 }
@@ -869,7 +875,10 @@ int GridVoxelPart::yDecr1XAdd1VoxelForce(int index)
         int indexRes = zi* xSize*ySize + yi * xSize + xi;
         if(indexRes >= m_voxels.size())
             return -1;
-        return indexRes;
+        if(m_voxels[indexRes]>0)
+        {
+            return indexRes;
+        }
     }
     return -1;
 }
@@ -887,7 +896,11 @@ int GridVoxelPart::yDecr1XDecr1VoxelForce(int index)
         int indexRes = zi* xSize*ySize + yi * xSize + xi;
         if(indexRes >= m_voxels.size())
             return -1;
-        return indexRes;
+        if(m_voxels[indexRes]>0)
+        {
+            return indexRes;
+        }
+
     }
     return -1;
 }
@@ -1612,10 +1625,10 @@ bool GridVoxelPart::calVolumeNew(int startVoxelIndex,std::vector<int>& volumeVec
             if(upOneVoxelTemp < 0 && downOneVoxel==startVoxelIndex)
             {
                 int upTemp = zUpVoxelForce(downOneVoxel);
-                int t1 = yBehindVoxelForce(upTemp);
-                int t2 = yFrontVoxelForce(upTemp);
-                int t3 = xRightVoxelForce(upTemp);
-                int t4 = xLeftVoxelForce(upTemp);
+                int t1 = yBehindVoxel(upTemp);
+                int t2 = yFrontVoxel(upTemp);
+                int t3 = xRightVoxel(upTemp);
+                int t4 = xLeftVoxel(upTemp);
                 int t5 = yDecr1XDecr1VoxelForce(upTemp);
                 int t6 = yDecr1XAdd1VoxelForce(upTemp);
                 int t7 = yAdd1XDecr1VoxelForce(upTemp);

@@ -5363,7 +5363,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
             }
 
         }
-        //type = 1;
+        type = 1;
         if(type==0)
             continue;
         else if(type==1)

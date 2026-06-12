@@ -5298,6 +5298,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     {
         OpenMesh::VertexHandle& vertTemp = lowestVertV[t];
         int type = -1;
+        if(false)
         {//分析最低点性质，决定是过滤，还是保留但不做加强，还是保留同时做加强
             Traits::Point vertTempP = mesh.point(vertTemp);
 
@@ -5328,7 +5329,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
             std::vector<std::vector<int>> voxelVV;
             int vertCntIndex = 0;
             int statusRes = -1;
-            grid.calVolumeNew(startVoxelIndex,volumeVec,voxelVV,vertCntIndex,statusRes);
+            //grid.calVolumeNew(startVoxelIndex,volumeVec,voxelVV,vertCntIndex,statusRes);
             float validVolume = volumeVec.size()*grid.gridH*grid.gridH*grid.gridH;
             float validHeight = voxelVV.size()*grid.gridH;
             float minVolume = 0.02f; //参数需要进一步优化调参

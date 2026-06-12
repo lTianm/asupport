@@ -52,6 +52,9 @@ class GridVoxelPart
     int yDecr1XAdd1VoxelForce(int index);
     int yDecr1XDecr1VoxelForce(int index);
 
+    bool isCanLeft(int startIndex,int endIndex);
+
+
     bool isXYBoundaryVoxel(int index);
     bool xYGrow(int index,std::vector<int>& voxelVecOut,int vertCntIndex = -1);
     bool xYGrowNew(int index,std::vector<int>& voxelVecOut,int vertCntIndex = -1);

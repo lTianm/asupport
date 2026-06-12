@@ -75,7 +75,7 @@ void GridVoxelPart::partGridVoxelInit(MyMesh* meshPtrTemp, TreeSupportCollisionH
 {
     collisionCheckHelpler = collisionCheckHelplerTemp;
     meshPtr = meshPtrTemp;
-    gridH = 0.05f;
+    gridH = 0.05f; //0.05f  0.02f;
     boundMinP[0] = boundMinPTemp[0] - gridH; //如此体素网格不会死死地贴近模型表面，模型表面外围至少会有一个空的格子
     boundMinP[1] = boundMinPTemp[1] - gridH;
     boundMinP[2] = boundMinPTemp[2] - gridH; //方便射线求交时的进入穿出不至于在边缘面片产生错误
@@ -107,37 +107,43 @@ bool GridVoxelPart::buildPartVoxels()
     Traits::Point dirY(0,1,0);
     Traits::Point dirX(1,0,0);
     float enableLen = boundMaxP[2] - boundMinP[2] -0.5f * gridH;  //之前引起崩溃的模型是哪个，这样改回去会引起崩溃,没必要减去 -0.5f * gridH ，因为rayOriginal的Z方向并没有抬升 -0.5f * gridH
+    int devideGridNum = 10; //解决模型的细小局部穿过体素的边边角角，导致原先只用体素中心发出射线时射不到这类边角引起体素化丢失细节的问题，这种细化体素为devideGridNum*devideGridNum个小格子，只要其中一个小格子中心发出的射线能射中模型表面则认为该体素数值为 1，最好借助第三方开源高性能的体素化库
     for(int xIndex=0;xIndex<xSize;xIndex++)
     {
         for(int yIndex=0;yIndex<ySize;yIndex++)
         {
-            Traits::Point rayOriginal = boundMinP;
-            rayOriginal[0] += gridH * (xIndex + 0.5);
-            rayOriginal[1] += gridH * (yIndex + 0.5);
-            std::vector<std::tuple<bool,int,QVector3D>> faceAreaInserct;
-            collisionCheckHelpler->checkRayCollision(rayOriginal,dirZ,enableLen,faceAreaInserct);
-            if(faceAreaInserct.size()>0) //第一次射中的是面片背面，那么起点所在的体素直接设置为 进入 标识
-            {
-                bool isFront = std::get<0>( faceAreaInserct[0]);
-                if(!isFront)
+            for(int m = 1;m<devideGridNum;m++ )
+                for(int n=1;n<devideGridNum;n++)
                 {
-                    int curIndex = yIndex*xSize + xIndex;
-                    m_voxelsInfo[curIndex].zInCnt++;
+                    Traits::Point rayOriginal = boundMinP;
+                    rayOriginal[0] += gridH * (xIndex + (float)m/devideGridNum);
+                    rayOriginal[1] += gridH * (yIndex + (float)n/devideGridNum);
+                    std::vector<std::tuple<bool,int,QVector3D>> faceAreaInserct;
+                    collisionCheckHelpler->checkRayCollision(rayOriginal,dirZ,enableLen,faceAreaInserct);
+                    if(faceAreaInserct.size()>0) //第一次射中的是面片背面，那么起点所在的体素直接设置为 进入 标识
+                    {
+                        bool isFront = std::get<0>( faceAreaInserct[0]);
+                        if(!isFront)
+                        {
+                            int curIndex = yIndex*xSize + xIndex;
+                            m_voxelsInfo[curIndex].zInCnt++;
+                        }
+                    }
+                    for(auto& ele:faceAreaInserct)
+                    {
+                        int index =pos2VoxelIndex(std::get<2>(ele));
+                        bool isFront = std::get<0>(ele);
+                        if(isFront)
+                        {
+                            m_voxelsInfo[index].zInCnt++;
+                        }
+                        else
+                        {
+                            m_voxelsInfo[index].zOutCnt++;
+                        }
+                    }
                 }
-            }
-            for(auto& ele:faceAreaInserct)
-            {
-                int index =pos2VoxelIndex(std::get<2>(ele));
-                bool isFront = std::get<0>(ele);
-                if(isFront)
-                {
-                    m_voxelsInfo[index].zInCnt++;
-                }
-                else
-                {
-                    m_voxelsInfo[index].zOutCnt++;
-                }
-            }
+
         }
     }
     for(auto xi = 0; xi < xSize; xi++){
@@ -234,33 +240,38 @@ bool GridVoxelPart::buildPartVoxels()
     {
         for(int zIndex=0;zIndex<zSize;zIndex++)
         {
-            Traits::Point rayOriginal = boundMinP;
-            rayOriginal[0] += gridH * (xIndex + 0.5);
-            rayOriginal[2] += gridH * (zIndex + 0.5);
-            std::vector<std::tuple<bool,int,QVector3D>> faceAreaInserct;
-            collisionCheckHelpler->checkRayCollision(rayOriginal,dirY,enableLen,faceAreaInserct);
-            if(faceAreaInserct.size()>0) //第一次射中的是面片背面，那么起点所在的体素直接设置为 进入 标识
-            {
-                bool isFront = std::get<0>( faceAreaInserct[0]);
-                if(!isFront)
+            for(int m = 1;m<devideGridNum;m++ )
+                for(int n=1;n<devideGridNum;n++)
                 {
-                    int curIndex = zIndex*ySize*xSize  + xIndex;
-                    m_voxelsInfo[curIndex].yInCnt++;
+                    Traits::Point rayOriginal = boundMinP;
+                    rayOriginal[0] += gridH * (xIndex +(float)m/devideGridNum);
+                    rayOriginal[2] += gridH * (zIndex + (float)n/devideGridNum);
+                    std::vector<std::tuple<bool,int,QVector3D>> faceAreaInserct;
+                    collisionCheckHelpler->checkRayCollision(rayOriginal,dirY,enableLen,faceAreaInserct);
+                    if(faceAreaInserct.size()>0) //第一次射中的是面片背面，那么起点所在的体素直接设置为 进入 标识
+                    {
+                        bool isFront = std::get<0>( faceAreaInserct[0]);
+                        if(!isFront)
+                        {
+                            int curIndex = zIndex*ySize*xSize  + xIndex;
+                            m_voxelsInfo[curIndex].yInCnt++;
+                        }
+                    }
+                    for(auto& ele:faceAreaInserct)
+                    {
+                        int index =pos2VoxelIndex(std::get<2>(ele));
+                        bool isFront = std::get<0>(ele);
+                        if(isFront)
+                        {
+                            m_voxelsInfo[index].yInCnt++;
+                        }
+                        else
+                        {
+                            m_voxelsInfo[index].yOutCnt++;
+                        }
+                    }
                 }
-            }
-            for(auto& ele:faceAreaInserct)
-            {
-                int index =pos2VoxelIndex(std::get<2>(ele));
-                bool isFront = std::get<0>(ele);
-                if(isFront)
-                {
-                    m_voxelsInfo[index].yInCnt++;
-                }
-                else
-                {
-                    m_voxelsInfo[index].yOutCnt++;
-                }
-            }
+
         }
     }
     for(auto xi = 0; xi < xSize; xi++){
@@ -367,40 +378,45 @@ bool GridVoxelPart::buildPartVoxels()
     {
         for(int zIndex=0;zIndex<zSize;zIndex++)
         {
-            Traits::Point rayOriginal = boundMinP;
-            rayOriginal[1] += gridH * (yIndex + 0.5);
-            rayOriginal[2] += gridH * (zIndex + 0.5);
-            std::vector<std::tuple<bool,int,QVector3D>> faceAreaInserct;
-            collisionCheckHelpler->checkRayCollision(rayOriginal,dirX,enableLen,faceAreaInserct);
-            if(faceAreaInserct.size()>0) //第一次射中的是面片背面，那么起点所在的体素直接设置为 进入 标识
-            {
-                bool isFront = std::get<0>( faceAreaInserct[0]);
-                if(!isFront)
+            for(int m = 1;m<devideGridNum;m++ )
+                for(int n=1;n<devideGridNum;n++)
                 {
-                    int curIndex = zIndex*ySize*xSize +yIndex*xSize;
-                    m_voxelsInfo[curIndex].xInCnt++;
+                    Traits::Point rayOriginal = boundMinP;
+                    rayOriginal[1] += gridH * (yIndex +(float)m/devideGridNum);
+                    rayOriginal[2] += gridH * (zIndex + (float)n/devideGridNum);
+                    std::vector<std::tuple<bool,int,QVector3D>> faceAreaInserct;
+                    collisionCheckHelpler->checkRayCollision(rayOriginal,dirX,enableLen,faceAreaInserct);
+                    if(faceAreaInserct.size()>0) //第一次射中的是面片背面，那么起点所在的体素直接设置为 进入 标识
+                    {
+                        bool isFront = std::get<0>( faceAreaInserct[0]);
+                        if(!isFront)
+                        {
+                            int curIndex = zIndex*ySize*xSize +yIndex*xSize;
+                            m_voxelsInfo[curIndex].xInCnt++;
+                        }
+                    }
+                    for(auto& ele:faceAreaInserct)
+                    {
+                        QVector3D inserctPq = std::get<2>(ele);
+                        Traits::Point inserctP(inserctPq[0],inserctPq[1],inserctPq[2]);
+                        float dis = Math3DHelper::distance(inserctP,rayOriginal);
+                        int index =pos2VoxelIndex(std::get<2>(ele));
+                        if(index >= m_voxelsInfo.size())
+                        {
+                            index =pos2VoxelIndex(std::get<2>(ele));
+                        }
+                        bool isFront = std::get<0>(ele);
+                        if(isFront)
+                        {
+                            m_voxelsInfo[index].xInCnt++;
+                        }
+                        else
+                        {
+                            m_voxelsInfo[index].xOutCnt++;
+                        }
+                    }
                 }
-            }
-            for(auto& ele:faceAreaInserct)
-            {
-                QVector3D inserctPq = std::get<2>(ele);
-                Traits::Point inserctP(inserctPq[0],inserctPq[1],inserctPq[2]);
-                float dis = Math3DHelper::distance(inserctP,rayOriginal);
-                int index =pos2VoxelIndex(std::get<2>(ele));
-                if(index >= m_voxelsInfo.size())
-                {
-                    index =pos2VoxelIndex(std::get<2>(ele));
-                }
-                bool isFront = std::get<0>(ele);
-                if(isFront)
-                {
-                    m_voxelsInfo[index].xInCnt++;
-                }
-                else
-                {
-                    m_voxelsInfo[index].xOutCnt++;
-                }
-            }
+
         }
     }
     for(auto zi = 0; zi < zSize; zi++){
@@ -637,6 +653,12 @@ int GridVoxelPart::xLeftVoxel(int index)
             return leftIndex;
     }
     return -1;
+}
+//endIndex 一定为>0的输入前提
+bool GridVoxelPart::isCanLeft(int startIndex,int endIndex)
+{
+    //m_voxelsInfo[endIndex].
+    return true;
 }
 int GridVoxelPart::xLeftVoxelForce(int index)
 {
@@ -1622,7 +1644,7 @@ bool GridVoxelPart::calVolumeNew(int startVoxelIndex,std::vector<int>& volumeVec
         {
             std::vector<int> upVoxelVecTemp;
             int upOneVoxelTemp = zUpVoxel(downOneVoxel);//种子向上方增长
-            if(upOneVoxelTemp < 0 && downOneVoxel==startVoxelIndex)
+            if(upOneVoxelTemp < 0 ) //&& downOneVoxel==startVoxelIndex
             {
                 int upTemp = zUpVoxelForce(downOneVoxel);
                 int t1 = yBehindVoxel(upTemp);

@@ -75,7 +75,7 @@ void GridVoxelPart::partGridVoxelInit(MyMesh* meshPtrTemp, TreeSupportCollisionH
 {
     collisionCheckHelpler = collisionCheckHelplerTemp;
     meshPtr = meshPtrTemp;
-    gridH = 0.05f; //0.05f  0.02f;
+    gridH = 0.025f; //0.05f  0.02f;
     boundMinP[0] = boundMinPTemp[0] - gridH; //如此体素网格不会死死地贴近模型表面，模型表面外围至少会有一个空的格子
     boundMinP[1] = boundMinPTemp[1] - gridH;
     boundMinP[2] = boundMinPTemp[2] - gridH; //方便射线求交时的进入穿出不至于在边缘面片产生错误
@@ -107,7 +107,7 @@ bool GridVoxelPart::buildPartVoxels()
     Traits::Point dirY(0,1,0);
     Traits::Point dirX(1,0,0);
     float enableLen = boundMaxP[2] - boundMinP[2] -0.5f * gridH;  //之前引起崩溃的模型是哪个，这样改回去会引起崩溃,没必要减去 -0.5f * gridH ，因为rayOriginal的Z方向并没有抬升 -0.5f * gridH
-    int devideGridNum = 10; //解决模型的细小局部穿过体素的边边角角，导致原先只用体素中心发出射线时射不到这类边角引起体素化丢失细节的问题，这种细化体素为devideGridNum*devideGridNum个小格子，只要其中一个小格子中心发出的射线能射中模型表面则认为该体素数值为 1，最好借助第三方开源高性能的体素化库
+    int devideGridNum = 10; // 取偶数，解决模型的细小局部穿过体素的边边角角，导致原先只用体素中心发出射线时射不到这类边角引起体素化丢失细节的问题，这种细化体素为devideGridNum*devideGridNum个小格子，只要其中一个小格子中心发出的射线能射中模型表面则认为该体素数值为 1，最好借助第三方开源高性能的体素化库
     for(int xIndex=0;xIndex<xSize;xIndex++)
     {
         for(int yIndex=0;yIndex<ySize;yIndex++)
@@ -234,7 +234,7 @@ bool GridVoxelPart::buildPartVoxels()
             }//for xi
         }//for yi
     }//for zi
-
+/*
     enableLen = boundMaxP[1] - boundMinP[1]-0.5f * gridH;
     for(int xIndex=0;xIndex<xSize;xIndex++)
     {
@@ -358,14 +358,7 @@ bool GridVoxelPart::buildPartVoxels()
                     }
                 }
 
-                /*
-                char svoxelXz = (char)voxelXz;
-                openCountXz += svoxelXz;
-                if (openCountXz > 0) //穿入模型
-                    voxelXz = (unsigned char)1;
-                else //穿入为1， 穿入后没遇到穿出前也为1 ，遇到穿出时立即中和抵消改为 0， 或者一直没有经历穿入穿出的空白区域的体素设置为 0
-                    voxelXz = (unsigned char)0;
-                */
+
 
             }//for xi
         }//for yi
@@ -494,20 +487,13 @@ bool GridVoxelPart::buildPartVoxels()
                     }
                 }
 
-                /*
-                char svoxel = (char)voxel;
-                openCount += svoxel;
-                if (openCount > 0) //穿入模型
-                    voxel = (unsigned char)1;
-                else //穿入穿出中和抵消，或者起初没有穿入，穿出的那个体素设置为 0
-                    voxel = (unsigned char)0;
-                */
+
 
             }//for xi
         }//for yi
     }//for zi
 
-
+*/
 
 
   //综合三个方向，目前没有做综合,考虑到步长很小，打印时极小的空隙会直接黏连，所以可以简化体素的状态为 0，或者1， 连个挨着的体素为1 的体素哪怕存在间隙也会因为间隙很小而黏连

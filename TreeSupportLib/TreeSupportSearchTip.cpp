@@ -10907,6 +10907,8 @@ bool TreeSupportSearchTip::searchBoundaryBetweenSupportFaceAreaAndLowestFaceArea
         {
            const auto& oppositeHfTemp = mesh.opposite_halfedge_handle(edgTemp);
            OpenMesh::FaceHandle faceOppositeTemp = mesh.face_handle(oppositeHfTemp);
+           if (!faceOppositeTemp.is_valid())
+               continue;
            int textureIndexOppositeTemp = mesh.texture_index(faceOppositeTemp);
            if(textureIndexOppositeTemp == 2)//找到了最低面与悬垂面的交界线  faceOppositeTemp是悬垂面
            {
@@ -11207,8 +11209,6 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         //noImdepencyCloseLinePairVec.clear();
         //筛选出 最低面边缘的自支撑线，最低面边缘加强支撑时需要对自支撑性质的边缘线取消加强
 #ifdef NEED_LOWEST_FACE_AREA_BOUNDARY_REIFORCE
-        if(faceAreaIndex == 2)
-            faceAreaIndex = faceAreaIndex;
         std::vector<OpenMesh::HalfedgeHandle> lowestFaceAreaNoImdepencyBoundaryHfV; //里面的半边是不连续的，  lowestFaceAreaNoImdepencyBoundaryHfV 目前代码逻辑中存入的是悬垂面区域和水平面区域不做区分的支撑区域的非悬垂边缘，
         for(auto& lineVTemp:noImdepencyOpenboundaryResOriginalVec) //noImdepencyOpenboundaryResVec  //支撑区域中的边缘中的水平边缘，如果该水平边缘悬空则会纳入 lowestFaceAreaNoImdepencyBoundaryHfV，最终用 lowestFaceAreaNoImdepencyBoundaryHfV 对扩张区域中的水平边缘加强点进行过滤
         {

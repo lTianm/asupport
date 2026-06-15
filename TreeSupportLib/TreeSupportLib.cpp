@@ -9600,9 +9600,8 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
                            // if (tree->supportId == 195663)
                                // if (tree->treeChildAttr == RETROGRADE_LINE)
                             treeVec.push_back(tree);
-                            return true;
-
                         }
+                        return true;
                     }
                     else
                     {
@@ -9638,9 +9637,9 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
                                 }
                                 //f (tree->supportId == 195663)
                                    // if (tree->treeChildAttr == RETROGRADE_LINE)
-                            treeVec.push_back(tree);
-                            return true;
+                                treeVec.push_back(tree);
                             }
+                            return true;
                         }
                         else
                         {
@@ -9699,9 +9698,9 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
                                         }
                                        // if (tree->supportId == 195663)
                                           //  if (tree->treeChildAttr == RETROGRADE_LINE)
-                                    treeVec.push_back(tree);
-                                    return true;
+                                        treeVec.push_back(tree);
                                     }
+                                    return true;
                                 }
                                 else
                                 {
@@ -9729,8 +9728,8 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
                                             //if (tree->supportId == 195663)
                                                // if (tree->treeChildAttr == RETROGRADE_LINE)
                                             treeVec.push_back(tree);
-                                            return true;
                                         }
+                                        return true;
                                     }
                                     else
                                     {
@@ -9863,8 +9862,8 @@ bool TreeSupportLib::createTreeStrategy(bool isPreview,MyMesh& mesh,GeomTriangle
                         #pragma omp critical(noConcurrentArea)
                         {
                             treeVec.push_back(tree);
-                            return true;
                         }
+                         return true;
                     }
                     else
                     {
@@ -9893,9 +9892,9 @@ bool TreeSupportLib::createTreeStrategy(bool isPreview,MyMesh& mesh,GeomTriangle
                         {
                             #pragma omp critical(noConcurrentArea)
                             {
-                            treeVec.push_back(tree);
-                            return true;
+                                treeVec.push_back(tree);
                             }
+                            return true;
                         }
                         else
                         {
@@ -9946,9 +9945,9 @@ bool TreeSupportLib::createTreeStrategy(bool isPreview,MyMesh& mesh,GeomTriangle
                                 {
                                     #pragma omp critical(noConcurrentArea)
                                     {
-                                    treeVec.push_back(tree);
-                                    return true;
+                                        treeVec.push_back(tree);
                                     }
+                                    return true;
                                 }
                                 else
                                 {
@@ -9968,9 +9967,9 @@ bool TreeSupportLib::createTreeStrategy(bool isPreview,MyMesh& mesh,GeomTriangle
                                     {
                                         #pragma omp critical(noConcurrentArea)
                                         {
-                                        treeVec.push_back(tree);
-                                        return true;
+                                            treeVec.push_back(tree);
                                         }
+                                        return true;
                                     }
                                     else
                                     {

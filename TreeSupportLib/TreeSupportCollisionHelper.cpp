@@ -112,6 +112,9 @@ bool TreeSupportCollisionHelper::checkConeCollisionWithError(bool isSerachUpLink
 //centerp1 顶端 ，centerp2 下方,判断 uplink 的顶端部分的底线圆有没有穿模，底线圆距离点断的距离是 disIntoModelError
 bool TreeSupportCollisionHelper::checkUplinkTopPartCollisionWithError(Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,int port,float disIntoModelError)
 {
+    float disTemp = Math3DHelper::distance(centerp1, centerp2);
+    if (disTemp < 1e-5)
+        return true; //这种可以认为输入的两个端点重合，那么直接简单判定为穿模，不允许这种事情发生即可。
     float uplinkLen = Math3DHelper::distance(centerp1,centerp2);
     float halfWidthOnErrorLine = (disIntoModelError/uplinkLen)*(r2-r1)+r1;
     Traits::Point uplinkDir = centerp1 - centerp2;
@@ -150,7 +153,9 @@ bool TreeSupportCollisionHelper::checkUplinkTopPartCollisionWithError(Traits::Po
 }
 bool TreeSupportCollisionHelper::checkUplinkMidPartCollisionWithError(Traits::Point errorLineCircleCenter, float errorLineCircle,Traits::Point midPartLineCircleCenter,float midLineCircle,int port)
 {
-
+    float disTemp = Math3DHelper::distance(errorLineCircleCenter,midPartLineCircleCenter);
+    if(disTemp < 1e-5)
+        return true; //这种可以认为输入的两个端点重合，那么直接简单判定为穿模，不允许这种事情发生即可。
     Traits::Point uplinkDir = errorLineCircleCenter - midPartLineCircleCenter;
     uplinkDir.normalize();
     std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
@@ -226,6 +231,10 @@ bool TreeSupportCollisionHelper::checkUplinkMidPartCollisionWithError(Traits::Po
 }
 bool TreeSupportCollisionHelper::checkOneLineSupportCollisionWithError(Traits::Point centerp1, float r1,Traits::Point centerp2,float r2,int port,float disIntoModelError,float midPartLen,float antiCollision)
 {
+    float disTemp = Math3DHelper::distance(centerp1,centerp2);
+    if(disTemp < 1e-5)
+        return true; //这种可以认为输入的两个端点重合，那么直接简单判定为穿模，不允许这种事情发生即可。
+
     disIntoModelError = 0.2f; //这个值目前采用写死的方法，将来加入到头文件中的固定参数中。
     midPartLen = 0.3f;
     float oneLineSupportLen = Math3DHelper::distance(centerp1,centerp2);

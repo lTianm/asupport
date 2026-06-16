@@ -3967,13 +3967,14 @@ bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink2(MyMesh& mesh,bool is
                         }
                         float dis = Math3DHelper::distance(seg.first,intersect_pt);
                         //if(dis < downLinkLen) // downLinkLen 这个长度怎么设置，允许的最大长度的downlink 吗？？  过去downlink 界面值是允许的最大长度。修改后成为允许的最小长度。为了兼容过去版本，最好增加downlink允许的最小和最大长度值。这个需要后续考虑清楚，做到兼容？？？
-                        if( dis < smallPillarHeight) //downlink 的最小长度，和最大长度之间的长度被允许  高达.stl  这个模型丢失了这个支撑   smallPillarHeight*2
+                        //dis > 0.001f * 3 实际调试发现存在 dis == 0.002f ，这样originalP与 downLinkDownP 会完全相同，导致checkOneLineSupportCollisionWithError中计算得到的方向向量为异常的0向量
+                        if(  dis < smallPillarHeight) //downlink 的最小长度，和最大长度之间的长度被允许  高达.stl  这个模型丢失了这个支撑   smallPillarHeight*2
                         {
                             port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                             float smallPillarLen = Math3DHelper::distance(seg.first,intersect_pt);
                             Traits::Point uplinkDownP = seg.first + smallPillarLen*segDir/3;
                             Traits::Point trunckDownP = seg.first + smallPillarLen*segDir/3*2;
-                            Traits::Point downLinkDownP = intersect_pt - segDir*0.001f;
+                            Traits::Point downLinkDownP = intersect_pt - segDir*0.001f;//originalP与 downLinkDownP 会完全相同，这种可以认为输入的两个端点重合，那么直接简单判定为穿模，不允许这种事情发生即可。
                             bool res = collisionCheckHelpler->checkOneLineSupportCollisionWithError(originalP, supportUpLinkUpCircleR,downLinkDownP,supportUpLinkUpCircleR,port,1.f,1.f,antiCollision);
                             if(!res)
                             {

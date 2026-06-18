@@ -249,11 +249,24 @@ macx {
 #QMAKE_CXXFLAGS_RELEASE = $$QMAKE_CFLAGS_RELEASE_WITH_DEBUGINFO
 #QMAKE_LFLAGS_RELEASE = $$QMAKE_LFLAGS_RELEASE_WITH_DEBUGINFO
 
+#OMP_PATH = /opt/homebrew/opt/libomp
+
 INCLUDEPATH +=EmbreeLib/includeEmbree3
 INCLUDEPATH +=openMpLib/include
+#INCLUDEPATH += $$OMP_PATH/include
 
-#QMAKE_CXXFLAGS +=  -Xpreprocessor # must item #注释这两行，解决编译不通过问题，但omp并发需要解决
-#QMAKE_CXXFLAGS +=  -fopenmp
+QMAKE_CXXFLAGS +=  -Xpreprocessor # must item #注释这两行，解决编译不通过问题，但omp并发需要解决
+QMAKE_CXXFLAGS +=  -fopenmp
+
+#QMAKE_CXXFLAGS += -Xclang -fopenmp
+#QMAKE_CFLAGS   += -Xclang -fopenmp
+
+#QMAKE_CXXFLAGS += -Xclang  -fopenmp
+
+#QMAKE_CFLAGS += -Xclang -fopenmp
+
+#OMP_ROOT = /usr/local/opt/libomp  #ibrew  安装器安装的 x86_64 版本的omp库
+
 
 QMAKE_CXXFLAGS +=  -lstdc++
 #INCLUDEPATH +=/Users/anycubic/Desktop/ZYL/openMpFile/OpenMp_x86_64Ver/libomp/13.0.0/include
@@ -261,17 +274,21 @@ INCLUDEPATH +=lib/lib_macs/include
     CONFIG(release,release|debug){
     LIBS += -L$$PWD/lib/lib_macs/lib/ -lOpenMeshCore -lOpenMeshTools
     LIBS += -L$$PWD/ThirdpartyMac/ -lomp
+    #LIBS += -L$$OMP_PATH/lib -lomp
     LIBS += -L$$PWD/ThirdpartyMac/ -lembree3 -ltbb
         message(mac release)
         #target.path = /home/allen/qtprojects/MR/Moonray-development/AutoPlace/lib
+
+QMAKE_LFLAGS += -lomp
     }else{
     LIBS += -L$$PWD/lib/lib_macs/lib/ -lOpenMeshCore -lOpenMeshTools
     LIBS += -L$$PWD/ThirdpartyMac/ -lomp
+    #LIBS += -L$$OMP_PATH/lib -lomp
     LIBS += -L$$PWD/ThirdpartyMac/ -lembree3 -ltbb
         message(mac debug)
         #target.path = /home/allen/qtprojects/MR/Moonray-development/AutoPlace/lib
+
     }
-    #DESTDIR=/Users/rnd/soda/AnycubicPhotonWorkshop/package/mac/mac_release/AnycubicPhotonWorkshop.app/Contents/Frameworks/plugins
 }
 
 

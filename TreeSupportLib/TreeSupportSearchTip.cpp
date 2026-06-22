@@ -17417,22 +17417,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         kdp.z = p.point[2];
         pointCloud.pts.push_back(kdp);
     });
-    //最低面非悬垂性质的自支撑线，用来过滤最低面边缘线缩进后的被扩张过滤的部分，最低面区域边缘线缩进，缩进后再边缘加强，这种边缘加强不发生在非悬垂边缘线缩进的位置。
-    for_each(lowestFaceAreaNoImdepencyBoundaryPointVec.begin(),lowestFaceAreaNoImdepencyBoundaryPointVec.end(),[&](const Traits::Point p){
-        KdTree::Point kdp ;
-        kdp.x = p[0];
-        kdp.y = p[1];
-        kdp.z = p[2];
-        pointCloud.pts.push_back(kdp);
-    });
-    //supportAreaAndLowestAreaInnerBoundaryPointVec 支撑区域中的悬垂区域和最低面区域交界线位置，这个交界线位置需要做加强
-    for_each(supportAreaAndLowestAreaInnerBoundaryPointVec.begin(),supportAreaAndLowestAreaInnerBoundaryPointVec.end(),[&](const SupportTip& p){
-        KdTree::Point kdp ;
-        kdp.x = p.point[0];
-        kdp.y = p.point[1];
-        kdp.z = p.point[2];
-        pointCloud.pts.push_back(kdp);
-    });
+
 
     int longNarrowShrinkPSize = 0;
     std::vector<std::vector<std::pair<int,int>>> longNarrowShrinkOffStartEndPIndexVGroup;
@@ -17468,11 +17453,27 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         }
     }
 
-
+    //加入到kdtree 中的顺序需要与后续计算 区域序号区间数值的顺序一致。
+    //最低面非悬垂性质的自支撑线，用来过滤最低面边缘线缩进后的被扩张过滤的部分，最低面区域边缘线缩进，缩进后再边缘加强，这种边缘加强不发生在非悬垂边缘线缩进的位置。
+    for_each(lowestFaceAreaNoImdepencyBoundaryPointVec.begin(),lowestFaceAreaNoImdepencyBoundaryPointVec.end(),[&](const Traits::Point p){
+        KdTree::Point kdp ;
+        kdp.x = p[0];
+        kdp.y = p[1];
+        kdp.z = p[2];
+        pointCloud.pts.push_back(kdp);
+    });
+    //supportAreaAndLowestAreaInnerBoundaryPointVec 支撑区域中的悬垂区域和最低面区域交界线位置，这个交界线位置需要做加强
+    for_each(supportAreaAndLowestAreaInnerBoundaryPointVec.begin(),supportAreaAndLowestAreaInnerBoundaryPointVec.end(),[&](const SupportTip& p){
+        KdTree::Point kdp ;
+        kdp.x = p.point[0];
+        kdp.y = p.point[1];
+        kdp.z = p.point[2];
+        pointCloud.pts.push_back(kdp);
+    });
     kdtree.buildIndex(pointCloud);
 
 
-
+    //加入到kdtree 中的顺序需要与计算 区域序号区间数值的顺序一致。
     int size0 = noDivideOffsetBoundarySupportTipVec.size();
     int size1 = noDivideOffsetBoundarySupportTipVec.size()+shrinkPreBoundarySupportTipVec.size(); //shrinkPreBoundarySupportTipVec 是支撑区域边缘缩进偏置距离dis后，再膨胀0.5dis 得到的线。
     int size2 = noDivideOffsetBoundarySupportTipVec.size()+shrinkPreBoundarySupportTipVec.size() + lowestFaceAreaFilterLowestVertSupportTipVec.size();
@@ -17484,16 +17485,6 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
     int sizeLongNarrowShrink = size6+longNarrowShrinkPSize;
     int size8 = sizeLongNarrowShrink +lowestFaceAreaNoImdepencyBoundaryPointVec.size(); //只是用来做过滤附近点的作用，不对 lowestFaceAreaNoImdepencyBoundaryPointVec 进行采样
     int size9 = size8 +supportAreaAndLowestAreaInnerBoundaryPointVec.size();
-
-    if(supportAreaAndLowestAreaInnerBoundaryPointVec.size() >10 )
-    {
-        std::cout<<"zyl filterAreaTipsForSupportAndLowestFaceNewWithReiforeLowestArea "<<std::endl;
-    }
-
-
-
-
-
 
     std::vector<bool> selectFlagV(pointCloud.pts.size(),false);//插值密度自动设置成 锚点间距的一半即可。
     std::vector<bool> selectFlag05rV(pointCloud.pts.size(),false); // 0
@@ -17922,7 +17913,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                             {
                                 if(j.first>=oneShrinkLineCloundStart && j.first <=oneShrinkLineCloundEnd)//m=3 线可能过度到附近的其他线上，所以需要设置序号差距？？？
                                 {
-                                    if(std::abs((int)j.first-k) )
+                                    if(std::abs((int)j.first-k) ) //为何用这么奇怪的写法，202505081749 的版本提交了该修改，可以结合逻辑重新考虑该代码？？？？
                                     {
                                         longNarrowSelectFlagV[j.first-oneShrinkLineCloundStart] = true;
                                     }

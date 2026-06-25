@@ -205,6 +205,7 @@ public:
     static bool getBallRegionFacesByVertHandleOld(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec);
     static bool getBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec,std::vector<OpenMesh::HalfedgeHandle>& downFlexBoundaryHfVOut);
     static bool getValidReinforceBallRegionFacesByVertHandle(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec);
+    static bool getBallRegionFacesByVertHandleForFilter(MyMesh& mesh,OpenMesh::VertexHandle centerVertHandle,float ballR,std::set<OpenMesh::FaceHandle>& faceInBallVec,std::vector<OpenMesh::HalfedgeHandle>& downFlexBoundaryHfVOut);
 
     static bool getCylinderRegionFacesByHalfedg(MyMesh& mesh,OpenMesh::HalfedgeHandle halfEdeHandle,float cylinderR,std::set<OpenMesh::FaceHandle>& faceInCylinderSet, std::set<OpenMesh::FaceHandle>& faceInCylinderSetNoFilter);
     static bool getCylinderRegionFacesByHalfedgOld(MyMesh& mesh,OpenMesh::HalfedgeHandle halfEdeHandle,float cylinderR,std::set<OpenMesh::FaceHandle>& faceInCylinderVec);
@@ -224,6 +225,9 @@ public:
 
     static bool isDowmSupportFace(MyMesh& mesh,OpenMesh::FaceHandle upFace,OpenMesh::HalfedgeHandle upFaceHf);
     static bool isDowmFaceSupportUpFace(MyMesh& mesh,OpenMesh::FaceHandle downFace,OpenMesh::FaceHandle upFace);
+
+    static bool samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle face, float samplingDensity,std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV);
+
 
 private:
     static std::pair<int,int> getEdgeVertIdPair(int firstVertId,int secondVertId);

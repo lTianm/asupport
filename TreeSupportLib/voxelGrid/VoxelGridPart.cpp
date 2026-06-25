@@ -90,6 +90,90 @@ void GridVoxelPart::partGridVoxelInit(MyMesh* meshPtrTemp, TreeSupportCollisionH
     boundMaxP[2] = boundMinP[2] + zSize*gridH;
 }
 
+bool GridVoxelPart::buildPartVoxels(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV)
+{
+    long long voxelCount = xSize * ySize * zSize;
+    m_voxels.reserve(voxelCount);
+    m_voxels.resize(voxelCount,0);
+    m_voxelsInfo.resize(voxelCount);
+    voxelsXz = m_voxels;
+    voxelsXy = m_voxels; //这三个容器中的体素按照相同的坐标对应关系存放
+    voxelsYz = m_voxels;
+
+    if(m_voxels.size() < voxelCount)
+        return false;        //内存分配不足
+    for(auto& ele:faceSamplingPointV)
+    {
+        int index = pos2VoxelIndex(ele.first);
+        if(index <0 )
+            continue;
+        if(m_voxelsInfo[index].xInCnt >0 || m_voxelsInfo[index].xOutCnt >0)
+            continue;
+        if(ele.second[0] > 0)
+        {
+            if(m_voxelsInfo[index].xOutCnt ==0)
+                m_voxelsInfo[index].xOutCnt++;
+        }
+        else if(ele.second[0] < 0)
+        {
+            if(m_voxelsInfo[index].xInCnt ==0)
+                m_voxelsInfo[index].xInCnt++;
+        }
+        else if(m_voxelsInfo[index].yInCnt == 0)
+        {
+            //
+            m_voxelsInfo[index].yInCnt++;//用这个字段标识平行 x 轴方向的体表情景。
+        }
+    }
+    for(auto zi = 0; zi < zSize; zi++){
+        //if(mCancelFunc()) return false;
+        // mProgressFunc(29.0f + 4.0f*zi/voxelSize[2]);
+        for(auto yi = 0; yi < ySize; yi++){
+            int openCountYz  = 0;
+            int startXIndex =  0;
+            for(auto xi = 0; xi < xSize; xi++){
+                int index = zi* xSize*ySize + yi * xSize + xi;
+                unsigned char &voxelYz = voxelsYz[index];
+                VoxelRayInfo& info = m_voxelsInfo[index];
+                if(info.xInCnt>0 && info.xOutCnt==0)
+                    startXIndex = xi;
+                else if(info.xOutCnt >0 && info.xInCnt==0)
+                {
+                    for(int i=startXIndex;i<=xi;i++)
+                    {
+                        int indexTemp = zi* xSize*ySize + yi * xSize + i;
+                        unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                        voxelYzTemp = 1;
+                    }
+                    startXIndex = -1;
+                }
+                else if(info.xInCnt>0 && info.xOutCnt >0)
+                {
+                    startXIndex = xi;
+                }
+                else if(info.xInCnt>0 && info.xOutCnt >0 && info.yInCnt++)
+                {
+                    int indexTemp = zi* xSize*ySize + yi * xSize + xi;
+                    unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                    voxelYzTemp = 1;
+                }
+
+            }
+            if(startXIndex>0)
+            {
+                for(int i=startXIndex;i<xSize;i++)
+                {
+                    int indexTemp = zi* xSize*ySize + yi * xSize + i;
+                    unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                    voxelYzTemp = 1;
+                }
+                startXIndex = -1;
+            }
+        }
+    }
+
+}
+
 //局部体素构建，需要从三个方向发出射线才能精确体素，因为一个方向，这个方向是体素中心，而模型表面的某个点在中心上方，这样单纯一个方向的射线会导致该点所在体素为 0 的状态。
 bool GridVoxelPart::buildPartVoxels()
 {
@@ -593,6 +677,12 @@ int GridVoxelPart::pos2VoxelIndex(QVector3D pos)
     int zi = std::floor(( pos[2] - boundMinP[2])/gridH ); //此处注意索引问题
     int yi = std::floor(( pos[1] - boundMinP[1])/gridH ) ;
     int xi = std::floor(( pos[0] - boundMinP[0])/gridH ) ;
+    if(zi >=zSize || zi <0)
+        return -1;
+    if(yi >=ySize || yi <0)
+        return -1;
+    if(xi >=xSize || xi <0)
+        return -1;
     int index = zi* xSize*ySize + yi * xSize + xi;
     return index;
 }

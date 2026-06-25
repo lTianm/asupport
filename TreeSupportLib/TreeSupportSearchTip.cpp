@@ -5364,6 +5364,36 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
             }
 
         }
+         if(false)
+        {
+            float ballR = 2.f;
+            std::set<OpenMesh::FaceHandle> faceInBallVec;
+            std::vector<OpenMesh::HalfedgeHandle> downFlexBoundaryHfVOut;
+            MeshCommonArg::getBallRegionFacesByVertHandleForFilter(mesh,vertTemp,ballR,faceInBallVec, downFlexBoundaryHfVOut);
+            float samplingDensity = 0.025f;
+            std::vector<std::pair<QVector3D,QVector3D>> faceSamplingPointV;
+            for(auto& faceTemp:faceInBallVec)
+            {
+                MeshCommonArg::samplingOneFaceTips(mesh,faceTemp,samplingDensity,faceSamplingPointV);
+
+            }
+            GridVoxelPart grid;
+            float hfLength = 1.f;
+            float hfWidth  = 1.f;
+            float height  = 2.f;
+            Traits::Point vertTempP = mesh.point(vertTemp);
+            Traits::Point boundMinPTemp(vertTempP[0]-hfLength,vertTempP[1]-hfWidth,vertTempP[2]-1.f);
+            Traits::Point boundMaxPTemp(vertTempP[0]+hfLength,vertTempP[1]+hfWidth,vertTempP[2]-1.f+height);
+            grid.partGridVoxelInit(&mesh,collisionCheckHelpler,boundMinPTemp,boundMaxPTemp);
+            grid.buildPartVoxels(faceSamplingPointV);
+
+            /*
+            QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\LowestVertAroundFaceSetForFliter_";
+            path+=QString::number(lowestVertCnt) + ".stl";
+            MeshCommonArg::writeOutFaceSet(mesh,faceInBallVec,path.toStdString());
+            */
+        }
+
         type = 1;
         if(type==0)
             continue;

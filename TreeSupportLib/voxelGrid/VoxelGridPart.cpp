@@ -90,7 +90,7 @@ void GridVoxelPart::partGridVoxelInit(MyMesh* meshPtrTemp, TreeSupportCollisionH
     boundMaxP[2] = boundMinP[2] + zSize*gridH;
 }
 
-bool GridVoxelPart::buildPartVoxels(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV)
+bool GridVoxelPart::buildPartVoxels(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int vertIndex)
 {
     long long voxelCount = xSize * ySize * zSize;
     m_voxels.reserve(voxelCount);
@@ -136,19 +136,31 @@ bool GridVoxelPart::buildPartVoxels(std::vector<std::pair<QVector3D,QVector3D>>&
                 unsigned char &voxelYz = voxelsYz[index];
                 VoxelRayInfo& info = m_voxelsInfo[index];
                 if(info.xInCnt>0 && info.xOutCnt==0)
+                {
+                    int indexTemp = zi* xSize*ySize + yi * xSize + xi;
+                    unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                    voxelYzTemp = 1;
                     startXIndex = xi;
+                }
                 else if(info.xOutCnt >0 && info.xInCnt==0)
                 {
-                    for(int i=startXIndex;i<=xi;i++)
+                    if(startXIndex >0)
                     {
-                        int indexTemp = zi* xSize*ySize + yi * xSize + i;
-                        unsigned char &voxelYzTemp = voxelsYz[indexTemp];
-                        voxelYzTemp = 1;
+                        for(int i=startXIndex;i<=xi;i++)
+                        {
+                            int indexTemp = zi* xSize*ySize + yi * xSize + i;
+                            unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                            voxelYzTemp = 1;
+                        }
+                        startXIndex = -1;
                     }
-                    startXIndex = -1;
+
                 }
                 else if(info.xInCnt>0 && info.xOutCnt >0)
                 {
+                    int indexTemp = zi* xSize*ySize + yi * xSize + xi;
+                    unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                    voxelYzTemp = 1;
                     startXIndex = xi;
                 }
                 else if(info.xInCnt>0 && info.xOutCnt >0 && info.yInCnt++)
@@ -171,7 +183,28 @@ bool GridVoxelPart::buildPartVoxels(std::vector<std::pair<QVector3D,QVector3D>>&
             }
         }
     }
+    m_voxels = voxelsYz;
+    voxelsXz = voxelsYz;
+    voxelsXy = voxelsYz;
 
+
+/*
+    std::vector<QVector3D> pointVec;
+    for(int i=0;i<m_voxels.size();i++)
+    {
+        if(m_voxels[i] == (unsigned char)1)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+
+    }
+    QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_"+QString::number(vertIndex)+".obj";
+    MeshCommonArg::writePoints( pointVec,path.toStdString());
+    //MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
+*/
 }
 
 //局部体素构建，需要从三个方向发出射线才能精确体素，因为一个方向，这个方向是体素中心，而模型表面的某个点在中心上方，这样单纯一个方向的射线会导致该点所在体素为 0 的状态。

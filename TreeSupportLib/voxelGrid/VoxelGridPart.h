@@ -40,7 +40,7 @@ class GridVoxelPart
  public:
      void partGridVoxelInit(MyMesh* meshPtrTemp, TreeSupportCollisionHelper* collisionCheckHelplerTemp,  Traits::Point boundMinPTemp,Traits::Point boundMaxPTemp);
     bool buildPartVoxels();
-     bool buildPartVoxels(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV);
+     bool buildPartVoxels(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int vertIndex);
     int pos2VoxelIndex(QVector3D pos);
     QVector3D voxelIndex2Pos(int index);
     int xLeftVoxel(int index);

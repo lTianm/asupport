@@ -5302,7 +5302,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         {//分析最低点性质，决定是过滤，还是保留但不做加强，还是保留同时做加强
             Traits::Point vertTempP = mesh.point(vertTemp);
 
-            Traits::Point testP1(-40.9006195, 15.2914743, 31.5358849);
+            Traits::Point testP1(-26.8185, -12.1328, 10.2297);
             Traits::Point testP2(-41.1506195, 15.0414743, 31.5358849);
             if(Math3DHelper::distance(vertTempP,testP1) < 0.0001)
             {
@@ -5364,11 +5364,13 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
             }
 
         }
-         if(false)
+         if(true)
         {
-            float ballR = 2.f;
+            float ballR = 1.f; //2.f;
             std::set<OpenMesh::FaceHandle> faceInBallVec;
             std::vector<OpenMesh::HalfedgeHandle> downFlexBoundaryHfVOut;
+            //生长的过程中就可以计算有没有弯折，没有弯折则直接跳过不需要后续处理，弯折地方如果足够高也可以直接跳过后续处理，可以向这个方向改进。
+            //一层层向上生长，每次上升的层高比如0.3f,生长可以向内侧掉落，但不能向外侧掉落，外侧掉落就是弯折交界线，记录弯折交界位置距离最低点的高度。
             MeshCommonArg::getBallRegionFacesByVertHandleForFilter(mesh,vertTemp,ballR,faceInBallVec, downFlexBoundaryHfVOut);
             float samplingDensity = 0.025f;
             std::vector<std::pair<QVector3D,QVector3D>> faceSamplingPointV;
@@ -5382,16 +5384,63 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
             float hfWidth  = 1.f;
             float height  = 2.f;
             Traits::Point vertTempP = mesh.point(vertTemp);
+            Traits::Point testP1(-26.8185, -12.1328, 10.2297);
+            Traits::Point testP2(-41.1506195, 15.0414743, 31.5358849);
+            if(Math3DHelper::distance(vertTempP,testP1) < 0.0001)
+            {
+                testP1 = testP1;
+            }
             Traits::Point boundMinPTemp(vertTempP[0]-hfLength,vertTempP[1]-hfWidth,vertTempP[2]-1.f);
             Traits::Point boundMaxPTemp(vertTempP[0]+hfLength,vertTempP[1]+hfWidth,vertTempP[2]-1.f+height);
             grid.partGridVoxelInit(&mesh,collisionCheckHelpler,boundMinPTemp,boundMaxPTemp);
-            grid.buildPartVoxels(faceSamplingPointV);
+            grid.buildPartVoxels(faceSamplingPointV,t);
 
             /*
             QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\LowestVertAroundFaceSetForFliter_";
             path+=QString::number(lowestVertCnt) + ".stl";
             MeshCommonArg::writeOutFaceSet(mesh,faceInBallVec,path.toStdString());
             */
+
+            int startVoxelIndex = grid.pos2VoxelIndex({vertTempP[0],vertTempP[1],vertTempP[2]});
+            int curGrid = grid.m_voxels[startVoxelIndex];
+
+            std::vector<int> volumeVec;
+            std::vector<std::vector<int>> voxelVV;
+            int vertCntIndex = 0;
+            int statusRes = -1;
+            grid.calVolumeNew(startVoxelIndex,volumeVec,voxelVV,vertCntIndex,statusRes);
+            float validVolume = volumeVec.size()*grid.gridH*grid.gridH*grid.gridH;
+            float validHeight = voxelVV.size()*grid.gridH;
+            float minVolume = 0.02f; //参数需要进一步优化调参
+            float maxVolume = 0.5f;
+            float minHeight = 0.2f;
+            float maxHeight = 0.7f;
+            if(statusRes==0)
+                //保留且做加强
+                type = 1;
+            else if(validVolume <= minVolume && validHeight <= minHeight) //直接过滤
+            {
+                //直接过滤掉
+                type = 0;
+                #pragma omp critical(noConcurrentArea2)
+                {
+                lowestTipDeleteVec.emplace_back(vertTempP[0],vertTempP[1],vertTempP[2]);
+                }
+            }
+            else if(validVolume >= maxVolume && validHeight >= maxHeight)
+            {
+                //保留且做加强
+                type = 1;
+            }
+            else  //validVolume >= maxVolume&& validHeight < maxHeight   或者  validVolume <= minVolume && validHeight > minHeight
+            {
+                //保留但不做加强
+                type = 2;
+                #pragma omp critical(noConcurrentArea2)
+                {
+                lowestTipNoReinforceVec.emplace_back(vertTempP[0],vertTempP[1],vertTempP[2]);
+                }
+            }
         }
 
         type = 1;

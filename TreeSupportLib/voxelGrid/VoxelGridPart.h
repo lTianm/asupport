@@ -3,18 +3,28 @@
 
 #include "Mesh/modelmeshmanager.h"
 #include "TreeSupportCollisionHelper.h"
+#include "Mesh/math3dhelper.h"
 
 ///////////////////////////////
 class GridVoxelPart
 {
     struct VoxelRayInfo
     {
+        bool isSimpleVoxel; //true 为单进单出的简单体素，false 为同时有进出的体素
+        QVector3D voxelq;
         int xInCnt;
         int xOutCnt;
         int yInCnt;
         int yOutCnt;
         int zInCnt;
         int zOutCnt;
+        //遇到同一个体素存在同时进出时的情况.用上述的 xInCnt xOutCnt voxelq 作为默认的左边
+        //QVector3D leftq;
+        //int xInCntLeft;
+        //int xOutCntLeft;
+        QVector3D rightq;
+        int xInCntRight;
+        int xOutCntRight;
         VoxelRayInfo()
         {
             xInCnt = 0;
@@ -23,6 +33,7 @@ class GridVoxelPart
             yOutCnt = 0;
             zInCnt = 0;
             zOutCnt = 0;
+            isSimpleVoxel = true;
 
         }
     };

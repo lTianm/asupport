@@ -90,8 +90,9 @@ void GridVoxelPart::partGridVoxelInit(MyMesh* meshPtrTemp, TreeSupportCollisionH
     boundMaxP[2] = boundMinP[2] + zSize*gridH;
 }
 
-bool GridVoxelPart::buildPartVoxels(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int vertIndex)
+bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int vertIndex)
 {
+
     long long voxelCount = xSize * ySize * zSize;
     m_voxels.reserve(voxelCount);
     m_voxels.resize(voxelCount,0);
@@ -111,21 +112,24 @@ bool GridVoxelPart::buildPartVoxels(std::vector<std::pair<QVector3D,QVector3D>>&
         }
 
         int index = pos2VoxelIndex(ele.first);
+        if (index == 312778 || index == 442746)
+            index = index;
         if(index <0 )
             continue;
         //这种优化后的体素方法，对于同一个体素中有进有出的复杂情况覆盖并不完美，同一个体素可以有多个出，多个进，多个出点或者多个进点可以不在同一个曲面上，但遍历时可能多个出点被优先遍历，却误判为同一个曲面上的情景。
         if(ele.second[0] > 0) //面片法向朝x轴正向，出
         {
-            if(m_voxelsInfo[index].xInCnt >0 && m_voxelsInfo[index].xOutCnt >0)//更新  以前有进有出，需要更新进出状态
+            if(!m_voxelsInfo[index].isSimpleVoxel)//更新  以前有进有出，需要更新进出状态
             {
+                /*
                 //一个体素同时有进有出，那么取该体素的最左边和最右边的进出状态作为整个体素的进出状态
-                if(ele.first[2] >= m_voxelsInfo[index].rightq[2])
+                if(ele.first[0] >= m_voxelsInfo[index].rightq[0])
                 {
                     m_voxelsInfo[index].rightq = ele.first;
                     m_voxelsInfo[index].xOutCntRight = 1;
                     m_voxelsInfo[index].xInCntRight = 0;
                 }
-                else if(ele.first[2] <= m_voxelsInfo[index].voxelq[2])
+                else if(ele.first[0] <= m_voxelsInfo[index].voxelq[0])
                 {
                     m_voxelsInfo[index].voxelq = ele.first;
                     m_voxelsInfo[index].xOutCnt = 1;
@@ -135,6 +139,7 @@ bool GridVoxelPart::buildPartVoxels(std::vector<std::pair<QVector3D,QVector3D>>&
                 {
                     //夹在中间的点简化为不会修改体素的进出状态，进出状态由左右点表示
                 }
+                */
 
             }
             else if(m_voxelsInfo[index].xInCnt ==0 && m_voxelsInfo[index].xOutCnt ==0) //以前是无出无进
@@ -146,10 +151,10 @@ bool GridVoxelPart::buildPartVoxels(std::vector<std::pair<QVector3D,QVector3D>>&
             }
             else if(m_voxelsInfo[index].xInCnt >0  && m_voxelsInfo[index].xOutCnt ==0)//以前是 有进无出，现在改为 有进有出，需要却别进出的顺序
             {
-                if(m_voxelsInfo[index].voxelq[0] <= ele.first[2]) //
+                if(m_voxelsInfo[index].voxelq[0] <= ele.first[0]) //
                 {
                     m_voxelsInfo[index].rightq = ele.first;
-                    m_voxelsInfo[index].xOutCntRight++;
+                    m_voxelsInfo[index].xOutCntRight = 1;
                     m_voxelsInfo[index].xInCntRight = 0;
                 }
                 else
@@ -158,28 +163,30 @@ bool GridVoxelPart::buildPartVoxels(std::vector<std::pair<QVector3D,QVector3D>>&
                     m_voxelsInfo[index].xInCntRight = m_voxelsInfo[index].xInCnt;
                     m_voxelsInfo[index].xOutCntRight = 0;
                     m_voxelsInfo[index].voxelq = ele.first;
-                    m_voxelsInfo[index].xOutCnt++;
+                    m_voxelsInfo[index].xOutCnt = 1;
                     m_voxelsInfo[index].xInCnt = 0;
                 }
+                m_voxelsInfo[index].isSimpleVoxel = false;
             }
-            else if(m_voxelsInfo[index].xInCnt ==0 && m_voxelsInfo[index].xOutCnt >0)//以前是 有出无进，现在改为 有进有出，需要却别进出的顺序
+            else if(m_voxelsInfo[index].xInCnt ==0 && m_voxelsInfo[index].xOutCnt >0)
             {
                 //继续维持过去的出状态即可，新的出点不需要更新老的出点
             }
-            m_voxelsInfo[index].isSimpleVoxel = false;
+
         }
         else if(ele.second[0] < 0) //面片法向朝x轴负向，进
         {
-            if(m_voxelsInfo[index].xInCnt >0 && m_voxelsInfo[index].xOutCnt >0)//更新
+            if(!m_voxelsInfo[index].isSimpleVoxel)//更新
             {
+                /*
                 //一个体素同时有进有出，那么取该体素的最左边和最右边的进出状态作为整个体素的进出状态
-                if(ele.first[2] >= m_voxelsInfo[index].rightq[2])
+                if(ele.first[0] >= m_voxelsInfo[index].rightq[0])
                 {
                     m_voxelsInfo[index].rightq = ele.first;
                     m_voxelsInfo[index].xInCntRight= 1;
                     m_voxelsInfo[index].xOutCntRight = 0;
                 }
-                else if(ele.first[2] <= m_voxelsInfo[index].voxelq[2])
+                else if(ele.first[0] <= m_voxelsInfo[index].voxelq[0])
                 {
                     m_voxelsInfo[index].voxelq = ele.first;
                     m_voxelsInfo[index].xInCnt = 1;
@@ -189,6 +196,7 @@ bool GridVoxelPart::buildPartVoxels(std::vector<std::pair<QVector3D,QVector3D>>&
                 {
                     //夹在中间的点简化为不会修改体素的进出状态，进出状态由左右点表示
                 }
+                */
 
             }
             else if(m_voxelsInfo[index].xInCnt ==0 && m_voxelsInfo[index].xOutCnt ==0)
@@ -202,10 +210,10 @@ bool GridVoxelPart::buildPartVoxels(std::vector<std::pair<QVector3D,QVector3D>>&
             }
             else if(m_voxelsInfo[index].xInCnt ==0 && m_voxelsInfo[index].xOutCnt >0) //以前是出状态，现在改为有出有进
             {
-                if(m_voxelsInfo[index].voxelq[0] <= ele.first[2]) //
+                if(m_voxelsInfo[index].voxelq[0] <= ele.first[0]) //
                 {
                     m_voxelsInfo[index].rightq = ele.first;
-                    m_voxelsInfo[index].xInCntRight++;
+                    m_voxelsInfo[index].xInCntRight = 1;
                     m_voxelsInfo[index].xOutCntRight = 0;
                 }
                 else
@@ -214,7 +222,341 @@ bool GridVoxelPart::buildPartVoxels(std::vector<std::pair<QVector3D,QVector3D>>&
                     m_voxelsInfo[index].xOutCntRight = m_voxelsInfo[index].xOutCnt;
                     m_voxelsInfo[index]. xInCntRight = 0;
                     m_voxelsInfo[index].voxelq = ele.first;
-                    m_voxelsInfo[index].xInCnt++;
+                    m_voxelsInfo[index].xInCnt = 1;
+                    m_voxelsInfo[index].xOutCnt = 0;
+                }
+                m_voxelsInfo[index].isSimpleVoxel = false;
+            }
+        }
+        else if(m_voxelsInfo[index].yInCnt == 0) // ele.second[0] == 0 与x轴平行的面片，无法被射中
+        {//同一个体素内同时有平行 x轴和非平行x轴的情况，那么按照非平行x轴情况计算，所以此处只是改变yInCnt的值，仅用于标识体素内存在或局部存在平行x 轴的面片区域
+            //
+            m_voxelsInfo[index].yInCnt++;//用这个字段标识平行 x 轴方向的体表情景。
+        }
+    }
+    //利用射线法修正一个体素内存在穿进穿出的情况
+    int unSimpleVoxel = 0;
+    int singleIntersectVoxel = 0;
+    Traits::Point dirX(1,0,0);
+    float enableLen = gridH;
+    for(int indexTemp=0;indexTemp<m_voxelsInfo.size();indexTemp++)
+    {
+        VoxelRayInfo& infoTemp = m_voxelsInfo[indexTemp];
+        if(!infoTemp.isSimpleVoxel)
+        {
+            unSimpleVoxel++;
+            QVector3D voxelTempenter = voxelIndex2Pos(indexTemp);
+            voxelTempenter[0] -= 0.5f*gridH;
+            Traits::Point rayOriginal = {infoTemp.voxelq[0],infoTemp.voxelq[1],infoTemp.voxelq[2]};
+            rayOriginal[0] = voxelTempenter[0];
+            std::vector<std::tuple<bool,int,QVector3D>> faceAreaInserct;
+            collisionCheckHelpler->checkRayCollision(rayOriginal,dirX,enableLen,faceAreaInserct);
+            if(faceAreaInserct.size()>1) //第一次射中的是面片背面，那么起点所在的体素直接设置为 进入 标识
+            {
+                bool isFront = std::get<0>( faceAreaInserct[0]);
+                if(!isFront) //voxelq位置对应的体素左侧 射出去，先射中背面 出-》进
+                {
+                    infoTemp.xOutCnt = 1;  //点暂时不去纠正
+                    infoTemp.xInCnt = 0;
+                    infoTemp.xInCntRight = 1;
+                    infoTemp.xOutCntRight = 0;
+                }
+                else //voxelq位置对应的体素左侧 射出去，先射中正面，那么就是 进-》出
+                {
+                    infoTemp.xOutCnt = 0;  //点暂时不去纠正
+                    infoTemp.xInCnt = 1;
+                    infoTemp.xInCntRight = 0;
+                    infoTemp.xOutCntRight = 1;
+                }
+            }
+            else
+            {
+                Traits::Point rayOriginal = {infoTemp.rightq[0],infoTemp.rightq[1],infoTemp.rightq[2]};
+                rayOriginal[0] = voxelTempenter[0];
+                std::vector<std::tuple<bool,int,QVector3D>> faceAreaInserct;
+                collisionCheckHelpler->checkRayCollision(rayOriginal,dirX,enableLen,faceAreaInserct);
+                if(faceAreaInserct.size()>1)
+                {
+                    bool isFront = std::get<0>( faceAreaInserct[0]);
+                    if(!isFront) //rightq位置对应的体素左侧 射出去，先射中背面 出-》进
+                    {
+                        infoTemp.xOutCnt = 1;  //点暂时不去纠正
+                        infoTemp.xInCnt = 0;
+                        infoTemp.xInCntRight = 1;
+                        infoTemp.xOutCntRight = 0;
+                    }
+                    else //rightq位置对应的体素左侧 射出去，先射中正面，那么就是 进-》出
+                    {
+                        infoTemp.xOutCnt = 0;  //点暂时不去纠正
+                        infoTemp.xInCnt = 1;
+                        infoTemp.xInCntRight = 0;
+                        infoTemp.xOutCntRight = 1;
+                    }
+                }
+                else
+                {
+                    singleIntersectVoxel++;
+                }
+            }
+        }
+    }
+    std::cout <<"unSimpleVoxel == "<<unSimpleVoxel<<std::endl;
+    std::cout << "singleIntersectVoxel == " << singleIntersectVoxel << std::endl;
+
+    for(auto zi = 0; zi < zSize; zi++){
+        //if(mCancelFunc()) return false;
+        // mProgressFunc(29.0f + 4.0f*zi/voxelSize[2]);
+        for(auto yi = 0; yi < ySize; yi++){
+            int openCountYz  = 0;
+            int startXIndex =  0;
+            for(auto xi = 0; xi < xSize; xi++){
+                int index = zi* xSize*ySize + yi * xSize + xi;
+                if (index == 272280)
+                    index = index;
+                unsigned char &voxelYz = voxelsYz[index];
+                VoxelRayInfo& info = m_voxelsInfo[index];
+                if(info.isSimpleVoxel && info.xInCnt>0 && info.xOutCnt==0) //单纯进
+                {
+                    int indexTemp = zi* xSize*ySize + yi * xSize + xi;
+                    unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                    voxelYzTemp = 1;
+                    startXIndex = xi;
+                }
+                else if(info.isSimpleVoxel && info.xOutCnt >0 && info.xInCnt==0)//单纯出
+                {
+                    if(startXIndex >=0)
+                    {
+                        for(int i=startXIndex;i<=xi;i++)
+                        {
+                            int indexTemp = zi* xSize*ySize + yi * xSize + i;
+                            unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                            voxelYzTemp = 1;
+                        }
+                        startXIndex = -1;
+                    }
+
+                }
+                else if(!info.isSimpleVoxel) //一个体素内，有进有出
+                {
+                    if(info.xInCnt>0 && info.xOutCntRight>0) //先进后出
+                    {
+                        startXIndex = -1;
+                    }
+                    else if(info.xOutCnt>0 && info.xInCntRight>0) //先出后进
+                    {
+                        if(startXIndex >=0)
+                        {
+
+                            for(int i=startXIndex;i<=xi;i++)
+                            {
+                                int indexTemp = zi* xSize*ySize + yi * xSize + i;
+                                unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                                voxelYzTemp = 1;
+                            }
+                        }
+                        startXIndex = xi;
+                    }
+                    else if(info.xInCnt>0 && info.xInCntRight>0) //维持进，这种情况是因为发生了 进--》出--》进
+                    {
+                        startXIndex = xi;
+                    }
+                    else if(info.xOutCnt>0 && info.xOutCntRight>0) //维持出，这种情况是因为发生了 出--》进--》出
+                    {
+                        if(startXIndex >=0)
+                        {
+                            for(int i=startXIndex;i<=xi;i++)
+                            {
+                                int indexTemp = zi* xSize*ySize + yi * xSize + i;
+                                unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                                voxelYzTemp = 1;
+                            }
+                        }
+                        startXIndex = -1;
+                    }
+                    int indexTemp = zi* xSize*ySize + yi * xSize + xi;
+                    unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                    voxelYzTemp = 1;///////
+                }
+                else if( info.xInCnt==0 && info.xOutCnt ==0 && info.yInCnt>0 ) //与x 轴向平行的面片上的点进行体素化
+                {
+                    int indexTemp = zi* xSize*ySize + yi * xSize + xi;
+                    unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                    voxelYzTemp = 1;
+                }
+
+            }
+            if(startXIndex>0 && false)
+            {
+                for(int i=startXIndex;i<xSize;i++)
+                {
+                    int indexTemp = zi* xSize*ySize + yi * xSize + i;
+                    unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                    voxelYzTemp = 1;
+                }
+                startXIndex = -1;
+            }
+        }
+    }
+    m_voxels = voxelsYz;
+    voxelsXz = voxelsYz;
+    voxelsXy = voxelsYz;
+
+
+    //*
+    std::vector<QVector3D> pointVec;
+    for(int i=0;i<m_voxels.size();i++)
+    {
+        if(m_voxels[i] == (unsigned char)1)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+
+    }
+    QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_"+QString::number(vertIndex)+".obj";
+    MeshCommonArg::writePoints( pointVec,path.toStdString());
+    //MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
+    //*/
+}
+
+
+bool GridVoxelPart::buildPartVoxels2(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int vertIndex)
+{
+    std::sort(faceSamplingPointV.begin(),faceSamplingPointV.end(),[&](std::pair<QVector3D,QVector3D>& ele1,std::pair<QVector3D,QVector3D>& ele2){
+        return ele1.first[0] < ele2.first[0]; //x轴正向，从小到大排序，这样可以帮助判断同一个体素内有进有出时的先后顺序，是先进后出，还是先出后进，目前不考虑太复杂的情况，不考虑一个体素内 进-》出-》进，或者 出-》进-》出，否则太复杂。
+    });
+    long long voxelCount = xSize * ySize * zSize;
+    m_voxels.reserve(voxelCount);
+    m_voxels.resize(voxelCount,0);
+    m_voxelsInfo.resize(voxelCount);
+    voxelsXz = m_voxels;
+    voxelsXy = m_voxels; //这三个容器中的体素按照相同的坐标对应关系存放
+    voxelsYz = m_voxels;
+
+    if(m_voxels.size() < voxelCount)
+        return false;        //内存分配不足
+    for(auto& ele:faceSamplingPointV)
+    {
+        QVector3D testP1(-26.8185, -12.1328, 10.2297);
+        if (Math3DHelper::distance(ele.first, testP1) < 0.0001)
+        {
+            testP1 = testP1;
+        }
+
+        int index = pos2VoxelIndex(ele.first);
+        if (index == 312778 || index == 442746)
+            index = index;
+        if(index <0 )
+            continue;
+        //这种优化后的体素方法，对于同一个体素中有进有出的复杂情况覆盖并不完美，同一个体素可以有多个出，多个进，多个出点或者多个进点可以不在同一个曲面上，但遍历时可能多个出点被优先遍历，却误判为同一个曲面上的情景。
+        if(ele.second[0] > 0) //面片法向朝x轴正向，出
+        {
+            if(!m_voxelsInfo[index].isSimpleVoxel)//更新  以前有进有出，需要更新进出状态
+            {
+                /*
+                //一个体素同时有进有出，那么取该体素的最左边和最右边的进出状态作为整个体素的进出状态
+                if(ele.first[0] >= m_voxelsInfo[index].rightq[0])
+                {
+                    m_voxelsInfo[index].rightq = ele.first;
+                    m_voxelsInfo[index].xOutCntRight = 1;
+                    m_voxelsInfo[index].xInCntRight = 0;
+                }
+                else if(ele.first[0] <= m_voxelsInfo[index].voxelq[0])
+                {
+                    m_voxelsInfo[index].voxelq = ele.first;
+                    m_voxelsInfo[index].xOutCnt = 1;
+                    m_voxelsInfo[index].xInCnt = 0;
+                }
+                else
+                {
+                    //夹在中间的点简化为不会修改体素的进出状态，进出状态由左右点表示
+                }
+                */
+
+            }
+            else if(m_voxelsInfo[index].xInCnt ==0 && m_voxelsInfo[index].xOutCnt ==0) //以前是无出无进
+            {
+                m_voxelsInfo[index].xOutCnt++;
+                m_voxelsInfo[index].voxelq = ele.first;
+
+
+            }
+            else if(m_voxelsInfo[index].xInCnt >0  && m_voxelsInfo[index].xOutCnt ==0)//以前是 有进无出，现在改为 有进有出，需要却别进出的顺序
+            {
+                if(m_voxelsInfo[index].voxelq[0] <= ele.first[0]) //
+                {
+                    m_voxelsInfo[index].rightq = ele.first;
+                    m_voxelsInfo[index].xOutCntRight = 1;
+                    m_voxelsInfo[index].xInCntRight = 0;
+                }
+                else
+                {
+                    m_voxelsInfo[index].rightq = m_voxelsInfo[index].voxelq; //把原先的左点交换到右点，左点用来存放新的实际的左点
+                    m_voxelsInfo[index].xInCntRight = m_voxelsInfo[index].xInCnt;
+                    m_voxelsInfo[index].xOutCntRight = 0;
+                    m_voxelsInfo[index].voxelq = ele.first;
+                    m_voxelsInfo[index].xOutCnt = 1;
+                    m_voxelsInfo[index].xInCnt = 0;
+                }
+                m_voxelsInfo[index].isSimpleVoxel = false;
+            }
+            else if(m_voxelsInfo[index].xInCnt ==0 && m_voxelsInfo[index].xOutCnt >0)
+            {
+                //继续维持过去的出状态即可，新的出点不需要更新老的出点
+            }
+
+        }
+        else if(ele.second[0] < 0) //面片法向朝x轴负向，进
+        {
+            if(!m_voxelsInfo[index].isSimpleVoxel)//更新
+            {
+                /*
+                //一个体素同时有进有出，那么取该体素的最左边和最右边的进出状态作为整个体素的进出状态
+                if(ele.first[0] >= m_voxelsInfo[index].rightq[0])
+                {
+                    m_voxelsInfo[index].rightq = ele.first;
+                    m_voxelsInfo[index].xInCntRight= 1;
+                    m_voxelsInfo[index].xOutCntRight = 0;
+                }
+                else if(ele.first[0] <= m_voxelsInfo[index].voxelq[0])
+                {
+                    m_voxelsInfo[index].voxelq = ele.first;
+                    m_voxelsInfo[index].xInCnt = 1;
+                    m_voxelsInfo[index].xOutCnt = 0;
+                }
+                else
+                {
+                    //夹在中间的点简化为不会修改体素的进出状态，进出状态由左右点表示
+                }
+                */
+
+            }
+            else if(m_voxelsInfo[index].xInCnt ==0 && m_voxelsInfo[index].xOutCnt ==0)
+            {
+                m_voxelsInfo[index].xInCnt++;
+                m_voxelsInfo[index].voxelq = ele.first;
+            }
+            else if(m_voxelsInfo[index].xInCnt >0  && m_voxelsInfo[index].xOutCnt ==0)
+            {
+                //继续维持过去的进状态即可，新的进点不需要更新老的出点
+            }
+            else if(m_voxelsInfo[index].xInCnt ==0 && m_voxelsInfo[index].xOutCnt >0) //以前是出状态，现在改为有出有进
+            {
+                if(m_voxelsInfo[index].voxelq[0] <= ele.first[0]) //
+                {
+                    m_voxelsInfo[index].rightq = ele.first;
+                    m_voxelsInfo[index].xInCntRight = 1;
+                    m_voxelsInfo[index].xOutCntRight = 0;
+                }
+                else
+                {
+                    m_voxelsInfo[index].rightq = m_voxelsInfo[index].voxelq; //修改为左点进，右点出
+                    m_voxelsInfo[index].xOutCntRight = m_voxelsInfo[index].xOutCnt;
+                    m_voxelsInfo[index]. xInCntRight = 0;
+                    m_voxelsInfo[index].voxelq = ele.first;
+                    m_voxelsInfo[index].xInCnt = 1;
                     m_voxelsInfo[index].xOutCnt = 0;
                 }
                 m_voxelsInfo[index].isSimpleVoxel = false;
@@ -245,7 +587,7 @@ bool GridVoxelPart::buildPartVoxels(std::vector<std::pair<QVector3D,QVector3D>>&
                     voxelYzTemp = 1;
                     startXIndex = xi;
                 }
-                else if(info.isSimpleVoxel && info.xOutCnt >0 && info.xInCnt==0)
+                else if(info.isSimpleVoxel && info.xOutCnt >0 && info.xInCnt==0)//单纯出
                 {
                     if(startXIndex >=0)
                     {
@@ -267,6 +609,16 @@ bool GridVoxelPart::buildPartVoxels(std::vector<std::pair<QVector3D,QVector3D>>&
                     }
                     else if(info.xOutCnt>0 && info.xInCntRight>0) //先出后进
                     {
+                        if(startXIndex >=0)
+                        {
+
+                            for(int i=startXIndex;i<=xi;i++)
+                            {
+                                int indexTemp = zi* xSize*ySize + yi * xSize + i;
+                                unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                                voxelYzTemp = 1;
+                            }
+                        }
                         startXIndex = xi;
                     }
                     else if(info.xInCnt>0 && info.xInCntRight>0) //维持进，这种情况是因为发生了 进--》出--》进
@@ -275,13 +627,22 @@ bool GridVoxelPart::buildPartVoxels(std::vector<std::pair<QVector3D,QVector3D>>&
                     }
                     else if(info.xOutCnt>0 && info.xOutCntRight>0) //维持出，这种情况是因为发生了 出--》进--》出
                     {
+                        if(startXIndex >=0)
+                        {
+                            for(int i=startXIndex;i<=xi;i++)
+                            {
+                                int indexTemp = zi* xSize*ySize + yi * xSize + i;
+                                unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                                voxelYzTemp = 1;
+                            }
+                        }
                         startXIndex = -1;
                     }
                     int indexTemp = zi* xSize*ySize + yi * xSize + xi;
                     unsigned char &voxelYzTemp = voxelsYz[indexTemp];
-                    voxelYzTemp = 1;
+                    voxelYzTemp = 1;///////
                 }
-                else if( info.xInCnt==0 && info.xOutCnt ==0 && info.yInCnt>0) //与x 轴向平行的面片上的点进行体素化
+                else if( info.xInCnt==0 && info.xOutCnt ==0 && info.yInCnt>0 ) //与x 轴向平行的面片上的点进行体素化
                 {
                     int indexTemp = zi* xSize*ySize + yi * xSize + xi;
                     unsigned char &voxelYzTemp = voxelsYz[indexTemp];
@@ -289,7 +650,265 @@ bool GridVoxelPart::buildPartVoxels(std::vector<std::pair<QVector3D,QVector3D>>&
                 }
 
             }
-            if(startXIndex>=0 && false)
+            if(startXIndex>0 && false)
+            {
+                for(int i=startXIndex;i<xSize;i++)
+                {
+                    int indexTemp = zi* xSize*ySize + yi * xSize + i;
+                    unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                    voxelYzTemp = 1;
+                }
+                startXIndex = -1;
+            }
+        }
+    }
+    m_voxels = voxelsYz;
+    voxelsXz = voxelsYz;
+    voxelsXy = voxelsYz;
+
+
+    //*
+    std::vector<QVector3D> pointVec;
+    for(int i=0;i<m_voxels.size();i++)
+    {
+        if(m_voxels[i] == (unsigned char)1)
+        {
+            int zi = i/(xSize*ySize) ;
+            int yi = (i-xSize*ySize*zi)/xSize ;
+            int xi = (i-xSize*ySize*zi - yi*xSize);
+            pointVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+        }
+
+    }
+    QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_"+QString::number(vertIndex)+".obj";
+    MeshCommonArg::writePoints( pointVec,path.toStdString());
+    //MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
+    //*/
+}
+
+
+bool GridVoxelPart::buildPartVoxels(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int vertIndex)
+{
+    long long voxelCount = xSize * ySize * zSize;
+    m_voxels.reserve(voxelCount);
+    m_voxels.resize(voxelCount,0);
+    m_voxelsInfo.resize(voxelCount);
+    voxelsXz = m_voxels;
+    voxelsXy = m_voxels; //这三个容器中的体素按照相同的坐标对应关系存放
+    voxelsYz = m_voxels;
+
+    if(m_voxels.size() < voxelCount)
+        return false;        //内存分配不足
+    for(auto& ele:faceSamplingPointV)
+    {
+        QVector3D testP1(-26.8185, -12.1328, 10.2297);
+        if (Math3DHelper::distance(ele.first, testP1) < 0.0001)
+        {
+            testP1 = testP1;
+        }
+
+        int index = pos2VoxelIndex(ele.first);
+        if (index == 312778 || index == 442746)
+            index = index;
+        if(index <0 )
+            continue;
+        //这种优化后的体素方法，对于同一个体素中有进有出的复杂情况覆盖并不完美，同一个体素可以有多个出，多个进，多个出点或者多个进点可以不在同一个曲面上，但遍历时可能多个出点被优先遍历，却误判为同一个曲面上的情景。
+        if(ele.second[0] > 0) //面片法向朝x轴正向，出
+        {
+            if(!m_voxelsInfo[index].isSimpleVoxel)//更新  以前有进有出，需要更新进出状态
+            {
+                //一个体素同时有进有出，那么取该体素的最左边和最右边的进出状态作为整个体素的进出状态
+                if(ele.first[0] >= m_voxelsInfo[index].rightq[0])
+                {
+                    m_voxelsInfo[index].rightq = ele.first;
+                    m_voxelsInfo[index].xOutCntRight = 1;
+                    m_voxelsInfo[index].xInCntRight = 0;
+                }
+                else if(ele.first[0] <= m_voxelsInfo[index].voxelq[0])
+                {
+                    m_voxelsInfo[index].voxelq = ele.first;
+                    m_voxelsInfo[index].xOutCnt = 1;
+                    m_voxelsInfo[index].xInCnt = 0;
+                }
+                else
+                {
+                    //夹在中间的点简化为不会修改体素的进出状态，进出状态由左右点表示
+                }
+
+            }
+            else if(m_voxelsInfo[index].xInCnt ==0 && m_voxelsInfo[index].xOutCnt ==0) //以前是无出无进
+            {
+                m_voxelsInfo[index].xOutCnt++;
+                m_voxelsInfo[index].voxelq = ele.first;
+
+
+            }
+            else if(m_voxelsInfo[index].xInCnt >0  && m_voxelsInfo[index].xOutCnt ==0)//以前是 有进无出，现在改为 有进有出，需要却别进出的顺序
+            {
+                if(m_voxelsInfo[index].voxelq[0] <= ele.first[0]) //
+                {
+                    m_voxelsInfo[index].rightq = ele.first;
+                    m_voxelsInfo[index].xOutCntRight = 1;
+                    m_voxelsInfo[index].xInCntRight = 0;
+                }
+                else
+                {
+                    m_voxelsInfo[index].rightq = m_voxelsInfo[index].voxelq; //把原先的左点交换到右点，左点用来存放新的实际的左点
+                    m_voxelsInfo[index].xInCntRight = m_voxelsInfo[index].xInCnt;
+                    m_voxelsInfo[index].xOutCntRight = 0;
+                    m_voxelsInfo[index].voxelq = ele.first;
+                    m_voxelsInfo[index].xOutCnt = 1;
+                    m_voxelsInfo[index].xInCnt = 0;
+                }
+                m_voxelsInfo[index].isSimpleVoxel = false;
+            }
+            else if(m_voxelsInfo[index].xInCnt ==0 && m_voxelsInfo[index].xOutCnt >0)
+            {
+                //继续维持过去的出状态即可，新的出点不需要更新老的出点
+            }
+
+        }
+        else if(ele.second[0] < 0) //面片法向朝x轴负向，进
+        {
+            if(!m_voxelsInfo[index].isSimpleVoxel)//更新
+            {
+                //一个体素同时有进有出，那么取该体素的最左边和最右边的进出状态作为整个体素的进出状态
+                if(ele.first[0] >= m_voxelsInfo[index].rightq[0])
+                {
+                    m_voxelsInfo[index].rightq = ele.first;
+                    m_voxelsInfo[index].xInCntRight= 1;
+                    m_voxelsInfo[index].xOutCntRight = 0;
+                }
+                else if(ele.first[0] <= m_voxelsInfo[index].voxelq[0])
+                {
+                    m_voxelsInfo[index].voxelq = ele.first;
+                    m_voxelsInfo[index].xInCnt = 1;
+                    m_voxelsInfo[index].xOutCnt = 0;
+                }
+                else
+                {
+                    //夹在中间的点简化为不会修改体素的进出状态，进出状态由左右点表示
+                }
+
+            }
+            else if(m_voxelsInfo[index].xInCnt ==0 && m_voxelsInfo[index].xOutCnt ==0)
+            {
+                m_voxelsInfo[index].xInCnt++;
+                m_voxelsInfo[index].voxelq = ele.first;
+            }
+            else if(m_voxelsInfo[index].xInCnt >0  && m_voxelsInfo[index].xOutCnt ==0)
+            {
+                //继续维持过去的进状态即可，新的进点不需要更新老的出点
+            }
+            else if(m_voxelsInfo[index].xInCnt ==0 && m_voxelsInfo[index].xOutCnt >0) //以前是出状态，现在改为有出有进
+            {
+                if(m_voxelsInfo[index].voxelq[0] <= ele.first[0]) //
+                {
+                    m_voxelsInfo[index].rightq = ele.first;
+                    m_voxelsInfo[index].xInCntRight = 1;
+                    m_voxelsInfo[index].xOutCntRight = 0;
+                }
+                else
+                {
+                    m_voxelsInfo[index].rightq = m_voxelsInfo[index].voxelq; //修改为左点进，右点出
+                    m_voxelsInfo[index].xOutCntRight = m_voxelsInfo[index].xOutCnt;
+                    m_voxelsInfo[index]. xInCntRight = 0;
+                    m_voxelsInfo[index].voxelq = ele.first;
+                    m_voxelsInfo[index].xInCnt = 1;
+                    m_voxelsInfo[index].xOutCnt = 0;
+                }
+                m_voxelsInfo[index].isSimpleVoxel = false;
+            }
+        }
+        else if(m_voxelsInfo[index].yInCnt == 0) // ele.second[0] == 0 与x轴平行的面片，无法被射中
+        {//同一个体素内同时有平行 x轴和非平行x轴的情况，那么按照非平行x轴情况计算，所以此处只是改变yInCnt的值，仅用于标识体素内存在或局部存在平行x 轴的面片区域
+            //
+            m_voxelsInfo[index].yInCnt++;//用这个字段标识平行 x 轴方向的体表情景。
+        }
+    }
+    for(auto zi = 0; zi < zSize; zi++){
+        //if(mCancelFunc()) return false;
+        // mProgressFunc(29.0f + 4.0f*zi/voxelSize[2]);
+        for(auto yi = 0; yi < ySize; yi++){
+            int openCountYz  = 0;
+            int startXIndex =  0;
+            for(auto xi = 0; xi < xSize; xi++){
+                int index = zi* xSize*ySize + yi * xSize + xi;
+                if (index == 272280)
+                    index = index;
+                unsigned char &voxelYz = voxelsYz[index];
+                VoxelRayInfo& info = m_voxelsInfo[index];
+                if(info.isSimpleVoxel && info.xInCnt>0 && info.xOutCnt==0) //单纯进
+                {
+                    int indexTemp = zi* xSize*ySize + yi * xSize + xi;
+                    unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                    voxelYzTemp = 1;
+                    startXIndex = xi;
+                }
+                else if(info.isSimpleVoxel && info.xOutCnt >0 && info.xInCnt==0)//单纯出
+                {
+                    if(startXIndex >=0)
+                    {
+                        for(int i=startXIndex;i<=xi;i++)
+                        {
+                            int indexTemp = zi* xSize*ySize + yi * xSize + i;
+                            unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                            voxelYzTemp = 1;
+                        }
+                        startXIndex = -1;
+                    }
+
+                }
+                else if(!info.isSimpleVoxel) //一个体素内，有进有出
+                {
+                    if(info.xInCnt>0 && info.xOutCntRight>0) //先进后出
+                    {
+                        startXIndex = -1;
+                    }
+                    else if(info.xOutCnt>0 && info.xInCntRight>0) //先出后进
+                    {
+                        if(startXIndex >=0)
+                        {
+                            
+                            for(int i=startXIndex;i<=xi;i++)
+                            {
+                                int indexTemp = zi* xSize*ySize + yi * xSize + i;
+                                unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                                voxelYzTemp = 1;
+                            }
+                        }
+                        startXIndex = xi;
+                    }
+                    else if(info.xInCnt>0 && info.xInCntRight>0) //维持进，这种情况是因为发生了 进--》出--》进
+                    {
+                        startXIndex = xi;
+                    }
+                    else if(info.xOutCnt>0 && info.xOutCntRight>0) //维持出，这种情况是因为发生了 出--》进--》出
+                    {
+                        if(startXIndex >=0)
+                        {
+                            for(int i=startXIndex;i<=xi;i++)
+                            {
+                                int indexTemp = zi* xSize*ySize + yi * xSize + i;
+                                unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                                voxelYzTemp = 1;
+                            }
+                        }
+                        startXIndex = -1;
+                    }
+                    int indexTemp = zi* xSize*ySize + yi * xSize + xi;
+                    unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                    voxelYzTemp = 1;///////
+                }
+                else if( info.xInCnt==0 && info.xOutCnt ==0 && info.yInCnt>0 ) //与x 轴向平行的面片上的点进行体素化
+                {
+                    int indexTemp = zi* xSize*ySize + yi * xSize + xi;
+                    unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                    voxelYzTemp = 1;
+                }
+
+            }
+            if(startXIndex>0 && false)
             {
                 for(int i=startXIndex;i<xSize;i++)
                 {
@@ -1193,6 +1812,10 @@ bool GridVoxelPart::xYGrowNew(int index,std::vector<int>& voxelVecOut,int vertCn
         int rightIndex = xRightVoxel(seedIndex);
         int yfrontIndex = yFrontVoxel(seedIndex);
         int yBehindIndex = yBehindVoxel(seedIndex);
+        int yAdd1XAdd1Index = yAdd1XAdd1VoxelForce(seedIndex);
+        int yAdd1XDecr1Index = yAdd1XDecr1VoxelForce(seedIndex);
+        int yDecr1XAdd1Index = yDecr1XAdd1VoxelForce(seedIndex);
+        int yDecr1XDecr1Index = yDecr1XDecr1VoxelForce(seedIndex);
         /*
         unsigned char valueLeft;
         unsigned char valueRight;
@@ -1235,6 +1858,30 @@ bool GridVoxelPart::xYGrowNew(int index,std::vector<int>& voxelVecOut,int vertCn
             seedSet.insert(yBehindIndex);
             visitSet.insert(yBehindIndex);
             voxelVecOut.push_back(yBehindIndex);
+        }
+        if(yAdd1XAdd1Index >=0 && voxelsXz[yAdd1XAdd1Index]>=(unsigned char)1 && visitSet.find(yAdd1XAdd1Index)==visitSet.end())
+        {
+            seedSet.insert(yAdd1XAdd1Index);
+            visitSet.insert(yAdd1XAdd1Index);
+            voxelVecOut.push_back(yAdd1XAdd1Index);
+        }
+        if(yAdd1XDecr1Index >=0 && voxelsXz[yAdd1XDecr1Index]>=(unsigned char)1 && visitSet.find(yAdd1XDecr1Index)==visitSet.end())
+        {
+            seedSet.insert(yAdd1XDecr1Index);
+            visitSet.insert(yAdd1XDecr1Index);
+            voxelVecOut.push_back(yAdd1XDecr1Index);
+        }
+        if(yDecr1XAdd1Index >=0 && voxelsXz[yDecr1XAdd1Index]>=(unsigned char)1 && visitSet.find(yDecr1XAdd1Index)==visitSet.end())
+        {
+            seedSet.insert(yDecr1XAdd1Index);
+            visitSet.insert(yDecr1XAdd1Index);
+            voxelVecOut.push_back(yDecr1XAdd1Index);
+        }
+        if(yDecr1XDecr1Index >=0 && voxelsXz[yDecr1XDecr1Index]>=(unsigned char)1 && visitSet.find(yDecr1XDecr1Index)==visitSet.end())
+        {
+            seedSet.insert(yDecr1XDecr1Index);
+            visitSet.insert(yDecr1XDecr1Index);
+            voxelVecOut.push_back(yDecr1XDecr1Index);
         }
     }
 

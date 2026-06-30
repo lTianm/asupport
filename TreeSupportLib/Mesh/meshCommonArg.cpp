@@ -5058,7 +5058,13 @@ bool MeshCommonArg::samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle face, 
         pTemp = mesh.point(vertTemp);
         //tipv.push_back({pTemp,normalTemp});
         tipv.emplace_back(pTemp[0],pTemp[1],pTemp[2]);
-        faceSamplingPointV.emplace_back(tipv[tipv.size()-1],normalq);
+        //faceSamplingPointV.emplace_back(tipv[tipv.size()-1],normalq); //端点就不应该作为插值点，否则会引起bug，比如最低点会被多个周围面片包含，也就会多次加入faceSamplingPointV，做体素化时这个同样的点会被多次运用到体素化过程中，这样无法判断这个体素是先进后出，还是先出后进。
+
+        Traits::Point testP1(-26.8185, -12.1328, 10.2297);
+        if (Math3DHelper::distance(pTemp, testP1) < 0.0001)
+        {
+            testP1 = testP1;
+        }
     }
 
     for(const auto& hfTemp : mesh.fh_range(face)) //边也需要补充插值点，后面再补充
@@ -5072,7 +5078,7 @@ bool MeshCommonArg::samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle face, 
         int seg1 = std::ceil(edgeLen/samplingDensity);
         for(int i=0;i<seg1;i++) //面片内部插点
         {
-            seg1P = (tipv[(m+1)%3]-tipv[m])*(float(i+1)/(seg1+1)) + tipv[m];
+            seg1P = (tipv[(m+1)%3]-tipv[m])*(float(i+1)/(seg1+1)) + tipv[m]; //边上的分割点
             double seg1pToV2Len = Math3DHelper::distance(tipv[(m+2)%3],seg1P);
             //int seg2 = std::ceil(seg1pToV2Len/TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity);
             int seg2 = std::ceil(seg1pToV2Len/samplingDensity);
@@ -5084,7 +5090,7 @@ bool MeshCommonArg::samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle face, 
                 //faceSamplingPointV.push_back({seg2P,normalTemp});
                 faceSamplingPointV.emplace_back(seg2P,normalq);
             }
-            faceSamplingPointV.emplace_back(seg1P,normalq);
+            //faceSamplingPointV.emplace_back(seg1P,normalq); //边上的分割点也不能加入 faceSamplingPointV，否则该边两侧法向可以进出反向，做体素化时无法区分先进后出，还是先出后进。
 
         }
     }

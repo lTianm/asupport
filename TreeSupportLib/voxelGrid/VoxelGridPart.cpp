@@ -380,8 +380,8 @@ bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>
         }
 
     }
-    std::cout <<"unSimpleVoxel == "<<unSimpleVoxel<<std::endl;
-    std::cout << "singleIntersectVoxel == " << singleIntersectVoxel << std::endl;
+    //std::cout <<"unSimpleVoxel == "<<unSimpleVoxel<<std::endl;
+    //std::cout << "singleIntersectVoxel == " << singleIntersectVoxel << std::endl;
 
     for(auto zi = 0; zi < zSize; zi++){
         //if(mCancelFunc()) return false;
@@ -420,11 +420,12 @@ bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>
                             {
                                 bool isFront = std::get<0>( faceAreaInserct[0]);
                                 if(isFront) //纠正体素状态，但实际上没有去做纠正，但确实是按照左进右出的逻辑去设置相关体素的值。
-                                {
+                                { //先进后出
                                     unsigned char &voxelYzTemp = voxelsYz[index];
                                     voxelYzTemp = 1;
+                                    startXIndex = -1;
                                 }
-                                else
+                                else // 先出后进
                                 {
                                     for(int i=startXIndex;i<=xi;i++)
                                     {
@@ -432,23 +433,24 @@ bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>
                                         unsigned char &voxelYzTemp = voxelsYz[indexTemp];
                                         voxelYzTemp = 1;
                                     }
+                                    startXIndex = xi;
                                 }
 
                             }
                             else
                             {
-                                for(int i=startXIndex;i<=xi;i++)
+                                for(int i=startXIndex;i<=xi;i++) //单纯出
                                 {
                                     int indexTemp = zi* xSize*ySize + yi * xSize + i;
                                     unsigned char &voxelYzTemp = voxelsYz[indexTemp];
                                     voxelYzTemp = 1;
                                 }
+                                startXIndex = -1;
                             }
-                            startXIndex = -1;
                         }
                         else
                         {
-                            for(int i=startXIndex;i<=xi;i++)
+                            for(int i=startXIndex;i<=xi;i++) //单纯出
                             {
                                 int indexTemp = zi* xSize*ySize + yi * xSize + i;
                                 unsigned char &voxelYzTemp = voxelsYz[indexTemp];
@@ -485,6 +487,7 @@ bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>
                                     { //index 体素 先进后出
                                         unsigned char& voxelYzTemp = voxelsYz[index];
                                         voxelYzTemp = 1;
+                                        startXIndex = -1;
                                     }
                                     else
                                     { //先出后进
@@ -494,6 +497,7 @@ bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>
                                             unsigned char& voxelYzTemp = voxelsYz[indexTemp];
                                             voxelYzTemp = 1;
                                         }
+                                        startXIndex = xi;
                                     }
 
                                 }
@@ -512,6 +516,7 @@ bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>
                                         { //index 体素 先进后出
                                             unsigned char& voxelYzTemp = voxelsYz[index];
                                             voxelYzTemp = 1;
+                                            startXIndex = -1;
                                         }
                                         else
                                         { //先出后进
@@ -521,6 +526,7 @@ bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>
                                                 unsigned char& voxelYzTemp = voxelsYz[indexTemp];
                                                 voxelYzTemp = 1;
                                             }
+                                            startXIndex = xi;
                                         }
 
                                     }
@@ -532,6 +538,7 @@ bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>
                                             unsigned char& voxelYzTemp = voxelsYz[indexTemp];
                                             voxelYzTemp = 1;
                                         }
+                                        startXIndex = -1;
                                     }
                                 }
                             
@@ -544,10 +551,10 @@ bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>
                                     unsigned char& voxelYzTemp = voxelsYz[indexTemp];
                                     voxelYzTemp = 1;
                                 }
+                                startXIndex = -1;
                             }
                             
                         }
-                        startXIndex = xi;
                     }
                     else if(info.xInCnt>0 && info.xInCntRight>0) //维持进，这种情况是因为发生了 进--》出--》进
                     { //代码没有执行到此处
@@ -578,13 +585,13 @@ bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>
                 }
 
             }
-            if(startXIndex>0 && false)
+            if(startXIndex>0) //只有进，没有出，那么补充体素
             {
                 for(int i=startXIndex;i<xSize;i++)
                 {
                     int indexTemp = zi* xSize*ySize + yi * xSize + i;
                     unsigned char &voxelYzTemp = voxelsYz[indexTemp];
-                    voxelYzTemp = 1;
+                    //voxelYzTemp = 1;
                 }
                 startXIndex = -1;
             }
@@ -595,7 +602,7 @@ bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>
     voxelsXy = voxelsYz;
 
 
-    //*
+#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
     std::vector<QVector3D> pointVec;
     for(int i=0;i<m_voxels.size();i++)
     {
@@ -611,7 +618,7 @@ bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>
     QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_"+QString::number(vertIndex)+".obj";
     MeshCommonArg::writePoints( pointVec,path.toStdString());
     //MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
-    //*/
+#endif
 }
 
 

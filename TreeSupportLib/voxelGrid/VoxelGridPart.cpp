@@ -119,6 +119,7 @@ bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>
         //这种优化后的体素方法，对于同一个体素中有进有出的复杂情况覆盖并不完美，同一个体素可以有多个出，多个进，多个出点或者多个进点可以不在同一个曲面上，但遍历时可能多个出点被优先遍历，却误判为同一个曲面上的情景。
         if(ele.second[0] > 0) //面片法向朝x轴正向，出
         {
+            m_voxelsInfo[index].rightqVec.push_back(ele.first);
             if(!m_voxelsInfo[index].isSimpleVoxel)//更新  以前有进有出，需要更新进出状态
             {
                 /*
@@ -176,6 +177,7 @@ bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>
         }
         else if(ele.second[0] < 0) //面片法向朝x轴负向，进
         {
+            m_voxelsInfo[index].voxelqVec.push_back(ele.first);
             if(!m_voxelsInfo[index].isSimpleVoxel)//更新
             {
                 /*
@@ -244,48 +246,26 @@ bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>
         VoxelRayInfo& infoTemp = m_voxelsInfo[indexTemp];
         if(!infoTemp.isSimpleVoxel)
         {
-            unSimpleVoxel++;
-            QVector3D voxelTempenter = voxelIndex2Pos(indexTemp);
-            voxelTempenter[0] -= 0.5f*gridH;
-            Traits::Point rayOriginal = {infoTemp.voxelq[0],infoTemp.voxelq[1],infoTemp.voxelq[2]};
-            rayOriginal[0] = voxelTempenter[0];
-            std::vector<std::tuple<bool,int,QVector3D>> faceAreaInserct;
-            collisionCheckHelpler->checkRayCollision(rayOriginal,dirX,enableLen,faceAreaInserct);
-            if(faceAreaInserct.size()>1) //第一次射中的是面片背面，那么起点所在的体素直接设置为 进入 标识
+            if(false) //射线方法的补救，但实际调试发现devideGridNum = 300仍旧存在遗漏，这种补救方法不合理。
             {
-                bool isFront = std::get<0>( faceAreaInserct[0]);
-                if(!isFront) //voxelq位置对应的体素左侧 射出去，先射中背面 出-》进
-                {
-                    infoTemp.xOutCnt = 1;  //点暂时不去纠正
-                    infoTemp.xInCnt = 0;
-                    infoTemp.xInCntRight = 1;
-                    infoTemp.xOutCntRight = 0;
-                }
-                else //voxelq位置对应的体素左侧 射出去，先射中正面，那么就是 进-》出
-                {
-                    infoTemp.xOutCnt = 0;  //点暂时不去纠正
-                    infoTemp.xInCnt = 1;
-                    infoTemp.xInCntRight = 0;
-                    infoTemp.xOutCntRight = 1;
-                }
-            }
-            else
-            {
-                Traits::Point rayOriginal = {infoTemp.rightq[0],infoTemp.rightq[1],infoTemp.rightq[2]};
+                unSimpleVoxel++;
+                QVector3D voxelTempenter = voxelIndex2Pos(indexTemp);
+                voxelTempenter[0] -= 0.5f*gridH;
+                Traits::Point rayOriginal = {infoTemp.voxelq[0],infoTemp.voxelq[1],infoTemp.voxelq[2]};
                 rayOriginal[0] = voxelTempenter[0];
                 std::vector<std::tuple<bool,int,QVector3D>> faceAreaInserct;
                 collisionCheckHelpler->checkRayCollision(rayOriginal,dirX,enableLen,faceAreaInserct);
-                if(faceAreaInserct.size()>1)
+                if(faceAreaInserct.size()>1) //第一次射中的是面片背面，那么起点所在的体素直接设置为 进入 标识
                 {
                     bool isFront = std::get<0>( faceAreaInserct[0]);
-                    if(!isFront) //rightq位置对应的体素左侧 射出去，先射中背面 出-》进
+                    if(!isFront) //voxelq位置对应的体素左侧 射出去，先射中背面 出-》进
                     {
                         infoTemp.xOutCnt = 1;  //点暂时不去纠正
                         infoTemp.xInCnt = 0;
                         infoTemp.xInCntRight = 1;
                         infoTemp.xOutCntRight = 0;
                     }
-                    else //rightq位置对应的体素左侧 射出去，先射中正面，那么就是 进-》出
+                    else //voxelq位置对应的体素左侧 射出去，先射中正面，那么就是 进-》出
                     {
                         infoTemp.xOutCnt = 0;  //点暂时不去纠正
                         infoTemp.xInCnt = 1;
@@ -295,10 +275,110 @@ bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>
                 }
                 else
                 {
-                    singleIntersectVoxel++;
+                    Traits::Point rayOriginal = {infoTemp.rightq[0],infoTemp.rightq[1],infoTemp.rightq[2]};
+                    rayOriginal[0] = voxelTempenter[0];
+                    std::vector<std::tuple<bool,int,QVector3D>> faceAreaInserct;
+                    collisionCheckHelpler->checkRayCollision(rayOriginal,dirX,enableLen,faceAreaInserct);
+                    if(faceAreaInserct.size()>1)
+                    {
+                        bool isFront = std::get<0>( faceAreaInserct[0]);
+                        if(!isFront) //rightq位置对应的体素左侧 射出去，先射中背面 出-》进
+                        {
+                            infoTemp.xOutCnt = 1;  //点暂时不去纠正
+                            infoTemp.xInCnt = 0;
+                            infoTemp.xInCntRight = 1;
+                            infoTemp.xOutCntRight = 0;
+                        }
+                        else //rightq位置对应的体素左侧 射出去，先射中正面，那么就是 进-》出
+                        {
+                            infoTemp.xOutCnt = 0;  //点暂时不去纠正
+                            infoTemp.xInCnt = 1;
+                            infoTemp.xInCntRight = 0;
+                            infoTemp.xOutCntRight = 1;
+                        }
+                    }
+                    else
+                    {
+                        int devideGridNum = 300;
+                        QVector3D voxelTempenter = voxelIndex2Pos(indexTemp);
+                        voxelTempenter[0] -= 0.5f*gridH;
+                        voxelTempenter[1] -= 0.5f*gridH;
+                        voxelTempenter[2] -= 0.5f*gridH;
+                        bool isIntersectSome = false;
+                        for(int m = 1;m<devideGridNum;m++ )
+                        {
+                            for(int n=1;n<devideGridNum;n++)
+                            {
+                                Traits::Point rayOriginal={voxelTempenter[0],voxelTempenter[1],voxelTempenter[2]};
+                                rayOriginal[1] += gridH * ( (float)m/devideGridNum);
+                                rayOriginal[2] += gridH * ((float)n/devideGridNum);
+                                std::vector<std::tuple<bool,int,QVector3D>> faceAreaInserct;
+                                collisionCheckHelpler->checkRayCollision(rayOriginal,dirX,enableLen,faceAreaInserct);
+                                if(faceAreaInserct.size()>1)
+                                {
+                                    bool isFront = std::get<0>( faceAreaInserct[0]);
+                                    if(!isFront) //rightq位置对应的体素左侧 射出去，先射中背面 出-》进
+                                    {
+                                        infoTemp.xOutCnt = 1;  //点暂时不去纠正
+                                        infoTemp.xInCnt = 0;
+                                        infoTemp.xInCntRight = 1;
+                                        infoTemp.xOutCntRight = 0;
+                                    }
+                                    else //rightq位置对应的体素左侧 射出去，先射中正面，那么就是 进-》出
+                                    {
+                                        infoTemp.xOutCnt = 0;  //点暂时不去纠正
+                                        infoTemp.xInCnt = 1;
+                                        infoTemp.xInCntRight = 0;
+                                        infoTemp.xOutCntRight = 1;
+                                    }
+                                    isIntersectSome = true;
+                                    break;
+                                }
+                            }
+                            if(isIntersectSome)
+                            {
+                                break;
+                            }
+                        }
+                        if(!isIntersectSome)
+                        {
+                            singleIntersectVoxel++;
+                        }
+
+                    }
                 }
             }
+            {
+                QVector3D outAvg(0,0,0);
+                for(auto& q:infoTemp.rightqVec)
+                {
+                    outAvg += q;
+                }
+                outAvg /= infoTemp.rightqVec.size();
+                QVector3D inAvg(0,0,0);
+                for(auto& q:infoTemp.voxelqVec)
+                {
+                    inAvg += q;
+                }
+                inAvg /= infoTemp.voxelqVec.size();
+                if(inAvg[0] <= outAvg[0]) //先进后出
+                {
+                    infoTemp.xOutCnt = 0;  //点暂时不去纠正
+                    infoTemp.xInCnt = 1;
+                    infoTemp.xInCntRight = 0;
+                    infoTemp.xOutCntRight = 1;
+                }
+                else // 先出后进
+                {
+                    infoTemp.xOutCnt = 1;  //点暂时不去纠正
+                    infoTemp.xInCnt = 0;
+                    infoTemp.xInCntRight = 1;
+                    infoTemp.xOutCntRight = 0;
+                }
+            }
+
         }
+
     }
     std::cout <<"unSimpleVoxel == "<<unSimpleVoxel<<std::endl;
     std::cout << "singleIntersectVoxel == " << singleIntersectVoxel << std::endl;
@@ -324,15 +404,59 @@ bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>
                 }
                 else if(info.isSimpleVoxel && info.xOutCnt >0 && info.xInCnt==0)//单纯出
                 {
-                    if(startXIndex >=0)
+                    if(startXIndex >=0 )
                     {
-                        for(int i=startXIndex;i<=xi;i++)
+                        if(startXIndex==0)//存在某个体素实际为先进后出，但由于插值点仍旧不能完全覆盖模型很小的区域，且这个区域刚好落在体素内部，导致可能存在该体素判断时只有出，没有进，随后做补充体素计算时会把index=0 到当前位置全部标记为 1， 为解决这个bug，采用射线法，取体素
+                        //内已经存在点对应的体素最左侧的投影点引射线，如果先射中的是面片的正面，这样因为原先体素的状态是出，说明需要纠正体素状态。
+
                         {
-                            int indexTemp = zi* xSize*ySize + yi * xSize + i;
-                            unsigned char &voxelYzTemp = voxelsYz[indexTemp];
-                            voxelYzTemp = 1;
+                            QVector3D voxelTempenter = voxelIndex2Pos(index);
+                            voxelTempenter[0] -= 0.5f*gridH;
+                            Traits::Point rayOriginal = {info.voxelq[0],info.voxelq[1],info.voxelq[2]};
+                            rayOriginal[0] = voxelTempenter[0];
+                            std::vector<std::tuple<bool,int,QVector3D>> faceAreaInserct;
+                            collisionCheckHelpler->checkRayCollision(rayOriginal,dirX,enableLen,faceAreaInserct);
+                            if(faceAreaInserct.size()>1 )
+                            {
+                                bool isFront = std::get<0>( faceAreaInserct[0]);
+                                if(isFront) //纠正体素状态，但实际上没有去做纠正，但确实是按照左进右出的逻辑去设置相关体素的值。
+                                {
+                                    unsigned char &voxelYzTemp = voxelsYz[index];
+                                    voxelYzTemp = 1;
+                                }
+                                else
+                                {
+                                    for(int i=startXIndex;i<=xi;i++)
+                                    {
+                                        int indexTemp = zi* xSize*ySize + yi * xSize + i;
+                                        unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                                        voxelYzTemp = 1;
+                                    }
+                                }
+
+                            }
+                            else
+                            {
+                                for(int i=startXIndex;i<=xi;i++)
+                                {
+                                    int indexTemp = zi* xSize*ySize + yi * xSize + i;
+                                    unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                                    voxelYzTemp = 1;
+                                }
+                            }
+                            startXIndex = -1;
                         }
-                        startXIndex = -1;
+                        else
+                        {
+                            for(int i=startXIndex;i<=xi;i++)
+                            {
+                                int indexTemp = zi* xSize*ySize + yi * xSize + i;
+                                unsigned char &voxelYzTemp = voxelsYz[indexTemp];
+                                voxelYzTemp = 1;
+                            }
+                            startXIndex = -1;
+                        }
+
                     }
 
                 }
@@ -346,29 +470,98 @@ bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>
                     {
                         if(startXIndex >=0)
                         {
-
-                            for(int i=startXIndex;i<=xi;i++)
+                            if (startXIndex == 0)
                             {
-                                int indexTemp = zi* xSize*ySize + yi * xSize + i;
-                                unsigned char &voxelYzTemp = voxelsYz[indexTemp];
-                                voxelYzTemp = 1;
+                                QVector3D voxelTempenter = voxelIndex2Pos(index);
+                                voxelTempenter[0] -= 0.5f * gridH;
+                                Traits::Point rayOriginal = { info.voxelq[0],info.voxelq[1],info.voxelq[2] };
+                                rayOriginal[0] = voxelTempenter[0];
+                                std::vector<std::tuple<bool, int, QVector3D>> faceAreaInserct;
+                                collisionCheckHelpler->checkRayCollision(rayOriginal, dirX, enableLen, faceAreaInserct);
+                                if (faceAreaInserct.size() > 1)
+                                {
+                                    bool isFront = std::get<0>(faceAreaInserct[0]);
+                                    if (isFront) //纠正体素状态，但实际上没有去做纠正，但确实是按照左进右出的逻辑去设置相关体素的值。
+                                    { //index 体素 先进后出
+                                        unsigned char& voxelYzTemp = voxelsYz[index];
+                                        voxelYzTemp = 1;
+                                    }
+                                    else
+                                    { //先出后进
+                                        for (int i = startXIndex; i <= xi; i++)
+                                        {
+                                            int indexTemp = zi * xSize * ySize + yi * xSize + i;
+                                            unsigned char& voxelYzTemp = voxelsYz[indexTemp];
+                                            voxelYzTemp = 1;
+                                        }
+                                    }
+
+                                }
+                                else // 用rightq 点再试试
+                                {
+                                    QVector3D voxelTempenter = voxelIndex2Pos(index);
+                                    voxelTempenter[0] -= 0.5f * gridH;
+                                    Traits::Point rayOriginal = { info.rightq[0],info.rightq[1],info.rightq[2] };
+                                    rayOriginal[0] = voxelTempenter[0];
+                                    std::vector<std::tuple<bool, int, QVector3D>> faceAreaInserct;
+                                    collisionCheckHelpler->checkRayCollision(rayOriginal, dirX, enableLen, faceAreaInserct);
+                                    if (faceAreaInserct.size() > 1)
+                                    {
+                                        bool isFront = std::get<0>(faceAreaInserct[0]);
+                                        if (isFront) //纠正体素状态，但实际上没有去做纠正，但确实是按照左进右出的逻辑去设置相关体素的值。
+                                        { //index 体素 先进后出
+                                            unsigned char& voxelYzTemp = voxelsYz[index];
+                                            voxelYzTemp = 1;
+                                        }
+                                        else
+                                        { //先出后进
+                                            for (int i = startXIndex; i <= xi; i++)
+                                            {
+                                                int indexTemp = zi * xSize * ySize + yi * xSize + i;
+                                                unsigned char& voxelYzTemp = voxelsYz[indexTemp];
+                                                voxelYzTemp = 1;
+                                            }
+                                        }
+
+                                    }
+                                    else //就按照正常的补点逻辑
+                                    {
+                                        for (int i = startXIndex; i <= xi; i++)
+                                        {
+                                            int indexTemp = zi * xSize * ySize + yi * xSize + i;
+                                            unsigned char& voxelYzTemp = voxelsYz[indexTemp];
+                                            voxelYzTemp = 1;
+                                        }
+                                    }
+                                }
+                            
                             }
+                            else
+                            {
+                                for (int i = startXIndex; i <= xi; i++)
+                                {
+                                    int indexTemp = zi * xSize * ySize + yi * xSize + i;
+                                    unsigned char& voxelYzTemp = voxelsYz[indexTemp];
+                                    voxelYzTemp = 1;
+                                }
+                            }
+                            
                         }
                         startXIndex = xi;
                     }
                     else if(info.xInCnt>0 && info.xInCntRight>0) //维持进，这种情况是因为发生了 进--》出--》进
-                    {
+                    { //代码没有执行到此处
                         startXIndex = xi;
                     }
                     else if(info.xOutCnt>0 && info.xOutCntRight>0) //维持出，这种情况是因为发生了 出--》进--》出
-                    {
+                    {//代码没有执行到此处
                         if(startXIndex >=0)
                         {
                             for(int i=startXIndex;i<=xi;i++)
                             {
                                 int indexTemp = zi* xSize*ySize + yi * xSize + i;
                                 unsigned char &voxelYzTemp = voxelsYz[indexTemp];
-                                voxelYzTemp = 1;
+                                //voxelYzTemp = 1;
                             }
                         }
                         startXIndex = -1;
@@ -381,7 +574,7 @@ bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>
                 {
                     int indexTemp = zi* xSize*ySize + yi * xSize + xi;
                     unsigned char &voxelYzTemp = voxelsYz[indexTemp];
-                    voxelYzTemp = 1;
+                   // voxelYzTemp = 1;
                 }
 
             }

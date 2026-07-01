@@ -12,6 +12,7 @@ class GridVoxelPart
     {
         bool isSimpleVoxel; //true 为单进单出的简单体素，false 为同时有进出的体素
         QVector3D voxelq;
+        std::vector<QVector3D> voxelqVec;
         int xInCnt;
         int xOutCnt;
         int yInCnt;
@@ -23,6 +24,7 @@ class GridVoxelPart
         //int xInCntLeft;
         //int xOutCntLeft;
         QVector3D rightq;
+        std::vector<QVector3D> rightqVec;
         int xInCntRight;
         int xOutCntRight;
         VoxelRayInfo()

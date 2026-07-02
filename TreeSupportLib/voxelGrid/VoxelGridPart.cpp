@@ -75,7 +75,8 @@ void GridVoxelPart::partGridVoxelInit(MyMesh* meshPtrTemp, TreeSupportCollisionH
 {
     collisionCheckHelpler = collisionCheckHelplerTemp;
     meshPtr = meshPtrTemp;
-    gridH = 0.025f; //0.05f  0.02f;
+    //gridH = 0.025f; //0.05f  0.02f;
+    gridH = 0.05f;
     boundMinP[0] = boundMinPTemp[0] - gridH; //如此体素网格不会死死地贴近模型表面，模型表面外围至少会有一个空的格子
     boundMinP[1] = boundMinPTemp[1] - gridH;
     boundMinP[2] = boundMinPTemp[2] - gridH; //方便射线求交时的进入穿出不至于在边缘面片产生错误
@@ -603,6 +604,7 @@ bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>
 
 
 #ifdef TEST_LOWESTOINT_VOLUEM_FILTER
+    /*
     std::vector<QVector3D> pointVec;
     for(int i=0;i<m_voxels.size();i++)
     {
@@ -618,6 +620,7 @@ bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>
     QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_"+QString::number(vertIndex)+".obj";
     MeshCommonArg::writePoints( pointVec,path.toStdString());
     //MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
+*/
 #endif
 }
 
@@ -867,7 +870,7 @@ bool GridVoxelPart::buildPartVoxels2(std::vector<std::pair<QVector3D,QVector3D>>
     voxelsXy = voxelsYz;
 
 
-    //*
+    /*
     std::vector<QVector3D> pointVec;
     for(int i=0;i<m_voxels.size();i++)
     {
@@ -883,7 +886,7 @@ bool GridVoxelPart::buildPartVoxels2(std::vector<std::pair<QVector3D,QVector3D>>
     QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_"+QString::number(vertIndex)+".obj";
     MeshCommonArg::writePoints( pointVec,path.toStdString());
     //MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
-    //*/
+    */
 }
 
 
@@ -1125,7 +1128,7 @@ bool GridVoxelPart::buildPartVoxels(std::vector<std::pair<QVector3D,QVector3D>>&
     voxelsXy = voxelsYz;
 
 
-//*
+/*
     std::vector<QVector3D> pointVec;
     for(int i=0;i<m_voxels.size();i++)
     {
@@ -1141,7 +1144,7 @@ bool GridVoxelPart::buildPartVoxels(std::vector<std::pair<QVector3D,QVector3D>>&
     QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_"+QString::number(vertIndex)+".obj";
     MeshCommonArg::writePoints( pointVec,path.toStdString());
     //MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
-//*/
+*/
 }
 
 //局部体素构建，需要从三个方向发出射线才能精确体素，因为一个方向，这个方向是体素中心，而模型表面的某个点在中心上方，这样单纯一个方向的射线会导致该点所在体素为 0 的状态。

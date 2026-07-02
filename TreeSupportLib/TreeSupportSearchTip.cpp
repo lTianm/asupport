@@ -5286,6 +5286,104 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     #ifdef _WIN32
     CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
     #endif
+
+    //对最低点进行分类，
+    std::set<int> denseLowestVertSet;//密集的最低点
+    if(true)
+    {
+        float closeDis = 1.f;
+        KdTree kdtree;
+        KdTree::PointCloud pointCloud;
+        for(int t=0;t<lowestVertV.size();t++)
+        {
+            Traits::Point pTemp = mesh.point(lowestVertV[t]);
+            KdTree::Point kdp ;
+            kdp.x = pTemp[0];
+            kdp.y = pTemp[1];
+            kdp.z = pTemp[2];
+            pointCloud.pts.push_back(kdp);
+        }
+        kdtree.buildIndex(pointCloud);
+        std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+        Vector centerP;
+        std::vector<bool> selectFlagV(pointCloud.pts.size(),false);
+        for(int t=0;t<pointCloud.pts.size();t++)
+        {
+            if(selectFlagV[t])
+                continue;
+            indexDistances.clear();
+            Vector seedP;
+            seedP[0] =pointCloud.pts[t].x;
+            seedP[1] = pointCloud.pts[t].y;
+            seedP[2] = pointCloud.pts[t].z;
+            std::set<int> seedIndexSet;
+            seedIndexSet.insert(t);
+            std::set<int> growIndexSet;
+            growIndexSet.insert(t);
+            std::vector<int> rangePointNumVec;
+            while(seedIndexSet.size()>0)
+            {
+                auto itr = seedIndexSet.begin();
+                int seedEleIndex = *itr;
+                selectFlagV[seedEleIndex] = true;
+                KdTree::Point kdp = pointCloud.pts[seedEleIndex];
+                Vector seedEle;
+                seedEle[0] = kdp.x;
+                seedEle[1] = kdp.y;
+                seedEle[2] = kdp.z;
+                seedIndexSet.erase(itr);
+                float rSq = closeDis*closeDis;
+                kdtree.radiusSearch(seedEle,rSq,indexDistances);
+                rangePointNumVec.push_back(indexDistances.size());
+                for(auto& j:indexDistances)
+                {
+                    if(selectFlagV[j.first]) //遇到周围已经之前要么被确定保留的点（这个点之前作为中心点筛选周围点），或者要么已经被互斥过滤的点，那么直接不重复处理互斥，防止最低点没能互斥去除悬垂面点，但悬垂面点却互斥去除了最低点，相同的两个点不做两次互斥
+                    {
+                        continue;
+                    }
+                    if(j.first != seedEleIndex )
+                    {
+                        seedIndexSet.insert(j.first);
+                        growIndexSet.insert(j.first);
+                    }
+                }
+
+            }
+            if(growIndexSet.size() < 5)
+            {
+
+            }
+            else
+            {
+                float avgRangeNum = 0;
+                for(auto& rangeNumEle:rangePointNumVec)
+                {
+                    avgRangeNum += rangeNumEle;
+                }
+                avgRangeNum /= rangePointNumVec.size();
+                if(avgRangeNum > 3.2f) //平均一个点周围有至少除了自己以外的3个点以上，那么才认为密集
+                {
+                    for(auto&ele:growIndexSet)
+                    {
+                        denseLowestVertSet.insert(ele);
+                    }
+                }
+
+            }
+        }
+    }
+    /*
+     std::vector<QVector3D> denseLowestPVec;
+    for(auto& indexTemp:denseLowestVertSet)
+    {
+        Traits::Point pTemp = mesh.point(lowestVertV[indexTemp]);
+        denseLowestPVec.emplace_back(pTemp[0],pTemp[1],pTemp[2]);
+    }
+    QString denseLowestPVecPath = "D:\\zyl\\modelData\\supportModelData\\outputData\\denseLowestPVec_";
+    denseLowestPVecPath+=QString::number(0) + ".obj";
+    MeshCommonArg::writePoints( denseLowestPVec,denseLowestPVecPath.toStdString());
+    */
+
     std::vector<std::pair<OpenMesh::VertexHandle,std::vector<SupportTip>> > vertAroundTipVec;
     //std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMap;
     int lowestVertCnt = 0;
@@ -5296,6 +5394,8 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     for(int t=0;t<lowestVertV.size();t++)
     //for(auto& vertTemp:lowestVertV)
     {
+        std::vector<QVector3D> lowestVertTipVec;
+        std::vector<QVector3D> lowestVertVoxelTipVec;
         OpenMesh::VertexHandle& vertTemp = lowestVertV[t];
         int type = -1;
         if(false)
@@ -5332,15 +5432,16 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
             //grid.calVolumeNew(startVoxelIndex,volumeVec,voxelVV,vertCntIndex,statusRes);
             float validVolume = volumeVec.size()*grid.gridH*grid.gridH*grid.gridH;
             float validHeight = voxelVV.size()*grid.gridH;
-            float minVolume = 0.02f; //参数需要进一步优化调参
+            float minVolume = 0.01f; // 0.02f; //参数需要进一步优化调参
             float maxVolume = 0.5f;
-            float minHeight = 0.2f;
+            float minHeight = 0.1f; //0.2f;
             float maxHeight = 0.7f;
             if(statusRes==0)
                 //保留且做加强
                 type = 1;
             else if(validVolume <= minVolume && validHeight <= minHeight) //直接过滤
             {
+                
                 //直接过滤掉
                 type = 0;
                 #pragma omp critical(noConcurrentArea2)
@@ -5364,45 +5465,72 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
             }
 
         }
-         if(true)
+         if(denseLowestVertSet.find(t) != denseLowestVertSet.end())
         {
-            float ballR = 1.f; //2.f;
+            float ballR = 0.6f;// 1.f; //2.f;
             std::set<OpenMesh::FaceHandle> faceInBallVec;
             std::vector<OpenMesh::HalfedgeHandle> downFlexBoundaryHfVOut;
             //生长的过程中就可以计算有没有弯折，没有弯折则直接跳过不需要后续处理，弯折地方如果足够高也可以直接跳过后续处理，可以向这个方向改进。
             //一层层向上生长，每次上升的层高比如0.3f,生长可以向内侧掉落，但不能向外侧掉落，外侧掉落就是弯折交界线，记录弯折交界位置距离最低点的高度。
             MeshCommonArg::getBallRegionFacesByVertHandleForFilter(mesh,vertTemp,ballR,faceInBallVec, downFlexBoundaryHfVOut);
-            float samplingDensity = 0.025f;
+            float samplingDensity = 0.01f;// 0.005f;//0.01f; //0.025f;
             std::vector<std::pair<QVector3D,QVector3D>> faceSamplingPointV;
             for(auto& faceTemp:faceInBallVec)
             {
                 MeshCommonArg::samplingOneFaceTips(mesh,faceTemp,samplingDensity,faceSamplingPointV);
 
             }
+#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
+            //QString faceInBallVecPath = "D:\\zyl\\modelData\\supportModelData\\outputData\\faceInBallVec_";
+            //faceInBallVecPath+=QString::number(lowestVertCnt) + ".stl";
+            //MeshCommonArg::writeOutFaceSet(mesh,faceInBallVec,faceInBallVecPath.toStdString());
+#endif
             GridVoxelPart grid;
             float hfLength = 1.f;
             float hfWidth  = 1.f;
             float height  = 2.f;
             Traits::Point vertTempP = mesh.point(vertTemp);
-            Traits::Point testP1(-26.8185, -12.1328, 10.2297);
-            Traits::Point testP2(-41.1506195, 15.0414743, 31.5358849);
+            Traits::Point testP1(-7.273682, 0.522900, 14.015735);
+            Traits::Point testP2(-4.381702, - 4.891541, 37.828125
+            );
             if(Math3DHelper::distance(vertTempP,testP1) < 0.0001)
+            {
+                testP1 = testP1;
+            }
+            if (Math3DHelper::distance(vertTempP, testP2) < 0.0001)
             {
                 testP1 = testP1;
             }
             Traits::Point boundMinPTemp(vertTempP[0]-hfLength,vertTempP[1]-hfWidth,vertTempP[2]-1.f);
             Traits::Point boundMaxPTemp(vertTempP[0]+hfLength,vertTempP[1]+hfWidth,vertTempP[2]-1.f+height);
             grid.partGridVoxelInit(&mesh,collisionCheckHelpler,boundMinPTemp,boundMaxPTemp);
-            grid.buildPartVoxels(faceSamplingPointV,t);
+            grid.buildPartVoxels3(faceSamplingPointV,t);
+#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
+            /*
+            lowestVertTipVec.emplace_back(vertTempP[0],vertTempP[1],vertTempP[2]);
+            QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\lowestVertTipVec_";
+            path+=QString::number(t) + ".obj";
+            MeshCommonArg::writePoints( lowestVertTipVec,path.toStdString());
+            */
+#endif
+            
 
             /*
             QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\LowestVertAroundFaceSetForFliter_";
-            path+=QString::number(lowestVertCnt) + ".stl";
+            path+=QString::number(lowestVertCnt) + ".obj";
             MeshCommonArg::writeOutFaceSet(mesh,faceInBallVec,path.toStdString());
             */
 
             int startVoxelIndex = grid.pos2VoxelIndex({vertTempP[0],vertTempP[1],vertTempP[2]});
             int curGrid = grid.m_voxels[startVoxelIndex];
+
+#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
+            QVector3D lowestVertVoxelPos = grid.voxelIndex2Pos(startVoxelIndex);
+            lowestVertVoxelTipVec.emplace_back(lowestVertVoxelPos[0], lowestVertVoxelPos[1], lowestVertVoxelPos[2]);
+            QString path1 = "D:\\zyl\\modelData\\supportModelData\\outputData\\lowestVertVoxelTipVec_";
+            path1 += QString::number(t) + ".obj";
+            MeshCommonArg::writePoints(lowestVertVoxelTipVec, path1.toStdString());
+#endif
 
             std::vector<int> volumeVec;
             std::vector<std::vector<int>> voxelVV;
@@ -5411,15 +5539,16 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
             grid.calVolumeNew(startVoxelIndex,volumeVec,voxelVV,vertCntIndex,statusRes);
             float validVolume = volumeVec.size()*grid.gridH*grid.gridH*grid.gridH;
             float validHeight = voxelVV.size()*grid.gridH;
-            float minVolume = 0.02f; //参数需要进一步优化调参
+            float minVolume = 0.02f; //0.02f; //参数需要进一步优化调参
             float maxVolume = 0.5f;
-            float minHeight = 0.2f;
-            float maxHeight = 0.7f;
+            float minHeight = 0.2f;//0.2f;
+            float maxHeight = 0.5f; // 0.7f;
             if(statusRes==0)
                 //保留且做加强
                 type = 1;
             else if(validVolume <= minVolume && validHeight <= minHeight) //直接过滤
             {
+                std::cout << "zyl validVolume==" << validVolume << " validHeight==" << validHeight << std::endl;
                 //直接过滤掉
                 type = 0;
                 #pragma omp critical(noConcurrentArea2)
@@ -5441,9 +5570,25 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
                 lowestTipNoReinforceVec.emplace_back(vertTempP[0],vertTempP[1],vertTempP[2]);
                 }
             }
-        }
 
-        type = 1;
+#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
+            std::vector<QVector3D> growVoxelTipVec;
+            for (auto& indexTemp : volumeVec)
+            {
+                QVector3D voxelPos = grid.voxelIndex2Pos(indexTemp);
+                growVoxelTipVec.emplace_back(voxelPos[0], voxelPos[1], voxelPos[2]);
+            }
+            QString path3 = "D:\\zyl\\modelData\\supportModelData\\outputData\\growVoxelTipVec_";
+            path3 += QString::number(t) + ".obj";
+            MeshCommonArg::writePoints(growVoxelTipVec, path3.toStdString());
+#endif
+        }
+         else
+         {
+             type = 1;
+         }
+
+        //type = 1;
         if(type==0)
             continue;
         else if(type==1)
@@ -5483,10 +5628,10 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         lowestVertCnt++;
 
     }
-#ifdef MESH_LOG
+//#ifdef MESH_LOG
     MeshCommonArg::writePoints( lowestTipDeleteVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\lowestTipDeleteVec.obj");
     MeshCommonArg::writePoints( lowestTipNoReinforceVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\lowestTipNoReinforceVec.obj");
-#endif
+//#endif
     lowestVertV = lowestVertVFilter; //过滤掉一些不必做加强也不必加支撑的最低点
     isStopTipSearch();
     end_timer("samplingLowestVertTips time");

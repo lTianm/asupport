@@ -5230,7 +5230,104 @@ bool TreeSupportSearchTip::samplingPartAreaTipsNewMerge(MyMesh& mesh,std::map<in
     return true;
 
 }
+int TreeSupportSearchTip::judgeLowestProperty(MyMesh& mesh,OpenMesh::VertexHandle vertTemp,std::vector<std::pair<QVector3D,QVector3D>> faceSamplingPointV,Traits::Point avgFn,int t)
+{
+    std::vector<QVector3D> lowestVertVoxelTipVec;
+    int type = -1;
+    GridVoxelPart grid;
+    float hfLength = 1.f;
+    float hfWidth  = 1.f;
+    float height  = 2.f;
+    Traits::Point vertTempP = mesh.point(vertTemp);
+    Traits::Point testP1(-32.535, - 3.44614, 64.3194);
+    Traits::Point testP2(-4.381702, - 4.891541, 37.828125
+    );
+    if(Math3DHelper::distance(vertTempP,testP1) < 0.0001)
+    {
+        testP1 = testP1;
+    }
+    if (Math3DHelper::distance(vertTempP, testP2) < 0.0001)
+    {
+        testP1 = testP1;
+    }
+    Traits::Point boundMinPTemp(vertTempP[0]-hfLength,vertTempP[1]-hfWidth,vertTempP[2]-1.f);
+    Traits::Point boundMaxPTemp(vertTempP[0]+hfLength,vertTempP[1]+hfWidth,vertTempP[2]-1.f+height);
+    grid.partGridVoxelInit(&mesh,collisionCheckHelpler,boundMinPTemp,boundMaxPTemp);
+    grid.buildPartVoxels4(faceSamplingPointV,{avgFn[0],avgFn[1],avgFn[2]},t);
+    #ifdef TEST_LOWESTOINT_VOLUEM_FILTER
+    /*
+    lowestVertTipVec.emplace_back(vertTempP[0],vertTempP[1],vertTempP[2]);
+    QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\lowestVertTipVec_";
+    path+=QString::number(t) + ".obj";
+    MeshCommonArg::writePoints( lowestVertTipVec,path.toStdString());
+    */
+    #endif
 
+
+    /*
+    QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\LowestVertAroundFaceSetForFliter_";
+    path+=QString::number(lowestVertCnt) + ".obj";
+    MeshCommonArg::writeOutFaceSet(mesh,faceInBallVec,path.toStdString());
+    */
+
+    int startVoxelIndex = grid.pos2VoxelIndex({vertTempP[0],vertTempP[1],vertTempP[2]});
+    int curGrid = grid.m_voxels[startVoxelIndex];
+
+    //#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
+    QVector3D lowestVertVoxelPos = grid.voxelIndex2Pos(startVoxelIndex);
+    lowestVertVoxelTipVec.emplace_back(lowestVertVoxelPos[0], lowestVertVoxelPos[1], lowestVertVoxelPos[2]);
+    QString path1 = "D:\\zyl\\modelData\\supportModelData\\outputData\\lowestVertVoxelTipVec_";
+    path1 += QString::number(t) + ".obj";
+    MeshCommonArg::writePoints(lowestVertVoxelTipVec, path1.toStdString());
+    //#endif
+
+    std::vector<int> volumeVec;
+    std::vector<std::vector<int>> voxelVV;
+    int vertCntIndex = 0;
+    int statusRes = -1;
+    grid.calVolumeNew(startVoxelIndex,volumeVec,voxelVV,vertCntIndex,statusRes);
+    float validVolume = volumeVec.size()*grid.gridH*grid.gridH*grid.gridH;
+    float validHeight = voxelVV.size()*grid.gridH;
+    float minVolume = 0.02f; //0.02f; //参数需要进一步优化调参
+    float maxVolume = 0.5f;
+    float minHeight = 0.2f;//0.2f;
+    float maxHeight = 0.5f; // 0.7f;
+    if(statusRes==0)
+        //保留且做加强
+        type = 1;
+    else if(validVolume <= minVolume && validHeight <= minHeight) //直接过滤
+    {
+        std::cout << "zyl validVolume==" << validVolume << " validHeight==" << validHeight << std::endl;
+        //直接过滤掉
+        type = 0;
+
+    }
+    else if(validVolume >= maxVolume && validHeight >= maxHeight)
+    {
+        //保留且做加强
+        type = 1;
+    }
+    else  //validVolume >= maxVolume&& validHeight < maxHeight   或者  validVolume <= minVolume && validHeight > minHeight
+    {
+        //保留但不做加强
+        type = 2;
+
+    }
+
+    #ifdef TEST_LOWESTOINT_VOLUEM_FILTER
+    std::vector<QVector3D> growVoxelTipVec;
+    for (auto& indexTemp : volumeVec)
+    {
+        QVector3D voxelPos = grid.voxelIndex2Pos(indexTemp);
+        growVoxelTipVec.emplace_back(voxelPos[0], voxelPos[1], voxelPos[2]);
+    }
+    QString path3 = "D:\\zyl\\modelData\\supportModelData\\outputData\\growVoxelTipVec_";
+    path3 += QString::number(t) + ".obj";
+    MeshCommonArg::writePoints(growVoxelTipVec, path3.toStdString());
+    #endif
+
+    return type;
+}
 
 bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSampling, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapIn,std::vector<std::vector<OpenMesh::FaceHandle>>& supportDunPaiFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<SupportTip>& supportTipV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV,VertLineFaceRelation& spaceRelation,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMapOut,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapOut)
 {
@@ -5356,7 +5453,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
             else
             {
                 float avgRangeNum = 0;
-                for(auto& rangeNumEle:rangePointNumVec)
+                for(auto& rangeNumEle:rangePointNumVec)  //周围最多的点数值，平均周围点，周围点个数的方差值，较高的周围点比例，周围距离1.f,0.6f,0.4f有多少点，以此更精细的分析密集程度。
                 {
                     avgRangeNum += rangeNumEle;
                 }
@@ -5372,7 +5469,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
             }
         }
     }
-    /*
+
      std::vector<QVector3D> denseLowestPVec;
     for(auto& indexTemp:denseLowestVertSet)
     {
@@ -5382,7 +5479,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     QString denseLowestPVecPath = "D:\\zyl\\modelData\\supportModelData\\outputData\\denseLowestPVec_";
     denseLowestPVecPath+=QString::number(0) + ".obj";
     MeshCommonArg::writePoints( denseLowestPVec,denseLowestPVecPath.toStdString());
-    */
+
 
     std::vector<std::pair<OpenMesh::VertexHandle,std::vector<SupportTip>> > vertAroundTipVec;
     //std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMap;
@@ -5394,6 +5491,11 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     for(int t=0;t<lowestVertV.size();t++)
     //for(auto& vertTemp:lowestVertV)
     {
+        if (t == 1)
+        {
+            lowestVertCnt = lowestVertCnt;
+        }
+
         std::vector<QVector3D> lowestVertTipVec;
         std::vector<QVector3D> lowestVertVoxelTipVec;
         OpenMesh::VertexHandle& vertTemp = lowestVertV[t];
@@ -5480,17 +5582,30 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
                 MeshCommonArg::samplingOneFaceTips(mesh,faceTemp,samplingDensity,faceSamplingPointV);
 
             }
+            //计算faceInBallVec 的平均面片法向，应对类似于 chiguotianwang 模型腿部盔甲大量最低点所在区域接近一个平面上的情况，需要找到这个“平面”的法向，以便确定体素化需要的轴向
+            float areaSum = 0.f;
+            Traits::Point avgFn(0,0,0);
+            for(auto& faceTemp:faceInBallVec)
+            {
+                Traits::Point fnTemp = mesh.calc_face_normal(faceTemp);
+                float areaTemp = mesh.calc_face_area(faceTemp);
+                avgFn += areaTemp*fnTemp;
+                areaSum += areaTemp;
+            }
+            avgFn /= areaSum;
+            avgFn = avgFn.normalize();
+
 #ifdef TEST_LOWESTOINT_VOLUEM_FILTER
-            //QString faceInBallVecPath = "D:\\zyl\\modelData\\supportModelData\\outputData\\faceInBallVec_";
-            //faceInBallVecPath+=QString::number(lowestVertCnt) + ".stl";
-            //MeshCommonArg::writeOutFaceSet(mesh,faceInBallVec,faceInBallVecPath.toStdString());
+            QString faceInBallVecPath = "D:\\zyl\\modelData\\supportModelData\\outputData\\faceInBallVec_";
+            faceInBallVecPath+=QString::number(lowestVertCnt) + ".stl";
+            MeshCommonArg::writeOutFaceSet(mesh,faceInBallVec,faceInBallVecPath.toStdString());
 #endif
             GridVoxelPart grid;
             float hfLength = 1.f;
             float hfWidth  = 1.f;
             float height  = 2.f;
             Traits::Point vertTempP = mesh.point(vertTemp);
-            Traits::Point testP1(-7.273682, 0.522900, 14.015735);
+            Traits::Point testP1(-32.535, - 3.44614, 64.3194);
             Traits::Point testP2(-4.381702, - 4.891541, 37.828125
             );
             if(Math3DHelper::distance(vertTempP,testP1) < 0.0001)
@@ -5504,7 +5619,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
             Traits::Point boundMinPTemp(vertTempP[0]-hfLength,vertTempP[1]-hfWidth,vertTempP[2]-1.f);
             Traits::Point boundMaxPTemp(vertTempP[0]+hfLength,vertTempP[1]+hfWidth,vertTempP[2]-1.f+height);
             grid.partGridVoxelInit(&mesh,collisionCheckHelpler,boundMinPTemp,boundMaxPTemp);
-            grid.buildPartVoxels3(faceSamplingPointV,t);
+            grid.buildPartVoxels4(faceSamplingPointV,{avgFn[0],avgFn[1],avgFn[2]},t);
 #ifdef TEST_LOWESTOINT_VOLUEM_FILTER
             /*
             lowestVertTipVec.emplace_back(vertTempP[0],vertTempP[1],vertTempP[2]);
@@ -5524,13 +5639,13 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
             int startVoxelIndex = grid.pos2VoxelIndex({vertTempP[0],vertTempP[1],vertTempP[2]});
             int curGrid = grid.m_voxels[startVoxelIndex];
 
-#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
+//#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
             QVector3D lowestVertVoxelPos = grid.voxelIndex2Pos(startVoxelIndex);
             lowestVertVoxelTipVec.emplace_back(lowestVertVoxelPos[0], lowestVertVoxelPos[1], lowestVertVoxelPos[2]);
             QString path1 = "D:\\zyl\\modelData\\supportModelData\\outputData\\lowestVertVoxelTipVec_";
             path1 += QString::number(t) + ".obj";
             MeshCommonArg::writePoints(lowestVertVoxelTipVec, path1.toStdString());
-#endif
+//#endif
 
             std::vector<int> volumeVec;
             std::vector<std::vector<int>> voxelVV;

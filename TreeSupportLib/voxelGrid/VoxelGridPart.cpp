@@ -93,6 +93,7 @@ void GridVoxelPart::partGridVoxelInit(MyMesh* meshPtrTemp, TreeSupportCollisionH
 //只考虑两个轴向，只要有一个轴向可以判断出最低点的性质就可以，兼容两个轴向的判断。不需要z 轴体素化，因为切片层的支撑力判断发生在水平面，只需要x y 轴体素化即可
 bool GridVoxelPart:: buildPartVoxels5 (std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int axisFlag,int vertIndex)
 {
+    axisFlag = 2;
     if(axisFlag == 1)
     {
         buildPartVoxels_x(faceSamplingPointV, vertIndex);
@@ -101,6 +102,7 @@ bool GridVoxelPart:: buildPartVoxels5 (std::vector<std::pair<QVector3D,QVector3D
     {
         buildPartVoxels_y(faceSamplingPointV, vertIndex);
     }
+    return true;
 }
 bool GridVoxelPart:: buildPartVoxels4 (std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,QVector3D avgDir,int vertIndex)
 {
@@ -880,7 +882,7 @@ bool GridVoxelPart::buildPartVoxels_y(std::vector<std::pair<QVector3D,QVector3D>
                     int indexTemp = zi* xSize*ySize + yi * xSize + xi;
                     unsigned char &voxelYzTemp = voxelsYz[indexTemp];
                     voxelYzTemp = 1;
-                    startIndex = xi;
+                    startIndex = yi;
                 }
                 else if(info.isSimpleVoxel && info.xOutCnt >0 && info.xInCnt==0)//单纯出
                 {

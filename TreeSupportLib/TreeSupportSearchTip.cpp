@@ -5230,7 +5230,7 @@ bool TreeSupportSearchTip::samplingPartAreaTipsNewMerge(MyMesh& mesh,std::map<in
     return true;
 
 }
-int TreeSupportSearchTip::judgeLowestProperty(MyMesh& mesh,OpenMesh::VertexHandle vertTemp,std::vector<std::pair<QVector3D,QVector3D>> faceSamplingPointV,Traits::Point avgFn,int t)
+int TreeSupportSearchTip::judgeLowestProperty(MyMesh& mesh,OpenMesh::VertexHandle vertTemp,std::vector<std::pair<QVector3D,QVector3D>> faceSamplingPointV,Traits::Point avgFn,int axisFlag,int t)
 {
     std::vector<QVector3D> lowestVertVoxelTipVec;
     int type = -1;
@@ -5253,7 +5253,7 @@ int TreeSupportSearchTip::judgeLowestProperty(MyMesh& mesh,OpenMesh::VertexHandl
     Traits::Point boundMinPTemp(vertTempP[0]-hfLength,vertTempP[1]-hfWidth,vertTempP[2]-1.f);
     Traits::Point boundMaxPTemp(vertTempP[0]+hfLength,vertTempP[1]+hfWidth,vertTempP[2]-1.f+height);
     grid.partGridVoxelInit(&mesh,collisionCheckHelpler,boundMinPTemp,boundMaxPTemp);
-    grid.buildPartVoxels4(faceSamplingPointV,{avgFn[0],avgFn[1],avgFn[2]},t);
+    grid.buildPartVoxels5(faceSamplingPointV,axisFlag,t);
     #ifdef TEST_LOWESTOINT_VOLUEM_FILTER
     /*
     lowestVertTipVec.emplace_back(vertTempP[0],vertTempP[1],vertTempP[2]);
@@ -5594,97 +5594,62 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
             }
             avgFn /= areaSum;
             avgFn = avgFn.normalize();
+            QVector3D avgDir = {avgFn[0],avgFn[1],avgFn[2]};
+            QVector3D xDir(1,0,0);
+            QVector3D yDir(0,1,0);
+            QVector3D zDir(0,0,1);
+            float dotx = std::abs(Math3DHelper::dotProduct(avgDir,xDir));
+            float doty = std::abs(Math3DHelper::dotProduct(avgDir,yDir));
+            float dotz = std::abs(Math3DHelper::dotProduct(avgDir,zDir));
+            int dirFlag = 0;
+            if(dotx >= doty) //采用x轴射线方向
+            {
+                dirFlag = 1;
+            }
+            else //采用y轴射线方向
+            {
+                dirFlag = 2;
+            }
 
 #ifdef TEST_LOWESTOINT_VOLUEM_FILTER
             QString faceInBallVecPath = "D:\\zyl\\modelData\\supportModelData\\outputData\\faceInBallVec_";
             faceInBallVecPath+=QString::number(lowestVertCnt) + ".stl";
             MeshCommonArg::writeOutFaceSet(mesh,faceInBallVec,faceInBallVecPath.toStdString());
 #endif
-            GridVoxelPart grid;
-            float hfLength = 1.f;
-            float hfWidth  = 1.f;
-            float height  = 2.f;
             Traits::Point vertTempP = mesh.point(vertTemp);
-            Traits::Point testP1(-32.535, - 3.44614, 64.3194);
-            Traits::Point testP2(-4.381702, - 4.891541, 37.828125
-            );
-            if(Math3DHelper::distance(vertTempP,testP1) < 0.0001)
+            type = judgeLowestProperty(mesh,vertTemp,faceSamplingPointV,avgFn,dirFlag,t);
+            if( !(type ==0 || type==2) ) // //第一次没有达到过滤，或者保留但不做加强的判断，则再次尝试，改变体素化轴向
             {
-                testP1 = testP1;
+                if(type == 2)
+                {
+                    type = type;
+                }
+                if(dirFlag==1)
+                {
+                    dirFlag = 2;
+                    //type = judgeLowestProperty(mesh,vertTemp,faceSamplingPointV,avgFn,dirFlag,t);
+                }
+                else
+                {
+                    dirFlag = 1;
+                    //type = judgeLowestProperty(mesh,vertTemp,faceSamplingPointV,avgFn,dirFlag,t);
+                }
             }
-            if (Math3DHelper::distance(vertTempP, testP2) < 0.0001)
+            if(type==0)
             {
-                testP1 = testP1;
-            }
-            Traits::Point boundMinPTemp(vertTempP[0]-hfLength,vertTempP[1]-hfWidth,vertTempP[2]-1.f);
-            Traits::Point boundMaxPTemp(vertTempP[0]+hfLength,vertTempP[1]+hfWidth,vertTempP[2]-1.f+height);
-            grid.partGridVoxelInit(&mesh,collisionCheckHelpler,boundMinPTemp,boundMaxPTemp);
-            grid.buildPartVoxels4(faceSamplingPointV,{avgFn[0],avgFn[1],avgFn[2]},t);
-#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
-            /*
-            lowestVertTipVec.emplace_back(vertTempP[0],vertTempP[1],vertTempP[2]);
-            QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\lowestVertTipVec_";
-            path+=QString::number(t) + ".obj";
-            MeshCommonArg::writePoints( lowestVertTipVec,path.toStdString());
-            */
-#endif
-            
-
-            /*
-            QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\LowestVertAroundFaceSetForFliter_";
-            path+=QString::number(lowestVertCnt) + ".obj";
-            MeshCommonArg::writeOutFaceSet(mesh,faceInBallVec,path.toStdString());
-            */
-
-            int startVoxelIndex = grid.pos2VoxelIndex({vertTempP[0],vertTempP[1],vertTempP[2]});
-            int curGrid = grid.m_voxels[startVoxelIndex];
-
-//#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
-            QVector3D lowestVertVoxelPos = grid.voxelIndex2Pos(startVoxelIndex);
-            lowestVertVoxelTipVec.emplace_back(lowestVertVoxelPos[0], lowestVertVoxelPos[1], lowestVertVoxelPos[2]);
-            QString path1 = "D:\\zyl\\modelData\\supportModelData\\outputData\\lowestVertVoxelTipVec_";
-            path1 += QString::number(t) + ".obj";
-            MeshCommonArg::writePoints(lowestVertVoxelTipVec, path1.toStdString());
-//#endif
-
-            std::vector<int> volumeVec;
-            std::vector<std::vector<int>> voxelVV;
-            int vertCntIndex = 0;
-            int statusRes = -1;
-            grid.calVolumeNew(startVoxelIndex,volumeVec,voxelVV,vertCntIndex,statusRes);
-            float validVolume = volumeVec.size()*grid.gridH*grid.gridH*grid.gridH;
-            float validHeight = voxelVV.size()*grid.gridH;
-            float minVolume = 0.02f; //0.02f; //参数需要进一步优化调参
-            float maxVolume = 0.5f;
-            float minHeight = 0.2f;//0.2f;
-            float maxHeight = 0.5f; // 0.7f;
-            if(statusRes==0)
-                //保留且做加强
-                type = 1;
-            else if(validVolume <= minVolume && validHeight <= minHeight) //直接过滤
-            {
-                std::cout << "zyl validVolume==" << validVolume << " validHeight==" << validHeight << std::endl;
-                //直接过滤掉
-                type = 0;
                 #pragma omp critical(noConcurrentArea2)
                 {
                 lowestTipDeleteVec.emplace_back(vertTempP[0],vertTempP[1],vertTempP[2]);
                 }
             }
-            else if(validVolume >= maxVolume && validHeight >= maxHeight)
+            else if(type == 2)
             {
-                //保留且做加强
-                type = 1;
-            }
-            else  //validVolume >= maxVolume&& validHeight < maxHeight   或者  validVolume <= minVolume && validHeight > minHeight
-            {
-                //保留但不做加强
-                type = 2;
                 #pragma omp critical(noConcurrentArea2)
                 {
                 lowestTipNoReinforceVec.emplace_back(vertTempP[0],vertTempP[1],vertTempP[2]);
                 }
             }
+
 
 #ifdef TEST_LOWESTOINT_VOLUEM_FILTER
             std::vector<QVector3D> growVoxelTipVec;

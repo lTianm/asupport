@@ -1514,7 +1514,6 @@ public:
 
     bool calTipThickness(MyMesh& mesh,std::vector<SupportTip>& supportTipV);
 
-    int judgeLowestProperty(MyMesh& mesh,OpenMesh::VertexHandle vertTemp,std::vector<std::pair<QVector3D,QVector3D>> faceSamplingPointV,Traits::Point avgFn,int t);
 
 private:
     bool isLowestFaceAreaImpendency(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec);
@@ -1636,6 +1635,7 @@ private:
     bool isTipCanSupportAnother2(MyMesh& mesh,Traits::Point p1In,Traits::Point p2In,float heigth);
 
     bool simpleTip(std::vector<SupportTip>& tipPointVIn,std::vector<SupportTip>& tipPointVOut);
+    int judgeLowestProperty(MyMesh& mesh,OpenMesh::VertexHandle vertTemp,std::vector<std::pair<QVector3D,QVector3D>> faceSamplingPointV,Traits::Point avgFn,int axisFlag,int t);
 
 
 private:

@@ -93,7 +93,7 @@ void GridVoxelPart::partGridVoxelInit(MyMesh* meshPtrTemp, TreeSupportCollisionH
 //只考虑两个轴向，只要有一个轴向可以判断出最低点的性质就可以，兼容两个轴向的判断。不需要z 轴体素化，因为切片层的支撑力判断发生在水平面，只需要x y 轴体素化即可
 bool GridVoxelPart:: buildPartVoxels5 (std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int axisFlag,int vertIndex)
 {
-    axisFlag = 2;
+    //axisFlag = 2;
     if(axisFlag == 1)
     {
         buildPartVoxels_x(faceSamplingPointV, vertIndex);
@@ -632,7 +632,7 @@ bool GridVoxelPart::buildPartVoxels_x(std::vector<std::pair<QVector3D,QVector3D>
                 {
                     int indexTemp = zi* xSize*ySize + yi * xSize + xi;
                     unsigned char &voxelYzTemp = voxelsYz[indexTemp];
-                    // voxelYzTemp = 1;
+                     voxelYzTemp = 1;
                 }
 
             }
@@ -642,7 +642,7 @@ bool GridVoxelPart::buildPartVoxels_x(std::vector<std::pair<QVector3D,QVector3D>
                 {
                     int indexTemp = zi* xSize*ySize + yi * xSize + i;
                     unsigned char &voxelYzTemp = voxelsYz[indexTemp];
-                    //voxelYzTemp = 1;
+                    voxelYzTemp = 1;
                 }
                 startXIndex = -1;
             }
@@ -653,7 +653,7 @@ bool GridVoxelPart::buildPartVoxels_x(std::vector<std::pair<QVector3D,QVector3D>
     voxelsXy = voxelsYz;
 
 
-    //#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
+    #ifdef TEST_LOWESTOINT_VOLUEM_FILTER
 
     std::vector<QVector3D> pointVec;
     for(int i=0;i<m_voxels.size();i++)
@@ -671,7 +671,7 @@ bool GridVoxelPart::buildPartVoxels_x(std::vector<std::pair<QVector3D,QVector3D>
     MeshCommonArg::writePoints( pointVec,path.toStdString());
     //MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
 
-    //#endif
+    #endif
     return true;
 }
 bool GridVoxelPart::buildPartVoxels_y(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int vertIndex)
@@ -1063,7 +1063,7 @@ bool GridVoxelPart::buildPartVoxels_y(std::vector<std::pair<QVector3D,QVector3D>
                 {
                     int indexTemp = zi* xSize*ySize + yi * xSize + xi;
                     unsigned char &voxelYzTemp = voxelsYz[indexTemp];
-                    // voxelYzTemp = 1;
+                     voxelYzTemp = 1;
                 }
 
             }
@@ -1073,7 +1073,7 @@ bool GridVoxelPart::buildPartVoxels_y(std::vector<std::pair<QVector3D,QVector3D>
                 {
                     int indexTemp = zi* xSize*ySize + i * xSize + xi;
                     unsigned char &voxelYzTemp = voxelsYz[indexTemp];
-                    //voxelYzTemp = 1;
+                    voxelYzTemp = 1;
                 }
                 startIndex = -1;
             }
@@ -1084,7 +1084,7 @@ bool GridVoxelPart::buildPartVoxels_y(std::vector<std::pair<QVector3D,QVector3D>
     voxelsXy = voxelsYz;
 
 
-    //#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
+    #ifdef TEST_LOWESTOINT_VOLUEM_FILTER
 
     std::vector<QVector3D> pointVec;
     for(int i=0;i<m_voxels.size();i++)
@@ -1102,7 +1102,7 @@ bool GridVoxelPart::buildPartVoxels_y(std::vector<std::pair<QVector3D,QVector3D>
     MeshCommonArg::writePoints( pointVec,path.toStdString());
     //MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
 
-    //#endif
+    #endif
     return true;
 }
 
@@ -1495,7 +1495,7 @@ bool GridVoxelPart::buildPartVoxels_z(std::vector<std::pair<QVector3D,QVector3D>
                 {
                     int indexTemp = zi* xSize*ySize + yi * xSize + xi;
                     unsigned char &voxelYzTemp = voxelsYz[indexTemp];
-                    // voxelYzTemp = 1;
+                     voxelYzTemp = 1;
                 }
 
             }
@@ -1505,7 +1505,7 @@ bool GridVoxelPart::buildPartVoxels_z(std::vector<std::pair<QVector3D,QVector3D>
                 {
                     int indexTemp = i* xSize*ySize + yi * xSize + xi;
                     unsigned char &voxelYzTemp = voxelsYz[indexTemp];
-                    //voxelYzTemp = 1;
+                    voxelYzTemp = 1;
                 }
                 startIndex = -1;
             }
@@ -1516,7 +1516,7 @@ bool GridVoxelPart::buildPartVoxels_z(std::vector<std::pair<QVector3D,QVector3D>
     voxelsXy = voxelsYz;
 
 
-    //#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
+    #ifdef TEST_LOWESTOINT_VOLUEM_FILTER
 
     std::vector<QVector3D> pointVec;
     for(int i=0;i<m_voxels.size();i++)
@@ -1534,7 +1534,7 @@ bool GridVoxelPart::buildPartVoxels_z(std::vector<std::pair<QVector3D,QVector3D>
     MeshCommonArg::writePoints( pointVec,path.toStdString());
     //MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
 
-    //#endif
+    #endif
     return true;
 }
 

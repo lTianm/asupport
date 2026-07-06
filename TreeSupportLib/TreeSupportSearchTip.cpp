@@ -5273,13 +5273,13 @@ int TreeSupportSearchTip::judgeLowestProperty(MyMesh& mesh,OpenMesh::VertexHandl
     int startVoxelIndex = grid.pos2VoxelIndex({vertTempP[0],vertTempP[1],vertTempP[2]});
     int curGrid = grid.m_voxels[startVoxelIndex];
 
-    //#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
+    #ifdef TEST_LOWESTOINT_VOLUEM_FILTER
     QVector3D lowestVertVoxelPos = grid.voxelIndex2Pos(startVoxelIndex);
     lowestVertVoxelTipVec.emplace_back(lowestVertVoxelPos[0], lowestVertVoxelPos[1], lowestVertVoxelPos[2]);
     QString path1 = "D:\\zyl\\modelData\\supportModelData\\outputData\\lowestVertVoxelTipVec_";
     path1 += QString::number(t) + ".obj";
     MeshCommonArg::writePoints(lowestVertVoxelTipVec, path1.toStdString());
-    //#endif
+    #endif
 
     std::vector<int> volumeVec;
     std::vector<std::vector<int>> voxelVV;
@@ -5290,14 +5290,14 @@ int TreeSupportSearchTip::judgeLowestProperty(MyMesh& mesh,OpenMesh::VertexHandl
     float validHeight = voxelVV.size()*grid.gridH;
     float minVolume = 0.02f; //0.02f; //参数需要进一步优化调参
     float maxVolume = 0.5f;
-    float minHeight = 0.2f;//0.2f;
+    float minHeight = 0.15f;//0.2f;
     float maxHeight = 0.5f; // 0.7f;
     if(statusRes==0)
         //保留且做加强
         type = 1;
     else if(validVolume <= minVolume && validHeight <= minHeight) //直接过滤
     {
-        std::cout << "zyl validVolume==" << validVolume << " validHeight==" << validHeight << std::endl;
+        //std::cout << "zyl validVolume==" << validVolume << " validHeight==" << validHeight << std::endl;
         //直接过滤掉
         type = 0;
 
@@ -5620,19 +5620,15 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
             type = judgeLowestProperty(mesh,vertTemp,faceSamplingPointV,avgFn,dirFlag,t);
             if( !(type ==0 || type==2) ) // //第一次没有达到过滤，或者保留但不做加强的判断，则再次尝试，改变体素化轴向
             {
-                if(type == 2)
-                {
-                    type = type;
-                }
                 if(dirFlag==1)
                 {
                     dirFlag = 2;
-                    //type = judgeLowestProperty(mesh,vertTemp,faceSamplingPointV,avgFn,dirFlag,t);
+                    type = judgeLowestProperty(mesh,vertTemp,faceSamplingPointV,avgFn,dirFlag,t);
                 }
                 else
                 {
                     dirFlag = 1;
-                    //type = judgeLowestProperty(mesh,vertTemp,faceSamplingPointV,avgFn,dirFlag,t);
+                    type = judgeLowestProperty(mesh,vertTemp,faceSamplingPointV,avgFn,dirFlag,t);
                 }
             }
             if(type==0)
@@ -5671,7 +5667,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         //type = 1;
         if(type==0)
             continue;
-        else if(type==1)
+        else if(type==1) //保留最低点同时需要做加强
         {
             std::vector<SupportTip> vertAroundTip;
             std::set<OpenMesh::FaceHandle> faceInBallVec;
@@ -5688,7 +5684,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         {
             std::vector<SupportTip> vertAroundTip;
             std::set<OpenMesh::FaceHandle> faceInBallVec; //取空值
-            #pragma omp critical(noConcurrentArea)
+            #pragma omp critical(noConcurrentArea) //保留最低点，但不做加强
             {
                  lowestVertVFilter.push_back(vertTemp);
                 if(isLowestVertToRangeFaceMapOutEmpty) // 如果 lowestVertToRangeFaceMapOut 是空的才进行赋值

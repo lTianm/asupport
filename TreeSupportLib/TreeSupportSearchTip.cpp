@@ -5386,6 +5386,8 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
 
     //对最低点进行分类，
     std::set<int> denseLowestVertSet;//密集的最低点
+    std::vector<std::set<int>> denseLowestVertSetV;
+    std::vector<float> rangeVertNumVec;
     if(true)
     {
         float closeDis = 1.f;
@@ -5458,12 +5460,23 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
                     avgRangeNum += rangeNumEle;
                 }
                 avgRangeNum /= rangePointNumVec.size();
-                if(avgRangeNum > 3.2f) //平均一个点周围有至少除了自己以外的3个点以上，那么才认为密集
+                if(avgRangeNum > 3.2f ) //3.2f//平均一个点周围有至少除了自己以外的3个点以上，那么才认为密集,三头龙口腔中的牙齿密集情况与牛魔王芭蕉扇位置的密集情况原理上是一样的，都是靠得足够近，无非就是三头龙牙齿接近在一条曲线上，芭蕉扇上最低点不是在一条曲线上，但并不能按照是否落在曲线上做区别，单条曲线上也可以分布密集的最低点，可以考虑按照最终过滤的最低点在聚集点中的比例，比例没到一定数值则取消过滤，转为保留支撑但不做加强的方式。
                 {
-                    for(auto&ele:growIndexSet)
+                    if(rangePointNumVec.size() > 8) //rangePointNumVec.size()表示这一簇最低点聚集时的最低个数需要多余8个才认为是密集，过滤一些个别点聚集的情况
                     {
-                        denseLowestVertSet.insert(ele);
+                        for(auto&ele:growIndexSet)
+                        {
+                            denseLowestVertSet.insert(ele);
+                        }
+                        denseLowestVertSetV.push_back(denseLowestVertSet);
+                        std::cout<<"zyl rangeNum start"<<std::endl;
+                        for(auto& rangeNum:rangePointNumVec)
+                        {
+                            std::cout<<"zyl rangeNum=="<<rangeNum<<std::endl;
+                        }
+                        std::cout<<"zyl rangeNum end"<<std::endl;
                     }
+
                 }
 
             }
@@ -5487,88 +5500,15 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     std::vector<OpenMesh::VertexHandle> lowestVertVFilter;
     std::vector<QVector3D> lowestTipDeleteVec;
     std::vector<QVector3D> lowestTipNoReinforceVec;
-    #pragma omp parallel for
+    std::vector<int> vertTypeV;
+    vertTypeV.resize(lowestVertV.size(),1);
+    std::map<int,int> vertTypeMap;
     for(int t=0;t<lowestVertV.size();t++)
-    //for(auto& vertTemp:lowestVertV)
     {
-        if (t == 1)
-        {
-            lowestVertCnt = lowestVertCnt;
-        }
-
-        std::vector<QVector3D> lowestVertTipVec;
-        std::vector<QVector3D> lowestVertVoxelTipVec;
         OpenMesh::VertexHandle& vertTemp = lowestVertV[t];
         int type = -1;
-        if(false)
-        {//分析最低点性质，决定是过滤，还是保留但不做加强，还是保留同时做加强
-            Traits::Point vertTempP = mesh.point(vertTemp);
-
-            Traits::Point testP1(-26.8185, -12.1328, 10.2297);
-            Traits::Point testP2(-41.1506195, 15.0414743, 31.5358849);
-            if(Math3DHelper::distance(vertTempP,testP1) < 0.0001)
-            {
-                testP1 = testP1;
-            }
-            if(Math3DHelper::distance(vertTempP,testP2) < 0.0001)
-            {
-                testP2 = testP2;
-            }
-
-
-            GridVoxelPart grid;
-            float hfLength = 1.f;
-            float hfWidth  = 1.f;
-            float height  = 2.f;
-            Traits::Point boundMinPTemp(vertTempP[0]-hfLength,vertTempP[1]-hfWidth,vertTempP[2]-1.f);
-            Traits::Point boundMaxPTemp(vertTempP[0]+hfLength,vertTempP[1]+hfWidth,vertTempP[2]-1.f+height);
-            grid.partGridVoxelInit(&mesh,collisionCheckHelpler,boundMinPTemp,boundMaxPTemp);
-            grid.buildPartVoxels();
-            int startVoxelIndex = grid.pos2VoxelIndex({vertTempP[0],vertTempP[1],vertTempP[2]});
-            int curGrid = grid.m_voxels[startVoxelIndex];
-
-            std::vector<int> volumeVec;
-            std::vector<std::vector<int>> voxelVV;
-            int vertCntIndex = 0;
-            int statusRes = -1;
-            //grid.calVolumeNew(startVoxelIndex,volumeVec,voxelVV,vertCntIndex,statusRes);
-            float validVolume = volumeVec.size()*grid.gridH*grid.gridH*grid.gridH;
-            float validHeight = voxelVV.size()*grid.gridH;
-            float minVolume = 0.01f; // 0.02f; //参数需要进一步优化调参
-            float maxVolume = 0.5f;
-            float minHeight = 0.1f; //0.2f;
-            float maxHeight = 0.7f;
-            if(statusRes==0)
-                //保留且做加强
-                type = 1;
-            else if(validVolume <= minVolume && validHeight <= minHeight) //直接过滤
-            {
-                
-                //直接过滤掉
-                type = 0;
-                #pragma omp critical(noConcurrentArea2)
-                {
-                lowestTipDeleteVec.emplace_back(vertTempP[0],vertTempP[1],vertTempP[2]);
-                }
-            }
-            else if(validVolume >= maxVolume && validHeight >= maxHeight)
-            {
-                //保留且做加强
-                type = 1;
-            }
-            else  //validVolume >= maxVolume&& validHeight < maxHeight   或者  validVolume <= minVolume && validHeight > minHeight
-            {
-                //保留但不做加强
-                type = 2;
-                #pragma omp critical(noConcurrentArea2)
-                {
-                lowestTipNoReinforceVec.emplace_back(vertTempP[0],vertTempP[1],vertTempP[2]);
-                }
-            }
-
-        }
-         if(denseLowestVertSet.find(t) != denseLowestVertSet.end())
-        {
+        if(denseLowestVertSet.find(t) != denseLowestVertSet.end())
+       {
             float ballR = 0.6f;// 1.f; //2.f;
             std::set<OpenMesh::FaceHandle> faceInBallVec;
             std::vector<OpenMesh::HalfedgeHandle> downFlexBoundaryHfVOut;
@@ -5631,39 +5571,62 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
                     type = judgeLowestProperty(mesh,vertTemp,faceSamplingPointV,avgFn,dirFlag,t);
                 }
             }
-            if(type==0)
-            {
-                #pragma omp critical(noConcurrentArea2)
-                {
-                lowestTipDeleteVec.emplace_back(vertTempP[0],vertTempP[1],vertTempP[2]);
-                }
-            }
-            else if(type == 2)
-            {
-                #pragma omp critical(noConcurrentArea2)
-                {
-                lowestTipNoReinforceVec.emplace_back(vertTempP[0],vertTempP[1],vertTempP[2]);
-                }
-            }
+            vertTypeMap[t] = type;
 
-
-#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
-            std::vector<QVector3D> growVoxelTipVec;
-            for (auto& indexTemp : volumeVec)
-            {
-                QVector3D voxelPos = grid.voxelIndex2Pos(indexTemp);
-                growVoxelTipVec.emplace_back(voxelPos[0], voxelPos[1], voxelPos[2]);
-            }
-            QString path3 = "D:\\zyl\\modelData\\supportModelData\\outputData\\growVoxelTipVec_";
-            path3 += QString::number(t) + ".obj";
-            MeshCommonArg::writePoints(growVoxelTipVec, path3.toStdString());
-#endif
         }
-         else
-         {
-             type = 1;
-         }
+    }
+    for(auto& denseLowestVertSetTemp:denseLowestVertSetV)
+    {
+        int filterNum = 0;
+        int singleReinforeNum = 0;
+        for(auto& vertIndexTemp: denseLowestVertSetTemp)
+        {
+            if(vertTypeMap[vertIndexTemp]==0)
+            {
+                filterNum++;
+            }
+            else if(vertTypeMap[vertIndexTemp]==2)
+            {
+                singleReinforeNum++;
+            }
+        }
+        if((float)filterNum/(filterNum+singleReinforeNum) < 0.5f) //需要过滤的最低点太少了
+        {
+            for(auto& vertIndexTemp: denseLowestVertSetTemp)
+            {
+                if(vertTypeMap[vertIndexTemp]==0) //将原本要过滤的最低点修改为只做加强，因为需要过滤的最低点太少了，这种情况说明这个区域看着也不像密集需要过滤的区域
+                {
+                    vertTypeMap[vertIndexTemp] = 2;
+                }
+            }
+        }
+    }
+    for (auto& ele : vertTypeMap)
+    {
+        OpenMesh::VertexHandle& vertTemp = lowestVertV[ele.first];
+        Traits::Point vertTempP = mesh.point(vertTemp);
+        if (ele.second == 0)
+        {
+            lowestTipDeleteVec.emplace_back(vertTempP[0], vertTempP[1], vertTempP[2]);
+        }
+        else if (ele.second == 2)
+        {
+            lowestTipNoReinforceVec.emplace_back(vertTempP[0], vertTempP[1], vertTempP[2]);
+        }
+    }
+    #pragma omp parallel for
+    for(int t=0;t<lowestVertV.size();t++)
+    //for(auto& vertTemp:lowestVertV)
+    {
+        if (t == 1)
+        {
+            lowestVertCnt = lowestVertCnt;
+        }
 
+        std::vector<QVector3D> lowestVertTipVec;
+        std::vector<QVector3D> lowestVertVoxelTipVec;
+        OpenMesh::VertexHandle& vertTemp = lowestVertV[t];
+        int type = vertTypeMap[t];
         //type = 1;
         if(type==0)
             continue;

@@ -5331,6 +5331,11 @@ int TreeSupportSearchTip::judgeLowestProperty(MyMesh& mesh,OpenMesh::VertexHandl
 
 bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSampling, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapIn,std::vector<std::vector<OpenMesh::FaceHandle>>& supportDunPaiFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<SupportTip>& supportTipV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV,VertLineFaceRelation& spaceRelation,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMapOut,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapOut)
 {
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
+    float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
+    float lowestFaceAnchorDistance = curConfig.configNew.lowestFaceAnchorDistance;
+
     bool isLowestLinesToRangeFaceMapOutEmpty = lowestLinesToRangeFaceMapOut.empty()?true: false; //如果传入的 最低点，最低面周围面片有数据，则当前函数中不再重复设置值给 lowestLinesToRangeFaceMapOut，lowestVertToRangeFaceMapOut
     bool isLowestVertToRangeFaceMapOutEmpty = lowestVertToRangeFaceMapOut.empty()?true:false;
     std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> supportFaceTipV;
@@ -5390,7 +5395,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     std::vector<float> rangeVertNumVec;
     if(true)
     {
-        float closeDis = 1.f;
+        float closeDis = anchorDistance/3; //寻找锚点密集区域使用的生长半径与 设置的锚点间距进行关联，锚点间距越小则寻找密集区域的要求就越严格
         KdTree kdtree;
         KdTree::PointCloud pointCloud;
         for(int t=0;t<lowestVertV.size();t++)
@@ -5659,14 +5664,14 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         kdtreeArea.buildIndex(pointCloudArea);
         std::vector<std::pair<uint32_t, Scalar>> indexDistancesArea;
         Vector centerP;
-        std::vector<bool> selectFlagV(pointCloudArea.pts.size(),false);
-        float closeDis2 = 2.f;
+        std::vector<bool> selectFlagAreaV(pointCloudArea.pts.size(),false);
+        float closeDis2 = lowestAnchorDistance;
         std::vector<int> needChangeVertIndexV;
         for(int t=0;t<pointCloudArea.pts.size();t++)
         {
             if(t<areaLowestUnDeleteV.size()) //非过滤的最低点先处理，将周围辐射范围的点先打上标识
             {
-                selectFlagV[t] = true;
+                selectFlagAreaV[t] = true;
                 indexDistancesArea.clear();
                 Vector kdp;
                 kdp[0] =pointCloudArea.pts[t].x;
@@ -5676,12 +5681,12 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
                 kdtreeArea.radiusSearch(kdp,rSq,indexDistancesArea);
                 for(auto& j:indexDistancesArea)
                 {
-                    selectFlagV[j.first] = true;
+                    selectFlagAreaV[j.first] = true;
                 }
             }
             else //需要过滤的最低点中，没有打上标识的则重新筛选出来，后续恢复这类点为 非过滤 性质
             {
-                if(selectFlagV[t])
+                if(selectFlagAreaV[t])
                     continue;
                 needChangeVertIndexV.push_back(t-areaLowestUnDeleteV.size());
                 indexDistancesArea.clear();
@@ -5693,7 +5698,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
                 kdtreeArea.radiusSearch(kdp,rSq,indexDistancesArea);
                 for(auto& j:indexDistancesArea)
                 {
-                    selectFlagV[j.first] = true;
+                    selectFlagAreaV[j.first] = true;
                 }
             }
         }
@@ -5898,10 +5903,10 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
 
 
     //std::vector<SupportTip> supportTipV;
-    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
-    float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
-    float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
-    float lowestFaceAnchorDistance = curConfig.configNew.lowestFaceAnchorDistance;
+    //const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    //float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
+    //float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
+    //float lowestFaceAnchorDistance = curConfig.configNew.lowestFaceAnchorDistance;
     #ifdef _WIN32
     CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
     #endif

@@ -5500,6 +5500,8 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     std::vector<OpenMesh::VertexHandle> lowestVertVFilter;
     std::vector<QVector3D> lowestTipDeleteVec;
     std::vector<QVector3D> lowestTipNoReinforceVec;
+    std::vector<QVector3D> lowestTipDeleteUpdateVec;
+    std::vector<QVector3D> lowestTipNoReinforceUpdateVec;
     std::vector<int> vertTypeV;
     vertTypeV.resize(lowestVertV.size(),1);
     std::map<int,int> vertTypeMap;
@@ -5614,6 +5616,107 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
             lowestTipNoReinforceVec.emplace_back(vertTempP[0], vertTempP[1], vertTempP[2]);
         }
     }
+    for(auto& denseLowestVertSetTemp:denseLowestVertSetV)//取一个密集区域
+    {
+        std::vector<int> areaLowestDeleteV;
+        std::vector<int> areaLowestUnDeleteV;
+        for(auto& vertIndexTemp: denseLowestVertSetTemp) //找出密集区域中需要过滤的最低点，和 非过滤（保留不加强，正常加强）的最低点
+        {
+            if(vertTypeMap[vertIndexTemp] == 0)
+            {
+                areaLowestDeleteV.push_back(vertIndexTemp);
+            }
+            else
+            {
+                areaLowestUnDeleteV.push_back(vertIndexTemp);
+            }
+        }
+        std::sort(areaLowestDeleteV.begin(),areaLowestDeleteV.end(),[&](auto& ele1, auto& ele2){
+            Traits::Point ele1PTemp = mesh.point(lowestVertV[ele1]);
+            Traits::Point ele2PTemp = mesh.point(lowestVertV[ele2]);
+            return ele1PTemp[2] < ele2PTemp[2];
+        }); // 需要过滤的点进行排序，越低位置处越优先保留
+        KdTree kdtreeArea;
+        KdTree::PointCloud pointCloudArea;
+        for(int t=0;t<areaLowestUnDeleteV.size();t++)
+        {
+            Traits::Point pTemp = mesh.point(lowestVertV[areaLowestUnDeleteV[t]]);
+            KdTree::Point kdp ;
+            kdp.x = pTemp[0];
+            kdp.y = pTemp[1];
+            kdp.z = pTemp[2];
+            pointCloudArea.pts.push_back(kdp);
+        }
+        for(int t=0;t<areaLowestDeleteV.size();t++)
+        {
+            Traits::Point pTemp = mesh.point(lowestVertV[areaLowestDeleteV[t]]);
+            KdTree::Point kdp ;
+            kdp.x = pTemp[0];
+            kdp.y = pTemp[1];
+            kdp.z = pTemp[2];
+            pointCloudArea.pts.push_back(kdp);
+        }
+        kdtreeArea.buildIndex(pointCloudArea);
+        std::vector<std::pair<uint32_t, Scalar>> indexDistancesArea;
+        Vector centerP;
+        std::vector<bool> selectFlagV(pointCloudArea.pts.size(),false);
+        float closeDis2 = 2.f;
+        std::vector<int> needChangeVertIndexV;
+        for(int t=0;t<pointCloudArea.pts.size();t++)
+        {
+            if(t<areaLowestUnDeleteV.size()) //非过滤的最低点先处理，将周围辐射范围的点先打上标识
+            {
+                selectFlagV[t] = true;
+                indexDistancesArea.clear();
+                Vector kdp;
+                kdp[0] =pointCloudArea.pts[t].x;
+                kdp[1] = pointCloudArea.pts[t].y;
+                kdp[2] = pointCloudArea.pts[t].z;
+                float rSq = closeDis2*closeDis2;
+                kdtreeArea.radiusSearch(kdp,rSq,indexDistancesArea);
+                for(auto& j:indexDistancesArea)
+                {
+                    selectFlagV[j.first] = true;
+                }
+            }
+            else //需要过滤的最低点中，没有打上标识的则重新筛选出来，后续恢复这类点为 非过滤 性质
+            {
+                if(selectFlagV[t])
+                    continue;
+                needChangeVertIndexV.push_back(t-areaLowestUnDeleteV.size());
+                indexDistancesArea.clear();
+                Vector kdp;
+                kdp[0] =pointCloudArea.pts[t].x;
+                kdp[1] = pointCloudArea.pts[t].y;
+                kdp[2] = pointCloudArea.pts[t].z;
+                float rSq = closeDis2*closeDis2;
+                kdtreeArea.radiusSearch(kdp,rSq,indexDistancesArea);
+                for(auto& j:indexDistancesArea)
+                {
+                    selectFlagV[j.first] = true;
+                }
+            }
+        }
+        for(auto& t:needChangeVertIndexV)
+        {
+            vertTypeMap[areaLowestDeleteV[t]] = 2; //由原先的过滤性质修改为 保留但不加强
+        }
+    }
+    for (auto& ele : vertTypeMap)
+    {
+        OpenMesh::VertexHandle& vertTemp = lowestVertV[ele.first];
+        Traits::Point vertTempP = mesh.point(vertTemp);
+        if (ele.second == 0)
+        {
+            lowestTipDeleteUpdateVec.emplace_back(vertTempP[0], vertTempP[1], vertTempP[2]);
+        }
+        else if (ele.second == 2)
+        {
+            lowestTipNoReinforceUpdateVec.emplace_back(vertTempP[0], vertTempP[1], vertTempP[2]);
+        }
+    }
+
+
     #pragma omp parallel for
     for(int t=0;t<lowestVertV.size();t++)
     //for(auto& vertTemp:lowestVertV)
@@ -5670,6 +5773,8 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
 //#ifdef MESH_LOG
     MeshCommonArg::writePoints( lowestTipDeleteVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\lowestTipDeleteVec.obj");
     MeshCommonArg::writePoints( lowestTipNoReinforceVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\lowestTipNoReinforceVec.obj");
+    MeshCommonArg::writePoints( lowestTipDeleteUpdateVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\lowestTipDeleteUpdateVec.obj");
+    MeshCommonArg::writePoints( lowestTipNoReinforceUpdateVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\lowestTipNoReinforceUpdateVec.obj");
 //#endif
     lowestVertV = lowestVertVFilter; //过滤掉一些不必做加强也不必加支撑的最低点
     isStopTipSearch();

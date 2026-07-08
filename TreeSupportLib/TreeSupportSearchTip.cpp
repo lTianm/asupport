@@ -5512,6 +5512,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     std::map<int,int> vertTypeMap;
     for(int t=0;t<lowestVertV.size();t++)
     {
+        vertTypeMap[t] = 1; //默认为保留且加强性质。
         OpenMesh::VertexHandle& vertTemp = lowestVertV[t];
         int type = -1;
         if(denseLowestVertSet.find(t) != denseLowestVertSet.end())

@@ -181,6 +181,7 @@ public:
 
     static void getLinePoint(OpenMesh::Vec3d pFrom,OpenMesh::Vec3d pTo,std::vector<QVector3D>& linePointVec);
     static void getLinePoint(OpenMesh::Vec3f pFrom,OpenMesh::Vec3f pTo,std::vector<QVector3D>& linePointVec);
+    static void getLinePoint(OpenMesh::Vec3f pFrom,OpenMesh::Vec3f pTo,float step,std::vector<QVector3D>& linePointVec);
 
     static void getLinePoint(OpenMesh::Vec3d pFrom,OpenMesh::Vec3d pTo,std::vector<OpenMesh::Vec3d>& linePointVec);
     static void getLinePoint(OpenMesh::Vec3f pFrom,OpenMesh::Vec3f pTo,std::vector<OpenMesh::Vec3f>& linePointVec);

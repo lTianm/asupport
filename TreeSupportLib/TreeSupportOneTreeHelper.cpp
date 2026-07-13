@@ -1396,6 +1396,15 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
     Traits::Point upLinkDowmP;
     Traits::Point upLinkUpP;
     Traits::Point verticalDownDir(0,0,-1);
+
+    bool isPrint = false;
+    Traits::Point testP1(6.08285, -6.684, 83.4959 );// 6.08285 -6.684 83.4959
+    if(Math3DHelper::distance(supportTip.point,testP1) < 0.01)
+    {
+        testP1 = testP1;
+        isPrint = true;
+    }
+
     if(tipType == AnycubicSupport::TreeSupportConfig::PERPENDICULAR) //垂直面片的link
     {
         upLinkDowmP = supportTip.point + supportUpLinkLength *supportTip.normnal;//此处当心 _supportUpLinkLength < 1e-2,可能有bug
@@ -1476,9 +1485,9 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
                 }
                 if(!uplinkAxisCollision)
                 {
-                    float disIntoModelError = 0.3f;
+                    float disIntoModelError = 0.3f; //bitshop 模型腰部会出现0.3f误差范围内看着像穿模的支撑，设置成0.2f后这种uplink穿模支撑又消失出现丢失支撑现象，但0.3f的误差看着可以认为是少量能容许的穿模，后期看产品和测试如何评估？？
                     float midPartLen = 0.5f;
-                    bool uplinkCollision = collisionCheckHelpler->checkLinkCollisionWithError(seg.first, supportUpLinkUpCircleR,seg.second,supportUpLinkDownCircleR,checkCollPort,disIntoModelError,midPartLen,antiCollision);
+                    bool uplinkCollision = collisionCheckHelpler->checkLinkCollisionWithError(seg.first, supportUpLinkUpCircleR,seg.second,supportUpLinkDownCircleR,checkCollPort,disIntoModelError,midPartLen,antiCollision,isPrint);
                     if(!uplinkCollision)
                     {
                        // isFindUpLinkWithTrunckCheck = true;

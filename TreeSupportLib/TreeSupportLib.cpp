@@ -10651,7 +10651,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
         //Traits::Point testP2(-2.92584,3.80802,10.2989);//boy1模型鞋子位置的最低点bug坐标
 
         //Traits::Point testP1(-23.8062,-7.29975,30.2937);
-        Traits::Point testP1(12.3226213,  14.0969324,  135.750488); //用坐标进入断点，可以一次打开应用程序，多次重复测试，而用id 进入断点则测试完一次就需要关闭重启应用。
+        Traits::Point testP1(6.08285, -6.684, 83.4959 ); //用坐标进入断点，可以一次打开应用程序，多次重复测试，而用id 进入断点则测试完一次就需要关闭重启应用。
         Traits::Point testP2(7.46429300, -0.352851003, 140.468079); //刺背龙右边牙齿  v 25.112644 2.062984 125.368507
         Traits::Point testP3(-53.3962975, -32.3703346,  130.874298); // head.stl 模型局部最低点的加强点丢失的测试
         Traits::Point testP7(4.15787458 ,  9.13317776,   14.1027727);

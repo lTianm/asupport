@@ -1457,7 +1457,7 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
                 float dotValueTemp = Math3DHelper::dotProduct(verticalDownDir,segDir);
                 if(dotValueTemp < std::cos(Math3DHelper::angleToRadian(80)))
                     continue;
-                if(seg.second[2] < trunckMaxCircleR*2)
+                if(seg.second[2] < trunckMaxCircleR*2)//uplink 末端太接近平台也舍弃
                     continue;
 
                 isFront = false;
@@ -1467,7 +1467,7 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
                 if(isHitTemp)
                 {
                     float interesectDis = Math3DHelper::distance(originalP,intersect_pt);
-                    if(interesectDis > supportUpLinkLength)
+                    if(interesectDis > supportUpLinkLength) //uplink 的延伸线撞击到模型，但本身长度并没有撞击到模型
                         uplinkAxisCollision = false;
                 }
                 else
@@ -1488,7 +1488,7 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
                         if(seg.second[2] < linkSearchMinZ ) //一边寻找带短小竖直trunck不穿模的uplink，一边记录不带这种trunck的合法的uplinkDown位置，这个位置至少可以尝试用来生成落地支撑，不一定非得用于落模型支撑，当然优先使用带trunck探测的uplinkDowm位置
                         {
                             findUplinkDownPos = seg.second;
-                            isfindUplinkDownPos = true;
+                            isfindUplinkDownPos = true; //只要找到一个 不穿模的uplink 后续就进行保存，导出函数外，虽然挂接的2.f长度的trunck可能穿模，但也需要导出，因为可能会生成带stick的落地支撑
                             linkSearchMinZ = seg.second[2];
                         }
                         int port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
@@ -1537,7 +1537,7 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
                         else
                         {
                             intersectQPPre = intersectQP;
-                            trunckInserctPV.push_back(intersectQP);
+                            trunckInserctPV.push_back(intersectQP); //把trunck 撞击到模型上的交点记录，让后续的遍历寻找的trunck 可以直接判断该点是否落在下一次的trunck内。
                         }
 
                     }

@@ -1001,12 +1001,12 @@ bool Math3DHelper::getRoundAndCrossLine(OpenMesh::Vec3f centerP1,float circleR1,
     int size =  roundPointVec1.size();
     int midIndex = size/2;
     //for(int i=0;i<roundPointVec1.size();i++) //老的速度优化前的写法
-    int step = std::ceil(roundPointVec1.size()/5);
-
+    int step = std::ceil((float)roundPointVec1.size()/5);
+    //step = 1;
     for(int i=0;i<roundPointVec1.size();i=i+step)
     {
         //crossLineVec.emplace_back(roundPointVec1[i],roundPointVec2[(i+midIndex)%size]);
-        roundLineVec.emplace_back(roundPointVec1[i],roundPointVec2[(i+midIndex)%size]);
+        roundLineVec.emplace_back(roundPointVec1[i],roundPointVec2[(i+midIndex)%size]); //交叉到对岸方位的线
     }
     /*
     int mid2Index = size/4;

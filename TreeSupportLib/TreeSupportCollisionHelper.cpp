@@ -119,15 +119,16 @@ bool TreeSupportCollisionHelper::checkUplinkTopPartCollisionWithError(Traits::Po
     float halfWidthOnErrorLine = (disIntoModelError/uplinkLen)*(r2-r1)+r1;
     Traits::Point uplinkDir = centerp1 - centerp2;
     uplinkDir.normalize();
-    Traits::Point errorLineCircleCenter = centerp1 - uplinkDir*disIntoModelError;
-    Traits::Point errorLineCircleCenterRange = errorLineCircleCenter + uplinkDir*0.001f;
+    Traits::Point errorLineCircleCenter = centerp1 - uplinkDir*disIntoModelError; //uplinkDir 从末端指向顶端的方向
+    Traits::Point errorLineCircleCenterRange = errorLineCircleCenter + uplinkDir*0.001f; //0.001f// errorLineCircleCenterRange 是在 errorLineCircleCenter 的上方
     //判断 这条errorline位置是否有穿模现象，没有则说明没有穿模
     //std::vector<OpenMesh::Vec3f> roundPointVec;
    // Math3DHelper::getRoundPointVec(errorLineCircleCenter,uplinkDir,widthOnErrorLine/2,port, roundPointVec);
 
     std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
     std::vector<std::pair<Traits::Point,Traits::Point>> crossLineVec;
-    port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
+    port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum; //(errorLineCircleCenter,errorLineCircleCenterRange)是厚度为0.001f 的垫片，判断这个垫片有没有跟模型碰撞
+    //port = 100;
     Math3DHelper::getRoundAndCrossLine(errorLineCircleCenter,halfWidthOnErrorLine,errorLineCircleCenterRange,halfWidthOnErrorLine,uplinkDir, port,roundLineVec,crossLineVec);
 
     QVector3D original;
@@ -353,7 +354,7 @@ bool TreeSupportCollisionHelper::checkLinkCollisionWithError(Traits::Point cente
 
         float uplinkLen = Math3DHelper::distance(centerp1,centerp2);
         float halfWidthOnErrorLine = (disIntoModelError/uplinkLen)*(r2-r1)+r1;
-        float halfMidPartLineWidth = ((disIntoModelError+midPartLen)/uplinkLen)*(r2-r1)+r1;
+        float halfMidPartLineWidth = ((disIntoModelError+midPartLen)/uplinkLen)*(r2-r1)+r1; //halfMidPartLine 从uplink顶端到(disIntoModelError+midPartLen) 长度位置处的横截面的宽度
 
         Traits::Point uplinkErrorLineCircleCenter = centerp1 - uplinkDir*disIntoModelError;
         Traits::Point uplinkMidPartLineCircleCenter = centerp1 - uplinkDir*(disIntoModelError+midPartLen);
@@ -369,11 +370,11 @@ bool TreeSupportCollisionHelper::checkLinkCollisionWithError(Traits::Point cente
         if(!res1)
         {
             {
-                bool res3 = checkUplinkMidPartCollisionWithError(uplinkDisIntoModelLineCenter, r1+increaseR,uplinkMidPartLineCircleCenter,r1+increaseR, port);
+                bool res3 = checkUplinkMidPartCollisionWithError(uplinkDisIntoModelLineCenter, r1+increaseR,uplinkMidPartLineCircleCenter,r1+increaseR, port);//上接触插入模型的误差位置uplinkDisIntoModelLineCenter 到 uplinkMidPartLineCircleCenter 位置的穿模检测
                 if(!res3)
                 {
                     {
-                        bool res4 = checkUplinkMidPartCollisionWithError(uplinkMidPartLineCircleCenter, r1+increaseR2,centerp2,r2+increaseR2, port);
+                        bool res4 = checkUplinkMidPartCollisionWithError(uplinkMidPartLineCircleCenter, r1+increaseR2,centerp2,r2+increaseR2, port);//uplinkMidPartLineCircleCenter 到 uplink 底部的误差检测
                         if(!res4)
                             return false;
                     }
@@ -557,6 +558,7 @@ bool TreeSupportCollisionHelper::checkSegmentCollisionFront(std::pair<Traits::Po
 
     if(isHit)
     {
+        //return true;
         if( Math3DHelper::distance(original,intersect_ptQ) < Math3DHelper::distance(original,target) ) //发生了与模型正面的碰撞
             return true;
     }

@@ -4729,7 +4729,7 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
     //drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);
     initHelper();
 
-    end_timer("executeAutoAddSupport addNewTips ===");
+    end_timer_release("executeAutoAddSupport addNewTips ===");
 
     TreeEntityList treeEntityListFilter;
     TreeEntityListImf treeEntityListFilterImf;
@@ -4739,6 +4739,8 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
 
     std::vector<int> avoidFaceIdV;
     modelPtr->modelMeshPtr->getAvoidFaceIdVec(m_avoidFaceIndexV,avoidFaceIdV);
+    end_timer_release("executeAutoAddSupport create tree before ===");
+    std::cout <<"zyl supportTipVFilter.size() == "<<supportTipVFilter.size()<<std::endl;
 #pragma omp parallel for num_threads(5) schedule(dynamic,100)
     for(int i=0;i<supportTipVFilter.size();i++)
     {
@@ -4766,7 +4768,7 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
         bool updateStategy = createTreeStrategyUpdate(isPreview,mesh,type, supportTip,treeEntityListFilter,treeEntityListFilterImf,treeVec,tree,isNeedDraw);
       }
     if(processManeger.finishSupportGenerate()) processManeger.setStopFlag(true);
-    end_timer("executeAutoAddSupport create tree ===");
+    end_timer_release("executeAutoAddSupport create tree ===");
 
     if(!isPreview) //这会造成预览和实际生成的支撑的插入深度不一致，出现轻微偏差，后续再优化。
         modelPtr->tipSearchHelpler.calTipThickness(mesh,supportTipVFilter);
@@ -4789,7 +4791,7 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
     if(processManeger.finishMergeTree()) processManeger.setStopFlag(true);
     processManeger.isNeedInterupWithSave();
 
-    end_timer("executeAutoAddSupport merge tree ===");
+    end_timer_release("executeAutoAddSupport merge tree ===");
 
     std::vector<TreeMy*> treeNeedConnectVec;
     for(auto& tree:treeVec)
@@ -4846,7 +4848,7 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
             m_idToCrossBarMap[ele.first] = ele.second;
         }
     }
-    end_timer("executeAutoAddSupport connect tree ===");
+    end_timer_release("executeAutoAddSupport connect tree ===");
 #ifdef NEED_MODELOUT
     drawHelper.writeCrossBarEntityList(crossBarEntityList,"D:\\zyl\\modelData\\supportModelData\\outputData\\crossBarEntityList_partArea.obj");
 #endif
@@ -4896,7 +4898,7 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
             supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
             baseTriGeoImf = baseTriGeo;
         }
-        end_timer("executeAutoAddSupport generateSupportBase ===");
+        end_timer_release("executeAutoAddSupport generateSupportBase ===");
         m_preBaseGeo = m_curBaseGeo;
         m_curBaseGeo = baseTriGeoImf;
         m_baseConfigIdPre = m_baseConfigId;
@@ -4993,7 +4995,7 @@ bool TreeSupportLib::executeEqualLineAddSupport(bool isPreview, MyMesh& mesh,Geo
             someLineTipV.emplace_back(ele.second.idx(),tempP);
         }
     }
-    end_timer_release("executeEqualLineAddSupport  Time2==");
+    //end_timer_release("executeEqualLineAddSupport  Time2==");
 
     bool res = caculateLineAddSupport(isPreview,mesh,type,isAllAreaFaceNeedSupport,paintLineIntervalDis,someLineTipV,entityList,supportImfOut,isNeedDraw);
     end_timer_release("executeEqualLineAddSupport caculateLineAddSupport  Time3==");

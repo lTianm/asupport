@@ -161,7 +161,7 @@ bool TreeSupportCollisionHelper::checkUplinkTopPartCollisionWithError(Traits::Po
     for(int lineCnt=0;lineCnt <roundLineVec.size();lineCnt++)
     {
         auto& seg = roundLineVec[lineCnt];
-        //bool segRes =checkSegmentCollisionFront(seg,intersect_pt,intersect_id); //穿模判断为何要指定从面片正面射中，从背面射中也可以认为是穿模的
+        //bool segRes =checkSegmentCollisionFront(seg,intersect_pt,intersect_id); //穿模判断为何要指定从面片正面射中，从背面射中也可以认为是穿模的,bitshop模型腰部位置出现穿模，打印输出发现从面片正面射中的情况没有，但是有从背面射中的情况，需要考虑以前为何会写成要求这种正面撞击的碰撞检测要求
         bool segRes =checkSegmentCollision(seg,intersect_pt,intersect_id,isSomeSegInModel);
         if(segRes)
         {

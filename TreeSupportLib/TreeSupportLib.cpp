@@ -4741,7 +4741,7 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
     modelPtr->modelMeshPtr->getAvoidFaceIdVec(m_avoidFaceIndexV,avoidFaceIdV);
     end_timer_release("executeAutoAddSupport create tree before ===");
     std::cout <<"zyl supportTipVFilter.size() == "<<supportTipVFilter.size()<<std::endl;
-#pragma omp parallel for num_threads(5) schedule(dynamic,100)
+#pragma omp parallel for num_threads(5) schedule(dynamic,20)
     for(int i=0;i<supportTipVFilter.size();i++)
     {
         if(processManeger.isNeedStop)

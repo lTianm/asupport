@@ -3095,6 +3095,63 @@ bool TreeSupportSearchTip::getOppositeNoImpendencyBoundary(MyMesh& mesh,std::vec
     }
     return true;
 }
+
+bool TreeSupportSearchTip::getSupportAndLowestFaceAreaLowestBoundary(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportAreaFaceVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& lowestBoundaryLineResVecOut)
+{
+    std::set<OpenMesh::FaceHandle> supportAreaFaceSet;
+    for(auto& ele:supportAreaFaceVec)
+    {
+        supportAreaFaceSet.insert(ele);
+    }
+    Traits::Point verticalDowmDir(0,0,-1);
+    for(auto& lineEle: boundaryLineResVec)
+    {
+        for(auto& hfTemp: lineEle)
+        {
+            bool isLowestHf = false;
+            { //找出接近水平的边，且边的两侧是翘起的。
+                Traits::Point fromVertP = mesh.point(mesh.from_vertex_handle(hfTemp));
+                Traits::Point toVertP = mesh.point(mesh.to_vertex_handle(hfTemp));
+                Traits::Point hfDir = toVertP - fromVertP;
+                hfDir.normalized();
+                float dotValue = Math3DHelper::dotProduct(verticalDowmDir,hfDir);
+                if(std::abs(dotValue) < std::cos(Math3DHelper::angleToRadian(85))) //与竖直方向夹角85度到90度之间，认为是接近水平线
+                {
+                    //找到hfTemp 两侧翘起来的情形
+                    Traits::Point  horizontalDirTemp = Math3DHelper::crossProduct(hfDir,verticalDowmDir);
+                    Traits::Point  horizontalFaceNormalTemp =  Math3DHelper::crossProduct(horizontalDirTemp,hfDir);
+                    horizontalFaceNormalTemp.normalized();
+                    if(horizontalDirTemp[2]>0)
+                        horizontalFaceNormalTemp *= -1; //调整方向为向下
+                    OpenMesh::HalfedgeHandle oppositHfTemp = mesh.opposite_halfedge_handle(hfTemp);
+                    OpenMesh::FaceHandle oppositeFaceTemp = mesh.face_handle(oppositHfTemp);
+                    OpenMesh::FaceHandle faceTemp = mesh.face_handle(hfTemp);
+                    if(oppositeFaceTemp.is_valid())
+                    {
+                        Traits::Point oppositeFaceNormalTemp = mesh.calc_face_normal(oppositeFaceTemp);
+                        Traits::Point flagDirOpposite = Math3DHelper::crossProduct(oppositeFaceNormalTemp,horizontalFaceNormalTemp);
+                        Traits::Point faceNormalTemp = mesh.calc_face_normal(faceTemp);
+                        Traits::Point flagDir = Math3DHelper::crossProduct(faceNormalTemp,horizontalFaceNormalTemp);
+                        float dotFlag = Math3DHelper::dotProduct(flagDir,hfDir);
+                        float dotFlagOpposite = Math3DHelper::dotProduct(flagDirOpposite,hfDir);
+                        if(dotFlagOpposite >0 && dotFlag <0)
+                        {
+                            isLowestHf = true;
+                        }
+                    }
+                }
+            }
+            if(isLowestHf) //判断这个半边在支撑区域内侧中的圆柱体范围内的面片中有没有都是 水平面片，如果是那么这种半边不作为最低半边
+            {
+                std::set<OpenMesh::FaceHandle> faceInCylinderVec;
+                std::set<OpenMesh::FaceHandle> faceInCylinderSetNoFilter;
+                float cylinderR = 0.5f;
+                MeshCommonArg::getSupportAreaCylinderRegionFacesByHalfedg( mesh,supportAreaFaceSet,hfTemp,cylinderR, faceInCylinderVec);
+            }
+        }
+    }
+    return true;
+}
 //得到支撑区域非悬垂自支撑线
 bool TreeSupportSearchTip::getSupportAndLowestFaceAreaNoImpendencyPartBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec, std::vector<int>& needFilterAllNoImpencyBoundarIndexVIn,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyboundaryResVecOut,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& oppositeNoImdepencyCloseLineResVecOut,std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> >& noImdepencyCloseLinePairVecOut, std::set<int>& insideNoImdepencyboundaryIndexSetOut)
 {
@@ -11519,6 +11576,8 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
             MeshCommonArg::convertHfeBoundary2Contour(mesh,true,line,contourTemp);
             contourVec.push_back(std::move(contourTemp));
         }
+        std::vector<std::vector<OpenMesh::HalfedgeHandle>> lowestBoundaryLineResVec;
+        getSupportAndLowestFaceAreaLowestBoundary(mesh,supportAndLowestArea,boundaryLineResVec, lowestBoundaryLineResVec);
 
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> oppositeNoImdepencyLineResVec;
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> noImdepencyOpenboundaryResVec;

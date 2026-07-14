@@ -1524,6 +1524,7 @@ private:
     bool isReinforceVertSelfSupportStable(MyMesh& mesh,OpenMesh::VertexHandle lowestVertHandle,OpenMesh::VertexHandle reinforceVertHandle,std::set<Traits::Point>& pointCheckSet ,std::set<OpenMesh::FaceHandle>& filterFaceSet);
     bool isLowestVertSelfSupportStable(MyMesh& mesh,OpenMesh::VertexHandle lowestVertHandle,std::set<Traits::Point>& pointCheckSet);
     bool getOppositeNoImpendencyBoundary(MyMesh& mesh,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& noImdepencyboundaryResVecOut,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& oppositeNoImdepencyCloseLineResVecOut,std::vector<std::pair<std::vector<OpenMesh::HalfedgeHandle>,std::vector<OpenMesh::HalfedgeHandle>> >& noImdepencyCloseLinePairVecOut);
+    bool getSupportAndLowestFaceAreaLowestBoundary(MyMesh& mesh,const std::vector<OpenMesh::FaceHandle>& supportAreaFaceVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& boundaryLineResVec,std::vector<std::vector<OpenMesh::HalfedgeHandle>>& lowestBoundaryLineResVecOut);
 
 
     bool isDowmSupportFace(MyMesh& mesh,OpenMesh::FaceHandle upFace,OpenMesh::HalfedgeHandle upFaceHf);

@@ -18048,6 +18048,13 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         kdp.z = p.point[2];
         pointCloud.pts.push_back(kdp);
     });
+    for_each(lowestBoundaryPointVec.begin(),lowestBoundaryPointVec.end(),[&](const SupportTip& p){ //为了不影响先前的代码功能，追加的点更适合放后面不断追加，最好的方式是可以优化当前函数，使得可以更好的模块化方便迭代加功能
+        KdTree::Point kdp ;
+        kdp.x = p.point[0];
+        kdp.y = p.point[1];
+        kdp.z = p.point[2];
+        pointCloud.pts.push_back(kdp);
+    });
     kdtree.buildIndex(pointCloud);
 
 
@@ -18063,6 +18070,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
     int sizeLongNarrowShrink = size6+longNarrowShrinkPSize;
     int size8 = sizeLongNarrowShrink +lowestFaceAreaNoImdepencyBoundaryPointVec.size(); //只是用来做过滤附近点的作用，不对 lowestFaceAreaNoImdepencyBoundaryPointVec 进行采样
     int size9 = size8 +supportAreaAndLowestAreaInnerBoundaryPointVec.size();
+    int size10 = size9+lowestBoundaryPointVec.size();
 
     std::vector<bool> selectFlagV(pointCloud.pts.size(),false);//插值密度自动设置成 锚点间距的一半即可。
     std::vector<bool> selectFlag05rV(pointCloud.pts.size(),false); // 0
@@ -18385,6 +18393,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
     std::vector<int> longNarrowInsideSupportSearchAddPV;
     std::vector<int> longNarrowInsideSupportSearchBoundaryPV;
     std::vector<int> reinforceBoundaryPV;
+    //需要优化，调整为按照优先级遍历，而不是统一放在一个for循环中，这样不适合模块化
     for(int t=0;t<(pointCloud.pts.size()+1);t++) //这种写法对于边缘外的采样点计算效率慢，所以速度上并没有充分提升，需要在边缘优先插入点，优先进行kdtree过滤，就会优先被保留下来。
     {
         if(t<pointCloud.pts.size() && false)
@@ -18411,7 +18420,36 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             }
 
         }
-
+        if(t==size3) //最低面区域的最低点完成添加，边缘线对缩进范围的过滤也完成，接下来可以把下边缘的点采样接入
+        {
+            std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+            for(int k=size9;k<size10;k++) //lowestBoundaryPointVec 这个性质的采样点加入了 最低面中保留的最低点 产生的过滤，同时lowestBoundaryPointVec性质的点也需要去过滤 支撑区域内部，支撑区域缩进线边缘，狭长区域，最低面加强边缘 上的点，这个需要多检查，同时后续补充采样也需要考虑是否需要加入这个性质的点。
+            {
+                if(!selectFlagV[k])
+                {
+                    selectFlagV[k] = true;
+                    remainSupportTipIndexV.push_back(k); //remainSupportTipIndexAddV
+                    Vector centerPTemp;
+                    centerPTemp[0] =pointCloud.pts[k].x;
+                    centerPTemp[1] = pointCloud.pts[k].y;
+                    centerPTemp[2] = pointCloud.pts[k].z;
+                    indexDistances.clear();
+                    kdtree.radiusSearch(centerPTemp,supportAreaKdSearchR*supportAreaKdSearchR,indexDistances);
+                    for(auto& j:indexDistances)
+                    {
+                        if((j.first >=size3 && j.first < size5)||
+                                (j.first >=size8 && j.first < size9) || (j.first >=size9 && j.first < size10))
+                        {
+                            updateFlagFun(j.second,j.first);
+                            if(j.first >=size9 && j.first < size10) //跳跃间距
+                            {
+                                selectFlagV[k] = true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
         if(  t==size3 ) // size2<=t<size3遍历完后，开始处理狭长区域的点 狭长区域过滤周围 0.2 偏置距离的点
         {
             float inKdRDisScale = 1.3f; //1.3f  1.0f; //0.7f; 用于判断一个点落在kd球体范围内的计数半径的放大比例
@@ -18831,6 +18869,11 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             rSpR = 0.f;
             rSq = rSpR*rSpR;
         }
+        if(t>=size9 && t<size10)
+        {
+            rSpR = 0.f;
+            rSq = rSpR*rSpR;
+        }
 
         /*
         float distest = Math3DHelper::distance(QVector3D(centerP[0],centerP[1],centerP[2]), QVector3D(-10.2728,   6.69827,   15.9443) );
@@ -18880,8 +18923,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                 }
                 selectFlagV[j.first] = true;
                 */
-                if((j.first>=size2 && j.first <size5) || (j.first >=size8 && j.first < size9)) //boundarySupportTipVecCopy, lowestFaceSamplingPointV,supportFaceSamplingPointV,  supportAreaAndLowestAreaInnerBoundaryPointVec
-                 {
+                if((j.first>=size2 && j.first <size5) || (j.first >=size8 && j.first < size9) || (j.first >=size9 && j.first < size10)) //boundarySupportTipVecCopy, lowestFaceSamplingPointV,supportFaceSamplingPointV,  supportAreaAndLowestAreaInnerBoundaryPointVec
+                //if((j.first>=size2 && j.first <size5) || (j.first >=size8 && j.first < size9) )
+                {
                      updateFlagFun(j.second,j.first); //j.first 的周围出现相邻点，这个相邻点就是当前正在遍历的中心点，更新j.first的顶点状态标识
                      selectFlagV[j.first] = true;
                  }

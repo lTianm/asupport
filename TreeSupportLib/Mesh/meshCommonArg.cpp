@@ -4067,7 +4067,8 @@ bool MeshCommonArg::getSupportAreaCylinderRegionFacesByHalfedg(MyMesh& mesh,std:
     Traits::Point toP = mesh.point(vTo);
     Traits::Point verticalN(0,0,-1);
     Traits::Point normalTemp;
-    for(const auto& faceTemp:mesh.vf_range(vFrom))
+    /*
+    for(const auto& faceTemp:mesh.vf_range(vFrom)) //顶点紧挨着的面片并不是都在圆柱体内，用半边去生长得到圆柱体内的面片更合理
     {
         if(mesh.status(faceTemp).selected())
             continue;
@@ -4102,6 +4103,14 @@ bool MeshCommonArg::getSupportAreaCylinderRegionFacesByHalfedg(MyMesh& mesh,std:
         faceInCylinderSet.insert(faceTemp);
         mesh.status(faceTemp).set_selected(true);
         faceVisitSet.insert(faceTemp);
+    }
+    */
+    {
+        OpenMesh::FaceHandle faceRangeSeed = mesh.face_handle(halfEdeHandle); //边缘线在支撑区域同侧的面片作为种子面片
+        faceSeedSet.insert(faceRangeSeed);
+        faceInCylinderSet.insert(faceRangeSeed);
+        mesh.status(faceRangeSeed).set_selected(true);
+        faceVisitSet.insert(faceRangeSeed);
     }
     Traits::Point vertP;
     Traits::Point pCross;

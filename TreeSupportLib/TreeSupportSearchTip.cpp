@@ -18897,7 +18897,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             for(auto& j:indexDistances)
             {
                 //遍历shrinkPreBoundarySupportTipVec 但不要去影响以下这些线条
-                if(j.first<size0 || (j.first>=size1 && j.first<size2)  || (j.first>=size2 && j.first<size3)  || (j.first>=size5 && j.first<size6) ||  (j.first>=size6 && j.first<sizeLongNarrowShrink)) //不去影响这三类偏置线上的点，当前偏置线shrinkPreBoundarySupportTipVec 可以过滤；邻近点
+                if(j.first<size0 || (j.first>=size1 && j.first<size2)  || (j.first>=size2 && j.first<size3)  || (j.first>=size5 && j.first<size6) ||  (j.first>=size6 && j.first<sizeLongNarrowShrink) || (j.first >= size9 && j.first < size10)) //不去影响这三类偏置线上的点，当前偏置线shrinkPreBoundarySupportTipVec 可以过滤；邻近点
                     continue; //|| (j.first>=size2 && j.first<size3) 不影响内部偏置线 boundarySupportTipVec
                 selectFlagV[j.first] = true; // 对这些进行设置 shrinkPreBoundarySupportTipVec ,lowestFaceSamplingPointV,supportFaceSamplingPointV,  lowestFaceAreaNoImdepencyBoundaryPointVec, supportAreaAndLowestAreaInnerBoundaryPointVec
                 if( j.first>=size3 && j.first <size5)//lowestFaceSamplingPointV ，supportFaceSamplingPointV
@@ -18923,6 +18923,10 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                 }
                 selectFlagV[j.first] = true;
                 */
+                if ((j.first >= size9 && j.first < size10))
+                {
+                    continue;
+                }
                 if((j.first>=size2 && j.first <size5) || (j.first >=size8 && j.first < size9) || (j.first >=size9 && j.first < size10)) //boundarySupportTipVecCopy, lowestFaceSamplingPointV,supportFaceSamplingPointV,  supportAreaAndLowestAreaInnerBoundaryPointVec
                 //if((j.first>=size2 && j.first <size5) || (j.first >=size8 && j.first < size9) )
                 {

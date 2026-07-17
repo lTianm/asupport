@@ -18343,6 +18343,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
     std::vector<bool> isChildLongNarrowFlagV(pointCloud.pts.size(),true);
 
 
+    std::vector<int> lowestBoundarySupportTipIndexV;
     std::vector<int> remainSupportTipIndexV;
     std::vector<int> remainSupportTipIndexAddV;
     std::vector<int> shrinkPreBoundaryFilterPointIndexV;
@@ -18428,13 +18429,13 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                 if(!selectFlagV[k])
                 {
                     selectFlagV[k] = true;
-                    remainSupportTipIndexV.push_back(k); //remainSupportTipIndexAddV
+                    lowestBoundarySupportTipIndexV.push_back(k); //remainSupportTipIndexAddV
                     Vector centerPTemp;
                     centerPTemp[0] =pointCloud.pts[k].x;
                     centerPTemp[1] = pointCloud.pts[k].y;
                     centerPTemp[2] = pointCloud.pts[k].z;
                     indexDistances.clear();
-                    kdtree.radiusSearch(centerPTemp,supportAreaKdSearchR*supportAreaKdSearchR,indexDistances);
+                    kdtree.radiusSearch(centerPTemp,supportAreaKdSearchR*supportAreaKdSearchR*0.2f*0.2f,indexDistances);
                     for(auto& j:indexDistances)
                     {
                         if((j.first >=size3 && j.first < size5)||
@@ -19073,6 +19074,67 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
     std::vector<int> noValidPIndexV;
     if(faceAreaIndex == 6)
         faceAreaIndex = faceAreaIndex;
+
+
+    for(auto& supportTipIndex:lowestBoundarySupportTipIndexV)
+     {
+        //continue;
+       // if(supportTipIndex==1353)
+          //  supportTipIndex = supportTipIndex;
+        SupportTip p;
+        if(supportTipIndex < size0)
+        {
+            //运行到此处则这时个bug
+            //p = noDivideOffsetBoundarySupportTipVec[supportTipIndex];
+        }
+         else if(supportTipIndex < size1)
+         {
+             p = shrinkPreBoundarySupportTipVec[supportTipIndex-size0];
+         }
+         else if(supportTipIndex < (size2))
+         {
+             p = lowestFaceAreaFilterLowestVertSupportTipVec[supportTipIndex-size1];
+             p.attrChild = LOWEST_FACE_LOWESTVERT_CHILD_ATTR;
+         }
+         else if(supportTipIndex < (size3))
+         {
+             p = boundarySupportTipVecCopy[supportTipIndex-(size2)].first;
+         }
+         else if(supportTipIndex < (size4))
+         {
+             p = lowestFaceSamplingPointV[supportTipIndex-(size3)];
+         }
+         else if(supportTipIndex < (size5))
+         {
+             p = supportFaceSamplingPointV[supportTipIndex-(size4)];
+         }
+        else if(supportTipIndex < (size6))
+        {
+            p = allLongNarrowSupportTipVec[supportTipIndex-(size5)];
+        }
+        else if(supportTipIndex >= size9 && supportTipIndex < size10)
+        {
+            p = lowestBoundaryPointVec[supportTipIndex-(size9)];
+        }
+
+        //areaFliterTipOut.push_back(p);
+        //continue;
+        // !(supportTipIndex < size2 && supportTipIndex >= size1) 不是lowestFaceAreaFilterLowestVertSupportTipVec 最低面上的最低点
+         if(isNeedBoundaryFilter && !(supportTipIndex < size2 && supportTipIndex >= size1)) //  if(isNeedBoundaryFilter && !(supportTipIndex < size2 && supportTipIndex >= size1)) ???是否需要改成这种？？？
+        //if(isNeedBoundaryFilter)
+        {
+            TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
+            bool isInLongNarowArea = MeshCommonArg::checkPolyonPointInOrOnLineGroup(longNarrowAreaPolygonVec, polygonP);
+            if(isInLongNarowArea) // 最初在狭长区域的插值点若是误判为支撑点，则过滤不要
+            {
+                 isInLongNarowArea = isInLongNarowArea;
+            }
+            else
+            {
+                areaFliterTipOut.push_back(p);//偏置过滤剩下的悬垂面支撑点
+            }
+        }
+    }
    for(auto& supportTipIndex:remainSupportTipIndexV) //只可能是 最低面上的最低点， 最低面上的点，悬垂区域上的点，其他情况的点不可能出现
     {
        //continue;

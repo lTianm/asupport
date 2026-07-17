@@ -11623,105 +11623,109 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
             contourVec.push_back(std::move(contourTemp));
         }
         ///////////////
-        std::vector<std::vector<OpenMesh::HalfedgeHandle>> lowestBoundaryLineResVec;
-        getSupportAndLowestFaceAreaLowestBoundary(mesh,supportAndLowestArea,boundaryLineResVec, lowestBoundaryLineResVec);
         std::vector<SupportTip> lowestBoundaryLineTipVec;
-        for(auto& line:lowestBoundaryLineResVec)  //下边缘上的采样点
+        if(false)
         {
-            for(int index=0;index<line.size();index++)
-            {
-                SupportTip tipFromTemp;
-                OpenMesh::HalfedgeHandle hf = line[index];
-                Traits::Point& pFrom = mesh.point(mesh.from_vertex_handle(hf));
-                tipFromTemp.point = pFrom;
-                OpenMesh::FaceHandle faceTemp = mesh.face_handle(hf);
-                Traits::Point faceNormalTemp = mesh.calc_face_normal(faceTemp);
-                tipFromTemp.faceId = faceTemp.idx();
-                tipFromTemp.faceIndex = m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][tipFromTemp.faceId];
-                tipFromTemp.attr = SUPPORT_FACE_POINT;
-                tipFromTemp.attrChild = SUPPORT_FACE_POINT; //考虑是否需要新增下边缘采样点类型？？？
-                tipFromTemp.normnal = faceNormalTemp;
-                tipFromTemp.tipId = TreeSupportConfigHelper::getTipID();
-                lowestBoundaryLineTipVec.push_back(tipFromTemp);
-                Traits::Point pTo = mesh.point(mesh.to_vertex_handle(hf));
-                std::vector<Traits::Point> linePointVec;
-                Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
-                for(auto& pTemp:linePointVec)
-                {
-                    SupportTip tipTemp;
-                    OpenMesh::HalfedgeHandle hf = line[index];
-                    tipTemp.point = pTemp;
-                    tipTemp.faceId = faceTemp.idx();
-                    tipTemp.faceIndex = m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][tipTemp.faceId];
-                    tipTemp.attr = SUPPORT_FACE_POINT;
-                    tipTemp.attrChild = SUPPORT_FACE_POINT;
-                    tipTemp.normnal = faceNormalTemp;
-                    tipTemp.tipId = TreeSupportConfigHelper::getTipID();
-                    lowestBoundaryLineTipVec.push_back(tipTemp);
-                }
-                SupportTip tipToTemp;
-                tipToTemp.point = pTo;
-                tipToTemp.faceId = faceTemp.idx();
-                tipToTemp.faceIndex = m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][tipToTemp.faceId];
-                tipToTemp.attr = SUPPORT_FACE_POINT;
-                tipToTemp.attrChild = SUPPORT_FACE_POINT;
-                tipToTemp.normnal = faceNormalTemp;
-                tipToTemp.tipId = TreeSupportConfigHelper::getTipID();
-                lowestBoundaryLineTipVec.push_back(tipToTemp);
-            }
-        }
-        std::vector<std::vector<QVector3D>>  lowestBoundaryLinePointVec; //一个悬垂联通区域的边缘线坐标线
-        for(auto& line:lowestBoundaryLineResVec)
-        {
-            std::vector<QVector3D> contourTemp;
-            MeshCommonArg::convertHfeBoundary2Contour(mesh,true,line,contourTemp);
-            lowestBoundaryLinePointVec.push_back(std::move(contourTemp));
-        }
-        {
-            std::vector<QVector3D> pointVec;
-            std::vector<QVector3D> pointPathVec;
-            std::vector<QVector3D> pointxyVec;
-            for(auto& line:lowestBoundaryLinePointVec)
+            std::vector<std::vector<OpenMesh::HalfedgeHandle>> lowestBoundaryLineResVec;
+            getSupportAndLowestFaceAreaLowestBoundary(mesh,supportAndLowestArea,boundaryLineResVec, lowestBoundaryLineResVec);
+            for(auto& line:lowestBoundaryLineResVec)  //下边缘上的采样点
             {
                 for(int index=0;index<line.size();index++)
                 {
-                    QVector3D& p = line[index];
-                    pointVec.emplace_back(p[0],p[1],p[2]);
-                    Traits::Point pFrom = {p[0],p[1],p[2]};
-                    QVector3D& pNext = line[(index+1)%line.size()];
-                    Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
-                    std::vector<QVector3D> linePointVec;
-                    Math3DHelper::getLinePoint(pFrom,pTo,0.1f,linePointVec);
-                    pointVec.emplace_back(p[0],p[1],p[2]);
-                    std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
-
-                    pointPathVec.push_back(QVector3D(pFrom[0],pFrom[1],pFrom[2]));
-                    pointPathVec.push_back(QVector3D(pTo[0],pTo[1],pTo[2]));
-
-                    Traits::Point pFrom2 = {p[0],p[1],0};
-                    QVector3D& pNext2 = line[(index+1)%line.size()];
-                    Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
-                    std::vector<QVector3D> linePointVec2;
-                    Math3DHelper::getLinePoint(pFrom2,pTo2,0.1f,linePointVec2);
-                    pointxyVec.emplace_back(p[0],p[1],0);
-                    std::copy(linePointVec2.begin(),linePointVec2.end(), std::back_inserter(pointxyVec) );
+                    SupportTip tipFromTemp;
+                    OpenMesh::HalfedgeHandle hf = line[index];
+                    Traits::Point& pFrom = mesh.point(mesh.from_vertex_handle(hf));
+                    tipFromTemp.point = pFrom;
+                    OpenMesh::FaceHandle faceTemp = mesh.face_handle(hf);
+                    Traits::Point faceNormalTemp = mesh.calc_face_normal(faceTemp);
+                    tipFromTemp.faceId = faceTemp.idx();
+                    tipFromTemp.faceIndex = m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][tipFromTemp.faceId];
+                    tipFromTemp.attr = SUPPORT_FACE_POINT;
+                    tipFromTemp.attrChild = SUPPORT_FACE_POINT; //考虑是否需要新增下边缘采样点类型？？？
+                    tipFromTemp.normnal = faceNormalTemp;
+                    tipFromTemp.tipId = TreeSupportConfigHelper::getTipID();
+                    lowestBoundaryLineTipVec.push_back(tipFromTemp);
+                    Traits::Point pTo = mesh.point(mesh.to_vertex_handle(hf));
+                    std::vector<Traits::Point> linePointVec;
+                    Math3DHelper::getLinePoint(pFrom,pTo,linePointVec);
+                    for(auto& pTemp:linePointVec)
+                    {
+                        SupportTip tipTemp;
+                        OpenMesh::HalfedgeHandle hf = line[index];
+                        tipTemp.point = pTemp;
+                        tipTemp.faceId = faceTemp.idx();
+                        tipTemp.faceIndex = m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][tipTemp.faceId];
+                        tipTemp.attr = SUPPORT_FACE_POINT;
+                        tipTemp.attrChild = SUPPORT_FACE_POINT;
+                        tipTemp.normnal = faceNormalTemp;
+                        tipTemp.tipId = TreeSupportConfigHelper::getTipID();
+                        lowestBoundaryLineTipVec.push_back(tipTemp);
+                    }
+                    SupportTip tipToTemp;
+                    tipToTemp.point = pTo;
+                    tipToTemp.faceId = faceTemp.idx();
+                    tipToTemp.faceIndex = m_modelMeshPtr->m_faceIDToTriIndexMapS[MAIN_MESH][tipToTemp.faceId];
+                    tipToTemp.attr = SUPPORT_FACE_POINT;
+                    tipToTemp.attrChild = SUPPORT_FACE_POINT;
+                    tipToTemp.normnal = faceNormalTemp;
+                    tipToTemp.tipId = TreeSupportConfigHelper::getTipID();
+                    lowestBoundaryLineTipVec.push_back(tipToTemp);
                 }
             }
-            QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\lowestBoundaryLinePointVec_";
-            pathTemp +=QString::number(faceAreaIndex);
-            pathTemp += ".obj";
-            MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+            std::vector<std::vector<QVector3D>>  lowestBoundaryLinePointVec; //一个悬垂联通区域的边缘线坐标线
+            for(auto& line:lowestBoundaryLineResVec)
+            {
+                std::vector<QVector3D> contourTemp;
+                MeshCommonArg::convertHfeBoundary2Contour(mesh,true,line,contourTemp);
+                lowestBoundaryLinePointVec.push_back(std::move(contourTemp));
+            }
+            {
+                std::vector<QVector3D> pointVec;
+                std::vector<QVector3D> pointPathVec;
+                std::vector<QVector3D> pointxyVec;
+                for(auto& line:lowestBoundaryLinePointVec)
+                {
+                    for(int index=0;index<line.size();index++)
+                    {
+                        QVector3D& p = line[index];
+                        pointVec.emplace_back(p[0],p[1],p[2]);
+                        Traits::Point pFrom = {p[0],p[1],p[2]};
+                        QVector3D& pNext = line[(index+1)%line.size()];
+                        Traits::Point pTo = {(float)pNext[0],(float)pNext[1],pNext[2]};
+                        std::vector<QVector3D> linePointVec;
+                        Math3DHelper::getLinePoint(pFrom,pTo,0.1f,linePointVec);
+                        pointVec.emplace_back(p[0],p[1],p[2]);
+                        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointVec) );
 
-            QString pathTemp2 = "D:\\zyl\\modelData\\supportModelData\\outputData\\lowestBoundaryLinePointVec_";
-            pathTemp2 +=QString::number(faceAreaIndex);
-            pathTemp2 += ".obj";
-            MeshCommonArg::writePoints( pointPathVec,pathTemp2.toStdString());
+                        pointPathVec.push_back(QVector3D(pFrom[0],pFrom[1],pFrom[2]));
+                        pointPathVec.push_back(QVector3D(pTo[0],pTo[1],pTo[2]));
 
-            QString pathTemp1 = "D:\\zyl\\modelData\\supportModelData\\outputData\\lowestBoundaryLinePointVecXY_";
-            pathTemp1 +=QString::number(faceAreaIndex);
-            pathTemp1 += ".obj";
-            MeshCommonArg::writePoints( pointxyVec,pathTemp1.toStdString());
+                        Traits::Point pFrom2 = {p[0],p[1],0};
+                        QVector3D& pNext2 = line[(index+1)%line.size()];
+                        Traits::Point pTo2= {(float)pNext2[0],(float)pNext2[1],0};
+                        std::vector<QVector3D> linePointVec2;
+                        Math3DHelper::getLinePoint(pFrom2,pTo2,0.1f,linePointVec2);
+                        pointxyVec.emplace_back(p[0],p[1],0);
+                        std::copy(linePointVec2.begin(),linePointVec2.end(), std::back_inserter(pointxyVec) );
+                    }
+                }
+                QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\lowestBoundaryLinePointVec_";
+                pathTemp +=QString::number(faceAreaIndex);
+                pathTemp += ".obj";
+                MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+
+                QString pathTemp2 = "D:\\zyl\\modelData\\supportModelData\\outputData\\lowestBoundaryLinePointVec_";
+                pathTemp2 +=QString::number(faceAreaIndex);
+                pathTemp2 += ".obj";
+                MeshCommonArg::writePoints( pointPathVec,pathTemp2.toStdString());
+
+                QString pathTemp1 = "D:\\zyl\\modelData\\supportModelData\\outputData\\lowestBoundaryLinePointVecXY_";
+                pathTemp1 +=QString::number(faceAreaIndex);
+                pathTemp1 += ".obj";
+                MeshCommonArg::writePoints( pointxyVec,pathTemp1.toStdString());
+            }
         }
+
         //////////////
 
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> oppositeNoImdepencyLineResVec;

@@ -19439,23 +19439,32 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             centerPTemp[1] = pointCloud.pts[k].y;
             centerPTemp[2] = pointCloud.pts[k].z;
             indexDistances.clear();
-            kdtree.radiusSearch(centerPTemp,(horizontalLineSelfFilterDis+borderOffset)*(horizontalLineSelfFilterDis+borderOffset)*2*2,indexDistances); //搜索半径需要保证能覆盖到最外层，次次外层附近的点，这三条线间距最大的是 0.2间距，但次次层线的支撑覆盖范围是 0.5r,超出这个间距的外层点则视为 次狭长区域
+            kdtree.radiusSearch(centerPTemp,(horizontalLineSelfFilterDis+borderOffset)*(horizontalLineSelfFilterDis+borderOffset)*2*2,indexDistances);
             for(auto& j:indexDistances)
             {
                 if(j.first >=sizeLongNarrowShrink && j.first <size8) //lowestFaceAreaNoImdepencyBoundaryPointVec 是非悬垂，也就是自支撑线上的点
                 {
-                    if(j.second <std::pow((horizontalLineSelfFilterDis+borderOffset)*0.1f,2)) //自支撑线上遍历的点前进的半径 1.5*0.7，这个决定遍历的前进速度,前进的步伐越小，前后两个中心点做出的两个球体相交外的空隙就越少，那么误差在这个空隙上的点误判为水平边缘点的情况就越少
+                    if(j.second <std::pow((horizontalLineSelfFilterDis+borderOffset)*0.2f,2)) //自支撑线上遍历的点前进的半径 1.5*0.7，这个决定遍历的前进速度,前进的步伐越小，前后两个中心点做出的两个球体相交外的空隙就越少，那么误差在这个空隙上的点误判为水平边缘点的情况就越少
                     {
                         selfSupportLineSelectFlag[j.first-sizeLongNarrowShrink] = true;
                     }
                 }
                 else if(j.first >= size2 && j.first <size3)//通过自支撑线上挑选点不断前进的过程中，将boundarySupportTipVecCopy 上的一定距离范围内的点进行筛选过滤
                 {
-                    if(j.second <std::pow((horizontalLineSelfFilterDis+borderOffset)*1.5f,2)) //被自支撑线支撑距离覆盖到的 boudary边缘点
+                    if(j.second <std::pow((horizontalLineSelfFilterDis+borderOffset)*1.1f,2)) //被自支撑线支撑距离覆盖到的 boudary边缘点
                     {
                         boundaryNoImdepencySelectFlag[j.first-size2] = true; //被扩张过滤的边缘点
                     }
                 }
+                else if(j.first >= size8 && j.first <size9) //增加 非悬垂自支撑线对 支撑区域内部的最低区域边缘线的扩张过滤作用
+                {
+                    if(j.second <std::pow((horizontalLineSelfFilterDis+borderOffset)*1.1f,2))
+                    {
+                        selectFlagReinforcerV[j.first] = true;
+                        cntReinforcerV[j.first]++;
+                    }
+                }
+
 
             }
         }
@@ -19531,9 +19540,16 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
          if(supportTipIndex >=size2 &&supportTipIndex<size3) //水平区域外边缘 上的水平边缘加强点，用水平区域非悬垂边缘线去过滤  支撑区域边缘，剩余的就是非悬垂区域边缘，但这个计算逻辑放在了当前综合计算中，不合理，要把这个过程修改挪到外面去
          {
              p = boundarySupportTipVecCopy[supportTipIndex-size2].first;
-             TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
-            bool isInexpandFilterclassifyContoursPolygon = MeshCommonArg::checkPolyonPointInOrOnLineGroup(expandFilterclassifyContoursPolygonVec, polygonP);
-            if(isInexpandFilterclassifyContoursPolygon) // 最初在狭长区域的插值点若是误判为支撑点，则过滤不要
+             /*
+             Traits::Point testP14( -6.02217, -7.63963, 127.203   );
+             Traits::Point centerPTemp = p.point;
+              float disTest14 = Math3DHelper::distance( centerPTemp ,testP14);
+             if(disTest14 < 1e-3)
+                 testP14 = testP14;
+                 */
+            // TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
+           // bool isInexpandFilterclassifyContoursPolygon = MeshCommonArg::checkPolyonPointInOrOnLineGroup(expandFilterclassifyContoursPolygonVec, polygonP);
+            //if(isInexpandFilterclassifyContoursPolygon ||true) // 最初在狭长区域的插值点若是误判为支撑点，则过滤不要
             {
                 p.attr = LOWEST_FACE_POINT;
                 p.attrChild = LOWEST_FACE_BOUNDARY_REINFORCE_TIP;
@@ -19543,10 +19559,10 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
          }
          else if(supportTipIndex >=size8 )
          {
-             p = supportAreaAndLowestAreaInnerBoundaryPointVec[supportTipIndex-size8];
-             TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
-            bool isInexpandFilterclassifyContoursPolygon = MeshCommonArg::checkPolyonPointInOrOnLineGroup(expandFilterclassifyContoursPolygonVec, polygonP);
-            if(isInexpandFilterclassifyContoursPolygon) // 最初在狭长区域的插值点若是误判为支撑点，则过滤不要
+             //p = supportAreaAndLowestAreaInnerBoundaryPointVec[supportTipIndex-size8];
+             //TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
+            //bool isInexpandFilterclassifyContoursPolygon = MeshCommonArg::checkPolyonPointInOrOnLineGroup(expandFilterclassifyContoursPolygonVec, polygonP);
+            //if(isInexpandFilterclassifyContoursPolygon ||true) // 最初在狭长区域的插值点若是误判为支撑点，则过滤不要
             {
                 p.attr = LOWEST_FACE_POINT;
                 p.attrChild = LOWEST_FACE_BOUNDARY_REINFORCE_TIP;

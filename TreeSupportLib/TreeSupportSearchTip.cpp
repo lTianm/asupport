@@ -11817,7 +11817,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
 
         std::vector<Traits::Point> lowestFaceAreaNoImdepencyBoundaryPointVec;
         for(int index=0;index<lowestFaceAreaNoImdepencyBoundaryHfV.size();index++)//支撑区域中的边缘中的水平区域边缘，如果该水平区域边缘悬空则会纳入 lowestFaceAreaNoImdepencyBoundaryHfV，最终用 lowestFaceAreaNoImdepencyBoundaryHfV 对扩张区域中的水平边缘加强点进行过滤
-        {
+        { //lowestFaceAreaNoImdepencyBoundaryPointVec 存放非悬垂边缘且需要插值，因为综合计算支撑点时需要用 非悬垂边缘上密集的插值点去做过滤
             OpenMesh::HalfedgeHandle hf = lowestFaceAreaNoImdepencyBoundaryHfV[index];
             Traits::Point& pFrom = mesh.point(mesh.from_vertex_handle(hf));
             lowestFaceAreaNoImdepencyBoundaryPointVec.push_back(pFrom);
@@ -13392,7 +13392,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         //lowestFaceAreaNoImdepencyBoundaryPointVec 支撑区域中水平边缘自支撑线，这个一定要拿到充分的数据才能过滤干净不必要的加强点
         //lowestFaceAreaNoImdepencyBoundaryPointVec.clear();
         //supportAreaAndLowestAreaInnerBoundaryPointVec.clear();
-        filterAreaTipsForSupportAndLowestFaceNewWithReiforeLowestArea(mesh,faceAreaIndex,true,lowestFaceIdArea,seperatorlowestFaceAreaV,lowestFaceAreaFilterLowestVertSet,validNoImdepencyOpenContourThickVec,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec, lowestFaceAreaNoImdepencyBoundaryPointVec, supportAreaAndLowestAreaInnerBoundaryPointVec,lowestBoundaryLineTipVec,oneAreaTip);//classifyContoursPolygonVec 偏置 0ffset  的轮廓线
+        filterAreaTipsForSupportAndLowestFaceNewWithReiforeLowestArea(mesh,faceAreaIndex,true,lowestFaceIdArea,seperatorlowestFaceAreaV,lowestFaceAreaFilterLowestVertSet,validNoImdepencyOpenContourThickVec,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, expandFilterclassifyContoursPolygonVec,allClasssifyLongNarrowAreaPolygonVec, lowestFaceAreaNoImdepencyBoundaryPointVec, supportAreaAndLowestAreaInnerBoundaryPointVec,lowestBoundaryLineTipVec,oneAreaTip);//classifyContoursPolygonVec 偏置 0ffset  的轮廓线
         //老的写法，后面再细看合理性。
         //filterAreaTipsForSupportAndLowestFaceNewWithReiforeLowestArea(mesh,faceAreaIndex,true,lowestFaceIdArea,lowestFaceAreaFilterLowestVertSet,validNoImdepencyOpenContourThickVec,classifyContoursSupportTipPreAfterVec,supportFaceSamplingPointV,anchorDistance,lowestFaceSamplingPointV,lowestFaceAnchorDistance,classifyContoursPolygonVec, allClasssifyLongNarrowAreaPolygonVec,lowestFaceAreaNoImdepencyBoundaryPointVec, supportAreaAndLowestAreaInnerBoundaryPointVec,oneAreaTip);//classifyContoursPolygonVec 偏置 0ffset  的轮廓线
 #else
@@ -17604,7 +17604,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFace(MyMesh& mesh,in
 }
 
 //supportAreaAndLowestAreaInnerBoundaryPointVec: 悬垂区域与最低面区域内部相接位置的边缘线，lowestFaceAreaNoImdepencyBoundaryPointVec 最低面边缘的非悬垂部分的边缘，但目前实际存入的是整个支撑区域非悬垂部分的边缘
-bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLowestArea(MyMesh& mesh,int faceAreaIndex,bool isNeedBoundaryFilter,std::vector<int>& faceIdArea,std::vector<std::set<OpenMesh::FaceHandle>>& seperatorlowestFaceAreaVIn,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<std::vector<QVector3D>>& validNoImdepencyOpenContourThickVecIn,std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >>& classifyContoursSupportTipPreAfterVec,std::vector<SupportTip>& supportFaceSamplingPointVIn,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointVIn,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<TreeSupportLib_ClipperLib::Paths>& longNarrowAreaPolygonVec,std::vector<Traits::Point>& lowestFaceAreaNoImdepencyBoundaryPointVec,std::vector<SupportTip>& supportAreaAndLowestAreaInnerBoundaryPointVec,std::vector<SupportTip>& lowestBoundaryPointVec,std::vector<SupportTip>& areaFliterTipOut)
+bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLowestArea(MyMesh& mesh,int faceAreaIndex,bool isNeedBoundaryFilter,std::vector<int>& faceIdArea,std::vector<std::set<OpenMesh::FaceHandle>>& seperatorlowestFaceAreaVIn,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<std::vector<QVector3D>>& validNoImdepencyOpenContourThickVecIn,std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >>& classifyContoursSupportTipPreAfterVec,std::vector<SupportTip>& supportFaceSamplingPointVIn,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointVIn,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<TreeSupportLib_ClipperLib::Paths>& expandFilterclassifyContoursPolygonVec,std::vector<TreeSupportLib_ClipperLib::Paths>& longNarrowAreaPolygonVec,std::vector<Traits::Point>& lowestFaceAreaNoImdepencyBoundaryPointVec,std::vector<SupportTip>& supportAreaAndLowestAreaInnerBoundaryPointVec,std::vector<SupportTip>& lowestBoundaryPointVec,std::vector<SupportTip>& areaFliterTipOut)
 {
     std::vector<SupportTip> lowestFaceSamplingPointV;
    std::vector<SupportTip> supportFaceSamplingPointV;
@@ -19430,7 +19430,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         //float borderOffset = curConfig.configOld.supportParaBar.borderOffset;
         //float horizontalLineSelfFilterDis = curConfig.configNew.lowestFaceExpandOffset;
         std::vector<std::pair<uint32_t, Scalar>> indexDistances;
-        for(int k=sizeLongNarrowShrink;k<size8;k++) // lowestFaceAreaNoImdepencyBoundaryPointVec 遍历非悬垂性质的的点
+        for(int k=sizeLongNarrowShrink;k<size8;k++) // lowestFaceAreaNoImdepencyBoundaryPointVec 遍历非悬垂性质的的点，用 lowestFaceAreaNoImdepencyBoundaryPointVec 取过滤覆盖到的扩张过滤区域，所以必须对该非悬垂边缘线进行插值，这样才能充分过滤后剩下的是 悬垂区域边缘
         {
             if(selfSupportLineSelectFlag[k-sizeLongNarrowShrink]) //自支撑线上被挑中打上标识不用处理的点，在该线上不断前进挑选一定间距的点，间距范围内的点会忽略跳过
                 continue;
@@ -19444,7 +19444,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             {
                 if(j.first >=sizeLongNarrowShrink && j.first <size8) //lowestFaceAreaNoImdepencyBoundaryPointVec 是非悬垂，也就是自支撑线上的点
                 {
-                    if(j.second <std::pow((horizontalLineSelfFilterDis+borderOffset)*0.7f,2)) //自支撑线上遍历的点前进的半径 1.5*0.7，这个决定遍历的前进速度
+                    if(j.second <std::pow((horizontalLineSelfFilterDis+borderOffset)*0.1f,2)) //自支撑线上遍历的点前进的半径 1.5*0.7，这个决定遍历的前进速度,前进的步伐越小，前后两个中心点做出的两个球体相交外的空隙就越少，那么误差在这个空隙上的点误判为水平边缘点的情况就越少
                     {
                         selfSupportLineSelectFlag[j.first-sizeLongNarrowShrink] = true;
                     }
@@ -19469,8 +19469,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         }
         //3.对挑选出来的水平且悬垂的水平边缘线进行采样插值加密处理
 
-        //for(auto& indexTemp:lowestFaceAreaImdepencyBoundaryIndexV) //最低面的非悬垂边缘
-        for (int k = 0 ; k < lowestFaceAreaImdepencyBoundaryIndexV.size();k++) //最低面的非悬垂边缘
+        for (int k = 0 ; k < lowestFaceAreaImdepencyBoundaryIndexV.size();k++) //最低面的悬垂边缘
         {
             auto& indexTemp = lowestFaceAreaImdepencyBoundaryIndexV[k];
             if(selectFlagReinforcerV[indexTemp]) // 加强距离范围内已经有支撑点了，所以当前这个点不能作为加强支撑点
@@ -19525,23 +19524,34 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             }
         }
     }
-    for(auto& supportTipIndex:reinforceBoundaryPV) //水平区域边缘的加强点
+    for(auto& supportTipIndex:reinforceBoundaryPV) //水平区域边缘的加强点，是否需要加入判断  reinforceBoundaryPV中的点是否落在 expandFilterclassifyContoursPolygonVec 内部
     {
         //continue;
         SupportTip p;
-         if(supportTipIndex >=size2 &&supportTipIndex<size3)
+         if(supportTipIndex >=size2 &&supportTipIndex<size3) //水平区域外边缘 上的水平边缘加强点，用水平区域非悬垂边缘线去过滤  支撑区域边缘，剩余的就是非悬垂区域边缘，但这个计算逻辑放在了当前综合计算中，不合理，要把这个过程修改挪到外面去
          {
              p = boundarySupportTipVecCopy[supportTipIndex-size2].first;
-             p.attr = LOWEST_FACE_POINT;
-             p.attrChild = LOWEST_FACE_BOUNDARY_REINFORCE_TIP;
-             areaFliterTipOut.push_back(p);
+             TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
+            bool isInexpandFilterclassifyContoursPolygon = MeshCommonArg::checkPolyonPointInOrOnLineGroup(expandFilterclassifyContoursPolygonVec, polygonP);
+            if(isInexpandFilterclassifyContoursPolygon) // 最初在狭长区域的插值点若是误判为支撑点，则过滤不要
+            {
+                p.attr = LOWEST_FACE_POINT;
+                p.attrChild = LOWEST_FACE_BOUNDARY_REINFORCE_TIP;
+                areaFliterTipOut.push_back(p);
+            }
+
          }
          else if(supportTipIndex >=size8 )
          {
              p = supportAreaAndLowestAreaInnerBoundaryPointVec[supportTipIndex-size8];
-             p.attr = LOWEST_FACE_POINT;
-             p.attrChild = LOWEST_FACE_BOUNDARY_REINFORCE_TIP;
-             areaFliterTipOut.push_back(p);
+             TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
+            bool isInexpandFilterclassifyContoursPolygon = MeshCommonArg::checkPolyonPointInOrOnLineGroup(expandFilterclassifyContoursPolygonVec, polygonP);
+            if(isInexpandFilterclassifyContoursPolygon) // 最初在狭长区域的插值点若是误判为支撑点，则过滤不要
+            {
+                p.attr = LOWEST_FACE_POINT;
+                p.attrChild = LOWEST_FACE_BOUNDARY_REINFORCE_TIP;
+                areaFliterTipOut.push_back(p);
+            }
          }
 
     }

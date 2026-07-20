@@ -9411,17 +9411,20 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
              scale = 1.f;
              upLinkScale = 1.f;
              isDecreaseAntiCollision = false;
-             SupportTip supportTipPre = supportTip;
-             //res = oneTreeHelper.createOneTreeUpdateNew(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
-             if( false && res == CREATETREE_SUC) //关闭0.5*uplink, createOneTreeUpdateNew 生成失败则直接转为一截支撑，如果一截支撑再失败就用老的策略补救
+             if(res==CREATEVT_UPLINK_SEARCH_COLLSION || res==CREATEVT_UPLINK_COLL_ISINSEGMENT) //碰撞周边时才缩小进行二次探测
              {
-                 //tree->isSmallPillar = true;
-                 tree->treeAttr = RETROGRADE;
-                 if(tree->treeChildAttr != RETROGRADE_LINE)
-                    tree->treeChildAttr = RETROGRADE_HALF_UPLINK;
-                  supportTip = supportTipPre;
+                 SupportTip supportTipPre = supportTip;
+                 res = oneTreeHelper.createOneTreeUpdateNew(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
+                 if(  res == CREATETREE_SUC) //关闭0.5*uplink, createOneTreeUpdateNew 生成失败则直接转为一截支撑，如果一截支撑再失败就用老的策略补救
+                 { //开启 SEATCH_HALFUPLINK_TREE ，但需要新增createOneTreeUpdateNew 返回值区分哪些情况才需要用 SEATCH_HALFUPLINK_TREE 取再次探测，而不是所有的失败都用SEATCH_HALFUPLINK_TREE 去再次探测，以此提升效果。
+                     //tree->isSmallPillar = true;
+                     tree->treeAttr = RETROGRADE;
+                     if(tree->treeChildAttr != RETROGRADE_LINE)
+                        tree->treeChildAttr = RETROGRADE_HALF_UPLINK;
+                      supportTip = supportTipPre;
+                 }
              }
-             else
+             if(res != CREATETREE_SUC)
              {
 
                  isAdaptivePara = false;
@@ -9456,7 +9459,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
              }
 
          }
-        else if(res != CREATETREE_SUC)
+        else if(res != CREATETREE_SUC) //老的策略补救
         {
 
             isAdaptivePara = false;
@@ -9555,7 +9558,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
                 }
             }
         }
-        if(res == CREATETREE_SUC)
+        if(res == CREATETREE_SUC) //对新策略生成的支撑进行二次穿模检测
         {
             if(tree->treeId==215787 )
                 tree->treeId = tree->treeId;

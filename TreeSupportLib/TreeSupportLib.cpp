@@ -4030,6 +4030,14 @@ bool TreeSupportLib::executePaintLineAddSupportOld(bool isAllAreaFaceNeedSupport
 
 bool TreeSupportLib::executeEqualLineAddSupport(bool isPreview, bool isAllAreaFaceNeedSupport,float intervalDis,QVector3D hightP,EntityListImf& supportImfOut)
 {
+    static int cnt = 0;
+    cnt++;
+    static EntityListImf supportImfStatic;
+    if(cnt > 5)
+    {
+        //supportImfOut = supportImfStatic  ;
+        //return true;
+    }
 
     // TreeSupportLib* a = new TreeSupportLib;
     //a = nullptr;
@@ -4099,6 +4107,12 @@ bool TreeSupportLib::executeEqualLineAddSupport(bool isPreview, bool isAllAreaFa
             }
         #endif
         }
+
+        if(cnt==5)
+        {
+            supportImfStatic = supportImfOut;
+        }
+
         return res;
     } catch (...) {
         clearTreeSupportOnlyWithNoRecord();

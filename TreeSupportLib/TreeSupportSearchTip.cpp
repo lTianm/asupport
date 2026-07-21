@@ -5593,6 +5593,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         }
     }
 
+    //#ifdef MESH_LOG
      std::vector<QVector3D> denseLowestPVec;
     for(auto& indexTemp:denseLowestVertSet)
     {
@@ -5602,7 +5603,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     QString denseLowestPVecPath = "D:\\zyl\\modelData\\supportModelData\\outputData\\denseLowestPVec_";
     denseLowestPVecPath+=QString::number(0) + ".obj";
     MeshCommonArg::writePoints( denseLowestPVec,denseLowestPVecPath.toStdString());
-
+    //#endif
 
     std::vector<std::pair<OpenMesh::VertexHandle,std::vector<SupportTip>> > vertAroundTipVec;
     //std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMap;
@@ -19563,7 +19564,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
          }
          else if(supportTipIndex >=size8 )
          {
-             //p = supportAreaAndLowestAreaInnerBoundaryPointVec[supportTipIndex-size8];
+             p = supportAreaAndLowestAreaInnerBoundaryPointVec[supportTipIndex-size8];
              //TreeSupportLib_ClipperLib::IntPoint polygonP(static_cast<long long>(p.point[0]*kScale),static_cast<long long>(p.point[1]*kScale) );
             //bool isInexpandFilterclassifyContoursPolygon = MeshCommonArg::checkPolyonPointInOrOnLineGroup(expandFilterclassifyContoursPolygonVec, polygonP);
             //if(isInexpandFilterclassifyContoursPolygon ||true) // 最初在狭长区域的插值点若是误判为支撑点，则过滤不要

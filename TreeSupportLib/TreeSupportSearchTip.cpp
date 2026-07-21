@@ -3767,6 +3767,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::vector<OpenMesh::Fac
 
         }
     }
+    std::map<int,std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator>> lowestFaceAreaToNoDepencyBoundaryMap;
     for(auto& area:supportLowestFaceVS)
     {
 
@@ -3979,7 +3980,8 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::vector<OpenMesh::Fac
             //validNoImdepencyOpenContourVec = noImdepencyPartOpenContourVec;
             //validOppositeNoImdepencyCloseContourVec = noImdepencyPartCloseContourVec;
             //这段数据在支持多脚本参数时可以避开重复计算，后期需要做调整,另外只需要计算入最外层边缘的区域数据，这个需要做调整
-            if(m_LowestFaceAreaToNoDepencyBoundaryMap.find(faceAreaIndex) == m_LowestFaceAreaToNoDepencyBoundaryMap.end())
+            //以前用的是 m_LowestFaceAreaToNoDepencyBoundaryMap 全局参数，但会破坏函数的临时性，后面改成局部变量，需要斟酌改成局部变量后带来的性能问题，改成局部变量if 语句块一定会执行
+            if(lowestFaceAreaToNoDepencyBoundaryMap.find(faceAreaIndex) == lowestFaceAreaToNoDepencyBoundaryMap.end())
             {
                 std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator> nodepencyEdgeSet; //点太多，考虑用kd 树替换
                 for(int lineIndex=0;lineIndex<validNoImdepencyOpenContourVec.size();lineIndex++)
@@ -3999,7 +4001,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::vector<OpenMesh::Fac
                     }
                 }
                 {
-                    m_LowestFaceAreaToNoDepencyBoundaryMap[faceAreaIndex] = std::move(nodepencyEdgeSet);
+                    lowestFaceAreaToNoDepencyBoundaryMap[faceAreaIndex] = std::move(nodepencyEdgeSet);
                 }
             }
 
@@ -4014,7 +4016,7 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::vector<OpenMesh::Fac
             TreeSupportLib_ClipperLib::Paths clip_contoursBOffsetOriginalPath;
             TreeSupportLib_ClipperLib::Paths clip_contoursBOffsetIntersectionPath ;
 
-            contoursADecreaseOpenB(mesh,faceAreaIndex,area ,contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec, m_LowestFaceAreaToNoDepencyBoundaryMap[faceAreaIndex],lowestFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
+            contoursADecreaseOpenB(mesh,faceAreaIndex,area ,contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec, lowestFaceAreaToNoDepencyBoundaryMap[faceAreaIndex],lowestFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
             if(validNoImdepencyOpenContourVec.empty()) //自支撑线全部被判定为无效过滤掉了，那么这个最低面区域重新修改为悬空区域
             {
                 isImpendency = true;
@@ -11504,6 +11506,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
     //while(supportFaceVVItr != supportFaceVV.end())
 
     start_timer();
+    std::map<int,std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator>> supportAreaToNoDepencyBoundaryMap;
 
 #pragma omp parallel for   //num_threads(5) schedule(dynamic,100)
     for(int faceAreaIndex=0;faceAreaIndex<supportAndLowestFaceVVItrV.size();faceAreaIndex++)
@@ -12068,8 +12071,8 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         //validNoImdepencyContourVec = noImdepencyContourVec;
         //validOppositeNoImdepencyContourVec = oppositeNoImdepencyContourVec;
         //这段数据在支持多脚本参数时可以避开重复计算，后期需要做调整,另外只需要计算入最外层边缘的区域数据，这个需要做调整
-
-        if(m_supportAreaToNoDepencyBoundaryMap.find(faceAreaIndex) == m_supportAreaToNoDepencyBoundaryMap.end())
+        // 之前用的是全局变量 m_supportAreaToNoDepencyBoundaryMap，后面改成局部supportAreaToNoDepencyBoundaryMap，全局变量破坏了该函数的局部性质，需要斟酌效率问题，
+        if(supportAreaToNoDepencyBoundaryMap.find(faceAreaIndex) == supportAreaToNoDepencyBoundaryMap.end())
         {
             std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator> nodepencyEdgeSet; //点太多，考虑用kd 树替换
             for(int lineIndex=0;lineIndex<validNoImdepencyOpenContourVec.size();lineIndex++)
@@ -12090,7 +12093,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
             }
             #pragma omp critical(noConcurrentArea)
             {
-                m_supportAreaToNoDepencyBoundaryMap[faceAreaIndex] = std::move(nodepencyEdgeSet);
+                supportAreaToNoDepencyBoundaryMap[faceAreaIndex] = std::move(nodepencyEdgeSet);
             }
         }
 
@@ -12103,7 +12106,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
         }
         //if(faceAreaIndex==11)
           //  faceAreaIndex = faceAreaIndex;
-        contoursADecreaseOpenB(mesh,faceAreaIndex,supportAndLowestArea ,contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec, m_supportAreaToNoDepencyBoundaryMap[faceAreaIndex],supportFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
+        contoursADecreaseOpenB(mesh,faceAreaIndex,supportAndLowestArea ,contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec, supportAreaToNoDepencyBoundaryMap[faceAreaIndex],supportFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
 
 
         TreeSupportLib_ClipperLib::Paths openLineHalfExpandpathsTest;
@@ -13603,6 +13606,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
     //while(supportFaceVVItr != supportFaceVV.end())
 
     start_timer();
+    std::map<int,std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator>> supportAreaToNoDepencyBoundaryMap;
 
 #pragma omp parallel for   //num_threads(5) schedule(dynamic,100)
     for(int faceAreaIndex=0;faceAreaIndex<supportFaceVVItrV.size();faceAreaIndex++)
@@ -13838,7 +13842,7 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
         //validNoImdepencyContourVec = noImdepencyContourVec;
         //validOppositeNoImdepencyContourVec = oppositeNoImdepencyContourVec;
         //这段数据在支持多脚本参数时可以避开重复计算，后期需要做调整,另外只需要计算入最外层边缘的区域数据，这个需要做调整
-        if(m_supportAreaToNoDepencyBoundaryMap.find(faceAreaIndex) == m_supportAreaToNoDepencyBoundaryMap.end())
+        if(supportAreaToNoDepencyBoundaryMap.find(faceAreaIndex) == supportAreaToNoDepencyBoundaryMap.end())
         {
             std::unordered_set<std::pair<TreeSupportLib_ClipperLib::IntPoint,TreeSupportLib_ClipperLib::IntPoint>,NoDepencyEdgeHashCal,NoDepencyEdgeComparator> nodepencyEdgeSet; //点太多，考虑用kd 树替换
             for(int lineIndex=0;lineIndex<validNoImdepencyOpenContourVec.size();lineIndex++)
@@ -13859,13 +13863,13 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
             }
             #pragma omp critical(noConcurrentArea)
             {
-                m_supportAreaToNoDepencyBoundaryMap[faceAreaIndex] = std::move(nodepencyEdgeSet);
+                supportAreaToNoDepencyBoundaryMap[faceAreaIndex] = std::move(nodepencyEdgeSet);
             }
         }
 
         TreeSupportLib_ClipperLib::Paths clip_contoursBOffsetOriginalPath;
         TreeSupportLib_ClipperLib::Paths clip_contoursBOffsetIntersectionPath ;
-        contoursADecreaseOpenB(mesh,faceAreaIndex,supportArea,contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec, m_supportAreaToNoDepencyBoundaryMap[faceAreaIndex],supportFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
+        contoursADecreaseOpenB(mesh,faceAreaIndex,supportArea,contourVec,validNoImdepencyOpenContourVec,validIsLeftDirVec, supportAreaToNoDepencyBoundaryMap[faceAreaIndex],supportFaceExpandOffset,clip_contoursBOffsetFilterPath,clip_contoursBOffsetOriginalPath,clip_contoursBOffsetIntersectionPath,remainAreaPaths);
 
 
         TreeSupportLib_ClipperLib::Paths openLineHalfExpandpathsTest;

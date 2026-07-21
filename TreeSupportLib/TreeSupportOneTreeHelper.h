@@ -44,6 +44,7 @@ public:
     int createSingleTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType type,SupportTip& supportTip,TreeMy*& tree,    bool& isAdaptivePara,
                                        float& scale,
                                        float& upLinkScale,bool isPreview);
+    void oneTreeHelperClear();
 
 
 private:

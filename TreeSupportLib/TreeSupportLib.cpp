@@ -4102,6 +4102,7 @@ bool TreeSupportLib::executeEqualLineAddSupport(bool isPreview, bool isAllAreaFa
         return res;
     } catch (...) {
         clearTreeSupportOnlyWithNoRecord();
+        //下述代码需要斟酌在等高线支撑中的必要性？？？？
         if(modelPtr->isDoSearchFeatureAgainWhenAddTree) //只有追加支撑时确实重新计算过特征信息，那么半路取消追加支撑时才进行数据清空回退
         { //不要轻易清空model信息，因为过去的锚点描述信息依赖的 最低面，悬垂面等迭代器信息是依赖  model 的特征的。清空后过去的锚点信息中的描述信息将失效，所以只有不存在过去的锚点信息时才能做这种清空操作。
             modelPtr->clearModeByCancelAddTree();
@@ -4720,9 +4721,9 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
 
     paintLineIntervalDis = 0.1f;
 #ifdef NEED_MERGE_SUPPORT_AND_LOWEST_FACE
-    modelPtr->caculatePaintLineNewTip(mesh,type,isAllAreaFaceNeedSupport,paintLineIntervalDis,someLineTipVNew,paintLinetipFaceIdSetIn,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
+    modelPtr->caculatePaintLineNewTip(mesh,type,isAllAreaFaceNeedSupport,paintLineIntervalDis,someLineTipVNew,paintLinetipFaceIdSetIn,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter, isPreview);
 #else
-    modelPtr->caculatePaintLineNewTip(mesh,type,isAllAreaFaceNeedSupport,paintLineIntervalDis,someLineTipVNew,paintLinetipFaceIdSetIn,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter);
+    modelPtr->caculatePaintLineNewTip(mesh,type,isAllAreaFaceNeedSupport,paintLineIntervalDis,someLineTipVNew,paintLinetipFaceIdSetIn,idToSupportTipMapTemp,supoortTipIdToNewFaceIndexMap,supportTipVFilter, isPreview);
 #endif
     //updateTreeSupportTipFaceIndex(supoortTipIdToNewFaceIndexMap);
     updateTreeSupportTipFaceId();//更新之前的 tree中的 supportTip.faceid
@@ -4767,6 +4768,7 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
         TreeMy* tree;
         bool updateStategy = createTreeStrategyUpdate(isPreview,mesh,type, supportTip,treeEntityListFilter,treeEntityListFilterImf,treeVec,tree,isNeedDraw);
       }
+    oneTreeHelper.oneTreeHelperClear();
     if(processManeger.finishSupportGenerate()) processManeger.setStopFlag(true);
     end_timer_release("executeAutoAddSupport create tree ===");
 
@@ -4909,14 +4911,20 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
         //释放内存，tree，cross
         for(auto& ele:idToCrossBarMap)
         {
-            delete ele.second;
+            if (ele.second != NULL)
+            {
+                delete ele.second;
+                ele.second = NULL;
+            }
         }
+        idToCrossBarMap.clear();
         for(auto& tree:treeVec)
         {
             if(tree!=NULL){
                 deleteOnePreviewTempTree(tree);
             }
         }
+        treeVec.clear();
 
     }
 
@@ -7357,6 +7365,7 @@ bool TreeSupportLib::executeAutoAddSupport(MyMesh& mesh,GeomTrianglesType type,E
 
         }
     }
+    oneTreeHelper.oneTreeHelperClear();
     if(processManeger.finishSupportGenerate()) processManeger.setStopFlag(true);
     end_timer("executeAutoAddSupport create tree ===");
     if(isOnlyNeedGroundTree) //只生成落平台的支撑,这个字段没有传入值进来？？？
@@ -8327,6 +8336,7 @@ bool TreeSupportLib::executeAutoSupportFunUseStratery(MyMesh& mesh,GeomTriangles
         bool oldStategy = createTreeStrategy(false,mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
 
        }
+    oneTreeHelper.oneTreeHelperClear();
     processManeger.isNeedInterupWithSave();
 
 
@@ -9022,6 +9032,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
             }
         }
     }
+    oneTreeHelper.oneTreeHelperClear();
     processManeger.isNeedInterupWithSave();
 
 
@@ -10200,6 +10211,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
             }
         }
     }
+    oneTreeHelper.oneTreeHelperClear();
 
 
     if(false) //关闭归并
@@ -10701,7 +10713,28 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
             bool updateStategy = createTreeStrategyUpdate(false,mesh,type, supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,treeUpdateStategy,isNeedDraw);
         }
     }
+    oneTreeHelper.oneTreeHelperClear();
 
+    if(isOnlyNeedGroundTree) //只生成落平台的支撑,这个字段没有传入值进来？？？
+    {
+        std::vector<TreeMy*> treeVecTemp;
+        for(auto& tree:treeVec)
+        {
+
+            if(tree->isGroundTree)
+            {
+                treeVecTemp.push_back(tree);
+            }
+            else
+            {
+                deleteSingleTree(tree); // 落模型的支撑需要删除，以免影响到后续的手动支撑
+            }
+        }
+        //#pragma omp critical(noConcurrentArea)
+        {
+        treeVec = treeVecTemp;
+        }
+    }
     if(true) //关闭归并
     {
         processManeger.isNeedInterupWithSave();

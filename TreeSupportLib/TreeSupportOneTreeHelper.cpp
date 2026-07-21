@@ -750,6 +750,12 @@ float& upLinkScale,bool isPreview)
 
     return res;
 }
+void TreeSupportOneTreeHelper::oneTreeHelperClear()
+{
+    m_CreateTreeFail_errorCode3_PointVec.clear();
+    m_CreateTreeFail_errorCode1_PointVec.clear();
+    m_errcodeTipIdVec.clear();
+}
 int TreeSupportOneTreeHelper::createSingleTreeStrategyUpdate(MyMesh& mesh,GeomTrianglesType type,SupportTip& supportTipIn,TreeMy*& tree,    bool& isAdaptivePara,float& scale,
 float& upLinkScale,bool isPreview)
 {

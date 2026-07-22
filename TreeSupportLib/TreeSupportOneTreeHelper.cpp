@@ -808,8 +808,7 @@ int TreeSupportOneTreeHelper::createSingleTreeStrategyUpdate(MyMesh& mesh,GeomTr
              {
                  //tree->isSmallPillar = true;
                  tree->treeAttr = RETROGRADE;
-                 if (tree->treeChildAttr != RETROGRADE_LINE)
-                     tree->treeChildAttr = RETROGRADE_HALF_UPLINK;
+                 tree->treeChildAttr = RETROGRADE_HALF_UPLINK;
              }
          }
          if (res != CREATETREE_SUC)
@@ -824,8 +823,7 @@ int TreeSupportOneTreeHelper::createSingleTreeStrategyUpdate(MyMesh& mesh,GeomTr
              if(res == CREATETREE_SUC)
              {
                  tree->treeAttr = RETROGRADE;
-                 if(tree->treeChildAttr != RETROGRADE_LINE)
-                    tree->treeChildAttr = RETROGRADE_LINE;
+                 tree->treeChildAttr = RETROGRADE_LINE;
              }
          }
 
@@ -859,8 +857,7 @@ int TreeSupportOneTreeHelper::createSingleTreeStrategyUpdate(MyMesh& mesh,GeomTr
                      {
                          //tree->isSmallPillar = true;
                          tree->treeAttr = RETROGRADE;
-                         if(tree->treeChildAttr != RETROGRADE_LINE)
-                            tree->treeChildAttr = RETROGRADE_HALF_UPLINK;
+                         tree->treeChildAttr = RETROGRADE_HALF_UPLINK;
                      }
                      else
                      {
@@ -873,8 +870,7 @@ int TreeSupportOneTreeHelper::createSingleTreeStrategyUpdate(MyMesh& mesh,GeomTr
                          if(res == CREATETREE_SUC)
                          {
                              tree->treeAttr = RETROGRADE;
-                             if(tree->treeChildAttr != RETROGRADE_LINE)
-                                tree->treeChildAttr = RETROGRADE_LINE;
+                             tree->treeChildAttr = RETROGRADE_LINE;
                          }
                          else//实在不行用最后的 老的支撑方案去做补救
                          {
@@ -1086,8 +1082,6 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
         float downlinkLen = Math3DHelper::distance(treeData.trunckDowmP,treeData.bottomP);
         if(downlinkLen < 1.5f) //禁止生成downlink太短的正常支撑， 过去会存在uplinnk 正常倾斜生成，trunck与downlink太短，或者干脆竖直支撑整个从uplinkUp位置生成但最终整个支撑太短的现象，这类现象统一用iplink*0.5 或者一截支撑去探测。
             return CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT;
-        if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
-            treeData.treeAttr = RETROGRADE;
         allocationTreeMemory( treeData,tree,isNeedSave);
         return CREATETREE_SUC;
     }
@@ -1134,8 +1128,6 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
             treeData.upLinkUpP = upLinkUpP;
             treeData.isHasStick = false;
             treeData.tipNormal = supportTip.normnal;
-            if (searchTreeTye == SEATCH_HALFUPLINK_TREE || searchTreeTye == SEARCH_SMALL_PILLAR_TREE)
-                treeData.treeAttr = RETROGRADE;
             allocationTreeMemory(treeData, tree, isNeedSave);
             return CREATETREE_SUC;
         }
@@ -1158,8 +1150,6 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
                 treeData.upLinkUpP = upLinkUpP;
                 treeData.isHasStick = false;
                 treeData.tipNormal = supportTip.normnal;
-                if (searchTreeTye == SEATCH_HALFUPLINK_TREE || searchTreeTye == SEARCH_SMALL_PILLAR_TREE)
-                    treeData.treeAttr = RETROGRADE;
                 allocationTreeMemory(treeData, tree, isNeedSave);
                 return CREATETREE_SUC;
             }
@@ -1318,8 +1308,6 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
             treeData.isHasStick = true;
             treeData.tipNormal = supportTip.normnal;
             allocationTreeMemory( treeData,tree,isNeedSave);
-            if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
-                treeData.treeAttr = RETROGRADE;
             return CREATETREE_SUC;
         }
     }
@@ -1385,8 +1373,6 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
         float downlinkLen = Math3DHelper::distance(treeData.trunckDowmP,treeData.bottomP);
         if(downlinkLen < 1.5f) //禁止生成downlink太短的正常支撑，
             return CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT;
-        if(searchTreeTye== SEATCH_HALFUPLINK_TREE || searchTreeTye== SEARCH_SMALL_PILLAR_TREE)
-            treeData.treeAttr = RETROGRADE;
         allocationTreeMemory( treeData,tree,isNeedSave);
         return CREATETREE_SUC;
     }

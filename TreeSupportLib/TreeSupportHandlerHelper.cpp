@@ -114,6 +114,9 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
     mergeToTreeSearch = nullptr; //寻找要归并的树
     Traits::Point oneTreeStickNodeP = oneTree->stickNode->point;
     Traits::Point verticlUpDir(0,0,1);
+    DrawTreePara centerTreePara;
+    drawHelperPtr->calDrawtreeParaUpdate(oneTree,oneTree->configId,oneTree->isAdaptivePara,oneTree->wholeScale,true,centerTreePara);
+
     for(auto& groundTreeTemp:groundTreeVec) //优先归并到周围的落平台的树上，归并到落模型树上的情况可以不考虑
     {
         Traits::Point searchTreeStickNodeP = groundTreeTemp->stickNode->point;
@@ -126,6 +129,12 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
         }
         double horizontalDis = Math3DHelper::distanceInXY( oneTree->leafNodeVec[0]->pre->point,groundTreeTemp->jointPointVec[0]->point);
         if(horizontalDis > stickMaxHorizontalLength)//水平方向到支撑杆的距离超出了允许的stick的最大长度，这个变量作为阈值不合理，存在问题，需求上是锚点到主干的水平距离而不是stick的水平距离
+        {
+            continue;
+        }
+        DrawTreePara paraTemp;
+        drawHelperPtr->calDrawtreeParaUpdate(groundTreeTemp,groundTreeTemp->configId,groundTreeTemp->isAdaptivePara,groundTreeTemp->wholeScale,true,paraTemp);
+        if(paraTemp.trunckUpCircleR > centerTreePara.trunckUpCircleR)
         {
             continue;
         }
@@ -195,6 +204,12 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
             double horizontalDis = Math3DHelper::distanceInXY( oneTree->leafNodeVec[0]->pre->point,modelTreeTemp->jointPointVec[0]->point);
             if(horizontalDis > stickMaxHorizontalLength)//水平方向到支撑杆的距离超出了允许的stick的最大长度，这个变量作为阈值不合理，存在问题，需求上是锚点到主干的水平距离而不是stick的水平距离
                 continue;
+            DrawTreePara paraTemp;
+            drawHelperPtr->calDrawtreeParaUpdate(modelTreeTemp,modelTreeTemp->configId,modelTreeTemp->isAdaptivePara,modelTreeTemp->wholeScale,true,paraTemp);
+            if(paraTemp.trunckUpCircleR > centerTreePara.trunckUpCircleR)
+            {
+                continue;
+            }
             if(!modelTreeTemp->isMergeFrom && !modelTreeTemp->isMergeTo)//独立支撑
             {
                 mergeToTreeSearch = modelTreeTemp;

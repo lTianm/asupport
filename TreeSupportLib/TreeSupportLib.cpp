@@ -9444,8 +9444,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
                  { //开启 SEATCH_HALFUPLINK_TREE ，但需要新增createOneTreeUpdateNew 返回值区分哪些情况才需要用 SEATCH_HALFUPLINK_TREE 取再次探测，而不是所有的失败都用SEATCH_HALFUPLINK_TREE 去再次探测，以此提升效果。
                      //tree->isSmallPillar = true;
                      tree->treeAttr = RETROGRADE;
-                     if(tree->treeChildAttr != RETROGRADE_LINE)
-                        tree->treeChildAttr = RETROGRADE_HALF_UPLINK;
+                     tree->treeChildAttr = RETROGRADE_HALF_UPLINK;
                       supportTip = supportTipPre;
                  }
              }
@@ -9461,8 +9460,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
                  if(res == CREATETREE_SUC)
                  {
                      tree->treeAttr = RETROGRADE;
-                     if(tree->treeChildAttr != RETROGRADE_LINE)
-                        tree->treeChildAttr = RETROGRADE_LINE;
+                     tree->treeChildAttr = RETROGRADE_LINE;
                       supportTip = supportTipPre;
                  }
                  else if(true)
@@ -9528,8 +9526,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
                          {
                              //tree->isSmallPillar = true;
                              tree->treeAttr = RETROGRADE;
-                             if(tree->treeChildAttr != RETROGRADE_LINE)
-                                tree->treeChildAttr = RETROGRADE_HALF_UPLINK;
+                            tree->treeChildAttr = RETROGRADE_HALF_UPLINK;
                              supportTip = supportTipPre;
 
                          }
@@ -9545,8 +9542,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
                              if(res == CREATETREE_SUC)
                              {
                                  tree->treeAttr = RETROGRADE;
-                                 if(tree->treeChildAttr != RETROGRADE_LINE)
-                                    tree->treeChildAttr = RETROGRADE_LINE;
+                                tree->treeChildAttr = RETROGRADE_LINE;
                                  supportTip = supportTipPre;
                              }
                              else//实在不行用最后的 老的支撑方案去做补救

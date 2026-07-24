@@ -56,8 +56,8 @@ class GridVoxelPart
      bool buildPartVoxels(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int vertIndex);
     bool buildPartVoxels2(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int vertIndex);
      bool buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int vertIndex);
-    bool buildPartVoxels4(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,QVector3D avgDir,int vertIndex);
-     bool buildPartVoxels5 (std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int axisFlag,int vertIndex);
+    bool buildPartVoxels4(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,QVector3D avgDir,int vertIndex,QVector3D centerPoint,bool isPrint=false);
+     bool buildPartVoxels5 (std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int axisFlag,int vertIndex,QVector3D centerPoint,bool isPrint=false);
 
     int pos2VoxelIndex(QVector3D pos);
     QVector3D voxelIndex2Pos(int index);
@@ -95,8 +95,8 @@ class GridVoxelPart
 
     void  testGridVoxel(int startVoxelIndex);
 private:
-    bool buildPartVoxels_x(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int vertIndex);
-    bool buildPartVoxels_y(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int vertIndex);
+    bool buildPartVoxels_x(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int vertIndex,QVector3D centerPoint,bool isPrint=false);
+    bool buildPartVoxels_y(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int vertIndex,QVector3D centerPoint,bool isPrint=false);
     bool buildPartVoxels_z(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int vertIndex);
 
     inline bool pointInTriangle(std::vector<Traits::Point>& polyPts, float y, float z);

@@ -91,20 +91,20 @@ void GridVoxelPart::partGridVoxelInit(MyMesh* meshPtrTemp, TreeSupportCollisionH
     boundMaxP[2] = boundMinP[2] + zSize*gridH;
 }
 //只考虑两个轴向，只要有一个轴向可以判断出最低点的性质就可以，兼容两个轴向的判断。不需要z 轴体素化，因为切片层的支撑力判断发生在水平面，只需要x y 轴体素化即可
-bool GridVoxelPart:: buildPartVoxels5 (std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int axisFlag,int vertIndex)
+bool GridVoxelPart:: buildPartVoxels5 (std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int axisFlag,int vertIndex,QVector3D centerPoint,bool isPrint)
 {
     //axisFlag = 2;
     if(axisFlag == 1)
     {
-        buildPartVoxels_x(faceSamplingPointV, vertIndex);
+        buildPartVoxels_x(faceSamplingPointV, vertIndex,centerPoint, isPrint);
     }
     else if(axisFlag == 2)
     {
-        buildPartVoxels_y(faceSamplingPointV, vertIndex);
+        buildPartVoxels_y(faceSamplingPointV, vertIndex,centerPoint, isPrint);
     }
     return true;
 }
-bool GridVoxelPart:: buildPartVoxels4 (std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,QVector3D avgDir,int vertIndex)
+bool GridVoxelPart:: buildPartVoxels4 (std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,QVector3D avgDir,int vertIndex,QVector3D centerPoint,bool isPrint)
 {
     QVector3D xDir(1,0,0);
     QVector3D yDir(0,1,0);
@@ -128,11 +128,11 @@ bool GridVoxelPart:: buildPartVoxels4 (std::vector<std::pair<QVector3D,QVector3D
     //dirFlag = 2;
     if(dirFlag == 1)
     {
-        buildPartVoxels_x(faceSamplingPointV, vertIndex);
+        buildPartVoxels_x(faceSamplingPointV, vertIndex,centerPoint, isPrint);
     }
     else if(dirFlag == 2)
     {
-        buildPartVoxels_y(faceSamplingPointV, vertIndex);
+        buildPartVoxels_y(faceSamplingPointV, vertIndex,centerPoint, isPrint);
     }
     else
     {
@@ -142,7 +142,7 @@ bool GridVoxelPart:: buildPartVoxels4 (std::vector<std::pair<QVector3D,QVector3D
 }
 //抽壳情形，体素化采取的射线方向 都需要考虑进去。默认抽壳情况下，外侧存在最低点，做体素化时因为抽壳的厚度足以提供支撑力，所以当做没有抽壳的效果处理，虽然最低点生长不到抽壳的内侧，但完全可以当做实心处理。
 //如果是抽壳的内侧存在的最低点，也不会影响体素的进出状态，效果上相当于射线先射中出的面片，出这个体素前的所有体素都会认为是 进状态。
-bool GridVoxelPart::buildPartVoxels_x(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int vertIndex)
+bool GridVoxelPart::buildPartVoxels_x(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int vertIndex,QVector3D centerPoint,bool isPrint)
 {
     long long voxelCount = xSize * ySize * zSize;
     m_voxels.reserve(voxelCount);
@@ -653,28 +653,31 @@ bool GridVoxelPart::buildPartVoxels_x(std::vector<std::pair<QVector3D,QVector3D>
     voxelsXy = voxelsYz;
 
 
-    #ifdef TEST_LOWESTOINT_VOLUEM_FILTER
-
-    std::vector<QVector3D> pointVec;
-    for(int i=0;i<m_voxels.size();i++)
+    //#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
+    if(isPrint)
     {
-        if(m_voxels[i] == (unsigned char)1)
+        std::vector<QVector3D> pointVec;
+        for(int i=0;i<m_voxels.size();i++)
         {
-            int zi = i/(xSize*ySize) ;
-            int yi = (i-xSize*ySize*zi)/xSize ;
-            int xi = (i-xSize*ySize*zi - yi*xSize);
-            pointVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+            if(m_voxels[i] == (unsigned char)1)
+            {
+                int zi = i/(xSize*ySize) ;
+                int yi = (i-xSize*ySize*zi)/xSize ;
+                int xi = (i-xSize*ySize*zi - yi*xSize);
+                pointVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+            }
+
         }
+        QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_X_"+QString::number(vertIndex)+"_"+QString::number(centerPoint[0])+"_"+QString::number(centerPoint[1])+"_"+QString::number(centerPoint[2])+".obj";
+        MeshCommonArg::writePoints( pointVec,path.toStdString());
+        //MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
 
     }
-    QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_"+QString::number(vertIndex)+".obj";
-    MeshCommonArg::writePoints( pointVec,path.toStdString());
-    //MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
 
-    #endif
+    //#endif
     return true;
 }
-bool GridVoxelPart::buildPartVoxels_y(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int vertIndex)
+bool GridVoxelPart::buildPartVoxels_y(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int vertIndex,QVector3D centerPoint,bool isPrint)
 {
     long long voxelCount = xSize * ySize * zSize;
     m_voxels.reserve(voxelCount);
@@ -1084,25 +1087,28 @@ bool GridVoxelPart::buildPartVoxels_y(std::vector<std::pair<QVector3D,QVector3D>
     voxelsXy = voxelsYz;
 
 
-    #ifdef TEST_LOWESTOINT_VOLUEM_FILTER
-
-    std::vector<QVector3D> pointVec;
-    for(int i=0;i<m_voxels.size();i++)
+    //#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
+    if(isPrint)
     {
-        if(m_voxels[i] == (unsigned char)1)
+        std::vector<QVector3D> pointVec;
+        for(int i=0;i<m_voxels.size();i++)
         {
-            int zi = i/(xSize*ySize) ;
-            int yi = (i-xSize*ySize*zi)/xSize ;
-            int xi = (i-xSize*ySize*zi - yi*xSize);
-            pointVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+            if(m_voxels[i] == (unsigned char)1)
+            {
+                int zi = i/(xSize*ySize) ;
+                int yi = (i-xSize*ySize*zi)/xSize ;
+                int xi = (i-xSize*ySize*zi - yi*xSize);
+                pointVec.emplace_back((xi+0.5)*gridH + boundMinP[0],(yi+0.5)*gridH+ boundMinP[1],(zi+0.5)*gridH+ boundMinP[2]);
+            }
+
         }
+        QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_Y_"+QString::number(vertIndex)+"_"+QString::number(centerPoint[0])+"_"+QString::number(centerPoint[1])+"_"+QString::number(centerPoint[2])+".obj";
+        MeshCommonArg::writePoints( pointVec,path.toStdString());
+        //MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
 
     }
-    QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_"+QString::number(vertIndex)+".obj";
-    MeshCommonArg::writePoints( pointVec,path.toStdString());
-    //MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
 
-    #endif
+    //#endif
     return true;
 }
 
@@ -3812,7 +3818,7 @@ bool GridVoxelPart::isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& 
         }
     }
     float noLegalArea = noLegalNum*gridH*gridH;//20*0.05*0.05 = 0.05,  40
-    if(noLegalArea >= 0.1)
+    if(noLegalArea >= 0.005) //0.1 , 0.01  参数调太低，弱化周围区域对当前下落区域的支撑力强度，有可能只是稍微顺带的黏连支撑力度不够但却因此过滤当前下落区域的支撑，再者也需要精准的体素化函数来确保周围提供支撑效果的体素能正常数值为1，否则计算这个周围区域的体素值比例的意义也就丧失。
         return false;
     return true;
 }

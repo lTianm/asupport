@@ -5503,7 +5503,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     std::vector<float> rangeVertNumVec;
     if(true)
     {
-        float closeDis = std::min(anchorDistance/3,1.f); //寻找锚点密集区域使用的生长半径与 设置的锚点间距进行关联，锚点间距越小则寻找密集区域的要求就越严格
+        float closeDis = std::min(lowestAnchorDistance/2,1.f); //寻找锚点密集区域使用的生长半径与 设置的锚点间距进行关联，锚点间距越小则寻找密集区域的要求就越严格
         KdTree kdtree;
         KdTree::PointCloud pointCloud;
         for(int t=0;t<lowestVertV.size();t++)

@@ -5384,7 +5384,7 @@ int TreeSupportSearchTip::judgeLowestProperty(MyMesh& mesh,OpenMesh::VertexHandl
     lowestVertVoxelTipVec.emplace_back(lowestVertVoxelPos[0], lowestVertVoxelPos[1], lowestVertVoxelPos[2]);
     QString path1 = "D:\\zyl\\modelData\\supportModelData\\outputData\\lowestVertVoxelTipVec_";
     path1 += QString::number(t) + ".obj";
-    MeshCommonArg::writePoints(lowestVertVoxelTipVec, path1.toStdString());
+    //MeshCommonArg::writePoints(lowestVertVoxelTipVec, path1.toStdString());
     #endif
 
     std::vector<int> volumeVec;
@@ -5431,7 +5431,7 @@ int TreeSupportSearchTip::judgeLowestProperty(MyMesh& mesh,OpenMesh::VertexHandl
     }
     QString path3 = "D:\\zyl\\modelData\\supportModelData\\outputData\\growVoxelTipVec_";
     path3 += QString::number(t) + ".obj";
-    MeshCommonArg::writePoints(growVoxelTipVec, path3.toStdString());
+    //MeshCommonArg::writePoints(growVoxelTipVec, path3.toStdString());
     #endif
 
     return type;
@@ -5757,7 +5757,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
             //生长的过程中就可以计算有没有弯折，没有弯折则直接跳过不需要后续处理，弯折地方如果足够高也可以直接跳过后续处理，可以向这个方向改进。
             //一层层向上生长，每次上升的层高比如0.3f,生长可以向内侧掉落，但不能向外侧掉落，外侧掉落就是弯折交界线，记录弯折交界位置距离最低点的高度。
             MeshCommonArg::getBallRegionFacesByVertHandleForFilter(mesh,vertTemp,ballR,faceInBallVec, downFlexBoundaryHfVOut);
-            float samplingDensity =  0.01f; //0.005f;// 0.01f;// 0.005f;//0.01f; //0.025f;
+            float samplingDensity =  0.01f; //0.005f;// 0.01f;// 0.005f;//0.01f; //0.025f; 很多模型包括cape模型调试下来，发现0.005 和0.01 设置产生的过滤效果接近，但0.01 会效率快很多，所以还是决定用0.01f
             std::vector<std::pair<QVector3D,QVector3D>> faceSamplingPointV;
             for(auto& faceTemp:faceInBallVec)
             {

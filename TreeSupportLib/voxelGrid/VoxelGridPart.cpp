@@ -653,7 +653,7 @@ bool GridVoxelPart::buildPartVoxels_x(std::vector<std::pair<QVector3D,QVector3D>
     voxelsXy = voxelsYz;
 
 
-    //#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
+    #ifdef TEST_LOWESTOINT_VOLUEM_FILTER
     if(isPrint)
     {
         std::vector<QVector3D> pointVec;
@@ -674,7 +674,7 @@ bool GridVoxelPart::buildPartVoxels_x(std::vector<std::pair<QVector3D,QVector3D>
 
     }
 
-    //#endif
+    #endif
     return true;
 }
 bool GridVoxelPart::buildPartVoxels_y(std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV,int vertIndex,QVector3D centerPoint,bool isPrint)
@@ -1087,7 +1087,7 @@ bool GridVoxelPart::buildPartVoxels_y(std::vector<std::pair<QVector3D,QVector3D>
     voxelsXy = voxelsYz;
 
 
-    //#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
+    #ifdef TEST_LOWESTOINT_VOLUEM_FILTER
     if(isPrint)
     {
         std::vector<QVector3D> pointVec;
@@ -1108,7 +1108,7 @@ bool GridVoxelPart::buildPartVoxels_y(std::vector<std::pair<QVector3D,QVector3D>
 
     }
 
-    //#endif
+    #endif
     return true;
 }
 
@@ -2058,7 +2058,7 @@ bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>
     voxelsXy = voxelsYz;
 
 
-//#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
+#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
     
     std::vector<QVector3D> pointVec;
     for(int i=0;i<m_voxels.size();i++)
@@ -2076,7 +2076,7 @@ bool GridVoxelPart::buildPartVoxels3(std::vector<std::pair<QVector3D,QVector3D>>
     MeshCommonArg::writePoints( pointVec,path.toStdString());
     //MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
 
-//#endif
+#endif
 }
 
 
@@ -3818,7 +3818,7 @@ bool GridVoxelPart::isLegalZGrow(std::vector<int>& upVoxelVec,std::vector<int>& 
         }
     }
     float noLegalArea = noLegalNum*gridH*gridH;//20*0.05*0.05 = 0.05,  40
-    if(noLegalArea >= 0.005) //0.1 , 0.01  参数调太低，弱化周围区域对当前下落区域的支撑力强度，有可能只是稍微顺带的黏连支撑力度不够但却因此过滤当前下落区域的支撑，再者也需要精准的体素化函数来确保周围提供支撑效果的体素能正常数值为1，否则计算这个周围区域的体素值比例的意义也就丧失。
+    if(noLegalArea >= 0.1) //0.1 , 0.01  参数调太低，弱化周围区域对当前下落区域的支撑力强度，有可能只是稍微顺带的黏连支撑力度不够但却因此过滤当前下落区域的支撑，再者也需要精准的体素化函数来确保周围提供支撑效果的体素能正常数值为1，否则计算这个周围区域的体素值比例的意义也就丧失。
         return false;
     return true;
 }

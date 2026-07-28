@@ -2205,20 +2205,25 @@ bool TreeSupportHandlerHelper::deleteOnePreviewTempTree(TreeMy*& tree)
             }
         }
     }
-    for(auto& nodePtr:tree->jointPointVec)
     {
-        delete nodePtr;
+        for(auto& nodePtr:tree->jointPointVec)
+        {
+            delete nodePtr;
+            nodePtr = NULL;
+        }
+        for(auto& nodePtr:tree->bottomPointVec)
+        {
+            delete nodePtr;
+            nodePtr = NULL;
+        }
+        for(auto& nodePtr:nodeVec)
+        {
+            delete nodePtr;
+            nodePtr = NULL;
+        }
+        delete tree;
+        tree = NULL;
     }
-    for(auto& nodePtr:tree->bottomPointVec)
-    {
-        delete nodePtr;
-    }
-    for(auto& nodePtr:nodeVec)
-    {
-        delete nodePtr;
-    }
-    delete tree;
-    tree = NULL;
     return true;
 }
 /* 这个接口作废，原先误以为 手动绘制中有 区域删除的功能，后面确认没有这个功能

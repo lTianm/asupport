@@ -4035,7 +4035,7 @@ bool TreeSupportLib::executeEqualLineAddSupport(bool isPreview, bool isAllAreaFa
     static EntityListImf supportImfStatic;
     if(cnt > 5)
     {
-        //supportImfOut = supportImfStatic  ;
+       // supportImfOut = supportImfStatic  ;
         //return true;
     }
 
@@ -7755,6 +7755,7 @@ bool TreeSupportLib::isShortFilter(TreeMy* tree)
  {
      if(isPreview)
      {
+        std::lock_guard<std::mutex> locker(m_supportLibMutex);
         deleteOnePreviewTempTree(tree);
         return;
      }

@@ -5344,9 +5344,8 @@ int TreeSupportSearchTip::judgeLowestProperty(MyMesh& mesh,OpenMesh::VertexHandl
     float hfWidth  = 1.f;
     float height  = 2.f;
     Traits::Point vertTempP = mesh.point(vertTemp);
-    Traits::Point testP1(22.282, -1.571, 7.140 );
-    Traits::Point testP2(-4.381702, - 4.891541, 37.828125
-    );
+    Traits::Point testP1(-1.356, 0.183, 4.196 );
+    Traits::Point testP2(-4.381702, - 4.891541, 37.828125);
     bool isPrint = false;
     if(Math3DHelper::distance(vertTempP,testP1) < 0.01)
     {
@@ -5399,7 +5398,7 @@ int TreeSupportSearchTip::judgeLowestProperty(MyMesh& mesh,OpenMesh::VertexHandl
     volumeOut = validVolume;
     float minVolume = 0.1f;//   0.02f; //0.02f; //参数需要进一步优化调参
     float maxVolume = 0.5f;
-    float minHeight = 0.15f;//0.15f;  0.2f; 0.25f;
+    float minHeight = 0.2f;//0.15f;  0.2f; 0.25f; 牛魔王芭蕉扇位置确实中线侧边的最低点也到了0.2f的下落高度。
     float maxHeight = 0.5f; // 0.7f;
     if(statusRes==0)
         //保留且做加强
@@ -5562,9 +5561,128 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
                 }
 
             }
-            int minAreVertNum = 5;
+            int minAreVertNum = 8; //8
+            int minAreVertNum2 = 4;//4
             if(growIndexSet.size() < minAreVertNum) //5 , 对于靠得很近，但一簇只有3个，两个点的情况也可以考虑纳入进来。靠得越近，则下落区域掉落的高度可以放宽要求，一簇的个数要求越少则用于寻找密集区域的生长距离则要求越小。
             {
+                if(growIndexSet.size() > 1)
+                {
+
+                    for(auto& vertIndexTemp:growIndexSet)
+                    {
+                        selectFlagV[vertIndexTemp] = false;
+                    }
+                    growIndexSet.clear();
+                    indexDistances.clear();
+                    Vector seedP;
+                    seedP[0] =pointCloud.pts[t].x;
+                    seedP[1] = pointCloud.pts[t].y;
+                    seedP[2] = pointCloud.pts[t].z;
+                    std::set<int> seedIndexSet;
+                    seedIndexSet.insert(t);
+                    //std::set<int> growIndexSet;
+                    growIndexSet.insert(t);
+                    std::vector<int> rangePointNumVec;
+                    while(seedIndexSet.size()>0)
+                    {
+                        auto itr = seedIndexSet.begin();
+                        int seedEleIndex = *itr;
+                        selectFlagV[seedEleIndex] = true;
+                        KdTree::Point kdp = pointCloud.pts[seedEleIndex];
+                        Vector seedEle;
+                        seedEle[0] = kdp.x;
+                        seedEle[1] = kdp.y;
+                        seedEle[2] = kdp.z;
+                        seedIndexSet.erase(itr);
+                        float rSq = closeDis*closeDis*0.7f*0.7f;
+                        kdtree.radiusSearch(seedEle,rSq,indexDistances);
+                        rangePointNumVec.push_back(indexDistances.size());
+                        for(auto& j:indexDistances)
+                        {
+                            if(selectFlagV[j.first]) //遇到周围已经之前要么被确定保留的点（这个点之前作为中心点筛选周围点），或者要么已经被互斥过滤的点，那么直接不重复处理互斥，防止最低点没能互斥去除悬垂面点，但悬垂面点却互斥去除了最低点，相同的两个点不做两次互斥
+                            {
+                                continue;
+                            }
+                            if(j.first != seedEleIndex )
+                            {
+                                seedIndexSet.insert(j.first);
+                                growIndexSet.insert(j.first);
+                            }
+                        }
+
+                    }
+
+                }
+                if(growIndexSet.size() < minAreVertNum2)
+                {
+                    if(growIndexSet.size() > 1)
+                    {
+                        for(auto& vertIndexTemp:growIndexSet)
+                        {
+                            selectFlagV[vertIndexTemp] = false;
+                        }
+                        growIndexSet.clear();
+                        indexDistances.clear();
+                        Vector seedP;
+                        seedP[0] =pointCloud.pts[t].x;
+                        seedP[1] = pointCloud.pts[t].y;
+                        seedP[2] = pointCloud.pts[t].z;
+                        std::set<int> seedIndexSet;
+                        seedIndexSet.insert(t);
+                        //std::set<int> growIndexSet;
+                        growIndexSet.insert(t);
+                        std::vector<int> rangePointNumVec;
+                        while(seedIndexSet.size()>0)
+                        {
+                            auto itr = seedIndexSet.begin();
+                            int seedEleIndex = *itr;
+                            selectFlagV[seedEleIndex] = true;
+                            KdTree::Point kdp = pointCloud.pts[seedEleIndex];
+                            Vector seedEle;
+                            seedEle[0] = kdp.x;
+                            seedEle[1] = kdp.y;
+                            seedEle[2] = kdp.z;
+                            seedIndexSet.erase(itr);
+                            float rSq = closeDis*closeDis*0.5f*0.5f;
+                            kdtree.radiusSearch(seedEle,rSq,indexDistances);
+                            rangePointNumVec.push_back(indexDistances.size());
+                            for(auto& j:indexDistances)
+                            {
+                                if(selectFlagV[j.first]) //遇到周围已经之前要么被确定保留的点（这个点之前作为中心点筛选周围点），或者要么已经被互斥过滤的点，那么直接不重复处理互斥，防止最低点没能互斥去除悬垂面点，但悬垂面点却互斥去除了最低点，相同的两个点不做两次互斥
+                                {
+                                    continue;
+                                }
+                                if(j.first != seedEleIndex )
+                                {
+                                    seedIndexSet.insert(j.first);
+                                    growIndexSet.insert(j.first);
+                                }
+                            }
+
+                        }
+                    }
+                    if(growIndexSet.size() > 1)
+                    {
+                        std::set<int> denseLowestVertSetTemp;
+                        for(auto&ele:growIndexSet)
+                        {
+                            denseLowestVertSet.insert(ele);
+                            denseLowestVertSetTemp.insert(ele);
+                        }
+                        denseLowestVertSetV.push_back(denseLowestVertSetTemp);
+                    }
+
+                }
+                else
+                {
+                    std::set<int> denseLowestVertSetTemp;
+                    for(auto&ele:growIndexSet)
+                    {
+                        denseLowestVertSet.insert(ele);
+                        denseLowestVertSetTemp.insert(ele);
+                    }
+                    denseLowestVertSetV.push_back(denseLowestVertSetTemp);
+                }
 
             }
             else
@@ -5575,7 +5693,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
                     avgRangeNum += rangeNumEle;
                 }
                 avgRangeNum /= rangePointNumVec.size();
-                if(avgRangeNum > 2.2f )// 2.8 cloth.stl 模型中，拉链是一条线上的，所以将3.2f降低为2.8f //3.2f//平均一个点周围有至少除了自己以外的3个点以上，那么才认为密集,三头龙口腔中的牙齿密集情况与牛魔王芭蕉扇位置的密集情况原理上是一样的，都是靠得足够近，无非就是三头龙牙齿接近在一条曲线上，芭蕉扇上最低点不是在一条曲线上，但并不能按照是否落在曲线上做区别，单条曲线上也可以分布密集的最低点，可以考虑按照最终过滤的最低点在聚集点中的比例，比例没到一定数值则取消过滤，转为保留支撑但不做加强的方式。
+                if(avgRangeNum > 2.8f )// 2.8 cloth.stl 模型中，拉链是一条线上的，所以将3.2f降低为2.8f //3.2f//平均一个点周围有至少除了自己以外的3个点以上，那么才认为密集,三头龙口腔中的牙齿密集情况与牛魔王芭蕉扇位置的密集情况原理上是一样的，都是靠得足够近，无非就是三头龙牙齿接近在一条曲线上，芭蕉扇上最低点不是在一条曲线上，但并不能按照是否落在曲线上做区别，单条曲线上也可以分布密集的最低点，可以考虑按照最终过滤的最低点在聚集点中的比例，比例没到一定数值则取消过滤，转为保留支撑但不做加强的方式。
                 {
                     if(rangePointNumVec.size() >= minAreVertNum) //8 rangePointNumVec.size()表示这一簇最低点聚集时的最低个数需要多余8个才认为是密集，过滤一些个别点聚集的情况
                     {
@@ -5586,12 +5704,14 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
                             denseLowestVertSetTemp.insert(ele);
                         }
                         denseLowestVertSetV.push_back(denseLowestVertSetTemp);
+                        /*
                         std::cout<<"zyl rangeNum start"<<std::endl;
                         for(auto& rangeNum:rangePointNumVec)
                         {
                             std::cout<<"zyl rangeNum=="<<rangeNum<<std::endl;
                         }
                         std::cout<<"zyl rangeNum end"<<std::endl;
+                        */
                     }
 
                 }
@@ -5600,7 +5720,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         }
     }
 
-    //#ifdef MESH_LOG
+    #ifdef TEST_LOWESTOINT_VOLUEM_FILTER
      std::vector<QVector3D> denseLowestPVec;
     for(auto& indexTemp:denseLowestVertSet)
     {
@@ -5610,7 +5730,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     QString denseLowestPVecPath = "D:\\zyl\\modelData\\supportModelData\\outputData\\denseLowestPVec_";
     denseLowestPVecPath+=QString::number(0) + ".obj";
     MeshCommonArg::writePoints( denseLowestPVec,denseLowestPVecPath.toStdString());
-    //#endif
+    #endif
 
     std::vector<std::pair<OpenMesh::VertexHandle,std::vector<SupportTip>> > vertAroundTipVec;
     //std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMap;
@@ -5631,13 +5751,13 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         int type = -1;
         if(denseLowestVertSet.find(t) != denseLowestVertSet.end())
        {
-            float ballR = 0.6f; // 0.6f;// 1.f; //2.f;
+            float ballR = 0.6f; // 0.6f;// 1.f; //2.f;  cape模型 这个数值取值0.6，耗时55秒，取值1.f耗时110秒，相差太大。就取值0.6兼容效率问题
             std::set<OpenMesh::FaceHandle> faceInBallVec;
             std::vector<OpenMesh::HalfedgeHandle> downFlexBoundaryHfVOut;
             //生长的过程中就可以计算有没有弯折，没有弯折则直接跳过不需要后续处理，弯折地方如果足够高也可以直接跳过后续处理，可以向这个方向改进。
             //一层层向上生长，每次上升的层高比如0.3f,生长可以向内侧掉落，但不能向外侧掉落，外侧掉落就是弯折交界线，记录弯折交界位置距离最低点的高度。
             MeshCommonArg::getBallRegionFacesByVertHandleForFilter(mesh,vertTemp,ballR,faceInBallVec, downFlexBoundaryHfVOut);
-            float samplingDensity =  0.005f; //0.005f;// 0.01f;// 0.005f;//0.01f; //0.025f;
+            float samplingDensity =  0.01f; //0.005f;// 0.01f;// 0.005f;//0.01f; //0.025f;
             std::vector<std::pair<QVector3D,QVector3D>> faceSamplingPointV;
             for(auto& faceTemp:faceInBallVec)
             {
@@ -5727,7 +5847,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
             {
                 if(vertTypeMap[vertIndexTemp]==0) //将原本要过滤的最低点修改为只做加强，因为需要过滤的最低点太少了，这种情况说明这个区域看着也不像密集需要过滤的区域
                 {
-                    //vertTypeMap[vertIndexTemp] = 2;
+                    //vertTypeMap[vertIndexTemp] = 2; //因为后面有对过滤掉的密集最低点做适当找回操作，所以这个设置为保留但不加强就没必要
                 }
             }
         }
@@ -5899,12 +6019,12 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         lowestVertCnt++;
 
     }
-//#ifdef MESH_LOG
+#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
     MeshCommonArg::writePoints( lowestTipDeleteVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\lowestTipDeleteVec.obj");
     MeshCommonArg::writePoints( lowestTipNoReinforceVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\lowestTipNoReinforceVec.obj");
     MeshCommonArg::writePoints( lowestTipDeleteUpdateVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\lowestTipDeleteUpdateVec.obj");
     MeshCommonArg::writePoints( lowestTipNoReinforceUpdateVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\lowestTipNoReinforceUpdateVec.obj");
-//#endif
+#endif
     lowestVertV = lowestVertVFilter; //过滤掉一些不必做加强也不必加支撑的最低点
     isStopTipSearch();
     end_timer("samplingLowestVertTips time");

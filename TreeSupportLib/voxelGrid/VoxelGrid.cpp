@@ -175,7 +175,7 @@ bool GridVoxel::buildVoxels2()
     }//for zi
 
 
-    //test
+#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
     std::vector<QVector3D> pointVec;
     for(int i=0;i<m_voxels.size();i++)
     {
@@ -189,7 +189,7 @@ bool GridVoxel::buildVoxels2()
 
     }
     MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec.obj");
-
+#endif
     return true;
 }
 //test1 模型在 xz 一侧面片投影存在问题
@@ -638,7 +638,7 @@ bool GridVoxel::buildVoxels()
 
 
 
-    //test
+#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
     std::vector<QVector3D> pointVec;
     for(int i=0;i<m_voxels.size();i++)
     {
@@ -880,7 +880,7 @@ bool GridVoxel::buildVoxels()
 
     }
     MeshCommonArg::writePoints( pointVoxelsYzVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\gridPointVec_pointVoxelsYzVec_5.obj");
-
+#endif
     return true;
 }
 

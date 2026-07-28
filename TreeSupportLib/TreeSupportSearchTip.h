@@ -1637,6 +1637,8 @@ private:
 
     bool simpleTip(std::vector<SupportTip>& tipPointVIn,std::vector<SupportTip>& tipPointVOut);
     int judgeLowestProperty(MyMesh& mesh,OpenMesh::VertexHandle vertTemp,std::vector<std::pair<QVector3D,QVector3D>> faceSamplingPointV,Traits::Point avgFn,int axisFlag,int t,float& heightOut, float& volumeOut);
+    bool searchLowestVertDenseArea(MyMesh& mesh,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::set<int>& denseLowestVertSetOut,std::vector<std::set<int>>& denseLowestVertSetVOut,std::vector<float>& rangeVertNumVecOut);
+    bool caculLowestVertAreaProperty(MyMesh& mesh,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::map<int,int>& vertTypeMapOut);
 
 
 private:

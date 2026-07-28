@@ -5437,70 +5437,15 @@ int TreeSupportSearchTip::judgeLowestProperty(MyMesh& mesh,OpenMesh::VertexHandl
     return type;
 }
 
-bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSampling, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapIn,std::vector<std::vector<OpenMesh::FaceHandle>>& supportDunPaiFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<SupportTip>& supportTipV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV,VertLineFaceRelation& spaceRelation,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMapOut,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapOut)
+bool TreeSupportSearchTip::searchLowestVertDenseArea(MyMesh& mesh,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::set<int>& denseLowestVertSetOut,std::vector<std::set<int>>& denseLowestVertSetVOut,std::vector<float>& rangeVertNumVecOut)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
     float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
-    float lowestFaceAnchorDistance = curConfig.configNew.lowestFaceAnchorDistance;
-
-    bool isLowestLinesToRangeFaceMapOutEmpty = lowestLinesToRangeFaceMapOut.empty()?true: false; //如果传入的 最低点，最低面周围面片有数据，则当前函数中不再重复设置值给 lowestLinesToRangeFaceMapOut，lowestVertToRangeFaceMapOut
-    bool isLowestVertToRangeFaceMapOutEmpty = lowestVertToRangeFaceMapOut.empty()?true:false;
-    std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> supportFaceTipV;
-    std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> lowestFaceTipV;
-
-    //std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> supportFaceTipVTemp;
-    //std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> lowestFaceTipVTemp;
-
-    /*
-    int sfNum = 0;
-    for(auto& eleV:supportFaceVV)
-    {
-        sfNum += eleV.size();
-    }
-    int lfNum = 0;
-    for(auto& eleV:supportLowestFaceVV)
-    {
-        lfNum += eleV.size();
-    }
-    int sfNumMerge = 0;
-    int lfNumMerge = 0;
-    for(auto& supportAndLowestArea:supportAndLowestFaceVV)
-    {
-        std::vector<OpenMesh::FaceHandle> supportArea;
-        std::vector<OpenMesh::FaceHandle> LowestFaceArea;
-        float angleCosValue = std::cos(Math3DHelper::angleToRadian( TreeSupportConfigHelper::treeSupportConfig._lowestFaceAngle ));
-        for(auto& faceTemp:supportAndLowestArea)
-        {
-            Traits::Point fn = mesh.calc_face_normal(faceTemp);
-            Traits::Point verticalN(0,0,-1);
-            double dotValue = Math3DHelper::dotProduct(fn,verticalN);
-            if(Math3DHelper::dotProduct(verticalN,fn) > angleCosValue) //最低面
-            {
-                LowestFaceArea.push_back(faceTemp);
-            }
-            else
-            {
-                supportArea.push_back(faceTemp);
-            }
-        }
-        sfNumMerge += supportArea.size();
-        lfNumMerge += LowestFaceArea.size();
-    }
-    */
-    //samplingSupportFaceAreasTipsFastNew(mesh, supportFaceVV,belowMinAreaSupportFaceSetIn,belowMinAreaLowestFaceSetIn,supportFaceTipVTemp);
-    #ifdef _WIN32
-    CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
-    #endif
-    samplingSupportFaceAreasTipsFastNewMerge(mesh, supportAndLowestFaceVV,supportFaceVV,supportLowestFaceVV,belowMinAreaSupportAndLowestFaceSetIn,belowMinAreaLowestFaceSetIn,lowestFaceAreaFilterLowestVertMapIn,supportFaceTipV,lowestFaceTipV);
-    #ifdef _WIN32
-    CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
-    #endif
-
     //对最低点进行分类，
-    std::set<int> denseLowestVertSet;//密集的最低点
-    std::vector<std::set<int>> denseLowestVertSetV;
-    std::vector<float> rangeVertNumVec;
+    //std::set<int> denseLowestVertSet;//密集的最低点
+   // std::vector<std::set<int>> denseLowestVertSetV;
+    //std::vector<float> rangeVertNumVec;
     if(true)
     {
         float closeDis = std::min(lowestAnchorDistance/2,1.f); //寻找锚点密集区域使用的生长半径与 设置的锚点间距进行关联，锚点间距越小则寻找密集区域的要求就越严格
@@ -5666,10 +5611,10 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
                         std::set<int> denseLowestVertSetTemp;
                         for(auto&ele:growIndexSet)
                         {
-                            denseLowestVertSet.insert(ele);
+                            denseLowestVertSetOut.insert(ele);
                             denseLowestVertSetTemp.insert(ele);
                         }
-                        denseLowestVertSetV.push_back(denseLowestVertSetTemp);
+                        denseLowestVertSetVOut.push_back(denseLowestVertSetTemp);
                     }
 
                 }
@@ -5678,10 +5623,10 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
                     std::set<int> denseLowestVertSetTemp;
                     for(auto&ele:growIndexSet)
                     {
-                        denseLowestVertSet.insert(ele);
+                        denseLowestVertSetOut.insert(ele);
                         denseLowestVertSetTemp.insert(ele);
                     }
-                    denseLowestVertSetV.push_back(denseLowestVertSetTemp);
+                    denseLowestVertSetVOut.push_back(denseLowestVertSetTemp);
                 }
 
             }
@@ -5700,10 +5645,10 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
                         std::set<int> denseLowestVertSetTemp;
                         for(auto&ele:growIndexSet)
                         {
-                            denseLowestVertSet.insert(ele);
+                            denseLowestVertSetOut.insert(ele);
                             denseLowestVertSetTemp.insert(ele);
                         }
-                        denseLowestVertSetV.push_back(denseLowestVertSetTemp);
+                        denseLowestVertSetVOut.push_back(denseLowestVertSetTemp);
                         /*
                         std::cout<<"zyl rangeNum start"<<std::endl;
                         for(auto& rangeNum:rangePointNumVec)
@@ -5722,7 +5667,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
 
     #ifdef TEST_LOWESTOINT_VOLUEM_FILTER
      std::vector<QVector3D> denseLowestPVec;
-    for(auto& indexTemp:denseLowestVertSet)
+    for(auto& indexTemp:denseLowestVertSetOut)
     {
         Traits::Point pTemp = mesh.point(lowestVertV[indexTemp]);
         denseLowestPVec.emplace_back(pTemp[0],pTemp[1],pTemp[2]);
@@ -5732,21 +5677,32 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     MeshCommonArg::writePoints( denseLowestPVec,denseLowestPVecPath.toStdString());
     #endif
 
-    std::vector<std::pair<OpenMesh::VertexHandle,std::vector<SupportTip>> > vertAroundTipVec;
-    //std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMap;
+    return true;
+
+}
+bool TreeSupportSearchTip::caculLowestVertAreaProperty(MyMesh& mesh,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::map<int,int>& vertTypeMapOut)
+{
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
+    float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
+    float lowestFaceAnchorDistance = curConfig.configNew.lowestFaceAnchorDistance;
+    //对最低点进行分类，
+    std::set<int> denseLowestVertSet;//密集的最低点
+    std::vector<std::set<int>> denseLowestVertSetV;
+    std::vector<float> rangeVertNumVec;
+    searchLowestVertDenseArea(mesh,lowestVertV,denseLowestVertSet,denseLowestVertSetV,rangeVertNumVec);
     int lowestVertCnt = 0;
-    std::vector<OpenMesh::VertexHandle> lowestVertVFilter;
     std::vector<QVector3D> lowestTipDeleteVec;
     std::vector<QVector3D> lowestTipNoReinforceVec;
     std::vector<QVector3D> lowestTipDeleteUpdateVec;
     std::vector<QVector3D> lowestTipNoReinforceUpdateVec;
     std::vector<int> vertTypeV;
     vertTypeV.resize(lowestVertV.size(),1);
-    std::map<int,int> vertTypeMap;
+
     std::vector<std::tuple<int,float,float>> vertHightVolumeVec;
     for(int t=0;t<lowestVertV.size();t++)
     {
-        vertTypeMap[t] = 1; //默认为保留且加强性质。
+        vertTypeMapOut[t] = 1; //默认为保留且加强性质。
         OpenMesh::VertexHandle& vertTemp = lowestVertV[t];
         int type = -1;
         if(denseLowestVertSet.find(t) != denseLowestVertSet.end())
@@ -5815,7 +5771,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
                     type = judgeLowestProperty(mesh,vertTemp,faceSamplingPointV,avgFn,dirFlag,t,heightTemp,volumeTemp);
                 }
             }
-            vertTypeMap[t] = type;
+            vertTypeMapOut[t] = type;
             vertHightVolumeVec.emplace_back(t,heightTemp,volumeTemp);
 
         }
@@ -5832,11 +5788,11 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         int singleReinforeNum = 0;
         for(auto& vertIndexTemp: denseLowestVertSetTemp)
         {
-            if(vertTypeMap[vertIndexTemp]==0)
+            if(vertTypeMapOut[vertIndexTemp]==0)
             {
                 filterNum++;
             }
-            else if(vertTypeMap[vertIndexTemp]==2)
+            else if(vertTypeMapOut[vertIndexTemp]==2)
             {
                 singleReinforeNum++;
             }
@@ -5845,14 +5801,14 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         {
             for(auto& vertIndexTemp: denseLowestVertSetTemp)
             {
-                if(vertTypeMap[vertIndexTemp]==0) //将原本要过滤的最低点修改为只做加强，因为需要过滤的最低点太少了，这种情况说明这个区域看着也不像密集需要过滤的区域
+                if(vertTypeMapOut[vertIndexTemp]==0) //将原本要过滤的最低点修改为只做加强，因为需要过滤的最低点太少了，这种情况说明这个区域看着也不像密集需要过滤的区域
                 {
                     //vertTypeMap[vertIndexTemp] = 2; //因为后面有对过滤掉的密集最低点做适当找回操作，所以这个设置为保留但不加强就没必要
                 }
             }
         }
     }
-    for (auto& ele : vertTypeMap)
+    for (auto& ele : vertTypeMapOut)
     {
         OpenMesh::VertexHandle& vertTemp = lowestVertV[ele.first];
         Traits::Point vertTempP = mesh.point(vertTemp);
@@ -5871,7 +5827,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         std::vector<int> areaLowestUnDeleteV;
         for(auto& vertIndexTemp: denseLowestVertSetTemp) //找出密集区域中需要过滤的最低点，和 非过滤（保留不加强，正常加强）的最低点
         {
-            if(vertTypeMap[vertIndexTemp] == 0)
+            if(vertTypeMapOut[vertIndexTemp] == 0)
             {
                 areaLowestDeleteV.push_back(vertIndexTemp);
             }
@@ -5948,10 +5904,10 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         }
         for(auto& t:needChangeVertIndexV)
         {
-            vertTypeMap[areaLowestDeleteV[t]] = 2; //由原先的过滤性质修改为 保留但不加强
+            vertTypeMapOut[areaLowestDeleteV[t]] = 2; //由原先的过滤性质修改为 保留但不加强
         }
     }
-    for (auto& ele : vertTypeMap)
+    for (auto& ele : vertTypeMapOut)
     {
         OpenMesh::VertexHandle& vertTemp = lowestVertV[ele.first];
         Traits::Point vertTempP = mesh.point(vertTemp);
@@ -5965,6 +5921,73 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         }
     }
 
+}
+bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSampling, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapIn,std::vector<std::vector<OpenMesh::FaceHandle>>& supportDunPaiFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<SupportTip>& supportTipV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV,VertLineFaceRelation& spaceRelation,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMapOut,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapOut)
+{
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
+    float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
+    float lowestFaceAnchorDistance = curConfig.configNew.lowestFaceAnchorDistance;
+
+    bool isLowestLinesToRangeFaceMapOutEmpty = lowestLinesToRangeFaceMapOut.empty()?true: false; //如果传入的 最低点，最低面周围面片有数据，则当前函数中不再重复设置值给 lowestLinesToRangeFaceMapOut，lowestVertToRangeFaceMapOut
+    bool isLowestVertToRangeFaceMapOutEmpty = lowestVertToRangeFaceMapOut.empty()?true:false;
+    std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> supportFaceTipV;
+    std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> lowestFaceTipV;
+
+    //std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> supportFaceTipVTemp;
+    //std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> lowestFaceTipVTemp;
+
+    /*
+    int sfNum = 0;
+    for(auto& eleV:supportFaceVV)
+    {
+        sfNum += eleV.size();
+    }
+    int lfNum = 0;
+    for(auto& eleV:supportLowestFaceVV)
+    {
+        lfNum += eleV.size();
+    }
+    int sfNumMerge = 0;
+    int lfNumMerge = 0;
+    for(auto& supportAndLowestArea:supportAndLowestFaceVV)
+    {
+        std::vector<OpenMesh::FaceHandle> supportArea;
+        std::vector<OpenMesh::FaceHandle> LowestFaceArea;
+        float angleCosValue = std::cos(Math3DHelper::angleToRadian( TreeSupportConfigHelper::treeSupportConfig._lowestFaceAngle ));
+        for(auto& faceTemp:supportAndLowestArea)
+        {
+            Traits::Point fn = mesh.calc_face_normal(faceTemp);
+            Traits::Point verticalN(0,0,-1);
+            double dotValue = Math3DHelper::dotProduct(fn,verticalN);
+            if(Math3DHelper::dotProduct(verticalN,fn) > angleCosValue) //最低面
+            {
+                LowestFaceArea.push_back(faceTemp);
+            }
+            else
+            {
+                supportArea.push_back(faceTemp);
+            }
+        }
+        sfNumMerge += supportArea.size();
+        lfNumMerge += LowestFaceArea.size();
+    }
+    */
+    //samplingSupportFaceAreasTipsFastNew(mesh, supportFaceVV,belowMinAreaSupportFaceSetIn,belowMinAreaLowestFaceSetIn,supportFaceTipVTemp);
+    #ifdef _WIN32
+    CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
+    #endif
+    samplingSupportFaceAreasTipsFastNewMerge(mesh, supportAndLowestFaceVV,supportFaceVV,supportLowestFaceVV,belowMinAreaSupportAndLowestFaceSetIn,belowMinAreaLowestFaceSetIn,lowestFaceAreaFilterLowestVertMapIn,supportFaceTipV,lowestFaceTipV);
+    #ifdef _WIN32
+    CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
+    #endif
+
+    std::map<int,int> vertTypeMap;
+    caculLowestVertAreaProperty(mesh,lowestVertV,vertTypeMap);
+    std::vector<std::pair<OpenMesh::VertexHandle,std::vector<SupportTip>> > vertAroundTipVec;
+    //std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMap;
+    int lowestVertCnt = 0;
+    std::vector<OpenMesh::VertexHandle> lowestVertVFilter;
 
     #pragma omp parallel for
     for(int t=0;t<lowestVertV.size();t++)

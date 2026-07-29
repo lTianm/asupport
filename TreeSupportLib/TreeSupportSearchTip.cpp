@@ -5776,12 +5776,14 @@ bool TreeSupportSearchTip::caculLowestVertAreaProperty(MyMesh& mesh,std::vector<
 
         }
     }
+    /*
     for(auto& ele: vertHightVolumeVec)
     {
         OpenMesh::VertexHandle& vertTemp = lowestVertV[std::get<0>(ele)];
         Traits::Point pTemp =  mesh.point(vertTemp);
         std::cout<<"zyl lowestVert point ="<<fixed << setprecision(3) <<pTemp[0]<<"_"<<pTemp[1]<<"_"<<pTemp[2]<<"_"<<std::get<1>(ele)<<"_"<<std::get<2>(ele)<<std::endl;
     }
+    */
     for(auto& denseLowestVertSetTemp:denseLowestVertSetV)
     {
         int filterNum = 0;

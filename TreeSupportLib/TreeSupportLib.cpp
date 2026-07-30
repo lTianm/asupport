@@ -3714,8 +3714,8 @@ bool  TreeSupportLib::executeAutoSupportWithRecord(AnycubicSupport::EntityList& 
     try {
 #ifdef NEED_MODELOUT
     #ifdef UPDATE_TREE_CREATE_METHOD
-            //bool res = executeAutoSupportFunUpdate(mesh, MAIN_MESH, supportTriOut, supportImfOut); //false
-            bool res = executeAutoSupportFunStrategyCompare(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
+            bool res = executeAutoSupportFunUpdate(mesh, MAIN_MESH, supportTriOut, supportImfOut); //false
+            //bool res = executeAutoSupportFunStrategyCompare(mesh, MAIN_MESH,supportTriOut,supportImfOut,true); //false
 
     #else
             bool res = executeAutoSupportFun(mesh, MAIN_MESH, supportTriOut, supportImfOut); //false

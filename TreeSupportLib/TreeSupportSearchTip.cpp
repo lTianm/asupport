@@ -6755,6 +6755,169 @@ bool TreeSupportSearchTip::isTipAround(MyMesh& mesh,float ballR,const SupportTip
 
        return false;
 }
+//对于有重叠的支撑区域，面片
+bool TreeSupportSearchTip::isTipAroundOnCoincideSupportArea(MyMesh& mesh,float ballR,const SupportTip& supportEleCenter, const SupportTip& supportEleAround)
+{
+    static int isTipAroundOnCoincideSupportAreaCnt = 0;
+    isTipAroundOnCoincideSupportAreaCnt++;
+    std::cout<<"zyl  isTipAroundOnCoincideSupportAreaCnt ==  "<<isTipAroundOnCoincideSupportAreaCnt<<std::endl;
+       //float ballR = 2.f;
+       Traits::Point centerVertP = supportEleCenter.point;
+       Traits::Point aroundVertP = supportEleAround.point;
+       std::set<OpenMesh::FaceHandle> growFaceInBallSet;
+       std::set<OpenMesh::FaceHandle> visiteFaceInBallSet;
+       std::set<OpenMesh::VertexHandle> inBallVertSet;
+       std::set<OpenMesh::VertexHandle> outBallVertSet;
+       Traits::Point  vertticalN(0,0,-1);
+
+      // inBallVertSet.insert(centerVertHandle);
+       OpenMesh::FaceHandle faceSeed(supportEleCenter.faceId);
+       OpenMesh::FaceHandle faceComp(supportEleAround.faceId);
+       std::set<OpenMesh::FaceHandle> faceInBallVec;
+       std::vector<Traits::Point> vertpVTemp;
+       if(Math3DHelper::distanceSquare(aroundVertP,centerVertP) >=  ballR*ballR)
+           return false;
+       for(const auto& vertTemp:mesh.fv_range(faceSeed))
+       {
+           vertpVTemp.push_back(mesh.point(vertTemp));
+       }
+       bool isInTriangle = Math3DHelper::IsPointIn3DTriangle(supportEleAround.point, vertpVTemp[0],vertpVTemp[1],vertpVTemp[2],1e-3);
+       if(isInTriangle)
+       {
+           if(Math3DHelper::distanceSquare(aroundVertP,centerVertP)< ballR*ballR)
+               return true;
+           else
+               return false;
+       }
+
+       //for(auto face:mesh.vf_range(centerVertHandle))
+       {
+
+           faceInBallVec.insert(faceSeed);
+           growFaceInBallSet.insert(faceSeed);
+           visiteFaceInBallSet.insert(faceSeed);
+           for(auto vert:mesh.fv_range(faceSeed))
+           {
+               if(inBallVertSet.find(vert)==inBallVertSet.end() && outBallVertSet.find(vert)==outBallVertSet.end())
+               {
+                   Traits::Point p = mesh.point(vert);
+                   float disSquare = Math3DHelper::distanceSquare(p,centerVertP);
+                   if(disSquare < ballR*ballR)
+                       inBallVertSet.insert(vert);
+                   else
+                       outBallVertSet.insert(vert);
+
+               }
+           }
+       }
+       bool isMatchAroundFace = false;
+       while(growFaceInBallSet.size()>0) //种子生长，找出球内部的面片
+       {
+           OpenMesh::FaceHandle oneFace = *growFaceInBallSet.begin();
+           growFaceInBallSet.erase(growFaceInBallSet.begin());
+           for(auto rangeFace:mesh.ff_range(oneFace))
+           {
+               if(visiteFaceInBallSet.find(rangeFace) == visiteFaceInBallSet.end())
+               {
+                   int faceArrTemp = mesh.texture_index(rangeFace);
+                   if(!(faceArrTemp == SUPPORT_FACE_INDEX || faceArrTemp == LOWEST_FACE_INDEX)) //限定种子面片只在当前所在的支撑区域生长
+                   {
+                       visiteFaceInBallSet.insert(rangeFace);
+                        continue;
+                   }
+
+                   visiteFaceInBallSet.insert(rangeFace);
+                   int cntInBall = 0;
+                   for(auto vert:mesh.fv_range(rangeFace)) //对面片性质分析
+                   {
+                       if(inBallVertSet.find(vert)!=inBallVertSet.end() )
+                       {
+                           cntInBall++;
+                       }
+                       else if(outBallVertSet.find(vert)!=outBallVertSet.end())
+                       {
+
+                       }
+                       else
+                       {
+                           Traits::Point p = mesh.point(vert);
+                           float disSquare = Math3DHelper::distanceSquare(p,centerVertP);
+                           if(disSquare < ballR*ballR)//不取等于号，这样后续加密处理时不需要考虑点在球面上的情况
+                           {
+                               inBallVertSet.insert(vert);
+                               cntInBall++;
+                           }
+                           else
+                               outBallVertSet.insert(vert);
+
+                       }
+
+                   }
+                   if(cntInBall==0) //存在面片边穿过球体，但三个顶点不在球体内的情况
+                   {
+                       for(const auto& hfe:mesh.fh_range(rangeFace))
+                       {
+                           Traits::Point startP = mesh.point(mesh.from_vertex_handle(hfe));
+                           Traits::Point endP = mesh.point(mesh.to_vertex_handle(hfe));
+                           Traits::Point dir = endP-startP;
+                           Traits::Point crossP;
+                           crossP = Math3DHelper::getVerticalPoint(startP,dir, centerVertP);
+                           if(Math3DHelper::distanceSquare(crossP,centerVertP)>=ballR*ballR)
+                               continue;
+                           Traits::Point seg1 = crossP - startP;
+                           Traits::Point seg2 = crossP - endP;
+                           if(Math3DHelper::dotProduct(seg1,seg2) < 0)
+                           {
+
+                               growFaceInBallSet.insert(rangeFace);
+                               std::vector<Traits::Point> vertpVTemp;
+                               for(const auto& vertTemp:mesh.fv_range(rangeFace))
+                               {
+                                   vertpVTemp.push_back(mesh.point(vertTemp));
+                               }
+                               bool isInTriangle = Math3DHelper::IsPointIn3DTriangle(supportEleAround.point, vertpVTemp[0],vertpVTemp[1],vertpVTemp[2],1e-3);
+                               if(isInTriangle)
+                               {
+                                   isMatchAroundFace = true;
+                                   break;
+                               }
+                               //faceInBallVec.insert(rangeFace);
+                           }
+
+
+                       }
+                   }
+                   else  //rangeFace有顶点落在球内的新增面片
+                   {
+                       growFaceInBallSet.insert(rangeFace);
+                       std::vector<Traits::Point> vertpVTemp;
+                       for(const auto& vertTemp:mesh.fv_range(rangeFace))
+                       {
+                           vertpVTemp.push_back(mesh.point(vertTemp));
+                       }
+                       bool isInTriangle = Math3DHelper::IsPointIn3DTriangle(supportEleAround.point, vertpVTemp[0],vertpVTemp[1],vertpVTemp[2],1e-3);
+                       if(isInTriangle)
+                       {
+                           isMatchAroundFace = true;
+                           break;
+                       }
+                       //faceInBallVec.insert(rangeFace);
+                   }
+                   if(isMatchAroundFace)
+                       break;
+
+               }
+           }
+           if(isMatchAroundFace)
+               break;
+
+       }
+
+       if(isMatchAroundFace)
+           return true;
+
+       return false;
+}
 bool TreeSupportSearchTip::judgeFilterRangeSupportTip(MyMesh& mesh,float distance, const SupportTipWithRelation& ele1,const SupportTip& supportEle1In ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2In, SupportTip& supportTipFilterOut)
 {
     const SupportTipWithRelation& eleLower = (ele1.atrr > ele2.atrr)?ele2:ele1;
@@ -6829,6 +6992,212 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTip(MyMesh& mesh,float distanc
     }
 
 
+    return false;
+}
+bool TreeSupportSearchTip::judgeCoincideRangeSupportTipPlug(MyMesh& mesh, const SupportTipWithRelation& ele1,const SupportTip& supportEle1In ,const SupportTipWithRelation& eleCenter,const SupportTip& supportEleCenterIn, SupportTip& supportTipFilterOut)
+{
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float lowestBorderReiforceDis =  curConfig.configNew.lowestBorderReiforceDis;
+    float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
+    float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
+    /*
+    const SupportTipWithRelation& eleLower = (ele1.atrr > ele2.atrr)?ele2:ele1;
+    const SupportTipWithRelation& eleHigher = (ele1.atrr > ele2.atrr)?ele1:ele2;
+    const SupportTip& supportEleLower = (ele1.atrr > ele2.atrr)?supportEle2In:supportEle1In;
+    const SupportTip& supportEleHigher = (ele1.atrr > ele2.atrr)?supportEle1In:supportEle2In;
+    float dis = Math3DHelper::distance( ele1.point ,ele2.point);
+    */
+
+    float dis = Math3DHelper::distance( ele1.point ,eleCenter.point);
+    float distance = anchorDistance*0.5f; //anchorDistance; //这个距离要当心不要把同一个支撑区域内部靠太近的点给过滤掉，同一个支撑区域最近距离逻辑上是 0.6*锚点间距=0.6*3.f=1.8,那么保守些设置成 1.5f;
+    if(dis < 1e-3)
+        return true; //靠太近直接过滤
+    if(dis > distance) //挨着很远，不用进行过滤，直接插入set
+        return false;
+    bool isFilter = false;
+
+    //A(最低线点，最低点), B(悬垂面点，最低面点)，这种组合在前期的锚点相邻关系的互斥中已经做过一次，那那次互斥的是有拓扑相邻关系，此处还需要再拦截没有拓扑关系的情况
+    if(eleCenter.atrr == SUPPORT_FACE_POINT || eleCenter.atrr == LOWEST_FACE_POINT)//过滤其中一个点可能造成出现一个比较大的空白区域，这时为了减少这种风险，需要将靠近的阈值距离适当减小，这样即便出现空白区域也不至于空白区域太大，另外添加支撑区域的点时也是一个区域区域的添加，这样
+    {
+        if(ele1.atrr == SUPPORT_FACE_POINT || ele1.atrr == LOWEST_FACE_POINT)
+        {
+            if(dis <= anchorDistance*0.5f)
+            {
+                bool isAround = false;
+                isAround = isTipAroundOnCoincideSupportArea(mesh,distance,supportEleCenterIn, supportEle1In);
+                if(isAround)
+                {
+                    supportTipFilterOut = supportEle1In; //保留中心参考点，过滤周边点
+                    isFilter = true;
+                }
+                else //重叠的支撑区域存在 点A 没有落在 点B 的所在支撑区域空间表面上，但点B落在了 点A所在的支撑区域空间表面上，比如点B 在两个区域相交线上，点A 此时在相交区域外
+                {
+                    isAround = isTipAroundOnCoincideSupportArea(mesh,distance,supportEle1In,supportEleCenterIn );
+                    if(isAround)
+                    {
+                        supportTipFilterOut = supportEle1In;
+                        isFilter = true;
+                    }
+                }
+            }
+
+        }
+    }
+    if(isFilter)
+        return true;
+
+    const SupportTipWithRelation& eleLower = (ele1.atrr > eleCenter.atrr)?eleCenter:ele1;
+    const SupportTipWithRelation& eleHigher = (ele1.atrr > eleCenter.atrr)?ele1:eleCenter;
+    const SupportTip& supportEleLower = (ele1.atrr > eleCenter.atrr)?supportEleCenterIn:supportEle1In;
+    const SupportTip& supportEleHigher = (ele1.atrr > eleCenter.atrr)?supportEle1In:supportEleCenterIn;
+    bool isAround = false;
+    if(eleHigher.atrr == LOWEST_VERT_POINT)
+    {
+        if(eleLower.atrr == LOWEST_VERT_POINT)
+        {
+            float distanceValue = 0.1f;  //0.2f;
+            if(dis < distanceValue) //存在空间上没有重叠区域，单纯一个区域中密集的最低点,这种最低点也会被过滤
+            {
+                isAround = isTipAroundOnCoincideSupportArea(mesh,0.3f,supportEleHigher,supportEleLower );
+                if(isAround)
+                {
+                    if(eleLower.point[2] < eleHigher.point[2])
+                    {
+                        supportTipFilterOut = supportEleHigher; //考虑过滤其中更高的点
+                        isFilter = true;
+                    }
+                    else
+                    {
+                        supportTipFilterOut = supportEleLower;
+                        isFilter = true;
+                    }
+                }
+            }
+        }
+        else if(eleLower.atrr != LOWEST_LINE_POINT) //存在风险，对于同一个支撑区域没有支撑区域重叠的情况，最低点会去过滤靠太近的非最低线点。这个在最低点最小锚点间距作用下也基本成立
+        {
+            float distanceValue = lowestAnchorDistance*0.5f; //1.f
+            if(dis < distanceValue) //最低点和悬垂面，最低面就已经前期做过互斥处理，但前期那个处理需要空间拓扑上存在相邻关系，当前这个不需要拓扑相邻
+            {
+                if(eleLower.point[2] >= eleHigher.point[2])
+                {
+                    isAround = isTipAroundOnCoincideSupportArea(mesh,lowestAnchorDistance*0.8f,supportEleHigher,supportEleLower );
+                    if(isAround)
+                    {
+                        supportTipFilterOut = supportEleLower; //考虑过滤其中更低的点
+                        isFilter = true;
+                    }
+                }
+
+            }
+        }
+        else if(eleLower.atrr == LOWEST_LINE_POINT)
+        {
+            //最低点和最低线前期锚点互斥过程中就已经做过处理，但按个需要空间拓扑关系，当前这个不需要拓扑关系
+            float distanceValue = 0.2f;  //0.2f;
+            if(dis < distanceValue)
+            {
+                isAround = isTipAroundOnCoincideSupportArea(mesh,0.5f,supportEleHigher,supportEleLower );
+                if(isAround)
+                {
+                    if(eleLower.point[2] < eleHigher.point[2])
+                    {
+                        supportTipFilterOut = supportEleHigher; //考虑过滤其中更高的点
+                        isFilter = true;
+                    }
+                    else
+                    {
+                        supportTipFilterOut = supportEleLower;
+                        isFilter = true;
+                    }
+                }
+            }
+        }
+    }
+    else if(eleHigher.atrr == LOWEST_LINE_AROUND_POINT)
+    {
+        float distanceValue = lowestAnchorDistance*0.2f; //0.4f 算靠太近
+        if(eleLower.atrr == LOWEST_LINE_POINT || eleLower.atrr == LOWEST_FACE_POINT )
+        {
+            if(dis < distanceValue)
+            {
+                isAround = isTipAroundOnCoincideSupportArea(mesh,distance*2,supportEleHigher,supportEleLower );
+                if(isAround)
+                {
+                    //if(eleLower.point[2] >= eleHigher.point[2]) //不管加强点是在高处还是在低处，都保留最低面最低线上的点
+                    {
+                        supportTipFilterOut = supportEleHigher; //这种情况保留最低线和最低面点
+                        isFilter = true;
+                    }
+                }
+            }
+
+        }
+        else
+        {
+            if(dis < distanceValue)
+            {
+                isAround = isTipAroundOnCoincideSupportArea(mesh,distance*2,supportEleHigher,supportEleLower );
+                if(isAround)
+                {
+                    if(eleLower.point[2] < eleHigher.point[2])
+                    {
+                        supportTipFilterOut = supportEleHigher;
+                        isFilter = true;
+                    }
+                    else
+                    {
+                        supportTipFilterOut = supportEleLower;
+                        isFilter = true;
+                    }
+
+                }
+            }
+        }
+    }
+    else if(eleHigher.atrr == LOWEST_LINE_POINT)
+    {
+        if(eleLower.atrr == LOWEST_LINE_POINT || eleLower.atrr == LOWEST_FACE_POINT )
+        {
+            float distanceValue = lowestAnchorDistance*0.1f; //0.2f
+             if(dis < distanceValue) //主要还是防止重叠区域中出现的重叠最低线
+             {
+                 isAround = isTipAroundOnCoincideSupportArea(mesh,distance*3,supportEleHigher,supportEleLower );
+                 if(isAround)
+                 {
+                     if(eleLower.point[2] < eleHigher.point[2])
+                     {
+                         supportTipFilterOut = supportEleHigher;
+                         isFilter = true;
+                     }
+                     else
+                     {
+                         supportTipFilterOut = supportEleLower;
+                         isFilter = true;
+                     }
+                 }
+             }
+        }
+        else
+        {
+            float distanceValue = lowestAnchorDistance*0.2f; //0.4f
+            if(dis < distanceValue)
+            {
+                isAround = isTipAroundOnCoincideSupportArea(mesh,distance*2,supportEleHigher,supportEleLower );
+                if(isAround)
+                {
+                    if(supportEleLower.point[2] >= supportEleHigher.point[2]) //最低线点更低才保留最低线点，过滤周边点
+                    {
+                        supportTipFilterOut = supportEleLower;
+                        isFilter = true;
+                    }
+
+                }
+            }
+        }
+    }
+    if(isFilter)
+        return true;
     return false;
 }
 
@@ -8766,6 +9135,24 @@ void TreeSupportSearchTip::selectTipFromAllAreaTip(MyMesh& mesh,std::vector<Supp
                 float reforcePToRoundPDisScale =  TreeSupportConfigHelper::treeSupportConfig.reforcePToRoundPDisScale;
                 //isFilterNoPologySupportTip = judgeFilterRangeNoPologySupportTip(mesh,lowestAnchorDistance,lowestFaceAnchorDistance, anchorDistance, supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
                 if(false && isFilterNoPologySupportTip) //暂时关闭这个功能。
+                {
+                    if(Math3DHelper::distance(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
+                    {
+                        isFilterCurCenterP = true;
+                        break;
+                    }
+                    else
+                    {
+                        selectIndexTempV.push_back(j.first); //过滤周围点
+                    }
+                }
+            }
+            bool  isFilterRangeButCoincideSupportAreaPlug = false;
+            if(!isFilterRangSupportTip && !setEleFilter && !isFilterRangSupportTipPlug && !isFilterNoPologySupportTip && j.first != t) // 再补充过滤，有些支撑区域的点靠很近，但不属于同一个支撑区域，两个支撑区域也不是相邻，而是出现重叠面片区域，这是客户反馈回来的一个现象，比如  手臂.stl 模型
+            {
+                float reforcePToRoundPDisScale =  TreeSupportConfigHelper::treeSupportConfig.reforcePToRoundPDisScale;
+                isFilterRangSupportTipPlug = judgeCoincideRangeSupportTipPlug(mesh,supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
+                if(true && isFilterRangSupportTipPlug)
                 {
                     if(Math3DHelper::distance(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
                     {
@@ -21014,7 +21401,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             //float r = borderOffset + innerPToBoundayDisScale* boundarAanchDis; //缩进距离，再加上内层边缘线按照0.5倍锚点间距过滤的距离
             //borderOffset = shrinkPIndex2OffsetMap[t-size0]; //存在自适应缩小的偏置 , shrinkPreBoundarySupportTipVec 目前没有对它做排序，所以map表可以正常使用
             //rSpR = borderOffset*0.5+0.2f; // +0.2f;    innerPToBoundayDisScale2* boundarAanchDis;
-            rSpR = borderOffset*0.5f;
+            //rSpR = borderOffset*0.5f; //这是以前的写法，但后续因为需要对支撑区域下边缘找回支撑，所以扩大范围为0.6f,这样才能找到缩进线
+            rSpR = borderOffset*0.6f;
             rSq = rSpR*rSpR; //改成空间上的borderOffset 间距，再取消偏置后的边缘检测，否则这个最外层边缘的过滤搜索半径很难确定。
 
         }
@@ -21086,10 +21474,14 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                 if(j.first<size0 || (j.first>=size1 && j.first<size2)  || (j.first>=size2 && j.first<size3)  || (j.first>=size5 && j.first<size6) ||  (j.first>=size6 && j.first<sizeLongNarrowShrink) || (j.first >= size9 && j.first < size10)) //不去影响这三类偏置线上的点，当前偏置线shrinkPreBoundarySupportTipVec 可以过滤；邻近点
                     continue; //|| (j.first>=size2 && j.first<size3) 不影响内部偏置线 boundarySupportTipVec
                 selectFlagV[j.first] = true; // 对这些进行设置 shrinkPreBoundarySupportTipVec ,lowestFaceSamplingPointV,supportFaceSamplingPointV,  lowestFaceAreaNoImdepencyBoundaryPointVec, supportAreaAndLowestAreaInnerBoundaryPointVec
-                if( j.first>=size3 && j.first <size5)//lowestFaceSamplingPointV ，supportFaceSamplingPointV
+                //if(j.second < std::pow(borderOffset*0.6f))
                 {
-                    forbidAddFlagV[j.first] = true; //不需要做补充采样的点打上标识，这类点落在缩进后的边缘线外侧
+                    if( j.first>=size3 && j.first <size5)//lowestFaceSamplingPointV ，supportFaceSamplingPointV
+                    {
+                        forbidAddFlagV[j.first] = true; //不需要做补充采样的点打上标识，这类点落在缩进后的边缘线外侧
+                    }
                 }
+
 
             }
         }

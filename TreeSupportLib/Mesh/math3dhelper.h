@@ -164,6 +164,8 @@ public:
 
     static bool IsPointInTriangle(OpenMesh::Vec3d& p, OpenMesh::Vec3d& a,OpenMesh::Vec3d& b,OpenMesh::Vec3d& c);
     static bool IsPointInTriangle(OpenMesh::Vec3f& p, OpenMesh::Vec3f& a,OpenMesh::Vec3f& b,OpenMesh::Vec3f& c);
+    static bool IsPointIn3DTriangle(const OpenMesh::Vec3d& p, const OpenMesh::Vec3d& a,const OpenMesh::Vec3d& b,const OpenMesh::Vec3d& c,float error=1e-6);
+    static bool IsPointIn3DTriangle(const OpenMesh::Vec3f& p, const OpenMesh::Vec3f& a,const OpenMesh::Vec3f& b,const OpenMesh::Vec3f& c,float error=1e-6);
 
     static float projectedZArea(std::vector<QVector3D>& contour);
     static bool orientPath(std::vector<QVector3D>& contour);

@@ -1018,7 +1018,29 @@ bool Math3DHelper::getRoundAndCrossLine(OpenMesh::Vec3f centerP1,float circleR1,
     */
     return true;
 }
+bool Math3DHelper::IsPointIn3DTriangle(const OpenMesh::Vec3d& p, const OpenMesh::Vec3d& a,const OpenMesh::Vec3d& b,const OpenMesh::Vec3d& c,float error)
+{
+    double areaBig = std::abs(calTriangleArea(a,b,c));
+    double areaSmall1 = std::abs(calTriangleArea(a,b,p));
+    double areaSmall2 = std::abs(calTriangleArea(b,c,p));
+    double areaSmall3 = std::abs(calTriangleArea(c,a,p));
+    float scale =  std::abs(areaSmall1+areaSmall2+areaSmall3-areaBig)/areaBig;
+    if(scale<=error)
+        return true;
+    return false;
 
+}
+bool Math3DHelper::IsPointIn3DTriangle(const OpenMesh::Vec3f& p, const OpenMesh::Vec3f& a,const OpenMesh::Vec3f& b,const OpenMesh::Vec3f& c,float error)
+{
+    float areaBig = std::abs(calTriangleArea(a,b,c));
+    float areaSmall1 = std::abs(calTriangleArea(a,b,p));
+    float areaSmall2 = std::abs(calTriangleArea(b,c,p));
+    float areaSmall3 = std::abs(calTriangleArea(c,a,p));
+    float scale =  std::abs(areaSmall1+areaSmall2+areaSmall3-areaBig)/areaBig;
+    if(scale<=error)
+        return true;
+    return false;
+}
 bool Math3DHelper::IsPointInTriangle(OpenMesh::Vec3d& p, OpenMesh::Vec3d& a,OpenMesh::Vec3d& b,OpenMesh::Vec3d& c)
 {
     if( IsSameSide(p,a, b,c)&& IsSameSide(p,b, a,c)

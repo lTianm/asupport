@@ -1629,12 +1629,14 @@ private:
     bool judgeFilterRangeSupportTip(MyMesh& mesh,float distance, const SupportTipWithRelation& ele1,const SupportTip& supportEle1 ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2, SupportTip& supportTipFilterOut);
     bool judgeFilterRangeSupportTipPlugWithPrintJudge(MyMesh& mesh,float lowestAnchorDistance,float lowestFaceAnchorDistance, float anchorDistance,const SupportTipWithRelation& ele1,const SupportTip& supportEle1In ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2In, SupportTip& supportTipFilterOut);
     bool judgeFilterRangeSupportTipPlug(MyMesh& mesh,float lowestAnchorDistance,float lowestFaceAnchorDistance, float anchorDistance,const SupportTipWithRelation& ele1,const SupportTip& supportEle1In ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2In, SupportTip& supportTipFilterOut);
+    bool judgeCoincideRangeSupportTipPlug(MyMesh& mesh, const SupportTipWithRelation& ele1,const SupportTip& supportEle1In ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2In, SupportTip& supportTipFilterOut);
 
     bool isTipAround(MyMesh& mesh,float ballR,const SupportTip& supportEle1, const SupportTip& supportEle2);
     bool judgeFilterRangeNoPologySupportTip(MyMesh& mesh,float lowestAnchorDistance,float lowestFaceAnchorDistance, float anchorDistance, const SupportTipWithRelation& ele1,const SupportTip& supportEle1In ,const SupportTipWithRelation& ele2,const SupportTip& supportEle2In, SupportTip& supportTipFilterOut);
     bool isTipCanSupportAnother(MyMesh& mesh,Traits::Point p1In,Traits::Point p2In);
     bool isTipCanSupportAnother(MyMesh& mesh,Traits::Point p1In,Traits::Point p2In,float heigth);
     bool isTipCanSupportAnother2(MyMesh& mesh,Traits::Point p1In,Traits::Point p2In,float heigth);
+    bool isTipAroundOnCoincideSupportArea(MyMesh& mesh,float ballR,const SupportTip& supportEleCenter, const SupportTip& supportEleAround);
 
     bool simpleTip(std::vector<SupportTip>& tipPointVIn,std::vector<SupportTip>& tipPointVOut);
     int judgeLowestProperty(MyMesh& mesh,OpenMesh::VertexHandle vertTemp,std::vector<std::pair<QVector3D,QVector3D>> faceSamplingPointV,Traits::Point avgFn,int axisFlag,int t,float& heightOut, float& volumeOut);

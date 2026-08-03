@@ -20195,6 +20195,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
     std::vector<SupportTip> shrinkPreBoundarySupportTipCopyVec; //用于狭长区域内部完成采样后，有些狭长区域内部没有插值点，所以需要补充采样狭长区域边缘上的点。
     std::vector<SupportTip> allLongNarrowSupportTipVec;
     std::vector<SupportTip> boundarySupportTipVec;
+    std::vector<std::vector<SupportTip>> originalBoundarySupportTipVV;
     std::vector<SupportTip> noDivideOffsetBoundarySupportTipVec; //用于找狭长区域边缘，目前的逻辑中 noDivideOffsetBoundarySupportTipVec 就是shrinkPreBoundarySupportTipVec的一个副本
     std::map<int,float> shrinkPIndex2OffsetMap;
     std::vector<std::pair<int,int>> longNarrowStartEndPIndexV;
@@ -20217,6 +20218,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                 shrinkPIndex2OffsetMap[shrinkPreBoundarySupportTipVecSize+i] = std::get<3>(ele);
             }
             std::copy(oneShrinkPreBoundarySupportTipVec.begin(),oneShrinkPreBoundarySupportTipVec.end(),std::back_inserter(shrinkPreBoundarySupportTipVec));
+            originalBoundarySupportTipVV.push_back(oneBoundarySupportTipVec);
             std::copy(oneBoundarySupportTipVec.begin(),oneBoundarySupportTipVec.end(),std::back_inserter(boundarySupportTipVec));
 
         }
@@ -20659,6 +20661,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
 
     std::vector<bool> selectFlagReinforcerV(pointCloud.pts.size(),false);
     std::vector<bool> forbidAddFlagV(pointCloud.pts.size(),false); //禁止做补充采样的标志
+    std::vector<bool> selectFlagLowestBoundaryAreaV(pointCloud.pts.size(),false);
 
     std::vector<int> cnt05rV(pointCloud.pts.size(),0);
     std::vector<int> cnt05_6rV(pointCloud.pts.size(),0);
@@ -20670,7 +20673,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
     std::vector<int> cntReinforcerV(pointCloud.pts.size(),0);
 
     std::vector<std::tuple< int,int,int,int,int,int> > supplementPriorityV;
-
+    std::vector<int> lowestBoudaryAreaPointV;
 
 
        supplementPriorityV.emplace_back(0,0,0,0,0,0); //调试判断空白区域的方法： 设置支撑接触宽度，用支撑宽度对周围点的覆盖判断支撑宽度中心位置与周围点的间距状态
@@ -20921,6 +20924,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
 
 
     std::vector<int> lowestBoundarySupportTipIndexV;
+    std::vector<int> lowestBoundarySupportTipIndexVNew;
     std::vector<int> remainSupportTipIndexV;
     std::vector<int> remainSupportTipIndexAddV;
     std::vector<int> shrinkPreBoundaryFilterPointIndexV;
@@ -21031,8 +21035,34 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         }
         if(t==size3) //选择找出下边缘需要补充找回的支撑点。
         {
-            for(auto& pIndexTemp:boundaryAreaPV)
+            //selectFlagLowestBoundaryAreaV
+            std::sort(lowestBoudaryAreaPointV.begin(),lowestBoudaryAreaPointV.end(),[&](int& index1,int& index2){
+                SupportTip& ele1 = (index1>=size3 && index1<size4) ?lowestFaceSamplingPointV[index1-size3]:supportFaceSamplingPointV[index1-size4];
+                SupportTip& ele2 = (index2>=size3 && index2<size4) ?lowestFaceSamplingPointV[index2-size3]:supportFaceSamplingPointV[index2-size4];
+                return ele1.point[2] < ele2.point[2];
+            });
+            std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+            for(auto& pIndexTemp:lowestBoudaryAreaPointV)
             {
+                if(selectFlagLowestBoundaryAreaV[pIndexTemp])
+                    continue;
+                selectFlagLowestBoundaryAreaV[pIndexTemp] = true;
+                lowestBoundarySupportTipIndexVNew.push_back(pIndexTemp); //remainSupportTipIndexAddV
+                Vector centerPTemp;
+                centerPTemp[0] =pointCloud.pts[pIndexTemp].x;
+                centerPTemp[1] = pointCloud.pts[pIndexTemp].y;
+                centerPTemp[2] = pointCloud.pts[pIndexTemp].z;
+                indexDistances.clear();
+                kdtree.radiusSearch(centerPTemp,supportAreaKdSearchR*supportAreaKdSearchR*0.5f*0.5f,indexDistances); //需要考虑间距添加支撑的间距，此处简化处理，不引入见缝插针式的补充支撑点，直接把支撑点做更密集些，而且本身作为下边缘大部分时候需要提供更多的支撑力
+                for(auto& j:indexDistances)
+                {
+                    if((j.first >=size3 && j.first < size5)||
+                            (j.first >=size8 && j.first < size9) || (j.first >=size9 && j.first < size10) )
+                    {
+                        updateFlagFun(j.second,j.first);
+                        selectFlagLowestBoundaryAreaV[j.first] = true;
+                    }
+                }
 
             }
         }
@@ -21481,21 +21511,119 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             kdtree.radiusSearch(centerP,rSq,indexDistances);
             selectFlagV[t] = true;
             shrinkPreBoundaryFilterPointIndexV.push_back(t);
+            std::vector<int> boudaryAreaPointVTemp;
+            bool isFindNearestInnerBoudaryPoint = false;
+            bool nearestInnerBoudaryPointIndex = -1;
             for(auto& j:indexDistances)
             {
                 //遍历shrinkPreBoundarySupportTipVec 但不要去影响以下这些线条
                 if(j.first<size0 || (j.first>=size1 && j.first<size2)  || (j.first>=size2 && j.first<size3)  || (j.first>=size5 && j.first<size6) ||  (j.first>=size6 && j.first<sizeLongNarrowShrink) || (j.first >= size9 && j.first < size10)) //不去影响这三类偏置线上的点，当前偏置线shrinkPreBoundarySupportTipVec 可以过滤；邻近点
                     continue; //|| (j.first>=size2 && j.first<size3) 不影响内部偏置线 boundarySupportTipVec
-                selectFlagV[j.first] = true; // 对这些进行设置 shrinkPreBoundarySupportTipVec ,lowestFaceSamplingPointV,supportFaceSamplingPointV,  lowestFaceAreaNoImdepencyBoundaryPointVec, supportAreaAndLowestAreaInnerBoundaryPointVec
-                //if(j.second < std::pow(borderOffset*0.6f))
+                 // 对这些进行设置 shrinkPreBoundarySupportTipVec ,lowestFaceSamplingPointV,supportFaceSamplingPointV,  lowestFaceAreaNoImdepencyBoundaryPointVec, supportAreaAndLowestAreaInnerBoundaryPointVec
+                if(j.second < std::pow(borderOffset*0.5f,2))
                 {
+
+                    selectFlagV[j.first] = true;
                     if( j.first>=size3 && j.first <size5)//lowestFaceSamplingPointV ，supportFaceSamplingPointV
                     {
+                        boudaryAreaPointVTemp.push_back(j.first);
                         forbidAddFlagV[j.first] = true; //不需要做补充采样的点打上标识，这类点落在缩进后的边缘线外侧
                     }
                 }
+                if(j.first>=size2 && j.first<size3)
+                {
+                    if(!isFindNearestInnerBoudaryPoint) //找到了最近的
+                    {
+                        nearestInnerBoudaryPointIndex = j.first;
+                        isFindNearestInnerBoudaryPoint = true;
+                    }
+                }
+            }
+            //判断是否是下边缘区域
+            float minboudaryAreaPointZ = std::numeric_limits<float>::max();
+            for(auto& pTempIndex:boudaryAreaPointVTemp) //找出 boudaryAreaPointVTemp 中的最低位置
+            {
+               if( pTempIndex>=size3 && pTempIndex <size4)
+               {
+                    SupportTip& tipTemp = lowestFaceSamplingPointV[pTempIndex-size3];
+                    if(tipTemp.point[2] < minboudaryAreaPointZ)
+                        minboudaryAreaPointZ = tipTemp.point[2];
+               }
+               else
+               {
+                   SupportTip& tipTemp = supportFaceSamplingPointV[pTempIndex-size4];
+                   if(tipTemp.point[2] < minboudaryAreaPointZ)
+                       minboudaryAreaPointZ = tipTemp.point[2];
+               }
+            }
+            bool isLowestBoundaryArea = false;
+            float minboudaryLinePointZ = std::numeric_limits<float>::max();
+            if(isFindNearestInnerBoudaryPoint) //判断该最近的innderBouidary 上的点的前后一段点（可以用前后点个数方式，也可以用到t点的距离方式）中是不是都在 当前点t 的上方， 0.1的step 间距上取前后
+            {
+                int originalInnerBoundaryointIndex  = boundaryOriginalIndexToSortIndexMap[nearestInnerBoudaryPointIndex-size2];
+                int indexSum = 0;
+                int findOriginalBoundayIndex = -1;
+                for(int k=0;k<originalBoundarySupportTipVV.size();k++)
+                {
+                    if(originalInnerBoundaryointIndex>=indexSum && originalInnerBoundaryointIndex <(indexSum+originalBoundarySupportTipVV[k].size()))
+                    {
+                        findOriginalBoundayIndex = k;
+                        break;
+                    }
+                    indexSum += originalBoundarySupportTipVV[k].size();
+                }
+                //findOriginalBoundayIndex 若为 -1，则存在bug
+                int indexOnOneBounary = originalInnerBoundaryointIndex-indexSum; //originalBoundarySupportTipVV中的第 findOriginalBoundayIndex 线条中的 indexOnOneBounary 点就是距离t点最近的点
+                std::vector<SupportTip>& originalBoundaryLine = originalBoundarySupportTipVV[findOriginalBoundayIndex];
+                int boundaryLineSize = originalBoundaryLine.size();
+                bool isLowestArea = false;
+                for(int k=0;k<20;k++) //是否需要加入距离判断，到t点的距离判断
+                {
+                    int nextPoindex = (indexOnOneBounary+k)%boundaryLineSize;
+                    SupportTip& tipTemp = originalBoundaryLine[nextPoindex];
+                    if(tipTemp.point[2] < minboudaryAreaPointZ)
+                    {
+                        isLowestBoundaryArea = false;
+                        break;
+                    }
+                    if(tipTemp.point[2] < minboudaryLinePointZ)
+                        minboudaryLinePointZ = tipTemp.point[2];
+                }
+                if(isLowestBoundaryArea)
+                {
+                    for(int k=0;k<20;k++) //是否需要加入距离判断，到t点的距离判断
+                    {
+                        int prePoindex = (indexOnOneBounary+boundaryLineSize-k)%boundaryLineSize;
+                        SupportTip& tipTemp = originalBoundaryLine[prePoindex];
+                        if(tipTemp.point[2] < minboudaryAreaPointZ)
+                        {
+                            isLowestBoundaryArea = false;
+                            break;
+                        }
+                        if(tipTemp.point[2] < minboudaryLinePointZ)
+                            minboudaryLinePointZ = tipTemp.point[2];
+                    }
+                }
 
-
+            }
+            if(isLowestBoundaryArea)//得到下边缘区域，后续需要对该区域按最低位置排序，排序后再采样支撑点
+            {
+                //找出下边缘区域中的点进行存储
+                for(auto& pTempIndex:boudaryAreaPointVTemp) //找出 boudaryAreaPointVTemp 中的最低位置
+                {
+                   if( pTempIndex>=size3 && pTempIndex <size4)
+                   {
+                        SupportTip& tipTemp = lowestFaceSamplingPointV[pTempIndex-size3];
+                        if(tipTemp.point[2] < minboudaryLinePointZ)
+                            lowestBoudaryAreaPointV.push_back(pTempIndex);
+                   }
+                   else
+                   {
+                       SupportTip& tipTemp = supportFaceSamplingPointV[pTempIndex-size4];
+                       if(tipTemp.point[2] < minboudaryLinePointZ)
+                           lowestBoudaryAreaPointV.push_back(pTempIndex);
+                   }
+                }
             }
         }
         else if(t>=size1 && t<size2) //遍历lowestFaceAreaFilterLowestVertSupportTipVec ， 必须有这种区间，可以什么也不做  , 支撑区域内部的保留下来的最低点，这类点需要优先采样

@@ -5055,6 +5055,58 @@ bool MeshCommonArg::getBallRegionFacesByVertHandleForFilter(MyMesh& mesh,OpenMes
     return true;
 }
 
+bool MeshCommonArg::isRangeFaceToFace(MyMesh& mesh,OpenMesh::FaceHandle face1,OpenMesh::FaceHandle face2)
+{
+    std::vector<OpenMesh::VertexHandle> vertV1;
+    std::vector<OpenMesh::VertexHandle> vertV2;
+    std::vector<OpenMesh::HalfedgeHandle> hfV1;
+    std::vector<OpenMesh::HalfedgeHandle> hfV2;
+    for(const auto& vertTemp:mesh.fv_range(face1))
+    {
+        vertV1.push_back(vertTemp);
+    }
+    for(const auto& vertTemp:mesh.fv_range(face2))
+    {
+        vertV2.push_back(vertTemp);
+    }
+    for(const auto& hfTemp:mesh.fh_range(face1))
+    {
+        hfV1.push_back(hfTemp);
+    }
+    for(const auto& hfTemp:mesh.fh_range(face2))
+    {
+        hfV2.push_back(hfTemp);
+    }
+    bool isRange = false;
+    for(auto& vertTemp1:vertV1) //存在顶点相邻
+    {
+        for(auto& vertTemp2:vertV2)
+        {
+            if(vertTemp1 == vertTemp2)
+            {
+                isRange = true;
+                break;
+            }
+        }
+    }
+    if(isRange)
+        return true;
+    for(auto& hfTemp1:hfV1)
+    {
+        for(auto& hfTemp2:hfV2)
+        {
+            if(hfTemp1 == mesh.opposite_halfedge_handle(hfTemp2) ) //存在边相邻
+            {
+                isRange = true;
+                break;
+            }
+        }
+    }
+    if(isRange)
+        return true;
+    return false;
+}
+
 bool MeshCommonArg::samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle face, float samplingDensity,std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV)
 {
     std::vector<QVector3D> tipv; //存放面片顶点

@@ -228,6 +228,7 @@ public:
     static bool isDowmFaceSupportUpFace(MyMesh& mesh,OpenMesh::FaceHandle downFace,OpenMesh::FaceHandle upFace);
 
     static bool samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle face, float samplingDensity,std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV);
+    static bool isRangeFaceToFace(MyMesh& mesh,OpenMesh::FaceHandle face1,OpenMesh::FaceHandle face2);
 
 
 private:

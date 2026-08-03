@@ -6761,6 +6761,8 @@ bool TreeSupportSearchTip::isTipAroundOnCoincideSupportArea(MyMesh& mesh,float b
     static int isTipAroundOnCoincideSupportAreaCnt = 0;
     isTipAroundOnCoincideSupportAreaCnt++;
     std::cout<<"zyl  isTipAroundOnCoincideSupportAreaCnt ==  "<<isTipAroundOnCoincideSupportAreaCnt<<std::endl;
+
+
        //float ballR = 2.f;
        Traits::Point centerVertP = supportEleCenter.point;
        Traits::Point aroundVertP = supportEleAround.point;
@@ -6782,7 +6784,7 @@ bool TreeSupportSearchTip::isTipAroundOnCoincideSupportArea(MyMesh& mesh,float b
            vertpVTemp.push_back(mesh.point(vertTemp));
        }
        bool isInTriangle = Math3DHelper::IsPointIn3DTriangle(supportEleAround.point, vertpVTemp[0],vertpVTemp[1],vertpVTemp[2],1e-3);
-       if(isInTriangle)
+       if(isInTriangle && faceSeed != faceComp && !MeshCommonArg::isRangeFaceToFace(mesh,faceSeed,faceComp)) //不能是同一个面片，这样才能达到支撑区域重叠不在同一个支撑区域的效果
        {
            if(Math3DHelper::distanceSquare(aroundVertP,centerVertP)< ballR*ballR)
                return true;
@@ -6876,7 +6878,7 @@ bool TreeSupportSearchTip::isTipAroundOnCoincideSupportArea(MyMesh& mesh,float b
                                    vertpVTemp.push_back(mesh.point(vertTemp));
                                }
                                bool isInTriangle = Math3DHelper::IsPointIn3DTriangle(supportEleAround.point, vertpVTemp[0],vertpVTemp[1],vertpVTemp[2],1e-3);
-                               if(isInTriangle)
+                               if(isInTriangle && rangeFace != faceComp && !MeshCommonArg::isRangeFaceToFace(mesh,rangeFace,faceComp))
                                {
                                    isMatchAroundFace = true;
                                    break;
@@ -6896,7 +6898,7 @@ bool TreeSupportSearchTip::isTipAroundOnCoincideSupportArea(MyMesh& mesh,float b
                            vertpVTemp.push_back(mesh.point(vertTemp));
                        }
                        bool isInTriangle = Math3DHelper::IsPointIn3DTriangle(supportEleAround.point, vertpVTemp[0],vertpVTemp[1],vertpVTemp[2],1e-3);
-                       if(isInTriangle)
+                       if(isInTriangle && rangeFace != faceComp && !MeshCommonArg::isRangeFaceToFace(mesh,rangeFace,faceComp))
                        {
                            isMatchAroundFace = true;
                            break;
@@ -7075,7 +7077,7 @@ bool TreeSupportSearchTip::judgeCoincideRangeSupportTipPlug(MyMesh& mesh, const 
             }
         }
         else if(eleLower.atrr != LOWEST_LINE_POINT) //存在风险，对于同一个支撑区域没有支撑区域重叠的情况，最低点会去过滤靠太近的非最低线点。这个在最低点最小锚点间距作用下也基本成立
-        {
+        { //悬垂面或者最低面
             float distanceValue = lowestAnchorDistance*0.5f; //1.f
             if(dis < distanceValue) //最低点和悬垂面，最低面就已经前期做过互斥处理，但前期那个处理需要空间拓扑上存在相邻关系，当前这个不需要拓扑相邻
             {
@@ -7097,7 +7099,8 @@ bool TreeSupportSearchTip::judgeCoincideRangeSupportTipPlug(MyMesh& mesh, const 
             float distanceValue = 0.2f;  //0.2f;
             if(dis < distanceValue)
             {
-                isAround = isTipAroundOnCoincideSupportArea(mesh,0.5f,supportEleHigher,supportEleLower );
+                isAround = isTipAroundOnCoincideSupportArea(mesh,0.5f,supportEleHigher,supportEleLower );//没有重叠的支撑区域中页可能出现最低点与最低线靠得很近的情况，因为生长半径控制在 0.5f，两个最低性质点落在0.5f生长半径内说明出现的地形是一个细小两个相邻的坑，坑不会有多深，所以基本不影响打印成功率，但如果出现了重叠区域，那么最低点和最低线是完全可以出现在重叠的两个区域上，
+                //综合评估下可以允许有这类细节上错误过滤的情形发生，因为影响很小。
                 if(isAround)
                 {
                     if(eleLower.point[2] < eleHigher.point[2])
@@ -9011,6 +9014,10 @@ void TreeSupportSearchTip::selectTipFromAllAreaTip(MyMesh& mesh,std::vector<Supp
     SupportTipComparatorWithRelation::updateSupportFacTipAnchDis(anchorDistance);
     SupportTipComparatorWithRelation::updateLowestFacTipAnchDis(lowestFaceAnchorDistance);
     SupportTipComparatorWithRelation::updateLowestFaceBoundaryReinforceAnchDis(lowestBorderReiforceDis);
+
+
+    //std::vector<QVector3D> coincideRangePointVec;
+
     for(int t=0;t<pointCloud.pts.size();t++)
     {
         /*
@@ -9154,6 +9161,9 @@ void TreeSupportSearchTip::selectTipFromAllAreaTip(MyMesh& mesh,std::vector<Supp
                 isFilterRangSupportTipPlug = judgeCoincideRangeSupportTipPlug(mesh,supportTipWithRelationVCloud[j.first],supportTipVCloud[j.first] ,supportTipWithRelationVCloud[t],supportTipVCloud[t],supportTipFilter);
                 if(true && isFilterRangSupportTipPlug)
                 {
+                    //coincideRangePointVec.emplace_back(supportTipVCloud[j.first].point[0],supportTipVCloud[j.first].point[1],supportTipVCloud[j.first].point[2]);
+                    //coincideRangePointVec.emplace_back(supportTipVCloud[t].point[0],supportTipVCloud[t].point[1],supportTipVCloud[t].point[2]);
+
                     if(Math3DHelper::distance(supportTipFilter.point, supportTipVCloud[t].point) < 1e-3) //当前点需要过滤
                     {
                         isFilterCurCenterP = true;
@@ -9205,6 +9215,9 @@ void TreeSupportSearchTip::selectTipFromAllAreaTip(MyMesh& mesh,std::vector<Supp
             disTest1 = disTest1;
     }
     */
+
+    //MeshCommonArg::writePoints( coincideRangePointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\coincideRangePointVec.obj");
+
 }
 
 

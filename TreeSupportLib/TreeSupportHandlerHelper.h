@@ -60,8 +60,11 @@ public:
 
     //newPos 水平方向的位置，水平方向上移动
     bool moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTrianglesType meshType,int treeId,int coneNodeId,QVector3D newPos,std::vector<int>& deleteCrossbarVec, OneTreeMoveHandleEntity& entityOut,OneTreeMoveHandleEntityImf& entityImfOut) ;
+    bool moveTreeConeNodeByHandleUpdate(MoveFlag moveFlag,GeomTrianglesType meshType,int treeId,int coneNodeId,QVector3D newPos,std::vector<int>& deleteCrossbarVec, OneTreeMoveHandleEntity& entityOut,OneTreeMoveHandleEntityImf& entityImfOut);
+
     //只能上下方向移动,可以移动 trunck的up，dowm关节，stick与link的连接关节
     bool moveTreeSphereNodeByHandle(MoveFlag moveFlag,int treeId,int SphereNodeId, QVector3D newPos,std::vector<int>& deleteCrossbarVec, OneTreeMoveHandleEntity& entityOut,OneTreeMoveHandleEntityImf& entityOutImf);
+    bool moveTreeSphereNodeByHandleUpdate(MoveFlag moveFlag,int treeId,int SphereNodeId, QVector3D newPos,std::vector<int>& deleteCrossbarVec, OneTreeMoveHandleEntity& entityOut,OneTreeMoveHandleEntityImf& entityOutImf);
     bool moveSupportTipNodeByHandle(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut, OneTreeMoveHandleEntityImf& entityOutImf);
     bool moveSupportTipNodeByHandleUpdate(MoveFlag moveFlag,int treeId, QVector3D newPos, OneTreeMoveHandleEntity& entityOut, OneTreeMoveHandleEntityImf& entityOutImf);
 

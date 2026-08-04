@@ -1367,6 +1367,294 @@ bool TreeSupportHandlerHelper::addTreeByHandle(bool isPreview, QVector3D point, 
     return true;
 }
 
+bool TreeSupportHandlerHelper::moveTreeConeNodeByHandleUpdate(MoveFlag moveFlag,GeomTrianglesType meshType,int treeId,int coneNodeId,QVector3D newPos,std::vector<int>& deleteCrossbarVec, OneTreeMoveHandleEntity& entityOut,OneTreeMoveHandleEntityImf& entityImfOut)
+{
+    int moveFlagInt = (int)moveFlag;
+    TreeEntityList& supportTreeTriOut = entityOut.treeEntityList;
+    CrossBarEntityList& crossBarEntityList = entityOut.crossBarEntityList;
+    TreeEntityListImf& supportTreeTriOutImf = entityImfOut.treeEntityList;
+    CrossBarEntityListImf& crossBarEntityListImf = entityImfOut.crossBarEntityList;
+    MyMesh& mesh = (*m_meshMapPtr)[meshType];
+
+    //OneStepRecord oneStepRecord;
+    if(moveFlag==MOVE_FLAG_START)
+    {
+        oneStepRecordMove.clear();
+        preAfterDataRecordMove.clear();
+        return false;
+    }
+    if(moveFlag==AnycubicSupport::MOVE_FLAG_END)  //最后一次移动鼠标坐标作为 end标识，而不是单独发送一次end标志，这点后面需要修改。
+    {
+        if(!preAfterDataRecordMove.empty())
+        {
+            oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
+            redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        }
+
+        return true;
+    }
+    //PreAfterDataRecord preAfterDataRecord;
+    //移动trunck上下点
+    if((*m_idToTreeMapPtr).find(treeId) == (*m_idToTreeMapPtr).end())
+        return false;
+    TreeMy* tree = (*m_idToTreeMapPtr)[treeId];
+    if(tree == nullptr)
+        return false;
+    //qDebug()<<"moveTreeConeNodeByHandle: "<<"moveFlag=="<<moveFlag<<"newPos= "<<tree->supportTip.point[0]<<" "<<tree->supportTip.point[1]<<" "<<tree->supportTip.point[2]<<" treeId=="<<treeId<<" tipId=="<<tree->supportTip.tipId;
+    //qDebug()<<"moveTreeConeNodeByHandle: "<<"moveFlag=="<<moveFlag<<"leafNode= "<<tree->leafNodeVec[0]->point[0]<<" "<<tree->leafNodeVec[0]->point[1]<<" "<<tree->leafNodeVec[0]->point[2]<<" treeId=="<<treeId<<" tipId=="<<tree->supportTip.tipId<<" attr=="<<tree->supportTip.attr<<" attrChild=="<<tree->supportTip.attrChild;
+
+    if(tree->isReinForceSingleTree)
+        return false; //单根加强支撑的挪动暂时关闭，因为会影响到正常的逻辑，比如这种支撑移动会和其他支撑产生cross连接，后期可以考虑统一兼容这种特殊逻辑
+
+    int configId = tree->configId;
+    //此处不一定是采用当前配置，使用之前支撑的老的配置
+    const TreeSupportConfigG& curTreeConfig = TreeSupportConfigHelper::getChildConfig(configId);
+    float treeDownBaseHeight = curTreeConfig.configOld.supportParaBar.structure.connect.platform.height ;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
+
+    NodeMy* trunckDownNode = tree->jointPointVec[0];
+    NodeMy* trunckUpNode = tree->stickNode;
+    Traits::Point oldStickNodeP = trunckUpNode->point;
+    Traits::Point newTrunckUpNodeP = {newPos[0],newPos[1],trunckUpNode->point[2]};
+    std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
+    bool isHitTemp;
+    Traits::Point intersect_pt;
+    size_t intersect_id;
+    size_t highestBotIntersectId;
+    bool isFront = false; // 一定初始化为 false
+    DrawTreePara para;
+    if(trunckDownNode->nodeId != coneNodeId)
+    {
+        return false;
+    }
+    preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);//即便这个数据最终没有发生 modify 也没关系，redoundo模块内部会处理好这种情况。这样做的好处是简化逻辑，不用去关心是否真的发生过修改。
+
+    if(trunckDownNode->nodeId == coneNodeId) //以上逻辑发现此处一定会执行
+    {
+
+
+        Traits::Point trunckDownPoint;
+        Traits::Point bottomPoint;
+        bool isGroud;
+        bool isVertical;
+        bool isAdaptivePara = false;
+        float scale = 1.f;
+        float upLinkScale = 1.f;
+        int searchType = -1;
+        if(tree->treeAttr == RETROGRADE && tree->treeChildAttr == RETROGRADE_HALF_UPLINK)
+            searchType = SEATCH_HALFUPLINK_TREE;
+        int res = oneTreeHelperPtr->createVerticalTrunckUpdate(mesh,searchType,false,INIT_SUPPORT_TIP_ARR,false,newTrunckUpNodeP, trunckDownPoint, bottomPoint, isGroud,isVertical, isAdaptivePara,scale,upLinkScale);
+        if(res!=CREATEVT_VERTICAL_TRUNK_SUC)
+        {
+            return false;
+        }
+        else
+        {
+            trunckDownNode->point[0] = newPos[0];
+            trunckDownNode->point[1] = newPos[1];
+            trunckUpNode->point[0] = newPos[0];
+            trunckUpNode->point[1] = newPos[1];
+
+            tree->isGroundTree = isGroud;
+            tree->isAdaptivePara = isAdaptivePara;
+            tree->wholeScale = scale;
+
+        }
+        if(isVertical && isGroud)//竖直落地的支撑
+        {
+            trunckDownPoint ={bottomPoint[0],bottomPoint[1],treeDownBaseHeight};
+
+        }
+        else if(isVertical && !isGroud)
+        {
+            trunckDownPoint ={bottomPoint[0],bottomPoint[1], bottomPoint[2]+(trunckUpNode->point[2]-bottomPoint[2])/3};
+
+        }
+        //isericlal==false && isGround==false 的情况createVerticalTrunck函数会输出 trunckDownPoint 的值
+        if(tree->isHasStick) //先做没有碰撞检测的，用户目测避障， 中央支撑树有stick
+        {
+            tree->bottomPointVec[0]->point = bottomPoint;
+            tree->jointPointVec[0]->point = trunckDownPoint;
+        }
+        else //这种无stick 的情况会发生在 单根支撑情况下,也会发生在归并树的中央支撑树的 情况下
+        {
+            NodeMy* link = new NodeMy();
+            link->childNodeList.push_back(tree->leafNodeVec[0]);
+            tree->leafNodeVec[0]->pre = link;
+            link->nodeId = TreeSupportConfigHelper::getNodeAndTreeID();
+            link->treeId = tree->treeId;
+            link->attr = LINK_NODE;
+            link->point = oldStickNodeP;
+            link->pre = tree->stickNode;
+            tree->stickNode->childNodeList[0] = link;
+            //此处的  tree->stickNode 的坐标已经在前面进行了更新
+            tree->isHasStick = true;
+            (*m_idToNodeMapPtr)[link->nodeId] = link;
+            tree->jointPointVec[0]->point = trunckDownPoint;
+            tree->bottomPointVec[0]->point = bottomPoint;
+
+        }
+
+        /*
+        Traits::Point botP = trunckDownNode->point;
+        Traits::Point dir = trunckUpNode->point - botP;
+        dir.normalize();
+        drawHelperPtr->calDrawtreePara(tree,tree->isAdaptivePara,tree->wholeScale,para);
+        roundLineVec.clear();
+        Math3DHelper::getRoundLine(botP,para.supportDownLinkDownCircleR,trunckDownNode->point,para.supportDownLinkUpCircleR,dir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
+*/
+    }
+
+    /*
+    // 碰撞检测
+    bool isHit = false;
+    for (auto& seg : roundLineVec) {
+        //isHitTemp = checkSegmentCollision(seg,isFromUpLinkUp,TreeSupportConfigMy::VERTICAL,r, isSomeSegInModelTemp);
+        Traits::Point segDir = seg.second - seg.first;
+        segDir.normalize();
+        isFront = false;
+        Traits::Point intersect_pt;
+        bool isHitTemp = ccollisionCheckHelplerPtr->checkRayCollision(seg.first,segDir,true,TreeSupportConfigMy::VERTICAL,para.supportDownLinkDownCircleR,intersect_pt);
+        if(isHitTemp)
+        {
+            isHit = true;
+            break;
+        }
+    }
+    if(isHit)
+    {
+        return false;
+    }
+*/
+    preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
+    std::vector<int> updateTreeVec;
+    for(auto& treeEle:(*m_idToTreeMapPtr))//更新树
+    {
+        if(treeEle.second!=NULL && treeEle.second->mergeToTreeId == treeId )//更新归并树数据
+        {
+            preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeEle.second),DATA_MODIFY);
+            NodeMy* trunckDownNode = treeEle.second->jointPointVec[0];
+            NodeMy* trunckUpNode = treeEle.second->stickNode;
+            trunckDownNode->point = tree->bottomPointVec[0]->point;
+            trunckUpNode->point = tree->stickNode->point;
+            treeEle.second->bottomPointVec[0]->point = tree->bottomPointVec[0]->point;
+            treeEle.second->isGroundTree = tree->isGroundTree;
+            treeEle.second->isAdaptivePara = tree->isAdaptivePara;
+            treeEle.second->wholeScale = tree->wholeScale;
+            preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeEle.second),DATA_MODIFY);
+
+            updateTreeVec.push_back(treeEle.second->treeId);
+        }
+    }
+    updateTreeVec.push_back(tree->treeId);
+    for(auto& treeId:updateTreeVec)//重新生成树，客户端更新treeid 对应的数据
+    {
+        TreeMy* treeTemp = (*m_idToTreeMapPtr)[treeId];
+        DrawTreePara para; //TreeSupportConfigHelper::getCurConfigId()
+        drawHelperPtr->calDrawtreeParaUpdate(treeTemp,treeTemp->configId,tree->isAdaptivePara,tree->wholeScale,true,para);
+        TreeEntity supportTreeTri;
+        TreeEntityImf supportTreeTriImf;
+        drawHelperPtr->drawTreeUpdate(treeTemp,para,supportTreeTri,supportTreeTriImf);
+        supportTreeTriOut.push_back(std::move(supportTreeTri));
+        supportTreeTriOutImf.push_back(std::move(supportTreeTriImf));
+
+    }
+    //删除crossbar，重新生成 crossbar
+    //std::vector<CrossBarMy*> needDeleCrossBarVec;
+    //std::vector<int> deleteCrossbarVec;
+    std::vector<int> needDeleCrossBarIdVec;
+    std::set<int> rangeTree;
+    for(auto& ele: (*m_idToCrossBarMapPtr))
+    {
+        if(ele.second == NULL)
+            continue;
+        if(ele.second->startTreeId==tree->treeId || ele.second->endTreeId==tree->treeId)
+        {
+            if(ele.second->startTreeId==tree->treeId)
+            {
+                rangeTree.insert(ele.second->endTreeId);
+            }
+            else
+            {
+                rangeTree.insert(ele.second->startTreeId);
+            }
+            preAfterDataRecordMove.preData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(ele.second),DATA_DELETE);
+            preAfterDataRecordMove.afterData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(ele.second),DATA_DELETE);
+
+            deleteCrossbarVec.push_back(ele.second->id);
+            needDeleCrossBarIdVec.push_back(ele.second->id);
+            //needDeleCrossBarVec.push_back(ele.second);
+            delete ele.second;
+            ele.second = NULL;
+        }
+    }
+    for(auto& crossbarIdTemp:needDeleCrossBarIdVec)
+    {
+        (*m_idToCrossBarMapPtr).erase(crossbarIdTemp);
+    }
+    //更新 connect
+    preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
+    for(auto& rangeTreeId:rangeTree)
+    {
+        TreeMy* treeRang = (*m_idToTreeMapPtr)[rangeTreeId];
+        preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeRang),DATA_MODIFY);
+        treeRang->connectTreeSet.erase(treeId);
+        preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeRang),DATA_MODIFY);
+        tree->connectTreeSet.erase(rangeTreeId);
+    }
+    preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
+
+
+    if(crossBarEnable)
+    {
+        //生成连接 crossbar
+        std::vector<std::tuple<int,Traits::Point,int,Traits::Point>> crossBarDataVec;
+        oneTreeConnectByHandle(tree, crossBarDataVec);
+        std::map<int,CrossBarMy*> idToCrossBarMapTemp;
+        for(auto& ele:crossBarDataVec)
+        {
+            CrossBarMy* crossBar = new CrossBarMy();
+            crossBar->configId = TreeSupportConfigHelper::getCurConfigId();
+            crossBar->id = TreeSupportConfigHelper::getNodeAndTreeID();
+            crossBar->startTreeId = std::get<0>(ele);
+            crossBar->startPoint = {(float)std::get<1>(ele)[0],(float)std::get<1>(ele)[1],(float)std::get<1>(ele)[2]};
+            crossBar->endTreeId = std::get<2>(ele);
+            crossBar->endPoint = {(float)std::get<3>(ele)[0],(float)std::get<3>(ele)[1],(float)std::get<3>(ele)[2]};
+            crossBar->isValid = true;
+            (*m_idToCrossBarMapPtr)[crossBar->id] = crossBar;
+            idToCrossBarMapTemp[crossBar->id] = crossBar;
+            preAfterDataRecordMove.preData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(crossBar),DATA_ADD);
+            preAfterDataRecordMove.afterData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(crossBar),DATA_ADD);
+
+        }
+        drawHelperPtr->drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList,crossBarEntityListImf);
+        if(crossBarDataVec.size()>0) //生成的 cross 只会在两颗树之间
+        {
+            int startTreeId = std::get<0>(crossBarDataVec[0]);
+            int endTreeId = std::get<2>(crossBarDataVec[0]);
+            TreeMy* treeStart = (*m_idToTreeMapPtr)[startTreeId];
+            TreeMy* treeEnd = (*m_idToTreeMapPtr)[endTreeId];
+            preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeStart),DATA_MODIFY);
+            preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeEnd),DATA_MODIFY);
+            treeStart->connectTreeSet.insert(endTreeId);
+            treeEnd->connectTreeSet.insert(startTreeId);
+            preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeStart),DATA_MODIFY);
+            preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeEnd),DATA_MODIFY);
+        }
+    }
+
+
+    //qDebug()<<"moveTreeConeNodeByHandle: "<<"moveFlag=="<< moveFlagInt <<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId<<" coneNodeId=="<<coneNodeId;
+    if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
+    {
+        //redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+    }
+
+    return true;
+}
+
+
 //需要检查移动没有超出 trunck 的高度范围
 bool TreeSupportHandlerHelper::moveCrossBarByHandle(MoveFlag moveFlag,int crossBarId,QVector3D startPoint,QVector3D endPoint,CrossBarEntityList& crossBarEntityList,CrossBarEntityListImf& crossBarEntityListImf)
 {
@@ -2092,6 +2380,347 @@ bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int 
     //end_timer("TreeSupportHandlerHelper::moveTreeSphereNodeByHandle");
     return true;
 }
+
+bool TreeSupportHandlerHelper::moveTreeSphereNodeByHandleUpdate(MoveFlag moveFlag,int treeId,int sphereNodeId, QVector3D newPos,std::vector<int>& deleteCrossbarVec, OneTreeMoveHandleEntity& entityOut,OneTreeMoveHandleEntityImf& entityOutImf)
+{
+    //start_timer();
+    //qDebug()<<"moveTreeSphereNodeByHandle: "<<"moveFlag=="<<moveFlag<<"newPos= "<<newPos[0]<<" "<<newPos[1]<<" "<<newPos[2]<<" treeId=="<<treeId<<" sphereNodeId=="<<sphereNodeId;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
+    if(moveFlag==MOVE_FLAG_START)
+    {
+        oneStepRecordMove.clear();
+        preAfterDataRecordMove.clear();
+    }
+    if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
+    {
+        if(!preAfterDataRecordMove.empty())
+        {
+            oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
+            redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        }
+
+        return true;
+    }
+    //PreAfterDataRecord preAfterDataRecord;
+    TreeEntityList& supportTreeTriOut = entityOut.treeEntityList;
+    CrossBarEntityList& crossBarEntityList = entityOut.crossBarEntityList;
+    TreeEntityListImf& supportTreeTriOutImf = entityOutImf.treeEntityList;
+    CrossBarEntityListImf& crossBarEntityListImf = entityOutImf.crossBarEntityList;
+
+    if((*m_idToTreeMapPtr).find(treeId) == (*m_idToTreeMapPtr).end())
+        return false;
+    //移动trunck上下关节点
+    TreeMy* tree = (*m_idToTreeMapPtr)[treeId];
+    if(tree == nullptr)
+        return false;
+
+    if(tree->isReinForceSingleTree) //单根加强支撑目前不支持移动
+        return false;
+    NodeMy* trunckDownNode = tree->jointPointVec[0];
+    NodeMy* trunckUpNode = tree->stickNode;
+    std::vector<std::pair<Traits::Point,Traits::Point>> roundLineVec;
+    bool isHitTemp;
+    Traits::Point intersect_pt;
+    size_t intersect_id;
+    size_t highestBotIntersectId;
+    bool isFront = false; // 一定初始化为 false
+    DrawTreePara para;
+    int operatorType = -1;
+    if(trunckDownNode->nodeId == sphereNodeId) //移动的是 trunck 底部关节
+    {
+        if(tree->isGroundTree)
+            return false;
+        operatorType = 0;
+    }
+    else if(trunckUpNode->nodeId == sphereNodeId && trunckUpNode->childNodeList[0]->attr == LINK_NODE)//移动的没有stick的树的trunckUp关节
+    {
+        operatorType = 1;
+    }
+    else if(trunckUpNode->nodeId == sphereNodeId && trunckUpNode->childNodeList[0]->attr == LEAF_NODE) //没有stick的支撑，拖动trunckUp关节没有意义。
+    {
+        operatorType = 1;
+    }
+    else if(trunckUpNode->childNodeList[0]->attr == LINK_NODE && trunckUpNode->childNodeList[0]->nodeId == sphereNodeId)//移动 stick link之间的关节
+    {
+        operatorType = 2;
+    }
+    else
+    {
+        return false;
+    }
+    preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
+
+    if(operatorType==2)//会出现移动该关节点导致trunck部位变细的可能，比如移动中央支撑的stick就会产生这种问题。
+    {
+        trunckUpNode->childNodeList[0]->point = {newPos[0],newPos[1],newPos[2]}; //TreeSupportConfigHelper::getCurConfigId()
+        drawHelperPtr->calDrawtreeParaUpdate(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,true,para);
+        TreeEntity supportTreeTri;
+        TreeEntityImf supportTreeTriImf;
+        drawHelperPtr->drawTreeUpdate(tree,para,supportTreeTri,supportTreeTriImf);
+        supportTreeTriOut.push_back(std::move(supportTreeTri));
+        supportTreeTriOutImf.push_back(std::move(supportTreeTriImf));
+        preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
+        //oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
+        if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
+        {
+            //redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+        }
+        if(crossBarEntityList.size()>0)
+        {
+            operatorType = operatorType;
+        }
+        return true;
+    }
+    else if(operatorType==0) //移动trunckDown 位置后，做 downLink 的碰撞检测
+    {
+        //        trunckDownNode->point = {newPos[0],newPos[1],newPos[2]};
+        //trunckDownNode->point[2] = newPos[2];
+        Traits::Point newTrunckDownNodePos = trunckDownNode->point;
+        newTrunckDownNodePos[2] = newPos[2];
+        Traits::Point botP = tree->bottomPointVec[0]->point;
+        Traits::Point dir = newTrunckDownNodePos - botP;
+        dir.normalize();//TreeSupportConfigHelper::getCurConfigId()
+        drawHelperPtr->calDrawtreeParaUpdate(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,true,para);
+        roundLineVec.clear();
+        Math3DHelper::getRoundLine(botP,para.supportDownLinkDownCircleR,newTrunckDownNodePos,para.supportDownLinkUpCircleR,dir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
+
+        // 碰撞检测
+        bool isHit = false;
+        for (auto& seg : roundLineVec) {
+            Traits::Point segDir = seg.second - seg.first;
+            segDir.normalize();
+            isFront = false;
+            Traits::Point intersect_pt;
+            bool isSomeSegInModel = false;
+            bool isHitTemp = collisionCheckHelplerPtr->checkSegmentCollision(seg, intersect_pt,isSomeSegInModel);
+            //bool isHitTemp = collisionCheckHelplerPtr->checkRayCollision(seg.first,segDir,true,TreeSupportConfigMy::VERTICAL,para.supportDownLinkDownCircleR,intersect_pt);
+            if(isHitTemp)
+            {
+                isHit = true;
+                break;
+            }
+        }
+        if(isHit)
+        {
+            return false;
+        }
+        else
+        {
+            trunckDownNode->point[2] = newPos[2];
+        }
+    }
+    else if(operatorType == 1) //树不论有无stick，移动trunckUp 位置有无stick 的性质不变
+    {
+        for(auto& treeEle:(*m_idToTreeMapPtr))
+        {
+            if(treeEle.second == NULL){
+                continue;
+            }
+            if(treeEle.second->mergeToTreeId == treeId || treeEle.second->treeId == treeId)
+            {
+                bool isUpLink = false;
+                //                trunckUpNode->point = {newPos[0],newPos[1],newPos[2]};
+                //trunckUpNode->point[2] = newPos[2];
+                Traits::Point newTrunckUpNodePos = trunckUpNode->point;
+                newTrunckUpNodePos[2] = newPos[2];
+                preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
+
+                Traits::Point trunckUChildNodeP = trunckUpNode->childNodeList[0]->point;
+                if(trunckUpNode->childNodeList[0]->attr == LEAF_NODE)
+                {
+                    isUpLink = true;
+                }
+                Traits::Point dir =  newTrunckUpNodePos - trunckUChildNodeP ;
+                dir.normalize(); //TreeSupportConfigHelper::getCurConfigId()
+                drawHelperPtr->calDrawtreeParaUpdate(tree,tree->configId,tree->isAdaptivePara,tree->wholeScale,true,para);
+                roundLineVec.clear();
+                if(isUpLink)
+                {
+                    Math3DHelper::getRoundLine(trunckUChildNodeP ,para.supportUpLinkUpCircleR,newTrunckUpNodePos,para.supportUpLinkDownCircleR,dir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
+                }
+                else
+                {
+                    Math3DHelper::getRoundLine(trunckUChildNodeP ,para.supportStickDownCircleR,newTrunckUpNodePos,para.supportStickUpCircleR,dir,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,roundLineVec);
+                }
+
+                // 碰撞检测
+                bool isHit = false;
+                for (auto& seg : roundLineVec) {
+                    //isHitTemp = checkSegmentCollision(seg,isFromUpLinkUp,TreeSupportConfigMy::VERTICAL,r, isSomeSegInModelTemp);
+                    Traits::Point segDir = seg.second - seg.first;
+                    segDir.normalize();
+                    isFront = false;
+                    Traits::Point intersect_pt;
+                    bool isSomeSegInModel = false;
+                    bool isHitTemp = false;
+                    if(isUpLink)//trunck 直接连接 link 段的 碰撞检测
+                    {
+                        isHitTemp = collisionCheckHelplerPtr->checkSegmentCollision(seg,isUpLink,TreeSupportConfigMy::VERTICAL,para.supportUpLinkUpCircleR, isSomeSegInModel); // supportDownLinkDownCircleR ,   para.supportDownLinkDownCircleR控制误差范围的参数，改用 supportUpLinkUpCircleR 会更合理？？？
+
+                    }
+                    else //有stick 的树的stick 段的碰撞检测
+                    {
+                        isHitTemp = collisionCheckHelplerPtr->checkSegmentCollision(seg, intersect_pt,isSomeSegInModel);
+
+                    }
+                    if(isHitTemp)
+                    {
+                        isHit = true;
+                        break;
+                    }
+                }
+                if(isHit)
+                {
+                    return false;
+                }
+                else
+                {
+                    trunckUpNode->point[2] = newPos[2];
+                }
+
+            }
+        }
+    }
+    //以下只针对 operator 为 0， 1 的情况的处理
+    std::vector<int> updateTreeVec;
+    for(auto& treeEle:(*m_idToTreeMapPtr))//更新树
+    {
+        if(treeEle.second == NULL){
+            continue;
+        }
+        if(treeEle.second->mergeToTreeId == treeId ) //归并到 treeId的树进行数据更新
+        {
+            NodeMy* trunckDownNode = treeEle.second->jointPointVec[0];
+            NodeMy* trunckUpNode = treeEle.second->stickNode;
+            preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeEle.second),DATA_MODIFY);
+
+            if(operatorType == 0)
+            {
+                //                trunckDownNode->point = {newPos[0],newPos[1],newPos[2]};
+                trunckDownNode->point[2] = newPos[2];
+            }
+            else if(operatorType == 1)
+            {
+                //                trunckUpNode->point = {newPos[0],newPos[1],newPos[2]};
+                trunckUpNode->point[2] = newPos[2];
+            }
+            preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeEle.second),DATA_MODIFY);
+
+            updateTreeVec.push_back(treeEle.second->treeId);
+        }
+    }
+    updateTreeVec.push_back(tree->treeId); //当前选中的中央支撑树数据更新
+    for(auto& treeId:updateTreeVec)//重新生成树，客户端更新treeid 对应的数据
+    {
+        TreeMy* treeTemp = (*m_idToTreeMapPtr)[treeId];
+        DrawTreePara para;//TreeSupportConfigHelper::getCurConfigId()
+        drawHelperPtr->calDrawtreeParaUpdate(treeTemp,tree->configId,tree->isAdaptivePara,tree->wholeScale,true,para);
+        TreeEntity supportTreeTri;
+        TreeEntityImf supportTreeTriImf;
+        drawHelperPtr->drawTreeUpdate(treeTemp,para,supportTreeTri,supportTreeTriImf);
+        supportTreeTriOut.push_back(std::move(supportTreeTri));
+        supportTreeTriOutImf.push_back(std::move(supportTreeTriImf));
+    }
+    //    drawHelperPtr->writeTreeEntityList(supportTreeTriOut,"D:\\models\\treeEntityList_move.obj");
+
+    //删除crossbar，重新生成 crossbar
+
+    //std::vector<CrossBarMy*> needDeleCrossBarVec;
+    //std::vector<int> deleteCrossbarVec;
+    std::set<int> rangeTree;
+    std::vector<int> needDeleCrossBarIdVecTemp;
+    for(auto& ele: (*m_idToCrossBarMapPtr))
+    {
+        if(ele.second == NULL){
+            continue;
+        }
+        if(ele.second->startTreeId==tree->treeId || ele.second->endTreeId==tree->treeId)
+        {
+            if(ele.second->startTreeId==tree->treeId)
+            {
+                rangeTree.insert(ele.second->endTreeId);
+            }
+            else
+            {
+                rangeTree.insert(ele.second->startTreeId);
+            }
+            preAfterDataRecordMove.preData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(ele.second),DATA_DELETE);
+            preAfterDataRecordMove.afterData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(ele.second),DATA_DELETE);
+
+            deleteCrossbarVec.push_back(ele.second->id);
+            needDeleCrossBarIdVecTemp.push_back(ele.second->id);
+            //needDeleCrossBarVec.push_back(ele.second);
+            delete ele.second;
+            ele.second = NULL; //删除数据最好在容器中直接删除掉，这样对容器的后期操作逻辑可以简化,不需要担心遗忘处理null 的情况。需要改进的地?????
+        }
+    }
+    for(auto& crossbarIdTemp:needDeleCrossBarIdVecTemp)
+    {
+        (*m_idToCrossBarMapPtr).erase(crossbarIdTemp);
+    }
+    //更新 connect
+    preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
+    for(auto& rangeTreeId:rangeTree)
+    {
+        TreeMy* treeRang = (*m_idToTreeMapPtr)[rangeTreeId];
+        preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeRang),DATA_MODIFY);
+        treeRang->connectTreeSet.erase(treeId);
+        preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeRang),DATA_MODIFY);
+        tree->connectTreeSet.erase(rangeTreeId);
+    }
+    preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(tree),DATA_MODIFY);
+
+    if(crossBarEnable)
+    {
+        //生成连接 crossbar
+        std::vector<std::tuple<int,Traits::Point,int,Traits::Point>> crossBarDataVec;
+        oneTreeConnectByHandle(tree, crossBarDataVec);
+        std::map<int,CrossBarMy*> idToCrossBarMapTemp;
+        for(auto& ele:crossBarDataVec)
+        {
+            CrossBarMy* crossBar = new CrossBarMy();
+            crossBar->configId = TreeSupportConfigHelper::getCurConfigId();
+            crossBar->id = TreeSupportConfigHelper::getNodeAndTreeID();
+            crossBar->startTreeId = std::get<0>(ele);
+            crossBar->startPoint = {(float)std::get<1>(ele)[0],(float)std::get<1>(ele)[1],(float)std::get<1>(ele)[2]};
+            crossBar->endTreeId = std::get<2>(ele);
+            crossBar->endPoint = {(float)std::get<3>(ele)[0],(float)std::get<3>(ele)[1],(float)std::get<3>(ele)[2]};
+            crossBar->isValid = true;
+            (*m_idToCrossBarMapPtr)[crossBar->id] = crossBar;
+            idToCrossBarMapTemp[crossBar->id] = crossBar;
+            preAfterDataRecordMove.preData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(crossBar),DATA_ADD);
+            preAfterDataRecordMove.afterData.crossBarRecordVec.emplace_back(redoUndoHelperPtr->exchangeToCrossBarRecordData(crossBar),DATA_ADD);
+
+
+        }
+        drawHelperPtr->drawConnectBranch(idToCrossBarMapTemp, crossBarEntityList,crossBarEntityListImf);
+        //    drawHelperPtr->writeCrossBarEntityList(crossBarEntityList,"D:\\models\\crossBarEntityList_move.obj");
+        //oneStepRecordMove.PreAfterDataVecRecord.push_back(std::move(preAfterDataRecordMove));
+        if(crossBarDataVec.size()>0) //生成的 cross 只会在两颗树之间
+        {
+            int startTreeId = std::get<0>(crossBarDataVec[0]);
+            int endTreeId = std::get<2>(crossBarDataVec[0]);
+            TreeMy* treeStart = (*m_idToTreeMapPtr)[startTreeId];
+            TreeMy* treeEnd = (*m_idToTreeMapPtr)[endTreeId];
+            preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeStart),DATA_MODIFY);
+            preAfterDataRecordMove.preData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeEnd),DATA_MODIFY);
+            treeStart->connectTreeSet.insert(endTreeId);
+            treeEnd->connectTreeSet.insert(startTreeId);
+            preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeStart),DATA_MODIFY);
+            preAfterDataRecordMove.afterData.treeRecordVec.emplace_back(redoUndoHelperPtr->exchangeToTreeRecordData(treeEnd),DATA_MODIFY);
+        }
+
+    }
+
+    if(moveFlag==AnycubicSupport::MOVE_FLAG_END)
+    {
+        //redoUndoHelperPtr->pushBackOneStep(oneStepRecordMove);
+    }
+    //end_timer("TreeSupportHandlerHelper::moveTreeSphereNodeByHandle");
+    return true;
+}
+
 int TreeSupportHandlerHelper::deleteOneTree(TreeMy* tree,PreAfterDataRecord& preAfterDataRecord)
 {
     //qDebug()<<"deleteOneTree treeId=="<<tree->treeId<<" tipId=="<<tree->supportTip.tipId<<"tipArr=="<<tree->supportTip.attr<<"tipChildArr=="<<tree->supportTip.attrChild;

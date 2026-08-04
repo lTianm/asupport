@@ -11273,12 +11273,24 @@ bool TreeSupportLib::moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTrianglesTyp
     //qDebug()<<" moveTreeConeNodeByHandle this=="<<this;
     OneTreeMoveHandleEntityImf entityImfOut;
     std::vector<int> deleteCrossbarVec;
+#ifdef UPDATE_TREE_CREATE_METHOD
+    return handlerSupportHelper.moveTreeConeNodeByHandleUpdate(moveFlag, meshType, treeId, coneNodeId, newPos, deleteCrossbarVec, entityOut,entityImfOut);
+
+#else
     return handlerSupportHelper.moveTreeConeNodeByHandle(moveFlag, meshType, treeId, coneNodeId, newPos, deleteCrossbarVec, entityOut,entityImfOut);
+
+#endif
 }
 bool TreeSupportLib::moveTreeConeNodeByHandle(MoveFlag moveFlag,GeomTrianglesType meshType,int treeId,int coneDownPosNodeId,QVector3D newPos,std::vector<int>& deleteCrossbarVec, OneTreeMoveHandleEntityImf& entityImfOut)
 {
      OneTreeMoveHandleEntity entityOut;
+#ifdef UPDATE_TREE_CREATE_METHOD
+     return handlerSupportHelper.moveTreeConeNodeByHandleUpdate(moveFlag, meshType, treeId, coneDownPosNodeId, newPos, deleteCrossbarVec, entityOut,entityImfOut);
+
+#else
      return handlerSupportHelper.moveTreeConeNodeByHandle(moveFlag, meshType, treeId, coneDownPosNodeId, newPos, deleteCrossbarVec, entityOut,entityImfOut);
+
+#endif
 
 }
 
@@ -11348,14 +11360,20 @@ bool TreeSupportLib::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int treeId,int
 {
     OneTreeMoveHandleEntityImf entityOutImf;
     std::vector<int> deleteCrossbarVec;
+     #ifdef UPDATE_TREE_CREATE_METHOD
+    return handlerSupportHelper.moveTreeSphereNodeByHandleUpdate( moveFlag,treeId, sphereNodeId,  newPos,deleteCrossbarVec,  entityOut,entityOutImf);
+    #else
     return handlerSupportHelper.moveTreeSphereNodeByHandle( moveFlag,treeId, sphereNodeId,  newPos,deleteCrossbarVec,  entityOut,entityOutImf);
-
+    #endif
 }
 bool TreeSupportLib::moveTreeSphereNodeByHandle(MoveFlag moveFlag,int treeId,int sphereNodeId, QVector3D newPos, std::vector<int>& deleteCrossbarVec, OneTreeMoveHandleEntityImf& entityOutImf)
 {
     OneTreeMoveHandleEntity entityOut;
+#ifdef UPDATE_TREE_CREATE_METHOD
+    return handlerSupportHelper.moveTreeSphereNodeByHandleUpdate( moveFlag,treeId, sphereNodeId,  newPos,deleteCrossbarVec,  entityOut,entityOutImf);
+#else
     return handlerSupportHelper.moveTreeSphereNodeByHandle( moveFlag,treeId, sphereNodeId,  newPos,deleteCrossbarVec,  entityOut,entityOutImf);
-
+#endif
 }
 
 bool TreeSupportLib::deleteOnePreviewTempTree(TreeMy*& tree)

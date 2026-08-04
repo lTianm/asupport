@@ -21042,7 +21042,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                 return ele1.point[2] < ele2.point[2];
             });
             std::vector<std::pair<uint32_t, Scalar>> indexDistances;
-            for(auto& pIndexTemp:lowestBoudaryAreaPointV)
+            for(auto& pIndexTemp:lowestBoudaryAreaPointV) //最低点互斥下边缘支撑点的功能没有做进去？？？？
             {
                 if(selectFlagLowestBoundaryAreaV[pIndexTemp])
                     continue;
@@ -21593,7 +21593,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                 {
                     for(int k=0;k<20;k++) //是否需要加入距离判断，到t点的距离判断
                     {
-                        int prePoindex = (indexOnOneBounary+boundaryLineSize-k)%boundaryLineSize;
+                        int prePoindex = (indexOnOneBounary+boundaryLineSize*20-k)%boundaryLineSize; //保证(indexOnOneBounary+boundaryLineSize*20-k) 一定会大于0
                         SupportTip& tipTemp = originalBoundaryLine[prePoindex];
                         if(tipTemp.point[2] < minboudaryAreaPointZ)
                         {

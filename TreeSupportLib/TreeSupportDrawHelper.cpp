@@ -446,6 +446,7 @@ bool TreeSupportDrawHelper::calDrawtreeParaUpdate(TreeMy* tree,int configId,bool
     }
     //const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     const TreeSupportConfigG& curConfig  = TreeSupportConfigHelper::getChildConfig(configId);
+    float treeShrinkScale = curConfig.configNew._treeShrinkScale;
     para.port = curConfig.configOld.supportParaBar.structure.bar.polygonEdgeNumber;
     para.supportStickUpCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth /2 *scale;
     para.supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth /2 *scale;
@@ -789,8 +790,8 @@ bool TreeSupportDrawHelper::calDrawtreeParaUpdate(TreeMy* tree,int configId,bool
 
                 minLen = smallPillarWidth;
                 tree->isSmallPillar = true;
-                retrogradeScale = minLen*0.5/para.trunckDowmCircleR;
-                para.trunckDowmCircleR = minLen*0.5; //1.0会导致补充碰撞检测中会有支撑被过滤，
+                retrogradeScale = minLen*0.5/para.trunckDowmCircleR; //0.5 此处是直径转半径
+                para.trunckDowmCircleR = minLen*0.5; //1.0会导致补充碰撞检测中会有支撑被过滤，  //0.5 此处是直径转半径
                 //para.treeDowmBaseCircleR = para.trunckDowmCircleR; //再如何退化，落地支撑不能影响到底座的上下宽度
                 //para.bottomBaseUpR = para.treeDowmBaseCircleR;
                 //para.trunckUpCircleR = para.trunckDowmCircleR;
@@ -847,12 +848,12 @@ bool TreeSupportDrawHelper::calDrawtreeParaUpdate(TreeMy* tree,int configId,bool
             else
             {
                 float trunckR = smallPillarWidth/2*smallPillarEnlargeScale;
-                para.trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2 * 0.5 *scale;
+                para.trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2 * treeShrinkScale *scale;
 
-                para.trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2 * 0.5 *scale;
-                para.supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth /2 * 0.5 *scale;
-                para.supportStickUpCircleR =  curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth /2 * 0.5 *scale;
-                para.supportUpLinkDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2 * 0.5 *scale;
+                para.trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2 * treeShrinkScale *scale;
+                para.supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth /2 * treeShrinkScale *scale;
+                para.supportStickUpCircleR =  curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth /2 * treeShrinkScale *scale;
+                para.supportUpLinkDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2 * treeShrinkScale *scale;
                 //退化型的树没有树枝stick，直接 trunck 链接到支撑点 leaf
                 float upLinkLengthReal = Math3DHelper::distance(tree->stickNode->point,tree->stickNode->childNodeList[0]->point);//计算自适应link 的长度。
                 if(tree->isHasStick)
@@ -878,15 +879,15 @@ bool TreeSupportDrawHelper::calDrawtreeParaUpdate(TreeMy* tree,int configId,bool
                 //para.upEmbedDistanceInPart = upEmbedDistanceInPartReal;
 
                 //para.supportUpLinkUpCircleR = 0.8*para.supportUpLinkDownCircleR; //0.8
-                para.supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth/2 * 0.5 *scale;
+                para.supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth/2 * treeShrinkScale *scale; //
                 para.upEmbedWidthInPart = 0.6*para.supportUpLinkUpCircleR;
                 para.downEmbedWidthInPart = para.upEmbedWidthInPart;
 
-                para.supportDownLinkUpCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2 * 0.5 *scale;
-                para.supportDownLinkDownCircleR = curConfig.configNew.supportDownLinkDownWidth /2 * 0.5 *scale;
+                para.supportDownLinkUpCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2 * treeShrinkScale *scale;
+                para.supportDownLinkDownCircleR = curConfig.configNew.supportDownLinkDownWidth /2 * treeShrinkScale *scale;
 
                 float upEmbedBallDiameterScale =  (para.supportUpLinkUpCircleR/para.supportUpLinkUpCircleRFromSet)* para.upEmbedBallDiameter;
-                para.supportDownLinkDownCircleRFromSet = curConfig.configNew.supportDownLinkDownWidth /2 * 0.5 ;
+                para.supportDownLinkDownCircleRFromSet = curConfig.configNew.supportDownLinkDownWidth /2 * treeShrinkScale ;
                 float downEmbedBallDiameterScale = (para.supportDownLinkDownCircleR/para.supportDownLinkDownCircleRFromSet)* para.downEmbedBallDiameter;
                 para.upEmbedBallDiameter =  std::min( para.trunckDowmCircleR*2.f,upEmbedBallDiameterScale );
                 para.downEmbedBallDiameter = std::min( para.trunckDowmCircleR*2.f,downEmbedBallDiameterScale) ;

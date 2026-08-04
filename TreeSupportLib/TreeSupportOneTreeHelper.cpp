@@ -898,6 +898,7 @@ int TreeSupportOneTreeHelper::createSingleTreeStrategyUpdate(MyMesh& mesh,GeomTr
 int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTreeTye,bool isDecreaseAntiCollision,const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float treeShrinkScale = curConfig.configNew._treeShrinkScale;
     float maxLinkAngleToHorizontal = TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToVerticalDowm;
     int checkCollPort = TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort; //此处会引起自由女生支撑缺少，在第一层位置处，后续需要鼠标点击支撑得到支撑ID 打印输出的功能。
     float searchLinkVerticalError = TreeSupportConfigHelper::treeSupportConfig.searchLinkVerticalError;
@@ -935,17 +936,17 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
     }
     else if(searchTreeTye==SEATCH_HALFUPLINK_TREE)
     {
-        supportUpLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length * 0.5f;
-        supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth/2 * 0.5;
-        supportDownLinkDownWidth = curConfig.configNew.supportDownLinkDownWidth/2 * 0.5;
-        supportUpLinkDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2 * 0.5;
-        supportDownLinkUpCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2 * 0.5;
-        trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2 * 0.5;
-        trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2 * 0.5;
-        stickUpWidth = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth * 0.5;
-        stickDownWidth = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth * 0.5;
-        trunckTopWidth = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth * 0.5;
-        trunckBotWidth = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth * 0.5;
+        supportUpLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length * treeShrinkScale;
+        supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth/2 * treeShrinkScale;
+        supportDownLinkDownWidth = curConfig.configNew.supportDownLinkDownWidth/2 * treeShrinkScale;
+        supportUpLinkDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2 * treeShrinkScale;
+        supportDownLinkUpCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2 * treeShrinkScale;
+        trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2 * treeShrinkScale;
+        trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2 * treeShrinkScale;
+        stickUpWidth = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth * treeShrinkScale;
+        stickDownWidth = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth * treeShrinkScale;
+        trunckTopWidth = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth * treeShrinkScale;
+        trunckBotWidth = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth * treeShrinkScale;
     }
     AnycubicSupport::TreeSupportConfig::ConnectTipType tipType = curConfig.configOld.supportParaBar.structure.connect.top.tipType;
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
@@ -1179,7 +1180,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
         {
             Traits::Point searchTrunckStartPTemp;
             Traits::Point searchTrunckEndPTemp;
-            if(collisionCheckHelpler->checkRayGroupCollision(upLinkDowmP,(stickPoint-upLinkDowmP),biggerStickWidth/2 +antiCollision )) //这种情况就不要去考虑寻找一个能落地的 trunck，虽然特殊情况下可能落地。
+            if(collisionCheckHelpler->checkRayGroupCollision(upLinkDowmP,(stickPoint-upLinkDowmP),biggerStickWidth/2 +antiCollision)) //这种情况就不要去考虑寻找一个能落地的 trunck，虽然特殊情况下可能落地。
             { //用于探测的树枝会交模型，取消
                 //  Math3DHelper::getLinePoint(upLinkDowmP,stickPoint,linePoint);
                 continue;
@@ -1713,6 +1714,7 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
 int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,int searchTreeTye,bool isDecreaseAntiCollision,const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float treeShrinkScale = curConfig.configNew._treeShrinkScale;
     float maxLinkAngleToHorizontal = TreeSupportConfigHelper::treeSupportConfig._maxLinkAngleToVerticalDowm;
     int checkCollPort = TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort; //此处会引起自由女生支撑缺少，在第一层位置处，后续需要鼠标点击支撑得到支撑ID 打印输出的功能。
     float searchLinkVerticalError = TreeSupportConfigHelper::treeSupportConfig.searchLinkVerticalError;
@@ -1750,17 +1752,17 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,int searchTreeTye
     }
     else if(searchTreeTye==SEATCH_HALFUPLINK_TREE)
     {
-        supportUpLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length * 0.5f;
-        supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth/2 * 0.5;
-        supportDownLinkDownWidth = curConfig.configNew.supportDownLinkDownWidth/2 * 0.5;
-        supportUpLinkDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2 * 0.5;
-        supportDownLinkUpCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2 * 0.5;
-        trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2 * 0.5;
-        trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2 * 0.5;
-        stickUpWidth = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth * 0.5;
-        stickDownWidth = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth * 0.5;
-        trunckTopWidth = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth * 0.5;
-        trunckBotWidth = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth * 0.5;
+        supportUpLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length * treeShrinkScale;
+        supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth/2 * treeShrinkScale;
+        supportDownLinkDownWidth = curConfig.configNew.supportDownLinkDownWidth/2 * treeShrinkScale;
+        supportUpLinkDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2 * treeShrinkScale;
+        supportDownLinkUpCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2 * treeShrinkScale;
+        trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2 * treeShrinkScale;
+        trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2 * treeShrinkScale;
+        stickUpWidth = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth * treeShrinkScale;
+        stickDownWidth = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth * treeShrinkScale;
+        trunckTopWidth = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth * treeShrinkScale;
+        trunckBotWidth = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth * treeShrinkScale;
     }
     AnycubicSupport::TreeSupportConfig::ConnectTipType tipType = curConfig.configOld.supportParaBar.structure.connect.top.tipType;
     float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
@@ -3476,15 +3478,15 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,int search
     }
     else if(searchTreeTye==SEATCH_HALFUPLINK_TREE)
     {
-        uplinkLenPara = curConfig.configOld.supportParaBar.structure.connect.top.length *0.5f;
-        biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth) *0.5f;
-        trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2 *0.5f;
-        trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2 *0.5f;
+        uplinkLenPara = curConfig.configOld.supportParaBar.structure.connect.top.length *treeShrinkScale;
+        biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth) *treeShrinkScale;
+        trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2 *treeShrinkScale;
+        trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2 *treeShrinkScale;
         minDownlinkLen =  2.f; //允许的最小downlink长度，该函数中没有用到这个变量
         downLinkLen = curConfig.configOld.supportParaBar.structure.connect.bottom.length;//允许的最大downlink长度
-        supportUpLinkUpWidth = curConfig.configNew.supportUpLinkUpWidth *0.5f;
-        supportUpLinkUpCircleR = supportUpLinkUpWidth * 0.5f;
-        supportDownLinkDownCircleR = curConfig.configNew.supportDownLinkDownWidth/2 *0.5f;
+        supportUpLinkUpWidth = curConfig.configNew.supportUpLinkUpWidth *treeShrinkScale;
+        supportUpLinkUpCircleR = supportUpLinkUpWidth * treeShrinkScale;
+        supportDownLinkDownCircleR = curConfig.configNew.supportDownLinkDownWidth/2 *treeShrinkScale;
     }
     Traits::Point verticalDir(0,0,-1);
 

@@ -3572,6 +3572,54 @@ bool TreeSupportLib::connectTree(std::vector<TreeMy*>& treeVec,std::map<int,Cros
         }
 
     }
+    else //预览模式下的流程
+    {
+        //记录tree中的connect信息,在支撑多脚本功能中也需要增加这个功能
+        for(auto& crossBar:idToCrossBarMap)
+        {
+            TreeMy* treeStart = NULL; // = m_idToTreeMap[crossBar.second->startTreeId];
+            for(auto& treeTemp:treeVec)
+            {
+                if(treeTemp->treeId == crossBar.second->startTreeId)
+                {
+                    treeStart = treeTemp;
+                    break;
+                }
+            }
+            if(treeStart == NULL)
+                continue;
+            TreeMy* treeEnd = NULL ; //= m_idToTreeMap[crossBar.second->endTreeId];
+            for(auto& treeTemp:treeVec)
+            {
+                if(treeTemp->treeId == crossBar.second->endTreeId)
+                {
+                    treeEnd = treeTemp;
+                    break;
+                }
+            }
+            if(treeEnd == NULL)
+                continue;
+            treeStart->connectTreeSet.insert(treeEnd->treeId);
+            treeEnd->connectTreeSet.insert(treeStart->treeId);
+            if(crossBar.second->startPoint[2] > treeStart->heighestCrossBarH) //第一根crossbar会使得heighestCrossBarH  lowestCrossBarH 值相等，这是合理的
+            {
+                treeStart->heighestCrossBarH = crossBar.second->startPoint[2];
+            }
+            if(crossBar.second->startPoint[2] < treeStart->lowestCrossBarH)
+            {
+                treeStart->lowestCrossBarH = crossBar.second->startPoint[2];
+            }
+            if(crossBar.second->endPoint[2] > treeEnd->heighestCrossBarH)
+            {
+                treeEnd->heighestCrossBarH = crossBar.second->endPoint[2];
+            }
+            if(crossBar.second->endPoint[2] < treeEnd->lowestCrossBarH)
+            {
+                treeEnd->lowestCrossBarH = crossBar.second->endPoint[2];
+            }
+
+        }
+    }
 
     return true;
 }

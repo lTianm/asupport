@@ -85,6 +85,9 @@ long __stdcall callBACk(_EXCEPTION_POINTERS* excp)
 #ifdef _WIN32
 int main(int argc, char* argv[])
 {
+
+
+
 /*
     std::vector<int> a;
     std::vector<int> b;
@@ -368,7 +371,11 @@ int main(int argc, char* argv[])
 
         // HoleRecogniseLib_BasicLogging::BasicLogging::instance();
 
-
+#pragma omp parallel for num_threads(5) schedule(dynamic,100)
+    for(int i=0;i<1000;i++)
+    {
+        std::cout<<"i==" <<i<<std::endl;
+    }
 
 
         //SetUnhandledExceptionFilter(callBACk);

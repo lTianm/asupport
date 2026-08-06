@@ -253,9 +253,11 @@ macx {
 
 INCLUDEPATH +=EmbreeLib/includeEmbree3
 INCLUDEPATH +=openMpLib/include
+#INCLUDEPATH +=/usr/local/opt/libomp/include
 #INCLUDEPATH += $$OMP_PATH/include
 
-QMAKE_CXXFLAGS +=  -Xpreprocessor # must item #注释这两行，解决编译不通过问题，但omp并发需要解决
+#QMAKE_CXXFLAGS +=  -Xpreprocessor # must item #注释这两行，解决编译不通过问题，但omp并发需要解决
+QMAKE_CXXFLAGS +=  -Xclang #Xpreprocessor 会链接时优先链接动态库，哪怕设置的是静态链接， Xclang据说是不会这样子，需要做实验
 QMAKE_CXXFLAGS +=  -fopenmp
 
 #QMAKE_CXXFLAGS += -Xclang -fopenmp
@@ -265,7 +267,7 @@ QMAKE_CXXFLAGS +=  -fopenmp
 
 #QMAKE_CFLAGS += -Xclang -fopenmp
 
-#OMP_ROOT = /usr/local/opt/libomp  #ibrew  安装器安装的 x86_64 版本的omp库
+OMP_ROOT = /usr/local/opt/libomp  #ibrew  安装器安装的 x86_64 版本的omp库
 
 
 QMAKE_CXXFLAGS +=  -lstdc++
@@ -273,22 +275,22 @@ QMAKE_CXXFLAGS +=  -lstdc++
 INCLUDEPATH +=lib/lib_macs/include
     CONFIG(release,release|debug){
     LIBS += -L$$PWD/lib/lib_macs/lib/ -lOpenMeshCore -lOpenMeshTools
-    LIBS += -L$$PWD/ThirdpartyMac/  -lomp
+    #LIBS += -L$$PWD/ThirdpartyMac/  -lomp
     #LIBS += $$PWD/ThirdpartyMac/libomp.dylib
     #LIBS += $$OMP_PATH/lib/libomp.a
-    #LIBS += $$OMP_ROOT/lib/libomp.a
+    LIBS += $$OMP_ROOT/lib/libomp.a -lpthread
     #LIBS += -L$$OMP_PATH/lib -lomp
     LIBS += -L$$PWD/ThirdpartyMac/ -lembree3 -ltbb
         message(mac release)
         #target.path = /home/allen/qtprojects/MR/Moonray-development/AutoPlace/lib
 
-QMAKE_LFLAGS += -lomp
+#QMAKE_LFLAGS += -lomp # 这行代码会导致去链接动态库 omp.dylib ,而不是去执行上述的静态库
     }else{
     LIBS += -L$$PWD/lib/lib_macs/lib/ -lOpenMeshCore -lOpenMeshTools
-    LIBS += -L$$PWD/ThirdpartyMac/ -lomp
+    #LIBS += -L$$PWD/ThirdpartyMac/ -lomp
     #LIBS += $$PWD/ThirdpartyMac/libomp.dylib
     #LIBS += $$OMP_PATH/lib/libomp.a
-    #LIBS += $$OMP_ROOT/lib/libomp.a
+    LIBS += $$OMP_ROOT/lib/libomp.a -lpthread
     #LIBS += -L$$OMP_PATH/lib -lomp
     LIBS += -L$$PWD/ThirdpartyMac/ -lembree3 -ltbb
         message(mac debug)

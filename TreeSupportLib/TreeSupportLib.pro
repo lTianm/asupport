@@ -273,7 +273,10 @@ QMAKE_CXXFLAGS +=  -lstdc++
 INCLUDEPATH +=lib/lib_macs/include
     CONFIG(release,release|debug){
     LIBS += -L$$PWD/lib/lib_macs/lib/ -lOpenMeshCore -lOpenMeshTools
-    LIBS += -L$$PWD/ThirdpartyMac/ -lomp
+    LIBS += -L$$PWD/ThirdpartyMac/  -lomp
+    #LIBS += $$PWD/ThirdpartyMac/libomp.dylib
+    #LIBS += $$OMP_PATH/lib/libomp.a
+    #LIBS += $$OMP_ROOT/lib/libomp.a
     #LIBS += -L$$OMP_PATH/lib -lomp
     LIBS += -L$$PWD/ThirdpartyMac/ -lembree3 -ltbb
         message(mac release)
@@ -283,6 +286,9 @@ QMAKE_LFLAGS += -lomp
     }else{
     LIBS += -L$$PWD/lib/lib_macs/lib/ -lOpenMeshCore -lOpenMeshTools
     LIBS += -L$$PWD/ThirdpartyMac/ -lomp
+    #LIBS += $$PWD/ThirdpartyMac/libomp.dylib
+    #LIBS += $$OMP_PATH/lib/libomp.a
+    #LIBS += $$OMP_ROOT/lib/libomp.a
     #LIBS += -L$$OMP_PATH/lib -lomp
     LIBS += -L$$PWD/ThirdpartyMac/ -lembree3 -ltbb
         message(mac debug)

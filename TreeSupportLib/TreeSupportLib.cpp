@@ -3642,6 +3642,12 @@ bool TreeSupportLib::getSupportPoint(std::vector<std::pair<QVector3D,int>>& lowe
 //要么老版本中克隆模型，同时会克隆支撑点空间关系信息，也可以setmode后进行追加支撑，此外setmode 就需要重新生成支撑。
 bool TreeSupportLib::executeAgainAutoSupportClick(const AnycubicSupport::SupportModelType &modelVec,AnycubicSupport::EntityListImf& supportTriOutImf)
 {
+/*
+     TreeSupportLib* a = new TreeSupportLib;
+    a = nullptr;
+    TreeSupportConfigG config;
+     a->initConfig(config);
+     */
 
     GeomTriangles preBaseGeoTemp = m_curBaseGeo;
      AnycubicSupport::EntityList supportTriOut;

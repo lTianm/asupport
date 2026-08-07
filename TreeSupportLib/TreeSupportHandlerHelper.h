@@ -90,6 +90,7 @@ private:
     bool oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecord& oneStepRecord,TreeMy*& mergeToTreeSearch, bool isPreview);
     bool deleteCrossBarByHandle(std::vector<int> crossBarId, std::vector<int>& sucessDelCrossBarIdVec,PreAfterDataRecord& preAfterDataRecord);
     void testConnectData();
+    void testCrossbarData();
 
 private:
     std::map<int,TreeMy*>* m_idToTreeMapPtr; //存在一些拷贝备份的node数据，实际中有没有利用到，比如手动编辑一个步骤最终发现失败了，不用去备份，但实际中已经备份了。

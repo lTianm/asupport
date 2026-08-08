@@ -3239,6 +3239,8 @@ bool TreeSupportHandlerHelper::getTreeFeature(int treeId,TreeFeature& treeFeatur
     treeFeature.lowestCrossBarH = tree->lowestCrossBarH;
     treeFeature.heighestCrossBarH = tree->heighestCrossBarH;
 
+
+
     return true;
 }
 /*

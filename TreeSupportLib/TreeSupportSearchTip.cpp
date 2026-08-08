@@ -5728,22 +5728,13 @@ bool TreeSupportSearchTip::caculLowestVertAreaProperty(MyMesh& mesh,std::vector<
             //生长的过程中就可以计算有没有弯折，没有弯折则直接跳过不需要后续处理，弯折地方如果足够高也可以直接跳过后续处理，可以向这个方向改进。
             //一层层向上生长，每次上升的层高比如0.3f,生长可以向内侧掉落，但不能向外侧掉落，外侧掉落就是弯折交界线，记录弯折交界位置距离最低点的高度。
             MeshCommonArg::getBallRegionFacesByVertHandleForFilter(mesh,vertTemp,ballR,faceInBallVec, downFlexBoundaryHfVOut);
-            if(m_processManegerPtr->isNeedStop)
-            {
-                //continue;
-            }
             float samplingDensity =  0.01f; //0.005f;// 0.01f;// 0.005f;//0.01f; //0.025f; 很多模型包括cape模型调试下来，发现0.005 和0.01 设置产生的过滤效果接近，但0.01 会效率快很多，所以还是决定用0.01f
             std::vector<std::pair<QVector3D,QVector3D>> faceSamplingPointV;
             for(auto& faceTemp:faceInBallVec)
             {
                 MeshCommonArg::meshComSamplingOneFaceTips2(mesh,faceTemp,samplingDensity,faceSamplingPointV);
-                if(m_processManegerPtr->isNeedStop)
-                {
-                   // continue;
-                }
-
             }
-            std::cout <<"zyl faceInBallVec.t_size=="<<t<<"___"<<faceInBallVec.size()<<"  faceSamplingPointV.size=="<<faceSamplingPointV.size()<<std::endl;
+            //std::cout <<"zyl faceInBallVec.t_size=="<<t<<"___"<<faceInBallVec.size()<<"  faceSamplingPointV.size=="<<faceSamplingPointV.size()<<std::endl;
             //计算faceInBallVec 的平均面片法向，应对类似于 chiguotianwang 模型腿部盔甲大量最低点所在区域接近一个平面上的情况，需要找到这个“平面”的法向，以便确定体素化需要的轴向
             float areaSum = 0.f;
             Traits::Point avgFn(0,0,0);
@@ -5782,10 +5773,6 @@ bool TreeSupportSearchTip::caculLowestVertAreaProperty(MyMesh& mesh,std::vector<
             float volumeTemp;
             Traits::Point vertTempP = mesh.point(vertTemp);
             type = judgeLowestProperty(mesh,vertTemp,faceSamplingPointV,avgFn,dirFlag,t,heightTemp,volumeTemp);
-            if(m_processManegerPtr->isNeedStop)
-            {
-                //continue;
-            }
             if( !(type ==0 || type==2) ) // //第一次没有达到过滤，或者保留但不做加强的判断，则再次尝试，改变体素化轴向
             {
                 if(dirFlag==1)

@@ -5702,7 +5702,11 @@ bool TreeSupportSearchTip::caculLowestVertAreaProperty(MyMesh& mesh,std::vector<
     std::vector<std::tuple<int,float,float>> vertHightVolumeVec;
     for(int t=0;t<lowestVertV.size();t++)
     {
-        vertTypeMapOut[t] = 1; //默认为保留且加强性质。
+        vertTypeMapOut[t] = 1;//默认为保留且加强性质。
+    }
+    #pragma omp parallel for
+    for(int t=0;t<lowestVertV.size();t++)
+    {
         OpenMesh::VertexHandle& vertTemp = lowestVertV[t];
         int type = -1;
         if(denseLowestVertSet.find(t) != denseLowestVertSet.end())
@@ -5720,7 +5724,7 @@ bool TreeSupportSearchTip::caculLowestVertAreaProperty(MyMesh& mesh,std::vector<
                 MeshCommonArg::meshComSamplingOneFaceTips2(mesh,faceTemp,samplingDensity,faceSamplingPointV);
 
             }
-            //std::cout <<"zyl faceInBallVec.t_size=="<<t<<"___"<<faceInBallVec.size()<<"  faceSamplingPointV.size=="<<faceSamplingPointV.size()<<std::endl;
+            std::cout <<"zyl faceInBallVec.t_size=="<<t<<"___"<<faceInBallVec.size()<<"  faceSamplingPointV.size=="<<faceSamplingPointV.size()<<std::endl;
             //计算faceInBallVec 的平均面片法向，应对类似于 chiguotianwang 模型腿部盔甲大量最低点所在区域接近一个平面上的情况，需要找到这个“平面”的法向，以便确定体素化需要的轴向
             float areaSum = 0.f;
             Traits::Point avgFn(0,0,0);
@@ -5772,8 +5776,11 @@ bool TreeSupportSearchTip::caculLowestVertAreaProperty(MyMesh& mesh,std::vector<
                     type = judgeLowestProperty(mesh,vertTemp,faceSamplingPointV,avgFn,dirFlag,t,heightTemp,volumeTemp);
                 }
             }
-            vertTypeMapOut[t] = type;
-            vertHightVolumeVec.emplace_back(t,heightTemp,volumeTemp);
+            #pragma omp critical(noConcurrentArea)
+            {
+                vertTypeMapOut[t] = type;
+                vertHightVolumeVec.emplace_back(t,heightTemp,volumeTemp);
+            }
 
         }
     }

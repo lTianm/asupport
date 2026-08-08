@@ -5717,9 +5717,10 @@ bool TreeSupportSearchTip::caculLowestVertAreaProperty(MyMesh& mesh,std::vector<
             std::vector<std::pair<QVector3D,QVector3D>> faceSamplingPointV;
             for(auto& faceTemp:faceInBallVec)
             {
-                MeshCommonArg::samplingOneFaceTips(mesh,faceTemp,samplingDensity,faceSamplingPointV);
+                MeshCommonArg::meshComSamplingOneFaceTips2(mesh,faceTemp,samplingDensity,faceSamplingPointV);
 
             }
+            //std::cout <<"zyl faceInBallVec.t_size=="<<t<<"___"<<faceInBallVec.size()<<"  faceSamplingPointV.size=="<<faceSamplingPointV.size()<<std::endl;
             //计算faceInBallVec 的平均面片法向，应对类似于 chiguotianwang 模型腿部盔甲大量最低点所在区域接近一个平面上的情况，需要找到这个“平面”的法向，以便确定体素化需要的轴向
             float areaSum = 0.f;
             Traits::Point avgFn(0,0,0);
@@ -5751,7 +5752,7 @@ bool TreeSupportSearchTip::caculLowestVertAreaProperty(MyMesh& mesh,std::vector<
 
 #ifdef TEST_LOWESTOINT_VOLUEM_FILTER
             QString faceInBallVecPath = "D:\\zyl\\modelData\\supportModelData\\outputData\\faceInBallVec_";
-            faceInBallVecPath+=QString::number(lowestVertCnt) + ".stl";
+            faceInBallVecPath+=QString::number(t) + ".stl";
             MeshCommonArg::writeOutFaceSet(mesh,faceInBallVec,faceInBallVecPath.toStdString());
 #endif
             float heightTemp;

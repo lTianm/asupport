@@ -5107,7 +5107,8 @@ bool MeshCommonArg::isRangeFaceToFace(MyMesh& mesh,OpenMesh::FaceHandle face1,Op
     return false;
 }
 
-bool MeshCommonArg::samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle face, float samplingDensity,std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV)
+
+bool MeshCommonArg::meshComSamplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle face, float samplingDensity,std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV)
 {
     std::vector<QVector3D> tipv; //存放面片顶点
     Traits::Point pTemp;
@@ -5157,6 +5158,101 @@ bool MeshCommonArg::samplingOneFaceTips(MyMesh& mesh,OpenMesh::FaceHandle face, 
             }
             //faceSamplingPointV.emplace_back(seg1P,normalq); //边上的分割点也不能加入 faceSamplingPointV，否则该边两侧法向可以进出反向，做体素化时无法区分先进后出，还是先出后进。
 
+        }
+    }
+    return true;
+
+}
+
+bool MeshCommonArg::meshComSamplingOneFaceTips2(MyMesh& mesh,OpenMesh::FaceHandle face, float samplingDensity,std::vector<std::pair<QVector3D,QVector3D>>& faceSamplingPointV)
+{
+    std::vector<QVector3D> tipv; //存放面片顶点
+    Traits::Point pTemp;
+    Traits::Point normalTemp;
+    QVector3D seg1P;
+    QVector3D seg2P;
+    normalTemp = mesh.calc_face_normal(face);
+    QVector3D normalq{normalTemp[0],normalTemp[1],normalTemp[2]};
+    int faceId = face.idx();
+
+    for(const auto& vertTemp : mesh.fv_range(face)) //当心最低点没有在体素值为1 的体素内部
+    {
+        pTemp = mesh.point(vertTemp);
+        //tipv.push_back({pTemp,normalTemp});
+        tipv.emplace_back(pTemp[0],pTemp[1],pTemp[2]);
+        //faceSamplingPointV.emplace_back(tipv[tipv.size()-1],normalq); //端点就不应该作为插值点，否则会引起bug，比如最低点会被多个周围面片包含，也就会多次加入faceSamplingPointV，做体素化时这个同样的点会被多次运用到体素化过程中，这样无法判断这个体素是先进后出，还是先出后进。
+
+        Traits::Point testP1(-26.8185, -12.1328, 10.2297);
+        if (Math3DHelper::distance(pTemp, testP1) < 0.0001)
+        {
+            testP1 = testP1;
+        }
+    }
+    float minEdgeLen = std::numeric_limits<float>::max();
+    int minEdgeToVertIndex = -1;
+    for(int m=0;m<3;m++)
+    {
+        float edgeLen = Math3DHelper::distance(tipv[m],tipv[(m+1)%3]);
+        if(minEdgeLen > edgeLen)
+        {
+            minEdgeLen = edgeLen;
+            minEdgeToVertIndex = (m+2)%3; //最短边对应到的顶点序号
+        }
+    }
+
+    //for(int m=0;m<3;m++) //m<3
+    int m = (minEdgeToVertIndex+1)%3; //最短边的第一个顶点
+    {
+        double edgeLen = Math3DHelper::distance(tipv[m],tipv[(m+1)%3]);
+        //int seg1 = std::ceil(edgeLen/TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity);
+        int seg1 = std::ceil(edgeLen/samplingDensity);
+        for(int i=0;i<seg1;i++) //面片内部插点
+        {
+            seg1P = (tipv[(m+1)%3]-tipv[m])*(float(i+1)/(seg1+1)) + tipv[m]; //边上的分割点
+            double seg1pToV2Len = Math3DHelper::distance(tipv[(m+2)%3],seg1P);
+            //int seg2 = std::ceil(seg1pToV2Len/TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity);
+            int seg2 = std::ceil(seg1pToV2Len/samplingDensity);
+            for(int j=0;j<seg2;j++)
+            {
+                seg2P = (seg1P-tipv[(m+2)%3])*(float(j+1)/(seg2+1)) + tipv[(m+2)%3];
+                //faceSamplingPointV.push_back({seg2P,normalTemp});
+                faceSamplingPointV.emplace_back(seg2P,normalq);
+            }
+            seg2P = (seg1P-tipv[(m+2)%3])*(float(seg2-0.5 +1)/(seg2+1)) + tipv[(m+2)%3]; //要做到和隔壁三角形就近的那个插值点能做到距离在 samplingDensity范围内
+            faceSamplingPointV.emplace_back(seg2P,normalq);
+            //faceSamplingPointV.emplace_back(seg1P,normalq); //边上的分割点也不能加入 faceSamplingPointV，否则该边两侧法向可以进出反向，做体素化时无法区分先进后出，还是先出后进。
+        }
+        if(true)
+        {
+            float i = 0.5f; //要做到和隔壁三角形就近的那个插值点能做到距离在 samplingDensity范围内
+            seg1P = (tipv[(m+1)%3]-tipv[m])*(float(i+1)/(seg1+1)) + tipv[m]; //边上的分割点
+            double seg1pToV2Len = Math3DHelper::distance(tipv[(m+2)%3],seg1P);
+            //int seg2 = std::ceil(seg1pToV2Len/TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity);
+            int seg2 = std::ceil(seg1pToV2Len/samplingDensity);
+            for(int j=0;j<seg2;j++)
+            {
+                seg2P = (seg1P-tipv[(m+2)%3])*(float(j+1)/(seg2+1)) + tipv[(m+2)%3];
+                //faceSamplingPointV.push_back({seg2P,normalTemp});
+                faceSamplingPointV.emplace_back(seg2P,normalq);
+            }
+            seg2P = (seg1P-tipv[(m+2)%3])*(float(seg2-0.5 +1)/(seg2+1)) + tipv[(m+2)%3];
+            faceSamplingPointV.emplace_back(seg2P,normalq);
+        }
+         if(true)
+        {
+            float i = seg1 - 0.5f; //要做到和隔壁三角形就近的那个插值点能做到距离在 samplingDensity范围内
+            seg1P = (tipv[(m+1)%3]-tipv[m])*(float(i+1)/(seg1+1)) + tipv[m]; //边上的分割点
+            double seg1pToV2Len = Math3DHelper::distance(tipv[(m+2)%3],seg1P);
+            //int seg2 = std::ceil(seg1pToV2Len/TreeSupportConfigHelper::treeSupportConfig._areaInsideDensity);
+            int seg2 = std::ceil(seg1pToV2Len/samplingDensity);
+            for(int j=0;j<seg2;j++)
+            {
+                seg2P = (seg1P-tipv[(m+2)%3])*(float(j+1)/(seg2+1)) + tipv[(m+2)%3];
+                //faceSamplingPointV.push_back({seg2P,normalTemp});
+                faceSamplingPointV.emplace_back(seg2P,normalq);
+            }
+            seg2P = (seg1P-tipv[(m+2)%3])*(float(seg2-0.5 +1)/(seg2+1)) + tipv[(m+2)%3];
+            faceSamplingPointV.emplace_back(seg2P,normalq);
         }
     }
     return true;

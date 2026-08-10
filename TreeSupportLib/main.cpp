@@ -33,6 +33,7 @@
 
 void progressCall(int progress,int errcode, QString str)
 {
+
     progress = progress;
     //std::cout<<"result:true=="<<progress<<std::endl;
     if(progress==100)

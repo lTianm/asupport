@@ -97,7 +97,8 @@ bool BvhInterface::intersect(const QVector3D &ray_origin, const QVector3D &ray_d
                 }
                 else
                 {
-                    ray_origin2 = intersect_pt2 + 1e-4*ray_direction2; //1e-4 的偏差是否精度上足够，又是否有必要？？？
+                    //ray_origin2 = intersect_pt2 + 1e-4*ray_direction2; //1e-4 的偏差是否精度上足够，又是否有必要？？？
+                    ray_origin2 = Math3DHelper::slightDirAddCacul(intersect_pt2,intersect_pt2,ray_direction2,1e-4);
                 }
             }
         }

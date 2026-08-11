@@ -220,7 +220,8 @@ bool EmbreeInterface:: intersect(const QVector3D &ray_origin, const QVector3D &r
                 }
                 else
                 {
-                    ray_origin2 = intersect_pt2 + 1e-4*ray_direction2; //1e-4 的偏差是否精度上足够，又是否有必要？？？
+                    //ray_origin2 = intersect_pt2 + 1e-4*ray_direction2; //1e-4 的偏差是否精度上足够，又是否有必要？？？
+                    ray_origin2 = Math3DHelper::slightDirAddCacul(intersect_pt2,intersect_pt2,ray_direction2,1e-4);
                 }
             }
         }
@@ -263,7 +264,7 @@ bool EmbreeInterface:: intersect(const QVector3D &ray_origin, const QVector3D &r
             //OpenMesh::Vec3d ray_origin2_3d = {ray_origin2[0],ray_origin2[1],ray_origin2[2]};
             //ray_origin2_3d = intersect_pt2_3d + scale * ray_direction2_3d;
             //ray_origin2 = {(float)ray_origin2_3d[0],(float)ray_origin2_3d[1],(float)ray_origin2_3d[2]};
-            ray_origin2 = Math3DHelper::slightDirAddCacul(ray_origin2,intersect_pt2,ray_direction2);
+            ray_origin2 = Math3DHelper::slightDirAddCacul(intersect_pt2,intersect_pt2,ray_direction2);
 
         }
     }
@@ -287,7 +288,8 @@ bool EmbreeInterface:: intersect(const QVector3D &ray_origin, const QVector3D &r
         else
         {
             faceAreaInserct.push_back(intersect_id2);
-            ray_origin2 = intersect_pt2 + 1e-4*ray_direction2;
+            //ray_origin2 = intersect_pt2 + 1e-4*ray_direction2;
+            ray_origin2 = Math3DHelper::slightDirAddCacul(intersect_pt2,intersect_pt2,ray_direction2,1e-4);
         }
     }
     if(faceAreaInserct.size() >0)
@@ -340,7 +342,8 @@ bool EmbreeInterface:: intersect(MyMesh& mesh, const QVector3D &ray_origin, cons
                 }
                 else
                 {
-                    ray_origin2 = intersect_pt2 + 1e-4*ray_direction2; //1e-4 的偏差是否精度上足够，又是否有必要？？？
+                    //ray_origin2 = intersect_pt2 + 1e-4*ray_direction2; //1e-4 的偏差是否精度上足够，又是否有必要？？？
+                    ray_origin2 = Math3DHelper::slightDirAddCacul(intersect_pt2,intersect_pt2,ray_direction2,1e-4);
                 }
             }
         }

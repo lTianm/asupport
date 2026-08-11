@@ -4438,7 +4438,8 @@ bool TreeSupportSearchTip::calTipThickness(MyMesh& mesh,std::vector<SupportTip>&
 
     for(auto& supportTip: supportTipV)
     {
-        Traits::Point startPoint = supportTip.point -supportTip.normnal*1e-4;
+        //Traits::Point startPoint = supportTip.point -supportTip.normnal*1e-4;
+        Traits::Point startPoint = Math3DHelper::slightDirDecreaseCacul(supportTip.point,supportTip.point,supportTip.normnal,1e-4);
         QVector3D startPointQ(startPoint[0],startPoint[1],startPoint[2]);
         QVector3D dir(-supportTip.normnal[0],-supportTip.normnal[1],-supportTip.normnal[2]);
         isHit = collisionCheckHelpler->intersect(startPointQ, dir, intersect_id, intersect_pt,isHitFront);

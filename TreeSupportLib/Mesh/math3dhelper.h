@@ -223,6 +223,10 @@ public:
     static bool lineIntersect(QVector3D a, QVector3D b, QVector3D c, QVector3D d);
     static bool lineIntersectWithError(QVector3D a, QVector3D b, QVector3D c, QVector3D d,float r);
 
+    static QVector3D slightDirAddCacul(QVector3D originalCompIn,QVector3D p,QVector3D q);
+    static QVector3D slightDirDecreaseCacul(QVector3D originalCompIn,QVector3D p,QVector3D q);
+
+
 private:
     static bool boundingBoxIntersect(QVector3D a, QVector3D b, QVector3D c, QVector3D d);
     static bool lineSegmentCross(QVector3D a, QVector3D b, QVector3D c, QVector3D d);

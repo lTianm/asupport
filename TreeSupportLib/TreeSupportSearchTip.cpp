@@ -3972,7 +3972,8 @@ bool TreeSupportSearchTip::findLowestFace(MyMesh& mesh,std::vector<OpenMesh::Fac
                     auto& p0 = lineTemp[0];
                     if(Math3DHelper::distance(pLast,p0) < 1e-5 ) //认为是首末两个点重合，这种情况会导致后续的单侧扩张异常，需要避免这种闭环曲线的单侧扩张
                     {
-                        pLast -= dirTemp*1e-5;
+                        //pLast -= dirTemp*1e-5;
+                        pLast = Math3DHelper::slightDirDecreaseCacul(pLast,pLast,dirTemp);
                     }
                 }
             }
@@ -12647,7 +12648,8 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNewMerge(MyMesh& mesh
                 auto& p0 = lineTemp[0];
                 if(Math3DHelper::distance(pLast,p0) < 1e-5 ) //认为是首末两个点重合，这种情况会导致后续的单侧扩张异常，需要避免这种闭环曲线的单侧扩张
                 {
-                    pLast -= dirTemp*1e-5;
+                    //pLast -= dirTemp*1e-5;
+                    pLast = Math3DHelper::slightDirDecreaseCacul(pLast,pLast,dirTemp);
                 }
             }
         }
@@ -14418,7 +14420,8 @@ bool TreeSupportSearchTip::samplingSupportFaceAreasTipsFastNew(MyMesh& mesh, std
                 auto& p0 = lineTemp[0];
                 if(Math3DHelper::distance(pLast,p0) < 1e-5 ) //认为是首末两个点重合，这种情况会导致后续的单侧扩张异常，需要避免这种闭环曲线的单侧扩张
                 {
-                    pLast -= dirTemp*1e-5;
+                    //pLast -= dirTemp*1e-5;
+                    pLast = Math3DHelper::slightDirDecreaseCacul(pLast,pLast,dirTemp);
                 }
             }
         }

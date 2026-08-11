@@ -1537,6 +1537,37 @@ bool Math3DHelper::lineIntersectWithError(QVector3D a, QVector3D b, QVector3D c,
     float res4 = boundingBoxIntersect(a,b,d1,d2) && lineSegmentCross(a,b,d1,d2);
     return res1||res2||res3||res4;
 }
+QVector3D Math3DHelper::slightDirAddCacul(QVector3D originalCompIn,QVector3D p,QVector3D q)
+{
+    int cnt = 0;
+    QVector3D res(-1,-1,-1);
+    while(true)
+    {
+        cnt++;
+        res = p + q*1e-5*cnt;
+        if(res != originalCompIn)
+        {
+            break;
+        }
+    }
+    return res;
+}
+QVector3D Math3DHelper::slightDirDecreaseCacul(QVector3D originalCompIn,QVector3D p,QVector3D q)
+{
+    int cnt = 0;
+    QVector3D res(-1,-1,-1);
+    while(true)
+    {
+        cnt++;
+        res = p - q*1e-5*cnt;
+        if(res != originalCompIn)
+        {
+            break;
+        }
+    }
+    return res;
+}
+
 
 
 

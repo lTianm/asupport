@@ -248,7 +248,23 @@ bool EmbreeInterface:: intersect(const QVector3D &ray_origin, const QVector3D &r
             if(dis >= enableLen)
                 break;
             faceAreaInserct.emplace_back(isFront,intersect_id2,intersect_pt2);
-            ray_origin2 = intersect_pt2 + 1e-5*ray_direction2;
+           // ray_origin2 = intersect_pt2 + 1e-5*ray_direction2;
+            //double scale = 1e-5;  //0.00001f;
+            /* //float 加法，一个数值可能加上一个微小量后数值不会改变，这个微小量小于该数值的 步长/2，下列a,b,c都是步长
+            float a = std::abs(std::nextafterf(ray_origin2[0], INFINITY) - ray_origin2[0]);
+            float b = std::abs(std::nextafterf(ray_origin2[1], INFINITY) - ray_origin2[1]);
+            float c = std::abs(std::nextafterf(ray_origin2[2], INFINITY) - ray_origin2[2]);
+            float stepFloat = std::max(a, b );
+            stepFloat = std::max(stepFloat, c);
+            stepFloat = std::max(stepFloat/2, scale);
+            stepFloat *= 1.1f;
+            */
+           // OpenMesh::Vec3d intersect_pt2_3d = {intersect_pt2[0],intersect_pt2[1],intersect_pt2[2]}; //转成double类型计算，计算结果再转回float，但这种转换会导致数据截断，仍旧存收数值步长原理进行截断，所以仍旧可能数值做完加法后没有改变
+            //OpenMesh::Vec3d ray_origin2_3d = {ray_origin2[0],ray_origin2[1],ray_origin2[2]};
+            //ray_origin2_3d = intersect_pt2_3d + scale * ray_direction2_3d;
+            //ray_origin2 = {(float)ray_origin2_3d[0],(float)ray_origin2_3d[1],(float)ray_origin2_3d[2]};
+            ray_origin2 = Math3DHelper::slightDirAddCacul(ray_origin2,intersect_pt2,ray_direction2);
+
         }
     }
     if(faceAreaInserct.size() >0)

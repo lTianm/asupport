@@ -83,6 +83,9 @@ private:
      */
     int projectBase(MyMesh& mesh, vector<QVector3D> points, GeomTriangles& baseTriangles);
     int projectBase(vector<QVector3D>& bottomPoints, GeomTriangles& baseTriangles);
+    int projectBaseNew(vector<QVector3D>& bottomPoints, GeomTriangles& baseTriangles);
+    int projectBaseNew(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles);
+    int projectBaseNoSlot(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles,Polygon& convex,Polygon& downConvex,Polygon& upConvex);
     /**
      * @brief convexHull    生成给定点集凸包
      * @param points        点集
@@ -157,7 +160,8 @@ private:
     int generateUpBottomBoundaryForRectangleBase(Polygon& polygon, Polygon& upBoundary);
     int generateUpBottomBoundaryForConvexHullBase(Polygon& polygon, Polygon& upBoundary);
     int generateUpBottomBoundaryForRectangleBase(Polygon &polygon, double offsetDis, Polygon& output);
-
+    int generateUpBottomBoundaryForProjArea(Polygon &polygon, double offsetDis, Polygon& output);
+    int generateUpBottomBoundaryForProjArea(Polygon& polygon, Polygon& upBoundary);
     /**
      * @brief expandPolygon 轮廓延展
      * @param polygon       轮廓
@@ -183,6 +187,7 @@ private:
     void filterBottomPoint(vector<QVector3D>& bottomPointsIn,std::vector<vector<QVector3D>>& projectHoleV,vector<QVector3D>& bottomPointsOut);
     int addSlotComponent(Polygon&  upOffsetConvex,Polygon&  upConvex,Polygon&  downConvex, GeomTriangles& baseTriangles);
     void connetTwoLine(std::vector<int>& downPolyPointIndexV,std::vector<int>& upPolyPointIndexV,GeomTriangles& baseTriangles);// 两个逆时针线，缝合出一个外侧看过去是正面的面片集合
+    bool interpolateSlotPolygon(Polygon& convex,Polygon& downConvex,Polygon& upConvex,Polygon& convexOut,Polygon& downConvexOut,Polygon& upConvexOut);
 
 
 private:

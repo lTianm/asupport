@@ -3,6 +3,7 @@
 #include "Mesh/math3dhelper.h"
 #include "Utils/concaveHull.h"
 #include "TreeSupportDrawHelper.h""
+#include "Mesh/meshCommonArg.h"
 using namespace std;
 namespace ACSlicer {
 
@@ -132,7 +133,7 @@ int SupportBase::generateSupportBase(MyMesh& mesh, vector<QVector3D> bottomPoint
     }else if(baseType == TreeSupportConfig::MINIMUM_AREA){
         result = minAreaBase(bottomPoints, baseTriangles);
     }else if(baseType == TreeSupportConfig::PROJECT_AREA){
-        result = projectBase(mesh, bottomPoints, baseTriangles);
+        result = projectBaseNew(mesh, bottomPoints, baseTriangles);
     }
     return result;
 }
@@ -151,7 +152,7 @@ int SupportBase::generateSupportBase(vector<QVector3D> bottomPoints, GeomTriangl
     }else if(baseType == TreeSupportConfig::MINIMUM_AREA){
         result = minAreaBase(bottomPoints, baseTriangles);
     }else if(baseType == TreeSupportConfig::PROJECT_AREA){
-        result = projectBase(bottomPoints, baseTriangles);
+        result = projectBase(bottomPoints, baseTriangles); //导入模型时用的算法和自动支撑时的算法不一致，这会导致导入导出前后不一致，但如果要做到一致，那么就需要新增导出一些中空变量，这样才能下次导入时恢复一致
     }
     return result;
 }
@@ -827,7 +828,7 @@ void SupportBase::expandPolygen(vector<QVector3D>& contoursA,float offset,std::v
     }
 
 }
-
+//计算模型在底座投影时的中空区域周围 收缩 offset 后得到的边缘， 找出中空区域的凹包，将凹包收缩，这样相当于投影区域在扩张膨胀
 void SupportBase::getModelProjectHole(float offset, std::vector<vector<QVector3D>>& pointsNoCollVV,std::vector<vector<QVector3D>>& projectHoleV)
 {
     for(auto& projectPoints: pointsNoCollVV)
@@ -849,7 +850,7 @@ void SupportBase::getModelProjectHole(float offset, std::vector<vector<QVector3D
             concavehullPoly.push_back(ele.second);
         }
         std::vector<QVector3D> polyOffset;
-        expandPolygen(concavehullPoly,-offset,polyOffset);
+        expandPolygen(concavehullPoly,-offset,polyOffset); // 收缩 offset 距离，中空区域需要收缩，这样才相当于投影区域膨胀
         if(polyOffset.size()==0)
             continue;
         projectHoleV.push_back(std::move(polyOffset));
@@ -863,7 +864,7 @@ void SupportBase::getModelProjectHole(float offset, std::vector<vector<QVector3D
     }
 
 
-    for(auto& poly:projectHoleV)
+    for(auto& poly:projectHoleV) //这段是废代码，考虑删除
     {
         std::vector<QVector3D> polyOffset;
         expandPolygen(poly,-offset,polyOffset);
@@ -906,11 +907,46 @@ void SupportBase::filterBottomPoint(vector<QVector3D>& bottomPointsIn,std::vecto
 
 
 }
-//expandConcaveHull 输入的concavehull, convex 相同，则输出的扩张得到的新曲线必定也相同，不存在像 convexHullBase计算凸包投影的方式那样出现上下边缘顶点数量不同的问题。
-int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles){
+//可以改进方案，比如对 upConvex，downConvex 做均匀插值，插值密集些，然后在 generateUpBottomBoundaryForProjArea 中clipper库生成的 upOffsetConvex，对 upOffsetConvex 做相对均匀插值，让插值点数量等于 upConvex ，downConvex 的数量， 最后upConvex中去参考点找到 upOffsetConvex 中的最近点，以此重新调整 upOffsetConvex 中元素的摆放顺序使得按照upConvex中的对应点摆放，这样后续生成slot就能均匀
+//暂时不实现，后续需要时再处理
+bool SupportBase::interpolateSlotPolygon(Polygon& convex,Polygon& downConvex,Polygon& upConvex,Polygon& convexOut,Polygon& downConvexOut,Polygon& upConvexOut)
+{
+
+    return true;
+}
+int SupportBase::projectBaseNew(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles)
+{
+    Polygon downConvex;
+    Polygon upConvex;
+    Polygon convex;
+    int res = projectBaseNoSlot(mesh,bottomPoints, baseTriangles,convex,downConvex,upConvex);//convex扩张生成了 downConvex，此处的 upConvex数值上等于downConvex
+    if(res < 0)
+        return res;
+    Polygon  upOffsetConvex;
+    //int res2 = generateUpBottomBoundaryForProjArea(convex, upOffsetConvex); //基于convex扩张比  downConvex 更大些范围，考虑到 slot倒角引起的扩张,这种扩张对于非凸包类型可能导致upOffsetConvex内点的个数远远多余 upConvex点的个数，这样后续构建slot倒角面片时会因为顶点数量严重匹配不了引起生成的slot形态变形严重
+    //不用上述 generateUpBottomBoundaryForProjArea 方案，用等数量点的膨胀方式，这样得到的点虽然出现交叉，生成的slot 中会有少量交叉面片，但整体上还是相对均匀的
+    //再就是可以改进方案，比如对 upConvex，downConvex 做均匀插值，插值密集些，然后在 generateUpBottomBoundaryForProjArea 中clipper库生成的 upOffsetConvex，对 upOffsetConvex 做相对均匀插值，让插值点数量等于 upConvex ，downConvex 的数量， 最后upConvex中去参考点找到 upOffsetConvex 中的最近点，以此重新调整 upOffsetConvex 中元素的摆放顺序使得按照upConvex中的对应点摆放，这样后续生成slot就能均匀
+
+    float height = m_baseConfig.height;
+    float slotAngle = m_baseConfig.slotAngle;
+    float rad = slotAngle / 180.0 *PI;
+    float offsetDis = abs(rad)< 1e-6?0:(height*(1/tan(rad)));
+    int res2 = ConcaveHull::expandPolyNoChangePSize(downConvex, offsetDis, upOffsetConvex);
+    for (int i = 0; i < upOffsetConvex.size(); ++i) {
+        upOffsetConvex[i].setZ(height);
+    }
+
+    if(res2 > 0)
+    {
+        addSlotComponent(upOffsetConvex,upConvex,downConvex, baseTriangles); //upOffsetConvex,upConvex,downConvex 都是逆时针顺序
+    }
+    return res;
+}
+
+int SupportBase::projectBaseNoSlot(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles,Polygon& convexOut,Polygon& downConvexOut,Polygon& upConvexOut){
     float offset = m_baseConfig.offset;
     float height = m_baseConfig.height;
-    float enableHoles = m_baseConfig.enableHoles;
+    bool enableHoles = m_baseConfig.enableHoles;
 
     if(bottomPoints.size()<3){
         return -1;
@@ -927,40 +963,55 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
     if(result <0)
         return result;
     vector<QVector3D> pointsNoCollV;
-    result = generateShadowPoints(rangeBox, m_modelPrjPts,pointsNoCollV);
+    result = generateShadowPoints(rangeBox, m_modelPrjPts,pointsNoCollV); //pointsNoCollV 没有射中模型的点，m_modelPrjPts射中模型的点
     if(result < 0)
         return result;
-    result = convexHull(m_modelPrjPts, convex, convexIdx); //计算投影点的凸包
+    result = convexHull(m_modelPrjPts, convex, convexIdx); //计算投影点的凸包convex
+    //QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\projectBase1.obj";
+    //MeshCommonArg::writeClosePolygen(convex,pathTemp.toStdString());
     if(result < 0)
         return result;
     if(convex.size()==0)
         return -1;
     vector<pair<int,QVector3D>> concavehull;
+    vector<QVector3D> concavehullCopy;
     ConcaveHull concaveHull(m_modelPrjPts);
-    concaveHull.generateConcaveHull(m_modelPrjPts, convex, convexIdx, 0.00, concavehull);//计算投影区域的凹包
+    concaveHull.generateConcaveHull(m_modelPrjPts, convex, convexIdx, 0.00, concavehull);//计算投影区域的凹包concavehull
+    for(auto& ele:concavehull)
+    {
+        concavehullCopy.push_back(ele.second);
+    }
+    //QString pathTemp2 = "D:\\zyl\\modelData\\supportModelData\\outputData\\concavehull1.obj";
+   // MeshCommonArg::writeClosePolygen(concavehullCopy,pathTemp2.toStdString());
 
+    convexOut = concavehullCopy;
     Polygon expand, upConcave;
     vector<vector<QVector3D>> baseHoles, upHoles;
     GeomTriangles tempGeo;
 
     //下底面凹包外扩
-    result = concaveHull.expandConcaveHull(concavehull, convex, offset+0.5, expand); //扩张 凹包
+    //result = concaveHull.expandConcaveHull(concavehull, convex, (offset+0.5), expand); //扩张 凹包
+    generateUpBottomBoundaryForProjArea(concavehullCopy, offset + 0.1, expand);
     if(expand.size()==0)
         return -1;
+    //QString pathTemp3 = "D:\\zyl\\modelData\\supportModelData\\outputData\\expand1.obj";
+    //MeshCommonArg::writeClosePolygen(expand,pathTemp3.toStdString());
     std::vector<vector<QVector3D>> pointsNoCollVV;
     std::vector<vector<QVector3D>> projectHoleV;
-    getHoleProjectPoints(rangeBox, pointsNoCollV, pointsNoCollVV);
-    getModelProjectHole(offset,  pointsNoCollVV,projectHoleV);
+    getHoleProjectPoints(rangeBox, pointsNoCollV, pointsNoCollVV);//模型的中间镂空区域的点,这些点在模型的矩形底座范围内，但又不是投影区域，按照聚类存放在 pointsNoCollVV 中
+    getModelProjectHole(offset,  pointsNoCollVV,projectHoleV);//计算模型在底座投影时的中空区域收缩 offset 后得到的多条边缘projectHoleV
 
 
     concave = expand;
-
+    downConvexOut = expand;
+    
     if(enableHoles){
-        generateBaseHoles(expand, bottomPoints,projectHoleV, baseHoles);
+        generateBaseHoles(expand, bottomPoints,projectHoleV, baseHoles); //生成镂空多边形
     }
-    std::copy(projectHoleV.begin(),projectHoleV.end(),std::back_inserter(baseHoles));
-    //下底面三角面片  // baseHoles 允许是空的，，可有孔洞
-    result = makeBaseTriangles(concave, baseHoles, tempGeo);
+    std::copy(projectHoleV.begin(),projectHoleV.end(),std::back_inserter(baseHoles)); //中空区域本身也相当于镂空，把数据放入 baseHoles，后续按照镂空绘制
+    //baseHoles.clear();
+    //下底面三角面片
+    result = makeBaseTriangles(concave, baseHoles, tempGeo);// baseHoles 允许是空的，，可有孔洞
 
     int idxOffset = 0;
     int bottomoffset = tempGeo.vertcount;
@@ -972,17 +1023,15 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
         baseTriangles.faces.push_back(face);
     }
 
-    float slotAngle = m_baseConfig.slotAngle;
-    float rad = slotAngle / 180.0 *PI;
-    float upoffset = abs(rad)< 1e-6?0:(height*(1/tan(rad)));
-    result = concaveHull.expandConcaveHull(concavehull, convex, upoffset+offset+0.5, upConcave); //expandConcaveHull 输入的concavehull, convex 相同，则输出的扩张得到的新曲线必定也相同，不存在像 convexHullBase计算凸包投影的方式那样出现上下边缘顶点数量不同的问题。
+
+    upConcave = expand;
     for (int i = 0; i < upConcave.size(); ++i) {
         upConcave[i].setZ(height);
     }
-
+    upConvexOut = upConcave;
     idxOffset = baseTriangles.vertcount;
     baseTriangles.vertcount += tempGeo.vertcount;
-
+    //上底面 面片
     for (auto&ver:upConcave) {
         baseTriangles.vertices.push_back(array<float,3>{ver.x(), ver.y(), ver.z()});
     }
@@ -997,7 +1046,7 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
         baseTriangles.faces.push_back(face);
     }
 
-    // 上下边缘
+    // 上下底面外边缘的侧向连接
     for(int i = 0; i < concave.size(); i++) {
         int index = (i+1) % (concave.size());
         baseTriangles.faces.push_back(array<int,3>{i, index + bottomoffset,i + bottomoffset});//下上上
@@ -1006,7 +1055,7 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
         baseTriangles.facecount++;
     }
 
-    // 上下孔洞
+    // 上下孔洞，这其中已经把中空区域当成了孔洞区域，中空区域侧边连接也在此完成
     int baseHoleOffset = concave.size();
     int upHoleOffset = bottomoffset + upConcave.size();
     for (int j = 0; j < baseHoles.size(); ++j) {
@@ -1026,6 +1075,172 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
     return result;
 }
 
+
+
+//expandConcaveHull 输入的concavehull, convex 相同，则输出的扩张得到的新曲线必定也相同，不存在像 convexHullBase计算凸包投影的方式那样出现上下边缘顶点数量不同的问题。
+int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles){
+    float offset = m_baseConfig.offset;
+    float height = m_baseConfig.height;
+    bool enableHoles = m_baseConfig.enableHoles;
+
+    if(bottomPoints.size()<3){
+        return -1;
+    }
+    vector<QVector3D> projPoints, rangeBox, shadow, convex, concave;
+    vector<int> convexIdx;
+
+    for (auto&vert : mesh.all_vertices()) {
+        Traits::Point p = mesh.point(vert);
+        projPoints.push_back(QVector3D(p[0],p[1],0.0));
+    }
+
+    int result = boundingRectangle(projPoints, rangeBox); //取模型中的所有顶点集合，再取该集合的矩体，矩体内用点阵向模型做射线，射中模型的就是投影点
+    if(result <0)
+        return result;
+    vector<QVector3D> pointsNoCollV;
+    result = generateShadowPoints(rangeBox, m_modelPrjPts,pointsNoCollV); //pointsNoCollV 没有射中模型的点，m_modelPrjPts射中模型的点
+    if(result < 0)
+        return result;
+    result = convexHull(m_modelPrjPts, convex, convexIdx); //计算投影点的凸包convex
+    QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\projectBase1.obj";
+    MeshCommonArg::writeClosePolygen(convex,pathTemp.toStdString());
+    if(result < 0)
+        return result;
+    if(convex.size()==0)
+        return -1;
+    vector<pair<int,QVector3D>> concavehull;
+    vector<QVector3D> concavehullCopy;
+    ConcaveHull concaveHull(m_modelPrjPts);
+    concaveHull.generateConcaveHull(m_modelPrjPts, convex, convexIdx, 0.00, concavehull);//计算投影区域的凹包concavehull
+    for(auto& ele:concavehull)
+    {
+        concavehullCopy.push_back(ele.second);
+    }
+    QString pathTemp2 = "D:\\zyl\\modelData\\supportModelData\\outputData\\concavehull1.obj";
+    MeshCommonArg::writeClosePolygen(concavehullCopy,pathTemp2.toStdString());
+
+    Polygon expand, upConcave;
+    vector<vector<QVector3D>> baseHoles, upHoles;
+    GeomTriangles tempGeo;
+
+    //下底面凹包外扩
+    result = concaveHull.expandConcaveHull(concavehull, convex, (offset+0.5), expand); //扩张 凹包
+    if(expand.size()==0)
+        return -1;
+    QString pathTemp3 = "D:\\zyl\\modelData\\supportModelData\\outputData\\expand1.obj";
+    MeshCommonArg::writeClosePolygen(expand,pathTemp3.toStdString());
+    std::vector<vector<QVector3D>> pointsNoCollVV;
+    std::vector<vector<QVector3D>> projectHoleV;
+    getHoleProjectPoints(rangeBox, pointsNoCollV, pointsNoCollVV);//模型的中间镂空区域的点,这些点在模型的矩形底座范围内，但又不是投影区域，按照聚类存放在 pointsNoCollVV 中
+    getModelProjectHole(offset,  pointsNoCollVV,projectHoleV);//计算模型在底座投影时的中空区域收缩 offset 后得到的多条边缘projectHoleV
+
+
+    concave = expand;
+
+    if(enableHoles){
+        generateBaseHoles(expand, bottomPoints,projectHoleV, baseHoles); //生成镂空多边形
+    }
+    std::copy(projectHoleV.begin(),projectHoleV.end(),std::back_inserter(baseHoles)); //中空区域本身也相当于镂空，把数据放入 baseHoles，后续按照镂空绘制
+    //baseHoles.clear();
+    //下底面三角面片
+    result = makeBaseTriangles(concave, baseHoles, tempGeo);// baseHoles 允许是空的，，可有孔洞
+
+    int idxOffset = 0;
+    int bottomoffset = tempGeo.vertcount;
+    baseTriangles.vertcount += tempGeo.vertcount;
+    baseTriangles.vertices.insert(baseTriangles.vertices.end(), tempGeo.vertices.begin(), tempGeo.vertices.end());
+    for (int i = 0; i < tempGeo.facecount; ++i) {
+        array<int,3> face = array<int,3>{tempGeo.faces[i][2]+idxOffset,tempGeo.faces[i][1]+idxOffset,tempGeo.faces[i][0]+idxOffset};
+        baseTriangles.facecount++;
+        baseTriangles.faces.push_back(face);
+    }
+
+    float slotAngle = m_baseConfig.slotAngle;
+    float rad = slotAngle / 180.0 *PI;
+    float upoffset = abs(rad)< 1e-6?0:(height*(1/tan(rad)));
+    result = concaveHull.expandConcaveHull(concavehull, convex, (upoffset+offset+0.5), upConcave); //expandConcaveHull 输入的concavehull, convex 相同，则输出的扩张得到的新曲线必定也相同，不存在像 convexHullBase计算凸包投影的方式那样出现上下边缘顶点数量不同的问题。
+    QString pathTemp4 = "D:\\zyl\\modelData\\supportModelData\\outputData\\upConcave1.obj";
+    MeshCommonArg::writeClosePolygen(upConcave,pathTemp4.toStdString());
+    for (int i = 0; i < upConcave.size(); ++i) {
+        upConcave[i].setZ(height);
+    }
+
+    idxOffset = baseTriangles.vertcount;
+    baseTriangles.vertcount += tempGeo.vertcount;
+    //上底面 面片
+    for (auto&ver:upConcave) {
+        baseTriangles.vertices.push_back(array<float,3>{ver.x(), ver.y(), ver.z()});
+    }
+    for (int i = 0; i < baseHoles.size(); ++i) {
+        for (int j = 0; j < baseHoles[i].size(); ++j) {
+            baseTriangles.vertices.push_back(array<float,3>{baseHoles[i][j].x(), baseHoles[i][j].y(), height});
+        }
+    }
+    for (int i = 0; i < tempGeo.facecount; ++i) {
+        array<int,3> face = array<int,3>{tempGeo.faces[i][0]+idxOffset,tempGeo.faces[i][1]+idxOffset,tempGeo.faces[i][2]+idxOffset};
+        baseTriangles.facecount++;
+        baseTriangles.faces.push_back(face);
+    }
+
+    // 上下底面外边缘的侧向连接
+    for(int i = 0; i < concave.size(); i++) {
+        int index = (i+1) % (concave.size());
+        baseTriangles.faces.push_back(array<int,3>{i, index + bottomoffset,i + bottomoffset});//下上上
+        baseTriangles.facecount++;
+        baseTriangles.faces.push_back(array<int,3>{i, index, index + bottomoffset}); // 下下上
+        baseTriangles.facecount++;
+    }
+
+    // 上下孔洞，这其中已经把中空区域当成了孔洞区域，中空区域侧边连接也在此完成
+    int baseHoleOffset = concave.size();
+    int upHoleOffset = bottomoffset + upConcave.size();
+    for (int j = 0; j < baseHoles.size(); ++j) {
+        for(int i = 0; i < baseHoles[j].size(); i++) {
+            int bottom = i+baseHoleOffset;
+            int up = i+upHoleOffset;
+            int index = (i+1) % (baseHoles[j].size());
+            baseTriangles.faces.push_back(array<int,3>{bottom,  index + upHoleOffset, up});//下上上
+            baseTriangles.facecount++;
+            baseTriangles.faces.push_back(array<int,3>{bottom, index + baseHoleOffset, index + upHoleOffset}); // 下下上
+            baseTriangles.facecount++;
+        }
+        baseHoleOffset += baseHoles[j].size();
+        upHoleOffset += baseHoles[j].size();
+    }
+
+    return result;
+}
+int SupportBase::projectBaseNew(vector<QVector3D>& bottomPoints, GeomTriangles& baseTriangles)
+{
+    return -1;
+    /*
+    Polygon downConvex;
+    Polygon upConvex;
+    Polygon convex;
+    int res = projectBaseNoSlot(bottomPoints, baseTriangles,convex,downConvex,upConvex);//convex扩张生成了 downConvex，此处的 upConvex数值上等于downConvex
+    if(res < 0)
+        return res;
+    Polygon  upOffsetConvex;
+    //int res2 = generateUpBottomBoundaryForProjArea(convex, upOffsetConvex); //基于convex扩张比  downConvex 更大些范围，考虑到 slot倒角引起的扩张,这种扩张对于非凸包类型可能导致upOffsetConvex内点的个数远远多余 upConvex点的个数，这样后续构建slot倒角面片时会因为顶点数量严重匹配不了引起生成的slot形态变形严重
+    //不用上述 generateUpBottomBoundaryForProjArea 方案，用等数量点的膨胀方式，这样得到的点虽然出现交叉，生成的slot 中会有少量交叉面片，但整体上还是相对均匀的
+    //再就是可以改进方案，比如对 upConvex，downConvex 做均匀插值，插值密集些，然后在 generateUpBottomBoundaryForProjArea 中clipper库生成的 upOffsetConvex，对 upOffsetConvex 做相对均匀插值，让插值点数量等于 upConvex ，downConvex 的数量， 最后upConvex中去参考点找到 upOffsetConvex 中的最近点，以此重新调整 upOffsetConvex 中元素的摆放顺序使得按照upConvex中的对应点摆放，这样后续生成slot就能均匀
+
+    float height = m_baseConfig.height;
+    float slotAngle = m_baseConfig.slotAngle;
+    float rad = slotAngle / 180.0 *PI;
+    float offsetDis = abs(rad)< 1e-6?0:(height*(1/tan(rad)));
+    int res2 = ConcaveHull::expandPolyNoChangePSize(downConvex, offsetDis, upOffsetConvex);
+    for (int i = 0; i < upOffsetConvex.size(); ++i) {
+        upOffsetConvex[i].setZ(height);
+    }
+
+    if(res2 > 0)
+    {
+        addSlotComponent(upOffsetConvex,upConvex,downConvex, baseTriangles); //upOffsetConvex,upConvex,downConvex 都是逆时针顺序
+    }
+    return res;
+    */
+}
 int SupportBase::projectBase(vector<QVector3D>& bottomPoints, GeomTriangles& baseTriangles){
     float offset = m_baseConfig.offset;
     float height = m_baseConfig.height;
@@ -1375,12 +1590,12 @@ int SupportBase::minAreaBoundingRectangle(vector<QVector3D> points, Polygon& pol
     polygon = boundRec[0].second;
     return 1;
 }
-
+// polygon 比如投影区域凹包，这个polygon 区域内存存在 bottomPoints投影点，存在中空区域projectHoleV，根据上述条件生成 镂空baseHoles
 int SupportBase::generateBaseHoles(Polygon& polygon, vector<QVector3D>& bottomPoints,std::vector<vector<QVector3D>>& projectHoleV, vector<vector<QVector3D>>& baseHoles){
     int edgeNum = m_baseHoleConfig.holeEdgeNum;
-    float radius = m_baseHoleConfig.holeRadius;
+    float radius = m_baseHoleConfig.holeRadius;//镂空半径
     vector<QVector3D> centers;
-    int result = generateHoleCenters(polygon, bottomPoints, centers);
+    int result = generateHoleCenters(polygon, bottomPoints, centers); //初步生成各个镂空的中心位置，后续过滤中心位置落在中空区域内的点
     if(result <0)
         return result;
 
@@ -1394,12 +1609,12 @@ int SupportBase::generateBaseHoles(Polygon& polygon, vector<QVector3D>& bottomPo
 
 
     vector<QVector3D> centersFilter;
-    filterBottomPoint(centers,projectHoleVExpand,centersFilter);
+    filterBottomPoint(centers,projectHoleVExpand,centersFilter); //centers 中落在中空区域内的点过滤掉
 
     vector<QVector3D> bounding;
 
 
-    for (size_t i = 0; i < centersFilter.size(); i++)
+    for (size_t i = 0; i < centersFilter.size(); i++) //根据剩下的合法镂空的中心点，生成镂空在xoy平面上的多边形
     {   bounding.clear();
         generateHoleBounding(centersFilter[i],radius, edgeNum, bounding);
         baseHoles.push_back(bounding);
@@ -1526,6 +1741,13 @@ int SupportBase::generateUpBottomBoundaryForConvexHullBase(Polygon &polygon, dou
 */
     return result;
 }
+int SupportBase::generateUpBottomBoundaryForProjArea(Polygon &polygon, double offsetDis, Polygon& output)
+{
+    int result = 1;
+    // int result = expandPolygon(polygon, offset+0.1, upBoundary);
+    result = offset_contours(polygon,offsetDis, output);
+    return result;
+}
 int SupportBase::generateUpBottomBoundaryForRectangleBase(Polygon &polygon, double offsetDis, Polygon& output)
 {
 
@@ -1558,6 +1780,20 @@ int SupportBase::generateUpBottomBoundaryForConvexHullBase(Polygon& polygon, Pol
     if(offset < 0.1)
         return -1;
     int result = generateUpBottomBoundaryForConvexHullBase(polygon, offset + m_baseConfig.offset + 0.1, upBoundary);
+    for (int i = 0; i < upBoundary.size(); ++i) {
+        upBoundary[i].setZ(height);
+    }
+    return result;
+}
+int SupportBase::generateUpBottomBoundaryForProjArea(Polygon& polygon, Polygon& upBoundary){
+    float height = m_baseConfig.height;
+    float slotAngle = m_baseConfig.slotAngle;
+    float rad = slotAngle / 180.0 *PI;
+
+    float offset = abs(rad)< 1e-6?0:(height*(1/tan(rad)));
+    if(offset < 0.1)
+        return -1;
+    int result = generateUpBottomBoundaryForProjArea(polygon, offset + m_baseConfig.offset + 0.1, upBoundary);
     for (int i = 0; i < upBoundary.size(); ++i) {
         upBoundary[i].setZ(height);
     }

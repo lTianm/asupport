@@ -130,6 +130,30 @@ bool MeshCommonArg::writePoints(std::vector<QVector3D>& pointVec,const std::stri
 
      return true;
 }
+bool MeshCommonArg::writeOpenPolygen(std::vector<QVector3D>& pointVec,const std::string &filename)
+{
+    std::vector<QVector3D> pointPathVec;
+    for(int i=0;i<(pointVec.size()-1);i++)
+    {
+        std::vector<QVector3D> linePointVec;
+        Math3DHelper::getLinePoint(pointVec[i],pointVec[i+1],linePointVec);
+        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointPathVec) );
+    }
+    writePoints(pointPathVec,filename);
+    return true;
+}
+bool MeshCommonArg::writeClosePolygen(std::vector<QVector3D>& pointVec,const std::string &filename)
+{
+    std::vector<QVector3D> pointPathVec;
+    for(int i=0;i<pointVec.size();i++)
+    {
+        std::vector<QVector3D> linePointVec;
+        Math3DHelper::getLinePoint(pointVec[i],pointVec[(i+1)%pointVec.size()],linePointVec);
+        std::copy(linePointVec.begin(),linePointVec.end(), std::back_inserter(pointPathVec) );
+    }
+    writePoints(pointPathVec,filename);
+    return true;
+}
 bool MeshCommonArg::writeSegmentPoints(std::vector<std::pair<Traits::Point,Traits::Point>>& segmentVec,const std::string &filename)
 {
     std::vector<Traits::Point> pointVec;

@@ -143,6 +143,8 @@ public:
     static bool writePoints(std::vector<QVector3D>& pointVec,const std::string &filename);
     static bool writePoints(std::vector<Traits::Point>& pointVec,const std::string &filename);
     static bool writeSegmentPoints(std::vector<std::pair<Traits::Point,Traits::Point>>& segmentVec,const std::string &filename);
+    static bool writeOpenPolygen(std::vector<QVector3D>& pointVec,const std::string &filename);
+    static bool writeClosePolygen(std::vector<QVector3D>& pointVec,const std::string &filename);
 
     static bool getVertsToCircleDis(MyMesh& mesh,std::set<OpenMesh::VertexHandle>& originalVertInBallSet,OpenMesh::VertexHandle centerVertHandle,float ballR,Traits::Point moveDir,std::map<OpenMesh::VertexHandle,double> outVertToCircleDisMap);
 

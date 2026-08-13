@@ -116,7 +116,7 @@ void SupportBase::setBaseConfig(const TreeSupportConfig::SupportParaBase& baseCo
 
     return;
 }
-
+//底阀数据的导入这么做搞得太复杂，就简单的把底阀面片导出最简单，且不论各种类型的底阀都可以统一成底阀面片数据形式，这样只需要关注支撑库内部计算底阀，不需要关注导入时底阀的二次计算的问题。
 int SupportBase::generateSupportBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles){
     int result = 0;
     TreeSupportConfig::BasePlateType baseType = m_baseConfig.type;
@@ -137,7 +137,7 @@ int SupportBase::generateSupportBase(MyMesh& mesh, vector<QVector3D> bottomPoint
     }
     return result;
 }
-
+//底阀数据的导入这么做搞得太复杂，就简单的把底阀面片导出最简单，且不论各种类型的底阀都可以统一成底阀面片数据形式，这样只需要关注支撑库内部计算底阀，不需要关注导入时底阀的二次计算的问题。
 int SupportBase::generateSupportBase(vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles){
     int result = 0;
     TreeSupportConfig::BasePlateType baseType = m_baseConfig.type;
@@ -152,7 +152,7 @@ int SupportBase::generateSupportBase(vector<QVector3D> bottomPoints, GeomTriangl
     }else if(baseType == TreeSupportConfig::MINIMUM_AREA){
         result = minAreaBase(bottomPoints, baseTriangles);
     }else if(baseType == TreeSupportConfig::PROJECT_AREA){
-        result = projectBase(bottomPoints, baseTriangles); //导入模型时用的算法和自动支撑时的算法不一致，这会导致导入导出前后不一致，但如果要做到一致，那么就需要新增导出一些中空变量，这样才能下次导入时恢复一致
+        result = projectBaseNew(bottomPoints, baseTriangles); //导入模型时用的算法和自动支撑时的算法不一致，这会导致导入导出前后不一致，但如果要做到一致，那么就需要新增导出一些中空变量，这样才能下次导入时恢复一致
     }
     return result;
 }
@@ -713,9 +713,11 @@ int SupportBase::minAreaBase(vector<QVector3D>& bottomPoints, GeomTriangles& bas
     return result;
 }
 //用聚类的方法将点进行分类，点在生成时候是按照x,y 方向 0.5 的步长进行添加的，分类后，再用range的四个端点去检测去除最外围的区域点，剩下的就是在模型的中间镂空区域的点
-void SupportBase::getHoleProjectPoints(vector<QVector3D>range, vector<QVector3D>& pointsNoCollV,std::vector<vector<QVector3D>>& pointsNoCollVV)
+//type: 0 是非场景导入内部构建底阀， 1 是场景导入时的二次复原底阀
+void SupportBase::caculHoleProjectPoints(int type, vector<QVector3D>range, vector<QVector3D>& pointsNoCollV,std::vector<vector<QVector3D>>& pointsNoCollVV)
 {
     float searchR = std::sqrt(0.5*0.5*2)+0.1;
+    /*
     double minx = range[0].x();
     double maxx = range[0].x();
     double miny = range[0].y();
@@ -730,6 +732,7 @@ void SupportBase::getHoleProjectPoints(vector<QVector3D>range, vector<QVector3D>
         miny = std::min(miny, y);
         maxy = std::max(maxy,y);
     }
+*/
 
 
     KdTree kdtree;
@@ -788,10 +791,21 @@ void SupportBase::getHoleProjectPoints(vector<QVector3D>range, vector<QVector3D>
                 }
             }
         }
-        if(i>0 && pointGroup.size()>3) //太小的点集合舍弃
+        if(type == 0)
         {
-            pointGroupVec.push_back(std::move(pointGroup)); //得到一类点集合
+            if(i>0 && pointGroup.size()>3) //太小的点集合舍弃  , 存在mesh ，构建过射线求交库情景下，i=0 序号是模型外围的没有射中的点，因为做射线求交投影模型时就是从最左上角不可能射中模型的位置开始一行行进行的，模型外围的矩形框是做过稍微放大处理的，一定不会接触到模型表面
+            {
+                pointGroupVec.push_back(std::move(pointGroup)); //得到一类点集合
+            }
         }
+        else
+        {
+            if(pointGroup.size()>3) //太小的点集合舍弃
+            {
+                pointGroupVec.push_back(std::move(pointGroup)); //得到一类点集合
+            }
+        }
+
     }
     for(auto& group:pointGroupVec)
     {
@@ -829,7 +843,7 @@ void SupportBase::expandPolygen(vector<QVector3D>& contoursA,float offset,std::v
 
 }
 //计算模型在底座投影时的中空区域周围 收缩 offset 后得到的边缘， 找出中空区域的凹包，将凹包收缩，这样相当于投影区域在扩张膨胀
-void SupportBase::getModelProjectHole(float offset, std::vector<vector<QVector3D>>& pointsNoCollVV,std::vector<vector<QVector3D>>& projectHoleV)
+void SupportBase::caculModelProjectHole(float offset, std::vector<vector<QVector3D>>& pointsNoCollVV,std::vector<vector<QVector3D>>& projectHoleV)
 {
     for(auto& projectPoints: pointsNoCollVV)
     {
@@ -958,7 +972,7 @@ int SupportBase::projectBaseNoSlot(MyMesh& mesh, vector<QVector3D> bottomPoints,
         Traits::Point p = mesh.point(vert);
         projPoints.push_back(QVector3D(p[0],p[1],0.0));
     }
-
+    //得到的矩形是相对于模型严格包裹的矩形稍微放大一点的矩形，这样后续做射线求交时可以把外围没有射中的点轻松过滤掉
     int result = boundingRectangle(projPoints, rangeBox); //取模型中的所有顶点集合，再取该集合的矩体，矩体内用点阵向模型做射线，射中模型的就是投影点
     if(result <0)
         return result;
@@ -998,13 +1012,136 @@ int SupportBase::projectBaseNoSlot(MyMesh& mesh, vector<QVector3D> bottomPoints,
     //MeshCommonArg::writeClosePolygen(expand,pathTemp3.toStdString());
     std::vector<vector<QVector3D>> pointsNoCollVV;
     std::vector<vector<QVector3D>> projectHoleV;
-    getHoleProjectPoints(rangeBox, pointsNoCollV, pointsNoCollVV);//模型的中间镂空区域的点,这些点在模型的矩形底座范围内，但又不是投影区域，按照聚类存放在 pointsNoCollVV 中
-    getModelProjectHole(offset,  pointsNoCollVV,projectHoleV);//计算模型在底座投影时的中空区域收缩 offset 后得到的多条边缘projectHoleV
-
+    caculHoleProjectPoints(0,rangeBox, pointsNoCollV, pointsNoCollVV);//模型的中间镂空区域的点,这些点在模型的矩形底座范围内，但又不是投影区域，按照聚类存放在 pointsNoCollVV 中
+    caculModelProjectHole(offset,  pointsNoCollVV,projectHoleV);//计算模型在底座投影时的中空区域收缩 offset 后得到的多条边缘projectHoleV
+    for(auto& pointsNoCollVEle:pointsNoCollVV) //孔洞区域的投射点需要导出到场景文件，用于导入恢复，但最好的做法是直接导出底阀网格数据，这样不需要在还原处理上搞这么复杂，后期可以改进
+    {
+        std::copy(pointsNoCollVEle.begin(),pointsNoCollVEle.end(),std::back_inserter(m_holeProjectPts));
+    }
 
     concave = expand;
     downConvexOut = expand;
     
+    if(enableHoles){
+        generateBaseHoles(expand, bottomPoints,projectHoleV, baseHoles); //生成镂空多边形
+    }
+    std::copy(projectHoleV.begin(),projectHoleV.end(),std::back_inserter(baseHoles)); //中空区域本身也相当于镂空，把数据放入 baseHoles，后续按照镂空绘制
+    //baseHoles.clear();
+    //下底面三角面片
+    result = makeBaseTriangles(concave, baseHoles, tempGeo);// baseHoles 允许是空的，，可有孔洞
+
+    int idxOffset = 0;
+    int bottomoffset = tempGeo.vertcount;
+    baseTriangles.vertcount += tempGeo.vertcount;
+    baseTriangles.vertices.insert(baseTriangles.vertices.end(), tempGeo.vertices.begin(), tempGeo.vertices.end());
+    for (int i = 0; i < tempGeo.facecount; ++i) {
+        array<int,3> face = array<int,3>{tempGeo.faces[i][2]+idxOffset,tempGeo.faces[i][1]+idxOffset,tempGeo.faces[i][0]+idxOffset};
+        baseTriangles.facecount++;
+        baseTriangles.faces.push_back(face);
+    }
+
+
+    upConcave = expand;
+    for (int i = 0; i < upConcave.size(); ++i) {
+        upConcave[i].setZ(height);
+    }
+    upConvexOut = upConcave;
+    idxOffset = baseTriangles.vertcount;
+    baseTriangles.vertcount += tempGeo.vertcount;
+    //上底面 面片
+    for (auto&ver:upConcave) {
+        baseTriangles.vertices.push_back(array<float,3>{ver.x(), ver.y(), ver.z()});
+    }
+    for (int i = 0; i < baseHoles.size(); ++i) {
+        for (int j = 0; j < baseHoles[i].size(); ++j) {
+            baseTriangles.vertices.push_back(array<float,3>{baseHoles[i][j].x(), baseHoles[i][j].y(), height});
+        }
+    }
+    for (int i = 0; i < tempGeo.facecount; ++i) {
+        array<int,3> face = array<int,3>{tempGeo.faces[i][0]+idxOffset,tempGeo.faces[i][1]+idxOffset,tempGeo.faces[i][2]+idxOffset};
+        baseTriangles.facecount++;
+        baseTriangles.faces.push_back(face);
+    }
+
+    // 上下底面外边缘的侧向连接
+    for(int i = 0; i < concave.size(); i++) {
+        int index = (i+1) % (concave.size());
+        baseTriangles.faces.push_back(array<int,3>{i, index + bottomoffset,i + bottomoffset});//下上上
+        baseTriangles.facecount++;
+        baseTriangles.faces.push_back(array<int,3>{i, index, index + bottomoffset}); // 下下上
+        baseTriangles.facecount++;
+    }
+
+    // 上下孔洞，这其中已经把中空区域当成了孔洞区域，中空区域侧边连接也在此完成
+    int baseHoleOffset = concave.size();
+    int upHoleOffset = bottomoffset + upConcave.size();
+    for (int j = 0; j < baseHoles.size(); ++j) {
+        for(int i = 0; i < baseHoles[j].size(); i++) {
+            int bottom = i+baseHoleOffset;
+            int up = i+upHoleOffset;
+            int index = (i+1) % (baseHoles[j].size());
+            baseTriangles.faces.push_back(array<int,3>{bottom,  index + upHoleOffset, up});//下上上
+            baseTriangles.facecount++;
+            baseTriangles.faces.push_back(array<int,3>{bottom, index + baseHoleOffset, index + upHoleOffset}); // 下下上
+            baseTriangles.facecount++;
+        }
+        baseHoleOffset += baseHoles[j].size();
+        upHoleOffset += baseHoles[j].size();
+    }
+
+    return result;
+}
+int SupportBase::projectBaseNoSlot(vector<QVector3D> bottomPoints,GeomTriangles& baseTriangles,Polygon& convexOut,Polygon& downConvexOut,Polygon& upConvexOut)
+{
+    float offset = m_baseConfig.offset;
+    float height = m_baseConfig.height;
+    bool enableHoles = m_baseConfig.enableHoles;
+
+    if(bottomPoints.size()<3){
+        return -1;
+    }
+    vector<QVector3D> projPoints, rangeBox, shadow, convex, concave;
+    vector<int> convexIdx;
+    vector<QVector3D> pointsNoCollV = m_holeProjectPts; //落在模型中空区域的投射点
+    int result = convexHull(m_modelPrjPts, convex, convexIdx); //计算模型投影点的凸包convex
+    //QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\projectBase1.obj";
+    //MeshCommonArg::writeClosePolygen(convex,pathTemp.toStdString());
+    if(result < 0)
+        return result;
+    if(convex.size()==0)
+        return -1;
+    vector<pair<int,QVector3D>> concavehull;
+    vector<QVector3D> concavehullCopy;
+    ConcaveHull concaveHull(m_modelPrjPts);
+    concaveHull.generateConcaveHull(m_modelPrjPts, convex, convexIdx, 0.00, concavehull);//计算投影区域的凹包concavehull
+    for(auto& ele:concavehull)
+    {
+        concavehullCopy.push_back(ele.second);
+    }
+    //QString pathTemp2 = "D:\\zyl\\modelData\\supportModelData\\outputData\\concavehull1.obj";
+    // MeshCommonArg::writeClosePolygen(concavehullCopy,pathTemp2.toStdString());
+
+    convexOut = concavehullCopy;
+    Polygon expand, upConcave;
+    vector<vector<QVector3D>> baseHoles, upHoles;
+    GeomTriangles tempGeo;
+
+    //下底面凹包外扩
+    //result = concaveHull.expandConcaveHull(concavehull, convex, (offset+0.5), expand); //扩张 凹包
+    generateUpBottomBoundaryForProjArea(concavehullCopy, offset + 0.1, expand);
+    if(expand.size()==0)
+        return -1;
+    //QString pathTemp3 = "D:\\zyl\\modelData\\supportModelData\\outputData\\expand1.obj";
+    //MeshCommonArg::writeClosePolygen(expand,pathTemp3.toStdString());
+    std::vector<vector<QVector3D>> pointsNoCollVV;
+    std::vector<vector<QVector3D>> projectHoleV;
+    caculHoleProjectPoints(1,rangeBox, pointsNoCollV, pointsNoCollVV);//模型的中间镂空区域的点,这些点在模型的矩形底座范围内，但又不是投影区域，按照聚类存放在 pointsNoCollVV 中
+    caculModelProjectHole(offset,  pointsNoCollVV,projectHoleV);//计算模型在底座投影时的中空区域收缩 offset 后得到的多条边缘projectHoleV
+
+
+    concave = expand;
+    downConvexOut = expand;
+
     if(enableHoles){
         generateBaseHoles(expand, bottomPoints,projectHoleV, baseHoles); //生成镂空多边形
     }
@@ -1131,8 +1268,8 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
     MeshCommonArg::writeClosePolygen(expand,pathTemp3.toStdString());
     std::vector<vector<QVector3D>> pointsNoCollVV;
     std::vector<vector<QVector3D>> projectHoleV;
-    getHoleProjectPoints(rangeBox, pointsNoCollV, pointsNoCollVV);//模型的中间镂空区域的点,这些点在模型的矩形底座范围内，但又不是投影区域，按照聚类存放在 pointsNoCollVV 中
-    getModelProjectHole(offset,  pointsNoCollVV,projectHoleV);//计算模型在底座投影时的中空区域收缩 offset 后得到的多条边缘projectHoleV
+    caculHoleProjectPoints(0,rangeBox, pointsNoCollV, pointsNoCollVV);//模型的中间镂空区域的点,这些点在模型的矩形底座范围内，但又不是投影区域，按照聚类存放在 pointsNoCollVV 中
+    caculModelProjectHole(offset,  pointsNoCollVV,projectHoleV);//计算模型在底座投影时的中空区域收缩 offset 后得到的多条边缘projectHoleV
 
 
     concave = expand;
@@ -1210,10 +1347,8 @@ int SupportBase::projectBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomT
 
     return result;
 }
-int SupportBase::projectBaseNew(vector<QVector3D>& bottomPoints, GeomTriangles& baseTriangles)
+int SupportBase::projectBaseNew(vector<QVector3D>& bottomPoints,GeomTriangles& baseTriangles)
 {
-    return -1;
-    /*
     Polygon downConvex;
     Polygon upConvex;
     Polygon convex;
@@ -1239,7 +1374,6 @@ int SupportBase::projectBaseNew(vector<QVector3D>& bottomPoints, GeomTriangles& 
         addSlotComponent(upOffsetConvex,upConvex,downConvex, baseTriangles); //upOffsetConvex,upConvex,downConvex 都是逆时针顺序
     }
     return res;
-    */
 }
 int SupportBase::projectBase(vector<QVector3D>& bottomPoints, GeomTriangles& baseTriangles){
     float offset = m_baseConfig.offset;
@@ -1654,7 +1788,7 @@ int SupportBase::makePointPairs(vector<QVector3D> points, double limit, Pair& po
 
     return 1;
 }
-
+//得到的矩形是相对于模型严格包裹的矩形稍微放大一点的矩形，这样后续做射线求交时可以把外围没有射中的点轻松过滤掉
 int SupportBase::boundingRectangle(vector<QVector3D>& points, Polygon& polygon){
     Polygon boundary;
     int result = convexHull(points, boundary);

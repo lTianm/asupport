@@ -43,10 +43,12 @@ public:
      */
     int generateSupportBase(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles);
 
-    int generateSupportBase(vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles);
+    int generateSupportBase(vector<QVector3D> bottomPoints,GeomTriangles& baseTriangles);
 
     vector<QVector3D> getModelProjectPoints(){ return m_modelPrjPts;}
     void setModelProjectPoint(vector<QVector3D>& modelPrjPts){m_modelPrjPts = modelPrjPts;};
+    vector<QVector3D> getHoleProjectPoints(){ return m_holeProjectPts;}
+    void setHoleProjectPoint(vector<QVector3D>& holePrjPts){m_holeProjectPts = holePrjPts;};
 private:
     /**
      * @brief convexHullBase    生成凸包底筏
@@ -83,9 +85,11 @@ private:
      */
     int projectBase(MyMesh& mesh, vector<QVector3D> points, GeomTriangles& baseTriangles);
     int projectBase(vector<QVector3D>& bottomPoints, GeomTriangles& baseTriangles);
-    int projectBaseNew(vector<QVector3D>& bottomPoints, GeomTriangles& baseTriangles);
+    int projectBaseNew(vector<QVector3D>& bottomPoints,GeomTriangles& baseTriangles);
     int projectBaseNew(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles);
     int projectBaseNoSlot(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles,Polygon& convex,Polygon& downConvex,Polygon& upConvex);
+    int projectBaseNoSlot(vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles,Polygon& convexOut,Polygon& downConvexOut,Polygon& upConvexOut);
+
     /**
      * @brief convexHull    生成给定点集凸包
      * @param points        点集
@@ -181,8 +185,8 @@ private:
     int removeAcutePoints(Polygon &polygon);
 
     int offset_contours(Polygon &polygon, double offsetDis, Polygon&outputs);
-    void getHoleProjectPoints(vector<QVector3D>range, vector<QVector3D>& pointsNoCollV,std::vector<vector<QVector3D>>& pointsNoCollVV);
-    void getModelProjectHole(float offset, std::vector<vector<QVector3D>>&  pointsNoCollVV,std::vector<vector<QVector3D>>& projectHoleV);
+    void caculHoleProjectPoints(int type,vector<QVector3D>range, vector<QVector3D>& pointsNoCollV,std::vector<vector<QVector3D>>& pointsNoCollVV);
+    void caculModelProjectHole(float offset, std::vector<vector<QVector3D>>&  pointsNoCollVV,std::vector<vector<QVector3D>>& projectHoleV);
     void expandPolygen(vector<QVector3D>& contoursA,float offset,std::vector<QVector3D>& polyOut);
     void filterBottomPoint(vector<QVector3D>& bottomPointsIn,std::vector<vector<QVector3D>>& projectHoleV,vector<QVector3D>& bottomPointsOut);
     int addSlotComponent(Polygon&  upOffsetConvex,Polygon&  upConvex,Polygon&  downConvex, GeomTriangles& baseTriangles);
@@ -195,6 +199,7 @@ private:
     BaseHoleConfig m_baseHoleConfig;
     TreeSupportCollisionHelper* m_collisionCheckHelpler;
     vector<QVector3D> m_modelPrjPts;
+    vector<QVector3D> m_holeProjectPts;
 };
 
 } // namespace ACSlicer

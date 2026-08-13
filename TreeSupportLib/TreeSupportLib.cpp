@@ -139,7 +139,7 @@ void TreeSupportLib::initHelper()
                                                       &drawHelper,&modelPtr->modelMeshPtr->collisionCheckHelpler,&oneTreeHelper,&redoUndoHelper,&modelPtr->tipSearchHelpler,modelPtr);
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                   &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                  &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_baseConfigId,&m_invertMatrix,&m_modeConfigId);
+                                                  &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_holeProjectLibPts,&m_baseConfigId,&m_invertMatrix,&m_modeConfigId);
 
 
     drawHelper.initTreeSupportDrawHelper(&modelPtr->tipSearchHelpler);
@@ -393,6 +393,7 @@ TreeSupportLib::TreeSupportLib()
     m_callbackFunWithReturn = NULL;
     modelPtr = std::make_shared<TreeSupportModel>();
     m_modelProjectPts.clear();
+    m_holeProjectLibPts.clear();
     m_baseConfigId = -1;
     m_baseConfigIdPre = -1;
      m_invertMatrix =  {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
@@ -526,6 +527,7 @@ void TreeSupportLib::clearTreeSupportOnly(bool isNeedRecord,OneStepRecord& oneSt
     //redoUndoHelper.clear(); //放置到场景退出时去清空，只有场景还在，这个redoundo就一直记录用户操作
 
     m_modelProjectPts.clear(); //底阀的落地点可以清空
+    m_holeProjectLibPts.clear();
     //m_baseConfigId = -1; //清空支撑时不要去修改底阀的配置信息，因为紧接着可以直接进入手动支撑生成底阀，配置继续沿用
      //m_invertMatrix =  {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
 
@@ -4581,8 +4583,15 @@ bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,
                 //*/
             }
             bool isBackToOriginalPos = false;
+            int cnt = 0;
             while(true)
             {
+                cnt++;
+                if (cnt > 10000)//加入防止死循环
+                {
+                    //std::cout << "zyl 1000000000000" << std::endl;
+                    break;
+                }
                 OpenMesh::HalfedgeHandle oppositeHfTemp = mesh.opposite_halfedge_handle(nextHf);
                 OpenMesh::FaceHandle nextHfFace = mesh.face_handle(oppositeHfTemp);
                 if(!nextHfFace.is_valid())
@@ -4630,7 +4639,7 @@ bool TreeSupportLib::caculateEqualHightLine(MyMesh& mesh,GeomTrianglesType type,
                     //*/
                 }
                 float disToOriginalPos =  Math3DHelper::distance(inserctPNext,inserctP0);
-                if(disToOriginalPos < 1e-5)//回到起点
+                if(disToOriginalPos < 1e-3)//回到起点  之前写的是1e-5，但误差容许太小，容易陷入死循环
                 {
                     isBackToOriginalPos = true;
                     break;
@@ -7752,6 +7761,7 @@ bool TreeSupportLib::generateBase(MyMesh& mesh,GeomTriangles& baseTriGeo)
         //curBaseGeo = baseTriGeo;
         if(curConfig.configOld.supportParaBase.type == TreeSupportConfig::PROJECT_AREA){
             m_modelProjectPts = supportBase.getModelProjectPoints();
+            m_holeProjectLibPts = supportBase.getHoleProjectPoints();
         }
         if(m_baseConfigId <0) //这步修改底阀config数值会在后续操作中配套底阀面片数据写入一条操作记录，如果此处没有更新底阀configid ，那么就是用原先的底阀configid 配套生成的底阀面片写入一条记录
         {
@@ -8646,6 +8656,7 @@ bool TreeSupportLib::executeAutoSupportFunUseStratery(MyMesh& mesh,GeomTriangles
         m_curBaseGeo = baseTriGeo;
         if(curConfig.configOld.supportParaBase.type == TreeSupportConfig::PROJECT_AREA){
             m_modelProjectPts = supportBase.getModelProjectPoints();
+            m_holeProjectLibPts = supportBase.getHoleProjectPoints();
         }
 
     }else{
@@ -9342,6 +9353,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
         m_curBaseGeo = baseTriGeo;
         if(curConfig.configOld.supportParaBase.type == TreeSupportConfig::PROJECT_AREA){
             m_modelProjectPts = supportBase.getModelProjectPoints();
+            m_holeProjectLibPts = supportBase.getHoleProjectPoints();
         }
 
     }else{
@@ -10529,6 +10541,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
         m_curBaseGeo = baseTriGeo;
         if(curConfig.configOld.supportParaBase.type == TreeSupportConfig::PROJECT_AREA){
             m_modelProjectPts = supportBase.getModelProjectPoints();
+            m_holeProjectLibPts = supportBase.getHoleProjectPoints();
         }
 
     }else{
@@ -10963,6 +10976,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
         m_curBaseGeo = baseTriGeo;
         if(curConfig.configOld.supportParaBase.type == TreeSupportConfig::PROJECT_AREA){
             m_modelProjectPts = supportBase.getModelProjectPoints();
+            m_holeProjectLibPts = supportBase.getHoleProjectPoints();
         }
 
     }else{
@@ -11492,7 +11506,7 @@ bool TreeSupportLib::setSupportScene(bool isNeedIdMap,AnycubicSupport::TreeGroup
      start_timer();
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                   &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                  &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_baseConfigId,&m_invertMatrix,&m_modeConfigId);
+                                                  &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_holeProjectLibPts,&m_baseConfigId,&m_invertMatrix,&m_modeConfigId);
     clearTreeSupport();
     end_timer("setSupportScene clearTreeSupport ");
 
@@ -11505,7 +11519,7 @@ bool TreeSupportLib::setSupportScene(bool isNeedIdMap,std::string treeDataJsonIn
      start_timer();
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                   &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                  &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_baseConfigId,&m_invertMatrix,&m_modeConfigId);
+                                                  &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_holeProjectLibPts,&m_baseConfigId,&m_invertMatrix,&m_modeConfigId);
     clearTreeSupport();
     end_timer("setSupportScene clearTreeSupport ");
 
@@ -11595,7 +11609,7 @@ bool  TreeSupportLib::getSupportScene(std::string& treeDataJsonOut,EntityList& s
     loopcnt++;
     supportSceneHelper.initTreeSupportSceneHelper(&m_idToTreeMap,&m_idToNodeMap,&m_idToCrossBarMap,
                                                   &modelPtr->modelMeshPtr->m_triIndexToFaceIDMapS,&modelPtr->modelMeshPtr->m_meshMap,&modelPtr->m_idToSupportTipMap,
-                                                  &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_baseConfigId,&m_invertMatrix,&m_modeConfigId);
+                                                  &drawHelper,&modelPtr->modelMeshPtr->m_faceIDToTriIndexMapS, &m_modelProjectPts,&m_holeProjectLibPts,&m_baseConfigId,&m_invertMatrix,&m_modeConfigId);
     bool res =  supportSceneHelper.getSupportScene(treeDataJsonOut,supportTriOut,supportTriOutImf,treeDataOut,isNeedDrawTri);
 #ifdef NEED_LOG
     QString path1 = "D:\\zyl\\modelData\\supportModelData\\outputData\\getSupportScene_treeEntityList_"+ QString::number(loopcnt)+".obj";
@@ -14066,6 +14080,7 @@ bool TreeSupportLib::setBaseStyle(int configIdNew,GeomTriangles& baseTriGeoImf)
         m_curBaseGeo = baseTriGeo;
         if(configIn.configOld.supportParaBase.type == TreeSupportConfig::PROJECT_AREA){
             m_modelProjectPts = supportBase.getModelProjectPoints();
+            m_holeProjectLibPts = supportBase.getHoleProjectPoints();
         }
 
     }else{

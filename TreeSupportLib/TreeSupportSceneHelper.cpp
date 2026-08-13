@@ -313,7 +313,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TreeGroup,
                                                 baseConfig,
                                                 projectPoints,
                                                 invert_matrix,
-                                                modelConfigfId
+                                                modelConfigfId,
+                                                holeProjectPoints
                                                 );
 
 }
@@ -545,6 +546,7 @@ bool TreeSupportSceneHelper::getSupportScene(AnycubicSupport::TreeGroup& treeDat
                     return false;
             }
             supportBase.setModelProjectPoint(*m_modelPrjPts);
+            supportBase.setHoleProjectPoint(*m_holePrjPts);
            // supportBase.generateSupportBase(bottomPoints,baseTriGeo);
           //  baseTriGeoImf = baseTriGeo;
 
@@ -630,6 +632,7 @@ bool TreeSupportSceneHelper::getSupportScene(std::string& treeDataJsonOut,Entity
                     return false;
             }
             supportBase.setModelProjectPoint(*m_modelPrjPts);
+            supportBase.setHoleProjectPoint(*m_holePrjPts);
             supportBase.generateSupportBase(bottomPoints,baseTriGeo);
             baseTriGeoImf = baseTriGeo;
             //drawHelperPtr->writeSupportBase(baseTriGeo,"D:\\testModels\\Log\\baseTrianglesEntity1.obj");
@@ -834,6 +837,9 @@ bool TreeSupportSceneHelper::setSupportScene(AnycubicSupport::TreeGroup& treeDat
 
     for(auto pt:treeDataIn.projectPoints){
         m_modelPrjPts->push_back(QVector3D(pt[0], pt[1], pt[2]));
+    }
+    for(auto pt:treeDataIn.holeProjectPoints){
+        m_holePrjPts->push_back(QVector3D(pt[0], pt[1], pt[2]));
     }
 
     *m_invertMat = treeDataIn.invert_matrix;
@@ -1069,6 +1075,9 @@ bool TreeSupportSceneHelper::setSupportScene(bool isNeedIdMap,AnycubicSupport::T
     for(auto pt:treeDataIn.projectPoints){
         m_modelPrjPts->push_back(QVector3D(pt[0], pt[1], pt[2]));
     }
+    for(auto pt:treeDataIn.holeProjectPoints){
+        m_holePrjPts->push_back(QVector3D(pt[0], pt[1], pt[2]));
+    }
     end_timer("setSupportScene 5 ");
 
     *m_invertMat = treeDataIn.invert_matrix;
@@ -1284,6 +1293,9 @@ bool  TreeSupportSceneHelper::getTreeGroupsOld(AnycubicSupport::TreeGroup& treeD
     // base by bhx
     for (auto pt : *m_modelPrjPts) {
         treeDataOut.projectPoints.push_back({pt.x(), pt.y(), pt.z()});
+    }
+    for (auto pt : *m_holePrjPts) {
+        treeDataOut.holeProjectPoints.push_back({pt.x(), pt.y(), pt.z()});
     }
     treeDataOut.baseConfig = *m_baseConfig;
     treeDataOut.invert_matrix = *m_invertMat;

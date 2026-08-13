@@ -27,7 +27,7 @@ public:
                                       std::map<GeomTrianglesType,MyMesh>* meshMapIn,
                                       std::map<int,SupportTip>* idToSupportTipMapIn,
                                       TreeSupportDrawHelper* drawHelperIn,
-                                    std::map<GeomTrianglesType, MapVec>* faceIDToTriIndexMapSIn, std::vector<QVector3D>* modelPrjPts,int* baseConfigPtr,std::array<float, 16>* invertMatPtr,int* modelConfigIdPtrIn
+                                    std::map<GeomTrianglesType, MapVec>* faceIDToTriIndexMapSIn, std::vector<QVector3D>* modelPrjPts,std::vector<QVector3D>* holePrjPts,int* baseConfigPtr,std::array<float, 16>* invertMatPtr,int* modelConfigIdPtrIn
                              )
     {
          m_idToTreeMapPtr = (idToTreeMapIn);
@@ -40,6 +40,7 @@ public:
         m_faceIDToTriIndexMapSPtr = faceIDToTriIndexMapSIn;
          m_modelConfigIdPtr = modelConfigIdPtrIn;
          m_modelPrjPts = modelPrjPts;
+         m_holePrjPts = holePrjPts;
          m_baseConfig = baseConfigPtr;
          m_invertMat = invertMatPtr;
         //m_baseConfig = -1;
@@ -84,6 +85,7 @@ private:
 
     int* m_baseConfig;
     std::vector<QVector3D>* m_modelPrjPts;
+    std::vector<QVector3D>* m_holePrjPts;
     std::array<float, 16>* m_invertMat;
 
 

@@ -214,7 +214,8 @@ int TreeSupportOneTreeHelper::createOneTree(MyMesh& mesh,bool isDecreaseAntiColl
 
     {//支撑点竖直向下距离模型太近，也就是缝隙中的点，这种点舍弃不需要添加支撑
         Traits::Point segDir(0,0,-1);
-        Traits::Point originalP = supportTip.point + segDir*1e-3 ;
+        //Traits::Point originalP = supportTip.point + segDir*1e-3 ;
+        Traits::Point originalP = supportTip.point + supportTip.normnal*1e-3 ;//不要朝着竖直向下方向，因为支撑点如果落在接近竖直区域上时，刚巧手动支撑，划线支撑，或者等高线支撑会需要展示该支撑，这时会误判为狭缝支撑
         segDir.normalize();
         bool isFront = false;
         Traits::Point intersect_pt;
@@ -971,7 +972,8 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
 
     {//支撑点竖直向下距离模型太近，也就是缝隙中的点，这种点舍弃不需要添加支撑
         Traits::Point segDir(0,0,-1);
-        Traits::Point originalP = supportTip.point + segDir*1e-3 ;
+        //Traits::Point originalP = supportTip.point + segDir*1e-3 ;
+        Traits::Point originalP = supportTip.point + supportTip.normnal*1e-3 ;//不要朝着竖直向下方向，因为支撑点如果落在接近竖直区域上时，刚巧手动支撑，划线支撑，或者等高线支撑会需要展示该支撑，这时会误判为狭缝支撑
         segDir.normalize();
         bool isFront = false;
         Traits::Point intersect_pt;
@@ -1789,7 +1791,8 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,int searchTreeTye
 
     {//支撑点竖直向下距离模型太近，也就是缝隙中的点，这种点舍弃不需要添加支撑
         Traits::Point segDir(0,0,-1);
-        Traits::Point originalP = supportTip.point + segDir*1e-3 ;
+        //Traits::Point originalP = supportTip.point + segDir*1e-3 ;
+        Traits::Point originalP = supportTip.point + supportTip.normnal*1e-3 ;//不要朝着竖直向下方向，因为支撑点如果落在接近竖直区域上时，刚巧手动支撑，划线支撑，或者等高线支撑会需要展示该支撑，这时会误判为狭缝支撑
         segDir.normalize();
         bool isFront = false;
         Traits::Point intersect_pt;

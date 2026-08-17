@@ -20243,7 +20243,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             }
             std::copy(oneShrinkPreBoundarySupportTipVec.begin(),oneShrinkPreBoundarySupportTipVec.end(),std::back_inserter(shrinkPreBoundarySupportTipVec));
             originalBoundarySupportTipVV.push_back(oneBoundarySupportTipVec);
-            std::copy(oneBoundarySupportTipVec.begin(),oneBoundarySupportTipVec.end(),std::back_inserter(boundarySupportTipVec));
+            std::copy(oneBoundarySupportTipVec.begin(),oneBoundarySupportTipVec.end(),std::back_inserter(boundarySupportTipVec));//boundarySupportTipVec 缩进0ffset的内侧偏置线
 
         }
         std::vector<std::vector<SupportTip>>& longNarrowSupportTipVec = std::get<6>(ele); // std::vector<SupportTip> 是一个区域的所有边缘线点，边缘线可能有多条，都存放在在同一个vector中
@@ -20415,7 +20415,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
 
     #endif
 
-    //边缘线上的点，越下方越优先采样
+    //内缩offset的边缘线上的点，越下方越优先采样
     std::vector<std::pair<SupportTip,int>> boundarySupportTipVecCopy;
     for(int i=0;i<boundarySupportTipVec.size();i++)
     {
@@ -21066,7 +21066,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                 return ele1.point[2] < ele2.point[2];
             });
             std::vector<std::pair<uint32_t, Scalar>> indexDistances;
-            for(auto& pIndexTemp:lowestBoudaryAreaPointV) //最低点互斥下边缘支撑点的功能没有做进去？？？？
+            for(auto& pIndexTemp:lowestBoudaryAreaPointV) //最低点互斥下边缘支撑点的功能也做进去了
             {
                 if(selectFlagLowestBoundaryAreaV[pIndexTemp])
                     continue;
@@ -21469,7 +21469,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             //borderOffset = shrinkPIndex2OffsetMap[t-size0]; //存在自适应缩小的偏置 , shrinkPreBoundarySupportTipVec 目前没有对它做排序，所以map表可以正常使用
             //rSpR = borderOffset*0.5+0.2f; // +0.2f;    innerPToBoundayDisScale2* boundarAanchDis;
             //rSpR = borderOffset*0.5f; //这是以前的写法，但后续因为需要对支撑区域下边缘找回支撑，所以扩大范围为0.6f,这样才能找到缩进线
-            rSpR = borderOffset*0.6f;
+            rSpR = borderOffset*1.5f; //0.6f  1.0  空间关系上不能等同于水平面上的曲线扩张距离
             rSq = rSpR*rSpR; //改成空间上的borderOffset 间距，再取消偏置后的边缘检测，否则这个最外层边缘的过滤搜索半径很难确定。
 
         }
@@ -21537,26 +21537,29 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             shrinkPreBoundaryFilterPointIndexV.push_back(t);
             std::vector<int> boudaryAreaPointVTemp;
             bool isFindNearestInnerBoudaryPoint = false;
-            bool nearestInnerBoudaryPointIndex = -1;
+            int nearestInnerBoudaryPointIndex = -1;
             for(auto& j:indexDistances)
             {
                 //遍历shrinkPreBoundarySupportTipVec 但不要去影响以下这些线条
-                if(j.first<size0 || (j.first>=size1 && j.first<size2)  || (j.first>=size2 && j.first<size3)  || (j.first>=size5 && j.first<size6) ||  (j.first>=size6 && j.first<sizeLongNarrowShrink) || (j.first >= size9 && j.first < size10)) //不去影响这三类偏置线上的点，当前偏置线shrinkPreBoundarySupportTipVec 可以过滤；邻近点
+                if(j.first<size0 || (j.first>=size1 && j.first<size2)   || (j.first>=size5 && j.first<size6) ||  (j.first>=size6 && j.first<sizeLongNarrowShrink) || (j.first >= size9 && j.first < size10)) //不去影响这三类偏置线上的点，当前偏置线shrinkPreBoundarySupportTipVec 可以过滤；邻近点
                     continue; //|| (j.first>=size2 && j.first<size3) 不影响内部偏置线 boundarySupportTipVec
                  // 对这些进行设置 shrinkPreBoundarySupportTipVec ,lowestFaceSamplingPointV,supportFaceSamplingPointV,  lowestFaceAreaNoImdepencyBoundaryPointVec, supportAreaAndLowestAreaInnerBoundaryPointVec
                 if(j.second < std::pow(borderOffset*0.5f,2))
                 {
-
-                    selectFlagV[j.first] = true;
-                    if( j.first>=size3 && j.first <size5)//lowestFaceSamplingPointV ，supportFaceSamplingPointV
+                    if (!(j.first >= size2 && j.first < size3))
                     {
-                        boudaryAreaPointVTemp.push_back(j.first);
-                        forbidAddFlagV[j.first] = true; //不需要做补充采样的点打上标识，这类点落在缩进后的边缘线外侧
+                        selectFlagV[j.first] = true;
+                        if (j.first >= size3 && j.first < size5)//lowestFaceSamplingPointV ，supportFaceSamplingPointV
+                        {
+                            boudaryAreaPointVTemp.push_back(j.first);
+                            forbidAddFlagV[j.first] = true; //不需要做补充采样的点打上标识，这类点落在缩进后的边缘线外侧
+                        }
                     }
+                   
                 }
                 if(j.first>=size2 && j.first<size3)
                 {
-                    if(!isFindNearestInnerBoudaryPoint) //找到了最近的
+                    if(!isFindNearestInnerBoudaryPoint) //找到了最近的内缩偏置offset的内缩线上最近的点,  为何此处调试会有异常，进不了这0.5offset 是扩张过滤水平方向的偏移，不是三维空间上中轴0.5offset 线到 内侧偏置线offset线的距离，三维的距离会比这个更大
                     {
                         nearestInnerBoudaryPointIndex = j.first;
                         isFindNearestInnerBoudaryPoint = true;
@@ -21565,7 +21568,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             }
             //判断是否是下边缘区域
             float minboudaryAreaPointZ = std::numeric_limits<float>::max();
-            for(auto& pTempIndex:boudaryAreaPointVTemp) //找出 boudaryAreaPointVTemp 中的最低位置
+            for(auto& pTempIndex:boudaryAreaPointVTemp) //找出假定的下边缘一个区域 boudaryAreaPointVTemp 中的最低位置
             {
                if( pTempIndex>=size3 && pTempIndex <size4)
                {
@@ -21580,14 +21583,14 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                        minboudaryAreaPointZ = tipTemp.point[2];
                }
             }
-            bool isLowestBoundaryArea = false;
+            bool isLowestBoundaryArea = true;
             float minboudaryLinePointZ = std::numeric_limits<float>::max();
             if(isFindNearestInnerBoudaryPoint) //判断该最近的innderBouidary 上的点的前后一段点（可以用前后点个数方式，也可以用到t点的距离方式）中是不是都在 当前点t 的上方， 0.1的step 间距上取前后
             {
-                int originalInnerBoundaryointIndex  = boundaryOriginalIndexToSortIndexMap[nearestInnerBoudaryPointIndex-size2];
+                int originalInnerBoundaryointIndex  = boundaryOriginalIndexToSortIndexMap[nearestInnerBoudaryPointIndex-size2]; //得到偏置offset 线上的点[nearestInnerBoudaryPointIndex-size2] 对应老的在没有排序前的序号 originalInnerBoundaryointIndex
                 int indexSum = 0;
                 int findOriginalBoundayIndex = -1;
-                for(int k=0;k<originalBoundarySupportTipVV.size();k++)
+                for(int k=0;k<originalBoundarySupportTipVV.size();k++)//找出originalInnerBoundaryointIndex属于originalBoundarySupportTipVV中的第几条findOriginalBoundayIndex内缩线
                 {
                     if(originalInnerBoundaryointIndex>=indexSum && originalInnerBoundaryointIndex <(indexSum+originalBoundarySupportTipVV[k].size()))
                     {
@@ -21598,26 +21601,28 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                 }
                 //findOriginalBoundayIndex 若为 -1，则存在bug
                 int indexOnOneBounary = originalInnerBoundaryointIndex-indexSum; //originalBoundarySupportTipVV中的第 findOriginalBoundayIndex 线条中的 indexOnOneBounary 点就是距离t点最近的点
-                std::vector<SupportTip>& originalBoundaryLine = originalBoundarySupportTipVV[findOriginalBoundayIndex];
+                std::vector<SupportTip>& originalBoundaryLine = originalBoundarySupportTipVV[findOriginalBoundayIndex];  //得到了关联的内缩线offset
                 int boundaryLineSize = originalBoundaryLine.size();
                 bool isLowestArea = false;
-                for(int k=0;k<20;k++) //是否需要加入距离判断，到t点的距离判断
+                //判断假定的下边缘区域是否是下边缘
+                int preAfterPointNum = 40; //20
+                for(int k=0;k<preAfterPointNum;k++) //是否需要加入距离判断，到t点的距离判断，当前 offset 内缩线上的锚定点前移 20 个点
                 {
                     int nextPoindex = (indexOnOneBounary+k)%boundaryLineSize;
                     SupportTip& tipTemp = originalBoundaryLine[nextPoindex];
-                    if(tipTemp.point[2] < minboudaryAreaPointZ)
+                    if(tipTemp.point[2] < minboudaryAreaPointZ) //偏置线附近存在比当前选定的下边缘区域更低的点，所以当前选定的区域不是下边缘
                     {
                         isLowestBoundaryArea = false;
                         break;
                     }
-                    if(tipTemp.point[2] < minboudaryLinePointZ)
+                    if(tipTemp.point[2] < minboudaryLinePointZ) //偏置线offset上相对于参照点前后20 个点中最低的点的高度 minboudaryLinePointZ，
                         minboudaryLinePointZ = tipTemp.point[2];
                 }
                 if(isLowestBoundaryArea)
                 {
-                    for(int k=0;k<20;k++) //是否需要加入距离判断，到t点的距离判断
+                    for(int k=0;k<preAfterPointNum;k++) //是否需要加入距离判断，到t点的距离判断  ， 当前 offset 内缩线上的锚定点后移 20 个点
                     {
-                        int prePoindex = (indexOnOneBounary+boundaryLineSize*20-k)%boundaryLineSize; //保证(indexOnOneBounary+boundaryLineSize*20-k) 一定会大于0
+                        int prePoindex = (indexOnOneBounary+boundaryLineSize*preAfterPointNum-k)%boundaryLineSize; //保证(indexOnOneBounary+boundaryLineSize*20-k) 一定会大于0
                         SupportTip& tipTemp = originalBoundaryLine[prePoindex];
                         if(tipTemp.point[2] < minboudaryAreaPointZ)
                         {
@@ -21633,7 +21638,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             if(isLowestBoundaryArea)//得到下边缘区域，后续需要对该区域按最低位置排序，排序后再采样支撑点
             {
                 //找出下边缘区域中的点进行存储
-                for(auto& pTempIndex:boudaryAreaPointVTemp) //找出 boudaryAreaPointVTemp 中的最低位置
+                for(auto& pTempIndex:boudaryAreaPointVTemp) //找出 假定的下边缘区域中boudaryAreaPointVTemp 中的低于 minboudaryLinePointZ 的点，这类点就是属于下边缘
                 {
                    if( pTempIndex>=size3 && pTempIndex <size4)
                    {
@@ -21675,6 +21680,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                 {
                      updateFlagFun(j.second,j.first); //j.first 的周围出现相邻点，这个相邻点就是当前正在遍历的中心点，更新j.first的顶点状态标识
                      selectFlagV[j.first] = true;
+                     if(j.second < std::pow(0.5f*lowestAreaKdSearchR,2)) //下边缘上的最低点的影响范围缩小些，这样可以让下边缘更密集些支撑，加强支撑强度
+                        selectFlagLowestBoundaryAreaV[j.first] = true; //最低点对下边缘中轴线上的点发生影响，使得后续采样下边缘点时可以被最低点互斥而不出现密集现象
                  }
                  else if(j.first>=size1 && j.first < size2 )//&& j.first != t  可以不用加这个条件，j与t 同一个点也可以走下述逻辑
                  {
@@ -21818,7 +21825,8 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         faceAreaIndex = faceAreaIndex;
 
 
-    for(auto& supportTipIndex:lowestBoundarySupportTipIndexV)
+    //for(auto& supportTipIndex:lowestBoundarySupportTipIndexV)
+    for(auto& supportTipIndex:lowestBoundarySupportTipIndexVNew)
      {
         //continue;
        // if(supportTipIndex==1353)

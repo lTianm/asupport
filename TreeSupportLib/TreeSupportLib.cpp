@@ -4818,7 +4818,7 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
     std::vector<int> avoidFaceIdV;
     modelPtr->modelMeshPtr->getAvoidFaceIdVec(m_avoidFaceIndexV,avoidFaceIdV);
     end_timer_release("executeAutoAddSupport create tree before ===");
-    /*
+/*
     std::vector<QVector3D> supportTipVFilterPointV;
     for(int i=0;i<supportTipVFilter.size();i++)
     {
@@ -4840,7 +4840,9 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
     MeshCommonArg::writePoints( supportTipVFilterPointV,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportTipVFilterPointV.obj");
 #endif
 */
+
     std::cout <<"zyl supportTipVFilter.size() == "<<supportTipVFilter.size()<<std::endl;
+    std::vector<QVector3D> failPintVec;
 #pragma omp parallel for num_threads(5) schedule(dynamic,20)
     for(int i=0;i<supportTipVFilter.size();i++)
     {
@@ -4866,7 +4868,21 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
 
         TreeMy* tree;
         bool updateStategy = createTreeStrategyUpdate(isPreview,mesh,type, supportTip,treeEntityListFilter,treeEntityListFilterImf,treeVec,tree,isNeedDraw);
+        /*
+        if(!updateStategy)
+        {
+            if(!isPreview)
+            {
+                #pragma omp critical(noConcurrentArea)
+                {
+                    failPintVec.push_back({supportTip.point[0],supportTip.point[1],supportTip.point[2]});
+                }
+            }
+        }
+        */
       }
+
+    //MeshCommonArg::writePoints(failPintVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportTipVFilterfailPinV.obj");
     oneTreeHelper.oneTreeHelperClear();
     if(processManeger.finishSupportGenerate()) processManeger.setStopFlag(true);
     end_timer_release("executeAutoAddSupport create tree ===");
@@ -5063,7 +5079,7 @@ bool TreeSupportLib::executeEqualLineAddSupport(bool isPreview, MyMesh& mesh,Geo
         std::vector<bool> selectFlagV;
         visitFlagV.resize(oneLine.size(),false);
         std::vector<std::pair<Traits::Point,OpenMesh::FaceHandle>> oneLineNew;
-        for(auto& ele:oneLine)
+        for(auto& ele:oneLine) //取一条线上的点构建kdtree，然后做均匀化处理，但第一个点和最后一个点会存在间距过大的问题，比如第一个点的左边r范围，和最后一个点的右边r范围都被过滤，这样第一个和最后一个点的间距是 2r， 所以需要考虑这两个点间距过大时折中加入一个点。
         {
             KdTree::Point kdp;
             kdp.x = ele.first[0];
@@ -5073,10 +5089,12 @@ bool TreeSupportLib::executeEqualLineAddSupport(bool isPreview, MyMesh& mesh,Geo
         }
 
         kdtree.buildIndex(pointCloud);
+        int lastSelectIndex = -1;
         for(int t=0;t<(pointCloud.pts.size());t++)
         {
             if(visitFlagV[t])
                 continue;
+            lastSelectIndex = t;
             oneLineNew.push_back(oneLine[t]);
             Vector centerPTemp;
             centerPTemp[0] =pointCloud.pts[t].x;
@@ -5091,6 +5109,16 @@ bool TreeSupportLib::executeEqualLineAddSupport(bool isPreview, MyMesh& mesh,Geo
                 }
             }
         }
+        //第一个点是 第 0 序号，最后一个点是 lastSelectIndex 序号
+        float disTemp = Math3DHelper::distance(oneLine[0].first,oneLine[lastSelectIndex].first);
+        if(disTemp > paintLineIntervalDis*1.4)
+        {
+            int lastPointAddIndex = (lastSelectIndex+oneLine.size()-1)/2;
+            if(lastPointAddIndex > lastSelectIndex && lastPointAddIndex < oneLine.size())
+            {
+                oneLineNew.push_back(oneLine[lastPointAddIndex]);
+            }
+        }
         someLineVNew.push_back(std::move(oneLineNew));
     }
      std::vector<std::pair<int,QVector3D>> someLineTipV;
@@ -5102,6 +5130,42 @@ bool TreeSupportLib::executeEqualLineAddSupport(bool isPreview, MyMesh& mesh,Geo
             someLineTipV.emplace_back(ele.second.idx(),tempP);
         }
     }
+/*
+    //纠正点的坐标位置，竖直向下方向严格在面片表面，射线求交得到的顶点并没有严格落在面片表面上，误差可能达到 1e-3 的数量级。
+    for(int i=0;i< someLineVNew.size();i++)
+    {
+        auto& lineEle = someLineVNew[i];
+        for(auto& ele:lineEle)
+        {
+            Traits::Point original = {ele.first[0],ele.first[1],ele.first[2]};
+            Traits::Point segDir(0,0,-1);
+            Traits::Point originalP = original;
+            segDir.normalize();
+            bool isFront = false;
+            Traits::Point intersect_pt(0,0,0);
+            size_t intersect_id;
+            bool isHitTemp = oneTreeHelper.collisionCheckHelpler->checkRayCollision(originalP,segDir, intersect_pt,intersect_id,isFront);
+            float disTemp = Math3DHelper::distance(originalP,intersect_pt);
+            if(isHitTemp  && disTemp < 1e-1 ) //originalP发出的竖直向下的射线相交到模型内侧反面的面片  && intersect_id==ele.second.idx()
+            {
+                ele.first = {intersect_pt[0],intersect_pt[1],intersect_pt[2]};
+                ele.second = OpenMesh::FaceHandle(intersect_id);
+
+            }
+            else if(!isHitTemp)
+            {
+                isHitTemp = oneTreeHelper.collisionCheckHelpler->checkRayCollision(originalP,-segDir, intersect_pt,intersect_id,isFront);
+                disTemp = Math3DHelper::distance(originalP,intersect_pt);
+                if(isHitTemp  && disTemp < 1e-1) //反方向再尝试矫正一次
+                {
+                    ele.first = {intersect_pt[0],intersect_pt[1],intersect_pt[2]};
+                    ele.second = OpenMesh::FaceHandle(intersect_id);
+                }
+            }
+        }
+
+    }
+*/
     //end_timer_release("executeEqualLineAddSupport  Time2==");
 
     bool res = caculateLineAddSupport(isPreview,mesh,type,isAllAreaFaceNeedSupport,paintLineIntervalDis,someLineTipV,entityList,supportImfOut,isNeedDraw);

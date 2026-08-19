@@ -6782,7 +6782,7 @@ bool TreeSupportSearchTip::isTipAroundOnCoincideSupportArea(MyMesh& mesh,float b
 {
     static int isTipAroundOnCoincideSupportAreaCnt = 0;
     isTipAroundOnCoincideSupportAreaCnt++;
-    std::cout<<"zyl  isTipAroundOnCoincideSupportAreaCnt ==  "<<isTipAroundOnCoincideSupportAreaCnt<<std::endl;
+    //std::cout<<"zyl  isTipAroundOnCoincideSupportAreaCnt ==  "<<isTipAroundOnCoincideSupportAreaCnt<<std::endl;
 
 
        //float ballR = 2.f;

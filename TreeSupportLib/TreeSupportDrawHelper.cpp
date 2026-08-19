@@ -440,7 +440,7 @@ bool TreeSupportDrawHelper::calDrawtreeParaUpdate(TreeMy* tree,int configId,bool
     float scale = scaleIn;
     if(tree->isMergeFrom && !tree->isMergeTo)//怀疑这个引起了自由女神存在单根落模型的支撑uplink 在merge处理后突然变大？？？？
     {
-        scale = tree->wholeScale*tree->retrogradeScale; //需要嫁接的树的比例值
+        scale = tree->wholeScale*tree->retrogradeScale; //需要嫁接的树的比例值  // 
         //scale = tree->wholeScale; //????????该如何初始化这个scale 值
         //scale = tree->upLinkScale;
     }
@@ -847,6 +847,7 @@ bool TreeSupportDrawHelper::calDrawtreeParaUpdate(TreeMy* tree,int configId,bool
             }
             else
             {
+                retrogradeScale = treeShrinkScale;//支撑发生归并后，再次执行该函数计算支撑样式时，会用到这个 retrogradeScale
                 float trunckR = smallPillarWidth/2*smallPillarEnlargeScale;
                 para.trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2 * treeShrinkScale *scale;
 

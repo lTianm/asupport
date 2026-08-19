@@ -52,7 +52,8 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
     for(auto& tree:treeVec)
     {
         DrawTreePara para;
-        drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,true,para);
+        //drawHelperPtr->calDrawtreeParaUpdate(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,true,para);
+        drawHelperPtr->calDrawtreeParaUpdate(tree, tree->configId, tree->isAdaptivePara, tree->wholeScale, true, para);
         drawTreeParaVec.push_back(std::move(para));
     }
 
@@ -134,7 +135,7 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
         }
         DrawTreePara paraTemp;
         drawHelperPtr->calDrawtreeParaUpdate(groundTreeTemp,groundTreeTemp->configId,groundTreeTemp->isAdaptivePara,groundTreeTemp->wholeScale,true,paraTemp);
-        if(paraTemp.trunckUpCircleR > centerTreePara.trunckUpCircleR)
+        if(paraTemp.trunckUpCircleR < centerTreePara.trunckUpCircleR) // paraTemp 模型上的支撑， centerTreePara 手动添加的新支撑
         {
             continue;
         }
@@ -206,7 +207,7 @@ bool TreeSupportHandlerHelper::oneTreeMergeByHandle(TreeMy* oneTree,OneStepRecor
                 continue;
             DrawTreePara paraTemp;
             drawHelperPtr->calDrawtreeParaUpdate(modelTreeTemp,modelTreeTemp->configId,modelTreeTemp->isAdaptivePara,modelTreeTemp->wholeScale,true,paraTemp);
-            if(paraTemp.trunckUpCircleR > centerTreePara.trunckUpCircleR)
+            if(paraTemp.trunckUpCircleR < centerTreePara.trunckUpCircleR) // paraTemp 模型上的支撑， centerTreePara 手动添加的新支撑
             {
                 continue;
             }
@@ -684,8 +685,8 @@ bool TreeSupportHandlerHelper::addTreeByHandleUpdate(bool isPreview, QVector3D p
             m_tipSearchHelplerPtr->calTipThickness(mesh,supportTipV);  //-1 留给预览添加支撑使用，预览模式也需要这个计算深度，否则预览和 实际确定生成支撑的前后形态不一样。
         }
         DrawTreePara para;
-        drawHelperPtr->calDrawtreeParaUpdate(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
-       // drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
+        //drawHelperPtr->calDrawtreeParaUpdate(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
+        drawHelperPtr->calDrawtreeParaUpdate(tree,tree->configId,isAdaptivePara,scale,true,para);
 
         int filterType = -1;
         Traits::Point newBottomPt;
@@ -736,10 +737,10 @@ bool TreeSupportHandlerHelper::addTreeByHandleUpdate(bool isPreview, QVector3D p
     bool isMergeSuc = false;
     if(TreeSupportConfigHelper::treeSupportGlobalConfig.isSingleTreeNeedMerge)
         isMergeSuc = oneTreeMergeByHandle(tree,oneStepRecord,mergeToTreeSearch,isPreview);
-
     DrawTreePara para;
-    drawHelperPtr->calDrawtreeParaUpdate(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
-    drawHelperPtr->drawTreeUpdate(tree,para,supportTreeTriOut,supportTreeTriImfOut);
+    //drawHelperPtr->calDrawtreeParaUpdate(tree, TreeSupportConfigHelper::getCurConfigId(), isAdaptivePara, scale, true, para);
+    drawHelperPtr->calDrawtreeParaUpdate(tree, tree->configId, isAdaptivePara, scale, true, para);
+    drawHelperPtr->drawTreeUpdate(tree,para,supportTreeTriOut,supportTreeTriImfOut); //要用归并前的参数进行绘制，不能用归并后的参数
 
     //drawHelperPtr->calDrawtreePara(tree,TreeSupportConfigHelper::getCurConfigId(),isAdaptivePara,scale,true,para);
     //drawHelperPtr->drawTree(tree,para,supportTreeTriOut,supportTreeTriImfOut);

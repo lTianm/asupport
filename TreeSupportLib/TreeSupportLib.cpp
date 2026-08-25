@@ -1893,6 +1893,12 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec,bool isPreview)
                 double stickHorizontalDis = Math3DHelper::distanceInXY( treeCur->leafNodeVec[0]->pre->point,treeCenter->jointPointVec[0]->point);
                 if(stickHorizontalDis > stickMaxHorizontalLength)//水平方向到支撑杆的距离超出了允许的stick的最大长度，这个变量作为阈值不合理，存在问题，需求上是锚点到主干的水平距离而不是stick的水平距离
                     continue;
+                DrawTreePara& paraTemp = drawTreeParaVec[treeIndex];
+                DrawTreePara& paraCenter = drawTreeParaVec[nearestTreeIndex];
+                if(paraTemp.trunckUpCircleR > paraCenter.trunckUpCircleR) //粗支撑嫁接到细支撑上，那么不纳入归并
+                {
+                    continue;
+                }
                 Traits::Point mergePos;
                 //中央支撑树自己合并到自己身上
                 if(treeIndex == nearestTreeIndex)//周围树合并到中央支撑后，中央支撑的数据结构也需要做调整，改变内部的节点关系
@@ -2037,7 +2043,8 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec,bool isPreview)
                         {
                             //非中央支撑treeIndexTemp引起的归并位置点，该位置点刚好是中央支撑的sticknode位置，
                             TreeMy* & treeTemp = std::get<1>(mergeImfV[ele.first]);
-                            DrawTreePara& paraTemp = drawTreeParaVec[ele.first];
+                            int treeIndexTemp = std::get<0>(mergeImfV[ele.first]);
+                            DrawTreePara& paraTemp = drawTreeParaVec[treeIndexTemp];
                             DrawTreePara& paraCenter = drawTreeParaVec[nearestTreeIndex];
                             if(paraTemp.trunckUpCircleR > paraCenter.trunckUpCircleR) //不允许粗支撑合并到细支撑， ele.first 这个位置的归并作废，但逻辑中并没有过滤该粗支撑合并到细中央支撑的其他位置？？？
                             {
@@ -2071,7 +2078,8 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec,bool isPreview)
 
                             int indextemp = ele.first;
                             TreeMy* & treeTemp = std::get<1>(mergeImfV[ele.first]);
-                            DrawTreePara& paraTemp = drawTreeParaVec[ele.first];
+                            int treeIndexTemp = std::get<0>(mergeImfV[ele.first]);
+                            DrawTreePara& paraTemp = drawTreeParaVec[treeIndexTemp];
                             DrawTreePara& paraCenter = drawTreeParaVec[nearestTreeIndex];
                             int treeTempId = treeTemp->treeId;
                             if(paraTemp.trunckUpCircleR > paraCenter.trunckUpCircleR)//不让粗支撑合并到细支撑
@@ -2273,7 +2281,8 @@ bool TreeSupportLib::mergeTreeFastUpdate(std::vector<TreeMy*>& treeVecIn,bool is
     std::vector<TreeMy*> treeVec;
     for(auto& tree:treeVecIn)
     {
-        if(tree->treeChildAttr == INIT_TREE_ATRR)
+        //if(tree->treeChildAttr == INIT_TREE_ATRR)
+        if(tree->treeChildAttr != RETROGRADE_LINE && !tree->isSmallPillar)
             treeVec.push_back(tree);
     }
     if(treeVec.size()==0)
@@ -2385,7 +2394,7 @@ bool TreeSupportLib::mergeTreeFastUpdate(std::vector<TreeMy*>& treeVecIn,bool is
                 }
             }
 
-            std::vector<int>& groupTemp = (groundTreeGroup.size()==0)?oneGroup:groundTreeGroup;
+            std::vector<int>& groupTemp = (groundTreeGroup.size()==0)?oneGroup:groundTreeGroup; //groupTemp 作为归并的一组支撑，其中如果有落地支撑，则优先取落地支撑的中心支撑作为主干，否则取这组支撑的的中心支撑作为主干
             bool isGroundGroup = (groundTreeGroup.size()==0)?false:true; //优先归并到 落地支撑上去
             if(groupTemp.size() <2)
                 continue;
@@ -2431,11 +2440,11 @@ bool TreeSupportLib::mergeTreeFastUpdate(std::vector<TreeMy*>& treeVecIn,bool is
                 if(dis < minDis )
                 {
                     minDis = dis;
-                    nearestTreeIndex = treeIndex;
+                    nearestTreeIndex = treeIndex; //nearestTreeIndex 中央支撑树的索引
                 }
             }
             //对indexDistances 按照距离中央树的距离重新排序，越近的越优先合并，这样可以减少支撑结果中的支撑交叉现象
-            TreeMy* & treeCenter = treeVec[nearestTreeIndex];
+            TreeMy* & treeCenter = treeVec[nearestTreeIndex];//中央支撑树，indexDistances 按照支撑点到中央支撑树的锚点距离进行排序
             std::sort(indexDistances.begin(),indexDistances.end(),[&](std::pair<uint32_t, Scalar>& ele1,std::pair<uint32_t, Scalar>& ele2)
                       {
                           int treeIndex1 = ele1.first;
@@ -2448,7 +2457,7 @@ bool TreeSupportLib::mergeTreeFastUpdate(std::vector<TreeMy*>& treeVecIn,bool is
                       });
             nearestTreeId = treeVec[nearestTreeIndex]->treeId;
             mergeImfV.clear();
-            for(int k=0;k<indexDistances.size();k++)
+            for(int k=0;k<indexDistances.size();k++) //找出 中央支撑树周围的 indexDistances 集合树中，单颗树归并到中央支撑树的合适归并位置mergePos
             {
                 int treeIndex = indexDistances[k].first;
                 //int nearestTreeIndex = i;
@@ -2457,6 +2466,10 @@ bool TreeSupportLib::mergeTreeFastUpdate(std::vector<TreeMy*>& treeVecIn,bool is
                 TreeMy* & treeCur = treeVec[treeIndex];
                 double stickHorizontalDis = Math3DHelper::distanceInXY( treeCur->leafNodeVec[0]->pre->point,treeCenter->jointPointVec[0]->point);
                 if(stickHorizontalDis > stickMaxHorizontalLength)//水平方向到支撑杆的距离超出了允许的stick的最大长度，这个变量作为阈值不合理，存在问题，需求上是锚点到主干的水平距离而不是stick的水平距离
+                    continue;
+                DrawTreePara& paraTemp = drawTreeParaVec[treeIndex];
+                DrawTreePara& paraCenter = drawTreeParaVec[nearestTreeIndex];
+                if(paraTemp.trunckUpCircleR > paraCenter.trunckUpCircleR)
                     continue;
                 Traits::Point mergePos;
                 //中央支撑树自己合并到自己身上
@@ -2602,9 +2615,12 @@ bool TreeSupportLib::mergeTreeFastUpdate(std::vector<TreeMy*>& treeVecIn,bool is
                         {
                             //非中央支撑treeIndexTemp引起的归并位置点，该位置点刚好是中央支撑的sticknode位置，
                             TreeMy* & treeTemp = std::get<1>(mergeImfV[ele.first]);
-                            DrawTreePara& paraTemp = drawTreeParaVec[ele.first];
+                            int treeIndexTemp = std::get<0>(mergeImfV[ele.first]);
+                            DrawTreePara& paraTemp = drawTreeParaVec[treeIndexTemp];
                             DrawTreePara& paraCenter = drawTreeParaVec[nearestTreeIndex];
-                            if(paraTemp.trunckUpCircleR > paraCenter.trunckUpCircleR) //不允许粗支撑合并到细支撑， ele.first 这个位置的归并作废，但逻辑中并没有过滤该粗支撑合并到细中央支撑的其他位置？？？
+                            //不让粗支撑合并到细支撑,此处存在逻辑错误，在当前的mergePos位置可以防止粗支撑嫁接到细支撑，但如果当前归并的这根支撑是细支撑嫁接到细支撑，但归并的一组中的其他之前的支撑可能会是粗支撑，那些粗支撑会嫁接到当前细支撑上。
+                            //所以需要在挑选能归并到当前中央支撑的种子树时，就对种子树进行筛选
+                            if(paraTemp.trunckUpCircleR > paraCenter.trunckUpCircleR)
                             {
                                 continue;
                             }
@@ -2636,10 +2652,13 @@ bool TreeSupportLib::mergeTreeFastUpdate(std::vector<TreeMy*>& treeVecIn,bool is
 
                             int indextemp = ele.first;
                             TreeMy* & treeTemp = std::get<1>(mergeImfV[ele.first]);
-                            DrawTreePara& paraTemp = drawTreeParaVec[ele.first];
+                            int treeIndexTemp = std::get<0>(mergeImfV[ele.first]);
+                            DrawTreePara& paraTemp = drawTreeParaVec[treeIndexTemp];
                             DrawTreePara& paraCenter = drawTreeParaVec[nearestTreeIndex];
                             int treeTempId = treeTemp->treeId;
-                            if(paraTemp.trunckUpCircleR > paraCenter.trunckUpCircleR)//不让粗支撑合并到细支撑
+                            //不让粗支撑合并到细支撑,此处存在逻辑错误，在当前的mergePos位置可以防止粗支撑嫁接到细支撑，但如果当前归并的这根支撑是细支撑嫁接到细支撑，但归并的一组中的其他之前的支撑可能会是粗支撑，那些粗支撑会嫁接到当前细支撑上。
+                            //所以需要在挑选能归并到当前中央支撑的种子树时，就对种子树进行筛选
+                            if(paraTemp.trunckUpCircleR > paraCenter.trunckUpCircleR)
                             {
                                 //treeIndexTemp树引起的归并点，虽然treeIndexTemp不会出现粗合并到细的问题，但与该treeIndexTemp一并归并到该位置的其他树中可能出现这个问题，所以并没有完全解决粗合并到细的问题？？？？
                                 continue;
@@ -9290,6 +9309,7 @@ bool TreeSupportLib::executeAutoSupportFun(MyMesh& mesh,GeomTrianglesType type,E
     return true;
 }
 //实在最终得到一截小柱子失败后还可以用老的策略再执行一次，这样至少有个最终跟老的方案一样的补救措施。 createOneTreeUpdateNew 生成，生成失败则特定的返回值转为一截支撑，一截支撑失败则老策略补救，createOneTreeUpdateNew失败返回其他特定值时的情况则老策略补救。
+//(RETROGRADE,RETROGRADE_HALF_UPLINK),(RETROGRADE,RETROGRADE_LINE),(NORMALTREE,INIT_TREE_ATRR),(RETROGRADE,INIT_TREE_ATRR),退化性的小柱子
 bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTrianglesType type,SupportTip& supportTip, TreeEntityList& treeEntityListFilter,TreeEntityListImf& treeEntityImfListFilter,std::vector<TreeMy*>& treeVec,TreeMy*& tree,bool isNeedDraw)
 {
 

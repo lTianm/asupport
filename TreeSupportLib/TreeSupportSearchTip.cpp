@@ -5398,7 +5398,7 @@ int TreeSupportSearchTip::judgeLowestProperty(MyMesh& mesh,OpenMesh::VertexHandl
     float validHeight = voxelVV.size()*grid.gridH;
     heightOut = validHeight;
     volumeOut = validVolume;
-    float minVolume = 0.1f;//   0.02f; //0.02f; //参数需要进一步优化调参
+    float minVolume = 0.1f;//   0.02f; //0.02f; //参数需要进一步优化调参   体积数值需要综合考虑，最好能再加入下落区域的水平方向最大层面积，或者投影面积，投影面积大的区域也不纳入过滤，比如 klee_torso模型花蕊位置。
     float maxVolume = 0.5f;
     float minHeight = 0.2f;//0.15f;  0.2f; 0.25f; 牛魔王芭蕉扇位置确实中线侧边的最低点也到了0.2f的下落高度。
     float maxHeight = 0.5f; // 0.7f;
@@ -5466,6 +5466,7 @@ bool TreeSupportSearchTip::searchLowestVertDenseArea(MyMesh& mesh,std::vector<Op
         std::vector<std::pair<uint32_t, Scalar>> indexDistances;
         Vector centerP;
         std::vector<bool> selectFlagV(pointCloud.pts.size(),false);
+        // minAreVertNum 点以上的密集区域需要 closeDis 间距范围内，上述不符合则 minAreVertNum2 以上的点区间的需要 0.9*closeDis间距范围内， 2个点以上的密集区域需要 0.8*closeDis间距范围内，
         for(int t=0;t<pointCloud.pts.size();t++)
         {
             if(selectFlagV[t])
@@ -5510,6 +5511,10 @@ bool TreeSupportSearchTip::searchLowestVertDenseArea(MyMesh& mesh,std::vector<Op
             }
             int minAreVertNum = 8; //8
             int minAreVertNum2 = 4;//4
+            float scale1 = 0.9;
+            float scale2 = 0.8;
+            //scale1 = 0.7;
+            //scale2 = 0.5;
             if(growIndexSet.size() < minAreVertNum) //5 , 对于靠得很近，但一簇只有3个，两个点的情况也可以考虑纳入进来。靠得越近，则下落区域掉落的高度可以放宽要求，一簇的个数要求越少则用于寻找密集区域的生长距离则要求越小。
             {
                 if(growIndexSet.size() > 1)
@@ -5541,7 +5546,7 @@ bool TreeSupportSearchTip::searchLowestVertDenseArea(MyMesh& mesh,std::vector<Op
                         seedEle[1] = kdp.y;
                         seedEle[2] = kdp.z;
                         seedIndexSet.erase(itr);
-                        float rSq = closeDis*closeDis*0.7f*0.7f;
+                        float rSq = closeDis*closeDis*scale1*scale1; //0.7
                         kdtree.radiusSearch(seedEle,rSq,indexDistances);
                         rangePointNumVec.push_back(indexDistances.size());
                         for(auto& j:indexDistances)
@@ -5590,7 +5595,7 @@ bool TreeSupportSearchTip::searchLowestVertDenseArea(MyMesh& mesh,std::vector<Op
                             seedEle[1] = kdp.y;
                             seedEle[2] = kdp.z;
                             seedIndexSet.erase(itr);
-                            float rSq = closeDis*closeDis*0.5f*0.5f;
+                            float rSq = closeDis*closeDis*scale2*scale2; //0.5
                             kdtree.radiusSearch(seedEle,rSq,indexDistances);
                             rangePointNumVec.push_back(indexDistances.size());
                             for(auto& j:indexDistances)
@@ -5640,7 +5645,7 @@ bool TreeSupportSearchTip::searchLowestVertDenseArea(MyMesh& mesh,std::vector<Op
                     avgRangeNum += rangeNumEle;
                 }
                 avgRangeNum /= rangePointNumVec.size();
-                if(avgRangeNum > 2.8f )// 2.8 cloth.stl 模型中，拉链是一条线上的，所以将3.2f降低为2.8f //3.2f//平均一个点周围有至少除了自己以外的3个点以上，那么才认为密集,三头龙口腔中的牙齿密集情况与牛魔王芭蕉扇位置的密集情况原理上是一样的，都是靠得足够近，无非就是三头龙牙齿接近在一条曲线上，芭蕉扇上最低点不是在一条曲线上，但并不能按照是否落在曲线上做区别，单条曲线上也可以分布密集的最低点，可以考虑按照最终过滤的最低点在聚集点中的比例，比例没到一定数值则取消过滤，转为保留支撑但不做加强的方式。
+                if(avgRangeNum > 1.8f )// 1.8  2.8 cloth.stl 模型中，拉链是一条线上的，所以将3.2f降低为2.8f //3.2f//平均一个点周围有至少除了自己以外的3个点以上，那么才认为密集,三头龙口腔中的牙齿密集情况与牛魔王芭蕉扇位置的密集情况原理上是一样的，都是靠得足够近，无非就是三头龙牙齿接近在一条曲线上，芭蕉扇上最低点不是在一条曲线上，但并不能按照是否落在曲线上做区别，单条曲线上也可以分布密集的最低点，可以考虑按照最终过滤的最低点在聚集点中的比例，比例没到一定数值则取消过滤，转为保留支撑但不做加强的方式。
                 {
                     if(rangePointNumVec.size() >= minAreVertNum) //8 rangePointNumVec.size()表示这一簇最低点聚集时的最低个数需要多余8个才认为是密集，过滤一些个别点聚集的情况
                     {
@@ -5788,6 +5793,60 @@ bool TreeSupportSearchTip::caculLowestVertAreaProperty(MyMesh& mesh,std::vector<
                     type = judgeLowestProperty(mesh,vertTemp,faceSamplingPointV,avgFn,dirFlag,t,heightTemp,volumeTemp);
                 }
             }
+
+            /*
+            int type = judgeLowestProperty(mesh,vertTemp,faceSamplingPointV,avgFn,dirFlag,t,heightTemp,volumeTemp);
+            if( !(type ==0) ) // //第一次没有达到过滤，或者保留但不做加强的判断，则再次尝试，改变体素化轴向
+            {
+                if(dirFlag==1)
+                {
+                    dirFlag = 2;
+                    int type2 = judgeLowestProperty(mesh,vertTemp,faceSamplingPointV,avgFn,dirFlag,t,heightTemp,volumeTemp);
+                    if(type==1)
+                    {
+                        if(type2 == 1)
+                            type==1;
+                        else if(type2==0)
+                            type = 0;
+
+
+                    }
+                    else if(type==2)
+                    {
+                        if(type2 == 1)
+                            type==2;
+                        else if(type2==0)
+                            type = 0;
+                        else if(type2==2)
+                            type = 2;
+                    }
+
+                }
+                else
+                {
+                    dirFlag = 1;
+                    int type2 = judgeLowestProperty(mesh,vertTemp,faceSamplingPointV,avgFn,dirFlag,t,heightTemp,volumeTemp);
+                    if(type==1)
+                    {
+                        if(type2 == 1)
+                            type==1;
+                        else if(type2==0)
+                            type = 0;
+
+
+                    }
+                    else if(type==2)
+                    {
+                        if(type2 == 1)
+                            type==2;
+                        else if(type2==0)
+                            type = 0;
+                        else if(type2==2)
+                            type = 2;
+                    }
+                }
+            }
+            */
             #pragma omp critical(noConcurrentArea)
             {
                 vertTypeMapOut[t] = type;
@@ -5943,6 +6002,14 @@ bool TreeSupportSearchTip::caculLowestVertAreaProperty(MyMesh& mesh,std::vector<
             lowestTipNoReinforceUpdateVec.emplace_back(vertTempP[0], vertTempP[1], vertTempP[2]);
         }
     }
+
+    #ifdef TEST_LOWESTOINT_VOLUEM_FILTER
+        MeshCommonArg::writePoints( lowestTipDeleteVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\lowestTipDeleteVec.obj");
+        MeshCommonArg::writePoints( lowestTipNoReinforceVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\lowestTipNoReinforceVec.obj");
+        MeshCommonArg::writePoints( lowestTipDeleteUpdateVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\lowestTipDeleteUpdateVec.obj");
+        MeshCommonArg::writePoints( lowestTipNoReinforceUpdateVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\lowestTipNoReinforceUpdateVec.obj");
+        std::cout<<"zyl lowestTipNoReinforceUpdateVec.size=="<<lowestTipNoReinforceUpdateVec.size()<<"lowestTipDeleteUpdateVec.size=="<<lowestTipDeleteUpdateVec.size()<<std::endl;
+    #endif
     isStopTipSearch();
     return true;
 }
@@ -6066,12 +6133,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
         lowestVertCnt++;
 
     }
-#ifdef TEST_LOWESTOINT_VOLUEM_FILTER
-    MeshCommonArg::writePoints( lowestTipDeleteVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\lowestTipDeleteVec.obj");
-    MeshCommonArg::writePoints( lowestTipNoReinforceVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\lowestTipNoReinforceVec.obj");
-    MeshCommonArg::writePoints( lowestTipDeleteUpdateVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\lowestTipDeleteUpdateVec.obj");
-    MeshCommonArg::writePoints( lowestTipNoReinforceUpdateVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\lowestTipNoReinforceUpdateVec.obj");
-#endif
+
     lowestVertV = lowestVertVFilter; //过滤掉一些不必做加强也不必加支撑的最低点
     isStopTipSearch();
     end_timer("samplingLowestVertTips time");

@@ -240,7 +240,7 @@ macx {
 # 强制架构为x86_64
     QMAKE_APPLE_DEVICE_ARCHS = x86_64
     # 可选：指定最小MacOS版本
-    QMAKE_MACOSX_DEPLOYMENT_TARGET =  10.15
+    QMAKE_MACOSX_DEPLOYMENT_TARGET =  11.0 # 老的支持的最低版本号是 10.15，后面说支持到11.0 即可
 
 #mac debug info
 #QMAKE_CXXFLAGS_RELEASE += /Zi

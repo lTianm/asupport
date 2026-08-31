@@ -937,6 +937,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
     }
     else if(searchTreeTye==SEATCH_HALFUPLINK_TREE)
     {
+        treeShrinkScale = 0.7;
         supportUpLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length * treeShrinkScale;
         supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth/2 * treeShrinkScale;
         supportDownLinkDownWidth = curConfig.configNew.supportDownLinkDownWidth/2 * treeShrinkScale;
@@ -1754,6 +1755,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,int searchTreeTye
     }
     else if(searchTreeTye==SEATCH_HALFUPLINK_TREE)
     {
+        treeShrinkScale = 0.7;
         supportUpLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length * treeShrinkScale;
         supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth/2 * treeShrinkScale;
         supportDownLinkDownWidth = curConfig.configNew.supportDownLinkDownWidth/2 * treeShrinkScale;
@@ -3481,6 +3483,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,int search
     }
     else if(searchTreeTye==SEATCH_HALFUPLINK_TREE)
     {
+        treeShrinkScale = 0.7;
         uplinkLenPara = curConfig.configOld.supportParaBar.structure.connect.top.length *treeShrinkScale;
         biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth) *treeShrinkScale;
         trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2 *treeShrinkScale;

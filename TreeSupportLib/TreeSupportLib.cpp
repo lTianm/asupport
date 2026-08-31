@@ -1922,6 +1922,14 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec,bool isPreview)
                 {
                     mergePos = treeCenter->stickNode->point;
                 }
+                else
+                {
+                    float newTrunckLen = Math3DHelper::distance(mergePos,treeCenter->jointPointVec[0]->point); //如果归并的位置在 treeCenter的stickNode下方位置，这时如果假定做归并得到的新的 trunckLen<trunck的宽度，那么会导致trunckLen容纳不了上下两个关节球体,于是后续归并时会进行自适应调整treeCenter的宽度，这样会看着出现粗支撑嫁接到了细支撑上
+                    if(newTrunckLen < std::min(2*paraCenter.trunckUpCircleR,2*paraCenter.trunckDowmCircleR)) //如果
+                    {
+                        continue;
+                    }
+                }
                 //treeCur合并到中央支撑上去时对 stick进行碰撞检测
                 float supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2;
                 float supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2;
@@ -2290,6 +2298,10 @@ bool TreeSupportLib::mergeTreeFastUpdate(std::vector<TreeMy*>& treeVecIn,bool is
     for(auto& tree:treeVec)
     {
         DrawTreePara para;
+        if (tree->treeId == 215240)
+        {
+            tree->treeId = tree->treeId;
+        }
         drawHelper.calDrawtreeParaUpdate(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,true,para);
         drawTreeParaVec.push_back(std::move(para));
     }
@@ -2445,6 +2457,11 @@ bool TreeSupportLib::mergeTreeFastUpdate(std::vector<TreeMy*>& treeVecIn,bool is
             }
             //对indexDistances 按照距离中央树的距离重新排序，越近的越优先合并，这样可以减少支撑结果中的支撑交叉现象
             TreeMy* & treeCenter = treeVec[nearestTreeIndex];//中央支撑树，indexDistances 按照支撑点到中央支撑树的锚点距离进行排序
+            if(treeCenter->treeId == 215240 )
+            {
+                treeCenter->treeId = treeCenter->treeId;
+            }
+
             std::sort(indexDistances.begin(),indexDistances.end(),[&](std::pair<uint32_t, Scalar>& ele1,std::pair<uint32_t, Scalar>& ele2)
                       {
                           int treeIndex1 = ele1.first;
@@ -2490,10 +2507,19 @@ bool TreeSupportLib::mergeTreeFastUpdate(std::vector<TreeMy*>& treeVecIn,bool is
                 if((upLinkDownP[2]- verticalOffset) <  treeCenter->jointPointVec[0]->point[2])//理想归并点在 中央支撑的trunck 下方
                     continue;
                 mergePos = {treeCenter->stickNode->point[0],treeCenter->stickNode->point[1],(upLinkDownP[2]- verticalOffset) };
-                if((upLinkDownP[2]- verticalOffset) >  treeCenter->stickNode->point[2]) //理想归并点在 中央支撑的trunck 上方，下移归并点
+                if((upLinkDownP[2]- verticalOffset) >=  treeCenter->stickNode->point[2]) //理想归并点在 中央支撑的trunck 上方，下移归并点
                 {
                     mergePos = treeCenter->stickNode->point;
                 }
+                else
+                {
+                    float newTrunckLen = Math3DHelper::distance(mergePos,treeCenter->jointPointVec[0]->point); //如果归并的位置在 treeCenter的stickNode下方位置，这时如果假定做归并得到的新的 trunckLen<trunck的宽度，那么会导致trunckLen容纳不了上下两个关节球体,于是后续归并时会进行自适应调整treeCenter的宽度，这样会看着出现粗支撑嫁接到了细支撑上
+                    if(newTrunckLen < std::min(2*paraCenter.trunckUpCircleR,2*paraCenter.trunckDowmCircleR)) //如果
+                    {
+                        continue;
+                    }
+                }
+
                 //treeCur合并到中央支撑上去时对 stick进行碰撞检测
                 float supportUpLinkDownCircleR  = curConfig.configOld.supportParaBar.structure.bar.brunch.topWidth/2;
                 float supportStickDownCircleR = curConfig.configOld.supportParaBar.structure.bar.brunch.botWidth/2;
@@ -10763,6 +10789,8 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
         float scale = 1.f;
         float upLinkScale = 1.f;
         DrawTreePara para;
+        if(tree->treeId == 215240)
+            tree->treeId = tree->treeId;
         //if(tree->isReinForceSingleTree)
             drawHelper.calDrawtreeParaUpdate(tree,TreeSupportConfigHelper::getCurConfigId(),tree->isAdaptivePara,tree->wholeScale,false,para);
 

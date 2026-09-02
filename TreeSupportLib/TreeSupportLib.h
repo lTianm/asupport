@@ -261,7 +261,7 @@ private:
     bool mergeTree(std::vector<TreeMy*>& treeVec);
     bool mergeTreeFast_youhua(std::vector<TreeMy*>& treeVec);
     bool mergeTreeFast(std::vector<TreeMy*>& treeVec,bool isPreview=false);
-    bool mergeTreeFastUpdate(std::vector<TreeMy*>& treeVec,bool isPreview=false);
+    bool mergeTreeFastUpdate(MyMesh& mesh,std::vector<TreeMy*>& treeVec,bool isPreview=false);
 
     bool connectTree(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap,bool isPreview=false);
     bool connectTree2(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap);

@@ -2266,7 +2266,7 @@ bool TreeSupportLib::mergeTreeFast(std::vector<TreeMy*>& treeVec,bool isPreview)
 
 }
 
-bool TreeSupportLib::mergeTreeFastUpdate(std::vector<TreeMy*>& treeVecIn,bool isPreview)
+bool TreeSupportLib::mergeTreeFastUpdate(MyMesh& mesh,std::vector<TreeMy*>& treeVecIn,bool isPreview)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     int checkCollPort = TreeSupportConfigHelper::treeSupportConfig._trimTrunckPort; //此处会引起自由女生支撑缺少，在第一层位置处，后续需要鼠标点击支撑得到支撑ID 打印输出的功能。
@@ -2287,11 +2287,63 @@ bool TreeSupportLib::mergeTreeFastUpdate(std::vector<TreeMy*>& treeVecIn,bool is
     std::vector<DrawTreePara> drawTreeParaVec;
 
     std::vector<TreeMy*> treeVec;
+    std::vector<bool> treeEnableToMergeFlagVec;
     for(auto& tree:treeVecIn)
     {
+        bool isEnableToMerge = true;
+        if(!tree->isGroundTree && tree->supportTip.attr == LOWEST_VERT_POINT )
+        {
+
+            OpenMesh::VertexHandle lowestVert = modelPtr->tipSearchHelpler.m_tipIdToLowestVertMap[tree->supportId];
+            /*  //测试方法
+            Traits::Point lowestVertP = mesh.point(lowestVert);
+             Traits::Point testP1( -28.0758, -12.6448, 117.303);
+             Traits::Point testP2( -28.3473, -13.3986, 117.438 );
+             Traits::Point testP3(   -29.2164, -14.0892, 118.313  );
+            float disTest11 = Math3DHelper::distance( testP1 ,lowestVertP);
+            float disTest12 = Math3DHelper::distance( testP2 ,lowestVertP);
+            float disTest13 = Math3DHelper::distance( testP3 ,lowestVertP);
+            if(disTest11 < 1e-3)
+                disTest11 = disTest11;
+            */
+
+            int vertPropertyStatus = modelPtr->tipSearchHelpler.m_vertTypeMap[lowestVert.idx()];
+            if(vertPropertyStatus == 1)//0,1,2,  2 保留但不加强
+            {
+                if(modelPtr->tipSearchHelpler.m_lowestVertToAroundTipMap.find(lowestVert) != modelPtr->tipSearchHelpler.m_lowestVertToAroundTipMap.end())
+                {
+                    std::vector<int>& aroundTipVec = modelPtr->tipSearchHelpler.m_lowestVertToAroundTipMap[lowestVert];
+                    bool isHasReinforceAroundTip = false;
+                    for(auto& aroundTipId:aroundTipVec)
+                    {
+                        bool isFilter = modelPtr->tipSearchHelpler.m_lowestReinforceAroundTipIdToFilterFlagMap[aroundTipId];
+                        if(!isFilter)
+                        {
+                            isHasReinforceAroundTip = true;
+                            break;
+                        }
+                    }
+                    if(!isHasReinforceAroundTip) //vertPropertyStatus为 1 ，正常需要加强的支撑，落模型 却发现 无加强 的最低点支撑，这类支撑最多只允许做主干，不允许归并到其他支撑上去。
+                        isEnableToMerge = false; //不允许归并到其他tree 上去
+                }
+
+            }
+
+        }
+
         //if(tree->treeChildAttr == INIT_TREE_ATRR)
         if(tree->treeChildAttr != RETROGRADE_LINE && !tree->isSmallPillar)
+        {
             treeVec.push_back(tree);
+            if(isEnableToMerge)
+            {
+                treeEnableToMergeFlagVec.push_back(true);
+            }
+            else
+            {
+                treeEnableToMergeFlagVec.push_back(false);
+            }
+        }
     }
     if(treeVec.size()==0)
         return false;
@@ -2479,6 +2531,8 @@ bool TreeSupportLib::mergeTreeFastUpdate(std::vector<TreeMy*>& treeVecIn,bool is
                 int treeIndex = indexDistances[k].first;
                 //int nearestTreeIndex = i;
                 if(visitFlagVec[treeIndex])
+                    continue;
+                if(!treeEnableToMergeFlagVec[treeIndex])//周围tree如果是不允许嫁接到主干支撑上去的情况则阻止
                     continue;
                 TreeMy* & treeCur = treeVec[treeIndex];
                 double stickHorizontalDis = Math3DHelper::distanceInXY( treeCur->leafNodeVec[0]->pre->point,treeCenter->jointPointVec[0]->point);
@@ -9351,11 +9405,14 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
         float upLinkScale = 1.f;
         bool isDecreaseAntiCollision = false;// 这种create 一旦成功，涉及到向全局map 中添加数据，这种是否涉及抢占资源
         int res = CREATEVT_OTHER_FAILERROR;
+        int firstCreateOneTreeRes = -1;
+
         //#pragma omp critical(noConcurrentArea) //注释会崩溃
         {
             //std::lock_guard<std::mutex> locker(m_supportLibMutex);
         SupportTip supportTipPre = supportTip;
-        res = oneTreeHelper.createOneTreeUpdateNew(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
+        res = oneTreeHelper.createOneTreeUpdateNew(mesh,SEARCH_NORMAL_TREE,false,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
+        firstCreateOneTreeRes = res;
         if(res != CREATETREE_SUC && false) //去除避障距离，保证最低点一定有支撑  LiuMangXing.stl NiuMoWang.stl 发现需要这个策略才能不丢支撑
         {
             if(supportTipPre.attr == LOWEST_VERT_POINT || supportTipPre.attr == LOWEST_FACE_POINT || supportTipPre.attr == LOWEST_LINE_POINT)
@@ -9366,7 +9423,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
                  isDecreaseAntiCollision = true;
                 {
                     SupportTip supportTipPre = supportTip;
-                     res = oneTreeHelper.createOneTreeUpdateNew(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
+                     res = oneTreeHelper.createOneTreeUpdateNew(mesh,SEARCH_NORMAL_TREE,false,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
                      if( res == CREATETREE_SUC)
                      {
                           supportTip = supportTipPre;
@@ -9383,7 +9440,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
              if(res==CREATEVT_UPLINK_SEARCH_COLLSION || res==CREATEVT_UPLINK_COLL_ISINSEGMENT) //碰撞周边时才缩小进行二次探测
              {
                  SupportTip supportTipPre = supportTip;
-                 res = oneTreeHelper.createOneTreeUpdateNew(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
+                 res = oneTreeHelper.createOneTreeUpdateNew(mesh,SEATCH_HALFUPLINK_TREE,false,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
                  if(  res == CREATETREE_SUC) //关闭0.5*uplink, createOneTreeUpdateNew 生成失败则直接转为一截支撑，如果一截支撑再失败就用老的策略补救
                  { //开启 SEATCH_HALFUPLINK_TREE ，但需要新增createOneTreeUpdateNew 返回值区分哪些情况才需要用 SEATCH_HALFUPLINK_TREE 取再次探测，而不是所有的失败都用SEATCH_HALFUPLINK_TREE 去再次探测，以此提升效果。
                      //tree->isSmallPillar = true;
@@ -9407,22 +9464,58 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
                      tree->treeChildAttr = RETROGRADE_LINE;
                       supportTip = supportTipPre;
                  }
-                 else if(true)
-                 {  //新增的补救方案，用老的方案再去生成一次,暂时关闭补救
-                     isAdaptivePara = false;
-                     scale = 1.f;
-                     upLinkScale = 1.f;
-                     isDecreaseAntiCollision = false;
-                     SupportTip supportTipPre = supportTip;
-                     bool isSuccess = createTreeStrategy(isPreview,mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
-                     if(isSuccess)
+                 else
+                 {
+                     if(firstCreateOneTreeRes == CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT && false)
                      {
-                         supportTip = supportTipPre;
-                         res = CREATETREE_SUC;
-                         return true; //必须return，因为 createTreeStrategy 函数中已经将tree加入了 treeVec，不能再向下二次加入treeVec，否则后续会出奇怪的错误。
+                         isAdaptivePara = false;
+                         scale = 1.f;
+                         upLinkScale = 1.f;
+                         isDecreaseAntiCollision = false;
+                         SupportTip supportTipPre = supportTip;
+                         res = oneTreeHelper.createOneTreeUpdateNew(mesh,SEARCH_NORMAL_TREE,true,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
+                         if(  res == CREATETREE_SUC) //关闭0.5*uplink, createOneTreeUpdateNew 生成失败则直接转为一截支撑，如果一截支撑再失败就用老的策略补救
+                         {
+                             tree->treeAttr = RETROGRADE;
+                             //tree->treeChildAttr = RETROGRADE_HALF_UPLINK;
+                              supportTip = supportTipPre;
+                         }
+                         else
+                         {
+                             isAdaptivePara = false;
+                             scale = 1.f;
+                             upLinkScale = 1.f;
+                             isDecreaseAntiCollision = false;
+                             SupportTip supportTipPre = supportTip;
+                             bool isSuccess = createTreeStrategy(isPreview,mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
+                             if(isSuccess)
+                             {
+                                 supportTip = supportTipPre;
+                                 res = CREATETREE_SUC;
+                                 return true; //必须return，因为 createTreeStrategy 函数中已经将tree加入了 treeVec，不能再向下二次加入treeVec，否则后续会出奇怪的错误。
+
+                             }
+                         }
 
                      }
+                     else if(true)
+                     {  //新增的补救方案，用老的方案再去生成一次,暂时关闭补救
+                         isAdaptivePara = false;
+                         scale = 1.f;
+                         upLinkScale = 1.f;
+                         isDecreaseAntiCollision = false;
+                         SupportTip supportTipPre = supportTip;
+                         bool isSuccess = createTreeStrategy(isPreview,mesh,type,supportTipPre,treeEntityListFilter,treeEntityImfListFilter,treeVec,tree,isNeedDraw);
+                         if(isSuccess)
+                         {
+                             supportTip = supportTipPre;
+                             res = CREATETREE_SUC;
+                             return true; //必须return，因为 createTreeStrategy 函数中已经将tree加入了 treeVec，不能再向下二次加入treeVec，否则后续会出奇怪的错误。
+
+                         }
+                     }
                  }
+
              }
 
          }
@@ -9457,7 +9550,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
                  isDecreaseAntiCollision = true;
                 {
                      SupportTip supportTipPre = supportTip;
-                     res = oneTreeHelper.createOneTreeUpdateNew(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
+                     res = oneTreeHelper.createOneTreeUpdateNew(mesh,SEARCH_NORMAL_TREE,false,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
                      if(res==CREATEVT_UPLINK_SEARCH_COLLSION ||res==CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK|| res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK ||res==CREATEVT_UPLINK_COLL_ISINSEGMENT)
                      {
                          isAdaptivePara = false;
@@ -9465,7 +9558,7 @@ bool TreeSupportLib::createTreeStrategyUpdate(bool isPreview,MyMesh& mesh,GeomTr
                          upLinkScale = 1.f;
                          isDecreaseAntiCollision = true;
                          SupportTip supportTipPre = supportTip;
-                         res = oneTreeHelper.createOneTreeUpdateNew(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
+                         res = oneTreeHelper.createOneTreeUpdateNew(mesh,SEATCH_HALFUPLINK_TREE,false,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
                          if(res == CREATETREE_SUC)
                          {
                              //tree->isSmallPillar = true;
@@ -10171,7 +10264,7 @@ bool TreeSupportLib::executeAutoSupportFunStrategyCompare(MyMesh& mesh,GeomTrian
     if(false) //关闭归并
     {
         processManeger.isNeedInterupWithSave();
-        mergeTreeFastUpdate(treeVec); //暂时关闭进行自测
+        mergeTreeFastUpdate(mesh,treeVec); //暂时关闭进行自测
         processManeger.isNeedInterupWithSave();
         end_timer("mergeTree  time  ===");
         if(processManeger.finishMergeTree()) processManeger.setStopFlag(true);
@@ -10623,10 +10716,14 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
         //Traits::Point testP2(-2.92584,3.80802,10.2989);//boy1模型鞋子位置的最低点bug坐标
 
         //Traits::Point testP1(-23.8062,-7.29975,30.2937);
-        Traits::Point testP1(9.7791, -22.9672, 42.0697 ); // 6.08285 -6.684 83.4959 用坐标进入断点，可以一次打开应用程序，多次重复测试，而用id 进入断点则测试完一次就需要关闭重启应用。
-        Traits::Point testP2(7.46429300, -0.352851003, 140.468079); //刺背龙右边牙齿  v 25.112644 2.062984 125.368507
-        Traits::Point testP3(-53.3962975, -32.3703346,  130.874298); // head.stl 模型局部最低点的加强点丢失的测试
+        //Traits::Point testP1(-29.2164497, -14.0891685, 118.313004 ); // 6.08285 -6.684 83.4959 用坐标进入断点，可以一次打开应用程序，多次重复测试，而用id 进入断点则测试完一次就需要关闭重启应用。
+        //Traits::Point testP2(7.46429300, -0.352851003, 140.468079); //刺背龙右边牙齿  v 25.112644 2.062984 125.368507
+        //Traits::Point testP3(-53.3962975, -32.3703346,  130.874298); // head.stl 模型局部最低点的加强点丢失的测试
         Traits::Point testP7(4.15787458 ,  9.13317776,   14.1027727);
+
+        Traits::Point testP1( -28.0758, -12.6448, 117.303);
+        Traits::Point testP2( -28.3473, -13.3986, 117.438 );
+        Traits::Point testP3(   -29.2164, -14.0892, 118.313  );
 
         Traits::Point testP4(-7.51772118,
                              7.85787344,
@@ -10693,7 +10790,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
     if(true) //关闭归并
     {
         processManeger.isNeedInterupWithSave();
-        mergeTreeFastUpdate(treeVec); //暂时关闭进行自测
+        mergeTreeFastUpdate(mesh,treeVec); //暂时关闭进行自测
         processManeger.isNeedInterupWithSave();
         end_timer("mergeTree  time  ===");
         if(processManeger.finishMergeTree()) processManeger.setStopFlag(true);

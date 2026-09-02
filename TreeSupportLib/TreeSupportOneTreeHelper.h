@@ -21,8 +21,8 @@ public:
     void initTreeSupportOneTreeHelper(TreeSupportCollisionHelper* collisionCheckHelplerTemp,std::map<int,TreeMy*>* m_idToTreeMapPtr,std::map<int,NodeMy*>* idToNodeMapPtr,std::mutex* supportLibMutexPtr);
     int createOneTree(MyMesh& mesh,bool isDecreaseAntiCollision, const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave = true);
     int createOneTreeUpdate(MyMesh& mesh,int searchTreeTye,bool isDecreaseAntiCollision,const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave = true);
-    int createOneTreeUpdateNew(MyMesh& mesh,int searchTreeTye,bool isDecreaseAntiCollision,const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave=true);
-    int searchUplink(MyMesh& mesh,AnycubicSupport::TreeSupportConfig::ConnectTipType type,float supportUpLinkUpCircleR ,float supportUpLinkDownCircleR,float trunckMaxCircleR,const SupportTip& supportTip,float supportUpLinkLength,Traits::Point& upLinkDowmPRes,std::vector<Traits::Point>& noTrunckCheckLowestUplinkDownV);
+    int createOneTreeUpdateNew(MyMesh& mesh,int searchTreeTye,bool isDecreaseMinDownLinkEnableLen,bool isDecreaseAntiCollision,const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave=true);
+    int searchUplink(MyMesh& mesh,AnycubicSupport::TreeSupportConfig::ConnectTipType type,float supportUpLinkUpCircleR ,float supportUpLinkDownCircleR,float trunckMaxCircleR,const SupportTip& supportTip,float supportUpLinkLength,Traits::Point& upLinkDowmPRes,std::vector<Traits::Point>& noTrunckCheckLowestUplinkDownV,std::vector<Traits::Point>& allNoTrunckCheckLowestUplinkDownVOut);
 
     int createOneTree_OneLine(MyMesh& mesh,int searchTreeTye,bool isDecreaseAntiCollision,const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave= true);
 

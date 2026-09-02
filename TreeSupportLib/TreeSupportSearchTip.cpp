@@ -39,6 +39,10 @@ void TreeSupportSearchTip::clearTreeSupportTipSearch()
     m_tipThicknessMap.clear();
     m_supportAreaToNoDepencyBoundaryMap.clear();
     m_LowestFaceAreaToNoDepencyBoundaryMap.clear();
+    m_tipIdToLowestVertMap.clear();
+    m_lowestReinforceAroundTipIdToFilterFlagMap.clear();
+    m_lowestVertToAroundTipMap.clear();
+    m_vertTypeMap.clear();
 
 }
 
@@ -6075,6 +6079,10 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
 
     std::map<int,int> vertTypeMap;
     caculLowestVertAreaProperty(mesh,lowestVertV,vertTypeMap);
+    for(auto& ele:vertTypeMap)
+    {
+        m_vertTypeMap[lowestVertV[ele.first].idx()] = ele.second;
+    }
     std::vector<std::pair<OpenMesh::VertexHandle,std::vector<SupportTip>> > vertAroundTipVec;
     //std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMap;
     int lowestVertCnt = 0;
@@ -6084,14 +6092,20 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     for(int t=0;t<lowestVertV.size();t++)
     //for(auto& vertTemp:lowestVertV)
     {
-        if (t == 1)
-        {
-            lowestVertCnt = lowestVertCnt;
-        }
 
         std::vector<QVector3D> lowestVertTipVec;
         std::vector<QVector3D> lowestVertVoxelTipVec;
         OpenMesh::VertexHandle& vertTemp = lowestVertV[t];
+        /*
+        Traits::Point vertTempP = mesh.point(vertTemp);
+        Traits::Point testP1(-28.0758 ,-12.6448, 117.303 );
+        if(Math3DHelper::distance(vertTempP,testP1) < 0.01)
+        {
+            testP1 = testP1;
+        }
+        */
+
+
         int type = vertTypeMap[t];
         //type = 1;
         if(type==0)
@@ -7022,14 +7036,14 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTip(MyMesh& mesh,float distanc
     float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
      float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
      float reforcePToRoundPDisScale =  TreeSupportConfigHelper::treeSupportConfig.reforcePToRoundPDisScale;
-
+    //reforcePToRoundPDisScale = 0.1f; //为了解决 chiguotianwang 模型手指打印失败的问题，原因是悬垂区域点作为当前点 在这个函数中过滤最低点的加强点，随后又在同一个for循环中继续被最低点过滤。
     if((eleLower.atrr==SUPPORT_FACE_POINT || eleLower.atrr==LOWEST_FACE_POINT )
         && (eleHigher.atrr==LOWEST_LINE_AROUND_POINT  ||  eleHigher.atrr==LOWEST_VERT_AROUND_POINT )
         ) // eleLower.atrr==LOWEST_FACE_POINT  中如果有水平区域边缘加强点， 此时默认不处理，继续按照正常的水平面点做处理
     { //加强点与 悬垂或者水平点靠太近则去除加强点，如果这个水平点是边缘加强点则去除附近的加强点更没有问题，因为这个这个边缘加强点最低点最底线的加强点可能靠得更近，更不影响删除 LOWEST_VERT_AROUND_POINT和LOWEST_LINE_AROUND_POINT
         distance = lowestAnchorDistance * reforcePToRoundPDisScale; //加强点与 周围最地面和悬垂点的互斥距离调整，避免过滤了有一定距离的悬垂点，导致该悬垂点周围一大片空白区域
     }
-
+    //distance = 0.1f;
     float dis = Math3DHelper::distance( ele1.point ,ele2.point);
     if(dis < 1e-3)
         return true; //靠太近直接过滤
@@ -7645,6 +7659,7 @@ bool TreeSupportSearchTip::judgeFilterRangeSupportTipPlug(MyMesh& mesh,float low
                     {// eleLower 不是加强点， eleHigher是加强点
                         supportTipFilterOut = supportEleHigher;
                         isFilter = true;
+                        //isFilter = false; //zyl 调试  chiguotianwang 模型手指 最低点的加强点 与 周围悬垂点 的互斥时添加的测试代码
                     }
 
 
@@ -8511,6 +8526,8 @@ void TreeSupportSearchTip::combineAllAreaTip(
         supportTipVCloud.push_back(std::move(supportTipTemp));
         supportTipWithRelationVCloud.push_back(std::move(tipRelaTemp));
         lowestPSize++;
+
+        m_tipIdToLowestVertMap[supportTipTemp.tipId] = vertTemp;
     }
     isStopTipSearch();
     for(int i=0;i<lowestEdgeVV.size();i++) //最低线上的点  ,在此之前并没有构造过最低线的 SupportTip
@@ -8596,9 +8613,10 @@ void TreeSupportSearchTip::combineAllAreaTip(
     isStopTipSearch();
     for(auto& vertAroundTipTemp:vertAroundTipVec) // vertAroundTipVec 中已经构建过 SupportTip的部分信息
     {
+        std::vector<int> aroundTipVec;
         for(auto& tipTemp:vertAroundTipTemp.second)
         {
-            Traits::Point pointTest2(5.0317792,5.095228,12.0775966);
+            Traits::Point pointTest2(-29.2164497,-14.0891685,118.313004);
             Traits::Point pointTest3(3.836616,6.07748,12.62417);
             float disTest1 = Math3DHelper::distance( tipTemp.point ,pointTest2);
             float disTest2 = Math3DHelper::distance( tipTemp.point ,pointTest3);
@@ -8619,7 +8637,11 @@ void TreeSupportSearchTip::combineAllAreaTip(
             supportTipVCloud.push_back((tipTemp)); //把其他数组中的元素 std::move 进新的数组
             supportTipWithRelationVCloud.push_back(std::move(tipRelaTemp));
             lowestVertAroudPSize++;
+            aroundTipVec.push_back(tipTemp.tipId);
+            m_lowestReinforceAroundTipIdToFilterFlagMap[tipTemp.tipId] = false; //默认加强点都没有被过滤
         }
+        if(aroundTipVec.size()>0)
+            m_lowestVertToAroundTipMap[vertAroundTipTemp.first] = std::move(aroundTipVec);
     }
     isStopTipSearch();
     for(auto& lowestLinesAroundTipTemp:lowestLinesAroundTipVec)
@@ -9101,29 +9123,37 @@ void TreeSupportSearchTip::selectTipFromAllAreaTip(MyMesh& mesh,std::vector<Supp
 
 
     //std::vector<QVector3D> coincideRangePointVec;
-
+    /*
+    for (int t = 0; t < pointCloud.pts.size(); t++)
+    {
+        KdTree::Point kdpTemp = pointCloud.pts[t];
+        Traits::Point pTemp(kdpTemp.x, kdpTemp.y, kdpTemp.z);
+        Traits::Point testP1(-29.2164497, -14.0891685, 118.313004);
+        float disTest1 = Math3DHelper::distance(testP1, pTemp);
+        if (disTest1 < 1e-3)
+            disTest1 = disTest1;
+    }
+    */
     for(int t=0;t<pointCloud.pts.size();t++)
     {
-        /*
+
+        /*  //测试方法
         KdTree::Point kdpTemp = pointCloud.pts[t];
         Traits::Point pTemp(kdpTemp.x,kdpTemp.y,kdpTemp.z);
-         Traits::Point testP1( 0.130005,   -1.501 ,  16.138);
-         Traits::Point testP2( 0.083996 ,  -0.899428 ,  16.1412 );
-         Traits::Point testP3(  0.144997,   2.001 ,  16.138  );
-         Traits::Point testP4( 0.129001,   1.591,   16.1388 );
+         Traits::Point testP1( -28.0758, -12.6448, 117.303);
+         Traits::Point testP2( -28.3473, -13.3986, 117.438 );
+         Traits::Point testP3(   -29.2164, -14.0892, 118.313  );
         float disTest1 = Math3DHelper::distance( testP1 ,pTemp);
         float disTest3 = Math3DHelper::distance( testP2 ,pTemp);
         float disTest2 = Math3DHelper::distance( testP3 ,pTemp);
-        float disTest4 = Math3DHelper::distance( testP4 ,pTemp);
         if(disTest1 < 1e-3)
             disTest1 = disTest1;
         if(disTest2 < 1e-3)
             disTest1 = disTest1;
         if(disTest3 < 1e-3)
             disTest1 = disTest1;
-        if(disTest4 < 1e-3)
-            disTest1 = disTest1;
-*/
+        */
+
         if(selectFlagV[t])
             continue;
         indexDistances.clear();
@@ -9157,6 +9187,25 @@ void TreeSupportSearchTip::selectTipFromAllAreaTip(MyMesh& mesh,std::vector<Supp
         bool isFilterCurCenterP = false;
         for(auto& j:indexDistances)
         {
+            /* //测试方法
+            if(j.first != t)
+            {
+                KdTree::Point kdpTemp1 = pointCloud.pts[j.first];
+                Traits::Point pTemp1(kdpTemp1.x,kdpTemp1.y,kdpTemp1.z);
+                 Traits::Point testP1( -28.0758, -12.6448, 117.303);
+                 Traits::Point testP2( -28.3473, -13.3986, 117.438 );
+                 Traits::Point testP3(   -29.2164, -14.0892, 118.313  );
+                float disTest11 = Math3DHelper::distance( testP1 ,pTemp1);
+                float disTest12 = Math3DHelper::distance( testP2 ,pTemp1);
+                float disTest13 = Math3DHelper::distance( testP3 ,pTemp1);
+                if(disTest11 < 1e-3)
+                    disTest11 = disTest11;
+                if(disTest12 < 1e-3)
+                    disTest11 = disTest11;
+                if(disTest13 < 1e-3)
+                    disTest11 = disTest11;
+            }
+            */
             SupportTip supportTipFilter;
             bool isFilterRangSupportTip = false;
             if(selectFlagV[j.first]) //遇到周围已经之前要么被确定保留的点（这个点之前作为中心点筛选周围点），或者要么已经被互斥过滤的点，那么直接不重复处理互斥，防止最低点没能互斥去除悬垂面点，但悬垂面点却互斥去除了最低点，相同的两个点不做两次互斥
@@ -9262,9 +9311,15 @@ void TreeSupportSearchTip::selectTipFromAllAreaTip(MyMesh& mesh,std::vector<Supp
 
 
         }
-        if(isFilterCurCenterP) //过滤当前点
+        if(isFilterCurCenterP) //过滤当前点,  
         {
+            //那么引起当前点被过滤的那个周围点该如何特殊处理，这样的周围点如果不强制保留的话有可能后续会这个周围点也会被过滤，这样导致这个区域没有了支撑点，比如最低点的加强点被过滤，加强点附近的悬垂点被过滤，这样整个最低点就成了单独的一个支撑点
+            //但如果保留这样的周围点，那么存在多个加强点做这类处理时产生多个强制保留的周围点，这些周围点中可能存在靠太近的点。
             selectFlagV[t] = true;
+            if(supportTipWithRelationVCloud[t].atrr == LOWEST_VERT_AROUND_POINT) //加强点被过滤的标识
+            {
+                m_lowestReinforceAroundTipIdToFilterFlagMap[supportTipVCloud[t].tipId] = true;
+            }
         }
         else // 过滤周围点，保留当前点
         {
@@ -9272,8 +9327,20 @@ void TreeSupportSearchTip::selectTipFromAllAreaTip(MyMesh& mesh,std::vector<Supp
             for(auto& indexTemp:selectIndexTempV)
             {
                  selectFlagV[indexTemp] = true;// selectFlagV[j.first] 被过滤
+                 if(supportTipWithRelationVCloud[indexTemp].atrr == LOWEST_VERT_AROUND_POINT) //加强点被过滤的标识
+                 {
+                     m_lowestReinforceAroundTipIdToFilterFlagMap[supportTipVCloud[indexTemp].tipId] = true;
+                 }
             }
             selectFlagV[t] = true; //当前点被保留后，不能再被其他点用于互斥
+    /*   //测试方法
+            KdTree::Point kdpTemp = pointCloud.pts[t];
+            Traits::Point pTemp(kdpTemp.x, kdpTemp.y, kdpTemp.z);
+            Traits::Point testP1(-29.2164497, -14.0891685, 118.313004);
+            float disTest1 = Math3DHelper::distance(testP1, pTemp);
+            if (disTest1 < 1e-3)
+                disTest1 = disTest1;
+                */
         }
     }
 /*

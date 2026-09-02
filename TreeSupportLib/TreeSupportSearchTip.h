@@ -1673,6 +1673,10 @@ public:
     std::vector<std::pair<QVector3D,int>> m_supportAreaSupportPointV;
     std::vector<std::pair<QVector3D,int>> m_dunpaiSupportPointV;
 
+    std::map<int,OpenMesh::VertexHandle> m_tipIdToLowestVertMap;//最低点，最低点的加强点的tipId 映射到关联的 vertHandle
+    std::map<int,bool> m_lowestReinforceAroundTipIdToFilterFlagMap; // 一个最低点的加强点 是否被过滤的状态映射
+    std::map<OpenMesh::VertexHandle,std::vector<int>> m_lowestVertToAroundTipMap;
+    std::map<int,int> m_vertTypeMap;
 
     std::map<int,std::pair<bool,float>> m_tipThicknessMap;  //tipId== -1 留给预览添加支撑使用，预览模式也需要这个计算深度，否则预览和 实际确定生成支撑的前后形态不一样。
     //一个悬垂面区域的迭代器 映射到 这个区域外边缘的非悬垂边的集合

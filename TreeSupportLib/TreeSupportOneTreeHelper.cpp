@@ -776,7 +776,7 @@ int TreeSupportOneTreeHelper::createSingleTreeStrategyUpdate(MyMesh& mesh,GeomTr
 
     SupportTip supportTipPre = supportTip;
     //res = createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
-    res = createOneTreeUpdateNew(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
+    res = createOneTreeUpdateNew(mesh,SEARCH_NORMAL_TREE,false,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
 
     if(res != CREATETREE_SUC) //去除避障距离，保证最低点一定有支撑  LiuMangXing.stl NiuMoWang.stl 发现需要这个策略才能不丢支撑
     {
@@ -789,7 +789,7 @@ int TreeSupportOneTreeHelper::createSingleTreeStrategyUpdate(MyMesh& mesh,GeomTr
             {
              SupportTip supportTipPre = supportTip;
              //res = createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
-             res = createOneTreeUpdateNew(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
+             res = createOneTreeUpdateNew(mesh,SEARCH_NORMAL_TREE,false,isDecreaseAntiCollision,supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
 
              }
         }
@@ -804,7 +804,7 @@ int TreeSupportOneTreeHelper::createSingleTreeStrategyUpdate(MyMesh& mesh,GeomTr
          {
              SupportTip supportTipPre = supportTip;
              //res = createOneTreeUpdate(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
-             res = createOneTreeUpdateNew(mesh, SEATCH_HALFUPLINK_TREE, isDecreaseAntiCollision, supportTipPre, tree, isAdaptivePara, scale, upLinkScale, !isPreview);
+             res = createOneTreeUpdateNew(mesh, SEATCH_HALFUPLINK_TREE,false, isDecreaseAntiCollision, supportTipPre, tree, isAdaptivePara, scale, upLinkScale, !isPreview);
              if (res == CREATETREE_SUC) //关闭0.5*uplink
              {
                  //tree->isSmallPillar = true;
@@ -842,7 +842,7 @@ int TreeSupportOneTreeHelper::createSingleTreeStrategyUpdate(MyMesh& mesh,GeomTr
             {
                  SupportTip supportTipPre = supportTip;
                  //res = createOneTreeUpdate(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
-                 res = createOneTreeUpdateNew(mesh,SEARCH_NORMAL_TREE,isDecreaseAntiCollision, supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
+                 res = createOneTreeUpdateNew(mesh,SEARCH_NORMAL_TREE,false,isDecreaseAntiCollision, supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
 
                  if(res==CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT || res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK|| res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK ||res==CREATEVT_UPLINK_COLL_ISINSEGMENT)
                  {
@@ -852,7 +852,7 @@ int TreeSupportOneTreeHelper::createSingleTreeStrategyUpdate(MyMesh& mesh,GeomTr
                      isDecreaseAntiCollision = true;
                      SupportTip supportTipPre = supportTip;
                      //res = createOneTreeUpdate(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision,supportTip,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
-                     res = createOneTreeUpdateNew(mesh,SEATCH_HALFUPLINK_TREE,isDecreaseAntiCollision, supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
+                     res = createOneTreeUpdateNew(mesh,SEATCH_HALFUPLINK_TREE,false,isDecreaseAntiCollision, supportTipPre,tree,isAdaptivePara,scale,upLinkScale,!isPreview);
 
                      if(res == CREATETREE_SUC)
                      {
@@ -896,7 +896,7 @@ int TreeSupportOneTreeHelper::createSingleTreeStrategyUpdate(MyMesh& mesh,GeomTr
 
     return res;
 }
-int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTreeTye,bool isDecreaseAntiCollision,const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave)
+int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTreeTye,bool isDecreaseMinDownLinkEnableLen,bool isDecreaseAntiCollision,const SupportTip& supportTip,TreeMy*& tree,bool& isAdaptivePara,float& scale,float& upLinkScale,bool isNeedSave)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float treeShrinkScale = curConfig.configNew._treeShrinkScale;
@@ -921,6 +921,9 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
     float trunckTopWidth = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth;
      float trunckBotWidth = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth;
      float smallPillarEnlargeScale = TreeSupportConfigHelper::treeSupportConfig._smallPillarEnlargeScale;
+     float enableMinDownLinkLen = 1.5f;
+     if(isDecreaseMinDownLinkEnableLen)
+         enableMinDownLinkLen = 0.5f;
     if(searchTreeTye==SEARCH_SMALL_PILLAR_TREE)
     {
         supportUpLinkLength = curConfig.configNew._smallPillarWidth;
@@ -937,7 +940,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
     }
     else if(searchTreeTye==SEATCH_HALFUPLINK_TREE)
     {
-        treeShrinkScale = 0.7;
+        //treeShrinkScale = 0.7;
         supportUpLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length * treeShrinkScale;
         supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth/2 * treeShrinkScale;
         supportDownLinkDownWidth = curConfig.configNew.supportDownLinkDownWidth/2 * treeShrinkScale;
@@ -1084,15 +1087,16 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
         OriginalTreeDataMy treeData;
         getOriginalTreeDataBeforeLinkCal(supportTip,upLinkUpP,bottomPoint,trunckDownPoint, isGround,isVertical,treeData);
         float downlinkLen = Math3DHelper::distance(treeData.trunckDowmP,treeData.bottomP);
-        if(downlinkLen < 1.5f) //禁止生成downlink太短的正常支撑， 过去会存在uplinnk 正常倾斜生成，trunck与downlink太短，或者干脆竖直支撑整个从uplinkUp位置生成但最终整个支撑太短的现象，这类现象统一用iplink*0.5 或者一截支撑去探测。
+        if(downlinkLen < enableMinDownLinkLen) //禁止生成downlink太短的正常支撑， 过去会存在uplinnk 正常倾斜生成，trunck与downlink太短，或者干脆竖直支撑整个从uplinkUp位置生成但最终整个支撑太短的现象，这类现象统一用iplink*0.5 或者一截支撑去探测。
             return CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT;
         allocationTreeMemory( treeData,tree,isNeedSave);
         return CREATETREE_SUC;
     }
     //探测uplink
     std::vector<Traits::Point> noTrunckCheckLowestUplinkDownV;
+    std::vector<Traits::Point> allNoTrunckCheckLowestUplinkDownV;
     Traits::Point upLinkDowmPSearch; //searchUplink 执行完可能返回的 upLinkDowmPSearch 为无效值，没有初始化的值，可能因此带来异常，使用时要注意这个问题
-    int  searchUplinkRes = searchUplink(mesh,tipType,supportUpLinkUpCircleR ,supportUpLinkDownCircleR,biggerTrunckWidth,supportTip,supportUpLinkLength,upLinkDowmPSearch,noTrunckCheckLowestUplinkDownV);
+    int  searchUplinkRes = searchUplink(mesh,tipType,supportUpLinkUpCircleR ,supportUpLinkDownCircleR,biggerTrunckWidth,supportTip,supportUpLinkLength,upLinkDowmPSearch,noTrunckCheckLowestUplinkDownV,allNoTrunckCheckLowestUplinkDownV);
     if(searchUplinkRes ==2 ) //探测失败，退出后续用一截支撑生成
     {
         return CREATEVT_UPLINK_SEARCH_COLLSION;
@@ -1160,10 +1164,14 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
         }
     }
    
-
+    //优先探测落地支撑
+    //for(int m=0;m<noTrunckCheckLowestUplinkDownV.size();m++) // noTrunckCheckLowestUplinkDownV 已经包含了所有探测到的uplink 方向，包括探测时挂的短小trunck不穿模情况下的uplink
     for(int m=0;m<noTrunckCheckLowestUplinkDownV.size();m++)
     {
         Traits::Point upLinkDowmP = noTrunckCheckLowestUplinkDownV[m];
+    //for(int m=0;m<allNoTrunckCheckLowestUplinkDownV.size();m++)
+    //{
+      //  Traits::Point upLinkDowmP = allNoTrunckCheckLowestUplinkDownV[m];
 
         //探测stick
         Traits::Point centerPForStickSearch = upLinkDowmP + Traits::Point(0,0,-1);
@@ -1316,8 +1324,8 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
         }
     }
 
-
-    if(searchUplinkRes==0)//落在模型上的支撑，          或者落地距离太短的支撑???
+    //此处没必要把 searchUplinkRes==1 的情况考虑进来，因为这种状态已经说明没有探测到悬挂的短小trunck不穿模的uplink，所以落模型的支撑一定会有trunck 穿模
+    if(searchUplinkRes==0 )//落在模型上的支撑，          或者落地距离太短的支撑???
     {
         //从uplink 的下端点位置，垂直下落到模型上。
         Traits::Point trunckDownPoint;
@@ -1375,11 +1383,66 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
         OriginalTreeDataMy treeData;
         getOriginalTreeDataAfterLinkCal(supportTip,upLinkUpP,upLinkDowmPSearch,bottomPoint,trunckDownPoint, isGround,isVertical,treeData);
         float downlinkLen = Math3DHelper::distance(treeData.trunckDowmP,treeData.bottomP);
-        if(downlinkLen < 1.5f) //禁止生成downlink太短的正常支撑，
+        if(downlinkLen < enableMinDownLinkLen) //禁止生成downlink太短的正常支撑，
             return CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT;
         allocationTreeMemory( treeData,tree,isNeedSave);
         return CREATETREE_SUC;
     }
+/*
+    else if(searchUplinkRes==1) //只在一截小柱子探测失败后，放开minDownlinkLen 缩小时的二次探测时才放开该流程进行支撑生成优化， chiguotianwang 模型手指位置打印失败，手指最低点对应的加强点支撑生成失败，放开此段代码可以成功生成
+    {
+        bool isDownLinkShort = false;
+        for(int m=0;m<noTrunckCheckLowestUplinkDownV.size();m++)
+        {
+            Traits::Point upLinkDowmP = noTrunckCheckLowestUplinkDownV[m];
+            //从uplink 的下端点位置，垂直下落到模型上。
+            Traits::Point trunckDownPoint;
+            Traits::Point bottomPoint;
+            bool isVertical;
+            bool isGround;
+            int res = createVerticalTrunckUpdate(mesh,searchTreeTye,isDecreaseAntiCollision,supportTip.attr,false,upLinkDowmP, trunckDownPoint, bottomPoint, isGround,isVertical, isAdaptivePara,scale,upLinkScale);
+            if(res != CREATEVT_VERTICAL_TRUNK_SUC)
+            {
+
+                if(res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_UPLINK ||  res==CREATEVT_DOWNLINK_UP_TRUNCK_STARTFROM_TRUNCK)
+                {
+                    std::lock_guard<std::mutex> locker(mutex);
+                    //Math3DHelper::getLinePoint(upLinkUpP,upLinkDowmP, m_CreateTreeFail_errorCode3_PointVec);
+                    //Math3DHelper::getLinePoint(upLinkDowmP,trunckDownPoint, m_CreateTreeFail_errorCode3_PointVec);
+                    m_errcodeTipIdVec.emplace_back(supportTip.tipId,res);
+
+                }
+                if(res==CREATEVT_UPLINK_COLL_ISINSEGMENT ||  res==CREATEVT_TRUNCK_COLL_ISINSEGMENT)
+                {
+                    std::lock_guard<std::mutex> locker(mutex);
+                    //Math3DHelper::getLinePoint(upLinkUpP,trunckDownPoint, m_CreateTreeFail_errorCode1_PointVec);
+                    m_CreateTreeFail_errorCode1_PointVec.emplace_back(upLinkUpP[0],upLinkUpP[1],upLinkUpP[2]);
+                    m_errcodeTipIdVec.emplace_back(supportTip.tipId,res);
+
+                }
+
+                return res;
+            }
+            OriginalTreeDataMy treeData;
+            getOriginalTreeDataAfterLinkCal(supportTip,upLinkUpP,upLinkDowmP,bottomPoint,trunckDownPoint, isGround,isVertical,treeData);
+            float downlinkLen = Math3DHelper::distance(treeData.trunckDowmP,treeData.bottomP);
+            if(downlinkLen < enableMinDownLinkLen) //禁止生成downlink太短的正常支撑，
+            {
+                isDownLinkShort = true;
+                continue;
+            }
+            else
+            {
+                allocationTreeMemory( treeData,tree,isNeedSave);
+                return CREATETREE_SUC;
+            }
+        }
+        if(isDownLinkShort)
+        {
+            return CREATEVT_SUC_BUT_DOWNLINK_TOO_SHORT;
+        }
+    }
+    */
     else
     {
         return CREATEVT_UPLINK_SEARCH_COLLSION;
@@ -1388,7 +1451,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
 
 }
 //uplink 的探测如果能用射线探测地形，再从探测到的地形中计算得到uplink 的位置，这样是最高效的。目前这个效率不是最好的，甚至有些慢。
-int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSupportConfig::ConnectTipType tipType,float supportUpLinkUpCircleR ,float supportUpLinkDownCircleR, float trunckMaxCircleR,const SupportTip& supportTip,float supportUpLinkLength,Traits::Point& upLinkDowmPRes,std::vector<Traits::Point>& noTrunckCheckLowestUplinkDownVOut)
+int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSupportConfig::ConnectTipType tipType,float supportUpLinkUpCircleR ,float supportUpLinkDownCircleR, float trunckMaxCircleR,const SupportTip& supportTip,float supportUpLinkLength,Traits::Point& upLinkDowmPRes,std::vector<Traits::Point>& noTrunckCheckLowestUplinkDownVOut,std::vector<Traits::Point>& allNoTrunckCheckLowestUplinkDownVOut)
 {
 
     /*
@@ -1471,6 +1534,7 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
            // Math3DHelper::getRoundLine(upLinkUpP,0,dirSearchDowmP,aroundR,dirTemp,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,roundLineVec);
             Math3DHelper::getRoundLine(upLinkUpP, 0, dirSearchDowmP, aroundR, dirTemp, 60, roundLineVec);
             Traits::Point findUplinkDownPos;
+            std::vector<Traits::Point> findUplinkDownPosVec;
             bool isfindUplinkDownPos = false;
             for (auto& seg : roundLineVec) {
                 //isHitTemp = checkSegmentCollision(seg,isFromUpLinkUp,TreeSupportConfigMy::VERTICAL,r, isSomeSegInModelTemp);
@@ -1513,6 +1577,8 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
                             isfindUplinkDownPos = true; //只要找到一个 不穿模的uplink 后续就进行保存，导出函数外，虽然挂接的2.f长度的trunck可能穿模，但也需要导出，因为可能会生成带stick的落地支撑
                             linkSearchMinZ = seg.second[2];
                         }
+                        //findUplinkDownPosVec.push_back(seg.second); //暂时不去存储所有探测的uplink 方向，只在测试uplink探测失败时放开测试使用
+
                         int port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                         bool isSomeSegInModel = false;
                         Traits::Point minTrunckDowmPoint(seg.second[0],seg.second[1],seg.second[2]-2.f);//预留2.f，这个数值是根据关节球体半径可以计算得到，放置两个关节球体
@@ -1565,9 +1631,10 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
                     }
                 }
             }
-            if(isfindUplinkDownPos)
+            if(isfindUplinkDownPos) //不论探测uplink携带的 短小trunck 有没有穿模，都会记录到 noTrunckCheckLowestUplinkDownVOut 中，如果 找到了 短小 trunck不穿模的Uplink,那么会返回 return 0;
             {
                 noTrunckCheckLowestUplinkDownVOut.push_back(findUplinkDownPos);
+                std::copy(findUplinkDownPosVec.begin(),findUplinkDownPosVec.end(),std::back_inserter(allNoTrunckCheckLowestUplinkDownVOut));
             }
             if(isFindUpLinkWithTrunckCheck)
             {
@@ -1593,6 +1660,7 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
         while(angle >= 0) // 以 verticalDownDir 为中轴，以最大展开角度70 度，逐步内缩角度，每内缩一次角度就向四周展开探测一轮
         {
             Traits::Point findUplinkDownPos;
+            std::vector<Traits::Point> findUplinkDownPosVec;
             bool isfindUplinkDownPos = false;
             float aroundR = std::tan(Math3DHelper::angleToRadian(angle));
             roundLineVec.clear();
@@ -1641,6 +1709,7 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
                             isfindUplinkDownPos = true;
                             linkSearchMinZ = seg.second[2];
                         }
+                        //findUplinkDownPosVec.push_back(seg.second);
                         int port = TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum;
                         bool isSomeSegInModel = false;
                         Traits::Point minTrunckDowmPoint(seg.second[0],seg.second[1],seg.second[2]-2.f);//预留2.f，这个数值是根据关节球体半径可以计算得到，放置两个关节球体
@@ -1692,9 +1761,10 @@ int TreeSupportOneTreeHelper::searchUplink(MyMesh& mesh,AnycubicSupport::TreeSup
                     }
                 }
             }
-            if(isfindUplinkDownPos)
+            if(isfindUplinkDownPos) //不论探测uplink携带的 短小trunck 有没有穿模，都会记录到 noTrunckCheckLowestUplinkDownVOut 中，如果 找到了 短小 trunck不穿模的Uplink,那么会返回 return 0;
             {
                 noTrunckCheckLowestUplinkDownVOut.push_back(findUplinkDownPos);
+                std::copy(findUplinkDownPosVec.begin(),findUplinkDownPosVec.end(),std::back_inserter(allNoTrunckCheckLowestUplinkDownVOut));
             }
             if(isFindUpLinkWithTrunckCheck)
             {
@@ -1755,7 +1825,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdate(MyMesh& mesh,int searchTreeTye
     }
     else if(searchTreeTye==SEATCH_HALFUPLINK_TREE)
     {
-        treeShrinkScale = 0.7;
+        //treeShrinkScale = 0.7;
         supportUpLinkLength = curConfig.configOld.supportParaBar.structure.connect.top.length * treeShrinkScale;
         supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth/2 * treeShrinkScale;
         supportDownLinkDownWidth = curConfig.configNew.supportDownLinkDownWidth/2 * treeShrinkScale;
@@ -3483,7 +3553,7 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,int search
     }
     else if(searchTreeTye==SEATCH_HALFUPLINK_TREE)
     {
-        treeShrinkScale = 0.7;
+        //treeShrinkScale = 0.7;
         uplinkLenPara = curConfig.configOld.supportParaBar.structure.connect.top.length *treeShrinkScale;
         biggerTrunckWidth = std::max(curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth,curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth) *treeShrinkScale;
         trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2 *treeShrinkScale;
@@ -4006,7 +4076,7 @@ bool TreeSupportOneTreeHelper::searchOneLineUplinkDownLink2(MyMesh& mesh,bool is
                             Traits::Point trunckDownP = seg.first + smallPillarLen*segDir/3*2;
                             Traits::Point downLinkDownP = intersect_pt - segDir*0.001f;//originalP与 downLinkDownP 会完全相同，这种可以认为输入的两个端点重合，那么直接简单判定为穿模，不允许这种事情发生即可。
                             bool res = collisionCheckHelpler->checkOneLineSupportCollisionWithError(originalP, supportUpLinkUpCircleR,downLinkDownP,supportUpLinkUpCircleR,port,1.f,1.f,antiCollision);
-                            if(!res)
+                            if(!res )
                             {
                                 if(intersect_pt[2] < smallPillarWidth/2*1.1f) //贴底打印时防止一截支撑落在模型太接近平台的位置，那样会出现一截支撑有一点掉落在平台下方，比如 wangzuo.stl模型
                                     continue;

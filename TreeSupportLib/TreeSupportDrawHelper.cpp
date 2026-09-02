@@ -847,7 +847,7 @@ bool TreeSupportDrawHelper::calDrawtreeParaUpdate(TreeMy* tree,int configId,bool
             }
             else
             {
-                treeShrinkScale = 0.7;
+                //treeShrinkScale = 0.7;
                 retrogradeScale = treeShrinkScale;//支撑发生归并后，再次执行该函数计算支撑样式时，会用到这个 retrogradeScale
                 float trunckR = smallPillarWidth/2*smallPillarEnlargeScale;
                 para.trunckDowmCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2 * treeShrinkScale *scale;

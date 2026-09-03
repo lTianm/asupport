@@ -278,7 +278,8 @@ INCLUDEPATH +=lib/lib_macs/include
     #LIBS += -L$$PWD/ThirdpartyMac/  -lomp
     #LIBS += $$PWD/ThirdpartyMac/libomp.dylib
     #LIBS += $$OMP_PATH/lib/libomp.a
-    LIBS += $$OMP_ROOT/lib/libomp.a -lpthread
+    #LIBS += $$OMP_ROOT/lib/libomp.a -lpthread
+    LIBS += $$PWD/ThirdpartyMac/libomp.a -lpthread
     #LIBS += -L$$OMP_PATH/lib -lomp
     LIBS += -L$$PWD/ThirdpartyMac/ -lembree3 -ltbb
         message(mac release)
@@ -290,7 +291,8 @@ INCLUDEPATH +=lib/lib_macs/include
     #LIBS += -L$$PWD/ThirdpartyMac/ -lomp
     #LIBS += $$PWD/ThirdpartyMac/libomp.dylib
     #LIBS += $$OMP_PATH/lib/libomp.a
-    LIBS += $$OMP_ROOT/lib/libomp.a -lpthread
+    #LIBS += $$OMP_ROOT/lib/libomp.a -lpthread
+    LIBS += $$PWD/ThirdpartyMac/libomp.a -lpthread
     #LIBS += -L$$OMP_PATH/lib -lomp
     LIBS += -L$$PWD/ThirdpartyMac/ -lembree3 -ltbb
         message(mac debug)

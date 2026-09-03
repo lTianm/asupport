@@ -1388,7 +1388,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
         allocationTreeMemory( treeData,tree,isNeedSave);
         return CREATETREE_SUC;
     }
-/*
+     /*
     else if(searchUplinkRes==1) //只在一截小柱子探测失败后，放开minDownlinkLen 缩小时的二次探测时才放开该流程进行支撑生成优化， chiguotianwang 模型手指位置打印失败，手指最低点对应的加强点支撑生成失败，放开此段代码可以成功生成
     {
         bool isDownLinkShort = false;
@@ -3811,10 +3811,18 @@ int TreeSupportOneTreeHelper::createVerticalTrunckUpdate(MyMesh& mesh,int search
             if(bottomJointUseDefaultLinkZ > (trunckUpPoint[2]-0.5))
             {
                 float z ;
+
                 if((trunckUpPoint[2] - highestBottom[2]) > 3.f)
                     z= trunckUpPoint[2] - 1.f;
                 else
                     z =  (trunckUpPoint[2] + highestBottom[2]-0.1 )/2;
+                /*
+                if ((trunckUpPoint[2] - highestBottom[2]) > 3.f)
+                    z = trunckUpPoint[2] - 2.f;
+                else
+                    //z = trunckUpPoint[2] - (trunckUpPoint[2] - highestBottom[2]) * 3/4;
+                    z = highestBottom[2];
+                    */
                 trunckDownPointOut = {trunckUpPoint[0], trunckUpPoint[1], z};
                 Traits::Point bottomP;
                 float trunckLen = trunckUpPoint[2] - trunckDownPointOut[2];

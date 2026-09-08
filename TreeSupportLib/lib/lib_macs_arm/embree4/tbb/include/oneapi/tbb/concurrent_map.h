@@ -1,6 +1,5 @@
 /*
-    Copyright (c) 2019-2025 Intel Corporation
-    Copyright (c) 2026 UXL Foundation Contributors
+    Copyright (c) 2019-2021 Intel Corporation
 
     Licensed under the Apache License, Version 2.0 (the "License");
     you may not use this file except in compliance with the License.
@@ -27,7 +26,7 @@
 
 namespace tbb {
 namespace detail {
-namespace d3 {
+namespace d2 {
 
 template<typename Key, typename Value, typename KeyCompare, typename RandomGenerator,
          typename Allocator, bool AllowMultimapping>
@@ -69,8 +68,8 @@ template <typename Key, typename Value, typename Compare, typename Allocator>
 class concurrent_multimap;
 
 template <typename Key, typename Value, typename Compare = std::less<Key>, typename Allocator = tbb::tbb_allocator<std::pair<const Key, Value>>>
-class concurrent_map : public concurrent_skip_list<map_traits<Key, Value, Compare, geometric_level_generator<32>, Allocator, false>> {
-    using base_type = concurrent_skip_list<map_traits<Key, Value, Compare, geometric_level_generator<32>, Allocator, false>>;
+class concurrent_map : public concurrent_skip_list<map_traits<Key, Value, Compare, concurrent_geometric_level_generator<32>, Allocator, false>> {
+    using base_type = concurrent_skip_list<map_traits<Key, Value, Compare, concurrent_geometric_level_generator<32>, Allocator, false>>;
 public:
     using key_type = Key;
     using mapped_type = Value;
@@ -219,8 +218,8 @@ void swap( concurrent_map<Key, Value, Compare, Allocator>& lhs,
 }
 
 template <typename Key, typename Value, typename Compare = std::less<Key>, typename Allocator = tbb::tbb_allocator<std::pair<const Key, Value>>>
-class concurrent_multimap : public concurrent_skip_list<map_traits<Key, Value, Compare, geometric_level_generator<32>, Allocator, true>> {
-    using base_type = concurrent_skip_list<map_traits<Key, Value, Compare, geometric_level_generator<32>, Allocator, true>>;
+class concurrent_multimap : public concurrent_skip_list<map_traits<Key, Value, Compare, concurrent_geometric_level_generator<32>, Allocator, true>> {
+    using base_type = concurrent_skip_list<map_traits<Key, Value, Compare, concurrent_geometric_level_generator<32>, Allocator, true>>;
 public:
     using key_type = Key;
     using mapped_type = Value;
@@ -336,13 +335,13 @@ void swap( concurrent_multimap<Key, Value, Compare, Allocator>& lhs,
     lhs.swap(rhs);
 }
 
-} // namespace d3
+} // namespace d2
 } // namespace detail
 
 inline namespace v1 {
 
-using detail::d3::concurrent_map;
-using detail::d3::concurrent_multimap;
+using detail::d2::concurrent_map;
+using detail::d2::concurrent_multimap;
 using detail::split;
 
 } // inline namespace v1

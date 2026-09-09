@@ -261,9 +261,9 @@ macx {
         #INCLUDEPATH +=/usr/local/opt/libomp/include
         #INCLUDEPATH += $$OMP_PATH/include
 
-        #QMAKE_CXXFLAGS +=  -Xpreprocessor # must item #注释这两行，解决编译不通过问题，但omp并发需要解决
+        QMAKE_CXXFLAGS +=  -Xpreprocessor # must item #注释这两行，解决编译不通过问题，但omp并发需要解决
         #QMAKE_CXXFLAGS +=  -Xclang #Xpreprocessor 会链接时优先链接动态库，哪怕设置的是静态链接， Xclang据说是不会这样子，需要做实验(实验发现没有影响，两种设置都可以，系统路径下的omp库也用不着删除)
-        #QMAKE_CXXFLAGS +=  -fopenmp
+        QMAKE_CXXFLAGS +=  -fopenmp
 
         #QMAKE_CXXFLAGS += -Xclang -fopenmp
         #QMAKE_CFLAGS   += -Xclang -fopenmp
@@ -289,8 +289,8 @@ macx {
             #LIBS += $$OMP_PATH/lib/libomp.a
             #LIBS += $$OMP_ROOT/lib/libomp.a -lpthread
             #LIBS += $$PWD/ThirdpartyMac/libomp.a -lpthread #old
-            #LIBS += $$PWD/lib/lib_macs_arm/omp/lib/libomp.a -lpthread
-            LIBS += -L$$PWD/lib/lib_macs_arm/omp/lib/ -lomp -lpthread
+            LIBS += $$PWD/lib/lib_macs_arm/omp/lib/libomp.a -lpthread
+            #LIBS += -L$$PWD/lib/lib_macs_arm/omp/lib/ -lomp -lpthread
             #LIBS += -L$$OMP_PATH/lib -lomp
             #LIBS += -L$$PWD/ThirdpartyMac/ -lembree3 -ltbb   #old
 
@@ -308,8 +308,8 @@ macx {
             #LIBS += $$OMP_PATH/lib/libomp.a
             #LIBS += $$OMP_ROOT/lib/libomp.a -lpthread
             # LIBS += $$PWD/ThirdpartyMac/libomp.a -lpthread #old
-            #LIBS += $$PWD/lib/lib_macs_arm/omp/lib/libomp.a -lpthread
-            LIBS += -L$$PWD/lib/lib_macs_arm/omp/lib/ -lomp -lpthread
+            LIBS += $$PWD/lib/lib_macs_arm/omp/lib/libomp.a -lpthread
+            #LIBS += -L$$PWD/lib/lib_macs_arm/omp/lib/ -lomp -lpthread
 
             #LIBS += -L$$OMP_PATH/lib -lomp
             #LIBS += -L$$PWD/ThirdpartyMac/ -lembree3 -ltbb #old

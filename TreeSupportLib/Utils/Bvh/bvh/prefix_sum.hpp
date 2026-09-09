@@ -43,7 +43,7 @@ public:
         T sum = T(0);
 
         // Compute partial sums
-        #pragma omp for nowait schedule(static)
+        #pragma omp for nowait schedule(dynamic)
         for (size_t i = 0; i < count; ++i) {
             sum = f(sum, input[i]);
             output[i] = sum;
@@ -55,7 +55,7 @@ public:
         // Fix the sums
         auto offset = std::accumulate(per_thread_sums.get(), per_thread_sums.get() + thread_id + 1, 0, f);
 
-        #pragma omp for schedule(static)
+        #pragma omp for schedule(dynamic)
         for (size_t i = 0; i < count; ++i)
             output[i] = f(output[i], offset);
     }

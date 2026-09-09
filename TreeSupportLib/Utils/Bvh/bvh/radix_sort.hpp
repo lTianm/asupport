@@ -47,7 +47,7 @@ public:
             auto buckets = &per_thread_buckets[thread_id * bucket_count];
             std::fill(buckets, buckets + bucket_count, 0);
 #ifdef _OPENMPMY
-            #pragma omp for schedule(static)
+            #pragma omp for schedule(dynamic)
 #endif
             for (size_t i = 0; i < count; ++i)
                 buckets[(keys[i] >> bit) & mask]++;
@@ -71,7 +71,7 @@ public:
                 buckets[i] += old_sum;
             }
 #ifdef _OPENMPMY
-            #pragma omp for schedule(static)
+            #pragma omp for schedule(dynamic)
 #endif
             for (size_t i = 0; i < count; ++i) {
                 size_t j = buckets[(keys[i] >> bit) & mask]++;

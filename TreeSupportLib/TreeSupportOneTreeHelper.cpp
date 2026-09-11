@@ -1096,7 +1096,7 @@ int TreeSupportOneTreeHelper::createOneTreeUpdateNew(MyMesh& mesh,int searchTree
     std::vector<Traits::Point> noTrunckCheckLowestUplinkDownV;
     std::vector<Traits::Point> allNoTrunckCheckLowestUplinkDownV;
     Traits::Point upLinkDowmPSearch; //searchUplink 执行完可能返回的 upLinkDowmPSearch 为无效值，没有初始化的值，可能因此带来异常，使用时要注意这个问题
-    int  searchUplinkRes = searchUplink(mesh,tipType,supportUpLinkUpCircleR ,supportUpLinkDownCircleR,biggerTrunckWidth,supportTip,supportUpLinkLength,upLinkDowmPSearch,noTrunckCheckLowestUplinkDownV,allNoTrunckCheckLowestUplinkDownV);
+    int  searchUplinkRes = searchUplink(mesh,tipType,supportUpLinkUpCircleR ,supportUpLinkDownCircleR,biggerTrunckWidth/2,supportTip,supportUpLinkLength,upLinkDowmPSearch,noTrunckCheckLowestUplinkDownV,allNoTrunckCheckLowestUplinkDownV);
     if(searchUplinkRes ==2 ) //探测失败，退出后续用一截支撑生成
     {
         return CREATEVT_UPLINK_SEARCH_COLLSION;

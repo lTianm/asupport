@@ -5142,7 +5142,7 @@ bool TreeSupportLib::caculateLineAddSupport(bool isPreview,MyMesh& mesh,GeomTria
 
     }
 
-
+    processManeger.finishBaseGenerate();
     return true;
 }
 bool TreeSupportLib::executeEqualLineAddSupport(bool isPreview, MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float paintLineIntervalDis,QVector3D maxVectangleP,QVector3D minVectangleP,QVector3D hightP,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
@@ -5270,7 +5270,7 @@ bool TreeSupportLib::executeEqualLineAddSupport(bool isPreview, MyMesh& mesh,Geo
     bool res = caculateLineAddSupport(isPreview,mesh,type,isAllAreaFaceNeedSupport,paintLineIntervalDis,someLineTipV,entityList,supportImfOut,isNeedDraw);
     end_timer_release("executeEqualLineAddSupport caculateLineAddSupport  Time3==");
     std::cout<<"out  executeEqualLineAddSupport" <<std::endl;
-
+    processManeger.argSucessEnd();
     return true;
 }
 bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float paintLineIntervalDis,QVector3D rayDir,std::vector<std::vector<QVector3D>>& drawPathV,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
@@ -5427,6 +5427,7 @@ bool TreeSupportLib::executePaintLineAddSupport(MyMesh& mesh,GeomTrianglesType t
     }
     */
     bool res = caculateLineAddSupport(false,mesh,type,isAllAreaFaceNeedSupport,paintLineIntervalDis,someLineTipVNew,entityList,supportImfOut,isNeedDraw);
+    processManeger.argSucessEnd();
     return true;
 }
 bool TreeSupportLib::executePaintLineAddSupportOld(MyMesh& mesh,GeomTrianglesType type,bool isAllAreaFaceNeedSupport,float paintLineIntervalDis,std::vector<std::vector<std::tuple<int,PAINT_PATH_POINT_TYPE,QVector3D>>>& pathTipVIn,EntityList& entityList,EntityListImf& supportImfOut,bool isNeedDraw)
@@ -10720,7 +10721,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
         //Traits::Point testP1(-29.2164497, -14.0891685, 118.313004 ); // 6.08285 -6.684 83.4959 用坐标进入断点，可以一次打开应用程序，多次重复测试，而用id 进入断点则测试完一次就需要关闭重启应用。
         //Traits::Point testP2(7.46429300, -0.352851003, 140.468079); //刺背龙右边牙齿  v 25.112644 2.062984 125.368507
         //Traits::Point testP3(-53.3962975, -32.3703346,  130.874298); // head.stl 模型局部最低点的加强点丢失的测试
-        Traits::Point testP7(4.15787458 ,  9.13317776,   14.1027727);
+        Traits::Point testP7(3.08767, -15.6308, 5);
 
         Traits::Point testP1( -28.0758, -12.6448, 117.303);
         Traits::Point testP2( -28.3473, -13.3986, 117.438 );

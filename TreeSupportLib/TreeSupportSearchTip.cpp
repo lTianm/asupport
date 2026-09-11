@@ -20330,6 +20330,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
 }
 
 //supportAreaAndLowestAreaInnerBoundaryPointVec: 悬垂区域与最低面区域内部相接位置的边缘线，lowestFaceAreaNoImdepencyBoundaryPointVec 最低面边缘的非悬垂部分的边缘，但目前实际存入的是整个支撑区域非悬垂部分的边缘
+//对一个支撑区域做这种综合筛选支撑点的操作
 bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLowestArea2(MyMesh& mesh,int faceAreaIndex,bool isNeedBoundaryFilter,std::vector<int>& faceIdArea,std::vector<std::set<OpenMesh::FaceHandle>>& seperatorlowestFaceAreaVIn,std::set<OpenMesh::VertexHandle>& lowestFaceAreaFilterLowestVertVecIn,std::vector<std::vector<QVector3D>>& validNoImdepencyOpenContourThickVecIn,std::vector<std::tuple<bool,std::vector<SupportTip>,std::vector<SupportTip>,float,bool,std::vector<SupportTip>,std::vector<std::vector<SupportTip>>,std::vector<SupportTip>,std::vector<std::vector<std::vector<SupportTip>>> >>& classifyContoursSupportTipPreAfterVec,std::vector<SupportTip>& supportFaceSamplingPointVIn,float supportAreaKdSearchR,std::vector<SupportTip>& lowestFaceSamplingPointVIn,float lowestAreaKdSearchR,std::vector<TreeSupportLib_ClipperLib::Paths>& classifyContoursPolygonVec,std::vector<TreeSupportLib_ClipperLib::Paths>& expandFilterclassifyContoursPolygonVec,std::vector<TreeSupportLib_ClipperLib::Paths>& longNarrowAreaPolygonVec,std::vector<Traits::Point>& lowestFaceAreaNoImdepencyBoundaryPointVec,std::vector<SupportTip>& supportAreaAndLowestAreaInnerBoundaryPointVec,std::vector<SupportTip>& lowestBoundaryPointVec,std::vector<SupportTip>& areaFliterTipOut)
 {
     std::vector<SupportTip> lowestFaceSamplingPointV;
@@ -20555,9 +20556,11 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
         return ele1.first.point[2] < ele2.first.point[2];
     });
     std::map<int,int> boundaryOriginalIndexToSortIndexMap; //最初的序号 映射到 排序后的序号
+    std::map<int,int> boundarySortIndexT0OriginalIndexMap;
     for(int i=0;i<boundarySupportTipVecCopy.size();i++) //为何要这样做？？？
     {
         boundaryOriginalIndexToSortIndexMap[boundarySupportTipVecCopy[i].second] = i;
+        boundarySortIndexT0OriginalIndexMap[i] = boundarySupportTipVecCopy[i].second;
     }
 
     /*
@@ -21689,11 +21692,17 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                 if(j.first>=size2 && j.first<size3)
                 {
                     if(!isFindNearestInnerBoudaryPoint) //找到了最近的内缩偏置offset的内缩线上最近的点,  为何此处调试会有异常，进不了这0.5offset 是扩张过滤水平方向的偏移，不是三维空间上中轴0.5offset 线到 内侧偏置线offset线的距离，三维的距离会比这个更大
-                    {
+                    { //j.second 开方处理，调试发现数据集中在 0.3 到 0.5之间
                         nearestInnerBoudaryPointIndex = j.first;
                         isFindNearestInnerBoudaryPoint = true;
+                        std::cout <<"zyl nearestInnerBoudaryPointIndex==" <<j.first << "nearestInnerBoudaryPointDis== "<<std::sqrt(j.second)<<std::endl;
                     }
+
                 }
+            }
+            if(!isFindNearestInnerBoudaryPoint)
+            {
+                std::cout <<"zyl isFindNearestInnerBoudaryPoint==false"<<"zyl seedPointIndex==" <<t << std::endl;
             }
             //判断是否是下边缘区域
             float minboudaryAreaPointZ = std::numeric_limits<float>::max();
@@ -21714,9 +21723,12 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
             }
             bool isLowestBoundaryArea = true;
             float minboudaryLinePointZ = std::numeric_limits<float>::max();
+             std::vector<QVector3D> NearestInnerBoudaryPointreAfterVec;
+             std::vector<QVector3D> NearestInnerBoudaryPointreAfterVec400;
             if(isFindNearestInnerBoudaryPoint) //判断该最近的innderBouidary 上的点的前后一段点（可以用前后点个数方式，也可以用到t点的距离方式）中是不是都在 当前点t 的上方， 0.1的step 间距上取前后
             {
-                int originalInnerBoundaryointIndex  = boundaryOriginalIndexToSortIndexMap[nearestInnerBoudaryPointIndex-size2]; //得到偏置offset 线上的点[nearestInnerBoudaryPointIndex-size2] 对应老的在没有排序前的序号 originalInnerBoundaryointIndex
+                Traits::Point nearestInnerBoudaryPointTemp(pointCloud.pts[nearestInnerBoudaryPointIndex].x, pointCloud.pts[nearestInnerBoudaryPointIndex].y, pointCloud.pts[nearestInnerBoudaryPointIndex].z);
+                int originalInnerBoundaryointIndex  = boundarySortIndexT0OriginalIndexMap[nearestInnerBoudaryPointIndex-size2]; //得到偏置offset 线上的点[nearestInnerBoudaryPointIndex-size2] 对应老的在没有排序前的序号 originalInnerBoundaryointIndex
                 int indexSum = 0;
                 int findOriginalBoundayIndex = -1;
                 for(int k=0;k<originalBoundarySupportTipVV.size();k++)//找出originalInnerBoundaryointIndex属于originalBoundarySupportTipVV中的第几条findOriginalBoundayIndex内缩线
@@ -21731,14 +21743,31 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                 //findOriginalBoundayIndex 若为 -1，则存在bug
                 int indexOnOneBounary = originalInnerBoundaryointIndex-indexSum; //originalBoundarySupportTipVV中的第 findOriginalBoundayIndex 线条中的 indexOnOneBounary 点就是距离t点最近的点
                 std::vector<SupportTip>& originalBoundaryLine = originalBoundarySupportTipVV[findOriginalBoundayIndex];  //得到了关联的内缩线offset
+                SupportTip& nearestInnerBoudaryPointTip = originalBoundaryLine[indexOnOneBounary];
+                /*
+                float disTest = Math3DHelper::distance(nearestInnerBoudaryPointTip.point, nearestInnerBoudaryPointTemp);
+                if (disTest < 1e-4)
+                {
+                    disTest = disTest;
+                }
+                else
+                {
+                    disTest = disTest;
+                }
+                */
+                
+                
                 int boundaryLineSize = originalBoundaryLine.size();
                 bool isLowestArea = false;
                 //判断假定的下边缘区域是否是下边缘
-                int preAfterPointNum = 40; //20
+                int preAfterPointNum = 400; //20
                 for(int k=0;k<preAfterPointNum;k++) //是否需要加入距离判断，到t点的距离判断，当前 offset 内缩线上的锚定点前移 20 个点
                 {
                     int nextPoindex = (indexOnOneBounary+k)%boundaryLineSize;
                     SupportTip& tipTemp = originalBoundaryLine[nextPoindex];
+                    float moveDis = Math3DHelper::distance(tipTemp.point, nearestInnerBoudaryPointTip.point);
+                    if (moveDis > 3.f)//参数化替代 ，这是内缩线上对当前 要判断的种子点周围具备支撑力量的最远位置，超出这个距离不具备参考意义
+                        break;
                     if(tipTemp.point[2] < minboudaryAreaPointZ) //偏置线附近存在比当前选定的下边缘区域更低的点，所以当前选定的区域不是下边缘
                     {
                         isLowestBoundaryArea = false;
@@ -21746,6 +21775,7 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                     }
                     if(tipTemp.point[2] < minboudaryLinePointZ) //偏置线offset上相对于参照点前后20 个点中最低的点的高度 minboudaryLinePointZ，
                         minboudaryLinePointZ = tipTemp.point[2];
+                    NearestInnerBoudaryPointreAfterVec.emplace_back(tipTemp.point[0],tipTemp.point[1],tipTemp.point[2]);
                 }
                 if(isLowestBoundaryArea)
                 {
@@ -21753,6 +21783,9 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                     {
                         int prePoindex = (indexOnOneBounary+boundaryLineSize*preAfterPointNum-k)%boundaryLineSize; //保证(indexOnOneBounary+boundaryLineSize*20-k) 一定会大于0
                         SupportTip& tipTemp = originalBoundaryLine[prePoindex];
+                        float moveDis = Math3DHelper::distance(tipTemp.point, nearestInnerBoudaryPointTip.point);
+                        if (moveDis > 3.f)//参数化替代 ，这是内缩线上对当前 要判断的种子点周围具备支撑力量的最远位置，超出这个距离不具备参考意义
+                            break;
                         if(tipTemp.point[2] < minboudaryAreaPointZ)
                         {
                             isLowestBoundaryArea = false;
@@ -21760,10 +21793,31 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                         }
                         if(tipTemp.point[2] < minboudaryLinePointZ)
                             minboudaryLinePointZ = tipTemp.point[2];
+                        NearestInnerBoudaryPointreAfterVec.emplace_back(tipTemp.point[0],tipTemp.point[1],tipTemp.point[2]);
+
                     }
                 }
+                //test start
+                if(NearestInnerBoudaryPointreAfterVec.size()==0)
+                {
+                    std::cout <<"zyl isFindNearestInnerBoudaryPoint==false"<<"zyl seedPointIndex==" <<t << std::endl;
+                }
+                for(int k=0;k<preAfterPointNum;k++) //是否需要加入距离判断，到t点的距离判断，当前 offset 内缩线上的锚定点前移 20 个点
+                {
+                    int nextPoindex = (indexOnOneBounary+k)%boundaryLineSize;
+                    SupportTip& tipTemp = originalBoundaryLine[nextPoindex];
+                    NearestInnerBoudaryPointreAfterVec400.emplace_back(tipTemp.point[0],tipTemp.point[1],tipTemp.point[2]);
+                }
+                for(int k=0;k<preAfterPointNum;k++) //是否需要加入距离判断，到t点的距离判断  ， 当前 offset 内缩线上的锚定点后移 20 个点
+                {
+                    int prePoindex = (indexOnOneBounary+boundaryLineSize*preAfterPointNum-k)%boundaryLineSize; //保证(indexOnOneBounary+boundaryLineSize*20-k) 一定会大于0
+                    SupportTip& tipTemp = originalBoundaryLine[prePoindex];
+                    NearestInnerBoudaryPointreAfterVec400.emplace_back(tipTemp.point[0],tipTemp.point[1],tipTemp.point[2]);
+                }
+                 //test end
 
             }
+
             if(isLowestBoundaryArea)//得到下边缘区域，后续需要对该区域按最低位置排序，排序后再采样支撑点
             {
                 //找出下边缘区域中的点进行存储
@@ -21783,6 +21837,75 @@ bool TreeSupportSearchTip::filterAreaTipsForSupportAndLowestFaceNewWithReiforeLo
                    }
                 }
             }
+            //测试打印输出
+            //test start
+            std::vector<QVector3D> lowestBoundarySeedPointVec;
+            //for(auto& ele:areaFliterTipOut)
+            {
+                lowestBoundarySeedPointVec.emplace_back(centerP[0],centerP[1],centerP[2]);
+            }
+            QString path1 = "D:\\zyl\\modelData\\supportModelData\\outputData\\lowestBoundarySeedPoint_";
+            path1 += QString::number(t)+".obj";
+            MeshCommonArg::writePoints( lowestBoundarySeedPointVec,path1.toStdString());
+
+            if(isFindNearestInnerBoudaryPoint)
+            {
+                std::vector<QVector3D> lowestBoundaryNearestInnerBoudarySeedPointVec;
+                //for(auto& ele:areaFliterTipOut)
+                {
+                    lowestBoundaryNearestInnerBoudarySeedPointVec.emplace_back(centerP[0],centerP[1],centerP[2]);
+                }
+                QString path2 = "D:\\zyl\\modelData\\supportModelData\\outputData\\lowestBoundaryNearestInnerBoudarySeedPointVec_";
+                path2 += QString::number(t)+".obj";
+                MeshCommonArg::writePoints( lowestBoundaryNearestInnerBoudarySeedPointVec,path2.toStdString());
+
+
+
+                QString path3 = "D:\\zyl\\modelData\\supportModelData\\outputData\\lowestBoundaryNearestInnerBoudaryPointreAfterVecPoint_";
+                path3 += QString::number(t)+".obj";
+                MeshCommonArg::writePoints( NearestInnerBoudaryPointreAfterVec,path3.toStdString());
+
+                QString path6 = "D:\\zyl\\modelData\\supportModelData\\outputData\\lowestBoundaryNearestInnerBoudarySeedPointVec_"; //lowestBoundaryNearestInnerBoudaryPointreAfterVec400Point_
+                path6 += QString::number(t)+"_.obj";
+                MeshCommonArg::writePoints( NearestInnerBoudaryPointreAfterVec400,path6.toStdString());
+                float minDis = std::numeric_limits<float>::max();
+                for(auto& pTemp:NearestInnerBoudaryPointreAfterVec400)
+                {
+                    float disTemp = Math3DHelper::distance(pTemp,lowestBoundarySeedPointVec[0]);
+                    if(disTemp<minDis)
+                    {
+                        minDis = disTemp;
+                    }
+                }
+                if(minDis > 0.6) //测出最大值为 0.78，水平上的距离是设置的 0.5, 空间上的距离 0.78也算合理。
+                {
+                    minDis = minDis;
+                }
+                if(minDis > 0.5)
+                {
+                    minDis = minDis;
+                }
+
+
+            }
+            if(isLowestBoundaryArea)
+            {
+                std::vector<QVector3D> lowestBoundaryAreaQPointVec;
+                for(auto& indexTemp: lowestBoudaryAreaPointV)
+                {
+                    Vector centerP;
+                    centerP[0] =pointCloud.pts[t].x;
+                    centerP[1] = pointCloud.pts[t].y;
+                    centerP[2] = pointCloud.pts[t].z;
+                    lowestBoundaryAreaQPointVec.emplace_back(centerP[0],centerP[1],centerP[2]);
+                }
+                QString path4 = "D:\\zyl\\modelData\\supportModelData\\outputData\\lowestBoundarylowestBoundaryAreaQPointVect_";
+                path4 += QString::number(t)+".obj";
+                MeshCommonArg::writePoints( lowestBoundaryAreaQPointVec,path4.toStdString());
+            }
+            //test end
+
+
         }
         else if(t>=size1 && t<size2) //遍历lowestFaceAreaFilterLowestVertSupportTipVec ， 必须有这种区间，可以什么也不做  , 支撑区域内部的保留下来的最低点，这类点需要优先采样
         {

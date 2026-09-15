@@ -1,6 +1,8 @@
 #include "concaveHull.h"
 #include <set>
 #include <map>
+#include <stdlib.h>
+#include <iostream>
 #define PI acos(-1)
 static float crossproduct(const QVector3D& v1, const QVector3D& v2) {
     return v1.x() * v2.y() - v1.y() * v2.x();
@@ -504,7 +506,7 @@ int ConcaveHull::expandConcaveHull(vector<pair<int,QVector3D>>& concaveHull, vec
 
     return 1;
 }
-
+//目前只剩下投影面积在调用这个函数
 int ConcaveHull::expandPolyNoChangePSize(vector<QVector3D>& convex, float offset, vector<QVector3D>& expandConvexOut)
 {
     vector<QVector3D> verNormals;
@@ -545,7 +547,8 @@ int ConcaveHull::expandPolyNoChangePSize(vector<QVector3D>& convex, float offset
         }else{
             dir = vec1.normalized() + vec2.normalized();
             dir.normalize();
-            float length = offset / abs(cross);
+            //float length = offset / abs(cross); //cross数值可以很小，会造成非常大的length,需要考虑这个问题如何解决？？
+            float length = offset ;
             expandPoint = convex[i] + length * dir;
             checkDirect = inPolygon(convex,expandPoint);
             if(offset<0){
@@ -556,6 +559,14 @@ int ConcaveHull::expandPolyNoChangePSize(vector<QVector3D>& convex, float offset
                 dir = -dir;
             }
         }
+        /*  //test check
+        QVector3D p = expandPoint;
+        if(std::abs(p[0])>500.f ||std::abs(p[1])>500.f || std::abs(p[2])>500.f)
+        {
+            std::cout <<"zyl expandPolyNoChangePSize 22222222222222222222222221111  big 500"<<std::endl;
+        }
+        */
+
         verNormals.push_back(dir);
         expandConvex.push_back(expandPoint);
     }

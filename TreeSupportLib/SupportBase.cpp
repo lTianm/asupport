@@ -172,8 +172,28 @@ int SupportBase::convexHullBaseNew(vector<QVector3D>& bottomPoints, GeomTriangle
     }
     return res;
 }
-int SupportBase::addSlotComponent(Polygon&  upOffsetConvex,Polygon&  upConvex,Polygon&  downConvex, GeomTriangles& baseTriangles){
-
+int SupportBase::addSlotComponent(Polygon&  upOffsetConvex,Polygon&  upConvex,Polygon&  downConvex, GeomTriangles& baseTriangles)
+{
+    /*
+    for (int i = 0; i < upOffsetConvex.size(); i++)
+    {
+        int nextIndex = (i + 1) % upOffsetConvex.size();
+        QVector3D p = upOffsetConvex[i];
+        QVector3D pNext = upOffsetConvex[nextIndex];
+        float dis = Math3DHelper::distance(p, pNext);
+        if(std::abs(p[0])>500.f ||std::abs(p[1])>500.f || std::abs(p[2])>500.f)
+        {
+            std::cout <<"zyl addSlotComponent 22222222222222222222222221111  big 500"<<std::endl;
+        }
+        if (dis < 1e-3)
+        {
+            std::cout <<"zyl addSlotComponent 22222222222222222222222221111"<<std::endl;
+        }
+        else
+        {
+        }
+    }
+    */
     int initVertSize = baseTriangles.vertcount;
     baseTriangles.vertcount += upOffsetConvex.size();
     std::vector<int> upOffsetPolyPointIndexV;
@@ -865,8 +885,38 @@ void SupportBase::caculModelProjectHole(float offset, std::vector<vector<QVector
         }
         std::vector<QVector3D> polyOffset;
         expandPolygen(concavehullPoly,-offset,polyOffset); // 收缩 offset 距离，中空区域需要收缩，这样才相当于投影区域膨胀
+
+        std::vector<bool> flagV( polyOffset.size(), false); //解决 abcdeff.stl 模型投影底阀生成底阀偶发失败的问题，polyOffset 中出现靠太近的点，怀疑是引起偏置异常
+        Polygon polyOffsetAnother;
+        for (int i = 0; i < polyOffset.size(); i++)
+        {
+            int nextIndex = (i + 1) % polyOffset.size();
+            QVector3D p = polyOffset[i];
+            QVector3D pNext = polyOffset[nextIndex];
+            float dis = Math3DHelper::distance(p, pNext);
+            if (dis < 1e-4)
+            {
+                flagV[nextIndex] = true;
+                //std::cout <<"zyl 2222222222222222222222222  caculModelProjectHole"<<std::endl;
+            }
+            else
+            {
+            }
+
+        }
+        for(int i=0;i<flagV.size();i++)
+        {
+            if(!flagV[i])
+            {
+                polyOffsetAnother.push_back(polyOffset[i]);
+            }
+        }
+        polyOffset = polyOffsetAnother;
+
+
         if(polyOffset.size()==0)
             continue;
+        std::reverse(polyOffset.begin(),polyOffset.end()); //必须逆转，否则中空底阀的中空位置的面片会反向,会出现切片异常
         projectHoleV.push_back(std::move(polyOffset));
         /*
         Polygon expand;
@@ -877,13 +927,13 @@ void SupportBase::caculModelProjectHole(float offset, std::vector<vector<QVector
 */
     }
 
-
+    /*
     for(auto& poly:projectHoleV) //这段是废代码，考虑删除
     {
         std::vector<QVector3D> polyOffset;
         expandPolygen(poly,-offset,polyOffset);
-
     }
+    */
 }
 void SupportBase::filterBottomPoint(vector<QVector3D>& bottomPointsIn,std::vector<vector<QVector3D>>& projectHoleV,vector<QVector3D>& bottomPointsOut)
 {
@@ -930,12 +980,48 @@ bool SupportBase::interpolateSlotPolygon(Polygon& convex,Polygon& downConvex,Pol
 }
 int SupportBase::projectBaseNew(MyMesh& mesh, vector<QVector3D> bottomPoints, GeomTriangles& baseTriangles)
 {
+/*  //test check code
+    KdTree kdtree;
+    KdTree::PointCloud pointCloud;
+    for (int i = 0; i < bottomPoints.size(); i++)
+    {
+        KdTree::Point kdp;
+        kdp.x = bottomPoints[i][0];
+        kdp.y = bottomPoints[i][1];
+        kdp.z = bottomPoints[i][2];
+        pointCloud.pts.push_back(kdp);
+    }
+    kdtree.buildIndex(pointCloud);
+
+    for (int i = 0; i < pointCloud.pts.size(); i++) // 0 号点落在空白区域的最外层，不属于模型的镂空区域
+    {
+        Vector centerP;
+        centerP[0] = pointCloud.pts[i].x;
+        centerP[1] = pointCloud.pts[i].y;
+        centerP[2] = pointCloud.pts[i].z;
+        //kdtree.radiusSearch(pointCloudCopy.pts[i],10.f,indexDistances);
+        float r = 1e-2;
+        float rSq = r * r;
+        std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+        kdtree.radiusSearch(centerP, rSq, indexDistances);
+        if (indexDistances.size() > 1)
+        {
+            rSq = rSq;
+        }
+        for (int k = 0; k < indexDistances.size(); k++)
+        {
+
+        }
+    }
+*/
+
     Polygon downConvex;
     Polygon upConvex;
     Polygon convex;
     int res = projectBaseNoSlot(mesh,bottomPoints, baseTriangles,convex,downConvex,upConvex);//convex扩张生成了 downConvex，此处的 upConvex数值上等于downConvex
     if(res < 0)
         return res;
+
     Polygon  upOffsetConvex;
     //int res2 = generateUpBottomBoundaryForProjArea(convex, upOffsetConvex); //基于convex扩张比  downConvex 更大些范围，考虑到 slot倒角引起的扩张,这种扩张对于非凸包类型可能导致upOffsetConvex内点的个数远远多余 upConvex点的个数，这样后续构建slot倒角面片时会因为顶点数量严重匹配不了引起生成的slot形态变形严重
     //不用上述 generateUpBottomBoundaryForProjArea 方案，用等数量点的膨胀方式，这样得到的点虽然出现交叉，生成的slot 中会有少量交叉面片，但整体上还是相对均匀的
@@ -943,6 +1029,8 @@ int SupportBase::projectBaseNew(MyMesh& mesh, vector<QVector3D> bottomPoints, Ge
 
     float height = m_baseConfig.height;
     float slotAngle = m_baseConfig.slotAngle;
+    if(slotAngle>=88.9f)
+        return res;
     float rad = slotAngle / 180.0 *PI;
     float offsetDis = abs(rad)< 1e-6?0:(height*(1/tan(rad)));
     int res2 = ConcaveHull::expandPolyNoChangePSize(downConvex, offsetDis, upOffsetConvex);
@@ -998,6 +1086,30 @@ int SupportBase::projectBaseNoSlot(MyMesh& mesh, vector<QVector3D> bottomPoints,
     //QString pathTemp2 = "D:\\zyl\\modelData\\supportModelData\\outputData\\concavehull1.obj";
    // MeshCommonArg::writeClosePolygen(concavehullCopy,pathTemp2.toStdString());
 
+    
+    Polygon concavehullCopyAnother;
+    std::vector<bool> flagV2( concavehullCopy.size(), false); //解决 abcdeff.stl 生成投影底阀偶发失败的问题，concavehullCopy中存在靠太近的点，甚至重合点，引起后续做偏置异常
+    for (int i = 0; i < concavehullCopy.size(); i++)
+    {
+        int nextIndex = (i + 1) % concavehullCopy.size();
+        QVector3D p = concavehullCopy[i];
+        QVector3D pNext = concavehullCopy[nextIndex];
+        float dis = Math3DHelper::distance(p, pNext);
+        if (dis < 1e-4)
+        {
+            flagV2[nextIndex] = true;
+            //std::cout <<"zyl 2222222222222222222222222"<<std::endl;
+        }
+    }
+    for(int i=0;i<flagV2.size();i++)
+    {
+        if(!flagV2[i])
+        {
+            concavehullCopyAnother.push_back(concavehullCopy[i]);
+        }
+    }
+    concavehullCopy = concavehullCopyAnother;
+    
     convexOut = concavehullCopy;
     Polygon expand, upConcave;
     vector<vector<QVector3D>> baseHoles, upHoles;
@@ -1006,6 +1118,32 @@ int SupportBase::projectBaseNoSlot(MyMesh& mesh, vector<QVector3D> bottomPoints,
     //下底面凹包外扩
     //result = concaveHull.expandConcaveHull(concavehull, convex, (offset+0.5), expand); //扩张 凹包
     generateUpBottomBoundaryForProjArea(concavehullCopy, offset + 0.1, expand);
+
+
+    std::vector<bool> flagV( expand.size(), false);
+    Polygon expandAnother;
+    for (int i = 0; i < expand.size(); i++)//解决 abcdeff.stl 生成投影底阀偶发失败的问题，concavehullCopy中存在靠太近的点，甚至重合点，引起后续做偏置异常
+    {
+		int nextIndex = (i + 1) % expand.size();
+        QVector3D p = expand[i];
+        QVector3D pNext = expand[nextIndex];
+		float dis = Math3DHelper::distance(p, pNext);
+        if (dis < 1e-4) //存在dis 接近0，甚至完全等于 0 的情况
+        {
+            flagV[nextIndex] = true;
+            //std::cout <<"zyl 2222222222222222222222222"<<std::endl;
+        }
+    }
+    for(int i=0;i<flagV.size();i++)
+    {
+        if(!flagV[i])
+        {
+            expandAnother.push_back(expand[i]);
+        }
+    }
+    expand = expandAnother;
+
+
     if(expand.size()==0)
         return -1;
     //QString pathTemp3 = "D:\\zyl\\modelData\\supportModelData\\outputData\\expand1.obj";
@@ -1013,6 +1151,7 @@ int SupportBase::projectBaseNoSlot(MyMesh& mesh, vector<QVector3D> bottomPoints,
     std::vector<vector<QVector3D>> pointsNoCollVV;
     std::vector<vector<QVector3D>> projectHoleV;
     caculHoleProjectPoints(0,rangeBox, pointsNoCollV, pointsNoCollVV);//模型的中间镂空区域的点,这些点在模型的矩形底座范围内，但又不是投影区域，按照聚类存放在 pointsNoCollVV 中
+    //pointsNoCollVV.clear(); //测试时，放开改行代码可以关闭投影面积的中空效果
     caculModelProjectHole(offset,  pointsNoCollVV,projectHoleV);//计算模型在底座投影时的中空区域收缩 offset 后得到的多条边缘projectHoleV
     for(auto& pointsNoCollVEle:pointsNoCollVV) //孔洞区域的投射点需要导出到场景文件，用于导入恢复，但最好的做法是直接导出底阀网格数据，这样不需要在还原处理上搞这么复杂，后期可以改进
     {
@@ -1029,6 +1168,27 @@ int SupportBase::projectBaseNoSlot(MyMesh& mesh, vector<QVector3D> bottomPoints,
     //baseHoles.clear();
     //下底面三角面片
     result = makeBaseTriangles(concave, baseHoles, tempGeo);// baseHoles 允许是空的，，可有孔洞
+
+    //test  check
+    /*
+    std::vector<QVector3D> verticsQV;
+    for(auto& vertP:tempGeo.vertices)
+    {
+        verticsQV.emplace_back(vertP[0], vertP[1], vertP[2]);
+    }
+    for (auto& vertP : verticsQV)
+    {
+        if (isnan(vertP[0]) || isnan(vertP[1]) || isnan(vertP[2]))
+        {
+            vertP = vertP;
+        }
+        if (std::abs(vertP[0]) > 500.f || std::abs(vertP[1]) > 500.f || std::abs(vertP[2]) > 500.f)
+        {
+            vertP = vertP;
+        }
+    }
+*/
+    //test  check  end
 
     int idxOffset = 0;
     int bottomoffset = tempGeo.vertcount;
@@ -1048,6 +1208,36 @@ int SupportBase::projectBaseNoSlot(MyMesh& mesh, vector<QVector3D> bottomPoints,
     upConvexOut = upConcave;
     idxOffset = baseTriangles.vertcount;
     baseTriangles.vertcount += tempGeo.vertcount;
+
+    //test  check
+    /*
+    for(auto& vertP:upConcave)
+    {
+        if(isnan(vertP[0]) || isnan(vertP[1]) || isnan(vertP[2]))
+        {
+            vertP = vertP;
+        }
+        if(std::abs(vertP[0])>500.f || std::abs(vertP[1])>500.f ||std::abs(vertP[2])>500.f )
+        {
+            vertP = vertP;
+        }
+    }
+    for (int i = 0; i < baseHoles.size(); ++i) {
+        for (int j = 0; j < baseHoles[i].size(); ++j) {
+            auto& vertP = baseHoles[i][j];
+            if(isnan(vertP[0]) || isnan(vertP[1]) || isnan(vertP[2]))
+            {
+                vertP = vertP;
+            }
+            if(std::abs(vertP[0])>500.f || std::abs(vertP[1])>500.f ||std::abs(vertP[2])>500.f )
+            {
+                vertP = vertP;
+            }
+        }
+    }
+    */
+    //test  check end
+
     //上底面 面片
     for (auto&ver:upConcave) {
         baseTriangles.vertices.push_back(array<float,3>{ver.x(), ver.y(), ver.z()});
@@ -1121,6 +1311,31 @@ int SupportBase::projectBaseNoSlot(vector<QVector3D> bottomPoints,GeomTriangles&
     //QString pathTemp2 = "D:\\zyl\\modelData\\supportModelData\\outputData\\concavehull1.obj";
     // MeshCommonArg::writeClosePolygen(concavehullCopy,pathTemp2.toStdString());
 
+
+    Polygon concavehullCopyAnother;
+    std::vector<bool> flagV2( concavehullCopy.size(), false); //解决 abcdeff.stl 生成投影底阀偶发失败的问题，concavehullCopy中存在靠太近的点，甚至重合点，引起后续做偏置异常
+    for (int i = 0; i < concavehullCopy.size(); i++)
+    {
+        int nextIndex = (i + 1) % concavehullCopy.size();
+        QVector3D p = concavehullCopy[i];
+        QVector3D pNext = concavehullCopy[nextIndex];
+        float dis = Math3DHelper::distance(p, pNext);
+        if (dis < 1e-4)
+        {
+            flagV2[nextIndex] = true;
+            //std::cout <<"zyl 2222222222222222222222222"<<std::endl;
+        }
+    }
+    for(int i=0;i<flagV2.size();i++)
+    {
+        if(!flagV2[i])
+        {
+            concavehullCopyAnother.push_back(concavehullCopy[i]);
+        }
+    }
+    concavehullCopy = concavehullCopyAnother;
+
+
     convexOut = concavehullCopy;
     Polygon expand, upConcave;
     vector<vector<QVector3D>> baseHoles, upHoles;
@@ -1129,6 +1344,30 @@ int SupportBase::projectBaseNoSlot(vector<QVector3D> bottomPoints,GeomTriangles&
     //下底面凹包外扩
     //result = concaveHull.expandConcaveHull(concavehull, convex, (offset+0.5), expand); //扩张 凹包
     generateUpBottomBoundaryForProjArea(concavehullCopy, offset + 0.1, expand);
+
+    std::vector<bool> flagV( expand.size(), false);
+    Polygon expandAnother;
+    for (int i = 0; i < expand.size(); i++)//解决 abcdeff.stl 生成投影底阀偶发失败的问题，concavehullCopy中存在靠太近的点，甚至重合点，引起后续做偏置异常
+    {
+        int nextIndex = (i + 1) % expand.size();
+        QVector3D p = expand[i];
+        QVector3D pNext = expand[nextIndex];
+        float dis = Math3DHelper::distance(p, pNext);
+        if (dis < 1e-4)
+        {
+            flagV[nextIndex] = true;
+            //std::cout <<"zyl 2222222222222222222222222"<<std::endl;
+        }
+    }
+    for(int i=0;i<flagV.size();i++)
+    {
+        if(!flagV[i])
+        {
+            expandAnother.push_back(expand[i]);
+        }
+    }
+    expand = expandAnother;
+
     if(expand.size()==0)
         return -1;
     //QString pathTemp3 = "D:\\zyl\\modelData\\supportModelData\\outputData\\expand1.obj";
@@ -1362,6 +1601,8 @@ int SupportBase::projectBaseNew(vector<QVector3D>& bottomPoints,GeomTriangles& b
 
     float height = m_baseConfig.height;
     float slotAngle = m_baseConfig.slotAngle;
+    if(slotAngle>=88.9f)
+        return res;
     float rad = slotAngle / 180.0 *PI;
     float offsetDis = abs(rad)< 1e-6?0:(height*(1/tan(rad)));
     int res2 = ConcaveHull::expandPolyNoChangePSize(downConvex, offsetDis, upOffsetConvex);
@@ -1502,6 +1743,20 @@ int SupportBase::makeBaseTriangles(Polygon& polygon, vector<vector<QVector3D>>& 
         }
         count += num;
     }
+    /* // test check
+    for (auto& ele : edges)
+    {
+        std::array<float, 3> v1 = baseTriangles.vertices[ele.v1()];
+        std::array<float, 3> v2 = baseTriangles.vertices[ele.v2()];
+        QVector3D q1(v1[0], v1[1], v1[2]);
+        QVector3D q2(v2[0], v2[1], v2[2]);
+        float disTemp = Math3DHelper::distance(q1,q2);
+        if (disTemp < 1e-5)
+        {
+            disTemp = disTemp;
+        }
+    }
+    */
 
     CDT_ST::Triangulation<double> cdt;
 //    CDT::RemoveDuplicates(vertices);
@@ -1836,7 +2091,7 @@ int SupportBase::generateHoleCenters(Polygon& polygon, vector<QVector3D> bottomP
             if(inPolygon(polygon, candidate) &&
                 !coverPoint(bottomPoints, candidate, radius) &&
                 !intersectEdge(polygon, candidate, radius+0.5)){
-                centers.push_back(candidate);
+                centers.push_back(candidate); //boundingRect矩形区域内采样的点candidate，candidate落在 polygon范围内，且candidate半径附近范围内没有bottomPoints点，且 与polygon 无相交，那么这样的采样点可以作为镂空中心点
             }
             candidate.setY(candidate.y()+interval);
         }
@@ -2053,7 +2308,7 @@ int SupportBase::offset_contours(Polygon &polygon, double offsetDis, Polygon& ou
     TreeSupportLib_ClipperLib::ClipperOffset clipperOffset;
     clipperOffset.AddPath(input_path, TreeSupportLib_ClipperLib::JoinType::jtSquare, TreeSupportLib_ClipperLib::EndType::etClosedPolygon);
     clipperOffset.Execute(paths, offsetDis * kScale);
-    //TreeSupportLib_ClipperLib::SimplifyPolygons(paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);// 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative
+    //TreeSupportLib_ClipperLib::SimplifyPolygons(paths, TreeSupportLib_ClipperLib::PolyFillType::pftNonZero);//这行代码之前为何注释？？？ 等效(pftNonZero pftPositive pftEvenOdd )  pftNegative //调试 abcdeff.stl 模型发现注释不注释这行代码对底阀生成CDT崩溃在添加边时的异常没有任何帮助
 
     for(auto path:paths)
     {

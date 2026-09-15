@@ -10947,7 +10947,49 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
 
         m_baseConfigIdPre = m_baseConfigId;
         m_baseConfigId = TreeSupportConfigHelper::getCurConfigId();
+/*     //底阀生成出现异常时的捕获调试方法
+        try{
+            supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo); //zyl
+        }
+        catch(...)
+        {
 
+            try{
+                baseTriGeo.clear();
+                supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
+            }
+            catch(...)
+            {
+                try{
+                    baseTriGeo.clear();
+                    supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
+                }
+                catch(...)
+                {
+
+                    try{
+                        baseTriGeo.clear();
+                        supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
+                    }
+                    catch(...)
+                    {
+
+                        try{
+                            baseTriGeo.clear();
+                            supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
+                        }
+                        catch(...)
+                        {
+                            baseTriGeo.clear();
+                            supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
+                        }
+                    }
+                }
+            }
+            supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
+        }
+        */
+        //baseTriGeo.clear();
         supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo);
         baseTriGeoImf = baseTriGeo;
         m_preBaseGeo = m_curBaseGeo;
@@ -10971,7 +11013,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
     end_timer("end supportParaBase =");
 
 #ifdef MESH_LOG
-        drawHelper.writeSupportBase(baseTriGeo,"D:\\testModels\\Log\\baseTrianglesEntity.obj");
+        drawHelper.writeSupportBase(baseTriGeo,"D:\\zyl\\modelData\\supportModelData\\outputData\\baseTrianglesEntity.obj");
         drawHelper.writeSupportBaseToModel(baseTriGeo,origin_supportModel);
         util::saveToObj(origin_supportModel,"D:\\zyl\\modelData\\supportModelData\\outputData\\origin_supportModel.obj");
 #endif

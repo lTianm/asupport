@@ -75,7 +75,9 @@ bool TreeSupportLib::setGlobalConfig(const TreeSupportConfigGlobal &globalConfig
 }
 bool TreeSupportLib::initConfig(const TreeSupportConfigG &config)
 {
-    if(!TreeSupportConfigHelper::isConfigValueChange(config)) //参数设置没有发生变化，则直接返回true
+    //经过分析，TreeSupportConfigG& TreeSupportConfigHelper::getChildConfig(int configId) 函数中断言中断的可能性是 程序进行了清空场景，ms_curConfigId 设置为了 -1， 而为何TreeSupportConfigHelper::isConfigValueChange(config) 会返回false, 这点也不合理
+     if(TreeSupportConfigHelper::getCurConfigId()>= 0 && !TreeSupportConfigHelper::isConfigValueChange(config)) //参数设置没有发生变化，则直接返回true
+    //if(!TreeSupportConfigHelper::isConfigValueChange(config))
         return true;
 
     TreeSupportConfigMy configMy;

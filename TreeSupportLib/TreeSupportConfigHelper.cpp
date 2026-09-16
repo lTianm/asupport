@@ -6,7 +6,7 @@
 TreeSupportConfigMy TreeSupportConfigHelper::treeSupportConfig;
 TreeSupportConfigGlobal TreeSupportConfigHelper::treeSupportGlobalConfig;
 
-int TreeSupportConfigHelper::ms_curConfigId = 0;
+int TreeSupportConfigHelper::ms_curConfigId = -1; // -1; //只要有参数设置进支撑库，这个数值一定会更新到 》=0  以上的数值
 int TreeSupportConfigHelper::ms_configId = -1;
 int  TreeSupportConfigHelper::ms_id = 0;
 int TreeSupportConfigHelper::ms_tipId = -1;
@@ -172,7 +172,33 @@ const TreeSupportConfigG& TreeSupportConfigHelper::getCurConfig()
         return (void*)& m_configGroup.configsContainer.configVec[publishIndex];
     }
     */
-    int publishIndex = m_configGroup.idToConfigMap[ms_curConfigId];
+
+    int publishIndex = -1;
+    if(ms_curConfigId < 0) //提升健壮性加入的代码,不能修改成员数值，否则容易引起其他逻辑错误  //ms_curConfigId 取值为 -1 时的处理
+    {
+        if(m_configGroup.idToConfigMap.size() >0)
+        {
+            int curConfigIdTemp  = m_configGroup.idToConfigMap.begin()->first;
+            publishIndex = m_configGroup.idToConfigMap[curConfigIdTemp];
+        }
+        else
+        {
+
+            if(m_configGroup.configsContainer.configVec.size()>0)
+            {
+                publishIndex = 0;
+            }
+            else
+            {
+                //这种情况异常崩溃也可以
+                MY_ASSERT(false);
+            }
+        }
+    }
+    else
+    {
+        publishIndex = m_configGroup.idToConfigMap[ms_curConfigId];
+    }
     return m_configGroup.configsContainer.configVec[publishIndex];
 
 }

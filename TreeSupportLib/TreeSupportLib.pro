@@ -233,7 +233,7 @@ INCLUDEPATH +=  nlohmann
 
 #关闭并发可以使得每次采集获取的支撑点都相同，方便调试
 
-ARMVALUE = 1
+ARMVALUE = 2
 macx {
     equals(ARMVALUE,"1"){
         DEFINES += USE_EMBREE4

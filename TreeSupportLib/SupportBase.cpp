@@ -330,6 +330,31 @@ int SupportBase::convexHullBaseNoSlot(vector<QVector3D>& bottomPoints, GeomTrian
 
     //offset_contours(convex, offset + 0.1, expand);
     generateUpBottomBoundaryForConvexHullBase(convex, offset + 0.1, expand);
+
+    Polygon expandAnother;
+    std::vector<bool> flagV2( expand.size(), false); //解决 abcdeff.stl 生成投影底阀偶发失败的问题，concavehullCopy中存在靠太近的点，甚至重合点，引起后续做偏置异常
+    for (int i = 0; i < expand.size(); i++)
+    {
+        int nextIndex = (i + 1) % expand.size();
+        QVector3D p = expand[i];
+        QVector3D pNext = expand[nextIndex];
+        float dis = Math3DHelper::distance(p, pNext);
+        if (dis < 1e-4)
+        {
+            flagV2[nextIndex] = true;
+            //std::cout <<"zyl 2222222222222222222222222"<<std::endl;
+        }
+    }
+    for(int i=0;i<flagV2.size();i++)
+    {
+        if(!flagV2[i])
+        {
+            expandAnother.push_back(expand[i]);
+        }
+    }
+    expand = expandAnother;
+
+
     if(expand.size()==0)
         return -1;
     // MeshCommonArg::writePoints(expand,"D:\\testModels\\Log\\expand.obj");

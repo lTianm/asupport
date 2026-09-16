@@ -3745,6 +3745,7 @@ bool TreeSupportLib::getSupportPoint(std::vector<std::pair<QVector3D,int>>& lowe
 //要么老版本中克隆模型，同时会克隆支撑点空间关系信息，也可以setmode后进行追加支撑，此外setmode 就需要重新生成支撑。
 bool TreeSupportLib::executeAgainAutoSupportClick(const AnycubicSupport::SupportModelType &modelVec,AnycubicSupport::EntityListImf& supportTriOutImf)
 {
+      //throw "e";  异常一定要做捕获处理，使用第三方库时需要注意这点，否则可能抛出异常因为没有捕获而整个程序崩溃
 /*
      TreeSupportLib* a = new TreeSupportLib;
     a = nullptr;

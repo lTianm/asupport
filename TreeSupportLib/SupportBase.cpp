@@ -126,14 +126,24 @@ int SupportBase::generateSupportBase(MyMesh& mesh, vector<QVector3D> bottomPoint
     baseTriangles.vertcount = 0;
     baseTriangles.vertices.clear();
     baseTriangles.faces.clear();
-    if(baseType == TreeSupportConfig::RECTANGLE){
-        result = rectangleBaseNew(bottomPoints, baseTriangles);
-    }else if(baseType == TreeSupportConfig::CONVEX_HULL){
-        result = convexHullBaseNew(bottomPoints, baseTriangles);
-    }else if(baseType == TreeSupportConfig::MINIMUM_AREA){
-        result = minAreaBase(bottomPoints, baseTriangles);
-    }else if(baseType == TreeSupportConfig::PROJECT_AREA){
-        result = projectBaseNew(mesh, bottomPoints, baseTriangles);
+    try{
+        if(baseType == TreeSupportConfig::RECTANGLE){
+            result = rectangleBaseNew(bottomPoints, baseTriangles);
+        }else if(baseType == TreeSupportConfig::CONVEX_HULL){
+            result = convexHullBaseNew(bottomPoints, baseTriangles);
+        }else if(baseType == TreeSupportConfig::MINIMUM_AREA){
+            result = minAreaBase(bottomPoints, baseTriangles);
+        }else if(baseType == TreeSupportConfig::PROJECT_AREA){
+            result = projectBaseNew(mesh, bottomPoints, baseTriangles);
+        }
+    }
+    catch(...)
+    {
+        //底阀生成异常，则返回空底阀
+        baseTriangles.facecount = 0;
+        baseTriangles.vertcount = 0;
+        baseTriangles.vertices.clear();
+        baseTriangles.faces.clear();
     }
     return result;
 }
@@ -145,14 +155,25 @@ int SupportBase::generateSupportBase(vector<QVector3D> bottomPoints, GeomTriangl
     vector<vector<QVector3D>> baseHoles;
     baseTriangles.facecount = 0;
     baseTriangles.vertcount = 0;
-    if(baseType == TreeSupportConfig::RECTANGLE){
-        result = rectangleBaseNew(bottomPoints, baseTriangles);
-    }else if(baseType == TreeSupportConfig::CONVEX_HULL){
-        result = convexHullBaseNew(bottomPoints, baseTriangles);
-    }else if(baseType == TreeSupportConfig::MINIMUM_AREA){
-        result = minAreaBase(bottomPoints, baseTriangles);
-    }else if(baseType == TreeSupportConfig::PROJECT_AREA){
-        result = projectBaseNew(bottomPoints, baseTriangles); //导入模型时用的算法和自动支撑时的算法不一致，这会导致导入导出前后不一致，但如果要做到一致，那么就需要新增导出一些中空变量，这样才能下次导入时恢复一致
+    baseTriangles.vertices.clear();
+    baseTriangles.faces.clear();
+    try{
+        if(baseType == TreeSupportConfig::RECTANGLE){
+            result = rectangleBaseNew(bottomPoints, baseTriangles);
+        }else if(baseType == TreeSupportConfig::CONVEX_HULL){
+            result = convexHullBaseNew(bottomPoints, baseTriangles);
+        }else if(baseType == TreeSupportConfig::MINIMUM_AREA){
+            result = minAreaBase(bottomPoints, baseTriangles);
+        }else if(baseType == TreeSupportConfig::PROJECT_AREA){
+            result = projectBaseNew(bottomPoints, baseTriangles); //导入模型时用的算法和自动支撑时的算法不一致，这会导致导入导出前后不一致，但如果要做到一致，那么就需要新增导出一些中空变量，这样才能下次导入时恢复一致
+        }
+    }
+    catch(...)
+    {
+        baseTriangles.facecount = 0;
+        baseTriangles.vertcount = 0;
+        baseTriangles.vertices.clear();
+        baseTriangles.faces.clear();
     }
     return result;
 }

@@ -10950,6 +10950,7 @@ bool TreeSupportLib::executeAutoSupportFunUpdate(MyMesh& mesh,GeomTrianglesType 
 
         m_baseConfigIdPre = m_baseConfigId;
         m_baseConfigId = TreeSupportConfigHelper::getCurConfigId();
+
 /*     //底阀生成出现异常时的捕获调试方法
         try{
             supportBase.generateSupportBase(mesh,bottomPoints,baseTriGeo); //zyl

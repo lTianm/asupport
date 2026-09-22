@@ -233,7 +233,7 @@ INCLUDEPATH +=  nlohmann
 
 #关闭并发可以使得每次采集获取的支撑点都相同，方便调试
 
-ARMVALUE = 1
+ARMVALUE = 2
 macx {
     equals(ARMVALUE,"1"){
         DEFINES += USE_EMBREE4
@@ -359,11 +359,11 @@ macx {
         INCLUDEPATH +=lib/lib_macs/include
             CONFIG(release,release|debug){
             LIBS += -L$$PWD/lib/lib_macs/lib/ -lOpenMeshCore -lOpenMeshTools
-            #LIBS += -L$$PWD/ThirdpartyMac/  -lomp
+            LIBS += -L$$PWD/ThirdpartyMac/  -lomp
             #LIBS += $$PWD/ThirdpartyMac/libomp.dylib
             #LIBS += $$OMP_PATH/lib/libomp.a
             #LIBS += $$OMP_ROOT/lib/libomp.a -lpthread
-            LIBS += $$PWD/ThirdpartyMac/libomp.a -lpthread
+            #LIBS += $$PWD/ThirdpartyMac/libomp.a -lpthread
             #LIBS += -L$$OMP_PATH/lib -lomp
             LIBS += -L$$PWD/ThirdpartyMac/ -lembree3 -ltbb
                 message(mac release)
@@ -372,11 +372,11 @@ macx {
         #QMAKE_LFLAGS += -lomp # 这行代码会导致去链接动态库 omp.dylib ,而不是去执行上述的静态库
             }else{
             LIBS += -L$$PWD/lib/lib_macs/lib/ -lOpenMeshCore -lOpenMeshTools
-            #LIBS += -L$$PWD/ThirdpartyMac/ -lomp
+            LIBS += -L$$PWD/ThirdpartyMac/ -lomp
             #LIBS += $$PWD/ThirdpartyMac/libomp.dylib
             #LIBS += $$OMP_PATH/lib/libomp.a
             #LIBS += $$OMP_ROOT/lib/libomp.a -lpthread
-            LIBS += $$PWD/ThirdpartyMac/libomp.a -lpthread
+            #LIBS += $$PWD/ThirdpartyMac/libomp.a -lpthread
             #LIBS += -L$$OMP_PATH/lib -lomp
             LIBS += -L$$PWD/ThirdpartyMac/ -lembree3 -ltbb
                 message(mac debug)

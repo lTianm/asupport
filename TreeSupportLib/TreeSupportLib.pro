@@ -233,7 +233,7 @@ INCLUDEPATH +=  nlohmann
 
 #关闭并发可以使得每次采集获取的支撑点都相同，方便调试
 
-ARMVALUE = 2
+ARMVALUE = 1
 macx {
     equals(ARMVALUE,"1"){
         DEFINES += USE_EMBREE4
@@ -289,8 +289,8 @@ macx {
             #LIBS += $$OMP_PATH/lib/libomp.a
             #LIBS += $$OMP_ROOT/lib/libomp.a -lpthread
             #LIBS += $$PWD/ThirdpartyMac/libomp.a -lpthread #old
-            LIBS += $$PWD/lib/lib_macs_arm/omp/lib/libomp.a -lpthread
-            #LIBS += -L$$PWD/lib/lib_macs_arm/omp/lib/ -lomp -lpthread
+            #LIBS += $$PWD/lib/lib_macs_arm/omp/lib/libomp.a -lpthread
+            LIBS += -L$$PWD/lib/lib_macs_arm/omp/lib/ -lomp -lpthread
             #LIBS += -L$$OMP_PATH/lib -lomp
             #LIBS += -L$$PWD/ThirdpartyMac/ -lembree3 -ltbb   #old
 
@@ -308,8 +308,8 @@ macx {
             #LIBS += $$OMP_PATH/lib/libomp.a
             #LIBS += $$OMP_ROOT/lib/libomp.a -lpthread
             # LIBS += $$PWD/ThirdpartyMac/libomp.a -lpthread #old
-            LIBS += $$PWD/lib/lib_macs_arm/omp/lib/libomp.a -lpthread
-            #LIBS += -L$$PWD/lib/lib_macs_arm/omp/lib/ -lomp -lpthread
+            #LIBS += $$PWD/lib/lib_macs_arm/omp/lib/libomp.a -lpthread
+            LIBS += -L$$PWD/lib/lib_macs_arm/omp/lib/ -lomp -lpthread
 
             #LIBS += -L$$OMP_PATH/lib -lomp
             #LIBS += -L$$PWD/ThirdpartyMac/ -lembree3 -ltbb #old

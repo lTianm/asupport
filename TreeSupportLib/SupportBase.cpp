@@ -92,6 +92,7 @@ SupportBase::SupportBase(const TreeSupportConfig::SupportParaBase& baseConfig, T
     m_baseHoleConfig.holeEdgeNum = baseConfig.holeEdgeNum;
     m_baseHoleConfig.holeInterval = baseConfig.holeInterval;
     m_baseHoleConfig.holeRadius = baseConfig.holeRadius;
+    m_step = 0.5f;
 }
 
 SupportBase::~SupportBase(){
@@ -782,7 +783,8 @@ int SupportBase::minAreaBase(vector<QVector3D>& bottomPoints, GeomTriangles& bas
 //type: 0 是非场景导入内部构建底阀， 1 是场景导入时的二次复原底阀
 void SupportBase::caculHoleProjectPoints(int type, vector<QVector3D>range, vector<QVector3D>& pointsNoCollV,std::vector<vector<QVector3D>>& pointsNoCollVV)
 {
-    float searchR = std::sqrt(0.5*0.5*2)+0.1;
+    //float searchR = std::sqrt(0.5*0.5*2)+0.1;
+    float searchR = std::sqrt(m_step*m_step*2)+0.2*m_step;
     /*
     double minx = range[0].x();
     double maxx = range[0].x();
@@ -1114,7 +1116,7 @@ int SupportBase::projectBaseNoSlot(MyMesh& mesh, vector<QVector3D> bottomPoints,
     result = generateShadowPoints(rangeBox, m_modelPrjPts,pointsNoCollV); //pointsNoCollV 没有射中模型的点，m_modelPrjPts射中模型的点
     if(result < 0)
         return result;
-    result = convexHull(m_modelPrjPts, convex, convexIdx); //计算投影点的凸包convex
+    result = convexHull(m_modelPrjPts, convex, convexIdx); //计算投影点的凸包convex   ， convexIdx 是凸包点在 m_modelPrjPts 中的序号集合
     //QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\projectBase1.obj";
     //MeshCommonArg::writeClosePolygen(convex,pathTemp.toStdString());
     if(result < 0)
@@ -1129,8 +1131,14 @@ int SupportBase::projectBaseNoSlot(MyMesh& mesh, vector<QVector3D> bottomPoints,
     {
         concavehullCopy.push_back(ele.second);
     }
-    //QString pathTemp2 = "D:\\zyl\\modelData\\supportModelData\\outputData\\concavehull1.obj";
-   // MeshCommonArg::writeClosePolygen(concavehullCopy,pathTemp2.toStdString());
+    /*
+    QString pathTemp2 = "D:\\zyl\\modelData\\supportModelData\\outputData\\concavehullCopy.obj";
+    MeshCommonArg::writeClosePolygen(concavehullCopy,pathTemp2.toStdString());
+    QString pathTemp3 = "D:\\zyl\\modelData\\supportModelData\\outputData\\convex.obj";
+    MeshCommonArg::writeClosePolygen(convex,pathTemp3.toStdString());
+    QString pathTemp4 = "D:\\zyl\\modelData\\supportModelData\\outputData\\modelPrjPts.obj";
+    MeshCommonArg::writeClosePolygen(m_modelPrjPts,pathTemp4.toStdString());
+    */
 
     
     Polygon concavehullCopyAnother;
@@ -2290,7 +2298,7 @@ int SupportBase::generateShadowPoints(vector<QVector3D> rangeBox, vector<QVector
         return -1;
     }
     Traits::Point dir(0,0,1);
-    float step = 0.50;  //步长，那么投影到xoy平面上的投影区域的厚度如果比这个薄则可能会产生错误。
+    float step =  m_step; //0.50;  //步长，那么投影到xoy平面上的投影区域的厚度如果比这个薄则可能会产生错误。
     vector<Traits::Point> rangePointVec;
     Math3DHelper::getRangePointVec(rangeBox, dir, step, rangePointVec); //竖直向下的方向做投影射线
     for (auto&ray : rangePointVec) { //rangePointVec 中的 0序号的点是左下角，

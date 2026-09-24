@@ -3,6 +3,7 @@
 #include <map>
 #include <stdlib.h>
 #include <iostream>
+
 #define PI acos(-1)
 static float crossproduct(const QVector3D& v1, const QVector3D& v2) {
     return v1.x() * v2.y() - v1.y() * v2.x();
@@ -175,8 +176,9 @@ int ConcaveHull::generateConcaveHull(vector<QVector3D> points, vector<QVector3D>
 }
 
 int ConcaveHull::generateConcaveHull(vector<QVector3D> points, vector<QVector3D> convex, vector<int> indices, float concavity, vector<pair<int,QVector3D>>& concaveHull){
+    int cnt = 0;
     _pointCloud->pts.clear();
-    for (auto&p  : points) {
+    for (auto&p  : points) { //points 射中模型的投影点
         Point newP;
         newP.x = p.x();
         newP.y = p.y();
@@ -186,12 +188,12 @@ int ConcaveHull::generateConcaveHull(vector<QVector3D> points, vector<QVector3D>
     _kdtree->buildIndex(*_pointCloud); //投影点，xoy平面上的点
 
     set<int> selectedId;
-    for (auto&id : indices) {
+    for (auto&id : indices) { //convex 凸包中的点 在 points 中的序号集合
         selectedId.insert(id);
     }
 
     vector<Line> initHull;
-    for (int i = 0; i < convex.size(); ++i) { //用凸包 去初始化 凹包，由凸包向内凹陷得到凸包
+    for (int i = 0; i < convex.size(); ++i) { //用凸包 去初始化 凹包，由凸包向内凹陷得到凹包
         int next = (i+1)%convex.size();
         Node start(convex[i]);
         Node end(convex[next]);
@@ -201,8 +203,9 @@ int ConcaveHull::generateConcaveHull(vector<QVector3D> points, vector<QVector3D>
     //    float concavity = 0.80;
     bool lineSplited = false;
     do{
+        cnt++;
         vector<Line> tempLines = initHull;
-        sort(tempLines.begin(), tempLines.end(),[](Line&l1,Line&l2){ //边长从大到小排序
+        sort(tempLines.begin(), tempLines.end(),[](Line&l1,Line&l2){ //凹包tempLines的边长从大到小排序
             if(l1.length()>l2.length()){
                 return true;
             }
@@ -228,7 +231,9 @@ int ConcaveHull::generateConcaveHull(vector<QVector3D> points, vector<QVector3D>
                 QVector3D v1 = start - p.second;
                 QVector3D v2 = end - p.second;
                 double cos = QVector3D::dotProduct(v1.normalized(),v2.normalized());// / (v1.length()*v2.length());
-                if(cos-concavity<1e-6){ //钝角加入， 搜索到的点与 splitLine 两端构成钝角的保留
+
+                //if(false || (cos-concavity)<1e-6){ //钝角加入， 搜索到的点与 splitLine 两端构成钝角的保留
+                if( cos < std::cos(Math3DHelper::angleToRadian(60))){ //允许向里面凹陷存在 60 夹角的凹陷角度
                     cands.push_back(p);
                 }
             }
@@ -266,17 +271,42 @@ int ConcaveHull::generateConcaveHull(vector<QVector3D> points, vector<QVector3D>
                 }
                 if(!intersect){
                     lineSplited = true;
-                    selectedId.insert(p.first);
+                    selectedId.insert(p.first); //p.first 作为凹陷过程被选中的凹陷落脚点
                     QVector3D newPoint = p.second;
                     auto iter = find(initHull.begin(), initHull.end(),splitLine);
-                    iter = initHull.erase(iter);
+                    iter = initHull.erase(iter); //原先凹包的那条种子边先删除，再插入内陷后新增的两条line
 
                     iter = initHull.emplace(iter,Line(start,newPoint,splitLine.id_s, p.first, splitLine.tag)); //原先的 splitLine 向内收缩塌陷成两个line
                     initHull.emplace(iter+1,Line(newPoint,end, p.first, splitLine.id_e, splitLine.tag));
-                    break;
+                    break; //一条种子边进行一次凹陷成功后，for (auto& p : cands)  就算完成任务，结束退出
+                }
+                else
+                {
+                    lineSplited = lineSplited;
                 }
             }
         }
+
+        //test check
+        /*
+        vector<QVector3D> concavehullCopy;
+        concaveHull.clear(); //导出 凹包, 0序号的点开始pushback
+        concaveHull.push_back(make_pair(initHull[0].tag, initHull[0].start));
+        for (auto&e : initHull) {
+            concaveHull.push_back(make_pair(e.tag,e.end));
+        }
+        concaveHull.pop_back();
+        QString pathTemp4 = "D:\\zyl\\modelData\\supportModelData\\outputData\\concaveHull_";
+        pathTemp4 += QString::number(cnt)+".obj";
+        for(auto& ele:concaveHull)
+        {
+            concavehullCopy.push_back(ele.second);
+        }
+        MeshCommonArg::writeClosePolygen(concavehullCopy,pathTemp4.toStdString());
+        */
+
+
+
     }while(lineSplited);
 
     concaveHull.clear(); //导出 凹包, 0序号的点开始pushback
@@ -363,14 +393,14 @@ map<int, QVector3D> ConcaveHull::getNeighborsInRadius(vector<QVector3D> points, 
     pt.x = point.x();
     pt.y = point.y();
     pt.z = point.z();
-
+    float radiusSqr = radius * radius;  //半径的平方搜索
     std::vector<std::pair<uint32_t, Scalar>> indexDistances;
-    _kdtree->radiusSearch(pt,radius,indexDistances);
+    _kdtree->radiusSearch(pt,radiusSqr,indexDistances);
     for (auto&item : indexDistances) {
         neigborIds.insert(item.first);
     }
-    float distance = radius;
-    while(neigborIds.size()<=0 && distance<radius*100){
+    float distance = radiusSqr;
+    while(neigborIds.size()<=0 && distance<radiusSqr*100){
         _kdtree->radiusSearch(pt,distance,indexDistances);
         for (auto&item : indexDistances) {
             neigborIds.insert(item.first);

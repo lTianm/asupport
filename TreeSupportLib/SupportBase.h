@@ -200,6 +200,7 @@ private:
     TreeSupportCollisionHelper* m_collisionCheckHelpler;
     vector<QVector3D> m_modelPrjPts;
     vector<QVector3D> m_holeProjectPts;
+    float m_step = 0.5f; //0.5f;
 };
 
 } // namespace ACSlicer

@@ -3,6 +3,7 @@
 #include "kdTree/KdTree.h"
 #include "qvector3d.h"
 //#include "SupportBase.h"
+#include "Mesh/meshCommonArg.h"
 #include <map>
 using namespace std;
 using Point = KdTree::Point;

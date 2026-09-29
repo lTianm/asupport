@@ -236,7 +236,7 @@ INCLUDEPATH +=  nlohmann
 ARMVALUE = 1
 macx {
     equals(ARMVALUE,"1"){
-        #DEFINES += USE_EMBREE4
+        DEFINES += USE_EMBREE4
         # 强制架构为x86_64
             #QMAKE_APPLE_DEVICE_ARCHS = x86_64
             # 可选：指定最小MacOS版本
@@ -254,17 +254,17 @@ macx {
         #INCLUDEPATH +=EmbreeLib/includeEmbree3  #old
         #INCLUDEPATH +=openMpLib/include  #old
 
-        #INCLUDEPATH +=lib/lib_macs_arm/embree4/embree/include  # embree4  include
-        INCLUDEPATH +=lib/lib_macs_arm/embree3/embree3/include
+        INCLUDEPATH +=lib/lib_macs_arm/embree4/embree/include  # embree4  include
+        #INCLUDEPATH +=lib/lib_macs_arm/embree3/embree3/include # embree3  include
         INCLUDEPATH +=lib/lib_macs_arm/omp/include
 
 
         #INCLUDEPATH +=/usr/local/opt/libomp/include
         #INCLUDEPATH += $$OMP_PATH/include
 
-        #QMAKE_CXXFLAGS +=  -Xpreprocessor # must item #注释这两行，解决编译不通过问题，但omp并发需要解决
+        QMAKE_CXXFLAGS +=  -Xpreprocessor # must item #注释这两行，解决编译不通过问题，但omp并发需要解决
         #QMAKE_CXXFLAGS +=  -Xclang #Xpreprocessor 会链接时优先链接动态库，哪怕设置的是静态链接， Xclang据说是不会这样子，需要做实验(实验发现没有影响，两种设置都可以，系统路径下的omp库也用不着删除)
-        #QMAKE_CXXFLAGS +=  -fopenmp
+        QMAKE_CXXFLAGS +=  -fopenmp
 
         #QMAKE_CXXFLAGS += -Xclang -fopenmp
         #QMAKE_CFLAGS   += -Xclang -fopenmp
@@ -276,6 +276,7 @@ macx {
         OMP_ROOT = /usr/local/opt/libomp  #ibrew  安装器安装的 x86_64 版本的omp库
 
 
+#QMAKE_RPATHDIR += /Users/anycubic/workShop/WorkshopQt6SDK/2026/lib/arm64-release
         #QMAKE_CXXFLAGS +=  -lstdc++ #old
         #QMAKE_CXXFLAGS +=  -lc++
         QMAKE_CXX_FLAGS += -stdlib=libc++
@@ -295,9 +296,16 @@ macx {
             #LIBS += -L$$OMP_PATH/lib -lomp
             #LIBS += -L$$PWD/ThirdpartyMac/ -lembree3 -ltbb   #old
 
-           # LIBS += -L$$PWD/lib/lib_macs_arm/embree4/embree/lib/ -lembree4  # embree4 dylib
-           LIBS += -L$$PWD/lib/lib_macs_arm/embree3/embree3/lib/ -lembree3
-            LIBS += -L$$PWD/lib/lib_macs_arm/embree4/tbb/lib/  -ltbb  # hwloc??
+            LIBS += -L$$PWD/lib/lib_macs_arm/embree4/embree/lib/ -lembree4  # embree4 dylib
+           #LIBS += -L$$PWD/lib/lib_macs_arm/embree3/embree3/lib/ -lembree3
+           #LIBS += -L$$PWD/lib/lib_macs_arm/embree3/tbb/2023.1.0/lib/  -ltbb
+           #LIBS += -L/Users/anycubic/workShop/WorkshopQt6SDK/2026/lib/arm64-release  -ltbb
+          #LIBS += /Users/anycubic/workShop/WorkshopQt6SDK/2026/lib/arm64-release/libtbb.dylib
+           LIBS += -L$$PWD/lib/lib_macs_arm/tbbInSdk/lib/  -ltbb
+           #LIBS += -L$$PWD/lib/lib_macs_arm/embree4/tbb/lib/  -ltbb
+
+
+            #LIBS += -L$$PWD/lib/lib_macs_arm/embree4/tbb/lib/  -ltbb  # hwloc??
                 message(mac release)
                 #target.path = /home/allen/qtprojects/MR/Moonray-development/AutoPlace/lib
 
@@ -315,9 +323,13 @@ macx {
 
             #LIBS += -L$$OMP_PATH/lib -lomp
             #LIBS += -L$$PWD/ThirdpartyMac/ -lembree3 -ltbb #old
-            #LIBS += -L$$PWD/lib/lib_macs_arm/embree4/embree/lib/ -lembree4  # embree4 dylib
-            LIBS += -L$$PWD/lib/lib_macs_arm/embree3/embree3/lib/ -lembree3
-            LIBS += -L$$PWD/lib/lib_macs_arm/embree4/tbb/lib/  -ltbb  # hwloc??
+            LIBS += -L$$PWD/lib/lib_macs_arm/embree4/embree/lib/ -lembree4  # embree4 dylib
+            #LIBS += -L$$PWD/lib/lib_macs_arm/embree3/embree3/lib/ -lembree3
+             #LIBS += -L$$PWD/lib/lib_macs_arm/embree3/tbb/2023.1.0/lib/  -ltbb
+             #LIBS += /Users/anycubic/workShop/WorkshopQt6SDK/2026/lib/arm64-release/libtbb.dylib
+             #LIBS += -L/Users/anycubic/workShop/WorkshopQt6SDK/2026/lib/arm64-release  -ltbb
+             LIBS += -L$$PWD/lib/lib_macs_arm/tbbInSdk/lib/  -ltbb
+            #LIBS += -L$$PWD/lib/lib_macs_arm/embree4/tbb/lib/  -ltbb  # hwloc??
                 message(mac debug)
                 #target.path = /home/allen/qtprojects/MR/Moonray-development/AutoPlace/lib
 

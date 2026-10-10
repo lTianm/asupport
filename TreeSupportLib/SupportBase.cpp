@@ -671,7 +671,7 @@ int SupportBase::minAreaBase(vector<QVector3D>& bottomPoints, GeomTriangles& bas
 
     // 下底面连接
     Pair pointPairs;
-    int result = makePointPairs(bottomPoints, 30, pointPairs);
+    int result = makePointPairsNew(bottomPoints, 30, pointPairs);
     for (auto&pair : pointPairs) {
         int indOffset = baseTriangles.vertcount;
         QVector3D vec = pair.second-pair.first;
@@ -2065,7 +2065,103 @@ int SupportBase::generateBaseHoles(Polygon& polygon, vector<QVector3D>& bottomPo
 
     return 1;
 }
+int SupportBase::makePointPairsNew(vector<QVector3D> points, double limit, Pair& pointPairs)
+{
+    std::vector<std::vector<std::pair<uint32_t, Scalar>>> pointIndexToAroundpVec;
+    KdTree kdtree;
+    KdTree::PointCloud pointCloud;
+    for(auto& p:points) //faceToTipsMapIn 绘制区域的点
+    {
+        KdTree::Point kdp;
+        kdp.x = p[0];
+        kdp.y = p[1];
+        kdp.z = p[2];
+        pointCloud.pts.push_back(std::move(kdp));
+    }
+    kdtree.buildIndex(pointCloud);
 
+    Vector centerP;
+    for(int t=0;t<pointCloud.pts.size();t++)
+    {
+        std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+        centerP[0] =pointCloud.pts[t].x;
+        centerP[1] = pointCloud.pts[t].y;
+        centerP[2] = pointCloud.pts[t].z;
+        float anchorDistanceTemp = 20.f; //20.f   group生长允许的最大距离
+        float rSq = anchorDistanceTemp*anchorDistanceTemp;
+        kdtree.radiusSearch(centerP,rSq,indexDistances);
+        pointIndexToAroundpVec.emplace_back(indexDistances);
+    }
+    std::vector<bool> selectFlagVec(pointCloud.pts.size(),false);
+    std::vector<int> isolatedPointV;
+    for(int t=0;t<pointCloud.pts.size();t++)
+    {
+        if(selectFlagVec[t])
+            continue;
+        int seedPointIndex = t;
+        selectFlagVec[seedPointIndex] = true;
+        std::vector<int> pIndexGroup;
+        pIndexGroup.push_back(seedPointIndex);
+        while(true)
+        {
+            float minDis = std::numeric_limits<float>::max();
+            int findAroundPIndexRes = -1;
+            int findStartIndex = -1;
+            for(auto groupEleIndex:pIndexGroup)
+            {
+                std::vector<std::pair<uint32_t, Scalar>>& aroundVec = pointIndexToAroundpVec[groupEleIndex];
+                for(auto& aroundPEle:aroundVec)
+                {
+                    if(aroundPEle.first == groupEleIndex)
+                        continue;
+                    if(selectFlagVec[aroundPEle.first])
+                        continue;
+                    if(aroundPEle.second >= minDis)
+                        break;
+                    findAroundPIndexRes = aroundPEle.first;
+                    findStartIndex = groupEleIndex; //group中的groupEleIndex 点，去链接 findAroundPIndexRes点，完成一次探测，循环遍历完后则找到一个group的最小距离生长情景
+                }
+            }
+            if(findAroundPIndexRes < 0)//向外生长没有找到可链接的情景，说明当前group 生长结束，可以去取新种子，计算新的group
+            {
+                break;
+            }
+            else
+            {
+                selectFlagVec[findAroundPIndexRes] = true;
+                pIndexGroup.push_back(findAroundPIndexRes);
+                pair<QVector3D, QVector3D> ptpair(points[findStartIndex], points[findAroundPIndexRes]);
+                pointPairs.push_back(ptpair);
+            }
+        }
+        if(pIndexGroup.size() <2) //pIndexGroup 只有单独的一个点，这个点就是那个种子点，那么还是需要进行链接到底阀上的，否则会出现孤立的点
+        {
+            isolatedPointV.push_back(t);
+        }
+
+    }
+    //处理孤立点的链接
+    for(auto& pIndex:isolatedPointV) //找100.f 距离范围内最近的点，这如果还不能链接成功，那就剔除这种点
+    {
+        std::cout <<"zyl for(auto& pIndex:isolatedPointV pIndex== "<<pIndex<<std::endl;
+        std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+        centerP[0] =pointCloud.pts[pIndex].x;
+        centerP[1] = pointCloud.pts[pIndex].y;
+        centerP[2] = pointCloud.pts[pIndex].z;
+        float anchorDistanceTemp = 100.f; //group生长允许的最大距离
+        float rSq = anchorDistanceTemp*anchorDistanceTemp;
+        kdtree.radiusSearch(centerP,rSq,indexDistances);
+        if(indexDistances.size() > 1)
+        {
+            std::pair<uint32_t, Scalar>& desP = indexDistances[1];
+            pair<QVector3D, QVector3D> ptpair(points[pIndex], points[desP.first]);
+            pointPairs.push_back(ptpair);
+        }
+    }
+
+
+    return 0;
+}
 int SupportBase::makePointPairs(vector<QVector3D> points, double limit, Pair& pointPairs) {
     sort(points.begin(), points.end(), [](QVector3D p1, QVector3D p2){
         if(p1.x() - p2.x() < 1e-6||(abs(p1.x() - p2.x()) < 1e-6 && (p1.y() - p2.y()) < 1e-6)){
@@ -2074,25 +2170,30 @@ int SupportBase::makePointPairs(vector<QVector3D> points, double limit, Pair& po
         return true;
     });
     QVector3D start_point = points[0];
+    int startPointIndex = 0;
     pointPairs.clear();
     while (points.size()>0) {
         double dist = DBL_MAX;
-        swap(start_point, points[points.size()-1]);
+        //swap(start_point, points[points.size()-1]);
+        swap(points[startPointIndex], points[points.size()-1]);
         points.pop_back();
         if(points.size()<=0){
             break;
         }
         QVector3D next_point = points[0];
+        int nextIndexTemp = 0;
         for (int i = 0; i < points.size(); ++i) {
             double len = start_point.distanceToPoint(points[i]);
             if(len<dist){
                 dist = len;
                 next_point = points[i];
+                nextIndexTemp = i;
             }
         }
         pair<QVector3D, QVector3D> ptpair(start_point, next_point);
         pointPairs.push_back(ptpair);
         start_point = next_point;
+        startPointIndex = nextIndexTemp;
     }
 
     return 1;

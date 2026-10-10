@@ -1850,6 +1850,7 @@ bool TreeSupportSearchTip::findLowestVertFast(MyMesh& mesh, std::vector<OpenMesh
         allVertVec.push_back(vert);
     }
     //#pragma omp parallel for num_threads(10) schedule(dynamic,3000)   这种写法在mac arm 设备上执行preset模型时会出现卡顿的问题，卡顿在 21% 进度上，#pragma omp critical(noConcurrentArea) 加锁引起的
+    //mac arm 下使用系统安装目录中的omp 自测，发现也存在这个问题，那么跟omp版本无关。
     #pragma omp parallel for num_threads(4) schedule(dynamic,3000)
     for(int t=0;t<allVertVec.size();t++)  //此处可以想想如何改成可独立并发，不会相互影响
     {

@@ -114,6 +114,9 @@ private:
      * @param pointPairs    点对
      * @return
      */
+
+    int makePointPairsNew(vector<QVector3D> points, double limit, Pair& pointPairs);
+
     int makePointPairs(vector<QVector3D> points, double range, Pair& pointPairs);
     /**
      * @brief minAreaBoundingRectangle 最小外接矩形

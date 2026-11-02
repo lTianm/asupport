@@ -3009,6 +3009,155 @@ bool TreeSupportLib::reinforceSingleTree(MyMesh& mesh,std::vector<TreeMy*>& tree
         processManeger.isNeedInterupWithSave();
 
     }
+    return true;
+}
+
+
+bool TreeSupportLib::reinforceSingleTreeNew(MyMesh& mesh,std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap,std::vector<TreeMy*>& reinforceTreeV,bool isPreview)
+{
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float reinforceSingleTreeHeight = curConfig.configNew._reinforceSingleTreeHeight;
+    bool crossBarEnable = curConfig.configOld.supportParaBar.structure.cross.enabled;
+
+    std::vector<std::tuple<int,Traits::Point,int,Traits::Point>> crossBarDataVec;
+    std::vector<TreeMy*> needReinforceTreeV;
+    std::vector<TreeMy*> needDoubleReinforceTreeV;
+    for(auto& tree:treeVec)
+    {
+        if(tree->connectTreeSet.size()==0)
+        {
+            if(tree->isGroundTree)
+            {
+                if(tree->stickNode->point[2] > reinforceSingleTreeHeight )
+                {
+                    if(tree->stickNode->point[2] < reinforceSingleTreeHeight*2)
+                    {
+                         needReinforceTreeV.push_back(tree);
+                    }
+                    else
+                    {
+                        needDoubleReinforceTreeV.push_back(tree); //双根加强支撑
+                    }
+
+                }
+
+            }
+        }
+        else if(tree->connectTreeSet.size()==1)
+        {
+
+            if( (tree->lowestCrossBarH) > reinforceSingleTreeHeight || (tree->stickNode->point[2]-tree->heighestCrossBarH) >  reinforceSingleTreeHeight )
+            {
+                needReinforceTreeV.push_back(tree);
+            }
+            else
+            {
+                if(tree->isGroundTree)
+                {
+
+                    if((tree->stickNode->point[2]-tree->bottomPointVec[0]->point[2]) > reinforceSingleTreeHeight*2)
+                    {
+                        needReinforceTreeV.push_back(tree);
+                    }
+                }
+            }
+
+
+        }
+        else //一个支撑周围有两根以上的，那么连接数量上是很稳定的，只需要考虑连接高度是否牢固
+        {
+            if( (tree->lowestCrossBarH) > reinforceSingleTreeHeight || (tree->stickNode->point[2]-tree->heighestCrossBarH) >  reinforceSingleTreeHeight )
+            {
+                needReinforceTreeV.push_back(tree);
+                 needDoubleReinforceTreeV.push_back(tree);
+            }
+        }
+    }
+    //std::vector<std::tuple<int,Traits::Point,int,Traits::Point>> crossBarDataVec;
+    for(auto& tree:needReinforceTreeV)
+    {
+        if(processManeger.isNeedStop)
+        {
+            break;
+        }
+        {
+            if(processManeger.reinforceTreeIng()) processManeger.setStopFlag(true); //生成支撑的过程中随时可以关闭进度条结束支撑生成
+        }
+        TreeMy* reinforceTree;
+        bool reinforceSuc = oneTreeHelper.reinforceSingleTree(mesh,tree,reinforceTree,crossBarDataVec, isPreview);
+        if(reinforceSuc)
+            reinforceTreeV.push_back(reinforceTree);
+    }
+    for(auto& tree:needDoubleReinforceTreeV)
+    {
+        if(processManeger.isNeedStop)
+        {
+            break;
+        }
+        {
+            if(processManeger.reinforceTreeIng()) processManeger.setStopFlag(true); //生成支撑的过程中随时可以关闭进度条结束支撑生成
+        }
+        std::vector<TreeMy*> doubleReinforceTree;
+        bool reinforceSuc = oneTreeHelper.doubleReinforceSingleTree(mesh,tree,doubleReinforceTree,crossBarDataVec, isPreview);
+        if(reinforceSuc)
+        {
+            for(auto& reinforceTree:doubleReinforceTree)
+            {
+                reinforceTreeV.push_back(reinforceTree);
+            }
+        }
+    }
+    processManeger.isNeedInterupWithSave();
+
+    if(crossBarEnable)
+    {
+        int cntTest = 0;
+        for(auto& ele:crossBarDataVec)
+        {
+            if(processManeger.isNeedStop)
+            {
+                break;
+            }
+            {
+                if(processManeger.reinforceTreeIng()) processManeger.setStopFlag(true); //生成支撑的过程中随时可以关闭进度条结束支撑生成
+            }
+            cntTest++;
+            CrossBarMy* crossBar = new CrossBarMy();
+            crossBar->configId = TreeSupportConfigHelper::getCurConfigId();
+            crossBar->id = TreeSupportConfigHelper::getNodeAndTreeID();
+            crossBar->startTreeId = std::get<0>(ele);
+            crossBar->startPoint = {(float)std::get<1>(ele)[0],(float)std::get<1>(ele)[1],(float)std::get<1>(ele)[2]};
+            crossBar->endTreeId = std::get<2>(ele);
+            crossBar->endPoint = {(float)std::get<3>(ele)[0],(float)std::get<3>(ele)[1],(float)std::get<3>(ele)[2]};
+            crossBar->isValid = true;
+            idToCrossBarMap[crossBar->id] = crossBar;
+            if(!isPreview)
+            {
+                TreeMy* treeStart = m_idToTreeMap[crossBar->startTreeId];
+                TreeMy* treeEnd = m_idToTreeMap[crossBar->endTreeId];
+                treeStart->connectTreeSet.insert(treeEnd->treeId);
+                treeEnd->connectTreeSet.insert(treeStart->treeId);
+                if(crossBar->startPoint[2] > treeStart->heighestCrossBarH) //第一根crossbar会使得heighestCrossBarH  lowestCrossBarH 值相等，这是合理的
+                {
+                    treeStart->heighestCrossBarH = crossBar->startPoint[2];
+                }
+                if(crossBar->startPoint[2] < treeStart->lowestCrossBarH)
+                {
+                    treeStart->lowestCrossBarH = crossBar->startPoint[2];
+                }
+                if(crossBar->endPoint[2] > treeEnd->heighestCrossBarH)
+                {
+                    treeEnd->heighestCrossBarH = crossBar->endPoint[2];
+                }
+                if(crossBar->endPoint[2] < treeEnd->lowestCrossBarH)
+                {
+                    treeEnd->lowestCrossBarH = crossBar->endPoint[2];
+                }
+            }
+        }
+        processManeger.isNeedInterupWithSave();
+
+    }
 
 
 

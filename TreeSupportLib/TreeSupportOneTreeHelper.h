@@ -38,6 +38,8 @@ public:
     bool allocationTreeMemory(OriginalTreeDataMy& treeDataOut,TreeMy*& tree,bool isNeedSave);
     bool checkVerticalTrunckCollision(MyMesh& mesh,bool isDecreaseAntiCollision,TreeMy*& tree,DrawTreePara& para,int& type,Traits::Point& newBottomPt);
     bool reinforceSingleTree(MyMesh& mesh,TreeMy* treeIn,TreeMy*& reinforceTree,std::vector<std::tuple<int,Traits::Point,int,Traits::Point>>& crossBarDataVec,bool isPreview=false);
+    bool doubleReinforceSingleTree(MyMesh& mesh,TreeMy* treeIn,std::vector<TreeMy*>& reinforceTreeV,std::vector<std::tuple<int,Traits::Point,int,Traits::Point>>& crossBarDataVec,bool isPreview);
+
     int createSingleTreeStrategy(MyMesh& mesh,GeomTrianglesType type,SupportTip& supportTip,TreeMy*& tree,    bool& isAdaptivePara,
                                  float& scale,
                                  float& upLinkScale,bool isPreview);

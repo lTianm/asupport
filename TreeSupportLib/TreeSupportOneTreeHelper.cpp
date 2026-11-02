@@ -83,6 +83,171 @@ bool TreeSupportOneTreeHelper::connectReinforceTree(MyMesh& mesh,TreeMy* treeIn,
     return true;
 }
 
+bool TreeSupportOneTreeHelper::doubleReinforceSingleTree(MyMesh& mesh,TreeMy* treeIn,std::vector<TreeMy*>& reinforceTreeV,std::vector<std::tuple<int,Traits::Point,int,Traits::Point>>& crossBarDataVec,bool isPreview)
+{
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    float reinforceSingleTreeMaxHorizontalDis = curConfig.configNew.reinforceSingleTreeMaxHorizontalDis;
+    float reinforceSingleTreeMaxHorizontalDisInit = reinforceSingleTreeMaxHorizontalDis;
+    float supportUpLinkUpCircleR = curConfig.configNew.supportUpLinkUpWidth/2;
+    float trunckUpCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.topWidth / 2;
+    float trunckDownCircleR = curConfig.configOld.supportParaBar.structure.bar.trunk.botWidth / 2;
+    float reinforceSingleTreeHorizontalDisMin = std::max(trunckUpCircleR,trunckDownCircleR)+0.2;
+    float antiCollision = curConfig.configOld.supportParaBar.noSupportOffset;
+    TreeSupportConfigMy::ConnectTipTypeMy connectType = TreeSupportConfigMy::VERTICAL;
+
+
+    Traits::Point treeInTrunckUpP = treeIn->stickNode->point;
+    Traits::Point treeInTrunckUpChildP = treeIn->stickNode->childNodeList[0]->point;
+    Traits::Point initLinkDir = treeInTrunckUpP - treeInTrunckUpChildP;
+    initLinkDir.normalized();
+    Traits::Point downDir(0,0,-1);
+    Traits::Point groundP(0,0,0);
+
+    bool isFindSuc = false;
+    Traits::Point reinforceTreeStickNodeP;
+    Traits::Point treeCenterXy = {treeInTrunckUpP[0],treeInTrunckUpP[1],0};
+    for(int k=0;k<3;k++)
+    {
+        if(k>0)
+        {
+            reinforceSingleTreeMaxHorizontalDis *= 0.5;
+            reinforceSingleTreeMaxHorizontalDis  = std::max(reinforceSingleTreeHorizontalDisMin, reinforceSingleTreeMaxHorizontalDis);
+        }
+        Traits::Point trunckUpPDown = treeInTrunckUpP + downDir*reinforceSingleTreeMaxHorizontalDisInit; //treeInTrunckUpP位置下降一定距离作为坚强支撑的trunckUp高度位置
+        std::vector<Traits::Point> roundPointVec;
+        //Math3DHelper::getRoundPointVec(trunckUpPDown,downDir,reinforceSingleTreeMaxHorizontalDis,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort, roundPointVec);
+        Math3DHelper::getRoundPointVec(trunckUpPDown,downDir,reinforceSingleTreeMaxHorizontalDis,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum, roundPointVec);
+        for(int i=0;i<roundPointVec.size();i++)
+        {
+            Traits::Point& reinforceTreeStickNodePTemp = roundPointVec[i];
+
+
+
+            bool isSomeSegInModel;
+            //bool isReinforceTreeLinkHit = collisionCheckHelpler->checkConeCollision(treeInTrunckUpP, supportUpLinkUpCircleR,reinforceTreeStickNodePTemp,trunckUpCircleR,true,connectType,antiCollision,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,isSomeSegInModel);
+            bool isReinforceTreeLinkHit = collisionCheckHelpler->checkConeCollision(treeInTrunckUpP, supportUpLinkUpCircleR,reinforceTreeStickNodePTemp,trunckUpCircleR,true,connectType,antiCollision,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,isSomeSegInModel);
+            if(isReinforceTreeLinkHit)
+                continue;
+            groundP = reinforceTreeStickNodePTemp;
+            groundP[2] = 0;
+            //bool isReinforceTreeTrunckHit = collisionCheckHelpler->checkConeCollision(reinforceTreeStickNodePTemp, trunckUpCircleR,groundP,trunckDownCircleR,false,connectType,antiCollision,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,isSomeSegInModel);
+            bool isReinforceTreeTrunckHit = collisionCheckHelpler->checkConeCollision(reinforceTreeStickNodePTemp, trunckUpCircleR,groundP,trunckDownCircleR,false,connectType,antiCollision,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,isSomeSegInModel);
+            if(isReinforceTreeTrunckHit)
+                continue;
+            else
+            {
+                reinforceTreeStickNodeP = reinforceTreeStickNodePTemp;
+                isFindSuc = true;
+                break;
+            }
+        }
+        if(!isFindSuc)
+            continue;
+        else
+            break;
+    }
+    if(!isFindSuc)
+        return false;
+    bool isFindSuc2 = false;
+    Traits::Point tree1Xy = {reinforceTreeStickNodeP[0],reinforceTreeStickNodeP[1],0};
+    reinforceSingleTreeMaxHorizontalDis = curConfig.configNew.reinforceSingleTreeMaxHorizontalDis;
+    Traits::Point reinforceTreeStickNodeP2;
+    for(int k=0;k<3;k++)
+    {
+        if(k>0)
+        {
+            reinforceSingleTreeMaxHorizontalDis *= 0.5;
+            reinforceSingleTreeMaxHorizontalDis  = std::max(reinforceSingleTreeHorizontalDisMin, reinforceSingleTreeMaxHorizontalDis);
+        }
+        Traits::Point trunckUpPDown = treeInTrunckUpP + downDir*reinforceSingleTreeMaxHorizontalDisInit; //treeInTrunckUpP位置下降一定距离作为坚强支撑的trunckUp高度位置
+        std::vector<Traits::Point> roundPointVec;
+        //Math3DHelper::getRoundPointVec(trunckUpPDown,downDir,reinforceSingleTreeMaxHorizontalDis,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort, roundPointVec);
+        Math3DHelper::getRoundPointVec(trunckUpPDown,downDir,reinforceSingleTreeMaxHorizontalDis,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum, roundPointVec);
+        for(int i=0;i<roundPointVec.size();i++)
+        {
+            Traits::Point& reinforceTreeStickNodePTemp = roundPointVec[i];
+
+             Traits::Point tree2Xy = {reinforceTreeStickNodePTemp[0],reinforceTreeStickNodePTemp[1],0};
+             Traits::Point dir2 = tree2Xy - treeCenterXy;
+             Traits::Point dir1 = tree1Xy - treeCenterXy;
+             dir2.normalized();
+             dir1.normalized();
+             float dotValueTemp = Math3DHelper::dotProduct(dir1,dir2);
+             if( dotValueTemp > std::cos(Math3DHelper::angleToRadian(30)) || dotValueTemp < std::cos(Math3DHelper::angleToRadian(150)))
+             {
+                continue; // 两根加强支撑靠太近了，或则两个加强支撑分布在对向，中间主干支撑的两对向侧
+             }
+
+            bool isSomeSegInModel;
+            //bool isReinforceTreeLinkHit = collisionCheckHelpler->checkConeCollision(treeInTrunckUpP, supportUpLinkUpCircleR,reinforceTreeStickNodePTemp,trunckUpCircleR,true,connectType,antiCollision,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,isSomeSegInModel);
+            bool isReinforceTreeLinkHit = collisionCheckHelpler->checkConeCollision(treeInTrunckUpP, supportUpLinkUpCircleR,reinforceTreeStickNodePTemp,trunckUpCircleR,true,connectType,antiCollision,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,isSomeSegInModel);
+            if(isReinforceTreeLinkHit)
+                continue;
+            groundP = reinforceTreeStickNodePTemp;
+            groundP[2] = 0;
+            //bool isReinforceTreeTrunckHit = collisionCheckHelpler->checkConeCollision(reinforceTreeStickNodePTemp, trunckUpCircleR,groundP,trunckDownCircleR,false,connectType,antiCollision,TreeSupportConfigHelper::treeSupportConfig._stickSearchPort,isSomeSegInModel);
+            bool isReinforceTreeTrunckHit = collisionCheckHelpler->checkConeCollision(reinforceTreeStickNodePTemp, trunckUpCircleR,groundP,trunckDownCircleR,false,connectType,antiCollision,TreeSupportConfigHelper::treeSupportConfig._unionCollideCheckNum,isSomeSegInModel);
+            if(isReinforceTreeTrunckHit)
+                continue;
+            else
+            {
+                reinforceTreeStickNodeP2 = reinforceTreeStickNodePTemp;
+                isFindSuc2 = true;
+                break;
+            }
+        }
+        if(!isFindSuc2)
+            continue;
+        else
+            break;
+    }
+    if(!isFindSuc2)
+        return false;
+
+    OriginalTreeDataMy treeData;
+    SupportTip supportTip;
+    Traits::Point trunckDownPointTemp(0,0,0);
+    //getOriginalTreeDataBeforeLinkCal(supportTip,treeInTrunckUpP,groundP,trunckDownPointTemp,true, false,treeData);
+    getOriginalTreeDataAfterLinkCal(supportTip,treeInTrunckUpP,reinforceTreeStickNodeP,groundP,trunckDownPointTemp, true,false,treeData);
+
+    SupportTip supportTip2;
+    OriginalTreeDataMy treeData2;
+    getOriginalTreeDataAfterLinkCal(supportTip2,treeInTrunckUpP,reinforceTreeStickNodeP2,groundP,trunckDownPointTemp, true,false,treeData2);
+
+    TreeMy* reinforceTree = NULL;
+    allocationTreeMemory( treeData,reinforceTree,!isPreview);
+    reinforceTree->isReinForceSingleTree = true;
+    //此处如果需要增加 tree中的一些数据初始化，可以在此补充，比如 supportTip
+    reinforceTree->supportTip.attr = REINFORCE_SINGLE_TREE_SUPPORTTIP;
+    reinforceTree->supportTip.point = treeInTrunckUpP;
+    reinforceTree->supportTip.normnal = reinforceTreeStickNodeP - treeInTrunckUpP;
+    reinforceTree->supportTip.normnal.normalized();
+    reinforceTree->supportTip.tipId = TreeSupportConfigHelper::getTipID();
+    reinforceTree->supportTip.faceId = -1; //加强支撑没有faceindex faceid
+    reinforceTree->supportTip.faceIndex = -1;
+    //reinforceTree->supportId = reinforceTree->supportTip.tipId; //单根加强支撑暂时不考虑把末端点加入到 全局的支撑点Map 中
+    connectReinforceTree(mesh,treeIn,reinforceTree,crossBarDataVec);
+
+    TreeMy* reinforceTree2 = NULL;
+    allocationTreeMemory( treeData2,reinforceTree2,!isPreview);
+    reinforceTree2->isReinForceSingleTree = true;
+    //此处如果需要增加 tree中的一些数据初始化，可以在此补充，比如 supportTip
+    reinforceTree2->supportTip.attr = REINFORCE_SINGLE_TREE_SUPPORTTIP;
+    reinforceTree2->supportTip.point = treeInTrunckUpP;
+    reinforceTree2->supportTip.normnal = reinforceTreeStickNodeP2 - treeInTrunckUpP;
+    reinforceTree2->supportTip.normnal.normalized();
+    reinforceTree2->supportTip.tipId = TreeSupportConfigHelper::getTipID();
+    reinforceTree2->supportTip.faceId = -1; //加强支撑没有faceindex faceid
+    reinforceTree2->supportTip.faceIndex = -1;
+    //reinforceTree->supportId = reinforceTree->supportTip.tipId; //单根加强支撑暂时不考虑把末端点加入到 全局的支撑点Map 中
+    connectReinforceTree(mesh,treeIn,reinforceTree2,crossBarDataVec);
+
+    reinforceTreeV.push_back(reinforceTree);
+    reinforceTreeV.push_back(reinforceTree2);
+
+    return true;
+}
+//存在单根加强的主支撑与周围支撑有crossbar连接，所以需要避开加强的支撑与 cropssbar连接的周围支撑出现靠太近的现象
 bool TreeSupportOneTreeHelper::reinforceSingleTree(MyMesh& mesh,TreeMy* treeIn,TreeMy*& reinforceTree,std::vector<std::tuple<int,Traits::Point,int,Traits::Point>>& crossBarDataVec,bool isPreview)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();

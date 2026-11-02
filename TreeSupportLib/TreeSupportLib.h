@@ -266,6 +266,8 @@ private:
     bool connectTree(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap,bool isPreview=false);
     bool connectTree2(std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap);
     bool reinforceSingleTree(MyMesh& mesh,std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap,std::vector<TreeMy*>& reinforceTreeV,bool isPreview=false);
+    bool reinforceSingleTreeNew(MyMesh& mesh,std::vector<TreeMy*>& treeVec,std::map<int,CrossBarMy*>& idToCrossBarMap,std::vector<TreeMy*>& reinforceTreeV,bool isPreview=false);
+
     bool  setCloneModelWithException();
     void clearTreeSupportOnly(bool isNeedRecord,OneStepRecord& oneStepRecord);
     void clearTreeSupportOnlyWithNoRecord();

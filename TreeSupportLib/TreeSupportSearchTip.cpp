@@ -6103,8 +6103,8 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     #ifdef _WIN32
     CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
     #endif
-    std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> bigDegreeDownFaceTipVOut;
-    samplingBigDegreeDownFaceNewMerge(mesh, bigDegreeDownFaceVV,bigDegreeDownFaceTipVOut);
+    std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> bigDegreeDownFaceTipV;
+    samplingBigDegreeDownFaceNewMerge(mesh, bigDegreeDownFaceVV,bigDegreeDownFaceTipV);
 
     samplingSupportFaceAreasTipsFastNewMerge(mesh, supportAndLowestFaceVV,supportFaceVV,supportLowestFaceVV,belowMinAreaSupportAndLowestFaceSetIn,belowMinAreaLowestFaceSetIn,lowestFaceAreaFilterLowestVertMapIn,supportFaceTipV,lowestFaceTipV);
     #ifdef _WIN32
@@ -6313,6 +6313,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     #endif
     combineAllAreaTip(
             mesh,
+            bigDegreeDownFaceTipV,
              supportFaceTipV,
             lowestFaceTipV,
             lowestEdgeVV,
@@ -6547,12 +6548,14 @@ bool TreeSupportSearchTip::samplingTipsNew(MyMesh& mesh,bool isNewTipsAddSamplin
 
 
     //std::vector<SupportTip> supportTipV;
+    std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> bigDegreeDownFaceTipV;
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float lowestAnchorDistance = curConfig.configOld.supportParaBar.lowestAnchorDistance;
     float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
     float lowestFaceAnchorDistance = curConfig.configNew.lowestFaceAnchorDistance;
     combineAllAreaTip(
             mesh,
+            bigDegreeDownFaceTipV,
              supportFaceTipV,
             lowestFaceAreaTipVec,
             lowestEdgeVV,
@@ -8489,6 +8492,7 @@ bool TreeSupportSearchTip::judgeFilterRangeNoPologySupportTip(MyMesh& mesh,float
 
 void TreeSupportSearchTip::combineAllAreaTip(
         MyMesh& mesh,
+        std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& bigDegreeDownFaceTipV,
         std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV,
         std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<SupportTip>>>& lowestFaceAreaTipVec,
         std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,
@@ -8509,6 +8513,10 @@ void TreeSupportSearchTip::combineAllAreaTip(
 
     std::vector<SupportTip> supportTipVCloud;
     std::vector<SupportTipWithRelation> supportTipWithRelationVCloud;
+
+    std::vector<SupportTip> degreeFaceAreaSupportTipVCloud;
+    std::vector<SupportTipWithRelation> degreeFaceAreaRelationVCloud;
+
     int pSize = 0;
     for(auto& supportFaceTipTemp:supportFaceTipV)
     {
@@ -8543,6 +8551,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
     int lowestFacePSize = 0;
     int supporFacePSize = 0;
     int dunpaiFacePSize = 0;
+    int degreeFacePSize = 0;
     for(auto& vertTemp:lowestVertV) //最低点 ,在此之前并没有构造过最低点的 SupportTip
     {
         SupportTip supportTipTemp;
@@ -8759,6 +8768,25 @@ void TreeSupportSearchTip::combineAllAreaTip(
         }
     }
     isStopTipSearch();
+    for(auto& bigDegreeDownFaceTipTemp:bigDegreeDownFaceTipV)
+    {
+        for(auto& tipTemp:bigDegreeDownFaceTipTemp.second)
+        {
+
+            SupportTipWithRelation tipRelaTemp;
+            tipRelaTemp.point = tipTemp.point;
+            tipRelaTemp.atrr = DEGREE_FACE_POINT;
+            tipRelaTemp.degreeFaceAreaItr = bigDegreeDownFaceTipTemp.first;
+
+            tipTemp.attr = DEGREE_FACE_POINT;
+            tipTemp.tipId = TreeSupportConfigHelper::getTipID();
+            tipTemp.normnal = mesh.calc_face_normal(OpenMesh::FaceHandle(tipTemp.faceId));
+            degreeFaceAreaSupportTipVCloud.push_back((tipTemp));
+            degreeFaceAreaRelationVCloud.push_back(std::move(tipRelaTemp));
+            degreeFacePSize++;
+        }
+    }
+    isStopTipSearch();
 
    std::set<int> remainSupportTipIndexV;
 #ifdef IMPROVE_EXCLUSIVE_TIP_WITH_PRINT_JUDGE
@@ -8851,6 +8879,12 @@ void TreeSupportSearchTip::combineAllAreaTip(
                 m_dunpaiSupportPointV.emplace_back(QVector3D((float)supportTipTemp.point[0],(float)supportTipTemp.point[1],(float)supportTipTemp.point[2]),supportTipTemp.tipId);
         }
 
+    }
+
+    for(int i=0;i<degreeFaceAreaSupportTipVCloud.size();i++) //陡峭区域暂时不做支撑点互斥
+    {
+        supportTipV.push_back(degreeFaceAreaSupportTipVCloud[i]);
+        supportTipDescV.emplace_back(degreeFaceAreaRelationVCloud[i],degreeFaceAreaSupportTipVCloud[i]);
     }
 
     isStopTipSearch();

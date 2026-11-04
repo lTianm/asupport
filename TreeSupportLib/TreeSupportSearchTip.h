@@ -41,6 +41,7 @@ public:
     std::vector<std::vector<OpenMesh::FaceHandle>>::iterator lowestFaceAreaItr;
     std::set<std::vector<OpenMesh::FaceHandle>>::iterator supportAreaItr;
     std::vector<std::vector<OpenMesh::FaceHandle>>::iterator dunpaiAreaItr;
+    std::vector<std::vector<OpenMesh::FaceHandle>>::iterator degreeFaceAreaItr;
 
     // } beyondEle;
 
@@ -1572,6 +1573,7 @@ private:
 
     void combineAllAreaTip(
         MyMesh& mesh,
+        std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& bigDegreeDownFaceTipV,
         std::vector<std::pair<std::set<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& supportFaceTipV,
         std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator,std::vector<SupportTip>>>& lowestFaceAreaTipVec,
         std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,

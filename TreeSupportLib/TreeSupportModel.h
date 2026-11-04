@@ -117,6 +117,7 @@ public:
    std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>> m_supportEdgeVV;
    std::vector<OpenMesh::VertexHandle> m_supportVertV;
    std::vector<std::vector<OpenMesh::FaceHandle>> m_supportLowestFaceVV;
+   std::vector<std::vector<OpenMesh::FaceHandle>> m_bigDegreeDownFaceVV;
    std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> m_lowestVertToRangeFaceMap;
    std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> m_lowestLinesToRangeFaceMap;
    std::vector<LowestFaceAreaDescribe> m_supportLowestFaceDesV;

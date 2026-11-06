@@ -1267,6 +1267,7 @@ bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh,GeomTrianglesType t
 
 bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVVOut)
 {
+    float minEnableAreaNum = 100.f;
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVVTemp;  //内部设置局部变量，释放set时会影响效率
     seperatorFaces(mesh,MAX_DEGREE_DOWN_INDEX,bigDegreeDownFaceSet,supportFaceVVTemp); //得到各个需要支撑的面片区域
@@ -1280,8 +1281,135 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
             sumArea += mesh.calc_face_area(faceTemp);
         }
 
-        if(sumArea > curConfig.configNew._supportFacesMinArea) //需要设置为 陡峭区域面积的阈值
-            bigDegreeDownFaceVVOut.push_back(area);
+        if(sumArea > minEnableAreaNum) //需要设置为 陡峭区域面积的阈值
+        {
+            std::vector<Traits::Point> areaFaceNormalVec;
+            for(auto& faceTemp:area)
+            {
+                Traits::Point fn = mesh.calc_face_normal(faceTemp);
+                areaFaceNormalVec.push_back(fn);
+            }
+
+            float closeDis = 0.1f; //法向量聚类分类
+            KdTree kdtree;
+            KdTree::PointCloud pointCloud;
+            for(int t=0;t<areaFaceNormalVec.size();t++)
+            {
+                Traits::Point pTemp = areaFaceNormalVec[t];
+                KdTree::Point kdp ;
+                kdp.x = pTemp[0];
+                kdp.y = pTemp[1];
+                kdp.z = pTemp[2];
+                pointCloud.pts.push_back(kdp);
+            }
+            kdtree.buildIndex(pointCloud);
+            std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+            Vector centerP;
+            std::vector<std::set<int>>  growIndexSetVec;
+            std::vector<bool> selectFlagV(pointCloud.pts.size(),false);
+            std::vector<bool> isSeedFlagV(pointCloud.pts.size(), false);
+            // minAreVertNum 点以上的密集区域需要 closeDis 间距范围内，上述不符合则 minAreVertNum2 以上的点区间的需要 0.9*closeDis间距范围内， 2个点以上的密集区域需要 0.8*closeDis间距范围内，
+            for(int t=0;t<pointCloud.pts.size();t++)
+            {
+                if(selectFlagV[t])
+                    continue;
+                indexDistances.clear();
+                Vector seedP;
+                seedP[0] =pointCloud.pts[t].x;
+                seedP[1] = pointCloud.pts[t].y;
+                seedP[2] = pointCloud.pts[t].z;
+                std::set<int> seedIndexSet;
+                seedIndexSet.insert(t);
+                std::set<int> growIndexSet;
+                growIndexSet.insert(t);
+                while(seedIndexSet.size()>0)
+                {
+                    auto itr = seedIndexSet.begin();
+                    int seedEleIndex = *itr;
+                    selectFlagV[seedEleIndex] = true;
+                    KdTree::Point kdp = pointCloud.pts[seedEleIndex];
+                    Vector seedEle;
+                    seedEle[0] = kdp.x;
+                    seedEle[1] = kdp.y;
+                    seedEle[2] = kdp.z;
+                    seedIndexSet.erase(itr);
+                    float rSq = closeDis*closeDis;
+                    kdtree.radiusSearch(seedEle,rSq,indexDistances);
+                    for(auto& j:indexDistances)
+                    {
+                        if(selectFlagV[j.first]) //遇到周围已经之前要么被确定保留的点（这个点之前作为中心点筛选周围点），或者要么已经被互斥过滤的点，那么直接不重复处理互斥，防止最低点没能互斥去除悬垂面点，但悬垂面点却互斥去除了最低点，相同的两个点不做两次互斥
+                        {
+                            continue;
+                        }
+                        if(j.first != seedEleIndex && !isSeedFlagV[j.first])
+                        {
+                            isSeedFlagV[j.first] = true;
+                            seedIndexSet.insert(j.first);
+                            growIndexSet.insert(j.first);
+                        }
+                    }
+                }
+                growIndexSetVec.push_back(growIndexSet); //聚类计算得到一个区域
+            }
+            std::vector<std::set<int>>  growIndexSetVec2;
+            for(auto& areaTemp: growIndexSetVec) //去除聚类分离后的小面积区域
+            {
+                float sumAreaTemp = 0.f;
+                for(auto& faceIndexTemp:areaTemp)
+                {
+                    sumAreaTemp += mesh.calc_face_area(area[faceIndexTemp]);
+                }
+                if(sumArea > minEnableAreaNum)
+                {
+                    growIndexSetVec2.push_back(areaTemp);
+                }
+            }
+            float maxArea = std::numeric_limits<float>::min();
+            std::vector<OpenMesh::FaceHandle> findAreaRes;
+            for(auto& areaTemp: growIndexSetVec2) //剩下的这个区域不一定是连通的，需要把不连通的区域过滤去除
+            {
+                std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVVTemp3;
+                std::vector<OpenMesh::FaceHandle> bigDegreeDownFaceSet3;
+                for(auto& faceIndexTemp:areaTemp)
+                {
+                    bigDegreeDownFaceSet3.push_back(area[faceIndexTemp]);
+                }
+                seperatorFaces(mesh,MAX_DEGREE_DOWN_INDEX,bigDegreeDownFaceSet3,supportFaceVVTemp3);
+                float maxAreaTemp = std::numeric_limits<float>::min();
+                std::vector<OpenMesh::FaceHandle> findAreaResTemp;
+                for(auto& area: supportFaceVVTemp3)
+                {
+                    float sumArea3 = 0.f;
+                    for(auto& faceTemp:area)
+                    {
+                        sumArea3 += mesh.calc_face_area(faceTemp);
+                    }
+                    if(sumArea3 > minEnableAreaNum)
+                    {
+                        if(sumArea3 > maxAreaTemp)
+                        {
+                            findAreaResTemp = area;
+                            maxAreaTemp = sumArea3;
+                        }
+                    }
+                }
+                if(findAreaResTemp.size()>0)
+                {
+                    if(maxAreaTemp > maxArea)
+                    {
+                        maxArea = maxAreaTemp;
+                        findAreaRes = findAreaResTemp;
+                    }
+                }
+            }
+            if(findAreaRes.size()>0) //最初寻找到的陡峭区域只保留一个需要补充支撑的地方，找其中平坦光滑的最大面积子区域 作为补充支撑的地方
+            {
+                bigDegreeDownFaceVVOut.push_back(findAreaRes);
+            }
+
+
+
+        }
         else
         {
 
@@ -1350,6 +1478,19 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
    }
    MeshCommonArg::writePoints( pointVec,"D:\\zyl\\modelData\\supportModelData\\outputData\\supportLowestPoint.obj");
 #endif
+
+   int areaIndexTemp = 0;
+   for(auto& area:bigDegreeDownFaceVVOut)
+   {
+       std::set<OpenMesh::FaceHandle> bigDegreeDownFaceSet;
+       for(auto& faceTemp:area)
+       {
+           bigDegreeDownFaceSet.insert(faceTemp);
+       }
+       QString path = "D:\\zyl\\modelData\\supportModelData\\outputData\\bigDegreeDownFaceSet_"+QString::number(areaIndexTemp)+ ".obj";
+       MeshCommonArg::writeOutFaceSet(mesh,bigDegreeDownFaceSet,path.toStdString());
+       areaIndexTemp++;
+   }
 
 #ifdef NEED_SUPPORTFACE_LOWESTFACE_MODELOUT
     //test
@@ -5722,6 +5863,7 @@ bool TreeSupportSearchTip::searchLowestVertDenseArea(MyMesh& mesh,std::vector<Op
     return true;
 
 }
+
 bool TreeSupportSearchTip::caculLowestVertAreaProperty(MyMesh& mesh,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::map<int,int>& vertTypeMapOut)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
@@ -8819,6 +8961,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
     isStopTipSearch();
     for(auto& index : remainSupportTipIndexV)
     {
+        continue;//关闭这些过去正常的支撑点，只保留陡峭区域的支撑点，方便调试
         SupportTip& supportTipTemp = supportTipVCloud[index];
         SupportTipWithRelation& supportTipWithRelationTemp = supportTipWithRelationVCloud[index];
         if(supportTipTemp.attr == LOWEST_VERT_POINT)

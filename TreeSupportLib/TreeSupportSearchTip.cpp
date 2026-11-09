@@ -1268,6 +1268,7 @@ bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh,GeomTrianglesType t
 bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVVOut)
 {
     float minEnableAreaNum = 100.f;
+    float minEnableHeightNum = 50.f;
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVVTemp;  //内部设置局部变量，释放set时会影响效率
     seperatorFaces(mesh,MAX_DEGREE_DOWN_INDEX,bigDegreeDownFaceSet,supportFaceVVTemp); //得到各个需要支撑的面片区域
@@ -1290,7 +1291,7 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
                 areaFaceNormalVec.push_back(fn);
             }
 
-            float closeDis = 0.1f; //法向量聚类分类
+            float closeDis = 0.01f; //法向量聚类分类
             KdTree kdtree;
             KdTree::PointCloud pointCloud;
             for(int t=0;t<areaFaceNormalVec.size();t++)
@@ -1377,7 +1378,7 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
                 seperatorFaces(mesh,MAX_DEGREE_DOWN_INDEX,bigDegreeDownFaceSet3,supportFaceVVTemp3);
                 float maxAreaTemp = std::numeric_limits<float>::min();
                 std::vector<OpenMesh::FaceHandle> findAreaResTemp;
-                for(auto& area: supportFaceVVTemp3)
+                for(auto& area: supportFaceVVTemp3) //找出supportFaceVVTemp3中 面积最大的区域
                 {
                     float sumArea3 = 0.f;
                     for(auto& faceTemp:area)
@@ -1393,7 +1394,7 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
                         }
                     }
                 }
-                if(findAreaResTemp.size()>0)
+                if(findAreaResTemp.size()>0) //找出 growIndexSetVec2 中面积最大的区域
                 {
                     if(maxAreaTemp > maxArea)
                     {
@@ -1404,7 +1405,22 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
             }
             if(findAreaRes.size()>0) //最初寻找到的陡峭区域只保留一个需要补充支撑的地方，找其中平坦光滑的最大面积子区域 作为补充支撑的地方
             {
-                bigDegreeDownFaceVVOut.push_back(findAreaRes);
+                //再检测这个区域的高度，足够高才纳入需要补充支撑的陡峭区域
+                float minZ = std::numeric_limits<float>::max();
+                float maxZ = std::numeric_limits<float>::min();
+                for(auto& faceTemp:findAreaRes) //计算 findAreaRes 的高度是否符合阈值
+                {
+                    for(const auto& vertTemp:mesh.fv_range(faceTemp))
+                    {
+                        Traits::Point vertP = mesh.point(vertTemp);
+                        if(vertP[2] > maxZ)
+                            maxZ = vertP[2];
+                        if(vertP[2] < minZ)
+                            minZ = vertP[2];
+                    }
+                }
+                if((maxZ-minZ) > minEnableHeightNum)
+                    bigDegreeDownFaceVVOut.push_back(findAreaRes);
             }
 
 

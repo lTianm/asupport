@@ -1269,6 +1269,9 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
 {
     float minEnableAreaNum = 100.f;
     float minEnableHeightNum = 50.f;
+    float closeDis = 0.01f; //法向量聚类分类
+    float closeDis2 = 0.1f;
+    std::vector<std::vector<OpenMesh::FaceHandle>> bigDegreeDownFaceVV1;
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVVTemp;  //内部设置局部变量，释放set时会影响效率
     seperatorFaces(mesh,MAX_DEGREE_DOWN_INDEX,bigDegreeDownFaceSet,supportFaceVVTemp); //得到各个需要支撑的面片区域
@@ -1291,7 +1294,7 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
                 areaFaceNormalVec.push_back(fn);
             }
 
-            float closeDis = 0.01f; //法向量聚类分类
+
             KdTree kdtree;
             KdTree::PointCloud pointCloud;
             for(int t=0;t<areaFaceNormalVec.size();t++)
@@ -1420,7 +1423,7 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
                     }
                 }
                 if((maxZ-minZ) > minEnableHeightNum)
-                    bigDegreeDownFaceVVOut.push_back(findAreaRes);
+                    bigDegreeDownFaceVV1.push_back(findAreaRes);
             }
 
 
@@ -1430,6 +1433,71 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
         {
 
         }
+    }
+    std::vector<std::vector<OpenMesh::FaceHandle>> bigDegreeDownFaceVV2;
+    for(auto& area: bigDegreeDownFaceVV1) //对上述法向量分离得到的区域做进一步的种子面片生长方式，分割出更细的区域
+    {
+        std::set<OpenMesh::FaceHandle> seedSet;
+        std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
+        for(auto& facetemp:area)
+        {
+            seedSet.insert(facetemp);
+            faceTextrueMap[facetemp] = mesh.texture_index(facetemp);
+            mesh.set_texture_index(facetemp,MAX_DEGREE_DOWN_INDEX_VISIT_FALSE);
+        }
+        while(seedSet.size()>0)
+        {
+            auto seedItr = seedSet.begin();
+            OpenMesh::FaceHandle seedFace = *seedItr;
+            seedSet.erase(seedItr);
+             if(mesh.texture_index(seedFace) == MAX_DEGREE_DOWN_INDEX_VISIT_TRUE)
+             {
+                 continue;
+             }
+            std::vector<OpenMesh::FaceHandle> seedGrowArea;
+            std::vector<OpenMesh::FaceHandle> searchAreaTemp;
+            seedGrowArea.push_back(seedFace);
+            searchAreaTemp.push_back(seedFace);
+            mesh.set_texture_index(seedFace,MAX_DEGREE_DOWN_INDEX_VISIT_TRUE);
+            Traits::Point seedFaceFn = mesh.calc_face_normal(seedFace);
+            while(seedGrowArea.size()>0)
+            {
+                auto seedGrowAreaItr = seedGrowArea.begin();
+                OpenMesh::FaceHandle seedGrowAreaFace = *seedGrowAreaItr;
+                seedGrowArea.erase(seedGrowAreaItr);
+                for(const auto& faceTemp:mesh.ff_range(seedGrowAreaFace))
+                {
+                    if(mesh.texture_index(faceTemp) != MAX_DEGREE_DOWN_INDEX_VISIT_FALSE)
+                        continue;
+                    Traits::Point faceTempFn = mesh.calc_face_normal(faceTemp);
+                    float fnDis = Math3DHelper::distance(faceTempFn,seedFaceFn);
+                    if(fnDis < closeDis2)
+                    {
+                        seedGrowArea.push_back(faceTemp);
+                        searchAreaTemp.push_back(faceTemp);
+                        mesh.set_texture_index(faceTemp,MAX_DEGREE_DOWN_INDEX_VISIT_TRUE);
+                    }
+                }
+            }
+            bigDegreeDownFaceVV2.push_back(searchAreaTemp);
+        }
+        for(auto& facetemp:faceTextrueMap)
+        {
+            mesh.set_texture_index(facetemp.first,facetemp.second);
+        }
+        for(auto& areaTemp: bigDegreeDownFaceVV2) //去除聚类分离后的小面积区域
+        {
+            float sumAreaTemp = 0.f;
+            for(auto& faceTemp:areaTemp)
+            {
+                sumAreaTemp += mesh.calc_face_area(faceTemp);
+            }
+            if(sumAreaTemp > minEnableAreaNum)
+            {
+                bigDegreeDownFaceVVOut.push_back(areaTemp);
+            }
+        }
+
     }
     return true;
 }

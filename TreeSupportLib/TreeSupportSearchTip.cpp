@@ -1267,10 +1267,10 @@ bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh,GeomTrianglesType t
 
 bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVVOut)
 {
-    float minEnableAreaNum = 100.f;
-    float minEnableHeightNum = 50.f;
-    float closeDis = 0.01f; //法向量聚类分类
-    float closeDis2 = 0.1f;
+    float minEnableAreaNum = 100.f;//陡峭区域允许的最小面积
+    float minEnableHeightNum = 50.f;//陡峭区域允许的最小高度
+    float closeDis = 0.1f; //法向量聚类分类, 0.01f bitshop模型可以得到精确的盾牌位置，但0.1会得到少量无关区域，0.01要求太高了
+    float closeDis2 = 0.1f; //面片生长时的法向量控制。
     std::vector<std::vector<OpenMesh::FaceHandle>> bigDegreeDownFaceVV1;
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVVTemp;  //内部设置局部变量，释放set时会影响效率
@@ -1423,7 +1423,9 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
                     }
                 }
                 if((maxZ-minZ) > minEnableHeightNum)
+                {
                     bigDegreeDownFaceVV1.push_back(findAreaRes);
+                }
             }
 
 
@@ -1434,9 +1436,11 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
 
         }
     }
-    std::vector<std::vector<OpenMesh::FaceHandle>> bigDegreeDownFaceVV2;
-    for(auto& area: bigDegreeDownFaceVV1) //对上述法向量分离得到的区域做进一步的种子面片生长方式，分割出更细的区域
+    
+    for(int i=0;i<bigDegreeDownFaceVV1.size();i++) //对上述法向量分离得到的区域做进一步的种子面片生长方式，分割出更细的区域
     {
+        std::vector<std::vector<OpenMesh::FaceHandle>> bigDegreeDownFaceVV2;
+        auto& area = bigDegreeDownFaceVV1[i];
         std::set<OpenMesh::FaceHandle> seedSet;
         std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
         for(auto& facetemp:area)

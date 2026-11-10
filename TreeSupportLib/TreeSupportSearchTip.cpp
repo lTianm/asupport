@@ -1264,11 +1264,11 @@ bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh,GeomTrianglesType t
     return true;
 }
 
-
+//加入区域边缘线上均匀插值点，再分析插值点位置的分布密度，比如z轴数值的分布密度，面积的分布密度，比如上宽下窄，这样需要面片上均匀插值，分析插值点的z轴分布密度规律
 bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVVOut)
 {
-    float minEnableAreaNum = 100.f;//陡峭区域允许的最小面积
-    float minEnableHeightNum = 50.f;//陡峭区域允许的最小高度
+    float minEnableAreaNum = 100.f;//陡峭区域允许的最小面积 100
+    float minEnableHeightNum = 50.f;//陡峭区域允许的最小高度  50
     float closeDis = 0.1f; //法向量聚类分类, 0.01f bitshop模型可以得到精确的盾牌位置，但0.1会得到少量无关区域，0.01要求太高了
     float closeDis2 = 0.1f; //面片生长时的法向量控制。
     std::vector<std::vector<OpenMesh::FaceHandle>> bigDegreeDownFaceVV1;
@@ -1411,20 +1411,49 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
                 //再检测这个区域的高度，足够高才纳入需要补充支撑的陡峭区域
                 float minZ = std::numeric_limits<float>::max();
                 float maxZ = std::numeric_limits<float>::min();
+                Traits::Point maxZPoint(0,0,0);
+                Traits::Point minZPoint(0,0,0);
+                float sumArea = 0.f;
+                Traits::Point avgFn(0,0,0);
                 for(auto& faceTemp:findAreaRes) //计算 findAreaRes 的高度是否符合阈值
                 {
+                    float areaNum = mesh.calc_face_area(faceTemp);
+                    sumArea += areaNum;
+                    Traits::Point fnTemp = mesh.calc_face_normal(faceTemp);
+                    avgFn += fnTemp*areaNum;
                     for(const auto& vertTemp:mesh.fv_range(faceTemp))
                     {
                         Traits::Point vertP = mesh.point(vertTemp);
                         if(vertP[2] > maxZ)
+                        {
                             maxZ = vertP[2];
+                            maxZPoint = vertP;
+                        }
                         if(vertP[2] < minZ)
+                        {
                             minZ = vertP[2];
+                            minZPoint = vertP;
+                        }
                     }
                 }
+                avgFn /= sumArea;
+                avgFn = avgFn.normalized();
+                Traits::Point verticalDown(0,0,-1);
                 if((maxZ-minZ) > minEnableHeightNum)
                 {
                     bigDegreeDownFaceVV1.push_back(findAreaRes);
+                }
+                else
+                {
+                    //或者倾斜度比较大，且长度足够长的，这种说明有足够的侧弯弯矩
+                    float dis = Math3DHelper::distance(minZPoint,maxZPoint);
+                    float dotValue = Math3DHelper::dotProduct(avgFn,verticalDown);
+                    float angle = std::abs( std::acos(dotValue)) * 180/3.1415926;
+                    if( angle*dis > 45*minEnableHeightNum*2.0) //45度 * minEnableHeightNum * 系数
+                    {
+                        bigDegreeDownFaceVV1.push_back(findAreaRes);
+                    }
+
                 }
             }
 

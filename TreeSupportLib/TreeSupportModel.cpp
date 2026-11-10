@@ -1749,9 +1749,9 @@ bool  TreeSupportModel::initSupportByMesh(MyMesh& mesh,GeomTrianglesType meshTyp
     tipSearchHelpler.m_lowestFaceSMap[meshType] = std::move(lowestFaceS);
     tipSearchHelpler.m_supportFaceSMap[meshType] = std::move(supportFaceS);
     tipSearchHelpler.m_bigDegreeDownFaceSMap[meshType] = std::move(bigDegreeDownFaceS);
-    #ifdef MESH_LOG
+    //#ifdef MESH_LOG
     MeshCommonArg::write(mesh,"D:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh.obj");
-    #endif
+    //#endif
     #ifdef NEED_DUNPAI_TEST
     MeshCommonArg::write(mesh,"D:\\zyl\\modelData\\supportModelData\\outputData\\originalMesh.obj");
     #endif

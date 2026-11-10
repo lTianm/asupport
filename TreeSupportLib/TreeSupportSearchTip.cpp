@@ -9078,7 +9078,7 @@ void TreeSupportSearchTip::combineAllAreaTip(
     isStopTipSearch();
     for(auto& index : remainSupportTipIndexV)
     {
-        continue;//关闭这些过去正常的支撑点，只保留陡峭区域的支撑点，方便调试
+        //continue;//关闭这些过去正常的支撑点，只保留陡峭区域的支撑点，方便调试
         SupportTip& supportTipTemp = supportTipVCloud[index];
         SupportTipWithRelation& supportTipWithRelationTemp = supportTipWithRelationVCloud[index];
         if(supportTipTemp.attr == LOWEST_VERT_POINT)

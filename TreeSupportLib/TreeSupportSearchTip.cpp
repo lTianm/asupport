@@ -1269,7 +1269,7 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
 {
     //minEnableAreaNum=50, minEnableHeightNum=10 会引起星际战士.stl 很多碎片陡峭区域,但minEnableHeightNum 设置成20又会引起该模型丢失鞋子底部位置。
     float minEnableAreaNum = 100.f;//陡峭区域允许的最小面积 100   120高达.stl这个模型使用的是 50.f，仍旧有一个陡峭区域存在没有加上支撑，哪怕调节到 20.0也不能出现，需要截取那段模型做跟踪测试，对于面积小于阈值但是倾斜且狭长的也可以考虑保留
-    float minEnableHeightNum = 10.f;//  20.f;//陡峭区域允许的最小高度  50
+    float minEnableHeightNum = 10.f;//  20.f;//陡峭区域允许的最小高度  50   ，星际战士.stl  鞋子底部这个位置调试得到的 10.f
     float closeDis = 0.1f; //法向量聚类分类, 0.01f bitshop模型可以得到精确的盾牌位置，但0.1会得到少量无关区域，0.01要求太高了
     float closeDis2 = 0.1f; //面片生长时的法向量控制。
     std::vector<std::vector<OpenMesh::FaceHandle>> bigDegreeDownFaceVV1;
@@ -1364,13 +1364,13 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
                 {
                     sumAreaTemp += mesh.calc_face_area(area[faceIndexTemp]);
                 }
-                if(sumArea > minEnableAreaNum)
+                if(sumAreaTemp > minEnableAreaNum)
                 {
                     growIndexSetVec2.push_back(areaTemp);
                 }
             }
             float maxArea = std::numeric_limits<float>::min();
-            std::vector<OpenMesh::FaceHandle> findAreaRes;
+            std::vector<std::vector<OpenMesh::FaceHandle>> findAreaResV;
             for(auto& areaTemp: growIndexSetVec2) //剩下的这个区域不一定是连通的，需要把不连通的区域过滤去除
             {
                 std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVVTemp3;
@@ -1382,7 +1382,7 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
                 seperatorFaces(mesh,MAX_DEGREE_DOWN_INDEX,bigDegreeDownFaceSet3,supportFaceVVTemp3);
                 float maxAreaTemp = std::numeric_limits<float>::min();
                 std::vector<OpenMesh::FaceHandle> findAreaResTemp;
-                for(auto& area: supportFaceVVTemp3) //找出supportFaceVVTemp3中 面积最大的区域
+                for(auto& area: supportFaceVVTemp3) //取消“找出supportFaceVVTemp3中 面积最大的区域”,修改为只要其中符合sumArea3 > minEnableAreaNum 的就保留，龙妈-空心.stl 调试下来发现需要做这个调整
                 {
                     float sumArea3 = 0.f;
                     for(auto& faceTemp:area)
@@ -1391,13 +1391,17 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
                     }
                     if(sumArea3 > minEnableAreaNum)
                     {
+                        /*
                         if(sumArea3 > maxAreaTemp)
                         {
                             findAreaResTemp = area;
                             maxAreaTemp = sumArea3;
                         }
+                        */
+                        findAreaResV.push_back(area);
                     }
                 }
+                /*
                 if(findAreaResTemp.size()>0) //找出 growIndexSetVec2 中面积最大的区域
                 {
                     if(maxAreaTemp > maxArea)
@@ -1406,8 +1410,10 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
                         findAreaRes = findAreaResTemp;
                     }
                 }
+                */
             }
-            if(findAreaRes.size()>0) //最初寻找到的陡峭区域只保留一个需要补充支撑的地方，找其中平坦光滑的最大面积子区域 作为补充支撑的地方
+           // if(findAreaRes.size()>0) //最初寻找到的陡峭区域只保留一个需要补充支撑的地方，找其中平坦光滑的最大面积子区域 作为补充支撑的地方
+            for(auto& findAreaRes: findAreaResV)
             {
                 //再检测这个区域的高度，足够高才纳入需要补充支撑的陡峭区域
                 float minZ = std::numeric_limits<float>::max();

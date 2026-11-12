@@ -1267,8 +1267,9 @@ bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh,GeomTrianglesType t
 //加入区域边缘线上均匀插值点，再分析插值点位置的分布密度，比如z轴数值的分布密度，面积的分布密度，比如上宽下窄，这样需要面片上均匀插值，分析插值点的z轴分布密度规律
 bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVVOut)
 {
-    float minEnableAreaNum = 100.f;//陡峭区域允许的最小面积 100
-    float minEnableHeightNum = 50.f;//陡峭区域允许的最小高度  50
+    //minEnableAreaNum=50, minEnableHeightNum=10 会引起星际战士.stl 很多碎片陡峭区域,但minEnableHeightNum 设置成20又会引起该模型丢失鞋子底部位置。
+    float minEnableAreaNum = 100.f;//陡峭区域允许的最小面积 100   120高达.stl这个模型使用的是 50.f，仍旧有一个陡峭区域存在没有加上支撑，哪怕调节到 20.0也不能出现，需要截取那段模型做跟踪测试，对于面积小于阈值但是倾斜且狭长的也可以考虑保留
+    float minEnableHeightNum = 10.f;//  20.f;//陡峭区域允许的最小高度  50
     float closeDis = 0.1f; //法向量聚类分类, 0.01f bitshop模型可以得到精确的盾牌位置，但0.1会得到少量无关区域，0.01要求太高了
     float closeDis2 = 0.1f; //面片生长时的法向量控制。
     std::vector<std::vector<OpenMesh::FaceHandle>> bigDegreeDownFaceVV1;
@@ -1439,7 +1440,7 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
                 avgFn /= sumArea;
                 avgFn = avgFn.normalized();
                 Traits::Point verticalDown(0,0,-1);
-                if((maxZ-minZ) > minEnableHeightNum)
+                if((maxZ-minZ) > minEnableHeightNum) //将得到的陡峭区域根据平均法向旋转到xoy 平面，不会完全平行，但会接近平行，旋转后再投影到xoy，再进行收缩边缘，收缩比如5.f 会引起消失的区域则取消，但这样也不好，比如金箍棒模型这种做法不合理，但可以通过z轴坐标落差区别这类金箍棒形态。
                 {
                     bigDegreeDownFaceVV1.push_back(findAreaRes);
                 }
@@ -1449,7 +1450,7 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
                     float dis = Math3DHelper::distance(minZPoint,maxZPoint);
                     float dotValue = Math3DHelper::dotProduct(avgFn,verticalDown);
                     float angle = std::abs( std::acos(dotValue)) * 180/3.1415926;
-                    if( angle*dis > 45*minEnableHeightNum*2.0) //45度 * minEnableHeightNum * 系数
+                    if( angle*dis > 45*minEnableHeightNum*1.0) //45度 * minEnableHeightNum * 系数    45*minEnableHeightNum*0.5 针对120高达.stl的修改仍旧不能出现丢失的一个陡峭区域
                     {
                         bigDegreeDownFaceVV1.push_back(findAreaRes);
                     }

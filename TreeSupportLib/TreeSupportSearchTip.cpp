@@ -1413,7 +1413,7 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
                 */
             }
            // if(findAreaRes.size()>0) //最初寻找到的陡峭区域只保留一个需要补充支撑的地方，找其中平坦光滑的最大面积子区域 作为补充支撑的地方
-            for(auto& findAreaRes: findAreaResV)
+            for(auto& findAreaRes: findAreaResV) //这种对于狭长的区域，面积虽然小于阈值，但足够狭长，也可以考虑保留，这种类型的判断方法可以优化
             {
                 //再检测这个区域的高度，足够高才纳入需要补充支撑的陡峭区域
                 float minZ = std::numeric_limits<float>::max();
@@ -1472,9 +1472,10 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
 
         }
     }
-    
+    //bigDegreeDownFaceVVOut = bigDegreeDownFaceVV1;
     for(int i=0;i<bigDegreeDownFaceVV1.size();i++) //对上述法向量分离得到的区域做进一步的种子面片生长方式，分割出更细的区域
     {
+        //continue;
         std::vector<std::vector<OpenMesh::FaceHandle>> bigDegreeDownFaceVV2;
         auto& area = bigDegreeDownFaceVV1[i];
         std::set<OpenMesh::FaceHandle> seedSet;
@@ -1525,7 +1526,7 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
         {
             mesh.set_texture_index(facetemp.first,facetemp.second);
         }
-        for(auto& areaTemp: bigDegreeDownFaceVV2) //去除聚类分离后的小面积区域
+        for(auto& areaTemp: bigDegreeDownFaceVV2)
         {
             float sumAreaTemp = 0.f;
             for(auto& faceTemp:areaTemp)
@@ -1535,6 +1536,55 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
             if(sumAreaTemp > minEnableAreaNum)
             {
                 bigDegreeDownFaceVVOut.push_back(areaTemp);
+            }
+            else if(sumAreaTemp > minEnableAreaNum*0.3) //这种对于狭长的区域，面积虽然小于阈值，但足够狭长，也可以考虑保留，这种类型的判断方法可以优化
+            {
+                float minZ = std::numeric_limits<float>::max();
+                float maxZ = std::numeric_limits<float>::min();
+                Traits::Point maxZPoint(0,0,0);
+                Traits::Point minZPoint(0,0,0);
+                float sumArea = 0.f;
+                Traits::Point avgFn(0,0,0);
+                for(auto& faceTemp:areaTemp) //计算 findAreaRes 的高度是否符合阈值
+                {
+                    float areaNum = mesh.calc_face_area(faceTemp);
+                    sumArea += areaNum;
+                    Traits::Point fnTemp = mesh.calc_face_normal(faceTemp);
+                    avgFn += fnTemp*areaNum;
+                    for(const auto& vertTemp:mesh.fv_range(faceTemp))
+                    {
+                        Traits::Point vertP = mesh.point(vertTemp);
+                        if(vertP[2] > maxZ)
+                        {
+                            maxZ = vertP[2];
+                            maxZPoint = vertP;
+                        }
+                        if(vertP[2] < minZ)
+                        {
+                            minZ = vertP[2];
+                            minZPoint = vertP;
+                        }
+                    }
+                }
+                avgFn /= sumArea;
+                avgFn = avgFn.normalized();
+                Traits::Point verticalDown(0,0,-1);
+                if((maxZ-minZ) > minEnableHeightNum) //将得到的陡峭区域根据平均法向旋转到xoy 平面，不会完全平行，但会接近平行，旋转后再投影到xoy，再进行收缩边缘，收缩比如5.f 会引起消失的区域则取消，但这样也不好，比如金箍棒模型这种做法不合理，但可以通过z轴坐标落差区别这类金箍棒形态。
+                {
+                    bigDegreeDownFaceVVOut.push_back(areaTemp);
+                }
+                else
+                {
+                    //或者倾斜度比较大，且长度足够长的，这种说明有足够的侧弯弯矩
+                    float dis = Math3DHelper::distance(minZPoint,maxZPoint);
+                    float dotValue = Math3DHelper::dotProduct(avgFn,verticalDown);
+                    float angle = std::abs( std::acos(dotValue)) * 180/3.1415926;
+                    if( angle*dis > 45*minEnableHeightNum*1.0) //45度 * minEnableHeightNum * 系数    45*minEnableHeightNum*0.5 针对120高达.stl的修改仍旧不能出现丢失的一个陡峭区域
+                    {
+                        bigDegreeDownFaceVVOut.push_back(areaTemp);
+                    }
+
+                }
             }
         }
 

@@ -1537,7 +1537,448 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<Op
             {
                 bigDegreeDownFaceVVOut.push_back(areaTemp);
             }
-            else if(sumAreaTemp > minEnableAreaNum*0.3) //这种对于狭长的区域，面积虽然小于阈值，但足够狭长，也可以考虑保留，这种类型的判断方法可以优化
+            else if(sumAreaTemp > minEnableAreaNum*0.3) //120高达.stl 模型调试时做出的这个调整，调整后对 圣殿骑士.stl 的剑位置缺失支撑的问题也起到了优化效果，这种对于狭长的区域，面积虽然小于阈值，但足够狭长，也可以考虑保留，这种类型的判断方法可以优化
+            {
+                float minZ = std::numeric_limits<float>::max();
+                float maxZ = std::numeric_limits<float>::min();
+                Traits::Point maxZPoint(0,0,0);
+                Traits::Point minZPoint(0,0,0);
+                float sumArea = 0.f;
+                Traits::Point avgFn(0,0,0);
+                for(auto& faceTemp:areaTemp) //计算 findAreaRes 的高度是否符合阈值
+                {
+                    float areaNum = mesh.calc_face_area(faceTemp);
+                    sumArea += areaNum;
+                    Traits::Point fnTemp = mesh.calc_face_normal(faceTemp);
+                    avgFn += fnTemp*areaNum;
+                    for(const auto& vertTemp:mesh.fv_range(faceTemp))
+                    {
+                        Traits::Point vertP = mesh.point(vertTemp);
+                        if(vertP[2] > maxZ)
+                        {
+                            maxZ = vertP[2];
+                            maxZPoint = vertP;
+                        }
+                        if(vertP[2] < minZ)
+                        {
+                            minZ = vertP[2];
+                            minZPoint = vertP;
+                        }
+                    }
+                }
+                avgFn /= sumArea;
+                avgFn = avgFn.normalized();
+                Traits::Point verticalDown(0,0,-1);
+                if((maxZ-minZ) > minEnableHeightNum) //将得到的陡峭区域根据平均法向旋转到xoy 平面，不会完全平行，但会接近平行，旋转后再投影到xoy，再进行收缩边缘，收缩比如5.f 会引起消失的区域则取消，但这样也不好，比如金箍棒模型这种做法不合理，但可以通过z轴坐标落差区别这类金箍棒形态。
+                {
+                    bigDegreeDownFaceVVOut.push_back(areaTemp);
+                }
+                else
+                {
+                    //或者倾斜度比较大，且长度足够长的，这种说明有足够的侧弯弯矩
+                    float dis = Math3DHelper::distance(minZPoint,maxZPoint);
+                    float dotValue = Math3DHelper::dotProduct(avgFn,verticalDown);
+                    float angle = std::abs( std::acos(dotValue)) * 180/3.1415926;
+                    if( angle*dis > 45*minEnableHeightNum*1.0) //45度 * minEnableHeightNum * 系数    45*minEnableHeightNum*0.5 针对120高达.stl的修改仍旧不能出现丢失的一个陡峭区域
+                    {
+                        bigDegreeDownFaceVVOut.push_back(areaTemp);
+                    }
+
+                }
+            }
+        }
+
+    }
+    return true;
+}
+
+//加入区域边缘线上均匀插值点，再分析插值点位置的分布密度，比如z轴数值的分布密度，面积的分布密度，比如上宽下窄，这样需要面片上均匀插值，分析插值点的z轴分布密度规律
+bool TreeSupportSearchTip::findBigDegreeDownFaceArea2(MyMesh& mesh,std::vector<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVVOut)
+{
+    //minEnableAreaNum=50, minEnableHeightNum=10 会引起星际战士.stl 很多碎片陡峭区域,但minEnableHeightNum 设置成20又会引起该模型丢失鞋子底部位置。
+    float minEnableAreaNum = 100.f;//陡峭区域允许的最小面积 100   120高达.stl这个模型使用的是 50.f，仍旧有一个陡峭区域存在没有加上支撑，哪怕调节到 20.0也不能出现，需要截取那段模型做跟踪测试，对于面积小于阈值但是倾斜且狭长的也可以考虑保留
+    float minEnableHeightNum = 10.f;//  20.f;//陡峭区域允许的最小高度  50   ，星际战士.stl  鞋子底部这个位置调试得到的 10.f
+    float closeDis = 0.1f; //法向量聚类分类, 0.01f bitshop模型可以得到精确的盾牌位置，但0.1会得到少量无关区域，0.01要求太高了
+    float closeDis2 = 0.1f; //面片生长时的法向量控制。
+    std::vector<std::vector<OpenMesh::FaceHandle>> bigDegreeDownFaceVV1;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+    std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVVTemp;  //内部设置局部变量，释放set时会影响效率
+    seperatorFaces(mesh,MAX_DEGREE_DOWN_INDEX,bigDegreeDownFaceSet,supportFaceVVTemp); //得到各个需要支撑的面片区域
+    isStopTipSearch();
+
+    for(auto& area:supportFaceVVTemp)
+    {
+        float sumArea = 0.f;
+        for(auto& faceTemp:area)
+        {
+            sumArea += mesh.calc_face_area(faceTemp);
+        }
+
+        if(sumArea > minEnableAreaNum) //需要设置为 陡峭区域面积的阈值
+        {
+            std::vector<Traits::Point> areaFaceNormalVec;
+            for(auto& faceTemp:area)
+            {
+                Traits::Point fn = mesh.calc_face_normal(faceTemp);
+                areaFaceNormalVec.push_back(fn);
+            }
+
+
+            KdTree kdtree;
+            KdTree::PointCloud pointCloud;
+            for(int t=0;t<areaFaceNormalVec.size();t++)
+            {
+                Traits::Point pTemp = areaFaceNormalVec[t];
+                KdTree::Point kdp ;
+                kdp.x = pTemp[0];
+                kdp.y = pTemp[1];
+                kdp.z = pTemp[2];
+                pointCloud.pts.push_back(kdp);
+            }
+            kdtree.buildIndex(pointCloud);
+            std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+            Vector centerP;
+            std::vector<std::pair<int,std::vector<int>>>  seedAroundAreaV;
+            std::vector<bool> selectFlagV(pointCloud.pts.size(),false);
+            std::vector<bool> isSeedFlagV(pointCloud.pts.size(), false);
+            // minAreVertNum 点以上的密集区域需要 closeDis 间距范围内，上述不符合则 minAreVertNum2 以上的点区间的需要 0.9*closeDis间距范围内， 2个点以上的密集区域需要 0.8*closeDis间距范围内，
+            for(int t=0;t<pointCloud.pts.size();t++)
+            {
+                if(selectFlagV[t])
+                    continue;
+                indexDistances.clear();
+                std::vector<int> oneSeedAroundArea;
+                KdTree::Point kdp = pointCloud.pts[t];
+                Vector seedEle;
+                seedEle[0] = kdp.x;
+                seedEle[1] = kdp.y;
+                seedEle[2] = kdp.z;
+                float rSq = closeDis*closeDis;
+                kdtree.radiusSearch(seedEle,rSq,indexDistances);
+                for(auto& j:indexDistances)
+                {
+
+                    selectFlagV[j.first] = true;
+                    oneSeedAroundArea.push_back(j.first); //oneSeedAroundArea 会包含j==t 这个中心点
+
+                }
+                std::sort(oneSeedAroundArea.begin(),oneSeedAroundArea.end(),[&]( int& ele1,int& ele2){
+                    return ele1 < ele2;
+                });
+                seedAroundAreaV.emplace_back(t,oneSeedAroundArea); //聚类计算得到一个区域
+            }
+            //集合相交的方式进行融合
+            std::vector<std::pair<int,int>> needTogetherV;
+            for(int k=0;k<(seedAroundAreaV.size()-1);k++)
+            {
+                for(int j=k+1;j<seedAroundAreaV.size();j++)
+                {
+                    float disTemp = Math3DHelper::distance( areaFaceNormalVec[seedAroundAreaV[k].first],areaFaceNormalVec[seedAroundAreaV[j].first] );
+                    if(disTemp >  closeDis*2) //这两个集合一定不会有交集
+                        continue;
+                    int kStart = seedAroundAreaV[k].second[0];
+                    int kEnd = seedAroundAreaV[k].second[seedAroundAreaV[k].second.size()-1];
+                    int jStart = seedAroundAreaV[j].second[0];
+                    int jEnd = seedAroundAreaV[j].second[seedAroundAreaV[j].second.size()-1];
+                    if(kStart > jEnd || kEnd < jStart) //一定不会有交集
+                        continue;
+                    //简单些，直接for 循环查找，后面可以用二分查找优化
+                    bool isHasSameEle = false;
+                    for(int m1=0;m1<seedAroundAreaV[k].second.size();m1++) //一个seedAroundAreaV[k].second中有三万个点，必须用二分搜索方法提升性能
+                    {
+                        for(int m2=0;m2<seedAroundAreaV[j].second.size();m2++)
+                        {
+                            if(seedAroundAreaV[k].second[m1] < seedAroundAreaV[j].second[m2]) //j集合后续的遍历都只会比当前的 m1序号数值更大，不可能存在相等的情况，所以continue
+                                continue;
+                            if(seedAroundAreaV[k].second[m1] == seedAroundAreaV[j].second[m2])
+                            {
+                                isHasSameEle = true;
+                                break;
+                            }
+                        }
+                        if(isHasSameEle)
+                            break;
+                    }
+                    if(isHasSameEle)
+                    {
+                        needTogetherV.emplace_back(k,j);
+                    }
+
+                }
+            }
+            //集合间最小间距小于closeDis 的方式进行融合，必须用kdtree 方法加速，提前初始化seedAroundAreaV.size() 个kdtree,通过两边不断取种子取最近点的方式，多次循环找出最近的点作为两个集合的距离
+            for(int k=0;k<(seedAroundAreaV.size()-1);k++)
+            {
+                for(int j=k+1;j<seedAroundAreaV.size();j++)
+                {
+                    float disTemp = Math3DHelper::distance( areaFaceNormalVec[seedAroundAreaV[k].first],areaFaceNormalVec[seedAroundAreaV[j].first] );
+                    if(disTemp >  closeDis*3) //这两个集合一定不会存在集合中某个元素通过 closeDis 间距生长融合到另一个集合中
+                        continue;
+                    bool isfinishTogether = false;
+                    for(int m=0;m<needTogetherV.size();m++)
+                    {
+                        if(needTogetherV[m].first== k && needTogetherV[m].second== j)
+                        {
+                            isfinishTogether = true;
+                            break;
+                        }
+                    }
+                    if(isfinishTogether)//已经之前完成过融合的不做处理
+                        continue;
+                    bool isAround = false;
+                    for(int m1=0;m1<seedAroundAreaV[k].second.size();m1++)
+                    {
+                        for(int m2=0;m2<seedAroundAreaV[j].second.size();m2++)
+                        {
+                            float disTemp = Math3DHelper::distance(areaFaceNormalVec[seedAroundAreaV[k].second[m1]], areaFaceNormalVec[seedAroundAreaV[j].second[m2]]);
+                            if(disTemp <=  closeDis)
+                            {
+                                isAround = true;
+                                needTogetherV.emplace_back(k,j);
+                                break;
+                            }
+                        }
+                        if(isAround)
+                            break;
+                    }
+
+                }
+            }
+            std::vector<std::set<int>> groupV;
+            for(auto& pairEle:needTogetherV) //对集合进行融合
+            {
+                bool isNeedTogether = false;
+                for(auto& groupEle:groupV)
+                {
+                    if(groupEle.find(pairEle.first) != groupEle.end() || groupEle.find(pairEle.second) != groupEle.end())
+                    {
+                        groupEle.insert(pairEle.first);
+                        groupEle.insert(pairEle.second);
+                        isNeedTogether = true;
+                        break;
+                    }
+                }
+                if(!isNeedTogether)
+                {
+                    std::set<int> newSet;
+                    newSet.insert(pairEle.first);
+                    newSet.insert(pairEle.second);
+                    groupV.push_back(newSet);
+                }
+            }
+            for(int k=0;k<seedAroundAreaV.size();k++)
+            {
+                bool isInGroup = false;
+                for(auto& groupEle:groupV)
+                {
+                    if(groupEle.find(k) != groupEle.end())
+                    {
+                        isInGroup = true;
+                        break;
+                    }
+                }
+                if(!isInGroup)
+                {
+                    std::set<int> newSet;
+                    newSet.insert(k);
+                    groupV.push_back(newSet);
+                }
+            }
+            std::vector<std::set<int>>  growIndexSetVec;
+            for(auto& groupEle:groupV)
+            {
+                std::set<int> pointIndexArea;
+                for(auto& index:groupEle)
+                {
+                    for(int m1=0;m1<seedAroundAreaV[index].second.size();m1++)
+                    {
+                        pointIndexArea.insert(seedAroundAreaV[index].second[m1]);
+                    }
+                }
+                growIndexSetVec.push_back(std::move(pointIndexArea));
+            }
+            std::vector<std::set<int>>  growIndexSetVec2;
+            for(auto& areaTemp: growIndexSetVec) // seedAroundAreaV  去除聚类分离后的小面积区域
+            {
+                float sumAreaTemp = 0.f;
+                for(auto& faceIndexTemp:areaTemp)
+                {
+                    sumAreaTemp += mesh.calc_face_area(area[faceIndexTemp]);
+                }
+                if(sumAreaTemp > minEnableAreaNum)
+                {
+                    growIndexSetVec2.push_back(areaTemp);
+                }
+            }
+            float maxArea = std::numeric_limits<float>::min();
+            std::vector<std::vector<OpenMesh::FaceHandle>> findAreaResV;
+            for(auto& areaTemp: growIndexSetVec2) //剩下的这个区域不一定是连通的，需要把不连通的区域过滤去除
+            {
+                std::set<std::vector<OpenMesh::FaceHandle>> supportFaceVVTemp3;
+                std::vector<OpenMesh::FaceHandle> bigDegreeDownFaceSet3;
+                for(auto& faceIndexTemp:areaTemp)
+                {
+                    bigDegreeDownFaceSet3.push_back(area[faceIndexTemp]);
+                }
+                seperatorFaces(mesh,MAX_DEGREE_DOWN_INDEX,bigDegreeDownFaceSet3,supportFaceVVTemp3);
+                float maxAreaTemp = std::numeric_limits<float>::min();
+                std::vector<OpenMesh::FaceHandle> findAreaResTemp;
+                for(auto& area: supportFaceVVTemp3) //取消“找出supportFaceVVTemp3中 面积最大的区域”,修改为只要其中符合sumArea3 > minEnableAreaNum 的就保留，龙妈-空心.stl 调试下来发现需要做这个调整
+                {
+                    float sumArea3 = 0.f;
+                    for(auto& faceTemp:area)
+                    {
+                        sumArea3 += mesh.calc_face_area(faceTemp);
+                    }
+                    if(sumArea3 > minEnableAreaNum)
+                    {
+                        /*
+                        if(sumArea3 > maxAreaTemp)
+                        {
+                            findAreaResTemp = area;
+                            maxAreaTemp = sumArea3;
+                        }
+                        */
+                        findAreaResV.push_back(area);
+                    }
+                }
+                /*
+                if(findAreaResTemp.size()>0) //找出 growIndexSetVec2 中面积最大的区域
+                {
+                    if(maxAreaTemp > maxArea)
+                    {
+                        maxArea = maxAreaTemp;
+                        findAreaRes = findAreaResTemp;
+                    }
+                }
+                */
+            }
+           // if(findAreaRes.size()>0) //最初寻找到的陡峭区域只保留一个需要补充支撑的地方，找其中平坦光滑的最大面积子区域 作为补充支撑的地方
+            for(auto& findAreaRes: findAreaResV) //这种对于狭长的区域，面积虽然小于阈值，但足够狭长，也可以考虑保留，这种类型的判断方法可以优化
+            {
+                //再检测这个区域的高度，足够高才纳入需要补充支撑的陡峭区域
+                float minZ = std::numeric_limits<float>::max();
+                float maxZ = std::numeric_limits<float>::min();
+                Traits::Point maxZPoint(0,0,0);
+                Traits::Point minZPoint(0,0,0);
+                float sumArea = 0.f;
+                Traits::Point avgFn(0,0,0);
+                for(auto& faceTemp:findAreaRes) //计算 findAreaRes 的高度是否符合阈值
+                {
+                    float areaNum = mesh.calc_face_area(faceTemp);
+                    sumArea += areaNum;
+                    Traits::Point fnTemp = mesh.calc_face_normal(faceTemp);
+                    avgFn += fnTemp*areaNum;
+                    for(const auto& vertTemp:mesh.fv_range(faceTemp))
+                    {
+                        Traits::Point vertP = mesh.point(vertTemp);
+                        if(vertP[2] > maxZ)
+                        {
+                            maxZ = vertP[2];
+                            maxZPoint = vertP;
+                        }
+                        if(vertP[2] < minZ)
+                        {
+                            minZ = vertP[2];
+                            minZPoint = vertP;
+                        }
+                    }
+                }
+                avgFn /= sumArea;
+                avgFn = avgFn.normalized();
+                Traits::Point verticalDown(0,0,-1);
+                if((maxZ-minZ) > minEnableHeightNum) //将得到的陡峭区域根据平均法向旋转到xoy 平面，不会完全平行，但会接近平行，旋转后再投影到xoy，再进行收缩边缘，收缩比如5.f 会引起消失的区域则取消，但这样也不好，比如金箍棒模型这种做法不合理，但可以通过z轴坐标落差区别这类金箍棒形态。
+                {
+                    bigDegreeDownFaceVV1.push_back(findAreaRes);
+                }
+                else
+                {
+                    //或者倾斜度比较大，且长度足够长的，这种说明有足够的侧弯弯矩
+                    float dis = Math3DHelper::distance(minZPoint,maxZPoint);
+                    float dotValue = Math3DHelper::dotProduct(avgFn,verticalDown);
+                    float angle = std::abs( std::acos(dotValue)) * 180/3.1415926;
+                    if( angle*dis > 45*minEnableHeightNum*1.0) //45度 * minEnableHeightNum * 系数    45*minEnableHeightNum*0.5 针对120高达.stl的修改仍旧不能出现丢失的一个陡峭区域
+                    {
+                        bigDegreeDownFaceVV1.push_back(findAreaRes);
+                    }
+
+                }
+            }
+
+
+
+        }
+        else
+        {
+
+        }
+    }
+    //bigDegreeDownFaceVVOut = bigDegreeDownFaceVV1;
+    for(int i=0;i<bigDegreeDownFaceVV1.size();i++) //对上述法向量分离得到的区域做进一步的种子面片生长方式，分割出更细的区域
+    {
+        //continue;
+        std::vector<std::vector<OpenMesh::FaceHandle>> bigDegreeDownFaceVV2;
+        auto& area = bigDegreeDownFaceVV1[i];
+        std::set<OpenMesh::FaceHandle> seedSet;
+        std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
+        for(auto& facetemp:area)
+        {
+            seedSet.insert(facetemp);
+            faceTextrueMap[facetemp] = mesh.texture_index(facetemp);
+            mesh.set_texture_index(facetemp,MAX_DEGREE_DOWN_INDEX_VISIT_FALSE);
+        }
+        while(seedSet.size()>0)
+        {
+            auto seedItr = seedSet.begin();
+            OpenMesh::FaceHandle seedFace = *seedItr;
+            seedSet.erase(seedItr);
+             if(mesh.texture_index(seedFace) == MAX_DEGREE_DOWN_INDEX_VISIT_TRUE)
+             {
+                 continue;
+             }
+            std::vector<OpenMesh::FaceHandle> seedGrowArea;
+            std::vector<OpenMesh::FaceHandle> searchAreaTemp;
+            seedGrowArea.push_back(seedFace);
+            searchAreaTemp.push_back(seedFace);
+            mesh.set_texture_index(seedFace,MAX_DEGREE_DOWN_INDEX_VISIT_TRUE);
+            Traits::Point seedFaceFn = mesh.calc_face_normal(seedFace);
+            while(seedGrowArea.size()>0)
+            {
+                auto seedGrowAreaItr = seedGrowArea.begin();
+                OpenMesh::FaceHandle seedGrowAreaFace = *seedGrowAreaItr;
+                seedGrowArea.erase(seedGrowAreaItr);
+                for(const auto& faceTemp:mesh.ff_range(seedGrowAreaFace))
+                {
+                    if(mesh.texture_index(faceTemp) != MAX_DEGREE_DOWN_INDEX_VISIT_FALSE)
+                        continue;
+                    Traits::Point faceTempFn = mesh.calc_face_normal(faceTemp);
+                    float fnDis = Math3DHelper::distance(faceTempFn,seedFaceFn);
+                    if(fnDis < closeDis2)
+                    {
+                        seedGrowArea.push_back(faceTemp);
+                        searchAreaTemp.push_back(faceTemp);
+                        mesh.set_texture_index(faceTemp,MAX_DEGREE_DOWN_INDEX_VISIT_TRUE);
+                    }
+                }
+            }
+            bigDegreeDownFaceVV2.push_back(searchAreaTemp);
+        }
+        for(auto& facetemp:faceTextrueMap)
+        {
+            mesh.set_texture_index(facetemp.first,facetemp.second);
+        }
+        for(auto& areaTemp: bigDegreeDownFaceVV2)
+        {
+            float sumAreaTemp = 0.f;
+            for(auto& faceTemp:areaTemp)
+            {
+                sumAreaTemp += mesh.calc_face_area(faceTemp);
+            }
+            if(sumAreaTemp > minEnableAreaNum)
+            {
+                bigDegreeDownFaceVVOut.push_back(areaTemp);
+            }
+            else if(sumAreaTemp > minEnableAreaNum*0.3) //120高达.stl 模型调试时做出的这个调整，调整后对 圣殿骑士.stl 的剑位置缺失支撑的问题也起到了优化效果，这种对于狭长的区域，面积虽然小于阈值，但足够狭长，也可以考虑保留，这种类型的判断方法可以优化
             {
                 float minZ = std::numeric_limits<float>::max();
                 float maxZ = std::numeric_limits<float>::min();
@@ -1598,7 +2039,7 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     start_timer();
     //std::vector<std::vector<OpenMesh::FaceHandle>> bigDegreeDownFaceVVOut;
-    findBigDegreeDownFaceArea(mesh,m_bigDegreeDownFaceSMap[type],bigDegreeDownFaceVVOut);
+    findBigDegreeDownFaceArea2(mesh,m_bigDegreeDownFaceSMap[type],bigDegreeDownFaceVVOut);
 
     findSupportAndLowestFacesArea(mesh,m_supportAndLowestFaceSMap[type],supportAndLowestFaceVVOut,belowMinAreaSupportAndLowestFaceSetOut);
 

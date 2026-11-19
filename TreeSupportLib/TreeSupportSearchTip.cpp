@@ -1682,10 +1682,16 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea2(MyMesh& mesh,std::vector<O
                     int jEnd = seedAroundAreaV[j].second[seedAroundAreaV[j].second.size()-1];
                     if(kStart > jEnd || kEnd < jStart) //一定不会有交集
                         continue;
-                    //简单些，直接for 循环查找，后面可以用二分查找优化
+                    //简单些，直接for 循环查找，后面可以用二分查找优化,针对两个集合元素数值上可能有相交的区域进行二分查找
                     bool isHasSameEle = false;
                     for(int m1=0;m1<seedAroundAreaV[k].second.size();m1++) //一个seedAroundAreaV[k].second中有三万个点，必须用二分搜索方法提升性能
                     {
+                        if(std::binary_search(seedAroundAreaV[j].second.begin(),seedAroundAreaV[j].second.end(),seedAroundAreaV[k].second[m1]))
+                        {
+                            isHasSameEle = true;
+                            break;
+                        }
+                        /*
                         for(int m2=0;m2<seedAroundAreaV[j].second.size();m2++)
                         {
                             if(seedAroundAreaV[k].second[m1] < seedAroundAreaV[j].second[m2]) //j集合后续的遍历都只会比当前的 m1序号数值更大，不可能存在相等的情况，所以continue
@@ -1698,6 +1704,7 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea2(MyMesh& mesh,std::vector<O
                         }
                         if(isHasSameEle)
                             break;
+                            */
                     }
                     if(isHasSameEle)
                     {
@@ -1707,6 +1714,31 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea2(MyMesh& mesh,std::vector<O
                 }
             }
             //集合间最小间距小于closeDis 的方式进行融合，必须用kdtree 方法加速，提前初始化seedAroundAreaV.size() 个kdtree,通过两边不断取种子取最近点的方式，多次循环找出最近的点作为两个集合的距离
+            std::vector<KdTree> kdTreeSetV;
+            std::vector<KdTree::PointCloud> ptsSetV;
+            kdTreeSetV.resize(seedAroundAreaV.size());
+            ptsSetV.resize(seedAroundAreaV.size());
+            for(int k=0;k<(seedAroundAreaV.size());k++)
+            {
+                /*
+                KdTree kdtreeTemp;
+                KdTree::PointCloud pointCloudTemp;
+                kdTreeSetV.push_back(kdtreeTemp);
+                ptsSetV.push_back(pointCloudTemp);
+                */
+                for(int t=0;t<seedAroundAreaV[k].second.size();t++)//pointCloudTemp.pts 中的序号对应着 seedAroundAreaV[k].second 中的序号
+                {
+                    Traits::Point pTemp = areaFaceNormalVec[seedAroundAreaV[k].second[t]];//集合k中的元素,也就是序号t,将t序号点加入 pts
+                    KdTree::Point kdp ;
+                    kdp.x = pTemp[0];
+                    kdp.y = pTemp[1];
+                    kdp.z = pTemp[2];
+                    ptsSetV[k].pts.push_back(kdp);
+                }
+                kdTreeSetV[k].buildIndex(ptsSetV[k]);
+                //kdTreeSetV.push_back(kdtreeTemp);
+                //ptsSetV.push_back(pointCloudTemp);
+            }
             for(int k=0;k<(seedAroundAreaV.size()-1);k++)
             {
                 for(int j=k+1;j<seedAroundAreaV.size();j++)
@@ -1726,6 +1758,74 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea2(MyMesh& mesh,std::vector<O
                     if(isfinishTogether)//已经之前完成过融合的不做处理
                         continue;
                     bool isAround = false;
+                    KdTree::Point kdp = ptsSetV[k].pts[seedAroundAreaV[k].first];
+                    Vector aP;
+                    aP[0] = kdp.x;
+                    aP[1] = kdp.y;
+                    aP[2] = kdp.z;
+                    std::vector<std::pair<uint32_t, Scalar>> indexDistances1;
+                    std::vector<std::pair<uint32_t, Scalar>> indexDistances2;
+                    float minDis = closeDis*10;
+                    while(true)
+                    {
+                        float rSq = closeDis*closeDis*6*6; //2个圆集合的直径距离
+                        indexDistances1.clear();
+                        kdTreeSetV[j].radiusSearch(aP,rSq,indexDistances1);
+                        if(indexDistances1.size() == 0)
+                        {
+                            //按理不可能发生
+                            rSq = rSq;
+                            minDis = closeDis * 10;
+                            break;
+                        }
+                        else
+                        {
+                            int bNearstPindex = indexDistances1[0].first;
+                            KdTree::Point kdp = ptsSetV[j].pts[ bNearstPindex ];//seedAroundAreaV[j].second[bNearstPindex] 对应着
+                            Vector bP;
+                            bP[0] = kdp.x;
+                            bP[1] = kdp.y;
+                            bP[2] = kdp.z;
+                            indexDistances2.clear();
+                            kdTreeSetV[k].radiusSearch(bP,rSq,indexDistances2);
+                            if(indexDistances2.size() == 0)
+                            {
+                                 //按理不可能发生
+                                rSq = rSq;
+                                minDis = closeDis * 10;
+                                break;
+                            }
+                            else
+                            {
+                                int aNearstPindex = indexDistances2[0].first;
+                                KdTree::Point kdp = ptsSetV[k].pts[ aNearstPindex ];//seedAroundAreaV[j].second[bNearstPindex] 对应着
+                                Vector aPTemp;
+                                aPTemp[0] = kdp.x;
+                                aPTemp[1] = kdp.y;
+                                aPTemp[2] = kdp.z;
+                                float disTemp = (aPTemp[0]-aP[0])*(aPTemp[0]-aP[0])+(aPTemp[1]-aP[1])*(aPTemp[1]-aP[1])+(aPTemp[2]-aP[2])*(aPTemp[2]-aP[2]);
+                                if(disTemp < 1e-6)
+                                {
+                                    //找到了互邻的点，将这对互邻的点认为是两个集合最近的点，近似认为是两个集合的距离
+                                    minDis = (aPTemp[0]-bP[0])*(aPTemp[0]-bP[0])+(aPTemp[1]-bP[1])*(aPTemp[1]-bP[1])+(aPTemp[2]-bP[2])*(aPTemp[2]-bP[2]);
+                                    minDis = std::sqrt(minDis);
+                                    break;
+                                }
+                                else
+                                {
+                                    aP = aPTemp;
+                                }
+
+                            }
+
+                        }
+
+                    }
+                    if(minDis <=  closeDis)
+                    {
+                        needTogetherV.emplace_back(k,j);
+                    }
+                    /*
                     for(int m1=0;m1<seedAroundAreaV[k].second.size();m1++)
                     {
                         for(int m2=0;m2<seedAroundAreaV[j].second.size();m2++)
@@ -1741,6 +1841,7 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea2(MyMesh& mesh,std::vector<O
                         if(isAround)
                             break;
                     }
+                    */
 
                 }
             }

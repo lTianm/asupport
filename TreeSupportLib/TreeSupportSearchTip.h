@@ -1459,6 +1459,7 @@ public:
     bool findSupportAndLowestFacesArea(MyMesh& mesh,std::vector<OpenMesh::FaceHandle>& supportAndLowestFaceSet,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetOut,bool isNeedFilterMinArea=true);
     bool findBigDegreeDownFaceArea(MyMesh& mesh,std::vector<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVVOut);
     bool findBigDegreeDownFaceArea2(MyMesh& mesh,std::vector<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVVOut);
+    bool findBigDegreeDownFaceArea3(MyMesh& mesh,std::vector<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVVOut);
 
     bool findLowestVert(MyMesh& mesh, std::set<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::set<OpenMesh::FaceHandle>& supportFaceSet,std::vector<OpenMesh::VertexHandle>& supportVertVOut);
     bool findLowestVertFast(MyMesh& mesh, std::vector<OpenMesh::FaceHandle>& bigDegreeDownFaceSet,std::vector<OpenMesh::FaceHandle>& supportFaceSet,std::vector<OpenMesh::FaceHandle>& lowestFaceSet,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<OpenMesh::VertexHandle>& supportVertVOut);

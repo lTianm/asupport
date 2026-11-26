@@ -2651,6 +2651,7 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
         std::set<OpenMesh::FaceHandle> backFaceSet;
         double wholeLen = MeshCommonArg::calLineLen( mesh, outsideBoundary);
         double stableLenSum = 0.f;
+        float hfStep = 0.2f;
         for(int i=0;i<outsideBoundary.size();i++)//后面可以改成边缘线上当长度太长时，在边上采样等距点。
         {
             OpenMesh::HalfedgeHandle hf = outsideBoundary[i];
@@ -2658,86 +2659,100 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
             OpenMesh::VertexHandle toV = mesh.to_vertex_handle(hf);
             Traits::Point fromVP = mesh.point(fromV);
             Traits::Point toVP = mesh.point(toV);
-            Traits::Point middlePTemp = (fromVP+toVP)/2;
             Traits::Point hfDirTemp = toVP - fromVP;
-            QVector3D middleP(middlePTemp[0],middlePTemp[1],middlePTemp[2]);
+            hfDirTemp.normalize();
+            float hfLen = mesh.calc_edge_length(hf);
+            int hfPointNum = std::ceil(hfLen/hfStep);
+            float hfStepTemp = hfLen/hfPointNum;
+            std::vector<Traits::Point> interpolatePointV;
+            for(int m=1;m<hfPointNum;m++)
+            {
+                Traits::Point interpolateP = fromVP + hfDirTemp*hfStepTemp*m;
+                interpolatePointV.push_back(interpolateP);
+            }
             QVector3D hfDir(hfDirTemp[0],hfDirTemp[1],hfDirTemp[2]);
             QVector3D upDir(0,0,1);
             QVector3D insideModelDir = Math3DHelper::crossProduct(upDir,hfDir);
             insideModelDir.normalize(); //insideModelDir 方向上获取射线起点的采样点，采样的深度为 2.f
-            QVector3D originalP = middleP;
-            originalP[2] += 1e-5;
-            originalP += insideModelDir*1e-5; //这个点向下打射线，如果打到的是面片正面，或者当前陡峭区域本身，那么忽略这种陡峭区域的上方点
-            QVector3D ray_downDirection(0,0,-1);
-            size_t intersect_id;
-            QVector3D intersect_pt;
-            bool isHitFront;
-            bool res = collisionCheckHelpler->intersect(originalP,ray_downDirection,intersect_id,intersect_pt,isHitFront);
-            if(!res || (res&&isHitFront))
-                continue;
-            if(res && !isHitFront)
+            for(int m=0;m<interpolatePointV.size();m++) //边上的插值点，向模型内部投射线，再从射线上采样点，并以这些采样点向下打射线去探测地形
             {
-                OpenMesh::FaceHandle inersectFace(intersect_id);
-                int texture_indexTemp = mesh.texture_index(inersectFace);
-                if(texture_indexTemp> GROUP_NUM_RELEATION_INIT+2 && texture_indexTemp<= GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum)
+
+                QVector3D originalP ={interpolatePointV[m][0],interpolatePointV[m][1],interpolatePointV[m][2]};
+                originalP[2] += 1e-5;
+                originalP += insideModelDir*1e-5; //这个点向下打射线，如果打到的是面片正面，或者当前陡峭区域本身，那么忽略这种陡峭区域的上方点
+                QVector3D ray_downDirection(0,0,-1);
+                size_t intersect_id;
+                QVector3D intersect_pt;
+                bool isHitFront;
+                bool res = collisionCheckHelpler->intersect(originalP,ray_downDirection,intersect_id,intersect_pt,isHitFront);
+                if(!res || (res&&isHitFront))
+                    continue;
+                if(res && !isHitFront)
                 {
-                    continue; //向下打射线落在当前陡峭区域上
+                    OpenMesh::FaceHandle inersectFace(intersect_id);
+                    int texture_indexTemp = mesh.texture_index(inersectFace);
+                    if(texture_indexTemp> GROUP_NUM_RELEATION_INIT+2 && texture_indexTemp<= GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum)
+                    {
+                        continue; //向下打射线落在当前陡峭区域上
+                    }
+                }
+                size_t intersect_id2;
+                QVector3D intersect_pt2;
+                bool isHitFront2;
+                bool res2 = collisionCheckHelpler->intersect(originalP,insideModelDir,intersect_id2,intersect_pt2,isHitFront2); //水平方向向originalP的对岸打射线
+                if(!(res2 && !isHitFront2))
+                {
+                    continue;
+                }
+                float disHorizontal = Math3DHelper::distance(originalP,intersect_pt2);
+
+
+                float length4_0 = disHorizontal;
+                float step = 0.2f;
+                int rayNum = length4_0/step;
+                step = length4_0/rayNum;
+                bool isStableHf =false;
+                bool isStable4_0 =false;
+
+                for(int rayIndex=0;rayIndex<rayNum;rayIndex++) //自身当前出发点不要去探测
+                {
+                    QVector3D ray_origin =originalP + insideModelDir*(step*rayIndex);
+                    QVector3D ray_DownDirection(0,0,-1);
+                    QVector3D ray_Updirection(0,0,1);
+
+                    size_t intersect_id3;
+                    QVector3D intersect_pt3;
+                    bool isHitFront3;
+                    bool res = collisionCheckHelpler->intersect(ray_origin,ray_DownDirection,intersect_id3,intersect_pt3,isHitFront3);
+                    if(res) //内环支撑线可能探测延伸到中空区域对岸，打到自己当前的悬垂区域，这种情况发生之前如果还没有判断为稳定支撑线则直接判定为非稳定，结束探测
+                    {
+                        OpenMesh::FaceHandle faceIntersect(intersect_id);
+                        int texture_indexTemp = mesh.texture_index(faceIntersect);
+                        if(texture_indexTemp> (GROUP_NUM_RELEATION_INIT+2) && texture_indexTemp<= (GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum) )
+                        {
+                            //此处需要补充是否打在已经判定为稳定的陡峭区域上
+                        }
+                        else if( texture_indexTemp> (GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum) && texture_indexTemp<= (GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum+supportAndLowestFaceVVNum) )
+                        {
+
+                        }
+                        else if(texture_indexTemp == (GROUP_NUM_RELEATION_INIT+2) )
+                        {
+
+                        }
+                        else if(texture_indexTemp == (GROUP_NUM_RELEATION_INIT+1))
+                        {
+                        }
+                        else
+                        {
+
+                        }
+
+                    }
                 }
             }
-            size_t intersect_id2;
-            QVector3D intersect_pt2;
-            bool isHitFront2;
-            bool res2 = collisionCheckHelpler->intersect(originalP,insideModelDir,intersect_id2,intersect_pt2,isHitFront2); //水平方向向originalP的对岸打射线
-            if(!(res2 && !isHitFront2))
-            {
-                continue;
-            }
-            float disHorizontal = Math3DHelper::distance(originalP,intersect_pt2);
 
 
-            float length4_0 = disHorizontal;
-            float step = 0.2f;
-            int rayNum = length4_0/step;
-            step = length4_0/rayNum;
-            bool isStableHf =false;
-            bool isStable4_0 =false;
-
-            for(int rayIndex=0;rayIndex<rayNum;rayIndex++) //自身当前出发点不要去探测
-            {
-                QVector3D ray_origin =originalP + insideModelDir*(step*rayIndex);
-                QVector3D ray_DownDirection(0,0,-1);
-                QVector3D ray_Updirection(0,0,1);
-
-                size_t intersect_id3;
-                QVector3D intersect_pt3;
-                bool isHitFront3;
-                bool res = collisionCheckHelpler->intersect(ray_origin,ray_DownDirection,intersect_id3,intersect_pt3,isHitFront3);
-                if(res) //内环支撑线可能探测延伸到中空区域对岸，打到自己当前的悬垂区域，这种情况发生之前如果还没有判断为稳定支撑线则直接判定为非稳定，结束探测
-                {
-                    OpenMesh::FaceHandle faceIntersect(intersect_id);
-                    int texture_indexTemp = mesh.texture_index(faceIntersect);
-                    if(texture_indexTemp> (GROUP_NUM_RELEATION_INIT+2) && texture_indexTemp<= (GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum) )
-                    {
-                        //此处需要补充是否打在已经判定为稳定的陡峭区域上
-                    }
-                    else if( texture_indexTemp> (GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum) && texture_indexTemp<= (GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum+supportAndLowestFaceVVNum) )
-                    {
-
-                    }
-                    else if(texture_indexTemp == (GROUP_NUM_RELEATION_INIT+2) )
-                    {
-
-                    }
-                    else if(texture_indexTemp == (GROUP_NUM_RELEATION_INIT+1))
-                    {
-                    }
-                    else
-                    {
-
-                    }
-
-                }
-            }
         }
     }
 

@@ -2583,7 +2583,7 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea3(MyMesh& mesh,std::vector<O
     return true;
 }
 //这个函数只能假定最低点的周围面片区域，最低线的周围面片区域的数据都已经准备好了，实际的计算过程已经代码中有，需要调整计算最低点的周围面片区域，最低线的周围面片区域的放置顺序。
-bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTrianglesType type,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVVIn,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVVIn,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMap,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapIn,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVVOut)
+bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTrianglesType type,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVVIn,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVVIn,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMap,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapIn,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVVOut,std::vector<std::vector<std::pair<Traits::Point,float>>>& boudaryPointFilterDisVecOut)
 {
     std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
     for(auto& ele:lowestVertToRangeFaceMap) //最低点的稳定性面积设置为固定数值
@@ -2634,7 +2634,7 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
          }
          supportAndLowestFaceAreaVec[supportAndLowestFaceVVNum-1] = area;
     }
-
+    //std::vector<std::vector<std::pair<Traits::Point,float>>> boudaryPointFilterDisVec; //boudaryPointFilterDisVec 各个存放陡峭区域的边缘上的插值点对应的过滤半径
     for(int areaIndex = 0;areaIndex < bigDegreeDownFaceVVIn.size();areaIndex++) //陡峭区域有孔洞的情况如何处理？？
     {
         auto& faceArea = bigDegreeDownFaceVVIn[areaIndex];
@@ -2652,6 +2652,7 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
         double wholeLen = MeshCommonArg::calLineLen( mesh, outsideBoundary);
         double stableLenSum = 0.f;
         float hfStep = 0.2f;
+        std::vector<std::pair<Traits::Point,float>> boudaryPointFilterDisV;
         for(int i=0;i<outsideBoundary.size();i++)//后面可以改成边缘线上当长度太长时，在边上采样等距点。
         {
             OpenMesh::HalfedgeHandle hf = outsideBoundary[i];
@@ -2713,7 +2714,7 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                 step = length4_0/rayNum;
                 bool isStableHf =false;
                 bool isStable4_0 =false;
-
+                float filterRDis = 0.f;
                 for(int rayIndex=0;rayIndex<rayNum;rayIndex++) //自身当前出发点不要去探测
                 {
                     QVector3D ray_origin =originalP + insideModelDir*(step*rayIndex);
@@ -2750,10 +2751,12 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
 
                     }
                 }
+                boudaryPointFilterDisV.emplace_back(interpolatePointV[m],filterRDis);
             }
 
 
         }
+        boudaryPointFilterDisVecOut.push_back(boudaryPointFilterDisV);
     }
 
     for(auto& facetemp:faceTextrueMap)

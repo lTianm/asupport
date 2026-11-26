@@ -2582,11 +2582,62 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea3(MyMesh& mesh,std::vector<O
     }
     return true;
 }
-
-bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTrianglesType type,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVVIn,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVVOut)
+//这个函数只能假定最低点的周围面片区域，最低线的周围面片区域的数据都已经准备好了，实际的计算过程已经代码中有，需要调整计算最低点的周围面片区域，最低线的周围面片区域的放置顺序。
+bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTrianglesType type,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVVIn,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVVIn,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMap,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapIn,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVVOut)
 {
-    for(auto& faceArea:bigDegreeDownFaceVVIn) //陡峭区域有孔洞的情况如何处理？？
+    std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
+    for(auto& ele:lowestVertToRangeFaceMap) //最低点的稳定性面积设置为固定数值
     {
+         for(auto& facetemp:ele.second)
+         {
+             faceTextrueMap[facetemp] = mesh.texture_index(facetemp);
+             mesh.set_texture_index(facetemp,GROUP_NUM_RELEATION_INIT+1);
+         }
+    }
+    for(auto& ele:lowestLinesToRangeFaceMapIn) //最低低线的稳定性等同于最低点，或者可以把设置的稳定性面积调整更大些
+    {
+         for(auto& hfToFaceAreaPair:ele.second) //ele.second  std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>
+         {
+             for(auto& facetemp:hfToFaceAreaPair.second)
+             {
+                 faceTextrueMap[facetemp] = mesh.texture_index(facetemp);
+                 mesh.set_texture_index(facetemp,GROUP_NUM_RELEATION_INIT+2);
+             }
+
+         }
+    }
+    int bigDegreeDownFaceAreaNum = 0;
+    std::vector<float> bigDegreeDownFaceAreaVec(bigDegreeDownFaceVVIn.size(),0.f);
+    for(auto& bigDegreeDownFaceVTemp:bigDegreeDownFaceVVIn)
+    {
+        bigDegreeDownFaceAreaNum++;
+        float area = 0;
+         for(auto& facetemp:bigDegreeDownFaceVTemp)
+         {
+             area += mesh.calc_face_area(facetemp);
+             faceTextrueMap[facetemp] = mesh.texture_index(facetemp);
+             mesh.set_texture_index(facetemp,GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum);
+         }
+         bigDegreeDownFaceAreaVec[bigDegreeDownFaceAreaNum-1] = area;
+    }
+    int supportAndLowestFaceVVNum = 0;
+     std::vector<float> supportAndLowestFaceAreaVec(supportAndLowestFaceVVIn.size(),0.f);
+    for(auto& supportAndLowestFaceVTemp:supportAndLowestFaceVVIn)
+    {
+        supportAndLowestFaceVVNum++;
+        float area = 0;
+         for(auto& facetemp:supportAndLowestFaceVTemp)
+         {
+             area += mesh.calc_face_area(facetemp);
+             faceTextrueMap[facetemp] = mesh.texture_index(facetemp);
+             mesh.set_texture_index(facetemp,GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum+supportAndLowestFaceVVNum);
+         }
+         supportAndLowestFaceAreaVec[supportAndLowestFaceVVNum-1] = area;
+    }
+
+    for(int areaIndex = 0;areaIndex < bigDegreeDownFaceVVIn.size();areaIndex++) //陡峭区域有孔洞的情况如何处理？？
+    {
+        auto& faceArea = bigDegreeDownFaceVVIn[areaIndex];
         std::vector<std::vector<OpenMesh::HalfedgeHandle>> boundaryLineResVec;
         std::vector<int> needFilterAllNoImpencyBoundarIndexV; //boundaryLineResVec[0] 是最外层的边缘线
         MeshCommonArg::getFaceAreaBoundary(mesh,faceArea,boundaryLineResVec,needFilterAllNoImpencyBoundarIndexV);//supportAndLowestArea 可能有洞，所以会有多条轮廓线
@@ -2614,66 +2665,85 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
             QVector3D upDir(0,0,1);
             QVector3D insideModelDir = Math3DHelper::crossProduct(upDir,hfDir);
             insideModelDir.normalize(); //insideModelDir 方向上获取射线起点的采样点，采样的深度为 2.f
-            float length4_0 = 4.f;
-            int rayNum = 40;
-            float step = length4_0/rayNum;
+            QVector3D originalP = middleP;
+            originalP[2] += 1e-5;
+            originalP += insideModelDir*1e-5; //这个点向下打射线，如果打到的是面片正面，或者当前陡峭区域本身，那么忽略这种陡峭区域的上方点
+            QVector3D ray_downDirection(0,0,-1);
+            size_t intersect_id;
+            QVector3D intersect_pt;
+            bool isHitFront;
+            bool res = collisionCheckHelpler->intersect(originalP,ray_downDirection,intersect_id,intersect_pt,isHitFront);
+            if(!res || (res&&isHitFront))
+                continue;
+            if(res && !isHitFront)
+            {
+                OpenMesh::FaceHandle inersectFace(intersect_id);
+                int texture_indexTemp = mesh.texture_index(inersectFace);
+                if(texture_indexTemp> GROUP_NUM_RELEATION_INIT+2 && texture_indexTemp<= GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum)
+                {
+                    continue; //向下打射线落在当前陡峭区域上
+                }
+            }
+            size_t intersect_id2;
+            QVector3D intersect_pt2;
+            bool isHitFront2;
+            bool res2 = collisionCheckHelpler->intersect(originalP,insideModelDir,intersect_id2,intersect_pt2,isHitFront2); //水平方向向originalP的对岸打射线
+            if(!(res2 && !isHitFront2))
+            {
+                continue;
+            }
+            float disHorizontal = Math3DHelper::distance(originalP,intersect_pt2);
+
+
+            float length4_0 = disHorizontal;
+            float step = 0.2f;
+            int rayNum = length4_0/step;
+            step = length4_0/rayNum;
             bool isStableHf =false;
             bool isStable4_0 =false;
-            /*
-            {
-                for(int rayIndex=1;rayIndex<rayNum;rayIndex++)
-                {
-                    QVector3D ray_origin =middleP + insideModelDir*(step*rayIndex);
-                    ray_origin[2] -= 1e-2; //向下降一点点，否则可能计算得到的交面会是自身出发点所在的面片。
 
-                    QVector3D ray_direction(0,0,-1);
-                    size_t intersect_id;
-                    QVector3D intersect_pt;
-                    bool isHitFront;
-                    bool res = collisionCheckHelpler->intersect(ray_origin,ray_direction,intersect_id,intersect_pt,isHitFront);
-                    if(res && !isHitFront ) //打在背面，
-                    {
-                        float dis = Math3DHelper::distance(intersect_pt,ray_origin);
-                        if(dis > thresholdValue4_0)
-                        {
-                            isStable4_0 = true;
-                            break;
-                        }
-                    }
-                }
-                isStable4_0 = true; //暂时关闭这个探测结果，不至于影响下方逻辑
-            }
-            */
-            float length = 4.f;
-            step = length/rayNum;
-            for(int rayIndex=1;rayIndex<rayNum;rayIndex++) //自身当前出发点不要去探测
+            for(int rayIndex=0;rayIndex<rayNum;rayIndex++) //自身当前出发点不要去探测
             {
-                QVector3D ray_origin =middleP + insideModelDir*(step*rayIndex);
-                ray_origin[2] -= 1e-1; //向下降一点点，否则可能计算得到的交面会是自身出发点所在的面片。
-                QVector3D ray_direction(0,0,-1);
+                QVector3D ray_origin =originalP + insideModelDir*(step*rayIndex);
+                QVector3D ray_DownDirection(0,0,-1);
                 QVector3D ray_Updirection(0,0,1);
-                for(int t=0;t<10;t++)
-                {
-                    QVector3D tempP = ray_origin + ray_direction* 0.2f*t;
-                    pointVec.push_back(tempP);
-                }
 
-                size_t intersect_id;
-                QVector3D intersect_pt;
-                bool isHitFront;
-                bool res = collisionCheckHelpler->intersect(ray_origin,ray_direction,intersect_id,intersect_pt,isHitFront);
+                size_t intersect_id3;
+                QVector3D intersect_pt3;
+                bool isHitFront3;
+                bool res = collisionCheckHelpler->intersect(ray_origin,ray_DownDirection,intersect_id3,intersect_pt3,isHitFront3);
                 if(res) //内环支撑线可能探测延伸到中空区域对岸，打到自己当前的悬垂区域，这种情况发生之前如果还没有判断为稳定支撑线则直接判定为非稳定，结束探测
                 {
                     OpenMesh::FaceHandle faceIntersect(intersect_id);
-
-                    //if(std::find(supportArea.begin(),supportArea.end(),faceIntersect) != supportArea.end() )
-                    { //支撑线被当前自身区域支撑着，自己区域向支撑线提供支撑效果肯定不行，因为可以通过锚点间距实现这种功效
-                        isStableHf = false;
-                        break;
+                    int texture_indexTemp = mesh.texture_index(faceIntersect);
+                    if(texture_indexTemp> (GROUP_NUM_RELEATION_INIT+2) && texture_indexTemp<= (GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum) )
+                    {
+                        //此处需要补充是否打在已经判定为稳定的陡峭区域上
                     }
+                    else if( texture_indexTemp> (GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum) && texture_indexTemp<= (GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum+supportAndLowestFaceVVNum) )
+                    {
+
+                    }
+                    else if(texture_indexTemp == (GROUP_NUM_RELEATION_INIT+2) )
+                    {
+
+                    }
+                    else if(texture_indexTemp == (GROUP_NUM_RELEATION_INIT+1))
+                    {
+                    }
+                    else
+                    {
+
+                    }
+
                 }
             }
         }
+    }
+
+    for(auto& facetemp:faceTextrueMap)
+    {
+        mesh.set_texture_index(facetemp.first,facetemp.second);
     }
     return true;
 }

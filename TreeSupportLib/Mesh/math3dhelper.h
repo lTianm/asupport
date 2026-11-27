@@ -29,6 +29,8 @@ public:
     class BoundingBox {public: QVector2D _min, _max; };
     Math3DHelper();
     static float angleToRadian(const float angle);
+    static float radianToAngle(const float radian);
+
     static double distance(const OpenMesh::Vec3d &p);
     static float distance(const OpenMesh::Vec3f &p);
     static double distance(const QVector3D &p);

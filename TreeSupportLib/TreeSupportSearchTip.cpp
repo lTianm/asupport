@@ -2585,6 +2585,122 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea3(MyMesh& mesh,std::vector<O
 //这个函数只能假定最低点的周围面片区域，最低线的周围面片区域的数据都已经准备好了，实际的计算过程已经代码中有，需要调整计算最低点的周围面片区域，最低线的周围面片区域的放置顺序。
 bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTrianglesType type,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVVIn,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVVIn,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMap,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapIn,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVVOut,std::vector<std::vector<std::pair<Traits::Point,float>>>& boudaryPointFilterDisVecOut)
 {
+    auto caculFilterR = [](float fnAngle,float downSupportArea)->float{
+        //写规则。
+        int areaLevel = 0;
+        int angleLevel = 0;
+        float filterR = 0.f;
+        if(fnAngle < 45)
+        {
+            angleLevel = 1;
+        }
+        else if(fnAngle>=45 &&fnAngle < 60)
+        {
+            angleLevel = 2;
+        }
+        else if(fnAngle>=60 &&fnAngle < 75)
+        {
+            angleLevel = 3;
+        }
+        else if(fnAngle>=75 &&fnAngle <= 90)
+        {
+            angleLevel = 4;
+        }
+
+        if(downSupportArea < 50)
+        {
+            areaLevel = 1;
+        }
+        else if(downSupportArea>=50 &&fnAngle < 150)
+        {
+            areaLevel = 2;
+        }
+        else if(fnAngle>=150 &&fnAngle < 300)
+        {
+            areaLevel = 3;
+        }
+        else if(downSupportArea >= 300)
+        {
+            areaLevel = 4;
+        }
+        if(areaLevel==1) //经验性的写法 ，需要根据实际调试效果去修改这个数值。
+        {
+            if(angleLevel==1)
+            {
+                filterR = 2.f;
+            }
+            else if(angleLevel==2)
+            {
+                filterR = 4.f;
+            }
+            else if(angleLevel==2)
+            {
+                 filterR = 6.f;
+            }
+            else if(angleLevel==2)
+            {
+                filterR = 8.f;
+            }
+        }
+        if(areaLevel==2)
+        {
+            if(angleLevel==1)
+            {
+                filterR = 4.f;
+            }
+            else if(angleLevel==2)
+            {
+                filterR = 6.f;
+            }
+            else if(angleLevel==2)
+            {
+                filterR = 8.f;
+            }
+            else if(angleLevel==2)
+            {
+                filterR = 10.f;
+            }
+        }
+        if(areaLevel==3)
+        {
+            if(angleLevel==1)
+            {
+                filterR = 6.f;
+            }
+            else if(angleLevel==2)
+            {
+                filterR = 8.f;
+            }
+            else if(angleLevel==2)
+            {
+                filterR = 10.f;
+            }
+            else if(angleLevel==2)
+            {
+                filterR = 12.f;
+            }
+        }
+        if(areaLevel==4)
+        {
+            if(angleLevel==1)
+            {
+                filterR = 8.f;
+            }
+            else if(angleLevel==2)
+            {
+                filterR = 10.f;
+            }
+            else if(angleLevel==2)
+            {
+                filterR = 12.f;
+            }
+            else if(angleLevel==2)
+            {
+                filterR = 14.f;
+            }
+        }
+
+};
     std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
     for(auto& ele:lowestVertToRangeFaceMap) //最低点的稳定性面积设置为固定数值
     {
@@ -2652,6 +2768,7 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
         double wholeLen = MeshCommonArg::calLineLen( mesh, outsideBoundary);
         double stableLenSum = 0.f;
         float hfStep = 0.2f;
+        Traits::Point downDirection(0,0,-1);
         std::vector<std::pair<Traits::Point,float>> boudaryPointFilterDisV;
         for(int i=0;i<outsideBoundary.size();i++)//后面可以改成边缘线上当长度太长时，在边上采样等距点。
         {
@@ -2662,6 +2779,10 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
             Traits::Point toVP = mesh.point(toV);
             Traits::Point hfDirTemp = toVP - fromVP;
             hfDirTemp.normalize();
+            OpenMesh::FaceHandle hfFace = mesh.face_handle(hf);
+            Traits::Point fn = mesh.calc_face_normal(hfFace);
+            float dotValue = Math3DHelper::dotProduct(fn,downDirection);
+            float fnAngleToVertical =  Math3DHelper::radianToAngle(std::acos(dotValue));// 边缘线所在面片的法向与竖直方向的夹角，这个数值正确性需要检验
             float hfLen = mesh.calc_edge_length(hf);
             int hfPointNum = std::ceil(hfLen/hfStep);
             float hfStepTemp = hfLen/hfPointNum;
@@ -2715,6 +2836,7 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                 bool isStableHf =false;
                 bool isStable4_0 =false;
                 float filterRDis = 0.f;
+                float downSupportAreaNum = 0.f;
                 for(int rayIndex=0;rayIndex<rayNum;rayIndex++) //自身当前出发点不要去探测
                 {
                     QVector3D ray_origin =originalP + insideModelDir*(step*rayIndex);
@@ -2729,27 +2851,40 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                     {
                         OpenMesh::FaceHandle faceIntersect(intersect_id);
                         int texture_indexTemp = mesh.texture_index(faceIntersect);
+
                         if(texture_indexTemp> (GROUP_NUM_RELEATION_INIT+2) && texture_indexTemp<= (GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum) )
                         {
                             //此处需要补充是否打在已经判定为稳定的陡峭区域上
+                            downSupportAreaNum = bigDegreeDownFaceAreaVec[texture_indexTemp-(GROUP_NUM_RELEATION_INIT+2)-1] * 0.6; //陡峭区域默认支撑强度不如悬垂区域，乘上一个系数 0.6
+                            filterRDis = caculFilterR(fnAngleToVertical,downSupportAreaNum);
+                            break;
                         }
                         else if( texture_indexTemp> (GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum) && texture_indexTemp<= (GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum+supportAndLowestFaceVVNum) )
                         {
-
+                            downSupportAreaNum = supportAndLowestFaceAreaVec[texture_indexTemp-(GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum)-1];
+                            filterRDis = caculFilterR(fnAngleToVertical,downSupportAreaNum);
+                            break;
                         }
                         else if(texture_indexTemp == (GROUP_NUM_RELEATION_INIT+2) )
                         {
-
+                            downSupportAreaNum = 20.f; //提供支撑强度的面积
+                            filterRDis = caculFilterR(fnAngleToVertical,downSupportAreaNum);
+                            break;
                         }
                         else if(texture_indexTemp == (GROUP_NUM_RELEATION_INIT+1))
                         {
+                            downSupportAreaNum = 10.f; //提供支撑强度的面积
+                            filterRDis = caculFilterR(fnAngleToVertical,downSupportAreaNum);
+                            break;
                         }
                         else
                         {
 
                         }
 
+
                     }
+
                 }
                 boudaryPointFilterDisV.emplace_back(interpolatePointV[m],filterRDis);
             }

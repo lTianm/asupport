@@ -13,6 +13,10 @@ float Math3DHelper::angleToRadian(const float angle)
 {
     return (angle/180.0)*3.1415926;
 }
+float Math3DHelper::radianToAngle(const float radian)
+{
+    return (radian/3.1415926)*180.0;
+}
 
 double Math3DHelper::distance(const OpenMesh::Vec3d &p)
 {

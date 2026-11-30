@@ -1209,7 +1209,8 @@ bool  TreeSupportModel::caculateAddNewTipMerge(MyMesh& mesh,GeomTrianglesType ty
     //为了维持和 自动支撑一样的流程，继续使用不大好的老的写法
     //tipSearchHelpler.samplingTipsNew(mesh,true, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap,m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,supportTipDescV,spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap); //spaceRelation 与m_spaceRelatio 有着相同的数据
     //tipSearchHelpler.samplingTipsNewMerge(mesh,false,m_supportFaceVV, m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap, m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,m_supportTipDescV,m_spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
-    tipSearchHelpler.samplingTipsNewMerge(mesh,false,m_bigDegreeDownFaceVV,m_supportFaceVV, m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap, m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,supportTipDescV,spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
+    std::vector<std::vector<std::pair<Traits::Point,float>>> boudaryPointFilterDisVec;
+    tipSearchHelpler.samplingTipsNewMerge(mesh,false,m_bigDegreeDownFaceVV,boudaryPointFilterDisVec,m_supportFaceVV, m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap, m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,supportTipDescV,spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
 
 
 
@@ -1246,7 +1247,17 @@ bool  TreeSupportModel::caculateTipNewMerge(MyMesh& mesh,GeomTrianglesType type,
 
     //tipSearchHelpler.searchSupportArea(mesh,type ,m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_belowMinAreaSupportFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
     //std::vector<std::vector<OpenMesh::FaceHandle>> bigDegreeDownFaceVV;
-    tipSearchHelpler.searchSupportAreaMerge(mesh,type ,m_bigDegreeDownFaceVV,m_supportFaceVV,m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
+
+    //原先的写法
+    //tipSearchHelpler.searchSupportAreaMerge(mesh,type ,m_bigDegreeDownFaceVV,m_supportFaceVV,m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
+
+
+    tipSearchHelpler.searchSupportAreaMerge(mesh,type ,m_bigDegreeDownFaceVV,m_supportFaceVV,m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
+    std::vector<std::vector<OpenMesh::FaceHandle>> filterBigDegreeDownFaceVV;
+    std::vector<std::vector<std::pair<Traits::Point,float>>> boudaryPointFilterDisVec;
+    tipSearchHelpler.filterBigDegreeDownFaceArea(mesh,type,m_bigDegreeDownFaceVV,m_supportAndLowestFaceVV,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap,filterBigDegreeDownFaceVV,boudaryPointFilterDisVec);
+
+
     if(processManeger.finishSearchSupportArea()) processManeger.setStopFlag(true);
     processManeger.isNeedInterupWithSave();
     //std::vector<std::pair<SupportTipWithRelation,SupportTip>> supportTipDescV;
@@ -1313,7 +1324,7 @@ bool  TreeSupportModel::caculateTipNewMerge(MyMesh& mesh,GeomTrianglesType type,
 
 
     //tipSearchHelpler.samplingTipsNew(mesh,false, m_supportFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap, m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,m_supportTipDescV,m_spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
-    tipSearchHelpler.samplingTipsNewMerge(mesh,false,m_bigDegreeDownFaceVV,m_supportFaceVV, m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap, m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,m_supportTipDescV,m_spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
+    tipSearchHelpler.samplingTipsNewMerge(mesh,false,m_bigDegreeDownFaceVV,boudaryPointFilterDisVec,m_supportFaceVV, m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestFaceAreaFilterLowestVertMap, m_supportDunPaiFaceVV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,supportTipV,m_supportTipDescV,m_spaceRelation,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap);
     processManeger.isNeedInterupWithSave();
 
     for(auto supportTipItr= supportTipV.begin();supportTipItr != supportTipV.end();) //配合贴底打印的需要
@@ -3563,7 +3574,7 @@ bool TreeSupportModel::buildSpaceRelationMerge(GeomTrianglesType type,std::map<i
 
    // tipSearchHelpler.searchSupportAreaMerge(mesh,type ,m_supportFaceVV,m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
     //需要 m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap，用于calSpaceRelation
-    tipSearchHelpler.searchSupportAreaMerge(mesh,type ,m_supportFaceVV,m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
+    tipSearchHelpler.searchSupportAreaMerge(mesh,type ,m_bigDegreeDownFaceVV,m_supportFaceVV,m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
     tipSearchHelpler.calSpaceRelation(mesh,m_supportFaceVV,m_supportEdgeVV, m_lowestLinesToRangeFaceMap, m_supportVertV, m_lowestVertToRangeFaceMap, m_supportLowestFaceVV,m_supportDunPaiFaceVV,m_spaceRelation);
     /////将支撑点关联到 支撑区域 上
     updateSuppotTipFaceIndex(type,idToSupportTipMap,supoortTipIdToNewFaceIndexMap);

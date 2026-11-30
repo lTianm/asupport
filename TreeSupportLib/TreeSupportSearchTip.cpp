@@ -727,9 +727,9 @@ bool TreeSupportSearchTip::searchPartAreaMerge( MyMesh& mesh, GeomTrianglesType 
 }
 
 
-bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh, GeomTrianglesType type,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVVOut,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVVOut,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVOut,std::vector<OpenMesh::VertexHandle>& supportVertVOut,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVVOut,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesVOut,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMapOut,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapOut,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetOut,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetOut,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetOut,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapOut)
+bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh, GeomTrianglesType type,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVVOut,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVVOut,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVVOut,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& supportEdgeVVOut,std::vector<OpenMesh::VertexHandle>& supportVertVOut,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVVOut,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesVOut,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMapOut,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapOut,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetOut,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetOut,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetOut,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapOut)
 {
-    std::vector<std::vector<OpenMesh::FaceHandle>> bigDegreeDownFaceVVOut;
+    //std::vector<std::vector<OpenMesh::FaceHandle>> bigDegreeDownFaceVVOut;
     searchSupportAreaMerge( mesh,type,bigDegreeDownFaceVVOut,supportFaceVVOut, supportAndLowestFaceVVOut,supportEdgeVVOut, supportVertVOut, supportLowestFaceVVOut, supportLowestFaceDesVOut,belowMinAreaSupportFaceSetOut,belowMinAreaSupportAndLowestFaceSetOut,belowMinAreaLowestFaceSetOut,lowestFaceAreaFilterLowestVertMapOut);
 
     for(int t=0;t<supportVertVOut.size();t++)
@@ -2583,6 +2583,7 @@ bool TreeSupportSearchTip::findBigDegreeDownFaceArea3(MyMesh& mesh,std::vector<O
     return true;
 }
 //这个函数只能假定最低点的周围面片区域，最低线的周围面片区域的数据都已经准备好了，实际的计算过程已经代码中有，需要调整计算最低点的周围面片区域，最低线的周围面片区域的放置顺序。
+//bigDegreeDownFaceVVOut 这个暂时用不到
 bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTrianglesType type,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVVIn,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVVIn,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMap,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapIn,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVVOut,std::vector<std::vector<std::pair<Traits::Point,float>>>& boudaryPointFilterDisVecOut)
 {
     auto caculFilterR = [](float fnAngle,float downSupportArea)->float{
@@ -2699,7 +2700,7 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                 filterR = 14.f;
             }
         }
-
+    return filterR;
 };
     std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
     for(auto& ele:lowestVertToRangeFaceMap) //最低点的稳定性面积设置为固定数值
@@ -7673,7 +7674,7 @@ bool TreeSupportSearchTip::caculLowestVertAreaProperty(MyMesh& mesh,std::vector<
     isStopTipSearch();
     return true;
 }
-bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSampling,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVV, std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapIn,std::vector<std::vector<OpenMesh::FaceHandle>>& supportDunPaiFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<SupportTip>& supportTipV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV,VertLineFaceRelation& spaceRelation,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMapOut,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapOut)
+bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSampling,std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVV,std::vector<std::vector<std::pair<Traits::Point,float>>>& boudaryPointFilterDisVecIn,std::set<std::vector<OpenMesh::FaceHandle>>& supportFaceVV,std::set<std::vector<OpenMesh::FaceHandle>>& supportAndLowestFaceVV,std::vector<std::set<std::vector<OpenMesh::HalfedgeHandle>>>& lowestEdgeVV,std::vector<OpenMesh::VertexHandle>& lowestVertV,std::vector<std::vector<OpenMesh::FaceHandle>>& supportLowestFaceVV,std::vector<LowestFaceAreaDescribe>& supportLowestFaceDesV,std::map<int,std::vector<OpenMesh::VertexHandle>>& lowestFaceAreaFilterLowestVertMapIn,std::vector<std::vector<OpenMesh::FaceHandle>>& supportDunPaiFaceVV,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaSupportAndLowestFaceSetIn,std::set<OpenMesh::FaceHandle>& belowMinAreaLowestFaceSetIn,std::vector<SupportTip>& supportTipV,std::vector<std::pair<SupportTipWithRelation,SupportTip>>& supportTipDescV,VertLineFaceRelation& spaceRelation,std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>>& lowestVertToRangeFaceMapOut,std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>>& lowestLinesToRangeFaceMapOut)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float anchorDistance = curConfig.configOld.supportParaBar.anchorDistance;
@@ -7729,7 +7730,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
     #endif
     std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> bigDegreeDownFaceTipV;
-    samplingBigDegreeDownFaceNewMerge(mesh, bigDegreeDownFaceVV,bigDegreeDownFaceTipV);
+    samplingBigDegreeDownFaceNewMerge(mesh, bigDegreeDownFaceVV,boudaryPointFilterDisVecIn,bigDegreeDownFaceTipV);
 
     samplingSupportFaceAreasTipsFastNewMerge(mesh, supportAndLowestFaceVV,supportFaceVV,supportLowestFaceVV,belowMinAreaSupportAndLowestFaceSetIn,belowMinAreaLowestFaceSetIn,lowestFaceAreaFilterLowestVertMapIn,supportFaceTipV,lowestFaceTipV);
     #ifdef _WIN32
@@ -13870,7 +13871,7 @@ bool TreeSupportSearchTip::searchBoundaryBetweenSupportFaceAreaAndLowestFaceArea
     }
     return true;
 }
-bool TreeSupportSearchTip::samplingBigDegreeDownFaceNewMerge(MyMesh& mesh, std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVV,std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& bigDegreeDownFaceTipVOut)
+bool TreeSupportSearchTip::samplingBigDegreeDownFaceNewMerge(MyMesh& mesh, std::vector<std::vector<OpenMesh::FaceHandle>>& bigDegreeDownFaceVV,std::vector<std::vector<std::pair<Traits::Point,float>>>& boudaryPointFilterDisVecIn,std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>>& bigDegreeDownFaceTipVOut)
 {
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     float supportAreaBoundaryOffsetDis = curConfig.configOld.supportParaBar.borderOffset;
@@ -13925,6 +13926,14 @@ bool TreeSupportSearchTip::samplingBigDegreeDownFaceNewMerge(MyMesh& mesh, std::
         KdTree kdtree;
         KdTree::PointCloud pointCloud;
         float kdSearchR = lowestFaceAnchorDistance;
+        std::vector<std::pair<Traits::Point,float>> oneAreaBoundary = boudaryPointFilterDisVecIn[faceAreaIndex];
+        for_each(oneAreaBoundary.begin(),oneAreaBoundary.end(),[&](const std::pair<Traits::Point,float>& p){
+            KdTree::Point kdp ;
+            kdp.x = p.first[0];
+            kdp.y = p.first[1];
+            kdp.z = p.first[2];
+            pointCloud.pts.push_back(kdp);
+        });
         for_each(bigDegreeDownFaceSamplingPointV.begin(),bigDegreeDownFaceSamplingPointV.end(),[&](const SupportTip& p){
             KdTree::Point kdp ;
             kdp.x = p.point[0];
@@ -13932,11 +13941,28 @@ bool TreeSupportSearchTip::samplingBigDegreeDownFaceNewMerge(MyMesh& mesh, std::
             kdp.z = p.point[2];
             pointCloud.pts.push_back(kdp);
         });
-
         kdtree.buildIndex(pointCloud);
         std::vector<bool> selectFlagV(pointCloud.pts.size(),false);//插值密度自动设置成 锚点间距的一半即可。
-        std::vector<int> filterSupportTipIndexV; //需要插入边缘点，这样才能提速，六月芒星，插值密度是0.1 ，60秒生成支撑点。
-        for(int t=0;t<pointCloud.pts.size();t++) //这种写法对于边缘外的采样点计算效率慢，所以速度上并没有充分提升，需要在边缘优先插入点，优先进行kdtree过滤，就会优先被保留下来。
+        for(int t=0;t<oneAreaBoundary.size();t++)
+        {
+            Vector centerP;
+            centerP[0] =pointCloud.pts[t].x;
+            centerP[1] = pointCloud.pts[t].y;
+            centerP[2] = pointCloud.pts[t].z;
+            float kdSearchRTemp = oneAreaBoundary[t].second;
+            if(kdSearchRTemp < 1e-2)
+                continue;
+            float rSq = kdSearchRTemp*kdSearchRTemp; //这个值不该写死
+            std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+            kdtree.radiusSearch(centerP,rSq,indexDistances);
+            for(auto& j:indexDistances)
+            {
+                selectFlagV[j.first] = true;
+            }
+        }
+
+        std::vector<int> filterSupportTipIndexV;
+        for(int t=oneAreaBoundary.size();t<pointCloud.pts.size();t++)
         {
             if(selectFlagV[t])
                 continue;
@@ -13945,7 +13971,7 @@ bool TreeSupportSearchTip::samplingBigDegreeDownFaceNewMerge(MyMesh& mesh, std::
             centerP[0] =pointCloud.pts[t].x;
             centerP[1] = pointCloud.pts[t].y;
             centerP[2] = pointCloud.pts[t].z;
-            float rSq = kdSearchR*kdSearchR; //这个值不该写死
+            float rSq = kdSearchR*kdSearchR;
             kdtree.radiusSearch(centerP,rSq,indexDistances);
             filterSupportTipIndexV.push_back(t);
             for(auto& j:indexDistances)

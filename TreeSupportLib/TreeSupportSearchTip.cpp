@@ -2785,7 +2785,7 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
             float dotValue = Math3DHelper::dotProduct(fn,downDirection);
             float fnAngleToVertical =  Math3DHelper::radianToAngle(std::acos(dotValue));// 边缘线所在面片的法向与竖直方向的夹角，这个数值正确性需要检验
             float hfLen = mesh.calc_edge_length(hf);
-            int hfPointNum = std::ceil(hfLen/hfStep);
+            int hfPointNum = std::ceil(hfLen/hfStep)+1;
             float hfStepTemp = hfLen/hfPointNum;
             std::vector<Traits::Point> interpolatePointV;
             for(int m=1;m<hfPointNum;m++)
@@ -2799,7 +2799,7 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
             insideModelDir.normalize(); //insideModelDir 方向上获取射线起点的采样点，采样的深度为 2.f
             for(int m=0;m<interpolatePointV.size();m++) //边上的插值点，向模型内部投射线，再从射线上采样点，并以这些采样点向下打射线去探测地形
             {
-
+                float filterRDis = 0.f;
                 QVector3D originalP ={interpolatePointV[m][0],interpolatePointV[m][1],interpolatePointV[m][2]};
                 originalP[2] += 1e-5;
                 originalP += insideModelDir*1e-5; //这个点向下打射线，如果打到的是面片正面，或者当前陡峭区域本身，那么忽略这种陡峭区域的上方点
@@ -2809,13 +2809,17 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                 bool isHitFront;
                 bool res = collisionCheckHelpler->intersect(originalP,ray_downDirection,intersect_id,intersect_pt,isHitFront);
                 if(!res || (res&&isHitFront))
+                {
+                    boudaryPointFilterDisV.emplace_back(interpolatePointV[m],filterRDis);
                     continue;
+                }
                 if(res && !isHitFront)
                 {
                     OpenMesh::FaceHandle inersectFace(intersect_id);
                     int texture_indexTemp = mesh.texture_index(inersectFace);
                     if(texture_indexTemp> GROUP_NUM_RELEATION_INIT+2 && texture_indexTemp<= GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum)
                     {
+                        boudaryPointFilterDisV.emplace_back(interpolatePointV[m],filterRDis);
                         continue; //向下打射线落在当前陡峭区域上
                     }
                 }
@@ -2825,6 +2829,7 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                 bool res2 = collisionCheckHelpler->intersect(originalP,insideModelDir,intersect_id2,intersect_pt2,isHitFront2); //水平方向向originalP的对岸打射线
                 if(!(res2 && !isHitFront2))
                 {
+                    boudaryPointFilterDisV.emplace_back(interpolatePointV[m],filterRDis);
                     continue;
                 }
                 float disHorizontal = Math3DHelper::distance(originalP,intersect_pt2);
@@ -2836,7 +2841,7 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                 step = length4_0/rayNum;
                 bool isStableHf =false;
                 bool isStable4_0 =false;
-                float filterRDis = 0.f;
+
                 float downSupportAreaNum = 0.f;
                 for(int rayIndex=0;rayIndex<rayNum;rayIndex++) //自身当前出发点不要去探测
                 {
@@ -2878,9 +2883,10 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                             filterRDis = caculFilterR(fnAngleToVertical,downSupportAreaNum);
                             break;
                         }
-                        else
+                        else //落在没有作为补充支撑需要的普通的陡峭区域，或者 还有哪些情况？？？
                         {
-
+                            filterRDis = 10.f;
+                            break;
                         }
 
 
@@ -2893,6 +2899,41 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
 
         }
         boudaryPointFilterDisVecOut.push_back(boudaryPointFilterDisV);
+    }
+
+    std::vector<QVector3D> allPointVec;
+    std::vector<QVector3D> allFilterValidePointVec;
+    for(int i=0;i<boudaryPointFilterDisVecOut.size();i++)
+    {
+        std::vector<QVector3D> pointVec;
+        std::vector<QVector3D> filterValidePointVec;
+        auto& vertPV = boudaryPointFilterDisVecOut[i];
+        for(auto& vertPair:vertPV)
+        {
+            Traits::Point p = vertPair.first;
+            pointVec.emplace_back(p[0],p[1],p[2]);
+            allPointVec.emplace_back(p[0],p[1],p[2]);
+            if(vertPair.second> 1e-4)
+            {
+                filterValidePointVec.emplace_back(p[0],p[1],p[2]);
+                allFilterValidePointVec.emplace_back(p[0],p[1],p[2]);
+            }
+        }
+        QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\bigDegreeBoundary_" + QString::number(i)+ ".obj";
+        MeshCommonArg::writePoints( pointVec,pathTemp.toStdString());
+        if(filterValidePointVec.size()>0)
+        {
+            QString pathTemp2 = "D:\\zyl\\modelData\\supportModelData\\outputData\\bigDegreeBoundaryValideFilter_" + QString::number(i)+ ".obj";
+            MeshCommonArg::writePoints( filterValidePointVec,pathTemp2.toStdString());
+        }
+
+    }
+    QString pathTemp = "D:\\zyl\\modelData\\supportModelData\\outputData\\bigDegreeBoundary_all_.obj";
+    MeshCommonArg::writePoints( allPointVec,pathTemp.toStdString());
+    if(allFilterValidePointVec.size()>0)
+    {
+        QString pathTemp2 = "D:\\zyl\\modelData\\supportModelData\\outputData\\bigDegreeBoundaryValideFilter_all_.obj";
+        MeshCommonArg::writePoints( allFilterValidePointVec,pathTemp2.toStdString());
     }
 
     for(auto& facetemp:faceTextrueMap)
@@ -13982,7 +14023,7 @@ bool TreeSupportSearchTip::samplingBigDegreeDownFaceNewMerge(MyMesh& mesh, std::
         std::vector<SupportTip> bigDegreeDownFaceSamplingPointVTemp;
         for(auto& supportTipIndex:filterSupportTipIndexV)
         {
-            SupportTip& p =  bigDegreeDownFaceSamplingPointV[supportTipIndex];
+            SupportTip& p =  bigDegreeDownFaceSamplingPointV[supportTipIndex-oneAreaBoundary.size()];
             bigDegreeDownFaceSamplingPointVTemp.push_back(p);
         }
         #pragma omp critical(noConcurrentArea)

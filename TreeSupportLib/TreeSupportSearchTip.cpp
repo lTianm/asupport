@@ -2788,7 +2788,7 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
             int hfPointNum = std::ceil(hfLen/hfStep)+1;
             float hfStepTemp = hfLen/hfPointNum;
             std::vector<Traits::Point> interpolatePointV;
-            for(int m=1;m<hfPointNum;m++)
+            for(int m=1;m<hfPointNum;m++) //边缘线上进行采样
             {
                 Traits::Point interpolateP = fromVP + hfDirTemp*hfStepTemp*m;
                 interpolatePointV.push_back(interpolateP);
@@ -2820,7 +2820,7 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                     if(texture_indexTemp> GROUP_NUM_RELEATION_INIT+2 && texture_indexTemp<= GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum)
                     {
                         boudaryPointFilterDisV.emplace_back(interpolatePointV[m],filterRDis);
-                        continue; //向下打射线落在当前陡峭区域上
+                        continue; //向下打射线落在当前陡峭区域上，这种情况可以具体再划分，比如落在已经处理过的获得稳定性质的陡峭区域，以及还没处理的陡峭区域？？
                     }
                 }
                 size_t intersect_id2;
@@ -2833,7 +2833,7 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                     continue;
                 }
                 float disHorizontal = Math3DHelper::distance(originalP,intersect_pt2);
-
+                disHorizontal = std::min(disHorizontal,4.f);
 
                 float length4_0 = disHorizontal;
                 float step = 0.2f;
@@ -2843,6 +2843,7 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                 bool isStable4_0 =false;
 
                 float downSupportAreaNum = 0.f;
+                int faceSupportAndLowestAreaInserctCnt = 0;
                 for(int rayIndex=0;rayIndex<rayNum;rayIndex++) //自身当前出发点不要去探测
                 {
                     QVector3D ray_origin =originalP + insideModelDir*(step*rayIndex);
@@ -2867,9 +2868,11 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                         }
                         else if( texture_indexTemp> (GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum) && texture_indexTemp<= (GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum+supportAndLowestFaceVVNum) )
                         {
-                            downSupportAreaNum = supportAndLowestFaceAreaVec[texture_indexTemp-(GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum)-1];
-                            filterRDis = caculFilterR(fnAngleToVertical,downSupportAreaNum);
-                            break;
+                            //悬垂区域也需要进一步区分，落在沿着探测用到的 rayNum 内的各个探测点所探测到的悬垂区域，如果只是小区域的悬垂区域那么稳定性仍旧是差的。
+                            faceSupportAndLowestAreaInserctCnt++;
+                            //downSupportAreaNum = supportAndLowestFaceAreaVec[texture_indexTemp-(GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum)-1];
+                            //filterRDis = caculFilterR(fnAngleToVertical,downSupportAreaNum);
+                            //break;
                         }
                         else if(texture_indexTemp == (GROUP_NUM_RELEATION_INIT+2) )
                         {
@@ -2885,14 +2888,38 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                         }
                         else //落在没有作为补充支撑需要的普通的陡峭区域，或者 还有哪些情况？？？
                         {
-                            filterRDis = 10.f;
-                            break;
+                            float disTemp = Math3DHelper::distance(intersect_pt3,ray_origin);
+                            if(disTemp > 10.f)
+                            {
+                                filterRDis = 10.f;
+                                break;
+                            }
+
                         }
 
-
                     }
-
                 }
+                if(filterRDis < 1e-4 && faceSupportAndLowestAreaInserctCnt>0) //射线探测到纯粹的悬垂区域，计算悬垂区域的稳定性长度
+                {
+                    float faceSupportAndLowestAreaInserctLen = step*faceSupportAndLowestAreaInserctCnt;
+                    if( faceSupportAndLowestAreaInserctLen <= 4.f)
+                    {
+                        filterRDis = 2.f;
+                    }
+                    else if(faceSupportAndLowestAreaInserctLen < 6.f)
+                    {
+                         filterRDis = 4.f;
+                    }
+                    else if(faceSupportAndLowestAreaInserctLen < 8.f)
+                    {
+                         filterRDis = 6.f;
+                    }
+                    else
+                    {
+                         filterRDis = 8.f;
+                    }
+                }
+
                 boudaryPointFilterDisV.emplace_back(interpolatePointV[m],filterRDis);
             }
 
@@ -13966,15 +13993,21 @@ bool TreeSupportSearchTip::samplingBigDegreeDownFaceNewMerge(MyMesh& mesh, std::
 
         KdTree kdtree;
         KdTree::PointCloud pointCloud;
-        float kdSearchR = lowestFaceAnchorDistance;
-        std::vector<std::pair<Traits::Point,float>> oneAreaBoundary = boudaryPointFilterDisVecIn[faceAreaIndex];
-        for_each(oneAreaBoundary.begin(),oneAreaBoundary.end(),[&](const std::pair<Traits::Point,float>& p){
-            KdTree::Point kdp ;
-            kdp.x = p.first[0];
-            kdp.y = p.first[1];
-            kdp.z = p.first[2];
-            pointCloud.pts.push_back(kdp);
-        });
+        float kdSearchR = lowestFaceAnchorDistance; //lowestFaceAnchorDistance*2;
+
+        std::vector<std::pair<Traits::Point,float>> oneAreaBoundary;
+        if(boudaryPointFilterDisVecIn.size() > faceAreaIndex)
+        {
+            oneAreaBoundary = boudaryPointFilterDisVecIn[faceAreaIndex];
+            for_each(oneAreaBoundary.begin(),oneAreaBoundary.end(),[&](const std::pair<Traits::Point,float>& p){
+                KdTree::Point kdp ;
+                kdp.x = p.first[0];
+                kdp.y = p.first[1];
+                kdp.z = p.first[2];
+                pointCloud.pts.push_back(kdp);
+            });
+        }
+
         for_each(bigDegreeDownFaceSamplingPointV.begin(),bigDegreeDownFaceSamplingPointV.end(),[&](const SupportTip& p){
             KdTree::Point kdp ;
             kdp.x = p.point[0];
@@ -13998,7 +14031,12 @@ bool TreeSupportSearchTip::samplingBigDegreeDownFaceNewMerge(MyMesh& mesh, std::
             kdtree.radiusSearch(centerP,rSq,indexDistances);
             for(auto& j:indexDistances)
             {
-                selectFlagV[j.first] = true;
+
+                if(pointCloud.pts[j.first].z >= centerP[2])
+                {
+                    selectFlagV[j.first] = true;
+                }
+
             }
         }
 

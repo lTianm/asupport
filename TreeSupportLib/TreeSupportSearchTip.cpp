@@ -2976,7 +2976,7 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     start_timer();
     //std::vector<std::vector<OpenMesh::FaceHandle>> bigDegreeDownFaceVVOut;
-    findBigDegreeDownFaceArea3(mesh,m_bigDegreeDownFaceSMap[type],bigDegreeDownFaceVVOut);
+    //findBigDegreeDownFaceArea3(mesh,m_bigDegreeDownFaceSMap[type],bigDegreeDownFaceVVOut);
 
     findSupportAndLowestFacesArea(mesh,m_supportAndLowestFaceSMap[type],supportAndLowestFaceVVOut,belowMinAreaSupportAndLowestFaceSetOut);
 
@@ -7798,7 +7798,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
     #endif
     std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> bigDegreeDownFaceTipV;
-    samplingBigDegreeDownFaceNewMerge(mesh, bigDegreeDownFaceVV,boudaryPointFilterDisVecIn,bigDegreeDownFaceTipV);
+    //samplingBigDegreeDownFaceNewMerge(mesh, bigDegreeDownFaceVV,boudaryPointFilterDisVecIn,bigDegreeDownFaceTipV);
 
     samplingSupportFaceAreasTipsFastNewMerge(mesh, supportAndLowestFaceVV,supportFaceVV,supportLowestFaceVV,belowMinAreaSupportAndLowestFaceSetIn,belowMinAreaLowestFaceSetIn,lowestFaceAreaFilterLowestVertMapIn,supportFaceTipV,lowestFaceTipV);
     #ifdef _WIN32

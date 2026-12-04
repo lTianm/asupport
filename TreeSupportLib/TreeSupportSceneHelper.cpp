@@ -110,6 +110,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(CrossBar,
                                                 );
 
 NLOHMANN_JSON_SERIALIZE_ENUM( SupportTipAttr, {
+                                              {DEGREE_FACE_POINT, -6},
                                               {DUNPAI_FACE_POINT, -5},
                                               {INIT_SUPPORT_TIP_ARR, 0},
                                               {SUPPORT_FACE_POINT, 1},

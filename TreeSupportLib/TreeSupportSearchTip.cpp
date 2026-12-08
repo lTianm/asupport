@@ -2797,9 +2797,17 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
             QVector3D upDir(0,0,1);
             QVector3D insideModelDir = Math3DHelper::crossProduct(upDir,hfDir);
             insideModelDir.normalize(); //insideModelDir 方向上获取射线起点的采样点，采样的深度为 2.f
+            QQuaternion quaternion = QQuaternion::fromAxisAndAngle(hfDir, 45.f); //悬垂面片设置的阈值角度
+            QVector3D insideModelShearDir = quaternion.rotatedVector(insideModelDir);
             for(int m=0;m<interpolatePointV.size();m++) //边上的插值点，向模型内部投射线，再从射线上采样点，并以这些采样点向下打射线去探测地形
             {
                 float filterRDis = 0.f;
+                float dotValue = Math3DHelper::dotProduct(hfDir,upDir);
+                if(dotValue> std::cos(Math3DHelper::angleToRadian(20)) || dotValue< std::cos(Math3DHelper::angleToRadian(160)))
+                {
+                    boudaryPointFilterDisV.emplace_back(interpolatePointV[m],filterRDis);
+                    continue;
+                }
                 QVector3D originalP ={interpolatePointV[m][0],interpolatePointV[m][1],interpolatePointV[m][2]};
                 originalP[2] += 1e-5;
                 originalP += insideModelDir*1e-5; //这个点向下打射线，如果打到的是面片正面，或者当前陡峭区域本身，那么忽略这种陡峭区域的上方点
@@ -2833,7 +2841,7 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                     continue;
                 }
                 float disHorizontal = Math3DHelper::distance(originalP,intersect_pt2);
-                disHorizontal = std::min(disHorizontal,4.f);
+                disHorizontal = std::min(disHorizontal,10.f);//这样的话代码最长也就 4.f，需要设置大一些的参数
 
                 float length4_0 = disHorizontal;
                 float step = 0.2f;
@@ -2878,20 +2886,23 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                         {
                             downSupportAreaNum = 20.f; //提供支撑强度的面积
                             filterRDis = caculFilterR(fnAngleToVertical,downSupportAreaNum);
+                            //filterRDis = 0.f;
                             break;
                         }
                         else if(texture_indexTemp == (GROUP_NUM_RELEATION_INIT+1))
                         {
                             downSupportAreaNum = 10.f; //提供支撑强度的面积
                             filterRDis = caculFilterR(fnAngleToVertical,downSupportAreaNum);
+                            //filterRDis = 0.f;
                             break;
                         }
-                        else //落在没有作为补充支撑需要的普通的陡峭区域，或者 还有哪些情况？？？
+                        else //落在没有作为补充支撑需要的普通的陡峭区域，或者 还有哪些情况？？？bishop 需要这种情景过滤，但 圣殿骑士.stl 的剑位置又出现不稳定，需要陡峭区域补充支撑，两者情景存在矛盾。
                         {
                             float disTemp = Math3DHelper::distance(intersect_pt3,ray_origin);
                             if(disTemp > 10.f)
                             {
-                                filterRDis = 10.f;
+                                filterRDis = 5.f; //10.f;
+                                //filterRDis = 0.f;
                                 break;
                             }
 
@@ -2917,6 +2928,108 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                     else
                     {
                          filterRDis = 8.f;
+                    }
+                    //filterRDis = 0.f;
+                }
+                if(filterRDis < 1e-3) //射线向上探测时达到悬垂区域正面，加入这个条件，提升效率
+                {
+                    /////////雷同代码太多，需要精简
+                    size_t intersect_id2;
+                    QVector3D intersect_pt2;
+                    bool isHitFront2;
+                    bool res2 = collisionCheckHelpler->intersect(originalP,insideModelShearDir,intersect_id2,intersect_pt2,isHitFront2); //水平方向向originalP的对岸打射线
+                    if(!(res2 && !isHitFront2))
+                    {
+                        boudaryPointFilterDisV.emplace_back(interpolatePointV[m],filterRDis);
+                        continue;
+                    }
+                    float disHorizontal = Math3DHelper::distance(originalP,intersect_pt2);
+                    disHorizontal = std::min(disHorizontal,10.f);//这样的话代码最长也就 4.f，需要设置大一些的参数
+
+                    float length4_0 = disHorizontal;
+                    float step = 0.2f;
+                    int rayNum = length4_0/step;
+                    step = length4_0/rayNum;
+                    bool isStableHf =false;
+                    bool isStable4_0 =false;
+
+                    float downSupportAreaNum = 0.f;
+                    int faceSupportAndLowestAreaInserctCnt = 0;
+                    for(int rayIndex=0;rayIndex<rayNum;rayIndex++) //自身当前出发点不要去探测
+                    {
+                        QVector3D ray_origin =originalP + insideModelShearDir*(step*rayIndex);
+                        QVector3D ray_DownDirection(0,0,-1);
+                        QVector3D ray_Updirection(0,0,1);
+
+                        size_t intersect_id3;
+                        QVector3D intersect_pt3;
+                        bool isHitFront3;
+                        bool res = collisionCheckHelpler->intersect(ray_origin,ray_DownDirection,intersect_id3,intersect_pt3,isHitFront3);
+                        if(res) //内环支撑线可能探测延伸到中空区域对岸，打到自己当前的悬垂区域，这种情况发生之前如果还没有判断为稳定支撑线则直接判定为非稳定，结束探测
+                        {
+                            OpenMesh::FaceHandle faceIntersect(intersect_id);
+                            int texture_indexTemp = mesh.texture_index(faceIntersect);
+
+                            if(texture_indexTemp> (GROUP_NUM_RELEATION_INIT+2) && texture_indexTemp<= (GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum) )
+                            {
+                                //此处需要补充是否打在已经判定为稳定的陡峭区域上
+                                downSupportAreaNum = bigDegreeDownFaceAreaVec[texture_indexTemp-(GROUP_NUM_RELEATION_INIT+2)-1] * 0.6; //陡峭区域默认支撑强度不如悬垂区域，乘上一个系数 0.6
+                                filterRDis = caculFilterR(fnAngleToVertical,downSupportAreaNum);
+                                break;
+                            }
+                            else if( texture_indexTemp> (GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum) && texture_indexTemp<= (GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum+supportAndLowestFaceVVNum) )
+                            {
+                                //悬垂区域也需要进一步区分，落在沿着探测用到的 rayNum 内的各个探测点所探测到的悬垂区域，如果只是小区域的悬垂区域那么稳定性仍旧是差的。
+                                faceSupportAndLowestAreaInserctCnt++;
+                                //downSupportAreaNum = supportAndLowestFaceAreaVec[texture_indexTemp-(GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum)-1];
+                                //filterRDis = caculFilterR(fnAngleToVertical,downSupportAreaNum);
+                                //break;
+                            }
+                            else if(texture_indexTemp == (GROUP_NUM_RELEATION_INIT+2) )
+                            {
+                                downSupportAreaNum = 20.f; //提供支撑强度的面积
+                                filterRDis = caculFilterR(fnAngleToVertical,downSupportAreaNum);
+                                break;
+                            }
+                            else if(texture_indexTemp == (GROUP_NUM_RELEATION_INIT+1))
+                            {
+                                downSupportAreaNum = 10.f; //提供支撑强度的面积
+                                filterRDis = caculFilterR(fnAngleToVertical,downSupportAreaNum);
+                                break;
+                            }
+                            else //落在没有作为补充支撑需要的普通的陡峭区域，或者 还有哪些情况？？？
+                            {
+                                float disTemp = Math3DHelper::distance(intersect_pt3,ray_origin);
+                                if(disTemp > 10.f)
+                                {
+                                    filterRDis = 5.f; // 10.f;
+                                    break;
+                                }
+
+                            }
+
+                        }
+                    }
+                    if(filterRDis < 1e-4 && faceSupportAndLowestAreaInserctCnt>0) //射线探测到纯粹的悬垂区域，计算悬垂区域的稳定性长度
+                    {
+                        float faceSupportAndLowestAreaInserctLen = step*faceSupportAndLowestAreaInserctCnt;
+                        if( faceSupportAndLowestAreaInserctLen <= 4.f)
+                        {
+                            filterRDis = 2.f;
+                        }
+                        else if(faceSupportAndLowestAreaInserctLen < 6.f)
+                        {
+                             filterRDis = 4.f;
+                        }
+                        else if(faceSupportAndLowestAreaInserctLen < 8.f)
+                        {
+                             filterRDis = 6.f;
+                        }
+                        else
+                        {
+                             filterRDis = 8.f;
+                        }
+                        //filterRDis = 8.f;
                     }
                 }
 
@@ -2976,7 +3089,7 @@ bool TreeSupportSearchTip::searchSupportAreaMerge( MyMesh& mesh,GeomTrianglesTyp
     const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
     start_timer();
     //std::vector<std::vector<OpenMesh::FaceHandle>> bigDegreeDownFaceVVOut;
-    //findBigDegreeDownFaceArea3(mesh,m_bigDegreeDownFaceSMap[type],bigDegreeDownFaceVVOut);
+    findBigDegreeDownFaceArea3(mesh,m_bigDegreeDownFaceSMap[type],bigDegreeDownFaceVVOut);
 
     findSupportAndLowestFacesArea(mesh,m_supportAndLowestFaceSMap[type],supportAndLowestFaceVVOut,belowMinAreaSupportAndLowestFaceSetOut);
 
@@ -7798,7 +7911,7 @@ bool TreeSupportSearchTip::samplingTipsNewMerge(MyMesh& mesh,bool isNewTipsAddSa
     CompactProcessMemory(GetCurrentProcessId()); // 紧缩当前进程
     #endif
     std::vector<std::pair<std::vector<std::vector<OpenMesh::FaceHandle>>::iterator, std::vector<SupportTip>>> bigDegreeDownFaceTipV;
-    //samplingBigDegreeDownFaceNewMerge(mesh, bigDegreeDownFaceVV,boudaryPointFilterDisVecIn,bigDegreeDownFaceTipV);
+    samplingBigDegreeDownFaceNewMerge(mesh, bigDegreeDownFaceVV,boudaryPointFilterDisVecIn,bigDegreeDownFaceTipV);
 
     samplingSupportFaceAreasTipsFastNewMerge(mesh, supportAndLowestFaceVV,supportFaceVV,supportLowestFaceVV,belowMinAreaSupportAndLowestFaceSetIn,belowMinAreaLowestFaceSetIn,lowestFaceAreaFilterLowestVertMapIn,supportFaceTipV,lowestFaceTipV);
     #ifdef _WIN32

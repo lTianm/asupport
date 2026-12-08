@@ -2931,7 +2931,7 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                     }
                     //filterRDis = 0.f;
                 }
-                if(filterRDis < 1e-3) //射线向上探测时达到悬垂区域正面，加入这个条件，提升效率
+                if(filterRDis < 1e-3 ) //射线向上探测时达到悬垂区域正面，加入这个条件，提升效率
                 {
                     /////////雷同代码太多，需要精简
                     size_t intersect_id2;
@@ -2975,6 +2975,7 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                                 //此处需要补充是否打在已经判定为稳定的陡峭区域上
                                 downSupportAreaNum = bigDegreeDownFaceAreaVec[texture_indexTemp-(GROUP_NUM_RELEATION_INIT+2)-1] * 0.6; //陡峭区域默认支撑强度不如悬垂区域，乘上一个系数 0.6
                                 filterRDis = caculFilterR(fnAngleToVertical,downSupportAreaNum);
+                                filterRDis = 0.f;
                                 break;
                             }
                             else if( texture_indexTemp> (GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum) && texture_indexTemp<= (GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum+supportAndLowestFaceVVNum) )
@@ -2989,12 +2990,14 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                             {
                                 downSupportAreaNum = 20.f; //提供支撑强度的面积
                                 filterRDis = caculFilterR(fnAngleToVertical,downSupportAreaNum);
+                                filterRDis = 0.f;
                                 break;
                             }
                             else if(texture_indexTemp == (GROUP_NUM_RELEATION_INIT+1))
                             {
                                 downSupportAreaNum = 10.f; //提供支撑强度的面积
                                 filterRDis = caculFilterR(fnAngleToVertical,downSupportAreaNum);
+                                filterRDis = 0.f;
                                 break;
                             }
                             else //落在没有作为补充支撑需要的普通的陡峭区域，或者 还有哪些情况？？？
@@ -3002,7 +3005,7 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                                 float disTemp = Math3DHelper::distance(intersect_pt3,ray_origin);
                                 if(disTemp > 10.f)
                                 {
-                                    filterRDis = 5.f; // 10.f;
+                                    filterRDis = 0.f; // 5.f; // 10.f;  这种斜着向上打射线，探测到另一个陡峭区域时不去处理，因为高度参数disTemp阈值需要调整
                                     break;
                                 }
 
@@ -3029,7 +3032,7 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                         {
                              filterRDis = 8.f;
                         }
-                        //filterRDis = 8.f;
+                        //filterRDis = 0.f;
                     }
                 }
 

@@ -2975,7 +2975,7 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                                 //此处需要补充是否打在已经判定为稳定的陡峭区域上
                                 downSupportAreaNum = bigDegreeDownFaceAreaVec[texture_indexTemp-(GROUP_NUM_RELEATION_INIT+2)-1] * 0.6; //陡峭区域默认支撑强度不如悬垂区域，乘上一个系数 0.6
                                 filterRDis = caculFilterR(fnAngleToVertical,downSupportAreaNum);
-                                filterRDis = 0.f;
+                                //filterRDis = 0.f;
                                 break;
                             }
                             else if( texture_indexTemp> (GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum) && texture_indexTemp<= (GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum+supportAndLowestFaceVVNum) )
@@ -2990,14 +2990,14 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                             {
                                 downSupportAreaNum = 20.f; //提供支撑强度的面积
                                 filterRDis = caculFilterR(fnAngleToVertical,downSupportAreaNum);
-                                filterRDis = 0.f;
+                                //filterRDis = 0.f;
                                 break;
                             }
                             else if(texture_indexTemp == (GROUP_NUM_RELEATION_INIT+1))
                             {
                                 downSupportAreaNum = 10.f; //提供支撑强度的面积
                                 filterRDis = caculFilterR(fnAngleToVertical,downSupportAreaNum);
-                                filterRDis = 0.f;
+                                //filterRDis = 0.f;
                                 break;
                             }
                             else //落在没有作为补充支撑需要的普通的陡峭区域，或者 还有哪些情况？？？

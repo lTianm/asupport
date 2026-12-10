@@ -2782,6 +2782,12 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
             hfDirTemp.normalize();
             OpenMesh::FaceHandle hfFace = mesh.face_handle(hf);
             Traits::Point fn = mesh.calc_face_normal(hfFace);
+            OpenMesh::FaceHandle opposistHfFace = mesh.face_handle(mesh.opposite_halfedge_handle(hf));
+            Traits::Point oposistFn;
+            if(opposistHfFace.is_valid())
+            {
+                oposistFn = mesh.calc_face_normal(opposistHfFace);
+            }
             float dotValue = Math3DHelper::dotProduct(fn,downDirection);
             float fnAngleToVertical =  Math3DHelper::radianToAngle(std::acos(dotValue));// 边缘线所在面片的法向与竖直方向的夹角，这个数值正确性需要检验
             float hfLen = mesh.calc_edge_length(hf);
@@ -2797,6 +2803,16 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
             QVector3D upDir(0,0,1);
             QVector3D insideModelDir = Math3DHelper::crossProduct(upDir,hfDir);
             insideModelDir.normalize(); //insideModelDir 方向上获取射线起点的采样点，采样的深度为 2.f
+            if(opposistHfFace.is_valid()) //修改为两个面片法向夹住的中间方向的反向，这个反向在水平上的分量作为穿入模型内部的水平方向，因为如果边处于边缘时，用前面的方法得到的方向很可能穿不进模型内部
+            {
+                Traits::Point dir1 = oposistFn + fn;
+                dir1 = dir1.normalize();
+                QVector3D dir1q = {dir1[0],dir1[1],dir1[2]};
+                QVector3D dir2q = Math3DHelper::crossProduct(upDir,dir1q);
+                insideModelDir = Math3DHelper::crossProduct(upDir,dir2q);
+                insideModelDir.normalize();
+                //insideModelDir = -insideModelDir;//不需要做反向
+            }
             QQuaternion quaternion = QQuaternion::fromAxisAndAngle(hfDir, 45.f); //悬垂面片设置的阈值角度
             QVector3D insideModelShearDir = quaternion.rotatedVector(insideModelDir);
             for(int m=0;m<interpolatePointV.size();m++) //边上的插值点，向模型内部投射线，再从射线上采样点，并以这些采样点向下打射线去探测地形
@@ -2804,9 +2820,9 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                 float filterRDis = 0.f;
                 float dotValue = Math3DHelper::dotProduct(hfDir,upDir);
                 if(dotValue> std::cos(Math3DHelper::angleToRadian(20)) || dotValue< std::cos(Math3DHelper::angleToRadian(160)))
-                {
-                    boudaryPointFilterDisV.emplace_back(interpolatePointV[m],filterRDis);
-                    continue;
+                {//一个下边缘，即便角度接近竖直，仍旧能因为自身的牢固而提供足够稳定的支撑力，所以过滤这种接近竖直的下边缘线本身就不合理，另外可以考虑对陡峭区域插值，选择插值点，对插值点进行分析，具备稳定能力的插值点具备支撑力
+                    //boudaryPointFilterDisV.emplace_back(interpolatePointV[m],filterRDis);
+                    //continue;
                 }
                 QVector3D originalP ={interpolatePointV[m][0],interpolatePointV[m][1],interpolatePointV[m][2]};
                 originalP[2] += 1e-5;
@@ -2899,7 +2915,7 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
                         else //落在没有作为补充支撑需要的普通的陡峭区域，或者 还有哪些情况？？？bishop 需要这种情景过滤，但 圣殿骑士.stl 的剑位置又出现不稳定，需要陡峭区域补充支撑，两者情景存在矛盾。
                         {
                             float disTemp = Math3DHelper::distance(intersect_pt3,ray_origin);
-                            if(disTemp > 10.f)
+                            if(disTemp > 30.f) //10.f  落在陡峭区域的高度h，h之上的点具备稳定性可以提供过滤能力，h 之下的点则会被选中补充支撑，所以这种陡峭区域也能合理补上支撑
                             {
                                 filterRDis = 5.f; //10.f;
                                 //filterRDis = 0.f;

@@ -2702,13 +2702,13 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
         }
     return filterR;
 };
+    //读取 texture_index
     std::map<OpenMesh::FaceHandle,int> faceTextrueMap;
     for(auto& ele:lowestVertToRangeFaceMap) //最低点的稳定性面积设置为固定数值
     {
          for(auto& facetemp:ele.second)
          {
              faceTextrueMap[facetemp] = mesh.texture_index(facetemp);
-             mesh.set_texture_index(facetemp,GROUP_NUM_RELEATION_INIT+1);
          }
     }
     for(auto& ele:lowestLinesToRangeFaceMapIn) //最低低线的稳定性等同于最低点，或者可以把设置的稳定性面积调整更大些
@@ -2718,7 +2718,6 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
              for(auto& facetemp:hfToFaceAreaPair.second)
              {
                  faceTextrueMap[facetemp] = mesh.texture_index(facetemp);
-                 mesh.set_texture_index(facetemp,GROUP_NUM_RELEATION_INIT+2);
              }
 
          }
@@ -2733,7 +2732,6 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
          {
              area += mesh.calc_face_area(facetemp);
              faceTextrueMap[facetemp] = mesh.texture_index(facetemp);
-             mesh.set_texture_index(facetemp,GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum);
          }
          bigDegreeDownFaceAreaVec[bigDegreeDownFaceAreaNum-1] = area;
     }
@@ -2747,9 +2745,45 @@ bool TreeSupportSearchTip::filterBigDegreeDownFaceArea(MyMesh& mesh,GeomTriangle
          {
              area += mesh.calc_face_area(facetemp);
              faceTextrueMap[facetemp] = mesh.texture_index(facetemp);
-             mesh.set_texture_index(facetemp,GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum+supportAndLowestFaceVVNum);
          }
          supportAndLowestFaceAreaVec[supportAndLowestFaceVVNum-1] = area;
+    }
+    //修改 texture_index
+    for(auto& ele:lowestVertToRangeFaceMap) //最低点的稳定性面积设置为固定数值
+    {
+         for(auto& facetemp:ele.second)
+         {
+             mesh.set_texture_index(facetemp,GROUP_NUM_RELEATION_INIT+1);
+         }
+    }
+    for(auto& ele:lowestLinesToRangeFaceMapIn) //最低低线的稳定性等同于最低点，或者可以把设置的稳定性面积调整更大些
+    {
+         for(auto& hfToFaceAreaPair:ele.second) //ele.second  std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>
+         {
+             for(auto& facetemp:hfToFaceAreaPair.second)
+             {
+                 mesh.set_texture_index(facetemp,GROUP_NUM_RELEATION_INIT+2);
+             }
+
+         }
+    }
+    bigDegreeDownFaceAreaNum = 0;
+    for(auto& bigDegreeDownFaceVTemp:bigDegreeDownFaceVVIn)
+    {
+        bigDegreeDownFaceAreaNum++;
+         for(auto& facetemp:bigDegreeDownFaceVTemp)
+         {
+             mesh.set_texture_index(facetemp,GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum);
+         }
+    }
+    supportAndLowestFaceVVNum = 0;
+    for(auto& supportAndLowestFaceVTemp:supportAndLowestFaceVVIn)
+    {
+        supportAndLowestFaceVVNum++;
+         for(auto& facetemp:supportAndLowestFaceVTemp)
+         {
+             mesh.set_texture_index(facetemp,GROUP_NUM_RELEATION_INIT+2+bigDegreeDownFaceAreaNum+supportAndLowestFaceVVNum);
+         }
     }
     //std::vector<std::vector<std::pair<Traits::Point,float>>> boudaryPointFilterDisVec; //boudaryPointFilterDisVec 各个存放陡峭区域的边缘上的插值点对应的过滤半径
     std::vector<QVector3D> allDirV;

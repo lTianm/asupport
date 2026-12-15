@@ -1252,11 +1252,14 @@ bool  TreeSupportModel::caculateTipNewMerge(MyMesh& mesh,GeomTrianglesType type,
     //tipSearchHelpler.searchSupportAreaMerge(mesh,type ,m_bigDegreeDownFaceVV,m_supportFaceVV,m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
 
 
-    tipSearchHelpler.searchSupportAreaMerge(mesh,type ,m_bigDegreeDownFaceVV,m_supportFaceVV,m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
+    std::map<OpenMesh::VertexHandle,std::set<OpenMesh::FaceHandle>> lowestVertToRangeFaceMapTemp;
+    std::map<int,std::vector<std::pair<OpenMesh::HalfedgeHandle,std::set<OpenMesh::FaceHandle>>>> lowestLinesToRangeFaceMapTemp;
+    tipSearchHelpler.searchSupportAreaMerge(mesh,type ,m_bigDegreeDownFaceVV,m_supportFaceVV,m_supportAndLowestFaceVV,m_supportEdgeVV,m_supportVertV,m_supportLowestFaceVV,m_supportLowestFaceDesV,lowestVertToRangeFaceMapTemp,lowestLinesToRangeFaceMapTemp,m_belowMinAreaSupportFaceSet,m_belowMinAreaSupportAndLowestFaceSet,m_belowMinAreaLowestFaceSet,m_lowestFaceAreaFilterLowestVertMap);
     std::vector<std::vector<OpenMesh::FaceHandle>> filterBigDegreeDownFaceVV;
     std::vector<std::vector<std::pair<Traits::Point,float>>> boudaryPointFilterDisVec;
-    //tipSearchHelpler.filterBigDegreeDownFaceArea(mesh,type,m_bigDegreeDownFaceVV,m_supportAndLowestFaceVV,m_lowestVertToRangeFaceMap,m_lowestLinesToRangeFaceMap,filterBigDegreeDownFaceVV,boudaryPointFilterDisVec);
-
+#ifdef DEGREE_FACEAREA_SUPPORT
+    tipSearchHelpler.filterBigDegreeDownFaceArea(mesh,type,m_bigDegreeDownFaceVV,m_supportAndLowestFaceVV,lowestVertToRangeFaceMapTemp,lowestLinesToRangeFaceMapTemp,filterBigDegreeDownFaceVV,boudaryPointFilterDisVec);
+#endif
 
     if(processManeger.finishSearchSupportArea()) processManeger.setStopFlag(true);
     processManeger.isNeedInterupWithSave();

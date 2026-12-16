@@ -10767,12 +10767,23 @@ void TreeSupportSearchTip::combineAllAreaTip(
         }
 
     }
-
+    std::set<int> remainDegreeAreaTipIndexV;
+    selectTipFromDegreeAreaTip(mesh,degreeFaceAreaSupportTipVCloud,
+                                                    anchorDistance,
+                                                       degreeFaceAreaSupportTipVCloud.size(),
+                                                        remainDegreeAreaTipIndexV);
+    for(auto& index : remainDegreeAreaTipIndexV)
+    {
+        supportTipV.push_back(degreeFaceAreaSupportTipVCloud[index]);
+        supportTipDescV.emplace_back(degreeFaceAreaRelationVCloud[index],degreeFaceAreaSupportTipVCloud[index]);
+    }
+    /*
     for(int i=0;i<degreeFaceAreaSupportTipVCloud.size();i++) //陡峭区域暂时不做支撑点互斥
     {
         supportTipV.push_back(degreeFaceAreaSupportTipVCloud[i]);
         supportTipDescV.emplace_back(degreeFaceAreaRelationVCloud[i],degreeFaceAreaSupportTipVCloud[i]);
     }
+    */
 
     isStopTipSearch();
 }
@@ -11036,6 +11047,46 @@ void TreeSupportSearchTip::combineAllAreaTipForPartArea(
     }
 
     isStopTipSearch();
+}
+
+void TreeSupportSearchTip::selectTipFromDegreeAreaTip(MyMesh& mesh,std::vector<SupportTip>& degreeSupportTipVCloud,
+                                                   float anchorDistance,
+                                                   int degreeAreaPSize,
+                                                   std::set<int>& remainDegreeAreaTipIndexVOut)
+{
+    KdTree kdtree;
+    KdTree::PointCloud pointCloud;
+    const TreeSupportConfigG& curConfig = TreeSupportConfigHelper::getCurConfig();
+
+    for_each(degreeSupportTipVCloud.begin(),degreeSupportTipVCloud.end(),[&](const SupportTip& p){
+        KdTree::Point kdp ;
+        kdp.x = p.point[0];
+        kdp.y = p.point[1];
+        kdp.z = p.point[2];
+        pointCloud.pts.push_back(std::move(kdp));
+    });
+    kdtree.buildIndex(pointCloud);
+    Vector centerP;
+    std::vector<std::pair<uint32_t, Scalar>> indexDistances;
+    std::vector<bool> selectFlagV(pointCloud.pts.size(),false);
+    for(int t=0;t<pointCloud.pts.size();t++)
+    {
+        if(selectFlagV[t])
+            continue;
+        selectFlagV[t] = true;
+        remainDegreeAreaTipIndexVOut.insert(t);
+        indexDistances.clear();
+        centerP[0] =pointCloud.pts[t].x;
+        centerP[1] = pointCloud.pts[t].y;
+        centerP[2] = pointCloud.pts[t].z;
+        float rSq = anchorDistance*anchorDistance;
+        rSq = 3.f*3.f;
+        kdtree.radiusSearch(centerP,rSq,indexDistances);
+        for(auto& j:indexDistances)
+        {
+            selectFlagV[j.first] = true;
+        }
+    }
 }
 
 void TreeSupportSearchTip::selectTipFromAllAreaTip(MyMesh& mesh,std::vector<SupportTip>& supportTipVCloud,VertLineFaceRelation& spaceRelation, std::vector<SupportTipWithRelation>& supportTipWithRelationVCloud,       float lowestAnchorDistance,
